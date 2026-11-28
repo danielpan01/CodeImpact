@@ -4946,3 +4946,41 @@ the false positives and are the next precision target.
 | `make check` | Ruff lint and format, mypy, and the production build passed. Pytest reported 1,860 passed, one Linux-only `RLIMIT_AS` test skipped on macOS, one existing Starlette TestClient deprecation warning, and 91% coverage (9,866 of 10,809 statements). |
 
 Local logs and the initial full report are under `reports/fresh-v6/`.
+
+## Bounded XML declaration-handler reachability
+
+Started from clean merged `main` at `b9063c9`. The original v6 replay selected
+239/399 definitions. Its first-run receipt, draft labels, source-only review
+pack, and the pinned XMLtodict snapshots are the reference for this slice.
+
+Both initial source-only regressions failed before the change. The resolved
+calls with explicit false were selected. Ordinary literal XML was also
+selected even though all its events go to unchanged handlers. The successor
+checks the actual argument binding, guarded AST difference, fresh standard
+parser, and supported event route independently in both revisions. Synthetic
+inputs use inert markup. Captured upstream source and tests were only read
+as data.
+
+The successor selected **227/399**, with **27 draft true positives**,
+**196 false positives**, **zero false negatives**, **164 true negatives**,
+and **four selected uncertain definitions**. Six draft false positives were
+removed from each XMLtodict case. Each retained recommendation matches its
+previous evidence and score. The XML graphs retain their original edges,
+the other four cases match their original reports, and independent label
+review remains pending.
+[Exact IDs, call lines and metrics](REAL_EVALUATION_V6.md#xml-declaration-handler-reachability)
+
+| Check | Observed result |
+| --- | --- |
+| Focused regressions | 103 passed. Coverage includes keyword and positional false, unsupported options and parser bindings, reachable comments, unknown and malformed input, callback recursion and escape, separate evidence, revision differences, frozen integrity and exact successor replay. |
+| Local pilot and frontend formatting | The pilot passed readiness, static UI, demo, key protection, exact frozen-input reports, and the no-storage check. Prettier passed. |
+| Browser suite | 290 passed across desktop Chromium, Firefox, and WebKit and both mobile projects. Two workers, retries disabled. |
+| Offline evaluations and preservation | All 30 Make evaluation targets passed. All 189 archived report hashes matched. Frozen snapshots, labels, first-run receipts, and historical baselines matched the starting tree. |
+| Determinism | The successor JSON was byte-identical at hash seeds 7 and 173. At each seed, 211 analyses across 32 report profiles matched with both snapshots' file order reversed. The full successor replay also matched with reversed case order. The only omitted analysis field was `stats.elapsed_ms`. |
+| `make check` | Ruff lint and format, mypy, and the production build passed. Pytest reported 1,890 passed, one Linux-only `RLIMIT_AS` skip on macOS, and one existing Starlette TestClient deprecation warning. Overall coverage was 91%. |
+| Worktree | `git diff --check` passed. Changes are unstaged and uncommitted. |
+
+Logs and the determinism scripts are under `reports/xml-declaration/`. The
+versioned receipts pin the reference engine hashes and the complete successor
+recommendation delta. [Engine preservation](../benchmarks/xml-declaration-v1-preservation.json)
+· [Successor measurement](../datasets/real-v6-successors/xml-declaration-v1.json)

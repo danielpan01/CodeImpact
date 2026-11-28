@@ -471,6 +471,33 @@ can make traversal storage linear and materialize paths only for selected tests.
 The CLI currently launches Git for each blob/size; batch object reads are a useful
 measurable optimization once correctness is stable.
 
+### Guarded XML declaration handlers
+
+The Expat selection rule compares existing function bodies in both
+revisions. A single undecorated function in the module has one changed
+top-level parameter guard. The signature and all statements outside the
+guard are unchanged. Under the guard, the supported statements define local
+callbacks without eager effects and register them on the parser created
+from the imported standard-library Expat default.
+
+The proof requires an existing resolved direct call in each revision. The
+argument binder establishes an explicitly passed exact `False` or a
+default-enabled parse of a bounded ordinary XML string. The latter uses
+a small lexical check for one balanced ASCII element tree with ordinary
+attributes and text, with a cap of 4,096 characters and 32 nested elements.
+The source proof also checks normal handler registration, parser ownership,
+the supported input dispatch, and default parser options. This grammar
+leaves declarations, comments, processing instructions, references and
+whitespace outside the root unproved. The captured text is read as data.
+[Expat handler semantics](https://docs.python.org/3/library/pyexpat.html)
+
+Separate call sites must all qualify in both snapshots. A closed test scope
+is required to drop the corresponding aggregate import fallback. Other
+changed modules, test edits and independent paths can still select the test.
+Custom parser bindings, unsupported setup, unknown options and streams keep
+the available evidence. The graph, evidence model, and ranking formula are
+shared with the reference engine.
+
 ## Interfaces and UI
 
 `GET /health`, `GET /ready`, `GET /api/config`, `GET /api/demo`, `GET /api/demo/snapshots`, `POST /api/analyze` and

@@ -692,6 +692,32 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
     assert set(warning_callback["current_sources_sha256"]) == set(
         namespace_callback["current_sources_sha256"]
     ) | {"src/codeimpact/warning_callback.py", "src/codeimpact/warning_callback_evaluate.py"}
+    xml_successor = json.loads(
+        (ROOT / "benchmarks/xml-declaration-v1-preservation.json").read_text()
+    )
+    v6_analyzer = ROOT / "datasets/real-v6/analyzer.json"
+    assert (
+        hashlib.sha256(v6_analyzer.read_bytes()).hexdigest()
+        == xml_successor["frozen_analyzer_sha256"]
+    )
+    assert (
+        hashlib.sha256(
+            (ROOT / "benchmarks/warning-callback-v1-preservation.json").read_bytes()
+        ).hexdigest()
+        == xml_successor["previous_receipt_sha256"]
+    )
+    assert xml_successor["added_corpus_sha256"] == {}
+    frozen_sources = json.loads(v6_analyzer.read_bytes())["sources_sha256"]
+    assert set(xml_successor["current_sources_sha256"]) == set(frozen_sources) | {
+        "src/codeimpact/v6_evaluate.py",
+        "src/codeimpact/xml_declaration.py",
+        "src/codeimpact/xml_declaration_evaluate.py",
+    }
+    assert set(xml_successor["changed_historical_sources"]) == {
+        path
+        for path, digest in frozen_sources.items()
+        if xml_successor["current_sources_sha256"][path] != digest
+    }
     extensions = (
         current,
         latest,
@@ -728,6 +754,7 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         dictionary_comparison_helper,
         namespace_callback,
         warning_callback,
+        xml_successor,
     )
     assert corpus == historical.union(*(r["added_corpus_sha256"] for r in extensions))
     assert CURRENT_SOURCES <= params["current_sources_sha256"].keys()

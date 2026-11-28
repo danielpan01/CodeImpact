@@ -7,7 +7,7 @@ from typing import Any, Literal
 from codeimpact.corpus import MAX_CORPUS_BYTES, Nonblank, StrictModel
 from codeimpact.discovery import CURRENT_POLICY
 from codeimpact.evaluate import evaluate
-from codeimpact.fresh_evaluate import PROJECT, FirstRun, file_hash
+from codeimpact.fresh_evaluate import PROJECT, FirstRun, file_hash, xml_declaration_source_hash
 from codeimpact.github import SHA
 from codeimpact.holdout_evaluate import safe_file
 from codeimpact.real_evaluate import (
@@ -164,13 +164,15 @@ def validate_frozen(directory: Path, *, before_measurement: bool = False) -> Fro
     )
     for path, digest in sorted(analyzer.sources_sha256.items()):
         require(
-            file_hash(safe_file(PROJECT, path)) == digest, f"V6 reference source changed: {path}"
+            xml_declaration_source_hash(PROJECT, path, file_hash(safe_file(PROJECT, path)))
+            == digest,
+            f"V6 reference source changed: {path}",
         )
     validate_selection(directory, selection)
     return frozen
 
 
-def collect(directory: Path) -> dict[str, Any]:
+def collect(directory: Path, *, xml_declaration: bool = False) -> dict[str, Any]:
     selection, cases, provenance, coverage = load_real(directory, discovery_policy=CURRENT_POLICY)
     selected = {case.id: case for case in selection.cases}
     audit = inventories(cases, policy=CURRENT_POLICY)
@@ -202,8 +204,10 @@ def collect(directory: Path) -> dict[str, Any]:
                 f"{case.id}: {side} license notice differs",
             )
 
-    # These settings match the merged analyzer's defaults for user requests.
-    evaluation = evaluate(cases, fixtures=True, runtime_imports=True, equality=True)
+    # The reference replay leaves the declaration-handler successor disabled.
+    evaluation = evaluate(
+        cases, fixtures=True, runtime_imports=True, equality=True, xml_declaration=xml_declaration
+    )
     results: list[dict[str, Any]] = []
     for item in evaluation.cases:
         case = item.case
