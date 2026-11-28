@@ -9,7 +9,7 @@ import copy
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from codeimpact.xml_declaration import DeclarationReachability
+from codeimpact.xml_declaration import DeclarationReachability, XMLDeclarationMode
 
 if TYPE_CHECKING:
     from codeimpact.analyzer import Index
@@ -570,7 +570,12 @@ class Query:
 
 class CallArgumentFilter:
     def __init__(
-        self, before: "Index", after: "Index", paths: set[str], *, xml_declaration: bool = False
+        self,
+        before: "Index",
+        after: "Index",
+        paths: set[str],
+        *,
+        xml_declaration: XMLDeclarationMode = False,
     ):
         self.indexes = (before, after)
         self.changes = {
@@ -584,7 +589,9 @@ class CallArgumentFilter:
 
         self.declarations = (
             {
-                path: DeclarationReachability(self.queries[path], targets)
+                path: DeclarationReachability(
+                    self.queries[path], targets, formatting=xml_declaration == "formatting"
+                )
                 for path, targets in self.changes.items()
             }
             if xml_declaration

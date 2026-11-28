@@ -52,6 +52,7 @@ from codeimpact.runtime_imports import add_runtime_import_edges
 from codeimpact.selection import AggregateFallback, propagation_changes
 from codeimpact.variadic_fallback import VariadicFallback
 from codeimpact.warning_callback import add_warning_callback_edges
+from codeimpact.xml_declaration import XMLDeclarationMode
 
 DEFINITIONS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 
@@ -738,7 +739,7 @@ def analyze(
     fixtures: bool = True,
     runtime_imports: bool = True,
     equality: EqualityMode = True,
-    xml_declaration: bool = True,
+    xml_declaration: XMLDeclarationMode = "formatting",
 ) -> Report:
     started = time.perf_counter()
     before = build_index(

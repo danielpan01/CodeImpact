@@ -14,6 +14,7 @@ from codeimpact.corpus import CorpusCase, discover_tests, load_corpus
 from codeimpact.discovery import CURRENT_POLICY, V2_POLICY, DiscoveryPolicy
 from codeimpact.equality import EqualityMode
 from codeimpact.models import AnalysisRequest, DependencyEvidence, Report
+from codeimpact.xml_declaration import XMLDeclarationMode
 
 
 class Counts(BaseModel):
@@ -268,7 +269,7 @@ def evaluate_case(
     fixtures: bool = False,
     runtime_imports: bool = False,
     equality: EqualityMode = False,
-    xml_declaration: bool = False,
+    xml_declaration: XMLDeclarationMode = False,
     resolved_false_negatives: tuple[str, ...] = (),
 ) -> CaseResult:
     report = analyze(
@@ -344,7 +345,7 @@ def evaluate(
     fixtures: bool = False,
     runtime_imports: bool = False,
     equality: EqualityMode = False,
-    xml_declaration: bool = False,
+    xml_declaration: XMLDeclarationMode = False,
     resolved_false_negatives: dict[str, tuple[str, ...]] | None = None,
 ) -> Evaluation:
     if not cases or len({case.id for case in cases}) != len(cases):
