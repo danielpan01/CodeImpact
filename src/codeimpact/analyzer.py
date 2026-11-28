@@ -739,7 +739,7 @@ def analyze(
     fixtures: bool = True,
     runtime_imports: bool = True,
     equality: EqualityMode = True,
-    xml_declaration: XMLDeclarationMode = "formatting",
+    xml_declaration: XMLDeclarationMode = "attr-prefix",
 ) -> Report:
     started = time.perf_counter()
     before = build_index(

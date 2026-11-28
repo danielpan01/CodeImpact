@@ -589,9 +589,7 @@ class CallArgumentFilter:
 
         self.declarations = (
             {
-                path: DeclarationReachability(
-                    self.queries[path], targets, formatting=xml_declaration == "formatting"
-                )
+                path: DeclarationReachability(self.queries[path], targets, mode=xml_declaration)
                 for path, targets in self.changes.items()
             }
             if xml_declaration

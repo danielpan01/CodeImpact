@@ -11,8 +11,12 @@ from codeimpact.partial_bindings import audit
 if TYPE_CHECKING:
     from codeimpact.call_arguments import Query
 
-XMLDeclarationMode = bool | Literal["formatting"]
-FORMATTING_VALUES = {"force_cdata": True, "xml_attribs": False}
+XMLDeclarationMode = bool | Literal["formatting", "attr-prefix"]
+FORMATTING_VALUES: dict[str, bool | str] = {
+    "force_cdata": True,
+    "xml_attribs": False,
+    "attr_prefix": "!",
+}
 
 DECLARATION_HANDLERS = {
     "DefaultHandler",
@@ -485,8 +489,80 @@ def local_handler_methods(query: "Query", sid: str, methods: dict[str, ast.Funct
     return True
 
 
+def exact_constant(node: ast.expr | None, value: bool | str | None) -> bool:
+    return (
+        isinstance(node, ast.Constant) and type(node.value) is type(value) and node.value == value
+    )
+
+
+def attribute_key_construction(start: ast.FunctionDef, methods: dict[str, ast.FunctionDef]) -> bool:
+    """Prove that the prefix joins an ordinary name before local dict insertion."""
+    if len(start.body) < 2:
+        return False
+    builders = []
+    for stmt in start.body[:2]:
+        match stmt:
+            case ast.Assign(
+                value=ast.Call(func=ast.Attribute(value=ast.Name(id="self"), attr=helper))
+            ) if helper in methods:
+                builders.append(methods[helper])
+            case _:
+                return False
+    name, attrs = builders
+    if not (
+        shape(
+            attrs,
+            f"""def {attrs.name}(self, attrs):
+    if isinstance(attrs, dict):
+        return attrs
+    return self.dict_constructor(zip(attrs[0::2], attrs[1::2]))
+""",
+        )
+    ):
+        return False
+    # A literal None namespace table selects this branch before any rewriting.
+    signature = ast.parse("def name(self, full_name): pass").body[0]
+    assert isinstance(signature, ast.FunctionDef)
+    if not (
+        dump(name.args) == dump(signature.args)
+        and name.body
+        and shape(name.body[0], "if self.namespaces is None: return full_name")
+    ):
+        return False
+    return shape(
+        start,
+        f"""def {start.name}(self, full_name, attrs):
+    name = self.{name.name}(full_name)
+    attrs = self.{attrs.name}(attrs)
+    if self.namespace_declarations:
+        if not attrs:
+            attrs = self.dict_constructor()
+        attrs['xmlns'] = self.namespace_declarations
+        self.namespace_declarations = self.dict_constructor()
+    self.path.append((name, attrs or None))
+    if len(self.path) >= self.item_depth:
+        self.stack.append((self.item, self.data))
+        if self.xml_attribs:
+            attr_entries = []
+            for key, value in attrs.items():
+                key = self.attr_prefix + self.{name.name}(key)
+                if self.postprocessor:
+                    entry = self.postprocessor(self.path, key, value)
+                else:
+                    entry = (key, value)
+                if entry:
+                    attr_entries.append(entry)
+            attrs = self.dict_constructor(attr_entries)
+        else:
+            attrs = None
+        self.item = attrs or None
+        self.data = []
+""",
+    )
+
+
 def formatting_options(
-    query: "Query", sid: str, owner: ast.ClassDef, callbacks: dict[str, str]
+    query: "Query", sid: str, owner: ast.ClassDef, callbacks: dict[str, str], *, attr_prefix: bool
 ) -> frozenset[str]:
     """Prove the literal options are consumed only by normal formatting branches."""
     methods = {m.name: m for m in owner.body if isinstance(m, ast.FunctionDef)}
@@ -605,16 +681,51 @@ def formatting_options(
     if not query.builtin(sid, "dict"):
         return frozenset()
 
-    def option(name: str) -> bool:
-        default = defaults.get(name)
-        return (
-            isinstance(default, ast.Constant)
-            and default.value is (not FORMATTING_VALUES[name])
-            and stored_parameter(name)
-        )
+    def option(name: str, default: bool | str | None) -> bool:
+        return exact_constant(defaults.get(name), default) and stored_parameter(name)
 
     proved = set()
-    if (start := methods.get(callbacks.get("StartElementHandler", ""))) and option("xml_attribs"):
+    start = methods.get(callbacks.get("StartElementHandler", ""))
+    if (
+        attr_prefix
+        and start is not None
+        # Indirect class and method mutations can bypass the direct receiver checks.
+        and not any(isinstance(n, ast.Attribute) and n.attr.startswith("__") for n in parents)
+        and all(
+            option(name, default)
+            for name, default in (("attr_prefix", "@"), ("xml_attribs", True), ("namespaces", None))
+        )
+        and all(query.builtin(sid, name) for name in ("isinstance", "zip", "len"))
+    ):
+        namespace_dict = initializer.get("namespace_declarations")
+        namespace_method = methods.get(callbacks.get("StartNamespaceDeclHandler", ""))
+        namespace_nodes = set(ast.walk(start))
+        if namespace_method is not None:
+            namespace_nodes.update(ast.walk(namespace_method))
+        if (
+            namespace_dict is not None
+            and shape(ast.Expr(value=namespace_dict[1]), "dict_constructor()")
+            and attribute_key_construction(start, methods)
+            and confined("attr_prefix", start)
+            and all(
+                m in namespace_nodes or m is namespace_dict[0]
+                for m in members
+                if m.attr == "namespace_declarations"
+            )
+            and (
+                namespace_method is None
+                or namespace_method.name not in {callbacks[handler] for handler in NORMAL_HANDLERS}
+                and shape(
+                    namespace_method,
+                    f"""def {namespace_method.name}(self, prefix, uri):
+    self.namespace_declarations[prefix or ''] = uri
+""",
+                )
+                and not any(m.attr == namespace_method.name for m in members)
+            )
+        ):
+            proved.add("attr_prefix")
+    if start is not None and option("xml_attribs", True):
         for stmt in ast.walk(start):
             if (
                 isinstance(stmt, ast.If)
@@ -628,7 +739,7 @@ def formatting_options(
     end = methods.get(callbacks.get("EndElementHandler", ""))
     if (
         end is None
-        or not option("force_cdata")
+        or not option("force_cdata", False)
         or not all(query.builtin(sid, name) for name in ("isinstance", "bool"))
     ):
         return frozenset(proved)
@@ -665,7 +776,7 @@ class OrdinaryRoute:
 
 
 def ordinary_parse(
-    guard: Guard, query: "Query", sid: str, *, formatting: bool
+    guard: Guard, query: "Query", sid: str, *, mode: XMLDeclarationMode
 ) -> OrdinaryRoute | None:
     """Audit fresh parser ownership and the source route for an exact string."""
     parser, data = guard.parser, guard.input
@@ -810,12 +921,16 @@ else:
     if not route:
         return None
     if (
-        formatting
+        mode in {"formatting", "attr-prefix"}
         and handler_class is not None
         and NORMAL_HANDLERS <= callbacks.keys()
         and sum(isinstance(n, ast.Name) and n.id == handler_class.name for n in ast.walk(tree)) == 1
     ):
-        return OrdinaryRoute(formatting_options(query, sid, handler_class, callbacks))
+        return OrdinaryRoute(
+            formatting_options(
+                query, sid, handler_class, callbacks, attr_prefix=mode == "attr-prefix"
+            )
+        )
     return OrdinaryRoute(frozenset())
 
 
@@ -931,12 +1046,10 @@ def bypasses(
             if (
                 forwarded is None
                 or set(bound[forwarded.arg]) != options
+                or ("attr_prefix" in options and len(options) != 1)
                 or any(
                     keyword.arg in options
-                    and (
-                        not isinstance(keyword.value, ast.Constant)
-                        or keyword.value.value is not FORMATTING_VALUES[keyword.arg]
-                    )
+                    and not exact_constant(keyword.value, FORMATTING_VALUES[keyword.arg])
                     for keyword in call.keywords
                 )
             ):
@@ -958,7 +1071,7 @@ def bypasses(
 
 class DeclarationReachability:
     def __init__(
-        self, queries: tuple["Query", ...], targets: set[str], *, formatting: bool = False
+        self, queries: tuple["Query", ...], targets: set[str], *, mode: XMLDeclarationMode
     ):
         self.queries = queries
         self.guards: dict[str, tuple[Guard, Guard]] = {}
@@ -977,8 +1090,8 @@ class DeclarationReachability:
                 if old_guard is not None and new_guard is not None:
                     self.guards[target] = (old_guard, new_guard)
                     self.literal_routes[target] = (
-                        ordinary_parse(old_guard, before, target, formatting=formatting),
-                        ordinary_parse(new_guard, after, target, formatting=formatting),
+                        ordinary_parse(old_guard, before, target, mode=mode),
+                        ordinary_parse(new_guard, after, target, mode=mode),
                     )
 
     def excludes(self, source: str, target: str, *, closed: bool = False) -> bool:

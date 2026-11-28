@@ -408,3 +408,206 @@ def test_formatting_requires_normal_callbacks_on_the_proved_handler():
         head=source.replace("lambda *args: None", "lambda *args: False"),
     )
     assert [r.symbol for r in report.recommendations] == ["test_use.py::test_keep"]
+
+
+ATTR_PREFIX_PARSER = """\
+from xml.parsers import expat as builtin_parser
+
+class Handler:
+    def __init__(self, namespace_separator=":", xml_attribs=True, item_depth=0,
+                 attr_prefix="@", namespaces=None, postprocessor=None, dict_constructor=dict):
+        self.xml_attribs = xml_attribs
+        self.item_depth = item_depth
+        self.attr_prefix = attr_prefix
+        self.namespaces = namespaces
+        self.postprocessor = postprocessor
+        self.dict_constructor = dict_constructor
+        self.namespace_declarations = dict_constructor()
+        self.path = []
+        self.stack = []
+        self.item = None
+        self.data = []
+
+    def normalize_name(self, full_name):
+        if self.namespaces is None:
+            return full_name
+        return self.namespaces[full_name]
+
+    def normalize_attrs(self, attrs):
+        if isinstance(attrs, dict):
+            return attrs
+        return self.dict_constructor(zip(attrs[0::2], attrs[1::2]))
+
+    def start(self, full_name, attrs):
+        name = self.normalize_name(full_name)
+        attrs = self.normalize_attrs(attrs)
+        if self.namespace_declarations:
+            if not attrs:
+                attrs = self.dict_constructor()
+            attrs['xmlns'] = self.namespace_declarations
+            self.namespace_declarations = self.dict_constructor()
+        self.path.append((name, attrs or None))
+        if len(self.path) >= self.item_depth:
+            self.stack.append((self.item, self.data))
+            if self.xml_attribs:
+                attr_entries = []
+                for key, value in attrs.items():
+                    key = self.attr_prefix + self.normalize_name(key)
+                    if self.postprocessor:
+                        entry = self.postprocessor(self.path, key, value)
+                    else:
+                        entry = (key, value)
+                    if entry:
+                        attr_entries.append(entry)
+                attrs = self.dict_constructor(attr_entries)
+            else:
+                attrs = None
+            self.item = attrs or None
+            self.data = []
+
+    def end(self, name):
+        self.path.pop()
+
+    def text(self, data):
+        self.data.append(data)
+
+    def namespace(self, prefix, uri):
+        self.namespace_declarations[prefix or ''] = uri
+
+def parse_xml(document, disable_entities=True, expat=builtin_parser, namespace_separator=":",
+              process_namespaces=False, **kwargs):
+    handler = Handler(namespace_separator=namespace_separator, **kwargs)
+    parser = expat.ParserCreate()
+    parser.StartElementHandler = handler.start
+    parser.EndElementHandler = handler.end
+    parser.CharacterDataHandler = handler.text
+    parser.StartNamespaceDeclHandler = handler.namespace
+    if disable_entities:
+        parser.DefaultHandler = lambda data: None
+        parser.EntityDeclHandler = lambda *args: None
+    return parser.Parse(document, True)
+"""
+ATTR_PREFIX_HEAD = ATTR_PREFIX_PARSER.replace("lambda *args: None", "lambda *args: False")
+ATTR_PREFIX_CALL = 'parse_xml("<a href=\'xyz\'/>", attr_prefix="!")'
+
+
+def test_attr_prefix_keeps_graph_edge_when_removing_recommendation():
+    report = run(
+        f"def test_skip(): {ATTR_PREFIX_CALL}\n", base=ATTR_PREFIX_PARSER, head=ATTR_PREFIX_HEAD
+    )
+    assert not report.recommendations
+    edge = next(
+        e for e in report.edges if e.source == "test_use.py::test_skip" and e.kind == "call"
+    )
+    assert edge.target == "core.py::parse_xml"
+    assert edge.before and edge.after
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        'parse_xml("<a/>", attr_prefix=flag)',
+        'parse_xml("<a/>", attr_prefix=":")',
+        'parse_xml("<a/>", attr_prefix=1)',
+        'parse_xml("<a/>", **{"attr_prefix": "!"})',
+        'parse_xml("<a/>", attr_prefix="!", expat=custom)',
+        'parse_xml("<a/>", attr_prefix="!", postprocessor=callback)',
+        'parse_xml("<a/>", attr_prefix="!", item_callback=callback)',
+        'parse_xml("<a/>", attr_prefix="!", dict_constructor=factory)',
+        'parse_xml("<a/>", attr_prefix="!", process_namespaces=True)',
+        'parse_xml("<a/>", attr_prefix="!", namespaces=table)',
+        'parse_xml("<a/>", attr_prefix="!", xml_attribs=False)',
+        """parse_xml("<a xmlns='urn:local'/>", attr_prefix="!")""",
+        """parse_xml("<ns:a xmlns:ns='urn:local'/>", attr_prefix="!")""",
+        'parse_xml(input_stream, attr_prefix="!")',
+        'parse_xml("<a><!-- note --></a>", attr_prefix="!")',
+        f'{ATTR_PREFIX_CALL}; parse_xml("<a/>", attr_prefix=other)',
+    ],
+)
+def test_attr_prefix_retains_unproved_calls(call):
+    report = run(f"def test_keep(): {call}\n", base=ATTR_PREFIX_PARSER, head=ATTR_PREFIX_HEAD)
+    assert [r.symbol for r in report.recommendations] == ["test_use.py::test_keep"]
+    assert report.recommendations[0].path_revision == "both"
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("self.attr_prefix = attr_prefix", "self.attr_prefix = '@'"),
+        ("self.path.pop()", "self.path.pop(); self.attr_prefix = '@'"),
+        ("self.path.pop()", "self.path.append(self.attr_prefix)"),
+        ("self.path.pop()", "self.path.append(self)"),
+        (
+            "self.path.pop()",
+            "self.path.pop(); self.__class__.normalize_name = self.normalize_attrs",
+        ),
+        ("self.path.pop()", "self.namespace('prefix', 'uri')"),
+        ("self.path.pop()", "self.namespaces = {}"),
+        (
+            "parser.CharacterDataHandler = handler.text",
+            "parser.CharacterDataHandler = lambda data: parser.DefaultHandler(data)",
+        ),
+        ("if self.namespaces is None:", "if self.namespaces is not None:"),
+        ("entry = (key, value)", "entry = (value, key)"),
+        ("postprocessor=None", "postprocessor=bool"),
+    ],
+)
+def test_attr_prefix_requires_confined_handler_state(old, new):
+    base = ATTR_PREFIX_PARSER.replace(old, new)
+    report = run(
+        f"def test_keep(): {ATTR_PREFIX_CALL}\n",
+        base=base,
+        head=base.replace("lambda *args: None", "lambda *args: False"),
+    )
+    assert [r.symbol for r in report.recommendations] == ["test_use.py::test_keep"]
+
+
+def test_attr_prefix_proof_in_only_one_revision_preserves_evidence():
+    report = run(
+        f"def test_keep(): {ATTR_PREFIX_CALL}\n",
+        base=ATTR_PREFIX_PARSER,
+        head=ATTR_PREFIX_HEAD.replace("return full_name", "return full_name.upper()"),
+    )
+    assert [r.symbol for r in report.recommendations] == ["test_use.py::test_keep"]
+    assert report.recommendations[0].path_revision == "both"
+
+
+def test_attr_prefix_keeps_direct_changed_test():
+    report = run(
+        f"def test_keep(): {ATTR_PREFIX_CALL}\n",
+        base=ATTR_PREFIX_PARSER,
+        head=ATTR_PREFIX_HEAD,
+        after_tests=(
+            f"from core import parse_xml\ndef test_keep(): {ATTR_PREFIX_CALL}; assert True\n"
+        ),
+    )
+    assert [r.reason for r in report.recommendations] == ["Test itself changed"]
+
+
+def test_attr_prefix_keeps_independent_resolved_path():
+    source = (
+        "from core import parse_xml\nfrom other import changed\n"
+        f"def test_both():\n    {ATTR_PREFIX_CALL}\n    return changed()\n"
+    )
+    request = AnalysisRequest(
+        base=Snapshot(
+            files={
+                "core.py": ATTR_PREFIX_PARSER,
+                "test_use.py": source,
+                "other.py": "def changed(): return 1",
+            }
+        ),
+        head=Snapshot(
+            files={
+                "core.py": ATTR_PREFIX_HEAD,
+                "test_use.py": source,
+                "other.py": "def changed(): return 2",
+            }
+        ),
+    )
+    report = analyze(request)
+    validate_report(request, report)
+    assert report.recommendations[0].evidence_path == [
+        "test_use.py::test_both",
+        "other.py::changed",
+    ]

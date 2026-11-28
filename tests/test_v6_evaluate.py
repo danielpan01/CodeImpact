@@ -199,3 +199,53 @@ def test_xml_formatting_successor_prunes_only_the_proved_calls():
             assert set(delta["removed"]) <= set(old["case"]["expected_unaffected"])
         else:
             assert new == old
+
+
+@pytest.mark.parametrize("case_id", ("xmltodict_doctype", "xmltodict_entity_policy"))
+def test_pinned_attr_prefix_call_only_changes_local_keys(case_id):
+    from codeimpact.analyzer import analyze
+    from codeimpact.corpus import CorpusCase
+    from codeimpact.evaluate import validate_report
+
+    case = CorpusCase.model_validate(load(v6.DIRECTORY / "cases" / f"{case_id}.json"))
+    report = analyze(case.request)
+    validate_report(case.request, report)
+    test = "tests/test_xmltodict.py::test_custom_attrib"
+    assert test not in {r.symbol for r in report.recommendations}
+    edge = next(
+        e
+        for e in report.edges
+        if e.source == test and e.target == "xmltodict.py::parse" and e.kind == "call"
+    )
+    assert [site.location.line for site in edge.before] == [114]
+    assert [site.location.line for site in edge.after] == [114]
+
+
+def test_xml_attr_prefix_successor_changes_only_the_proved_recommendations():
+    from codeimpact.xml_attr_prefix_evaluate import evaluate_xml_attr_prefix
+    from codeimpact.xml_formatting_evaluate import evaluate_xml_formatting
+
+    before = evaluate_xml_formatting(v6.DIRECTORY)
+    after = evaluate_xml_attr_prefix(v6.DIRECTORY)
+    assert not before["evaluation"]["regressions"]
+    assert not after["evaluation"]["regressions"]
+    assert after["discovery"] == before["discovery"]
+    assert after["summary"]["selected_count"] == 219
+    assert after["summary"]["metrics"]["counts"] == {
+        "tp": 27,
+        "fn": 0,
+        "fp": 188,
+        "tn": 172,
+        "unclassified_recommendations": 4,
+    }
+    test = "tests/test_xmltodict.py::test_custom_attrib"
+    for old, new in zip(before["evaluation"]["cases"], after["evaluation"]["cases"], strict=True):
+        key = old["case"]["id"]
+        delta = after["delta"][key]
+        assert not delta["added"] and not delta["changed"]
+        if key.startswith("xmltodict_"):
+            assert old["analysis"]["edges"] == new["analysis"]["edges"]
+            assert delta["removed"] == [test]
+            assert test in old["case"]["expected_unaffected"]
+        else:
+            assert new == old
