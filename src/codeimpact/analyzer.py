@@ -738,6 +738,7 @@ def analyze(
     fixtures: bool = True,
     runtime_imports: bool = True,
     equality: EqualityMode = True,
+    xml_declaration: bool = True,
 ) -> Report:
     started = time.perf_counter()
     before = build_index(
@@ -781,7 +782,9 @@ def analyze(
     aggregate_paths = {nodes[sid].path for sid in aggregate}
     fallback = AggregateFallback(before, after, aggregate_paths)
     descriptors = DescriptorFallback(fallback.before, fallback.after, aggregate_paths)
-    call_arguments = CallArgumentFilter(before, after, {nodes[sid].path for sid in active})
+    call_arguments = CallArgumentFilter(
+        before, after, {nodes[sid].path for sid in active}, xml_declaration=xml_declaration
+    )
 
     dispatch = DispatchFallback(before, after, call_arguments)
     module_data = ModuleDataFallback(before, after, {nodes[sid].path for sid in active})
@@ -924,7 +927,11 @@ def analyze(
             [module], False, nodes[module].path, body_path=nodes[module].path
         ).items():
             if nodes[sid].kind == "test" and (
-                not descriptors.allows(sid, nodes[module].path)
+                (
+                    sid not in changed
+                    and call_arguments.excludes_declaration_fallback(sid, nodes[module].path)
+                )
+                or not descriptors.allows(sid, nodes[module].path)
                 or not dispatch.allows(sid, nodes[module].path)
                 or not guarded.allows(sid, nodes[module].path)
             ):

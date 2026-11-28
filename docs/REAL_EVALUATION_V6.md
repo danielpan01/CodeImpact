@@ -74,15 +74,77 @@ static sample with no upstream test executions.
   avoid the changed middle-token behavior. Offset defaults have no path
   through the tokenizer.
 
+## XML declaration-handler reachability
+
+`make evaluate-real-v6-xml-declaration` replays the same inputs with
+`xml-declaration-v1`. The command checks the preserved reference replay,
+source hashes, the successor report hash, and every exact recommendation
+delta. The full successor report lists retained IDs and their revision-specific
+evidence. [Successor receipt](../datasets/real-v6-successors/xml-declaration-v1.json)
+· [Source preservation receipt](../benchmarks/xml-declaration-v1-preservation.json)
+
+In both snapshots of each case, `xmltodict.py::parse` begins at line 199.
+The entity-policy change replaces the guarded assignments at lines 356–360
+with the expanded declaration callbacks at lines 356–373. The DOCTYPE
+change replaces that expanded setup with the smaller block at lines
+356–360. Each edit is wholly inside `if disable_entities`. The function's
+signature, normal element and text registration, optional comment handler,
+and input dispatch are unchanged within each pair.
+[Entity policy change](https://github.com/martinblech/xmltodict/commit/c986d2d37a93d45fcc059b09063d9d9c45a655ec)
+· [DOCTYPE change](https://github.com/martinblech/xmltodict/commit/25b61a41f580cfc211df07c5fbbf603bd8eb5a5f)
+
+The explicit `False` argument binds to the guard parameter in both revisions
+of both cases. For the other removals, the captured input is one complete,
+ordinary element tree. A fresh standard-library Expat parser has unchanged
+element and text handlers installed before the guard. The input supplies no
+unhandled markup or entity references, so assigning a default handler also
+has no effect on entity expansion or delivery of these events. The fixed
+string goes through the ordinary `Parse(..., True)` branch.
+[Python Expat handler reference](https://docs.python.org/3/library/pyexpat.html)
+
+| Case | Selected before → after | TP | FP before → after | FN | TN before → after | Uncertain selected / total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| XMLtodict allows DOCTYPE without entities | 59 → 53 / 102 | 5 | 53 → 47 | 0 | 43 → 49 | 1 / 1 |
+| XMLtodict rejects entity declarations | 58 → 52 / 101 | 3 | 54 → 48 | 0 | 43 → 49 | 1 / 1 |
+| **Overall** | **239 → 227 / 399** | **27** | **208 → 196** | **0** | **152 → 164** | **4 / 12** |
+
+The same six IDs were removed from each case. Every ID has the prefix
+`tests/test_xmltodict.py::`.
+
+| Removed suffix | DOCTYPE call lines before → after | Entity policy call lines before → after | Proved bypass |
+| --- | ---: | ---: | --- |
+| `test_attrib` | 106 → 106 | 106 → 106 | An ordinary element with a literal attribute. |
+| `test_attrib_and_cdata` | 118 → 118 | 118 → 118 | Ordinary element, attribute and character data. |
+| `test_disable_entities_false_returns_xmlbomb` | 437 → 437 | 442 → 437 | Explicit false binds to the guard parameter and skips all edited registrations. |
+| `test_list` | 102 → 102 | 102 → 102 | Repeated ordinary child elements. |
+| `test_nested_semi_structured` | 127 → 127 | 127 → 127 | Nested ordinary element and text events. |
+| `test_simple` | 21 → 21 | 21 → 21 | Ordinary element and character data. |
+
+No recommendation was added or gained replacement evidence in the measured
+sample. The two XML graphs retain all original call edges, including the
+edges from the six removed IDs. The other four reports match the original
+analyses. Across the sample, resolved recommendations go from 145 to 133.
+The 69 conservative and 25 directly changed-test recommendations retain their
+evidence. Precision against the draft source labels goes from 27/235 (11.49%)
+to 27/223 (12.11%). Recall stays at 27/27.
+
+The DOCTYPE case retains `test_disable_entities_allows_comments_by_default`
+with its resolved path to `parse`, and the four draft-affected declaration tests
+keep their changed-test evidence. The entity-policy case retains changed-test
+evidence for `test_disable_entities_allows_comments_by_default`,
+`test_disable_entities_true_rejects_external_dtd`, and
+`test_disable_entities_true_rejects_xmlbomb`. Both
+`test_streaming_memory_usage` recommendations retain their resolved evidence
+and uncertain label. The entity-policy case also retains the custom parser
+path in `test_disable_entities_true_attempts_external_dtd`. Independent label
+review remains pending.
+
 ## Next precision milestone
 
-Start with **bounded reachability of XML parser declaration handlers**.
-The first control is an explicit `disable_entities=False` call in both
-revisions. Then audit calls with a statically bound parser and literal XML
-whose events cannot reach any changed handler. Check registration effects
-as well as callback invocation before excluding an evidence path. Retain
-independent evidence, the default-comment regression, affected declaration
-tests, and uncertain streaming or parser bindings. This target addresses
-the largest measured group of false positives with concrete source
-controls. Keep the v6 engine and draft measurements as the baseline for
-that separate work.
+The XMLtodict cases retain 95 draft false positives. Start by checking
+whether exact scalar formatting options leave the ordinary event route
+unchanged in both revisions. `test_force_cdata` and `test_skip_attrib` are
+concrete controls with literal input. Audit the affected SAX handler defaults
+and parameter binding before narrowing these paths. Remaining cases include
+option-dependent callbacks, comments, whitespace outside the root, encoded
+or streamed input, namespace handling, and custom parsers.

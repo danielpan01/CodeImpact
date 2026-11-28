@@ -139,3 +139,30 @@ def test_v6_gate_detects_changed_discrepancies(dataset, report, monkeypatch):
     assert replay["evaluation"]["regressions"] == [
         "V6 discrepancies differ from the recorded baseline"
     ]
+
+
+def test_xml_successor_preserves_affected_uncertain_edges_and_other_cases():
+    from codeimpact.xml_declaration_evaluate import evaluate_xml_declaration
+
+    before = v6.evaluate_v6(v6.DIRECTORY)
+    after = evaluate_xml_declaration(v6.DIRECTORY)
+    assert not after["evaluation"]["regressions"]
+    assert after["discovery"] == before["discovery"]
+    assert after["summary"]["selected_count"] == 227
+    assert after["summary"]["metrics"]["counts"] == {
+        "tp": 27,
+        "fn": 0,
+        "fp": 196,
+        "tn": 164,
+        "unclassified_recommendations": 4,
+    }
+    for old, new in zip(before["evaluation"]["cases"], after["evaluation"]["cases"], strict=True):
+        key = old["case"]["id"]
+        delta = after["delta"][key]
+        assert not delta["added"] and not delta["changed"]
+        if key.startswith("xmltodict_"):
+            assert old["analysis"]["edges"] == new["analysis"]["edges"]
+            assert len(delta["removed"]) == 6
+            assert set(delta["removed"]) <= set(old["case"]["expected_unaffected"])
+        else:
+            assert new == old

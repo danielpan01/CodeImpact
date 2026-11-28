@@ -461,7 +461,38 @@ def _previous_source_hash(
     return actual
 
 
+XML_DECLARATION_TRANSITION = Path("benchmarks/xml-declaration-v1-preservation.json")
+XML_DECLARATION_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "call_arguments",
+        "evaluate",
+        "fresh_evaluate",
+        "warning_callback_evaluate",
+    )
+}
+
+
+def xml_declaration_source_hash(project: Path, path: str, actual: str) -> str:
+    """Translate only the recorded successor bytes to the frozen engine digest."""
+    transition = project / XML_DECLARATION_TRANSITION
+    if path not in XML_DECLARATION_SOURCE_CHANGES or not transition.is_file():
+        return actual
+    receipt, _ = read_metadata(transition)
+    reference = project / "datasets/real-v6/analyzer.json"
+    if (
+        actual == receipt["current_sources_sha256"][path]
+        and file_hash(reference) == receipt["frozen_analyzer_sha256"]
+        and file_hash(project / WARNING_CALLBACK_TRANSITION) == receipt["previous_receipt_sha256"]
+    ):
+        frozen, _ = read_metadata(reference)
+        return str(frozen["sources_sha256"][path])
+    return actual
+
+
 def namespace_callback_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = xml_declaration_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,

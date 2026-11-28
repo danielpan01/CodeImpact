@@ -268,6 +268,7 @@ def evaluate_case(
     fixtures: bool = False,
     runtime_imports: bool = False,
     equality: EqualityMode = False,
+    xml_declaration: bool = False,
     resolved_false_negatives: tuple[str, ...] = (),
 ) -> CaseResult:
     report = analyze(
@@ -279,6 +280,7 @@ def evaluate_case(
         fixtures=fixtures,
         runtime_imports=runtime_imports,
         equality=equality,
+        xml_declaration=xml_declaration,
     )
     validate_report(
         case.request,
@@ -342,6 +344,7 @@ def evaluate(
     fixtures: bool = False,
     runtime_imports: bool = False,
     equality: EqualityMode = False,
+    xml_declaration: bool = False,
     resolved_false_negatives: dict[str, tuple[str, ...]] | None = None,
 ) -> Evaluation:
     if not cases or len({case.id for case in cases}) != len(cases):
@@ -359,6 +362,7 @@ def evaluate(
             fixtures=fixtures,
             runtime_imports=runtime_imports,
             equality=equality,
+            xml_declaration=xml_declaration,
             resolved_false_negatives=resolved.get(case.id, ()),
         )
         for case in cases

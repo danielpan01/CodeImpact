@@ -452,14 +452,15 @@ and **one selected uncertain definition**.
 
 ### Fresh-repository evaluation v6
 
-\`make evaluate-real-v6\` replays six changes from XMLtodict, python-dotenv,
-and tokenize-rt on the merged \`060547c\` engine. All three repositories are
-new to the v1–v5 samples. The first run selected **239/399** definitions.
-It recorded **27 draft true positives**, **208 false positives**, **zero
-false negatives**, and **four selected uncertain definitions**. Independent
-review is pending. Resolved paths to XMLtodict's changed \`parse\` function
-account for 107 false positives and point to a bounded declaration-handler
-reachability check as the next precision milestone.
+`make evaluate-real-v6` replays six changes from XMLtodict, python-dotenv,
+and tokenize-rt on the merged `060547c` engine. The first run selected
+**239/399**, with **27 draft true positives**, **208 false positives**,
+and **zero false negatives**. The separate
+`make evaluate-real-v6-xml-declaration` replay removes 12 XMLtodict
+recommendations for calls whose inputs bypass the edited behavior. It
+selects **227/399** with **196 draft false positives**. All draft true
+positives and four uncertain selections retain their evidence. Independent
+review is pending.
 [V6 results](docs/REAL_EVALUATION_V6.md) · [Source-only review pack](datasets/real-v6/REVIEW.md)
 
 ## Quality checks
@@ -495,6 +496,7 @@ make evaluate-real-v5-dictionary-comparison-helper
 make evaluate-real-v5-namespace-callback
 make evaluate-real-v5-warning-callback
 make evaluate-real-v6
+make evaluate-real-v6-xml-declaration
 make verify-pilot
 cd web
 npm run install:browsers

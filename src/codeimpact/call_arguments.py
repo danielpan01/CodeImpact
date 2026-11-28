@@ -9,6 +9,8 @@ import copy
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from codeimpact.xml_declaration import DeclarationReachability
+
 if TYPE_CHECKING:
     from codeimpact.analyzer import Index
 
@@ -567,7 +569,9 @@ class Query:
 
 
 class CallArgumentFilter:
-    def __init__(self, before: "Index", after: "Index", paths: set[str]):
+    def __init__(
+        self, before: "Index", after: "Index", paths: set[str], *, xml_declaration: bool = False
+    ):
         self.indexes = (before, after)
         self.changes = {
             p: targets for p in sorted(paths) if (targets := changed_bodies(before, after, p))
@@ -578,11 +582,29 @@ class CallArgumentFilter:
             for path, targets in self.changes.items()
         }
 
+        self.declarations = (
+            {
+                path: DeclarationReachability(self.queries[path], targets)
+                for path, targets in self.changes.items()
+            }
+            if xml_declaration
+            else {}
+        )
+
+    def excludes_declaration_fallback(self, source: str, path: str) -> bool:
+        proof = self.declarations.get(path)
+        return bool(
+            proof and any(proof.excludes(source, target, closed=True) for target in proof.guards)
+        )
+
     def allows(self, source: str, target: str, path: str) -> bool:
         if path not in self.changes:
             return True
         key = (source, target, path)
         if key not in self.cache:
+            if path in self.declarations and self.declarations[path].excludes(source, target):
+                self.cache[key] = False
+                return False
             keep = False
             for index, query in zip(self.indexes, self.queries[path], strict=True):
                 query.steps = 0
