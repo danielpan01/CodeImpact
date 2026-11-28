@@ -489,7 +489,33 @@ XML_FORMATTING_SOURCE_CHANGES = {
 }
 
 
+XML_ATTR_PREFIX_TRANSITION = Path("benchmarks/xml-attr-prefix-v1-preservation.json")
+XML_ATTR_PREFIX_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "call_arguments",
+        "fresh_evaluate",
+        "xml_declaration",
+        "xml_declaration_evaluate",
+        "xml_formatting_evaluate",
+    )
+}
+
+
+def xml_attr_prefix_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        XML_ATTR_PREFIX_TRANSITION,
+        XML_FORMATTING_TRANSITION,
+        XML_ATTR_PREFIX_SOURCE_CHANGES,
+    )
+
+
 def xml_formatting_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = xml_attr_prefix_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,

@@ -185,10 +185,44 @@ recommendations keep their evidence. Precision against the draft labels
 goes from 27/223 (12.11%) to 27/217 (12.44%). Recall stays at 27/27.
 Independent label review is pending.
 
-## Next precision milestone
+## XML literal attribute prefix
 
-The two XMLtodict cases still account for 89 draft false positives.
-`test_custom_attrib` is a concrete next control. Audit its explicit
-`attr_prefix` string through attribute-key construction. Tests that
-supply callbacks, nonliteral input, custom parsers or other unproved
-formatting options remain selected.
+`make evaluate-real-v6-xml-attr-prefix` replays the pinned snapshots with
+`xml-attr-prefix-v1`. It verifies the three earlier replays and pins the
+successor's report hash and exact recommendation delta.
+[Successor receipt](../datasets/real-v6-successors/xml-attr-prefix-v1.json)
+· [Source preservation receipt](../benchmarks/xml-attr-prefix-v1-preservation.json)
+
+Both XMLtodict cases call `parse('<a href="xyz"/>', attr_prefix='!')`
+at `tests/test_xmltodict.py:114` in both revisions. In each snapshot,
+`parse` forwards the option to `_DictSAXHandler` at line 337. The
+constructor stores it at line 39. After Expat delivers the ordinary start
+event, the handler's namespace field is `None`, so the name helper returns
+`href` unchanged. Line 90 constructs `!href`, the inactive postprocessor
+leaves the key and value intact, and line 97 builds the local attribute
+dictionary. No event in this literal input invokes the changed declaration
+handlers.
+[Entity policy change](https://github.com/martinblech/xmltodict/commit/c986d2d37a93d45fcc059b09063d9d9c45a655ec)
+· [DOCTYPE change](https://github.com/martinblech/xmltodict/commit/25b61a41f580cfc211df07c5fbbf603bd8eb5a5f)
+
+| Case | Selected before → after | TP | FP before → after | FN | TN before → after | Uncertain selected / total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| XMLtodict allows DOCTYPE without entities | 50 → 49 / 102 | 5 | 44 → 43 | 0 | 52 → 53 | 1 / 1 |
+| XMLtodict rejects entity declarations | 49 → 48 / 101 | 3 | 45 → 44 | 0 | 52 → 53 | 1 / 1 |
+| **Overall** | **221 → 219 / 399** | **27** | **190 → 188** | **0** | **170 → 172** | **4 / 12** |
+
+`tests/test_xmltodict.py::test_custom_attrib` is the only recommendation
+removed from either case. The edge to `xmltodict.py::parse` is still
+present at line 114 in both revisions. Every retained recommendation
+keeps its exact score and evidence, including the comment and declaration
+tests, uncertain streams, and custom parser cases. The four non-XML
+analyses match their prior reports. Resolved recommendations fall from
+127 to 125. Precision against the draft labels goes from 27/217 (12.44%)
+to 27/215 (12.56%), and recall stays at 27/27. Independent label review
+is pending.
+
+The two XMLtodict cases retain 87 draft false positives. This slice
+covers the literal `'!'` setting with ordinary, non-namespaced XML and
+the verified source handler. Other prefixes and option combinations,
+opaque or alternate callbacks, keyword expansion, streams, and
+namespace-aware inputs remain outside this proof.

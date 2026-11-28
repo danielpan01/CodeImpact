@@ -517,6 +517,23 @@ scope and defaults must preserve this route. Unknown values, caller
 keyword expansion, arbitrary options, parser overrides, and changed
 handler setup retain the available evidence.
 
+### Literal XML attribute prefix
+
+For ordinary literal XML with the declaration guard enabled, the
+attribute-prefix rule accepts the explicit keyword `attr_prefix='!'`
+as the only supplied formatting option. It follows the keyword through
+the parser's forwarding dictionary to an exact string field on the fresh
+handler. The shape check covers the registered start callback, builtin
+attribute normalization, and insertion of prefixed keys in a local
+dictionary. With the namespace table bound to `None` and no namespace
+events in the input, the name helper returns the ordinary name directly.
+The callback defaults keep the postprocessor inactive.
+
+Each relevant call needs both-revision proof. Dynamic or expanded
+arguments, other prefixes or option combinations, namespace-aware input,
+custom parsers or callbacks, and rebound or escaped handler state preserve
+the recommendation when the declaration path is still possible.
+
 ## Interfaces and UI
 
 `GET /health`, `GET /ready`, `GET /api/config`, `GET /api/demo`, `GET /api/demo/snapshots`, `POST /api/analyze` and
