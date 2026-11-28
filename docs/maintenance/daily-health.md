@@ -1,6 +1,6 @@
 # CodeImpact daily maintenance report
 
-Checked on **2026-11-27** (America/New_York).
+Checked on **2026-11-28** (America/New_York).
 
 Generated automatically by the daily project health workflow. This is a maintenance observation, not a new research result or application test run.
 
@@ -27,6 +27,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | README.md: corpus/real-v2/baselines/test-discovery-v1.json | PASS | Local target exists; fragment not checked |
 | README.md: corpus/real/README.md | PASS | Local target exists; fragment not checked |
 | README.md: corpus/real/REVIEW.md | PASS | Local target exists; fragment not checked |
+| README.md: datasets/real-v6/REVIEW.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/ARCHITECTURE.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/ARCHITECTURE.md#bounded-constructor-and-factory-arguments | PASS | Local target exists; fragment not checked |
 | README.md: docs/ARCHITECTURE.md#bounded-function-local-imports | PASS | Local target exists; fragment not checked |
@@ -66,13 +67,17 @@ Generated automatically by the daily project health workflow. This is a maintena
 | README.md: docs/REAL_EVALUATION_V5.md#first-equality-assertion | PASS | Local target exists; fragment not checked |
 | README.md: docs/REAL_EVALUATION_V5.md#greater-than-inside-pytestraises | PASS | Local target exists; fragment not checked |
 | README.md: docs/REAL_EVALUATION_V5.md#inequality-with-a-builtin-dictionary | PASS | Local target exists; fragment not checked |
+| README.md: docs/REAL_EVALUATION_V5.md#keyed-callbacks-in-pytestwarns | PASS | Local target exists; fragment not checked |
 | README.md: docs/REAL_EVALUATION_V5.md#keyed-min-and-max | PASS | Local target exists; fragment not checked |
 | README.md: docs/REAL_EVALUATION_V5.md#keyed-min-and-max-from-literal-pytest-tables | PASS | Local target exists; fragment not checked |
 | README.md: docs/REAL_EVALUATION_V5.md#less-than-inside-pytestraises | PASS | Local target exists; fragment not checked |
 | README.md: docs/REAL_EVALUATION_V5.md#less-than-with-literal-pytest-parameters | PASS | Local target exists; fragment not checked |
 | README.md: docs/REAL_EVALUATION_V5.md#less-than-with-literal-pytest-string-parameters | PASS | Local target exists; fragment not checked |
+| README.md: docs/REAL_EVALUATION_V5.md#literal-namespace-callbacks-through-the-cli | PASS | Local target exists; fragment not checked |
 | README.md: docs/REAL_EVALUATION_V5.md#replacement-equality-with-literal-pytest-keywords | PASS | Local target exists; fragment not checked |
 | README.md: docs/REAL_EVALUATION_V5.md#rich-comparison-paths-to-the-changed-helper | PASS | Local target exists; fragment not checked |
+| README.md: docs/REAL_EVALUATION_V5.md#rich-comparison-through-literal-dictionary-conversion | PASS | Local target exists; fragment not checked |
+| README.md: docs/REAL_EVALUATION_V6.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/REPOSITORY_REVIEW.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/SET_CLEANUP_REVIEW.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/SLUGIFY_FALLBACK_REVIEW.md | PASS | Local target exists; fragment not checked |
@@ -120,12 +125,15 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V5.md#first-equality-assertion | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V5.md#greater-than-inside-pytestraises | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V5.md#inequality-with-a-builtin-dictionary | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: REAL_EVALUATION_V5.md#keyed-callbacks-in-pytestwarns | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V5.md#keyed-min-and-max | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V5.md#keyed-min-and-max-from-literal-pytest-tables | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V5.md#less-than-inside-pytestraises | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V5.md#less-than-with-literal-pytest-parameters | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: REAL_EVALUATION_V5.md#literal-namespace-callbacks-through-the-cli | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V5.md#replacement-equality-with-literal-pytest-keywords | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V5.md#rich-comparison-paths-to-the-changed-helper | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: REAL_EVALUATION_V5.md#rich-comparison-through-literal-dictionary-conversion | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: SET_CLEANUP_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: SLUGIFY_FALLBACK_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: TEST_DISCOVERY.md | PASS | Local target exists; fragment not checked |
@@ -138,6 +146,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../benchmarks/preservation.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../benchmarks/pytest-fixtures-v1-preservation.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../benchmarks/set-cleanup-v1-preservation.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../benchmarks/xml-declaration-v1-preservation.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../corpus/real-v3/baselines/test-discovery-v1-labels.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../corpus/real-v4/PROTOCOL.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../corpus/real/README.md | PASS | Local target exists; fragment not checked |
@@ -146,6 +155,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../datasets/real-v5/baseline.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-v5/first-run.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-v5/frozen-inputs.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/real-v6-successors/xml-declaration-v1.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../web/tests/quality/baselines/empty-phone-light.png | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../web/tests/quality/baselines/milestone7-empty-phone-light.png | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../web/tests/quality/baselines/milestone7-zero-discovery-desktop-dark.png | PASS | Local target exists; fragment not checked |
@@ -194,13 +204,18 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: REAL_EVALUATION_V5.md#first-equality-assertion | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V5.md#greater-than-inside-pytestraises | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V5.md#inequality-with-a-builtin-dictionary | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V5.md#keyed-callbacks-in-pytestwarns | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V5.md#keyed-min-and-max | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V5.md#keyed-min-and-max-from-literal-pytest-tables | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V5.md#less-than-inside-pytestraises | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V5.md#less-than-with-literal-pytest-parameters | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V5.md#less-than-with-literal-pytest-string-parameters | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V5.md#literal-namespace-callbacks-through-the-cli | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V5.md#replacement-equality-with-literal-pytest-keywords | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V5.md#rich-comparison-paths-to-the-changed-helper | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V5.md#rich-comparison-through-literal-dictionary-conversion | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V6.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V6.md#xml-declaration-handler-reachability | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REPOSITORY_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: SET_CLEANUP_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: SLUGIFY_FALLBACK_REVIEW.md | PASS | Local target exists; fragment not checked |
@@ -273,7 +288,7 @@ Live PyPI metadata compared alongside the declared constraints. The reported lat
 | types-psutil | ==7.2.2.20261111 | 7.2.2.20261122 | >=3.10 |
 | typing-inspection | ==0.4.5 | 0.4.5 | >=3.10 |
 | typing_extensions | ==4.16.0 | 4.16.0 | >=3.9 |
-| uvicorn | ==0.54.0 | 0.54.0 | >=3.10 |
+| uvicorn | ==0.54.0 | 0.55.0 | >=3.11 |
 
 ## Scope and history
 
