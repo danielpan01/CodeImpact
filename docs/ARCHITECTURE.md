@@ -498,6 +498,25 @@ Custom parser bindings, unsupported setup, unknown options and streams keep
 the available evidence. The graph, evidence model, and ranking formula are
 shared with the reference engine.
 
+### Boolean XML formatting options
+
+With the declaration guard enabled, the ordinary literal XML rule also
+accepts explicit `force_cdata=True` and `xml_attribs=False`, individually
+or together. It verifies that the
+actual keyword arguments land in the parser's forwarded dictionary and
+bind to constructor parameters on the fresh, source-defined handler.
+Each parameter is stored once in its own field. The registered element
+and character callbacks must be methods on that handler.
+
+The start-element proof confines the attribute flag to a branch that
+sets the local attribute result to `None`. The end-element proof
+confines the text flag to a helper whose builtin boolean check returns
+before callable dispatch. The helper's result controls only whether
+the ordinary callback allocates a dictionary for text. The handler's
+scope and defaults must preserve this route. Unknown values, caller
+keyword expansion, arbitrary options, parser overrides, and changed
+handler setup retain the available evidence.
+
 ## Interfaces and UI
 
 `GET /health`, `GET /ready`, `GET /api/config`, `GET /api/demo`, `GET /api/demo/snapshots`, `POST /api/analyze` and

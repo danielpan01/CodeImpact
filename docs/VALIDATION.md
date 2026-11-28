@@ -4984,3 +4984,39 @@ Logs and the determinism scripts are under `reports/xml-declaration/`. The
 versioned receipts pin the reference engine hashes and the complete successor
 recommendation delta. [Engine preservation](../benchmarks/xml-declaration-v1-preservation.json)
 · [Successor measurement](../datasets/real-v6-successors/xml-declaration-v1.json)
+
+## Bounded XML boolean formatting options
+
+Started from clean merged `main` at `2539947`. The declaration-handler
+baseline reproduced 227/399 selected, with 196 draft false positives.
+Before changing the analyzer, the two inert source-only controls failed
+because `test_force_cdata` and `test_skip_attrib` still had resolved
+recommendations. A separate regression caught an inline character
+callback that could invoke the changed handler directly. The formatting
+proof now requires the normal event callbacks to bind to the verified
+handler object in both revisions.
+
+The formatting successor selects **221/399** definitions with **27 draft
+true positives**, **190 false positives**, **zero false negatives**,
+**170 true negatives**, and **four selected uncertain definitions**.
+Each XMLtodict case drops `test_force_cdata`, `test_skip_attrib`, and
+`test_minimal`. Both calls in `test_minimal` qualify independently.
+The default-comment regression, affected declaration tests, uncertain
+streams, and custom parser cases keep their recommendations. Every
+retained recommendation keeps its exact evidence and score. Independent
+label review is pending.
+[Source trace, IDs, and remaining discrepancies](REAL_EVALUATION_V6.md#xml-boolean-formatting-options)
+
+| Check | Observed result |
+| --- | --- |
+| Focused tests | 130 passed, covering exact and combined options, caller keyword expansion, handler rebinding and escape, callback reachability, revision-specific evidence, and both preserved v6 replays. |
+| Pilot and frontend formatting | The local pilot passed readiness, static UI, public demo, key protection, frozen-input report replay, and the no-storage check. Prettier passed. |
+| Determinism | The successor report was byte-identical at hash seeds 7 and 173. At each seed, 217 analyses across 33 report profiles matched with snapshot files reversed. The complete successor report also matched with case order reversed. The only omitted analysis field was `stats.elapsed_ms`. |
+| Offline evaluations and preservation | All 31 Make evaluation targets passed. All 190 archived report hashes matched. The original v6 snapshots, labels, first-run receipts, and declaration-handler successor matched the starting tree. |
+| Browser suite | The full rerun passed all 290 desktop and mobile tests with two workers and retries disabled. The preceding run had 289 passes and one WebKit phone failure from Playwright's hit-target code (`The provided value is non-finite`). The affected test passed five isolated repetitions before the full rerun. |
+| `make check` | Ruff lint and format, mypy, and the production build passed. Pytest reported 1,917 passed, one Linux-only `RLIMIT_AS` skip on macOS, and one existing Starlette TestClient deprecation warning. Overall coverage was 91%. |
+| Worktree | `git diff --check` passed. Changes are unstaged and uncommitted. |
+
+Logs and determinism scripts are under `reports/xml-formatting/`.
+[Source preservation receipt](../benchmarks/xml-formatting-v1-preservation.json)
+· [Successor measurement](../datasets/real-v6-successors/xml-formatting-v1.json)

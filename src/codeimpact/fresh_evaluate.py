@@ -474,8 +474,35 @@ XML_DECLARATION_SOURCE_CHANGES = {
 }
 
 
+XML_FORMATTING_TRANSITION = Path("benchmarks/xml-formatting-v1-preservation.json")
+XML_FORMATTING_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "call_arguments",
+        "evaluate",
+        "fresh_evaluate",
+        "v6_evaluate",
+        "xml_declaration",
+        "xml_declaration_evaluate",
+    )
+}
+
+
+def xml_formatting_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        XML_FORMATTING_TRANSITION,
+        XML_DECLARATION_TRANSITION,
+        XML_FORMATTING_SOURCE_CHANGES,
+    )
+
+
 def xml_declaration_source_hash(project: Path, path: str, actual: str) -> str:
     """Translate only the recorded successor bytes to the frozen engine digest."""
+    actual = xml_formatting_source_hash(project, path, actual)
     transition = project / XML_DECLARATION_TRANSITION
     if path not in XML_DECLARATION_SOURCE_CHANGES or not transition.is_file():
         return actual

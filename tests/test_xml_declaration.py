@@ -224,3 +224,187 @@ def test_pytest_collection_hook_leaves_fallback():
         files={"conftest.py": "def pytest_collection_modifyitems(items): pass"},
     )
     assert [r.symbol for r in report.recommendations] == ["test_use.py::test_keep"]
+
+
+FORMATTING_PARSER = PARSER.replace(
+    "def parse_xml(document, disable_entities=True, expat=builtin_parser):",
+    """class Handler:
+    def __init__(self, namespace_separator=":", force_cdata=False, xml_attribs=True,
+                 dict_constructor=dict):
+        self.force_cdata = force_cdata
+        self.xml_attribs = xml_attribs
+        self.dict_constructor = dict_constructor
+        self.item = None
+        self.data = ""
+
+    def start(self, name, attrs):
+        if self.xml_attribs:
+            attrs = self.dict_constructor(attrs)
+        else:
+            attrs = None
+        self.item = attrs
+
+    def end(self, name):
+        data = self.data
+        item = self.item
+        if data and self.wrap_text(name, data) and item is None:
+            item = self.dict_constructor()
+        self.item = item
+
+    def text(self, data):
+        self.data = data
+
+    def wrap_text(self, key, value):
+        if not self.force_cdata:
+            return False
+        if isinstance(self.force_cdata, bool):
+            return self.force_cdata
+        return self.force_cdata(key, value)
+
+def parse_xml(document, disable_entities=True, expat=builtin_parser, namespace_separator=":",
+              **kwargs):
+    handler = Handler(namespace_separator=namespace_separator, **kwargs)""",
+).replace(
+    "    parser.StartElementHandler = lambda name, attrs: None\n"
+    "    parser.EndElementHandler = lambda name: None\n"
+    "    parser.CharacterDataHandler = lambda data: None",
+    """    parser.StartElementHandler = handler.start
+    parser.EndElementHandler = handler.end
+    parser.CharacterDataHandler = handler.text""",
+)
+FORMATTING_HEAD = FORMATTING_PARSER.replace("lambda *args: None", "lambda *args: False")
+
+
+@pytest.mark.parametrize(
+    ("name", "call"),
+    [
+        ("test_force_cdata", 'parse_xml("<a>data</a>", force_cdata=True)'),
+        ("test_skip_attrib", "parse_xml(\"<a href='xyz'/>\", xml_attribs=False)"),
+    ],
+)
+def test_exact_formatting_options_bypass_declaration_handlers(name, call):
+    report = run(
+        f"def {name}(): {call}\n",
+        base=FORMATTING_PARSER,
+        head=FORMATTING_HEAD,
+    )
+    assert not report.recommendations
+    edge = next(
+        e
+        for e in report.edges
+        if e.source == f"test_use.py::{name}" and e.target == "core.py::parse_xml"
+    )
+    assert edge.kind == "call" and edge.before and edge.after
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        'parse_xml("<a/>", force_cdata=flag)',
+        'parse_xml("<a/>", xml_attribs=0)',
+        'parse_xml("<a/>", force_cdata=1)',
+        'parse_xml("<a/>", force_cdata=False)',
+        'parse_xml("<a/>", xml_attribs=True)',
+        'parse_xml("<a/>", force_cdata=not False)',
+        'parse_xml("<a/>", **{"force_cdata": True})',
+        'parse_xml("<a/>", xml_attribs=False, expat=custom)',
+        'parse_xml("<a/>", xml_attribs=False, postprocessor=callback)',
+        'parse_xml("<a/>", force_cdata=True, cdata_key="text")',
+        "parse_xml(stream, force_cdata=True)",
+        'parse_xml("<a><!-- note --></a>", force_cdata=True)',
+        'parse_xml("<a/>", force_cdata=True); parse_xml(stream)',
+    ],
+)
+def test_formatting_options_retain_unproved_calls(call):
+    report = run(f"def test_keep(): {call}\n", base=FORMATTING_PARSER, head=FORMATTING_HEAD)
+    assert [r.symbol for r in report.recommendations] == ["test_use.py::test_keep"]
+    assert report.recommendations[0].path_revision == "both"
+
+
+@pytest.mark.parametrize(
+    "body_change",
+    [
+        ("self.force_cdata = force_cdata", "self.force_cdata = not force_cdata"),
+        ("self.xml_attribs = xml_attribs", "self.xml_attribs = bool(xml_attribs)"),
+        ("self.data = data", "self.data = data if self.force_cdata else ''"),
+        ("self.data = data", "observe(self)"),
+        ("return self.force_cdata", "return bool(self.force_cdata)"),
+        ("attrs = None", "attrs = self.dict_constructor()"),
+        ("dict_constructor=dict", "dict_constructor=custom"),
+    ],
+)
+def test_formatting_options_retain_unproved_handler(body_change):
+    source = FORMATTING_PARSER.replace(*body_change)
+    report = run(
+        'def test_keep(): parse_xml("<a>data</a>", xml_attribs=False, force_cdata=True)\n',
+        base=source,
+        head=source.replace("lambda *args: None", "lambda *args: False"),
+    )
+    assert [r.symbol for r in report.recommendations] == ["test_use.py::test_keep"]
+
+
+def test_combined_formatting_and_default_calls_are_proved_independently():
+    report = run(
+        "def test_skip():\n"
+        '    parse_xml("<a>text</a>")\n'
+        '    parse_xml("<a>text</a>", force_cdata=True, xml_attribs=False)\n',
+        base=FORMATTING_PARSER,
+        head=FORMATTING_HEAD,
+    )
+    assert not report.recommendations
+
+
+def test_formatting_proof_cannot_borrow_a_binding_from_other_revision():
+    report = run(
+        'def test_keep(): parse_xml("<a/>", force_cdata=True)\n',
+        base=FORMATTING_PARSER,
+        head=FORMATTING_HEAD.replace(
+            "self.force_cdata = force_cdata", "self.force_cdata = not force_cdata"
+        ),
+    )
+    assert report.recommendations[0].path_revision == "both"
+
+
+def test_formatting_keeps_separate_changed_dependency():
+    body = (
+        "from other import changed\n"
+        "def test_both():\n"
+        '    parse_xml("<a/>", xml_attribs=False)\n'
+        "    return changed()\n"
+    )
+    source = "from core import parse_xml\n" + body
+    request = AnalysisRequest(
+        base=Snapshot(
+            files={
+                "core.py": FORMATTING_PARSER,
+                "test_use.py": source,
+                "other.py": "def changed(): return 1",
+            }
+        ),
+        head=Snapshot(
+            files={
+                "core.py": FORMATTING_HEAD,
+                "test_use.py": source,
+                "other.py": "def changed(): return 2",
+            }
+        ),
+    )
+    report = analyze(request)
+    validate_report(request, report)
+    assert report.recommendations[0].evidence_path == [
+        "test_use.py::test_both",
+        "other.py::changed",
+    ]
+
+
+def test_formatting_requires_normal_callbacks_on_the_proved_handler():
+    source = FORMATTING_PARSER.replace(
+        "parser.CharacterDataHandler = handler.text",
+        "parser.CharacterDataHandler = lambda data: parser.DefaultHandler(data)",
+    )
+    report = run(
+        'def test_keep(): parse_xml("<a>data</a>", force_cdata=True)\n',
+        base=source,
+        head=source.replace("lambda *args: None", "lambda *args: False"),
+    )
+    assert [r.symbol for r in report.recommendations] == ["test_use.py::test_keep"]

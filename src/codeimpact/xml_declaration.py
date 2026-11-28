@@ -4,10 +4,15 @@ import ast
 import re
 from dataclasses import dataclass
 from pathlib import PurePosixPath
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
+
+from codeimpact.partial_bindings import audit
 
 if TYPE_CHECKING:
     from codeimpact.call_arguments import Query
+
+XMLDeclarationMode = bool | Literal["formatting"]
+FORMATTING_VALUES = {"force_cdata": True, "xml_attribs": False}
 
 DECLARATION_HANDLERS = {
     "DefaultHandler",
@@ -421,7 +426,247 @@ def declaration_guard(
     return None
 
 
-def ordinary_parse(guard: Guard, query: "Query", sid: str) -> bool:
+def receiver_attribute(node: ast.AST, name: str) -> bool:
+    return (
+        isinstance(node, ast.Attribute)
+        and node.attr == name
+        and isinstance(node.value, ast.Name)
+        and node.value.id == "self"
+    )
+
+
+def local_handler_methods(query: "Query", sid: str, methods: dict[str, ast.FunctionDef]) -> bool:
+    """Keep these callbacks within local state, builtins, and plain exceptions."""
+    tree = query.index.syntax[f"{query.index.nodes[sid].path}::<module>"]
+    assert isinstance(tree, ast.Module)
+    globals_allowed = {
+        name
+        for name in ("bool", "dict", "isinstance", "len", "list", "zip", "KeyError", "TypeError")
+        if query.builtin(sid, name)
+    }
+    if query.builtin(sid, "Exception"):
+        globals_allowed.update(
+            cls.name
+            for cls in tree.body
+            if isinstance(cls, ast.ClassDef)
+            and not cls.decorator_list
+            and not cls.keywords
+            and len(cls.body) == 1
+            and isinstance(cls.body[0], ast.Pass)
+            and len(cls.bases) == 1
+            and isinstance(cls.bases[0], ast.Name)
+            and cls.bases[0].id == "Exception"
+            and bindings(tree, cls.name) == 1
+        )
+    for method in methods.values():
+        local = audit(method.body, local=True).counts.keys() | {
+            arg.arg for arg in method.args.posonlyargs + method.args.args + method.args.kwonlyargs
+        }
+        if any(
+            isinstance(
+                n,
+                (
+                    ast.Global,
+                    ast.Nonlocal,
+                    ast.Yield,
+                    ast.YieldFrom,
+                    ast.Lambda,
+                    ast.FunctionDef,
+                    ast.AsyncFunctionDef,
+                    ast.ClassDef,
+                ),
+            )
+            or isinstance(n, ast.Name)
+            and n.id not in local | globals_allowed
+            for stmt in method.body
+            for n in ast.walk(stmt)
+        ):
+            return False
+    return True
+
+
+def formatting_options(
+    query: "Query", sid: str, owner: ast.ClassDef, callbacks: dict[str, str]
+) -> frozenset[str]:
+    """Prove the literal options are consumed only by normal formatting branches."""
+    methods = {m.name: m for m in owner.body if isinstance(m, ast.FunctionDef)}
+    init = methods.get("__init__")
+    if (
+        init is None
+        or len(methods) != len(owner.body)
+        or any(name.startswith("__") and name != "__init__" for name in methods)
+        or not local_handler_methods(query, sid, methods)
+        or any(
+            not m.args.args or m.args.args[0].arg != "self" or bindings(m, "self")
+            for m in methods.values()
+        )
+    ):
+        return frozenset()
+    initializer = {
+        lhs.attr: (lhs, rhs)
+        for stmt in init.body
+        if (assignment := direct_assignment(stmt)) is not None
+        for lhs, rhs in [assignment]
+        if isinstance(lhs, ast.Attribute) and receiver_attribute(lhs, lhs.attr)
+    }
+    if (
+        len(initializer) != len(init.body)
+        or init.args.posonlyargs
+        or init.args.vararg
+        or init.args.kwarg
+    ):
+        return frozenset()
+    defaults = {
+        p.arg: default
+        for p, default in zip(
+            init.args.args[len(init.args.args) - len(init.args.defaults) :],
+            init.args.defaults,
+            strict=True,
+        )
+    }
+    defaults.update(
+        (p.arg, default)
+        for p, default in zip(init.args.kwonlyargs, init.args.kw_defaults, strict=True)
+        if default is not None
+    )
+    parameters = {p.arg for p in init.args.args[1:] + init.args.kwonlyargs}
+    if (
+        "namespace_separator" not in parameters
+        or parameters - defaults.keys() - {"namespace_separator"}
+        or any(
+            not isinstance(default, ast.Constant)
+            and not (
+                name == "dict_constructor"
+                and shape(ast.Expr(value=default), "dict")
+                or name == "item_callback"
+                and shape(ast.Expr(value=default), "lambda *args: True")
+            )
+            for name, default in defaults.items()
+        )
+    ):
+        return frozenset()
+
+    parents = {
+        child: parent for parent in ast.walk(owner) for child in ast.iter_child_nodes(parent)
+    }
+    members = [n for n in parents if isinstance(n, ast.Attribute) and receiver_attribute(n, n.attr)]
+    receivers = {m.value for m in members}
+    if any(
+        isinstance(n, ast.Name) and n.id == "self" and n not in receivers for n in parents
+    ) or any(m.attr in methods and not isinstance(m.ctx, ast.Load) for m in members):
+        return frozenset()
+
+    def stored_parameter(name: str) -> bool:
+        stored = initializer.get(name)
+        allocations = {
+            rhs.func
+            for _, rhs in initializer.values()
+            if name == "dict_constructor"
+            and isinstance(rhs, ast.Call)
+            and shape(ast.Expr(value=rhs), "dict_constructor()")
+        }
+        return (
+            name in defaults
+            and stored is not None
+            and isinstance(stored[1], ast.Name)
+            and stored[1].id == name
+            and not bindings(init, name)
+            and all(
+                n is stored[1] or n in allocations
+                for n in ast.walk(init)
+                if isinstance(n, ast.Name) and n.id == name
+            )
+            and all(
+                m is stored[0]
+                for m in members
+                if m.attr == name and not isinstance(m.ctx, ast.Load)
+            )
+        )
+
+    def confined(name: str, allowed: ast.AST) -> bool:
+        nodes = set(ast.walk(allowed))
+        return all(m in nodes for m in members if m.attr == name and isinstance(m.ctx, ast.Load))
+
+    # The receiver has no custom attribute hooks. Its configuration stays on
+    # the fresh handler, with builtin dict allocation and inert callback defaults.
+    for name, pattern in {
+        "dict_constructor": "dict",
+        "item_depth": "0",
+        "item_callback": "lambda *args: True",
+        "postprocessor": "None",
+        "force_list": "None",
+    }.items():
+        if any(m.attr == name for m in members) and not (
+            (default := defaults.get(name)) is not None
+            and shape(ast.Expr(value=default), pattern)
+            and stored_parameter(name)
+        ):
+            return frozenset()
+    if not query.builtin(sid, "dict"):
+        return frozenset()
+
+    def option(name: str) -> bool:
+        default = defaults.get(name)
+        return (
+            isinstance(default, ast.Constant)
+            and default.value is (not FORMATTING_VALUES[name])
+            and stored_parameter(name)
+        )
+
+    proved = set()
+    if (start := methods.get(callbacks.get("StartElementHandler", ""))) and option("xml_attribs"):
+        for stmt in ast.walk(start):
+            if (
+                isinstance(stmt, ast.If)
+                and receiver_attribute(stmt.test, "xml_attribs")
+                and len(stmt.orelse) == 1
+                and shape(stmt.orelse[0], "attrs = None")
+                and confined("xml_attribs", stmt.test)
+            ):
+                proved.add("xml_attribs")
+
+    end = methods.get(callbacks.get("EndElementHandler", ""))
+    if (
+        end is None
+        or not option("force_cdata")
+        or not all(query.builtin(sid, name) for name in ("isinstance", "bool"))
+    ):
+        return frozenset(proved)
+    for helper in methods.values():
+        receiver = f"self.{helper.name}"
+        if not (
+            len(helper.args.posonlyargs + helper.args.args) == 3
+            and not helper.args.kwonlyargs
+            and len(helper.body) >= 2
+            and shape(helper.body[0], "if not self.force_cdata: return False")
+            and shape(
+                helper.body[1], "if isinstance(self.force_cdata, bool): return self.force_cdata"
+            )
+            and confined("force_cdata", helper)
+        ):
+            continue
+        for stmt in ast.walk(end):
+            if (
+                isinstance(stmt, ast.If)
+                and shape(
+                    stmt,
+                    f"if data and {receiver}(name, data) and item is None: "
+                    "item = self.dict_constructor()",
+                )
+                and confined(helper.name, stmt)
+            ):
+                proved.add("force_cdata")
+    return frozenset(proved)
+
+
+@dataclass(frozen=True)
+class OrdinaryRoute:
+    formatting: frozenset[str]
+
+
+def ordinary_parse(
+    guard: Guard, query: "Query", sid: str, *, formatting: bool
+) -> OrdinaryRoute | None:
     """Audit fresh parser ownership and the source route for an exact string."""
     parser, data = guard.parser, guard.input
     prefix = guard.node.body[: guard.node.body.index(guard.branch)]
@@ -443,10 +688,12 @@ def ordinary_parse(guard: Guard, query: "Query", sid: str) -> bool:
             and dump(constructor.args[1])
             == dump(ast.Name(id="namespace_separator", ctx=ast.Load()))
         ):
-            return False
+            return None
     installed = set()
     owner = None
     methods: set[str] = set()
+    handler_class = None
+    callbacks: dict[str, str] = {}
     forwarded_kwargs = guard.node.args.kwarg
     path = query.index.nodes[sid].path
     tree = query.index.syntax[f"{path}::<module>"]
@@ -488,9 +735,10 @@ def ordinary_parse(guard: Guard, query: "Query", sid: str) -> bool:
                         f"**{forwarded_kwargs.arg})",
                     )
                 ):
-                    return False
+                    return None
                 owner = local
-                methods = {m.name for m in definitions[0].body if isinstance(m, ast.FunctionDef)}
+                handler_class = definitions[0]
+                methods = {m.name for m in handler_class.body if isinstance(m, ast.FunctionDef)}
             case ast.Assign(
                 targets=[ast.Attribute(value=ast.Name(id=root), attr=attr)],
                 value=value,
@@ -509,10 +757,12 @@ def ordinary_parse(guard: Guard, query: "Query", sid: str) -> bool:
                     and isinstance(value, ast.Constant)
                     and value.value is True
                 ):
-                    return False
+                    return None
                 if prefix.index(stmt) <= prefix.index(guard.factory_stmt):
-                    return False
+                    return None
                 installed.add(attr)
+                if isinstance(value, ast.Attribute):
+                    callbacks[attr] = value.attr
             case ast.If():
                 if (
                     shape(
@@ -530,22 +780,23 @@ def ordinary_parse(guard: Guard, query: "Query", sid: str) -> bool:
                     )
                 ):
                     continue
-                return False
+                return None
             case _:
-                return False
+                return None
     if not NORMAL_HANDLERS <= installed or not suffix:
-        return False
+        return None
     parse = f"{parser}.Parse({data}, True)"
     if len(suffix) == 1:
-        return shape(suffix[0], f"return {parse}") or shape(suffix[0], parse)
-    return (
-        len(suffix) == 2
-        and owner is not None
-        and query.builtin(sid, "hasattr")
-        and imports(query, sid, "isgenerator", "inspect.isgenerator")
-        and shape(
-            suffix[0],
-            f"""if hasattr({data}, 'read'):
+        route = shape(suffix[0], f"return {parse}") or shape(suffix[0], parse)
+    else:
+        route = (
+            len(suffix) == 2
+            and owner is not None
+            and query.builtin(sid, "hasattr")
+            and imports(query, sid, "isgenerator", "inspect.isgenerator")
+            and shape(
+                suffix[0],
+                f"""if hasattr({data}, 'read'):
             {parser}.ParseFile({data})
 elif isgenerator({data}):
     for chunk in {data}:
@@ -553,9 +804,19 @@ elif isgenerator({data}):
     {parser}.Parse(b'', True)
 else:
     {parse}""",
+            )
+            and shape(suffix[1], f"return {owner}.item")
         )
-        and shape(suffix[1], f"return {owner}.item")
-    )
+    if not route:
+        return None
+    if (
+        formatting
+        and handler_class is not None
+        and NORMAL_HANDLERS <= callbacks.keys()
+        and sum(isinstance(n, ast.Name) and n.id == handler_class.name for n in ast.walk(tree)) == 1
+    ):
+        return OrdinaryRoute(formatting_options(query, sid, handler_class, callbacks))
+    return OrdinaryRoute(frozenset())
 
 
 def call_environment(query: "Query", source: str, target: str, call: ast.Call) -> dict[str, str]:
@@ -638,7 +899,12 @@ def closed_calls(query: "Query", source: str, calls: list[ast.Call]) -> bool:
 
 
 def bypasses(
-    query: "Query", source: str, target: str, guard: Guard, literal_route: bool, call: ast.Call
+    query: "Query",
+    source: str,
+    target: str,
+    guard: Guard,
+    literal_route: OrdinaryRoute | None,
+    call: ast.Call,
 ) -> bool:
     from codeimpact.call_arguments import Uncertain
 
@@ -657,8 +923,24 @@ def bypasses(
         bound = query.bind(target, guard.node, args, kwargs)
         positional = guard.node.args.posonlyargs + guard.node.args.args
         explicit = {p.arg for p in positional[: len(args)]} | set(kwargs)
-        if explicit - {guard.parameter, guard.input} or type(bound[guard.input]) is not str:
+        options = explicit - {guard.parameter, guard.input}
+        if type(bound[guard.input]) is not str or not options <= literal_route.formatting:
             return False
+        if options:
+            forwarded = guard.node.args.kwarg
+            if (
+                forwarded is None
+                or set(bound[forwarded.arg]) != options
+                or any(
+                    keyword.arg in options
+                    and (
+                        not isinstance(keyword.value, ast.Constant)
+                        or keyword.value.value is not FORMATTING_VALUES[keyword.arg]
+                    )
+                    for keyword in call.keywords
+                )
+            ):
+                return False
         for name, value in {
             "encoding": None,
             "namespace_separator": ":",
@@ -668,17 +950,19 @@ def bypasses(
             if name in bound and bound[name] != value:
                 return False
         if guard.parameter in explicit and bound[guard.parameter] is False:
-            return True
+            return not options
         return bound[guard.parameter] is True and ordinary_xml(bound[guard.input])
     except (Uncertain, ValueError, RecursionError):
         return False
 
 
 class DeclarationReachability:
-    def __init__(self, queries: tuple["Query", ...], targets: set[str]):
+    def __init__(
+        self, queries: tuple["Query", ...], targets: set[str], *, formatting: bool = False
+    ):
         self.queries = queries
         self.guards: dict[str, tuple[Guard, Guard]] = {}
-        self.literal_routes: dict[str, tuple[bool, bool]] = {}
+        self.literal_routes: dict[str, tuple[OrdinaryRoute | None, OrdinaryRoute | None]] = {}
         before, after = queries
         if len(targets) != 1:
             return
@@ -693,8 +977,8 @@ class DeclarationReachability:
                 if old_guard is not None and new_guard is not None:
                     self.guards[target] = (old_guard, new_guard)
                     self.literal_routes[target] = (
-                        ordinary_parse(old_guard, before, target),
-                        ordinary_parse(new_guard, after, target),
+                        ordinary_parse(old_guard, before, target, formatting=formatting),
+                        ordinary_parse(new_guard, after, target, formatting=formatting),
                     )
 
     def excludes(self, source: str, target: str, *, closed: bool = False) -> bool:

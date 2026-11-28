@@ -139,12 +139,56 @@ and uncertain label. The entity-policy case also retains the custom parser
 path in `test_disable_entities_true_attempts_external_dtd`. Independent label
 review remains pending.
 
+## XML boolean formatting options
+
+`make evaluate-real-v6-xml-formatting` replays the same snapshots with
+`xml-formatting-v1`. It checks both prior v6 replays and pins the
+successor's report hash and complete recommendation delta.
+[Successor receipt](../datasets/real-v6-successors/xml-formatting-v1.json)
+· [Source preservation receipt](../benchmarks/xml-formatting-v1-preservation.json)
+
+The SAX handler class has the same AST in the four pinned XMLtodict
+snapshots. In each, `parse` forwards `**kwargs` to `_DictSAXHandler`
+at line 337. The constructor stores `xml_attribs` and `force_cdata`
+at lines 37 and 41. The start callback checks `xml_attribs` at line 87.
+The false branch clears the local attribute result after the parser
+has already delivered the element event. The end callback checks
+`_should_force_cdata` at line 133. With an exact boolean, the helper
+returns at lines 189–192, before its callable branch. Its result controls
+whether to allocate a dictionary for text using the proved builtin
+constructor. These options leave the Expat declaration handlers
+unreachable for the same ordinary markup grammar.
+[Entity policy change](https://github.com/martinblech/xmltodict/commit/c986d2d37a93d45fcc059b09063d9d9c45a655ec)
+· [DOCTYPE change](https://github.com/martinblech/xmltodict/commit/25b61a41f580cfc211df07c5fbbf603bd8eb5a5f)
+
+| Case | Selected before → after | TP | FP before → after | FN | TN before → after | Uncertain selected / total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| XMLtodict allows DOCTYPE without entities | 53 → 50 / 102 | 5 | 47 → 44 | 0 | 49 → 52 | 1 / 1 |
+| XMLtodict rejects entity declarations | 52 → 49 / 101 | 3 | 48 → 45 | 0 | 49 → 52 | 1 / 1 |
+| **Overall** | **227 → 221 / 399** | **27** | **196 → 190** | **0** | **164 → 170** | **4 / 12** |
+
+The same three IDs were removed from both cases. The prefix is
+`tests/test_xmltodict.py::`, and each listed call line applies to both
+revisions.
+
+| Removed suffix | Call lines | Proved options |
+| --- | --- | --- |
+| `test_force_cdata` | 25 | `force_cdata=True` for ordinary element text. |
+| `test_minimal` | 16, 17 | Default options on one call and `force_cdata=True` on the other. Both calls qualify independently. |
+| `test_skip_attrib` | 110 | `xml_attribs=False` for one element with a literal attribute. |
+
+All retained recommendations keep their exact scores and evidence. The
+XML graphs preserve their call edges and the other four analyses match
+their prior reports. Across all cases, resolved recommendations go
+from 133 to 127. The 69 conservative and 25 directly changed-test
+recommendations keep their evidence. Precision against the draft labels
+goes from 27/223 (12.11%) to 27/217 (12.44%). Recall stays at 27/27.
+Independent label review is pending.
+
 ## Next precision milestone
 
-The XMLtodict cases retain 95 draft false positives. Start by checking
-whether exact scalar formatting options leave the ordinary event route
-unchanged in both revisions. `test_force_cdata` and `test_skip_attrib` are
-concrete controls with literal input. Audit the affected SAX handler defaults
-and parameter binding before narrowing these paths. Remaining cases include
-option-dependent callbacks, comments, whitespace outside the root, encoded
-or streamed input, namespace handling, and custom parsers.
+The two XMLtodict cases still account for 89 draft false positives.
+`test_custom_attrib` is a concrete next control. Audit its explicit
+`attr_prefix` string through attribute-key construction. Tests that
+supply callbacks, nonliteral input, custom parsers or other unproved
+formatting options remain selected.

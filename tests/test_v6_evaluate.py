@@ -166,3 +166,36 @@ def test_xml_successor_preserves_affected_uncertain_edges_and_other_cases():
             assert set(delta["removed"]) <= set(old["case"]["expected_unaffected"])
         else:
             assert new == old
+
+
+def test_xml_formatting_successor_prunes_only_the_proved_calls():
+    from codeimpact.xml_declaration_evaluate import evaluate_xml_declaration
+    from codeimpact.xml_formatting_evaluate import evaluate_xml_formatting
+
+    before = evaluate_xml_declaration(v6.DIRECTORY)
+    after = evaluate_xml_formatting(v6.DIRECTORY)
+    assert not before["evaluation"]["regressions"]
+    assert not after["evaluation"]["regressions"]
+    assert after["discovery"] == before["discovery"]
+    assert after["summary"]["selected_count"] == 221
+    assert after["summary"]["metrics"]["counts"] == {
+        "tp": 27,
+        "fn": 0,
+        "fp": 190,
+        "tn": 170,
+        "unclassified_recommendations": 4,
+    }
+    expected = {
+        f"tests/test_xmltodict.py::{name}"
+        for name in ("test_force_cdata", "test_minimal", "test_skip_attrib")
+    }
+    for old, new in zip(before["evaluation"]["cases"], after["evaluation"]["cases"], strict=True):
+        key = old["case"]["id"]
+        delta = after["delta"][key]
+        assert not delta["added"] and not delta["changed"]
+        if key.startswith("xmltodict_"):
+            assert old["analysis"]["edges"] == new["analysis"]["edges"]
+            assert set(delta["removed"]) == expected
+            assert set(delta["removed"]) <= set(old["case"]["expected_unaffected"])
+        else:
+            assert new == old

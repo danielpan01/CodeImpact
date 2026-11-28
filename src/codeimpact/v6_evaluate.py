@@ -21,6 +21,7 @@ from codeimpact.real_evaluate import (
 from codeimpact.real_evaluate import main as real_main
 from codeimpact.v4_evaluate import attach_coverage, inventories
 from codeimpact.v5_evaluate import Baseline, discrepancies, file_digest, first_measurement, metadata
+from codeimpact.xml_declaration import XMLDeclarationMode
 
 REFERENCE = "060547c3375a999eb4bc8d582cff9883f7c39ef5"
 DIRECTORY = Path("datasets/real-v6")
@@ -172,7 +173,7 @@ def validate_frozen(directory: Path, *, before_measurement: bool = False) -> Fro
     return frozen
 
 
-def collect(directory: Path, *, xml_declaration: bool = False) -> dict[str, Any]:
+def collect(directory: Path, *, xml_declaration: XMLDeclarationMode = False) -> dict[str, Any]:
     selection, cases, provenance, coverage = load_real(directory, discovery_policy=CURRENT_POLICY)
     selected = {case.id: case for case in selection.cases}
     audit = inventories(cases, policy=CURRENT_POLICY)
