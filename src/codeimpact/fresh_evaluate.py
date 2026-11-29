@@ -503,7 +503,32 @@ XML_ATTR_PREFIX_SOURCE_CHANGES = {
 }
 
 
+XML_TEXT_FORMATTING_TRANSITION = Path("benchmarks/xml-text-formatting-v1-preservation.json")
+XML_TEXT_FORMATTING_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "fresh_evaluate",
+        "xml_declaration",
+        "xml_declaration_evaluate",
+        "xml_attr_prefix_evaluate",
+    )
+}
+
+
+def xml_text_formatting_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        XML_TEXT_FORMATTING_TRANSITION,
+        XML_ATTR_PREFIX_TRANSITION,
+        XML_TEXT_FORMATTING_SOURCE_CHANGES,
+    )
+
+
 def xml_attr_prefix_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = xml_text_formatting_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,

@@ -11,11 +11,13 @@ from codeimpact.partial_bindings import audit
 if TYPE_CHECKING:
     from codeimpact.call_arguments import Query
 
-XMLDeclarationMode = bool | Literal["formatting", "attr-prefix"]
+XMLDeclarationMode = bool | Literal["formatting", "attr-prefix", "text-formatting"]
 FORMATTING_VALUES: dict[str, bool | str] = {
     "force_cdata": True,
     "xml_attribs": False,
     "attr_prefix": "!",
+    "cdata_key": "_CDATA_",
+    "cdata_separator": "\n",
 }
 
 DECLARATION_HANDLERS = {
@@ -561,8 +563,145 @@ def attribute_key_construction(start: ast.FunctionDef, methods: dict[str, ast.Fu
     )
 
 
+def handler_method(expr: ast.AST, methods: dict[str, ast.FunctionDef]) -> ast.FunctionDef | None:
+    match expr:
+        case ast.Call(func=ast.Attribute(value=ast.Name(id="self"), attr=name)):
+            return methods.get(name)
+        case _:
+            return None
+
+
+def text_callback_route(
+    start: ast.FunctionDef,
+    end: ast.FunctionDef,
+    characters: ast.FunctionDef,
+    force: ast.FunctionDef,
+    methods: dict[str, ast.FunctionDef],
+) -> bool:
+    """Trace ordinary character data to local dictionary output."""
+    first = direct_assignment(start.body[0])
+    assert first is not None  # The attribute route already proved this assignment.
+    name = handler_method(first[1], methods)
+    push = next(
+        (
+            handler_method(call, methods)
+            for call in ast.walk(end)
+            if isinstance(call, ast.Call)
+            and len(call.args) == 3
+            and receiver_attribute(call.args[1], "cdata_key")
+        ),
+        None,
+    )
+    interrupt = next(
+        (
+            n.exc.id
+            for n in ast.walk(end)
+            if isinstance(n, ast.Raise) and isinstance(n.exc, ast.Name)
+        ),
+        None,
+    )
+    if name is None or push is None or interrupt is None:
+        return False
+
+    force_list = next(
+        (
+            helper
+            for n in ast.walk(push)
+            if isinstance(n, ast.If) and (helper := handler_method(n.test, methods)) is not None
+        ),
+        None,
+    )
+    if (
+        force_list is None
+        or len(force_list.args.posonlyargs + force_list.args.args) != 3
+        or force_list.args.kwonlyargs
+        or not force_list.body
+        or not shape(force_list.body[0], "if not self.force_list: return False")
+    ):
+        return False
+
+    return (
+        shape(
+            characters,
+            f"""def {characters.name}(self, data):
+    if not self.data:
+        self.data = [data]
+    else:
+        self.data.append(data)
+""",
+        )
+        and shape(
+            end,
+            f"""def {end.name}(self, full_name):
+    name = self.{name.name}(full_name)
+    if len(self.path) == self.item_depth:
+        item = self.item
+        if item is None:
+            item = None if not self.data else self.cdata_separator.join(self.data)
+        should_continue = self.item_callback(self.path, item)
+        if not should_continue:
+            raise {interrupt}
+        if self.stack:
+            self.item, self.data = self.stack.pop()
+        else:
+            self.item = None
+            self.data = []
+        self.path.pop()
+        return
+    if self.stack:
+        data = None if not self.data else self.cdata_separator.join(self.data)
+        item = self.item
+        self.item, self.data = self.stack.pop()
+        if self.strip_whitespace and data:
+            data = data.strip() or None
+        if data and self.{force.name}(name, data) and item is None:
+            item = self.dict_constructor()
+        if item is not None:
+            if data:
+                self.{push.name}(item, self.cdata_key, data)
+            self.item = self.{push.name}(self.item, name, item)
+        else:
+            self.item = self.{push.name}(self.item, name, data)
+    else:
+        self.item = None
+        self.data = []
+    self.path.pop()
+""",
+        )
+        and shape(
+            push,
+            f"""def {push.name}(self, item, key, data):
+    if self.postprocessor is not None:
+        result = self.postprocessor(self.path, key, data)
+        if result is None:
+            return item
+        key, data = result
+    if item is None:
+        item = self.dict_constructor()
+    try:
+        value = item[key]
+        if isinstance(value, list):
+            value.append(data)
+        else:
+            item[key] = [value, data]
+    except KeyError:
+        if self.{force_list.name}(key, data):
+            item[key] = [data]
+        else:
+            item[key] = data
+    return item
+""",
+        )
+    )
+
+
 def formatting_options(
-    query: "Query", sid: str, owner: ast.ClassDef, callbacks: dict[str, str], *, attr_prefix: bool
+    query: "Query",
+    sid: str,
+    owner: ast.ClassDef,
+    callbacks: dict[str, str],
+    *,
+    mode: XMLDeclarationMode,
 ) -> frozenset[str]:
     """Prove the literal options are consumed only by normal formatting branches."""
     methods = {m.name: m for m in owner.body if isinstance(m, ast.FunctionDef)}
@@ -687,7 +826,7 @@ def formatting_options(
     proved = set()
     start = methods.get(callbacks.get("StartElementHandler", ""))
     if (
-        attr_prefix
+        mode in {"attr-prefix", "text-formatting"}
         and start is not None
         # Indirect class and method mutations can bypass the direct receiver checks.
         and not any(isinstance(n, ast.Attribute) and n.attr.startswith("__") for n in parents)
@@ -743,6 +882,7 @@ def formatting_options(
         or not all(query.builtin(sid, name) for name in ("isinstance", "bool"))
     ):
         return frozenset(proved)
+    force = None
     for helper in methods.values():
         receiver = f"self.{helper.name}"
         if not (
@@ -767,6 +907,46 @@ def formatting_options(
                 and confined(helper.name, stmt)
             ):
                 proved.add("force_cdata")
+                force = helper
+
+    if (
+        mode == "text-formatting"
+        and "attr_prefix" in proved
+        and start is not None
+        and force is not None
+        and (characters := methods.get(callbacks.get("CharacterDataHandler", ""))) is not None
+        and all(
+            option(name, default)
+            for name, default in (
+                ("cdata_key", "#text"),
+                ("cdata_separator", ""),
+                ("strip_whitespace", True),
+            )
+        )
+        and all(query.builtin(sid, name) for name in ("KeyError", "list"))
+    ):
+        # The start, text, and end methods own the text buffer and element stack.
+        state_nodes = {
+            node for method in (init, start, characters, end) for node in ast.walk(method)
+        }
+        if (
+            all(
+                (stored := initializer.get(name)) is not None
+                and shape(ast.Expr(value=stored[1]), literal)
+                for name, literal in (
+                    ("data", "[]"),
+                    ("stack", "[]"),
+                    ("path", "[]"),
+                    ("item", "None"),
+                )
+            )
+            and all(member in state_nodes for member in members if member.attr in {"data", "stack"})
+            and confined("cdata_key", end)
+            and confined("cdata_separator", end)
+            and text_callback_route(start, end, characters, force, methods)
+        ):
+            proved.update(("cdata_key", "cdata_separator"))
+
     return frozenset(proved)
 
 
@@ -921,16 +1101,12 @@ else:
     if not route:
         return None
     if (
-        mode in {"formatting", "attr-prefix"}
+        mode in {"formatting", "attr-prefix", "text-formatting"}
         and handler_class is not None
         and NORMAL_HANDLERS <= callbacks.keys()
         and sum(isinstance(n, ast.Name) and n.id == handler_class.name for n in ast.walk(tree)) == 1
     ):
-        return OrdinaryRoute(
-            formatting_options(
-                query, sid, handler_class, callbacks, attr_prefix=mode == "attr-prefix"
-            )
-        )
+        return OrdinaryRoute(formatting_options(query, sid, handler_class, callbacks, mode=mode))
     return OrdinaryRoute(frozenset())
 
 
@@ -1047,6 +1223,8 @@ def bypasses(
                 forwarded is None
                 or set(bound[forwarded.arg]) != options
                 or ("attr_prefix" in options and len(options) != 1)
+                or ("cdata_key" in options and options != {"force_cdata", "cdata_key"})
+                or ("cdata_separator" in options and options != {"cdata_separator"})
                 or any(
                     keyword.arg in options
                     and not exact_constant(keyword.value, FORMATTING_VALUES[keyword.arg])

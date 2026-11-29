@@ -25,7 +25,9 @@ OUTPUT = Path(f"reports/real-v6-{NAME}-evaluation.json")
 
 class Receipt(StrictModel):
     schema_version: Literal["1.0"]
-    name: Literal["xml-declaration-v1", "xml-formatting-v1", "xml-attr-prefix-v1"]
+    name: Literal[
+        "xml-declaration-v1", "xml-formatting-v1", "xml-attr-prefix-v1", "xml-text-formatting-v1"
+    ]
     preservation_sha256: SHA256
     predecessor_report_sha256: SHA256
     report_sha256: SHA256

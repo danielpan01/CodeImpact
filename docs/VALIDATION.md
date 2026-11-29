@@ -5055,3 +5055,38 @@ Independent label review is pending.
 Logs and determinism scripts are under `reports/xml-attr-prefix/`.
 [Source preservation receipt](../benchmarks/xml-attr-prefix-v1-preservation.json)
 · [Successor measurement](../datasets/real-v6-successors/xml-attr-prefix-v1.json)
+
+## Bounded XML literal text formatting
+
+Started from clean merged `main` at `8dc8606`. The attribute-prefix
+replay reproduced 219/399 selections with 188 draft false positives and
+zero false negatives. The four pinned regressions failed before the
+change because `test_custom_cdata` and `test_semi_structured` were
+recommended in both cases. All four passed after implementation. The
+regressions check the original call locations in both revisions,
+including the two independent calls in `test_semi_structured`.
+Upstream snapshots and tests were read as source data.
+
+The text-formatting successor selects **215/399** definitions with
+**27 draft true positives**, **184 false positives**, **zero false
+negatives**, **176 true negatives**, and **four selected uncertain
+definitions**. The two target recommendations are the only removals
+in each XMLtodict case. Retained selections, scores, and evidence
+match the prior replay. The call graph and direct changed-test paths
+are preserved. The other four cases match exactly. Independent label
+review is pending.
+[Source trace, exact delta, and remaining discrepancies](REAL_EVALUATION_V6.md#xml-literal-text-formatting)
+
+| Check | Observed result |
+| --- | --- |
+| Focused regressions | 199 passed. Coverage includes the four pinned regressions, mixed proved and unproved calls, unknown options and keyword expansion, custom callbacks and allocators, handler state, one-sided proof, independent evidence, and direct changed tests. |
+| Pilot and frontend formatting | The local pilot passed readiness, static UI, public demo, key protection, frozen-input report replay, and the no-storage check. Prettier passed. |
+| Browser suite | All 290 tests passed across desktop Chromium, Firefox, and WebKit and both mobile projects. Two workers, retries disabled. |
+| Determinism | The successor report was byte-identical at hash seeds 7 and 173. At each seed, 229 analyses across 35 report profiles matched with snapshot files reversed. The full successor report also matched with case order reversed. The only omitted analysis field was `stats.elapsed_ms`. |
+| Offline evaluations and preservation | All 33 Make targets passed. All 192 archived report hashes matched. Frozen v6 snapshots, draft labels, first-run receipts, and all three earlier successor receipts matched the starting tree. |
+| `make check` | Ruff lint and format, mypy, and the production build passed. Pytest reported 1,986 passed, one Linux-only `RLIMIT_AS` skip on macOS, and one existing Starlette TestClient deprecation warning. Overall coverage was 91%. |
+| Worktree | `git diff --check` passed. Changes are unstaged and uncommitted. |
+
+Logs and determinism scripts are under `reports/xml-text-formatting/`.
+[Source preservation receipt](../benchmarks/xml-text-formatting-v1-preservation.json)
+· [Successor measurement](../datasets/real-v6-successors/xml-text-formatting-v1.json)

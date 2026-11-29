@@ -534,6 +534,25 @@ arguments, other prefixes or option combinations, namespace-aware input,
 custom parsers or callbacks, and rebound or escaped handler state preserve
 the recommendation when the declaration path is still possible.
 
+### Literal XML text formatting
+
+For the same ordinary literal XML, the text rule accepts either
+`force_cdata=True` paired with `cdata_key='_CDATA_'` or a standalone
+`cdata_separator='\n'`. It checks the forwarded arguments and exact
+constructor field bindings on the fresh handler. The start, character,
+and end callbacks own the character buffer and stack. The end callback
+joins the buffered strings and passes the formatted text to local
+dictionary insertion. The forced text branch uses a builtin dictionary
+and the exact key. Callback defaults keep the postprocessor inactive
+and the force-list helper on its early return.
+
+The proof requires the supported callback shapes and local state in both
+revisions. Unproved calls, handler rebinding or escape, expanded keywords,
+custom parsers or callbacks, overridden dictionary constructors, and
+other text option values preserve evidence. A test with multiple calls
+loses the declaration path only when every call qualifies in both
+revisions.
+
 ## Interfaces and UI
 
 `GET /health`, `GET /ready`, `GET /api/config`, `GET /api/demo`, `GET /api/demo/snapshots`, `POST /api/analyze` and

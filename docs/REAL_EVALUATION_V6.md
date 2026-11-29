@@ -226,3 +226,49 @@ covers the literal `'!'` setting with ordinary, non-namespaced XML and
 the verified source handler. Other prefixes and option combinations,
 opaque or alternate callbacks, keyword expansion, streams, and
 namespace-aware inputs remain outside this proof.
+
+
+## XML literal text formatting
+
+`make evaluate-real-v6-xml-text-formatting` runs `xml-text-formatting-v1`
+against the frozen v6 snapshots. It verifies all earlier v6 replays and
+pins the successor report hash and exact recommendation delta.
+[Successor receipt](../datasets/real-v6-successors/xml-text-formatting-v1.json)
+· [Source preservation receipt](../benchmarks/xml-text-formatting-v1-preservation.json)
+
+In both cases and both revisions, `parse` forwards keyword arguments to
+the fresh SAX handler at `xmltodict.py:337`. The constructor stores
+`cdata_key` at line 40 and `cdata_separator` at line 42. For
+`test_custom_cdata`, `force_cdata=True` selects the ordinary text wrapper
+at line 133. Line 137 passes `'_CDATA_'` and the text to `push_data`,
+which writes to the local dictionary at line 175. The verified dictionary
+constructor is builtin and the postprocessor is inactive.
+
+For `test_semi_structured`, the registered character callback accumulates
+ordinary text in the handler's local list. End-element handling joins
+that list at line 127. The call at line 122 uses the default empty
+separator. The call at line 123 supplies a literal newline and qualifies
+independently. Neither ordinary input supplies events that invoke the
+edited declaration handlers.
+[Entity policy change](https://github.com/martinblech/xmltodict/commit/c986d2d37a93d45fcc059b09063d9d9c45a655ec)
+· [DOCTYPE change](https://github.com/martinblech/xmltodict/commit/25b61a41f580cfc211df07c5fbbf603bd8eb5a5f)
+
+| Case | Selected before → after | TP | FP before → after | FN | TN before → after | Uncertain selected / total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| XMLtodict allows DOCTYPE without entities | 49 → 47 / 102 | 5 | 43 → 41 | 0 | 53 → 55 | 1 / 1 |
+| XMLtodict rejects entity declarations | 48 → 46 / 101 | 3 | 44 → 42 | 0 | 53 → 55 | 1 / 1 |
+| **Overall** | **219 → 215 / 399** | **27** | **188 → 184** | **0** | **172 → 176** | **4 / 12** |
+
+Both cases remove only `tests/test_xmltodict.py::test_custom_cdata` at
+line 98 and `tests/test_xmltodict.py::test_semi_structured` at lines
+122–123. All their call edges remain. Every retained recommendation keeps
+its score and evidence, and the four non-XML reports match their prior
+results. Resolved recommendations fall from 125 to 121. Precision against
+the draft labels rises from 27/215 (12.56%) to 27/211 (12.80%), and recall
+stays at 27/27. Independent label review is pending.
+
+The two XMLtodict cases retain 83 draft false positives. The text rule
+covers only these exact option values and combinations on the supported
+ordinary callback route. Dynamic inputs, alternate formatting, custom
+parsers and callbacks, and handler state the analyzer cannot prove keep
+their available evidence.
