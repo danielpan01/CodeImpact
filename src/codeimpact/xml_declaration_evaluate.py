@@ -31,6 +31,7 @@ class Receipt(StrictModel):
         "xml-attr-prefix-v1",
         "xml-text-formatting-v1",
         "xml-selective-cdata-v1",
+        "xml-cdata-callback-v1",
     ]
     preservation_sha256: SHA256
     predecessor_report_sha256: SHA256

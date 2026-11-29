@@ -571,6 +571,29 @@ tuples, expanded arguments, other formatting overrides, custom parser
 or callback bindings, and rebound or escaped handler state keep their
 available evidence.
 
+### Test-local CDATA callbacks
+
+The ordinary SAX route can also accept one test-local function passed
+directly as the standalone `force_cdata` keyword. Its definition must
+precede each use at the test's top level, count as the only binding of
+its name, and have three plain positional parameters. The entire body
+must return whether its second parameter is in a fresh literal list of
+at most 32 exact strings and 4,096 total characters. The list entries
+can be any exact strings because comparison with the ordinary element
+name uses builtin string equality. The test can reuse that function in
+several proved parse calls.
+
+The verified handler receives an ordinary element-name string. A
+plain function does not support membership, so the helper's builtin
+`TypeError` branch sends the function the built-in path slice, element
+name, and buffered text. The function reads just the name, and the
+boolean result only controls a local text wrapper.
+
+Captures, aliases, escapes, rebinding, decorators, defaults, computed
+list entries, and unproved parser or handler state preserve available
+declaration evidence. The selection check uses both revisions and
+every relevant call site without changing the graph.
+
 ## Interfaces and UI
 
 `GET /health`, `GET /ready`, `GET /api/config`, `GET /api/demo`, `GET /api/demo/snapshots`, `POST /api/analyze` and

@@ -324,3 +324,53 @@ only the verified ordinary handler and the supported literal forms.
 Unknown or mixed-type names, alternate XML input or parser bindings,
 custom callbacks, and combined formatting overrides keep their
 available evidence.
+
+## XML test-local CDATA callback
+
+`make evaluate-real-v6-xml-cdata-callback` replays the frozen v6 inputs
+and predecessors, then checks the exact delta and report hash against
+`xml-cdata-callback-v1`. The predecessor reproduced from merged `main`
+at `7759650` and matched the archived report byte for byte.
+[Successor receipt](../datasets/real-v6-successors/xml-cdata-callback-v1.json)
+· [Source preservation receipt](../benchmarks/xml-cdata-callback-v1-preservation.json)
+
+In both revisions of each XMLtodict case,
+`tests/test_xmltodict.py::test_selective_force_cdata_callable` defines
+`should_force_cdata(path, key, value)` at line 58. Line 59 returns
+`key in ["b", "d"]`, and line 61 is the callback's only use. The
+test passes it directly as `force_cdata` with ordinary literal XML.
+The fresh handler receives the option at `xmltodict.py:337` and
+stores it at line 41. The name helper returns Expat's exact string
+at lines 53–54 because the namespace table is `None`. The end
+callback passes that name to the helper at line 133. The membership
+attempt at line 194 on the plain function raises builtin `TypeError`.
+The handler then invokes the function at line 196.
+The function reads only the element name. Membership in the fresh
+literal list returns a boolean, which only controls local text wrapping.
+The edited declaration handlers remain unreachable through that parse.
+[DOCTYPE change](https://github.com/martinblech/xmltodict/commit/25b61a41f580cfc211df07c5fbbf603bd8eb5a5f)
+· [Entity policy change](https://github.com/martinblech/xmltodict/commit/c986d2d37a93d45fcc059b09063d9d9c45a655ec)
+
+| Case | Selected before → after | TP | FP before → after | FN | TN before → after | Uncertain selected / total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| XMLtodict allows DOCTYPE without entities | 41 → 40 / 102 | 5 | 35 → 34 | 0 | 61 → 62 | 1 / 1 |
+| XMLtodict rejects entity declarations | 40 → 39 / 101 | 3 | 36 → 35 | 0 | 61 → 62 | 1 / 1 |
+| **Overall** | **203 → 201 / 399** | **27** | **172 → 170** | **0** | **188 → 190** | **4 / 12** |
+
+The callback test is the only removal in each case. Its previous
+both-revision recommendation ended at `xmltodict.py::parse`. The call
+edge at line 61 remains in both revisions. All retained scores and
+evidence, independent paths, direct changed-test evidence, and the
+four non-XML analyses match the predecessor. Resolved recommendations
+fall from 109 to 107. Precision against draft labels rises from
+27/199 (13.57%) to 27/197 (13.71%), and recall stays at 27/27.
+Independent label review is pending.
+
+The XMLtodict cases retain 69 draft false positives. The callback rule
+covers one unconditional test-local definition with a plain signature
+and a bounded literal list of exact strings. Builtin string equality
+also covers entries such as an empty string or a string with a colon.
+Captures, other uses of the function, custom parser options, and
+unproved handler behavior keep their evidence. One unsupported input
+keeps the recommendation even if another parse uses the same callback
+on supported XML.
