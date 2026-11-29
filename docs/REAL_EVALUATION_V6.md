@@ -374,3 +374,47 @@ Captures, other uses of the function, custom parser options, and
 unproved handler behavior keep their evidence. One unsupported input
 keeps the recommendation even if another parse uses the same callback
 on supported XML.
+
+## XML test-local postprocessors
+
+`make evaluate-real-v6-xml-postprocessor` checks the exact recommendation
+delta and report hash against `xml-postprocessor-v1`. The predecessor
+reproduced from merged `main` at `d9e1b49` with 201 selections.
+[Successor receipt](../datasets/real-v6-successors/xml-postprocessor-v1.json)
+· [Source preservation receipt](../benchmarks/xml-postprocessor-v1-preservation.json)
+
+The three tests and the relevant handler methods match in both revisions
+of each XMLtodict case. Each test passes its only local three-argument
+function directly as `postprocessor`. The fresh handler receives the
+keyword at `xmltodict.py:337–338` and stores it at line 43. The attribute
+loop at lines 89–97 passes string values under `@`-prefixed keys and
+builds a builtin dictionary from the returned entries. The end handler
+at lines 128–140 supplies stripped text, `None`, or the locally built
+dictionary to `push_data`. At lines 157–164, the callback's tuple supplies
+the insertion key and value, or `None` leaves the item alone.
+[DOCTYPE change](https://github.com/martinblech/xmltodict/commit/25b61a41f580cfc211df07c5fbbf603bd8eb5a5f)
+· [Entity policy change](https://github.com/martinblech/xmltodict/commit/c986d2d37a93d45fcc059b09063d9d9c45a655ec)
+
+| Removed recommendation in `tests/test_xmltodict.py` | Parse line | Callback inputs on the pinned route |
+| --- | ---: | --- |
+| `test_postprocessor` | 196 | Element `b` receives strings `"1"`, `"2"`, and `"x"`. The root `a` receives the locally built dictionary. The callback renames converted entries and returns the original pair for the failed conversions. |
+| `test_postprocessor_attribute` | 205 | The attribute site receives `("@b", "1")`. The root `a` receives the locally built dictionary. The attribute is converted and the root passes through. |
+| `test_postprocessor_skip` | 215 | Each `b` is a bare decimal text leaf. The callback converts `"1"`, `"2"`, and `"3"` and skips integer `3`. The root dictionary reaches the unchanged-pair return without conversion. |
+
+| Case | Selected before → after | TP | FP before → after | FN | TN before → after | Uncertain selected / total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| XMLtodict allows DOCTYPE without entities | 40 → 37 / 102 | 5 | 34 → 31 | 0 | 62 → 65 | 1 / 1 |
+| XMLtodict rejects entity declarations | 39 → 36 / 101 | 3 | 35 → 32 | 0 | 62 → 65 | 1 / 1 |
+| **Overall** | **201 → 195 / 399** | **27** | **170 → 164** | **0** | **190 → 196** | **4 / 12** |
+
+These are the only six removals. Each previously used a both-revision
+resolved path to `xmltodict.py::parse`. The call edges, stable IDs,
+retained scores and evidence, and the four non-XML analyses match
+the predecessor. Resolved recommendations fell from 107 to 101.
+Draft precision rose from 27/197 (13.71%) to 27/191 (14.14%), and draft
+recall stayed at 27/27. Independent label review is pending.
+
+The XMLtodict cases retain 63 draft false positives. The new proof
+covers just these two local callback shapes with default formatting
+and ordinary parsed input. An unknown parse input or handler, a custom
+conversion, or even a second unproved call prevents the exclusion.

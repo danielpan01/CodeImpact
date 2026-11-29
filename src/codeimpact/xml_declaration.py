@@ -13,9 +13,16 @@ if TYPE_CHECKING:
 
 XMLDeclarationMode = (
     bool
-    | Literal["formatting", "attr-prefix", "text-formatting", "selective-cdata", "cdata-callback"]
+    | Literal[
+        "formatting",
+        "attr-prefix",
+        "text-formatting",
+        "selective-cdata",
+        "cdata-callback",
+        "postprocessor",
+    ]
 )
-SELECTIVE_CDATA_MODES = {"selective-cdata", "cdata-callback"}
+SELECTIVE_CDATA_MODES = {"selective-cdata", "cdata-callback", "postprocessor"}
 FORMATTING_VALUES: dict[str, bool | str] = {
     "force_cdata": True,
     "xml_attribs": False,
@@ -39,6 +46,7 @@ XML_ATTR = re.compile(rf"""[ \t\r\n]+({XML_NAME})[ \t\r\n]*=[ \t\r\n]*(?:"[^"<&]
 XML_TAG = re.compile(rf"<(/?)({XML_NAME})")
 XML_TAG_END = re.compile(r"[ \t\r\n]*(/?>)")
 XML_TEXT = re.compile(r"[^<&]+")
+DECIMAL_TEXT = re.compile(r"[+-]?[0-9]{1,32}")
 STANDARD_IMPORTS = {
     "collections",
     "inspect",
@@ -71,7 +79,7 @@ AST_EFFECTS = {
 }
 
 
-def ordinary_xml(value: str) -> bool:
+def ordinary_xml(value: str, *, numeric_b: bool = False) -> bool:
     """Recognize only markup covered by the installed element and text handlers."""
     if (
         not value.startswith("<")
@@ -105,6 +113,17 @@ def ordinary_xml(value: str) -> bool:
         if end is None:
             return False
         pos = end.end()
+        if numeric_b and name == "b" and not closing:
+            # A bare leaf enters push_data with stripped text, never a dict or None.
+            if attrs or end[1] != ">" or (text := XML_TEXT.match(value, pos)) is None:
+                return False
+            closing_tag = XML_TAG.match(value, text.end())
+            if (
+                closing_tag is None
+                or closing_tag.groups() != ("/", name)
+                or not DECIMAL_TEXT.fullmatch(text[0].strip())
+            ):
+                return False
         if closing:
             if end[1] != ">" or not stack or stack.pop() != name:
                 return False
@@ -524,12 +543,12 @@ def selective_cdata_literal(node: ast.expr) -> bool:
 
 
 @dataclass(frozen=True)
-class LocalCdataCallback:
+class LocalCallback:
     definition: ast.FunctionDef
     calls: frozenset[ast.Call]
 
 
-def local_cdata_callback(fn: ast.AST | None, calls: list[ast.Call]) -> LocalCdataCallback | None:
+def local_callback(fn: ast.AST | None, calls: list[ast.Call], option: str) -> LocalCallback | None:
     """Prove a local definition whose only uses pass it directly to the parser."""
     if not isinstance(fn, ast.FunctionDef):
         return None
@@ -537,7 +556,7 @@ def local_cdata_callback(fn: ast.AST | None, calls: list[ast.Call]) -> LocalCdat
         kw.value: call
         for call in calls
         for kw in call.keywords
-        if kw.arg == "force_cdata" and isinstance(kw.value, ast.Name)
+        if kw.arg == option and isinstance(kw.value, ast.Name)
     }
     names = {use.id for use in uses}
     if len(names) != 1:
@@ -556,19 +575,6 @@ def local_cdata_callback(fn: ast.AST | None, calls: list[ast.Call]) -> LocalCdat
     args = definition.args
     if len(args.args) != 3 or any((args.posonlyargs, args.kwonlyargs, args.vararg, args.kwarg)):
         return None
-    match definition.body:
-        case [
-            ast.Return(
-                value=ast.Compare(
-                    left=ast.Name(id=key),
-                    ops=[ast.In()],
-                    comparators=[ast.List(elts=elements)],
-                )
-            )
-        ] if key == args.args[1].arg and bounded_cdata_strings(elements):
-            pass
-        case _:
-            return None
     supported: set[ast.AST] = set()
     for stmt in fn.body[fn.body.index(definition) + 1 :]:
         descendants = list(ast.walk(stmt))
@@ -579,7 +585,72 @@ def local_cdata_callback(fn: ast.AST | None, calls: list[ast.Call]) -> LocalCdat
             supported.update(n for n in descendants if n in uses)
     if uses.keys() != supported:
         return None
-    return LocalCdataCallback(definition, frozenset(uses.values()))
+    return LocalCallback(definition, frozenset(uses.values()))
+
+
+def cdata_membership(definition: ast.FunctionDef) -> bool:
+    match definition.body:
+        case [
+            ast.Return(
+                value=ast.Compare(
+                    left=ast.Name(id=key),
+                    ops=[ast.In()],
+                    comparators=[ast.List(elts=elements)],
+                )
+            )
+        ]:
+            return key == definition.args.args[1].arg and bounded_cdata_strings(elements)
+        case _:
+            return False
+
+
+CallbackKind = Literal["cdata", "integer-suffix", "skip-three"]
+
+
+@dataclass(frozen=True)
+class ProvedCallback:
+    binding: LocalCallback
+    kind: CallbackKind
+
+
+def postprocessor_kind(
+    query: "Query", source: str, definition: ast.FunctionDef
+) -> CallbackKind | None:
+    tree = query.index.syntax[f"{query.index.nodes[source].path}::<module>"]
+
+    def builtin(name: str) -> bool:
+        return not bindings(tree, name) and query.builtin(source, name)
+
+    if not builtin("int"):
+        return None
+    path, key, value = (arg.arg for arg in definition.args.args)
+    signature = f"def {definition.name}({path}, {key}, {value}):"
+    if (
+        shape(
+            definition,
+            f"""{signature}
+    try:
+        return {key} + ':int', int({value})
+    except (ValueError, TypeError):
+        return {key}, {value}
+""",
+        )
+        and builtin("ValueError")
+        and builtin("TypeError")
+    ):
+        return "integer-suffix"
+    if shape(
+        definition,
+        f"""{signature}
+    if {key} == 'b':
+        {value} = int({value})
+        if {value} == 3:
+            return None
+    return {key}, {value}
+""",
+    ):
+        return "skip-three"
+    return None
 
 
 def attribute_key_construction(start: ast.FunctionDef, methods: dict[str, ast.FunctionDef]) -> bool:
@@ -662,8 +733,8 @@ def text_callback_route(
     characters: ast.FunctionDef,
     force: ast.FunctionDef,
     methods: dict[str, ast.FunctionDef],
-) -> bool:
-    """Trace ordinary character data to local dictionary output."""
+) -> ast.FunctionDef | None:
+    """Return the proved local insertion method for ordinary character data."""
     first = direct_assignment(start.body[0])
     assert first is not None  # The attribute route already proved this assignment.
     name = handler_method(first[1], methods)
@@ -686,7 +757,7 @@ def text_callback_route(
         None,
     )
     if name is None or push is None or interrupt is None:
-        return False
+        return None
 
     force_list = next(
         (
@@ -703,9 +774,9 @@ def text_callback_route(
         or not force_list.body
         or not shape(force_list.body[0], "if not self.force_list: return False")
     ):
-        return False
+        return None
 
-    return (
+    if (
         shape(
             characters,
             f"""def {characters.name}(self, data):
@@ -777,13 +848,16 @@ def text_callback_route(
     return item
 """,
         )
-    )
+    ):
+        return push
+    return None
 
 
 @dataclass(frozen=True)
 class OrdinaryRoute:
     formatting: frozenset[str] = frozenset()
     selective_cdata: bool = False
+    postprocessor: bool = False
 
 
 def formatting_route(
@@ -1000,7 +1074,7 @@ def formatting_route(
                 proved.add("force_cdata")
                 force = helper
 
-    selective_cdata = False
+    selective_cdata = postprocessor = False
     if (
         mode in {"text-formatting"} | SELECTIVE_CDATA_MODES
         and "attr_prefix" in proved
@@ -1035,7 +1109,7 @@ def formatting_route(
             and all(member in state_nodes for member in members if member.attr in {"data", "stack"})
             and confined("cdata_key", end)
             and confined("cdata_separator", end)
-            and text_callback_route(start, end, characters, force, methods)
+            and (push := text_callback_route(start, end, characters, force, methods)) is not None
         ):
             proved.update(("cdata_key", "cdata_separator"))
             # With exact bools or tuples of strings, this helper returns before
@@ -1057,8 +1131,19 @@ def formatting_route(
 """,
                 )
             )
+            if mode == "postprocessor" and option("postprocessor", None):
+                callback_nodes = set(ast.walk(start)) | set(ast.walk(push))
+                # These exact methods pass only Expat attribute strings, buffered
+                # text, None, or the handler's own builtin dictionaries. The
+                # default empty namespace table and disabled force-list/CDATAs
+                # keep every entry on these local routes.
+                postprocessor = all(
+                    m in callback_nodes
+                    for m in members
+                    if m.attr == "postprocessor" and isinstance(m.ctx, ast.Load)
+                )
 
-    return OrdinaryRoute(frozenset(proved), selective_cdata)
+    return OrdinaryRoute(frozenset(proved), selective_cdata, postprocessor)
 
 
 def ordinary_parse(
@@ -1280,6 +1365,27 @@ def call_environment(
     raise ValueError("unproved call scope")
 
 
+def proved_callback(
+    query: "Query",
+    source: str,
+    calls: list[ast.Call],
+    route: OrdinaryRoute,
+    mode: XMLDeclarationMode,
+) -> ProvedCallback | None:
+    fn = query.index.syntax.get(source)
+    if mode == "postprocessor" and route.postprocessor:
+        if (binding := local_callback(fn, calls, "postprocessor")) is not None and (
+            kind := postprocessor_kind(query, source, binding.definition)
+        ) is not None:
+            return ProvedCallback(binding, kind)
+    if mode in {"cdata-callback", "postprocessor"} and route.selective_cdata:
+        if (binding := local_callback(fn, calls, "force_cdata")) is not None and cdata_membership(
+            binding.definition
+        ):
+            return ProvedCallback(binding, "cdata")
+    return None
+
+
 def closed_calls(
     query: "Query", source: str, calls: list[ast.Call], definition: ast.FunctionDef | None
 ) -> bool:
@@ -1290,6 +1396,9 @@ def closed_calls(
     permitted = set(calls)
     functions = {n for call in permitted for n in ast.walk(call.func)}
     roots = {n.id for n in functions if isinstance(n, ast.Name)}
+    if definition is not None:
+        # Calls inside the validated callback are the exact builtin int forms.
+        permitted.update(n for n in ast.walk(definition) if isinstance(n, ast.Call))
     return all(
         s is definition or isinstance(s, (ast.Assign, ast.Assert, ast.Return, ast.Expr))
         for s in fn.body
@@ -1309,7 +1418,7 @@ def bypasses(
     guard: Guard,
     literal_route: OrdinaryRoute | None,
     call: ast.Call,
-    callback: LocalCdataCallback | None,
+    callback: ProvedCallback | None,
 ) -> bool:
     from codeimpact.call_arguments import Uncertain
 
@@ -1323,7 +1432,7 @@ def bypasses(
         return False
     try:
         local = call_environment(
-            query, source, target, call, callback.definition if callback else None
+            query, source, target, call, callback.binding.definition if callback else None
         )
         query.steps = 0
         args, kwargs = query.supplied(call, binding, local)
@@ -1331,15 +1440,26 @@ def bypasses(
         positional = guard.node.args.posonlyargs + guard.node.args.args
         explicit = {p.arg for p in positional[: len(args)]} | set(kwargs)
         options = explicit - {guard.parameter, guard.input}
-        if type(bound[guard.input]) is not str or not options <= literal_route.formatting:
+        postprocessing = options == {"postprocessor"} and literal_route.postprocessor
+        if type(bound[guard.input]) is not str or (
+            not postprocessing and not options <= literal_route.formatting
+        ):
             return False
         if options:
             forwarded = guard.node.args.kwarg
+            if forwarded is None or set(bound[forwarded.arg]) != options:
+                return False
+        numeric_b = False
+        if postprocessing:
+            if not callback or callback.kind == "cdata" or call not in callback.binding.calls:
+                return False
+            # Attribute keys start with '@' and the text slot is '#text'.
+            # Only elements named 'b' can enter the unguarded conversion.
+            numeric_b = callback.kind == "skip-three"
+        elif options:
             allow_selective = literal_route.selective_cdata and options == {"force_cdata"}
             if (
-                forwarded is None
-                or set(bound[forwarded.arg]) != options
-                or ("attr_prefix" in options and len(options) != 1)
+                ("attr_prefix" in options and len(options) != 1)
                 or ("cdata_key" in options and options != {"force_cdata", "cdata_key"})
                 or ("cdata_separator" in options and options != {"cdata_separator"})
                 or any(
@@ -1350,7 +1470,11 @@ def bypasses(
                             allow_selective
                             and (
                                 selective_cdata_literal(keyword.value)
-                                or (callback is not None and call in callback.calls)
+                                or (
+                                    callback is not None
+                                    and callback.kind == "cdata"
+                                    and call in callback.binding.calls
+                                )
                             )
                         )
                     )
@@ -1368,7 +1492,9 @@ def bypasses(
                 return False
         if guard.parameter in explicit and bound[guard.parameter] is False:
             return not options
-        return bound[guard.parameter] is True and ordinary_xml(bound[guard.input])
+        return bound[guard.parameter] is True and ordinary_xml(
+            bound[guard.input], numeric_b=numeric_b
+        )
     except (Uncertain, ValueError, RecursionError):
         return False
 
@@ -1378,7 +1504,7 @@ class DeclarationReachability:
         self, queries: tuple["Query", ...], targets: set[str], *, mode: XMLDeclarationMode
     ):
         self.queries = queries
-        self.allow_local_callback = mode == "cdata-callback"
+        self.mode = mode
         self.guards: dict[str, tuple[Guard, Guard]] = {}
         self.literal_routes: dict[str, tuple[OrdinaryRoute | None, OrdinaryRoute | None]] = {}
         before, after = queries
@@ -1410,15 +1536,15 @@ class DeclarationReachability:
                 if binding.source == source and binding.target == target
             ]
             callback = (
-                local_cdata_callback(query.index.syntax.get(source), calls)
-                if self.allow_local_callback and literal_route and literal_route.selective_cdata
+                proved_callback(query, source, calls, literal_route, self.mode)
+                if literal_route
                 else None
             )
             if (
                 not calls
                 or closed
                 and not closed_calls(
-                    query, source, calls, callback.definition if callback else None
+                    query, source, calls, callback.binding.definition if callback else None
                 )
                 or not all(
                     bypasses(query, source, target, guard, literal_route, call, callback)

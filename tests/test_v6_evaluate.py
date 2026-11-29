@@ -809,3 +809,199 @@ def test_cdata_callback_successor_changes_only_the_two_proved_recommendations():
             assert CDATA_CALLBACK_ID in old["case"]["expected_unaffected"]
         else:
             assert new == old
+
+
+POSTPROCESSOR_LINES = {
+    "test_postprocessor": 196,
+    "test_postprocessor_attribute": 205,
+    "test_postprocessor_skip": 215,
+}
+POSTPROCESSOR_RENAME = """    def choose(path, key, value):
+        try:
+            return key + ':int', int(value)
+        except (ValueError, TypeError):
+            return key, value
+"""
+POSTPROCESSOR_SKIP = """    def choose(path, key, value):
+        if key == 'b':
+            value = int(value)
+            if value == 3:
+                return None
+        return key, value
+"""
+POSTPROCESSOR_CALL = 'parse("<a><b>1</b><b>3</b></a>", postprocessor=choose)'
+
+
+@pytest.mark.parametrize("case_id", ("xmltodict_doctype", "xmltodict_entity_policy"))
+@pytest.mark.parametrize("test_name", POSTPROCESSOR_LINES)
+def test_pinned_local_postprocessor_keeps_the_parser_edge(case_id, test_name):
+    from codeimpact.analyzer import analyze
+    from codeimpact.corpus import CorpusCase
+    from codeimpact.evaluate import validate_report
+
+    case = CorpusCase.model_validate(load(v6.DIRECTORY / "cases" / f"{case_id}.json"))
+    old = analyze(case.request, xml_declaration="cdata-callback")
+    report = analyze(case.request)
+    validate_report(case.request, report)
+    test_id = f"tests/test_xmltodict.py::{test_name}"
+    previous = next(rec for rec in old.recommendations if rec.symbol == test_id)
+    assert previous.evidence_path == [test_id, "xmltodict.py::parse"]
+    assert previous.path_revision == "both"
+    assert test_id not in {rec.symbol for rec in report.recommendations}
+    assert report.edges == old.edges
+    edge = next(
+        e
+        for e in report.edges
+        if e.source == test_id and e.target == "xmltodict.py::parse" and e.kind == "call"
+    )
+    for sites in (edge.before, edge.after):
+        assert [site.location.line for site in sites] == [POSTPROCESSOR_LINES[test_name]]
+
+
+@pytest.mark.parametrize(
+    ("definition", "xml"),
+    [
+        (
+            POSTPROCESSOR_RENAME,
+            '<a b="1"><b>nonnumeric</b><empty/><nested><child>2</child></nested></a>',
+        ),
+        (POSTPROCESSOR_SKIP, '<a b="text"><b>  +3 </b><c><child/></c></a>'),
+        (POSTPROCESSOR_SKIP, "<b>-2</b>"),
+    ],
+)
+def test_local_postprocessor_proves_each_callback_value(text_formatting_sources, definition, xml):
+    body = cdata_callback_body(f"parse({xml!r}, postprocessor=choose)", definition=definition)
+    report = analyze_text_formatting(text_formatting_sources, body)
+    assert not report.recommendations
+
+
+@pytest.mark.parametrize(
+    "xml",
+    [
+        "<a><b>1</b><b/></a>",
+        "<a><b>1</b><b>   </b></a>",
+        "<a><b>1</b><b>text</b></a>",
+        "<a><b>1</b><b><c>3</c></b></a>",
+        '<a><b>1</b><b x="3">2</b></a>',
+        "<a><b>1</b><b>3<!--note--></b></a>",
+        "<b>" + "3" * 33 + "</b>",
+    ],
+)
+def test_local_postprocessor_skip_requires_decimal_text_for_every_b(text_formatting_sources, xml):
+    body = cdata_callback_body(
+        f"parse({xml!r}, postprocessor=choose)", definition=POSTPROCESSOR_SKIP
+    )
+    report = analyze_text_formatting(text_formatting_sources, body)
+    assert [rec.symbol for rec in report.recommendations] == ["test_text.py::test_callback"]
+    assert report.recommendations[0].path_revision == "both"
+
+
+@pytest.mark.parametrize(
+    ("definition", "prefix", "suffix"),
+    [
+        (POSTPROCESSOR_RENAME.replace("int(value)", "custom(value)"), "", ""),
+        (POSTPROCESSOR_RENAME, "    int = custom\n", ""),
+        (POSTPROCESSOR_RENAME, "", "    int = custom\n"),
+        (POSTPROCESSOR_RENAME, "    TypeError = CustomError\n", ""),
+        (POSTPROCESSOR_RENAME, "    ValueError = CustomError\n", ""),
+        (POSTPROCESSOR_RENAME.replace("path, key", "int, key"), "", ""),
+        (POSTPROCESSOR_RENAME.replace("':int'", "suffix"), "    suffix = ':int'\n", ""),
+        (POSTPROCESSOR_RENAME.replace("int(value)", "int(path[-1])"), "", ""),
+        (POSTPROCESSOR_RENAME.replace("ValueError, TypeError", "ValueError, Exception"), "", ""),
+        (POSTPROCESSOR_RENAME.replace("return key, value", "raise"), "", ""),
+        (POSTPROCESSOR_SKIP.replace("value == 3", "value == stop"), "    stop = 3\n", ""),
+        (POSTPROCESSOR_SKIP.replace("key == 'b'", "key == '@b'"), "", ""),
+        (POSTPROCESSOR_SKIP.replace("value):", "value=None):"), "", ""),
+        ("    @decorate\n" + POSTPROCESSOR_RENAME, "", ""),
+        (POSTPROCESSOR_RENAME, "", "    choose = replacement\n"),
+        (POSTPROCESSOR_RENAME, "", "    alias = choose\n"),
+        (POSTPROCESSOR_RENAME, "", "    return choose\n"),
+        (POSTPROCESSOR_RENAME, "", "    consume(choose)\n"),
+    ],
+)
+def test_local_postprocessor_keeps_unproved_definition(
+    text_formatting_sources, definition, prefix, suffix
+):
+    body = cdata_callback_body(
+        POSTPROCESSOR_CALL, definition=definition, prefix=prefix, suffix=suffix
+    )
+    report = analyze_text_formatting(text_formatting_sources, body)
+    assert [rec.symbol for rec in report.recommendations] == ["test_text.py::test_callback"]
+
+
+@pytest.mark.parametrize("unproved_first", (False, True))
+@pytest.mark.parametrize(
+    "unproved",
+    [
+        "parse(xml, postprocessor=choose)",
+        'parse("<a/>", postprocessor=choose, expat=custom)',
+        'parse("<a/>", postprocessor=choose, dict_constructor=custom)',
+        'parse("<a/>", postprocessor=choose, process_namespaces=True)',
+        'parse("<a><b>2</b><b/></a>", postprocessor=choose)',
+        'parse("<a/>", **{"postprocessor": choose})',
+    ],
+)
+def test_local_postprocessor_requires_every_call(text_formatting_sources, unproved_first, unproved):
+    calls = [POSTPROCESSOR_CALL, unproved]
+    if unproved_first:
+        calls.reverse()
+    report = analyze_text_formatting(
+        text_formatting_sources, cdata_callback_body(*calls, definition=POSTPROCESSOR_SKIP)
+    )
+    assert [rec.symbol for rec in report.recommendations] == ["test_text.py::test_callback"]
+
+
+@pytest.mark.parametrize("side", (0, 1))
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("self.postprocessor = postprocessor", "self.postprocessor = item_callback"),
+        ("self.postprocessor(self.path, key, value)", "self.postprocessor(self.path, key, attrs)"),
+        ("self.postprocessor(self.path, key, data)", "self.postprocessor(self.path, key, item)"),
+    ],
+)
+def test_local_postprocessor_requires_both_handler_revisions(
+    text_formatting_sources, side, old, new
+):
+    sources = list(text_formatting_sources)
+    assert old in sources[side]
+    sources[side] = sources[side].replace(old, new)
+    body = cdata_callback_body(POSTPROCESSOR_CALL, definition=POSTPROCESSOR_RENAME)
+    report = analyze_text_formatting(sources, body)
+    assert len(report.recommendations) == 1
+    assert report.recommendations[0].path_revision == "both"
+
+
+def test_local_postprocessor_preserves_changed_test_precedence(text_formatting_sources):
+    body = cdata_callback_body(POSTPROCESSOR_CALL, definition=POSTPROCESSOR_RENAME)
+    report = analyze_text_formatting(text_formatting_sources, body, after_body=body + "    pass\n")
+    assert [rec.reason for rec in report.recommendations] == ["Test itself changed"]
+
+
+def test_local_postprocessor_preserves_independent_evidence(text_formatting_sources):
+    body = "from other import changed\n" + cdata_callback_body(
+        POSTPROCESSOR_CALL, "return changed()", definition=POSTPROCESSOR_RENAME
+    )
+    report = analyze_text_formatting(text_formatting_sources, body, independent=True)
+    assert [rec.evidence_path for rec in report.recommendations] == [
+        ["test_text.py::test_callback", "other.py::changed"]
+    ]
+
+
+def test_postprocessor_successor_pins_the_six_removals():
+    from codeimpact.xml_postprocessor_evaluate import evaluate_xml_postprocessor
+
+    report = evaluate_xml_postprocessor(v6.DIRECTORY)
+    assert not report["evaluation"]["regressions"]
+    assert report["summary"]["selected_count"] == 195
+    assert report["summary"]["metrics"]["counts"] == {
+        "tp": 27,
+        "fn": 0,
+        "fp": 164,
+        "tn": 196,
+        "unclassified_recommendations": 4,
+    }
+    removed = sorted(f"tests/test_xmltodict.py::{name}" for name in POSTPROCESSOR_LINES)
+    for cid, delta in report["delta"].items():
+        assert not delta["added"] and not delta["changed"]
+        assert delta["removed"] == (removed if cid.startswith("xmltodict_") else [])
