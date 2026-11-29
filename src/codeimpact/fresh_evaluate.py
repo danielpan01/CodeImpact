@@ -542,7 +542,32 @@ XML_CDATA_CALLBACK_SOURCE_CHANGES = {
 }
 
 
+XML_POSTPROCESSOR_TRANSITION = Path("benchmarks/xml-postprocessor-v1-preservation.json")
+XML_POSTPROCESSOR_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "fresh_evaluate",
+        "xml_cdata_callback_evaluate",
+        "xml_declaration",
+        "xml_declaration_evaluate",
+    )
+}
+
+
+def xml_postprocessor_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        XML_POSTPROCESSOR_TRANSITION,
+        XML_CDATA_CALLBACK_TRANSITION,
+        XML_POSTPROCESSOR_SOURCE_CHANGES,
+    )
+
+
 def xml_cdata_callback_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = xml_postprocessor_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,

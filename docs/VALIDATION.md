@@ -5161,3 +5161,35 @@ Review logs are under `reports/xml-cdata-callback/merged-review/`.
 The determinism scripts are under `reports/xml-cdata-callback/`.
 [Source preservation receipt](../benchmarks/xml-cdata-callback-v1-preservation.json)
 · [Successor measurement](../datasets/real-v6-successors/xml-cdata-callback-v1.json)
+
+## Bounded XML test-local postprocessors
+
+Started from clean merged `main` at `d9e1b49`.
+`make evaluate-real-v6-xml-cdata-callback` selected 201 of 399 definitions
+with 170 draft false positives and zero false negatives. The six pinned
+tests and three synthetic positive controls failed before the change
+and passed afterward. The source trace uses only captured text and ASTs.
+
+The postprocessor replay selects **195/399** with **27 draft true
+positives**, **164 false positives**, **zero false negatives**, **196
+true negatives**, and **four selected uncertain definitions**. Only
+the three named postprocessor tests are removed from each XMLtodict case.
+Their call edges remain. Stable IDs, retained scores and evidence,
+and the four non-XML analyses are preserved. Independent label review
+is pending.
+[Source trace and exact delta](REAL_EVALUATION_V6.md#xml-test-local-postprocessors)
+
+| Check | Observed result |
+| --- | --- |
+| Callback and postprocessor controls | All 99 passed, including both conversion shapes, unproved scopes and data, every-call checks, one-sided handler changes, independent paths, and changed-test precedence. |
+| Focused regressions | 259 passed across the v6 evaluator, argument binding, and source preservation tests. |
+| `make check` | Ruff lint and formatting, mypy, and the production build passed. Pytest reported 2,130 passed, one Linux-only `RLIMIT_AS` skip on macOS, one existing Starlette TestClient deprecation warning, and 92% coverage. |
+| Offline evaluations | All 36 Make targets passed through `make evaluate-real-v6-xml-postprocessor`. All 1,541 archived report hashes matched. |
+| Determinism and evidence | All 247 analyses across 38 profiles matched their stable reports at hash seeds 7 and 173 with snapshot file order reversed. The full successor report matched after reversing case and snapshot file order. Only `stats.elapsed_ms` was excluded. Every recommendation path validated. |
+| Local pilot and frontend formatting | The pilot passed readiness, the public demo, protected analyses, the frozen-input report, and absence of report storage. Prettier passed. |
+| Desktop and mobile browser suite | All 290 passed in the serial run without using its enabled retry. |
+| Working tree | `git diff --check` passed. No changes are staged. The tracked corpus, datasets, and historical receipts match the starting commit. |
+
+Logs and determinism scripts are under `reports/xml-postprocessor/`.
+[Source preservation receipt](../benchmarks/xml-postprocessor-v1-preservation.json)
+· [Successor measurement](../datasets/real-v6-successors/xml-postprocessor-v1.json)

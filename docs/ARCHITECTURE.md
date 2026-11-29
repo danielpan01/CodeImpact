@@ -594,6 +594,37 @@ list entries, and unproved parser or handler state preserve available
 declaration evidence. The selection check uses both revisions and
 every relevant call site without changing the graph.
 
+### Test-local XML postprocessors
+
+The ordinary SAX route can also pass a single unconditionally defined,
+unrebound test-local function as the standalone `postprocessor`
+keyword. The exact three-argument function can only be used directly
+at the proved parse calls. The handler stores it once and reads it
+only in the attribute loop and local `push_data`.
+
+The attribute loop supplies an exact string key with the default
+`@` prefix and an Expat string value. The end callback can supply
+joined and stripped text, `None`, or the handler's own builtin
+dictionary. It uses element-name keys and the fixed `#text` key.
+Repeated keys accumulate lists inside the dictionary. The parent
+receives that dictionary as a whole.
+The existing ordinary-input proof excludes namespace events and
+keeps streaming, force-list, and forced CDATA behavior inactive.
+Both callback bodies ignore the path and can only return a tuple or
+`None`, so the results stay within local dictionary construction.
+
+The suffix pattern appends `':int'` to the key and converts the value
+with builtin `int`. Failed string conversions and conversions of
+exact dictionaries or `None` use the verified `ValueError` and
+`TypeError` fallback. The skip pattern only converts key `'b'` and
+returns `None` for integer `3`. Neither attribute keys nor the text
+slot match `'b'`. Every element named `b` must be an attribute-free
+leaf containing an optionally signed ASCII decimal of at most 32
+digits after stripping. This proves the exact string input to each
+unguarded conversion. Computed inputs, shadowed builtins, captures,
+escaped callbacks, and custom parser or handler behavior preserve
+available evidence. All relevant calls must qualify in both revisions.
+
 ## Interfaces and UI
 
 `GET /health`, `GET /ready`, `GET /api/config`, `GET /api/demo`, `GET /api/demo/snapshots`, `POST /api/analyze` and
