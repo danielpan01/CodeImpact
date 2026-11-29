@@ -3,7 +3,11 @@
 from pathlib import Path
 from typing import Any
 
-from codeimpact.fresh_evaluate import PROJECT, XML_TEXT_FORMATTING_TRANSITION
+from codeimpact.fresh_evaluate import (
+    PROJECT,
+    XML_TEXT_FORMATTING_TRANSITION,
+    xml_selective_cdata_source_hash,
+)
 from codeimpact.real_evaluate import main as real_main
 from codeimpact.v6_evaluate import DIRECTORY
 from codeimpact.xml_attr_prefix_evaluate import evaluate_xml_attr_prefix
@@ -14,7 +18,9 @@ OUTPUT = Path(f"reports/real-v6-{NAME}-evaluation.json")
 
 
 def evaluate_xml_text_formatting(directory: Path) -> dict[str, Any]:
-    receipt = verified_xml_receipt(NAME, XML_TEXT_FORMATTING_TRANSITION)
+    receipt = verified_xml_receipt(
+        NAME, XML_TEXT_FORMATTING_TRANSITION, xml_selective_cdata_source_hash
+    )
     return measure_xml(
         directory,
         evaluate_xml_attr_prefix(directory),

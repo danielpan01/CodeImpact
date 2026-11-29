@@ -772,6 +772,24 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         for path, digest in attr_prefix["current_sources_sha256"].items()
         if text_formatting["current_sources_sha256"][path] != digest
     }
+    selective_cdata = json.loads(
+        (ROOT / "benchmarks/xml-selective-cdata-v1-preservation.json").read_text()
+    )
+    assert (
+        hashlib.sha256(
+            (ROOT / "benchmarks/xml-text-formatting-v1-preservation.json").read_bytes()
+        ).hexdigest()
+        == selective_cdata["previous_receipt_sha256"]
+    )
+    assert selective_cdata["added_corpus_sha256"] == {}
+    assert set(selective_cdata["current_sources_sha256"]) == set(
+        text_formatting["current_sources_sha256"]
+    ) | {"src/codeimpact/xml_selective_cdata_evaluate.py"}
+    assert set(selective_cdata["changed_historical_sources"]) == {
+        path
+        for path, digest in text_formatting["current_sources_sha256"].items()
+        if selective_cdata["current_sources_sha256"][path] != digest
+    }
     extensions = (
         current,
         latest,
@@ -812,6 +830,7 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         formatting,
         attr_prefix,
         text_formatting,
+        selective_cdata,
     )
     assert corpus == historical.union(*(r["added_corpus_sha256"] for r in extensions))
     assert CURRENT_SOURCES <= params["current_sources_sha256"].keys()

@@ -434,3 +434,187 @@ def test_xml_text_formatting_successor_changes_only_the_proved_recommendations()
             assert set(removed) <= set(old["case"]["expected_unaffected"])
         else:
             assert new == old
+
+
+SELECTIVE_CDATA_CALL_LINES = {
+    "test_selective_force_cdata_tuple": [31],
+    "test_selective_force_cdata_single_element": [41],
+    "test_selective_force_cdata_empty_tuple": [49],
+    "test_selective_force_cdata_nested_elements": [71],
+    "test_selective_force_cdata_with_attributes": [79],
+    "test_selective_force_cdata_backwards_compatibility": [87, 92],
+}
+
+
+@pytest.mark.parametrize("case_id", ("xmltodict_doctype", "xmltodict_entity_policy"))
+@pytest.mark.parametrize("test_name", SELECTIVE_CDATA_CALL_LINES)
+def test_pinned_selective_cdata_only_changes_local_text_wrapping(case_id, test_name):
+    from codeimpact.analyzer import analyze
+    from codeimpact.corpus import CorpusCase
+    from codeimpact.evaluate import validate_report
+
+    case = CorpusCase.model_validate(load(v6.DIRECTORY / "cases" / f"{case_id}.json"))
+    report = analyze(case.request)
+    validate_report(case.request, report)
+    recommendations = {rec.symbol: rec for rec in report.recommendations}
+    test = f"tests/test_xmltodict.py::{test_name}"
+    assert test not in recommendations
+    callable_id = "tests/test_xmltodict.py::test_selective_force_cdata_callable"
+    assert recommendations[callable_id].path_revision == "both"
+    edge = next(
+        e
+        for e in report.edges
+        if e.source == test and e.target == "xmltodict.py::parse" and e.kind == "call"
+    )
+    assert [site.location.line for site in edge.before] == SELECTIVE_CDATA_CALL_LINES[test_name]
+    assert [site.location.line for site in edge.after] == SELECTIVE_CDATA_CALL_LINES[test_name]
+
+
+SELECTIVE_CDATA_CALL = 'parse("<a><b>text</b></a>", force_cdata=("b",))'
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        'parse("<a>text</a>", force_cdata=names)',
+        'parse("<a>text</a>", force_cdata=("a", name))',
+        'parse("<a>text</a>", force_cdata=("a", 1))',
+        'parse("<a>text</a>", force_cdata=(b"a",))',
+        'parse("<a>text</a>", force_cdata=("a", ("b",)))',
+        'parse("<a>text</a>", force_cdata=(*names,))',
+        'parse("<a>text</a>", force_cdata=["a"])',
+        'parse("<a>text</a>", force_cdata=0)',
+        'parse("<a>text</a>", force_cdata=("prefix:a",))',
+        'parse("<a>text</a>", force_cdata=' + repr(("a",) * 33) + ")",
+        'parse("<a>text</a>", force_cdata=' + repr(("a" * 4097,)) + ")",
+        'parse("<a>text</a>", **{"force_cdata": ("a",)})',
+        'parse(*("<a>text</a>",), force_cdata=("a",))',
+        'parse("<a>text</a>", force_cdata=("a",), expat=custom)',
+        'parse("<a>text</a>", force_cdata=("a",), postprocessor=callback)',
+        'parse("<a>text</a>", force_cdata=callback)',
+        'parse("<a>text</a>", force_cdata=("a",), dict_constructor=dict)',
+        'parse("<a>text</a>", force_cdata=False, cdata_key="_CDATA_")',
+        'parse("<a>text</a>", force_cdata=("a",), process_namespaces=True)',
+    ],
+    ids=[
+        "alias",
+        "dynamic-member",
+        "integer-member",
+        "bytes-member",
+        "nested-tuple",
+        "starred-member",
+        "list",
+        "zero",
+        "namespace-name",
+        "too-many-names",
+        "too-many-characters",
+        "expanded-keywords",
+        "expanded-input",
+        "custom-parser",
+        "custom-postprocessor",
+        "callable",
+        "constructor-override",
+        "false-with-custom-key",
+        "namespace-processing",
+    ],
+)
+def test_selective_cdata_retains_unproved_arguments(text_formatting_sources, call):
+    report = analyze_text_formatting(text_formatting_sources, f"def test_keep(): {call}\n")
+    assert [r.symbol for r in report.recommendations] == ["test_text.py::test_keep"]
+    assert report.recommendations[0].path_revision == "both"
+
+
+@pytest.mark.parametrize("unproved_first", (False, True))
+def test_selective_cdata_requires_every_call(text_formatting_sources, unproved_first):
+    calls = [SELECTIVE_CDATA_CALL, 'parse("<a>text</a>", force_cdata=("a", name))']
+    if unproved_first:
+        calls.reverse()
+    body = "def test_keep():\n" + "".join(f"    {call}\n" for call in calls)
+    report = analyze_text_formatting(text_formatting_sources, body)
+    assert [r.symbol for r in report.recommendations] == ["test_text.py::test_keep"]
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("self.force_cdata = force_cdata", "self.force_cdata = ('a',)"),
+        ("self.data.append(data)", "self.data.append(data); self.force_cdata = ('a',)"),
+        (
+            "self.data.append(data)",
+            "self.data.append(data); self.__class__._should_force_cdata = self._attrs_to_dict",
+        ),
+        ("return key in self.force_cdata", "return key in self.force_cdata[::-1]"),
+        ("name = self._build_name(full_name)", "name = full_name.lower()"),
+    ],
+)
+def test_selective_cdata_requires_proved_handler_state(text_formatting_sources, old, new):
+    assert all(old in source for source in text_formatting_sources)
+    sources = tuple(source.replace(old, new) for source in text_formatting_sources)
+    report = analyze_text_formatting(sources, f"def test_keep(): {SELECTIVE_CDATA_CALL}\n")
+    assert [r.symbol for r in report.recommendations] == ["test_text.py::test_keep"]
+
+
+@pytest.mark.parametrize("side", (0, 1))
+def test_selective_cdata_keeps_evidence_when_only_one_revision_proves_it(
+    text_formatting_sources, side
+):
+    sources = list(text_formatting_sources)
+    sources[side] = sources[side].replace(
+        "return key in self.force_cdata", "return key not in self.force_cdata"
+    )
+    report = analyze_text_formatting(sources, f"def test_keep(): {SELECTIVE_CDATA_CALL}\n")
+    assert report.recommendations[0].evidence_path == [
+        "test_text.py::test_keep",
+        "xmltodict.py::parse",
+    ]
+    assert report.recommendations[0].path_revision == "both"
+
+
+def test_selective_cdata_keeps_direct_changed_test(text_formatting_sources):
+    test = f"def test_keep():\n    {SELECTIVE_CDATA_CALL}\n"
+    report = analyze_text_formatting(
+        text_formatting_sources, test, after_body=test + "    assert True\n"
+    )
+    assert [r.reason for r in report.recommendations] == ["Test itself changed"]
+
+
+def test_selective_cdata_keeps_independent_evidence(text_formatting_sources):
+    test = (
+        "from other import changed\ndef test_keep():\n"
+        f"    {SELECTIVE_CDATA_CALL}\n    return changed()\n"
+    )
+    report = analyze_text_formatting(text_formatting_sources, test, independent=True)
+    assert report.recommendations[0].evidence_path == [
+        "test_text.py::test_keep",
+        "other.py::changed",
+    ]
+
+
+def test_xml_selective_cdata_successor_changes_only_the_proved_recommendations():
+    from codeimpact.xml_selective_cdata_evaluate import evaluate_xml_selective_cdata
+    from codeimpact.xml_text_formatting_evaluate import evaluate_xml_text_formatting
+
+    before = evaluate_xml_text_formatting(v6.DIRECTORY)
+    after = evaluate_xml_selective_cdata(v6.DIRECTORY)
+    assert not before["evaluation"]["regressions"]
+    assert not after["evaluation"]["regressions"]
+    assert after["discovery"] == before["discovery"]
+    assert after["summary"]["selected_count"] == 203
+    assert after["summary"]["metrics"]["counts"] == {
+        "tp": 27,
+        "fn": 0,
+        "fp": 172,
+        "tn": 188,
+        "unclassified_recommendations": 4,
+    }
+    removed = sorted(f"tests/test_xmltodict.py::{name}" for name in SELECTIVE_CDATA_CALL_LINES)
+    for old, new in zip(before["evaluation"]["cases"], after["evaluation"]["cases"], strict=True):
+        key = old["case"]["id"]
+        delta = after["delta"][key]
+        assert not delta["added"] and not delta["changed"]
+        if key.startswith("xmltodict_"):
+            assert old["analysis"]["edges"] == new["analysis"]["edges"]
+            assert delta["removed"] == removed
+            assert set(removed) <= set(old["case"]["expected_unaffected"])
+        else:
+            assert new == old

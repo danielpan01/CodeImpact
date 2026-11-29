@@ -11,7 +11,9 @@ from codeimpact.partial_bindings import audit
 if TYPE_CHECKING:
     from codeimpact.call_arguments import Query
 
-XMLDeclarationMode = bool | Literal["formatting", "attr-prefix", "text-formatting"]
+XMLDeclarationMode = (
+    bool | Literal["formatting", "attr-prefix", "text-formatting", "selective-cdata"]
+)
 FORMATTING_VALUES: dict[str, bool | str] = {
     "force_cdata": True,
     "xml_attribs": False,
@@ -29,6 +31,7 @@ DECLARATION_HANDLERS = {
 NORMAL_HANDLERS = {"StartElementHandler", "EndElementHandler", "CharacterDataHandler"}
 MAX_XML_LENGTH = 4096
 MAX_XML_DEPTH = 32
+MAX_CDATA_NAMES = 32
 XML_NAME = r"[A-Za-z_][A-Za-z0-9_.-]*"
 XML_ATTR = re.compile(rf"""[ \t\r\n]+({XML_NAME})[ \t\r\n]*=[ \t\r\n]*(?:"[^"<&]*"|'[^'<&]*')""")
 XML_TAG = re.compile(rf"<(/?)({XML_NAME})")
@@ -497,6 +500,21 @@ def exact_constant(node: ast.expr | None, value: bool | str | None) -> bool:
     )
 
 
+def selective_cdata_literal(node: ast.expr) -> bool:
+    if exact_constant(node, False):
+        return True
+    if not isinstance(node, ast.Tuple) or len(node.elts) > MAX_CDATA_NAMES:
+        return False
+    characters = 0
+    for item in node.elts:
+        if not isinstance(item, ast.Constant) or type(item.value) is not str:
+            return False
+        characters += len(item.value)
+        if characters > MAX_XML_LENGTH or not re.fullmatch(XML_NAME, item.value):
+            return False
+    return True
+
+
 def attribute_key_construction(start: ast.FunctionDef, methods: dict[str, ast.FunctionDef]) -> bool:
     """Prove that the prefix joins an ordinary name before local dict insertion."""
     if len(start.body) < 2:
@@ -695,14 +713,20 @@ def text_callback_route(
     )
 
 
-def formatting_options(
+@dataclass(frozen=True)
+class OrdinaryRoute:
+    formatting: frozenset[str] = frozenset()
+    selective_cdata: bool = False
+
+
+def formatting_route(
     query: "Query",
     sid: str,
     owner: ast.ClassDef,
     callbacks: dict[str, str],
     *,
     mode: XMLDeclarationMode,
-) -> frozenset[str]:
+) -> OrdinaryRoute:
     """Prove the literal options are consumed only by normal formatting branches."""
     methods = {m.name: m for m in owner.body if isinstance(m, ast.FunctionDef)}
     init = methods.get("__init__")
@@ -716,7 +740,7 @@ def formatting_options(
             for m in methods.values()
         )
     ):
-        return frozenset()
+        return OrdinaryRoute()
     initializer = {
         lhs.attr: (lhs, rhs)
         for stmt in init.body
@@ -730,7 +754,7 @@ def formatting_options(
         or init.args.vararg
         or init.args.kwarg
     ):
-        return frozenset()
+        return OrdinaryRoute()
     defaults = {
         p.arg: default
         for p, default in zip(
@@ -759,7 +783,7 @@ def formatting_options(
             for name, default in defaults.items()
         )
     ):
-        return frozenset()
+        return OrdinaryRoute()
 
     parents = {
         child: parent for parent in ast.walk(owner) for child in ast.iter_child_nodes(parent)
@@ -769,7 +793,7 @@ def formatting_options(
     if any(
         isinstance(n, ast.Name) and n.id == "self" and n not in receivers for n in parents
     ) or any(m.attr in methods and not isinstance(m.ctx, ast.Load) for m in members):
-        return frozenset()
+        return OrdinaryRoute()
 
     def stored_parameter(name: str) -> bool:
         stored = initializer.get(name)
@@ -816,9 +840,9 @@ def formatting_options(
             and shape(ast.Expr(value=default), pattern)
             and stored_parameter(name)
         ):
-            return frozenset()
+            return OrdinaryRoute()
     if not query.builtin(sid, "dict"):
-        return frozenset()
+        return OrdinaryRoute()
 
     def option(name: str, default: bool | str | None) -> bool:
         return exact_constant(defaults.get(name), default) and stored_parameter(name)
@@ -826,7 +850,7 @@ def formatting_options(
     proved = set()
     start = methods.get(callbacks.get("StartElementHandler", ""))
     if (
-        mode in {"attr-prefix", "text-formatting"}
+        mode in {"attr-prefix", "text-formatting", "selective-cdata"}
         and start is not None
         # Indirect class and method mutations can bypass the direct receiver checks.
         and not any(isinstance(n, ast.Attribute) and n.attr.startswith("__") for n in parents)
@@ -881,7 +905,7 @@ def formatting_options(
         or not option("force_cdata", False)
         or not all(query.builtin(sid, name) for name in ("isinstance", "bool"))
     ):
-        return frozenset(proved)
+        return OrdinaryRoute(frozenset(proved))
     force = None
     for helper in methods.values():
         receiver = f"self.{helper.name}"
@@ -909,8 +933,9 @@ def formatting_options(
                 proved.add("force_cdata")
                 force = helper
 
+    selective_cdata = False
     if (
-        mode == "text-formatting"
+        mode in {"text-formatting", "selective-cdata"}
         and "attr_prefix" in proved
         and start is not None
         and force is not None
@@ -946,13 +971,27 @@ def formatting_options(
             and text_callback_route(start, end, characters, force, methods)
         ):
             proved.update(("cdata_key", "cdata_separator"))
+            # With exact bools or tuples of strings, this helper returns before
+            # any callback dispatch. Ordinary names are exact Expat strings.
+            selective_cdata = (
+                mode == "selective-cdata"
+                and query.builtin(sid, "TypeError")
+                and shape(
+                    force,
+                    f"""def {force.name}(self, key, value):
+    if not self.force_cdata:
+        return False
+    if isinstance(self.force_cdata, bool):
+        return self.force_cdata
+    try:
+        return key in self.force_cdata
+    except TypeError:
+        return self.force_cdata(self.path[:-1], key, value)
+""",
+                )
+            )
 
-    return frozenset(proved)
-
-
-@dataclass(frozen=True)
-class OrdinaryRoute:
-    formatting: frozenset[str]
+    return OrdinaryRoute(frozenset(proved), selective_cdata)
 
 
 def ordinary_parse(
@@ -1101,13 +1140,13 @@ else:
     if not route:
         return None
     if (
-        mode in {"formatting", "attr-prefix", "text-formatting"}
+        mode in {"formatting", "attr-prefix", "text-formatting", "selective-cdata"}
         and handler_class is not None
         and NORMAL_HANDLERS <= callbacks.keys()
         and sum(isinstance(n, ast.Name) and n.id == handler_class.name for n in ast.walk(tree)) == 1
     ):
-        return OrdinaryRoute(formatting_options(query, sid, handler_class, callbacks, mode=mode))
-    return OrdinaryRoute(frozenset())
+        return formatting_route(query, sid, handler_class, callbacks, mode=mode)
+    return OrdinaryRoute()
 
 
 def call_environment(query: "Query", source: str, target: str, call: ast.Call) -> dict[str, str]:
@@ -1219,6 +1258,7 @@ def bypasses(
             return False
         if options:
             forwarded = guard.node.args.kwarg
+            allow_selective = literal_route.selective_cdata and options == {"force_cdata"}
             if (
                 forwarded is None
                 or set(bound[forwarded.arg]) != options
@@ -1227,7 +1267,10 @@ def bypasses(
                 or ("cdata_separator" in options and options != {"cdata_separator"})
                 or any(
                     keyword.arg in options
-                    and not exact_constant(keyword.value, FORMATTING_VALUES[keyword.arg])
+                    and not (
+                        exact_constant(keyword.value, FORMATTING_VALUES[keyword.arg])
+                        or (allow_selective and selective_cdata_literal(keyword.value))
+                    )
                     for keyword in call.keywords
                 )
             ):

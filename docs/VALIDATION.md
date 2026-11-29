@@ -5090,3 +5090,36 @@ review is pending.
 Logs and determinism scripts are under `reports/xml-text-formatting/`.
 [Source preservation receipt](../benchmarks/xml-text-formatting-v1-preservation.json)
 · [Successor measurement](../datasets/real-v6-successors/xml-text-formatting-v1.json)
+
+## Bounded XML selective CDATA
+
+Started from clean merged `main` at `5eb3c53`. The text-formatting replay
+reproduced 215/399 selections with 184 draft false positives and zero
+false negatives. All twelve pinned regressions failed before the change
+and passed afterward. They verify that each target's call locations
+stay in the graph in both revisions, including both calls in the
+backwards-compatibility test. The callable control remains selected.
+Upstream snapshots and tests were read as source data.
+
+The selective successor selects **203/399** definitions with **27 draft
+true positives**, **172 false positives**, **zero false negatives**,
+**188 true negatives**, and **four selected uncertain definitions**.
+The six target recommendations are the only removals in each XMLtodict
+case. Retained scores, evidence, call edges, and direct changed-test
+paths match the prior results. The four non-XML cases match exactly.
+Independent label review is pending.
+[Source trace, exact delta, and remaining discrepancies](REAL_EVALUATION_V6.md#xml-selective-cdata)
+
+| Check | Observed result |
+| --- | --- |
+| Focused tests | 242 passed, including the twelve pinned regressions, conservative controls, and replay and receipt checks. |
+| `make check` | Ruff lint and formatting, mypy, and the production build passed. Pytest reported 2,029 passed, one Linux-only `RLIMIT_AS` skip on macOS, one existing Starlette TestClient deprecation warning, and 91% coverage. |
+| Offline evaluations | All 34 Make targets passed, from `make evaluate` through `make evaluate-real-v6-xml-selective-cdata`. All 193 archived report hashes matched. |
+| Pilot and frontend formatting | The local pilot passed readiness, static UI, public demo, key protection, frozen-input report replay, and the no-storage check. Prettier passed. |
+| Desktop and mobile browser suite | 290 passed with two workers and no retries. The run logged the Starlette TestClient deprecation and a Node color environment warning. |
+| Determinism and evidence | All 235 analyses across 36 profiles matched their stable reports at hash seeds 7 and 173 with snapshot file order reversed. Evidence validation passed for every recommendation. The complete successor report also matched byte for byte after reversing case and file order. Only `stats.elapsed_ms` was excluded. |
+| Working tree | `git diff --check` passed. The index is empty, and all tracked corpus, dataset, and historical receipt bytes match merged `main`. |
+
+Logs and determinism scripts are under `reports/xml-selective-cdata/`.
+[Source preservation receipt](../benchmarks/xml-selective-cdata-v1-preservation.json)
+· [Successor measurement](../datasets/real-v6-successors/xml-selective-cdata-v1.json)
