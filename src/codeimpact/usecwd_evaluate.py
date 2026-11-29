@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Any
 
-from codeimpact.fresh_evaluate import PROJECT, USECWD_TRANSITION
+from codeimpact.fresh_evaluate import PROJECT, USECWD_TRANSITION, middle_tokens_source_hash
 from codeimpact.real_evaluate import main as real_main
 from codeimpact.v6_evaluate import DIRECTORY
 from codeimpact.xml_declaration_evaluate import measure_xml, verified_xml_receipt
@@ -17,7 +17,7 @@ def evaluate_usecwd(directory: Path) -> dict[str, Any]:
     return measure_xml(
         directory,
         evaluate_xml_postprocessor(directory),
-        verified_xml_receipt(NAME, USECWD_TRANSITION),
+        verified_xml_receipt(NAME, USECWD_TRANSITION, middle_tokens_source_hash),
         "postprocessor",
         "dotenv usecwd",
         usecwd=True,

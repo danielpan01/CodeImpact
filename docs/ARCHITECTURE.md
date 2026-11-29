@@ -648,6 +648,35 @@ the call graph, independent paths, changed-test precedence, and
 the loading-flag case unchanged. Uncaptured dependency code and
 arbitrary pytest plugins are outside the closed source proof.
 
+### Tokenizer middle-token branches
+
+The selection walk can exclude a direct test-to-converter call for a
+change confined to a middle-token branch. It checks the entire supported
+conversion loop, the unshadowed standard-library imports, a fresh
+`io.StringIO`, its rewind, `tokenize.generate_tokens` on its bound
+`readline`, and the lookup in `tokenize.tok_name`. The initialization audit
+allows the source-visible legacy `tokenize._compile` cache wrapper and
+known literal regex initializers. It checks those expressions as syntax.
+
+The input proof recognizes bounded unquoted numeric expressions,
+assignments, explicit line joins with LF or CRLF, and implicit
+continuation in numeric tuples. These strings cannot contain interpolated
+string literals on any supported Python version. Every direct tokenizer
+call in the test must qualify independently in both revisions. Computed
+inputs, quoted strings, other operations, rebound names, and unproved
+initialization keep the original path.
+
+The proof is also scoped to a changed helper when all resolved calls to
+that helper from the converter appear within the guarded branch. Each
+affected change seed can get a separate traversal that retains unrelated
+edges and module fallback. Tests whose original path still qualifies keep
+the original traversal order. The report keeps resolved call edges and their
+revision-specific source ranges, even when recommendation evidence uses
+a different path. Direct test edits still take precedence. Collection
+effects and module or import changes remain separate contributions.
+[Token kinds in Python 3.12](https://docs.python.org/3.12/library/token.html#token.FSTRING_MIDDLE)
+· [Token kinds in Python 3.14](https://docs.python.org/3.14/library/token.html#token.TSTRING_MIDDLE)
+
 ## Interfaces and UI
 
 `GET /health`, `GET /ready`, `GET /api/config`, `GET /api/demo`, `GET /api/demo/snapshots`, `POST /api/analyze` and

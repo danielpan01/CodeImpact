@@ -486,8 +486,12 @@ closed source examples. In `make evaluate-real-v6-dotenv-usecwd`, the
 frozen dotenv case retains all three candidate recommendations because
 its package and test collection are outside the proved initialization
 scope. The replay remains at **195/399**, with **164 draft false
-positives** and **zero false negatives**. Independent label review is
-pending.
+positives** and **zero false negatives**.
+`make evaluate-real-v6-tokenize-middle` proves that bounded numeric
+source literals bypass edited f-string and template-string middle-token
+handling. Twelve recommendations switch from resolved call evidence to
+independent test-module fallback across the two tokenize-rt cases.
+Selection counts stay at **195/399**. Independent label review is pending.
 [V6 results](docs/REAL_EVALUATION_V6.md) · [Source-only review pack](datasets/real-v6/REVIEW.md)
 
 ## Quality checks
@@ -531,6 +535,7 @@ make evaluate-real-v6-xml-selective-cdata
 make evaluate-real-v6-xml-cdata-callback
 make evaluate-real-v6-xml-postprocessor
 make evaluate-real-v6-dotenv-usecwd
+make evaluate-real-v6-tokenize-middle
 make verify-pilot
 cd web
 npm run install:browsers

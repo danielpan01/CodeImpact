@@ -569,7 +569,33 @@ USECWD_SOURCE_CHANGES = {
 }
 
 
+MIDDLE_TOKENS_TRANSITION = Path("benchmarks/tokenize-middle-v1-preservation.json")
+MIDDLE_TOKENS_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "evaluate",
+        "fresh_evaluate",
+        "usecwd_evaluate",
+        "v6_evaluate",
+        "xml_declaration_evaluate",
+    )
+}
+
+
+def middle_tokens_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        MIDDLE_TOKENS_TRANSITION,
+        USECWD_TRANSITION,
+        MIDDLE_TOKENS_SOURCE_CHANGES,
+    )
+
+
 def usecwd_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = middle_tokens_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,

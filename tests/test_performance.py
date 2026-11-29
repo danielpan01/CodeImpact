@@ -843,6 +843,23 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         for path, digest in postprocessor["current_sources_sha256"].items()
         if usecwd["current_sources_sha256"][path] != digest
     }
+    middle = json.loads((ROOT / "benchmarks/tokenize-middle-v1-preservation.json").read_text())
+    assert (
+        hashlib.sha256(
+            (ROOT / "benchmarks/dotenv-usecwd-v1-preservation.json").read_bytes()
+        ).hexdigest()
+        == middle["previous_receipt_sha256"]
+    )
+    assert middle["added_corpus_sha256"] == {}
+    assert set(middle["current_sources_sha256"]) == set(usecwd["current_sources_sha256"]) | {
+        "src/codeimpact/middle_tokens.py",
+        "src/codeimpact/middle_tokens_evaluate.py",
+    }
+    assert set(middle["changed_historical_sources"]) == {
+        path
+        for path, digest in usecwd["current_sources_sha256"].items()
+        if middle["current_sources_sha256"][path] != digest
+    }
     extensions = (
         current,
         latest,
@@ -887,6 +904,7 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         cdata_callback,
         postprocessor,
         usecwd,
+        middle,
     )
     assert corpus == historical.union(*(r["added_corpus_sha256"] for r in extensions))
     assert CURRENT_SOURCES <= params["current_sources_sha256"].keys()

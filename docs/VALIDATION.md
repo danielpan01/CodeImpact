@@ -5223,3 +5223,28 @@ source data. Independent label review is pending.
 Logs and determinism scripts are under `reports/dotenv-usecwd/`.
 [Source preservation receipt](../benchmarks/dotenv-usecwd-v1-preservation.json)
 · [Successor measurement](../datasets/real-v6-successors/dotenv-usecwd-v1.json)
+
+## Tokenizer middle-token reachability
+
+Reproduced `make evaluate-real-v6-dotenv-usecwd` on clean merged `main`
+at `46e0847` before editing. The two pinned regression cases failed on
+their original direct-call evidence. The successor retains the same
+**195/399** selections, **164 draft false positives**, and **zero false
+negatives**. Twelve recommendations now cite independent test-module
+evidence. The lexical audit found no interpolation-middle tokens in all
+24 case-revision inputs on both CPython 3.12.0 and 3.14.7. The original
+snapshots and the audit inputs were read as data.
+[Pinned call sites, exact evidence delta, and retained paths](REAL_EVALUATION_V6.md#tokenizer-middle-token-reachability)
+
+| Check | Observed result |
+| --- | --- |
+| Focused regressions | All 19 tokenizer regressions passed on the final implementation, including the check for unchanged ranking when two body edits tie. The initial combined run passed 216 tokenizer, v6 replay, performance, and preservation tests. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 2,216 passed, one Linux-only `RLIMIT_AS` skip on macOS, one existing Starlette TestClient deprecation warning, and 92% coverage. |
+| Offline evaluations | All 38 Make targets passed, including the separately pinned tokenizer successor. All 1,543 archived report hashes matched, and the tracked corpus, snapshots, labels, and earlier receipts had no diff. |
+| Determinism and evidence | At hash seeds 7 and 173, 259 analyses across 40 profiles matched their stable reports with reversed snapshot file order. The full successor also matched byte-for-byte with case and file order reversed. The only excluded analysis field was `stats.elapsed_ms`. Every path validated. |
+| Local pilot and frontend formatting | The pilot passed readiness, static UI, public demo, pilot-key protection, the exact frozen-input report, and absence of storage. Prettier passed. |
+| Desktop and mobile browser suite | The final run passed all 290 tests without retrying. An earlier run passed 288 on the first attempt. Two WebKit cases (the titleize pilot and dark Slugify ASCII) logged a non-finite value error and passed on retry. All 12 targeted reruns across the two WebKit projects passed with retries disabled. |
+
+Logs and determinism scripts are under `reports/tokenize-middle/`.
+[Source preservation receipt](../benchmarks/tokenize-middle-v1-preservation.json)
+· [Successor measurement](../datasets/real-v6-successors/tokenize-middle-v1.json)

@@ -472,3 +472,67 @@ and **36 true negatives**. The aggregate stays at **195/399** with
 negatives**, **196 true negatives**, and **four selected uncertain
 definitions**. `dotenv_values` and the loading-flag case remain outside
 this proof. Independent label review is pending.
+
+## Tokenizer middle-token reachability
+
+The predecessor replay reproduced on merged `main` at `46e0847`.
+The separately pinned `make evaluate-real-v6-tokenize-middle` retains the
+same 195 of 399 recommendations, with 27 draft true positives, 164 false
+positives, zero false negatives, 196 true negatives, and four selected
+uncertain definitions. The four non-tokenize cases match the predecessor
+analyses in full.
+[Successor receipt](../datasets/real-v6-successors/tokenize-middle-v1.json)
+· [Source preservation receipt](../benchmarks/tokenize-middle-v1-preservation.json)
+
+Each candidate calls the explicitly imported `tokenize_rt.py::src_to_tokens`.
+Both revisions construct and rewind a fresh `io.StringIO`, then pass its
+`readline` to `tokenize.generate_tokens`. The branch reads
+`tokenize.tok_name[tok_type]`. The template-string pair broadens its guard
+from `FSTRING_MIDDLE` to include `TSTRING_MIDDLE`. In the named-escape pair,
+the guard stays on `FSTRING_MIDDLE` and the body gains a call to
+`curly_escape`. These numeric literals lack a quoted string. Text-only
+inspection with CPython 3.12.0 and 3.14.7 found no middle tokens in 24
+case-revision inputs per version, including the adjacent no-left-whitespace
+control. The formatted-string and named-escape controls produced
+`FSTRING_MIDDLE` on both versions. The template-string control produced
+`TSTRING_MIDDLE` on 3.14.7.
+[Template-string revision](https://github.com/asottile/tokenize-rt/commit/2cb9c40dd1b7dc3942b45f8675ebba49149afbc0)
+· [Named-escape revision](https://github.com/asottile/tokenize-rt/commit/32e62360acc5f0eb311ce0197ecfd57875f90066)
+
+All twelve rows below stay selected. For each listed ID in both cases,
+the prior two-node path ended at `tokenize_rt.py::src_to_tokens`. The new
+two-node path ends at `tests/tokenize_rt_test.py::<module>`. Both paths
+have evidence in both revisions. The reason changes from resolved call
+to conservative module/import dependency, so the existing scoring
+formula changes each score from 90 to 50. The call edge remains.
+
+| ID suffix in `tests/tokenize_rt_test.py` | Template-string call line, base/head | Named-escape call line, base/head |
+| --- | --- | --- |
+| `test_src_to_tokens_simple` | 51 / 51 | 50 / 51 |
+| `test_src_to_tokens_no_eol_eof` | 149 / 149 | 148 / 149 |
+| `test_src_to_tokens_escaped_nl` | 68 / 68 | 67 / 68 |
+| `test_src_to_tokens_escaped_nl_windows` | 105 / 105 | 104 / 105 |
+| `test_src_to_tokens_implicit_continue` | 126 / 126 | 125 / 126 |
+| `test_src_to_tokens_escaped_nl_no_left_ws` | 87 / 87 | 86 / 87 |
+
+In the template-string pair, adding the version-marked test changes the
+test-module fingerprint. The reachability proof covers the existing test
+calls and leaves the separate registration contribution in place. In the
+named-escape pair, the added explicit import and parametrized test also
+change the test module. The new `NAMED_UNICODE_RE` initializer adds an
+independent production-module path. The literal regex initializer does
+not rebind the stream or tokenizer, and the only converter call to
+`curly_escape` is guarded. The production module and direct helper
+callers still contribute evidence independently. The new template-string
+test and the two new named-escape tests keep their direct changed-test
+evidence. All other recommendation records and all graph edges match.
+
+| Case | Selected | Resolved before → after | Conservative before → after | Changed tests |
+| --- | ---: | ---: | ---: | ---: |
+| `tokenize_rt_tstrings` | 26/26 | 18 → 12 | 7 → 13 | 1 |
+| `tokenize_rt_unicode_escapes` | 25/25 | 17 → 11 | 6 → 12 | 2 |
+
+Unproved call inputs and collection effects remain conservative.
+A separate audit of test-module registration and import contributions
+would be needed to justify removing any of these twelve selections.
+The draft labels are unchanged and independent review is pending.
