@@ -418,3 +418,57 @@ The XMLtodict cases retain 63 draft false positives. The new proof
 covers just these two local callback shapes with default formatting
 and ordinary parsed input. An unknown parse input or handler, a custom
 conversion, or even a second unproved call prevents the exclusion.
+
+## Dotenv explicit current-directory search
+
+`make evaluate-real-v6-dotenv-usecwd` pins the new rule independently.
+The predecessor reproduced from merged `main` at `22dab85`.
+[Successor receipt](../datasets/real-v6-successors/dotenv-usecwd-v1.json)
+· [Source preservation receipt](../benchmarks/dotenv-usecwd-v1-preservation.json)
+
+The unchanged initializer's relative import at
+`src/dotenv/__init__.py:3` points to `src/dotenv/main.py:276`.
+The module's source edit is confined to the nested `_is_interactive`
+body, which gains the `sys.ps1` and `sys.ps2` checks. The guard at base
+line 298 and head line 300 tests `usecwd` first in both revisions.
+Once the public call reaches this implementation with literal `True`,
+the nested helper is unreachable. Directory lookup continues through
+`os.getcwd` and the source-defined `_walk_to_root`.
+[Pinned interactive-detection change](https://github.com/theskumar/python-dotenv/commit/8411987b9301f716245074872afa30646e9b9eb7)
+
+| Frozen candidate in `tests/test_main.py` | Call line | Result |
+| --- | ---: | --- |
+| `test_find_dotenv_found` | 233 | Retained |
+| `test_find_dotenv_no_file_no_raise` | 222 | Retained |
+| `test_find_dotenv_no_file_raise` | 215 | Retained |
+
+The three test bodies use `tmp_path` and the same unchanged helper at
+line 191 to create a directory tree. They change directories, and the
+found case writes literal bytes. The raise case wraps its sole call in
+`pytest.raises(IOError)`. The captured conftest registers `cli` and
+`dotenv_path` without making them autouse or replacing `tmp_path`.
+Closed examples assembled from these test and implementation bodies
+prove the dispatch and remove the corresponding conservative paths.
+
+The complete frozen module also imports `sh` eagerly at test line 9,
+and conftest imports `click.testing` at line 2. The captured snapshots
+contain neither dependency. Both pinned CI workflows run tox, whose
+test environments specify `sh >= 2.0.2, <3` and unpinned Click.
+There is no source proof for the effects of those imports during
+collection. The full package initialization also falls outside the
+closed profile, which does not model the parser and variable modules'
+eager setup. The fallback therefore remains on its original
+both-revision path through the test module and package initializer
+to `src/dotenv/main.py::<module>`.
+[Base tox configuration](https://github.com/theskumar/python-dotenv/blob/01f899733de664cda0550207067eb36a1795062f/tox.ini)
+· [Head tox configuration](https://github.com/theskumar/python-dotenv/blob/8411987b9301f716245074872afa30646e9b9eb7/tox.ini)
+
+The successor removes **none of the three frozen candidates**. All six
+v6 analyses, stable IDs, scores, and evidence match the predecessor.
+The interactive case stays at **31/70**, with **10 draft true
+positives**, **21 false positives**, **zero false negatives**,
+and **36 true negatives**. The aggregate stays at **195/399** with
+**27 draft true positives**, **164 false positives**, **zero false
+negatives**, **196 true negatives**, and **four selected uncertain
+definitions**. `dotenv_values` and the loading-flag case remain outside
+this proof. Independent label review is pending.

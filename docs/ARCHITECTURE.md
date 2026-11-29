@@ -625,6 +625,29 @@ unguarded conversion. Computed inputs, shadowed builtins, captures,
 escaped callbacks, and custom parser or handler behavior preserve
 available evidence. All relevant calls must qualify in both revisions.
 
+### Explicit current-directory dotenv calls
+
+The dotenv rule considers only aggregate fallback from a module whose
+entire change is in the body of `find_dotenv._is_interactive`. It checks
+the relative import that re-exports `find_dotenv`, the function body,
+and the source-owned parent-directory search in both revisions. An
+explicit builtin `True` for `usecwd` makes the first operand of the
+`or` guard true before the changed helper can run.
+
+The test and its applicable setup must form a closed source route.
+The audit recognizes the default pytest `tmp_path` fixture, path
+joins and mkdir setup, path writes, `os.chdir`, and the exact
+`pytest.raises(IOError)` context. It checks the enclosing packages,
+applicable conftest files, and the initialization and binding of the
+public function. Unproved eager imports, changed setup, unknown
+fixtures, rebinding, and other calls keep the aggregate fallback.
+Each supported call must supply the literal keyword in both revisions.
+
+The proof only skips this module's aggregate contribution. It leaves
+the call graph, independent paths, changed-test precedence, and
+the loading-flag case unchanged. Uncaptured dependency code and
+arbitrary pytest plugins are outside the closed source proof.
+
 ## Interfaces and UI
 
 `GET /health`, `GET /ready`, `GET /api/config`, `GET /api/demo`, `GET /api/demo/snapshots`, `POST /api/analyze` and

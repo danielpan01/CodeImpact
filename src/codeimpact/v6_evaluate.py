@@ -173,7 +173,9 @@ def validate_frozen(directory: Path, *, before_measurement: bool = False) -> Fro
     return frozen
 
 
-def collect(directory: Path, *, xml_declaration: XMLDeclarationMode = False) -> dict[str, Any]:
+def collect(
+    directory: Path, *, xml_declaration: XMLDeclarationMode = False, usecwd: bool = False
+) -> dict[str, Any]:
     selection, cases, provenance, coverage = load_real(directory, discovery_policy=CURRENT_POLICY)
     selected = {case.id: case for case in selection.cases}
     audit = inventories(cases, policy=CURRENT_POLICY)
@@ -207,7 +209,12 @@ def collect(directory: Path, *, xml_declaration: XMLDeclarationMode = False) -> 
 
     # The reference replay leaves the declaration-handler successor disabled.
     evaluation = evaluate(
-        cases, fixtures=True, runtime_imports=True, equality=True, xml_declaration=xml_declaration
+        cases,
+        fixtures=True,
+        runtime_imports=True,
+        equality=True,
+        xml_declaration=xml_declaration,
+        usecwd=usecwd,
     )
     results: list[dict[str, Any]] = []
     for item in evaluation.cases:

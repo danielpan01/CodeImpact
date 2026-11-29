@@ -555,7 +555,33 @@ XML_POSTPROCESSOR_SOURCE_CHANGES = {
 }
 
 
+USECWD_TRANSITION = Path("benchmarks/dotenv-usecwd-v1-preservation.json")
+USECWD_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "evaluate",
+        "fresh_evaluate",
+        "v6_evaluate",
+        "xml_declaration_evaluate",
+        "xml_postprocessor_evaluate",
+    )
+}
+
+
+def usecwd_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        USECWD_TRANSITION,
+        XML_POSTPROCESSOR_TRANSITION,
+        USECWD_SOURCE_CHANGES,
+    )
+
+
 def xml_postprocessor_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = usecwd_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,

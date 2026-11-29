@@ -33,6 +33,7 @@ class Receipt(StrictModel):
         "xml-selective-cdata-v1",
         "xml-cdata-callback-v1",
         "xml-postprocessor-v1",
+        "dotenv-usecwd-v1",
     ]
     preservation_sha256: SHA256
     predecessor_report_sha256: SHA256
@@ -66,13 +67,15 @@ def measure_xml(
     receipt: Receipt,
     mode: XMLDeclarationMode,
     title: str,
+    *,
+    usecwd: bool = False,
 ) -> dict[str, Any]:
     require(
         not before["evaluation"]["regressions"]
         and file_digest(before) == receipt.predecessor_report_sha256,
         f"{title} predecessor replay differs",
     )
-    after = collect(directory, xml_declaration=mode)
+    after = collect(directory, xml_declaration=mode, usecwd=usecwd)
     delta = changes(before, after)
     after["evaluation"]["regressions"] = (
         [f"{title} replay differs from the successor receipt"]
