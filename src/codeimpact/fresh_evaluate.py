@@ -529,7 +529,32 @@ XML_SELECTIVE_CDATA_SOURCE_CHANGES = {
 }
 
 
+XML_CDATA_CALLBACK_TRANSITION = Path("benchmarks/xml-cdata-callback-v1-preservation.json")
+XML_CDATA_CALLBACK_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "fresh_evaluate",
+        "xml_declaration",
+        "xml_declaration_evaluate",
+        "xml_selective_cdata_evaluate",
+    )
+}
+
+
+def xml_cdata_callback_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        XML_CDATA_CALLBACK_TRANSITION,
+        XML_SELECTIVE_CDATA_TRANSITION,
+        XML_CDATA_CALLBACK_SOURCE_CHANGES,
+    )
+
+
 def xml_selective_cdata_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = xml_cdata_callback_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,

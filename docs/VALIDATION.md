@@ -5123,3 +5123,41 @@ Independent label review is pending.
 Logs and determinism scripts are under `reports/xml-selective-cdata/`.
 [Source preservation receipt](../benchmarks/xml-selective-cdata-v1-preservation.json)
 · [Successor measurement](../datasets/real-v6-successors/xml-selective-cdata-v1.json)
+
+## Bounded XML test-local CDATA callback
+
+Replayed `make evaluate-real-v6-xml-selective-cdata` in a clean checkout
+of merged `main` at `7759650`. Its tree matches the working copy's base
+commit `731372c`. The baseline selected 203/399 definitions with 172
+draft false positives and zero false negatives, and matched the archived
+report byte for byte. Both pinned regressions check the line 61 parser
+edge in each revision. The review added a literal string list control
+that failed before the fix and two controls for reusing a callback on
+both supported XML and XML with a comment. The upstream snapshots were
+read as source data.
+
+The new replay selects **201/399** definitions with **27 draft true
+positives**, **170 false positives**, **zero false negatives**, **190
+true negatives**, and **four selected uncertain definitions**. The
+callback test is the only removal in each XMLtodict case. The four
+non-XML reports match exactly. All retained scores, revision evidence,
+call edges, and direct changed-test paths are preserved. Independent
+label review is pending. The successor matched its prior report
+byte for byte. Only the analyzer hash and its enclosing preservation
+hash changed in the unpublished receipts.
+[Source trace and exact delta](REAL_EVALUATION_V6.md#xml-test-local-cdata-callback)
+
+| Check | Observed result |
+| --- | --- |
+| Focused tests | 204 passed, including 45 isolated callback controls, the strict successor replay, and preservation checks. The callback controls covered both pinned line 61 edges, arbitrary exact string entries, and both orders of a mixed pair reusing the same callback. |
+| `make check` | Ruff lint and formatting, mypy, and the production build passed. Pytest reported 2,075 passed, one Linux-only `RLIMIT_AS` skip on macOS, one existing Starlette TestClient deprecation warning, and 92% coverage. |
+| Offline evaluations | All 35 Make targets passed through `make evaluate-real-v6-xml-cdata-callback`. All 1,541 archived report hashes matched. |
+| Determinism and evidence | All 241 analyses across 37 profiles matched their stable reports at hash seeds 7 and 173 with snapshot file order reversed. All recommendation evidence validated. The full successor report also matched byte for byte after reversing case and snapshot file order. Only `stats.elapsed_ms` was excluded. |
+| Local pilot and frontend formatting | The pilot passed readiness, static UI, the public demo, key protection, the frozen-input report, and absence of report storage. Prettier passed. |
+| Desktop and mobile browser suite | The first run passed 289 of 290 tests. WebKit phone's Slugify ASCII test hit the documented Playwright hit-target error, `The provided value is non-finite`. It passed all five isolated repetitions. The full serial rerun passed all 290 without using its enabled retry. |
+| Working tree | `git diff --check` passed. No changes are staged. The tracked corpus, datasets, and historical receipts match merged `main` at `7759650`. |
+
+Review logs are under `reports/xml-cdata-callback/merged-review/`.
+The determinism scripts are under `reports/xml-cdata-callback/`.
+[Source preservation receipt](../benchmarks/xml-cdata-callback-v1-preservation.json)
+· [Successor measurement](../datasets/real-v6-successors/xml-cdata-callback-v1.json)

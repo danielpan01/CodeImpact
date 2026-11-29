@@ -459,8 +459,6 @@ def test_pinned_selective_cdata_only_changes_local_text_wrapping(case_id, test_n
     recommendations = {rec.symbol: rec for rec in report.recommendations}
     test = f"tests/test_xmltodict.py::{test_name}"
     assert test not in recommendations
-    callable_id = "tests/test_xmltodict.py::test_selective_force_cdata_callable"
-    assert recommendations[callable_id].path_revision == "both"
     edge = next(
         e
         for e in report.edges
@@ -616,5 +614,198 @@ def test_xml_selective_cdata_successor_changes_only_the_proved_recommendations()
             assert old["analysis"]["edges"] == new["analysis"]["edges"]
             assert delta["removed"] == removed
             assert set(removed) <= set(old["case"]["expected_unaffected"])
+        else:
+            assert new == old
+
+
+CDATA_CALLBACK_ID = "tests/test_xmltodict.py::test_selective_force_cdata_callable"
+CDATA_CALLBACK = '    def choose(path, key, value):\n        return key in ["b", "d"]\n'
+CDATA_CALLBACK_CALL = 'parse("<a><b>text</b></a>", force_cdata=choose)'
+
+
+@pytest.mark.parametrize("case_id", ("xmltodict_doctype", "xmltodict_entity_policy"))
+def test_pinned_local_cdata_callback_only_changes_local_text_wrapping(case_id):
+    from codeimpact.analyzer import analyze
+    from codeimpact.corpus import CorpusCase
+    from codeimpact.evaluate import validate_report
+
+    case = CorpusCase.model_validate(load(v6.DIRECTORY / "cases" / f"{case_id}.json"))
+    previous = analyze(case.request, xml_declaration="selective-cdata")
+    old = next(rec for rec in previous.recommendations if rec.symbol == CDATA_CALLBACK_ID)
+    assert old.evidence_path == [CDATA_CALLBACK_ID, "xmltodict.py::parse"]
+    assert old.path_revision == "both"
+
+    report = analyze(case.request)
+    validate_report(case.request, report)
+    assert CDATA_CALLBACK_ID not in {rec.symbol for rec in report.recommendations}
+    assert report.edges == previous.edges
+    edge = next(
+        e
+        for e in report.edges
+        if e.source == CDATA_CALLBACK_ID and e.target == "xmltodict.py::parse" and e.kind == "call"
+    )
+    assert [site.location.line for site in edge.before] == [61]
+    assert [site.location.line for site in edge.after] == [61]
+
+
+def cdata_callback_body(*statements, definition=CDATA_CALLBACK, prefix="", suffix=""):
+    return (
+        "def test_callback():\n"
+        + prefix
+        + definition
+        + "".join(f"    {statement}\n" for statement in statements)
+        + suffix
+    )
+
+
+@pytest.mark.parametrize(
+    "membership",
+    ['["b", "d"]', '["b", "", "ns:d", "é"]'],
+    ids=["ordinary-names", "arbitrary-exact-strings"],
+)
+def test_local_cdata_callback_checks_every_supported_call(text_formatting_sources, membership):
+    body = cdata_callback_body(
+        CDATA_CALLBACK_CALL,
+        'parse("<a>text</a>", force_cdata=False)',
+        CDATA_CALLBACK_CALL,
+        definition=CDATA_CALLBACK.replace('["b", "d"]', membership),
+    )
+    report = analyze_text_formatting(text_formatting_sources, body)
+    assert not report.recommendations
+
+
+@pytest.mark.parametrize("unproved_first", (False, True))
+def test_local_cdata_callback_keeps_an_unproved_use_of_the_same_callback(
+    text_formatting_sources, unproved_first
+):
+    calls = [CDATA_CALLBACK_CALL, 'parse("<a><!--note--><b>text</b></a>", force_cdata=choose)']
+    if unproved_first:
+        calls.reverse()
+    report = analyze_text_formatting(text_formatting_sources, cdata_callback_body(*calls))
+    assert [rec.symbol for rec in report.recommendations] == ["test_text.py::test_callback"]
+    assert report.recommendations[0].path_revision == "both"
+
+
+@pytest.mark.parametrize(
+    ("definition", "prefix"),
+    [
+        (CDATA_CALLBACK.replace('["b", "d"]', "names"), '    names = ["b", "d"]\n'),
+        (CDATA_CALLBACK.replace('["b", "d"]', '["b", value]'), ""),
+        (CDATA_CALLBACK.replace('["b", "d"]', '["b", 1]'), ""),
+        (CDATA_CALLBACK.replace('["b", "d"]', '["b", *names]'), ""),
+        (CDATA_CALLBACK.replace('["b", "d"]', repr(["b"] * 33)), ""),
+        (CDATA_CALLBACK.replace('["b", "d"]', repr(["b" * 4097])), ""),
+        (CDATA_CALLBACK.replace('["b", "d"]', "('b', 'd')"), ""),
+        (CDATA_CALLBACK.replace("key in", "path in"), ""),
+        (CDATA_CALLBACK.replace("key in", "key not in"), ""),
+        (CDATA_CALLBACK.replace("value):", "value=None):"), ""),
+        (CDATA_CALLBACK.replace("value):", "*, value):"), ""),
+        (CDATA_CALLBACK.replace("value):", "value, *args):"), ""),
+        (CDATA_CALLBACK.replace("key,", "key: str,"), ""),
+        ("    @decorate\n" + CDATA_CALLBACK, ""),
+        (CDATA_CALLBACK.replace("def choose", "async def choose"), ""),
+        (CDATA_CALLBACK.replace("        return", "        pass\n        return"), ""),
+        (
+            CDATA_CALLBACK.replace("    def", "        def").replace(
+                "        return", "            return"
+            ),
+            "    if flag:\n",
+        ),
+    ],
+)
+def test_local_cdata_callback_keeps_unsupported_functions(
+    text_formatting_sources, definition, prefix
+):
+    body = cdata_callback_body(CDATA_CALLBACK_CALL, definition=definition, prefix=prefix)
+    report = analyze_text_formatting(text_formatting_sources, body)
+    assert [rec.symbol for rec in report.recommendations] == ["test_text.py::test_callback"]
+
+
+@pytest.mark.parametrize(
+    ("statements", "suffix"),
+    [
+        (("choose = replacement", CDATA_CALLBACK_CALL), ""),
+        ((CDATA_CALLBACK_CALL,), "    choose = replacement\n"),
+        (("alias = choose", CDATA_CALLBACK_CALL.replace("=choose", "=alias")), ""),
+        ((CDATA_CALLBACK_CALL,), "    alias = choose\n"),
+        ((CDATA_CALLBACK_CALL,), "    return choose\n"),
+        ((CDATA_CALLBACK_CALL,), "    consume(choose)\n"),
+        ((CDATA_CALLBACK_CALL,), "    choose.__code__ = replacement\n"),
+        ((CDATA_CALLBACK_CALL.replace("force_cdata=choose", '**{"force_cdata": choose}'),), ""),
+        ((CDATA_CALLBACK_CALL.replace("=choose)", "=choose, expat=custom)"),), ""),
+        ((CDATA_CALLBACK_CALL.replace("=choose)", "=choose, postprocessor=custom)"),), ""),
+        ((CDATA_CALLBACK_CALL.replace("=choose)", "=choose, process_namespaces=True)"),), ""),
+        ((f"({CDATA_CALLBACK_CALL} for _ in ())",), ""),
+        ((CDATA_CALLBACK_CALL, 'parse("<a/>", force_cdata=unknown)'), ""),
+        (('parse("<a/>", force_cdata=unknown)', CDATA_CALLBACK_CALL), ""),
+    ],
+)
+def test_local_cdata_callback_keeps_unsupported_uses(text_formatting_sources, statements, suffix):
+    report = analyze_text_formatting(
+        text_formatting_sources, cdata_callback_body(*statements, suffix=suffix)
+    )
+    assert [rec.symbol for rec in report.recommendations] == ["test_text.py::test_callback"]
+
+
+@pytest.mark.parametrize("side", (0, 1))
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("self.force_cdata = force_cdata", "self.force_cdata = replacement"),
+        ("self.path[:-1], key, value", "self.path[:-1], value, key"),
+        ("name = self._build_name(full_name)", "name = self"),
+    ],
+)
+def test_local_cdata_callback_requires_both_handler_revisions(
+    text_formatting_sources, side, old, new
+):
+    sources = list(text_formatting_sources)
+    assert old in sources[side]
+    sources[side] = sources[side].replace(old, new)
+    report = analyze_text_formatting(sources, cdata_callback_body(CDATA_CALLBACK_CALL))
+    assert len(report.recommendations) == 1
+    assert report.recommendations[0].path_revision == "both"
+
+
+def test_local_cdata_callback_preserves_changed_test_precedence(text_formatting_sources):
+    body = cdata_callback_body(CDATA_CALLBACK_CALL)
+    report = analyze_text_formatting(text_formatting_sources, body, after_body=body + "    pass\n")
+    assert [rec.reason for rec in report.recommendations] == ["Test itself changed"]
+
+
+def test_local_cdata_callback_preserves_independent_evidence(text_formatting_sources):
+    body = "from other import changed\n" + cdata_callback_body(
+        CDATA_CALLBACK_CALL, "return changed()"
+    )
+    report = analyze_text_formatting(text_formatting_sources, body, independent=True)
+    assert [rec.evidence_path for rec in report.recommendations] == [
+        ["test_text.py::test_callback", "other.py::changed"]
+    ]
+
+
+def test_cdata_callback_successor_changes_only_the_two_proved_recommendations():
+    from codeimpact.xml_cdata_callback_evaluate import evaluate_xml_cdata_callback
+    from codeimpact.xml_selective_cdata_evaluate import evaluate_xml_selective_cdata
+
+    before = evaluate_xml_selective_cdata(v6.DIRECTORY)
+    after = evaluate_xml_cdata_callback(v6.DIRECTORY)
+    assert not after["evaluation"]["regressions"]
+    assert after["discovery"] == before["discovery"]
+    assert after["summary"]["selected_count"] == 201
+    assert after["summary"]["metrics"]["counts"] == {
+        "tp": 27,
+        "fn": 0,
+        "fp": 170,
+        "tn": 190,
+        "unclassified_recommendations": 4,
+    }
+    for old, new in zip(before["evaluation"]["cases"], after["evaluation"]["cases"], strict=True):
+        key = old["case"]["id"]
+        delta = after["delta"][key]
+        assert not delta["added"] and not delta["changed"]
+        if key.startswith("xmltodict_"):
+            assert old["analysis"]["edges"] == new["analysis"]["edges"]
+            assert delta["removed"] == [CDATA_CALLBACK_ID]
+            assert CDATA_CALLBACK_ID in old["case"]["expected_unaffected"]
         else:
             assert new == old

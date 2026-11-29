@@ -12,8 +12,10 @@ if TYPE_CHECKING:
     from codeimpact.call_arguments import Query
 
 XMLDeclarationMode = (
-    bool | Literal["formatting", "attr-prefix", "text-formatting", "selective-cdata"]
+    bool
+    | Literal["formatting", "attr-prefix", "text-formatting", "selective-cdata", "cdata-callback"]
 )
+SELECTIVE_CDATA_MODES = {"selective-cdata", "cdata-callback"}
 FORMATTING_VALUES: dict[str, bool | str] = {
     "force_cdata": True,
     "xml_attribs": False,
@@ -500,19 +502,84 @@ def exact_constant(node: ast.expr | None, value: bool | str | None) -> bool:
     )
 
 
-def selective_cdata_literal(node: ast.expr) -> bool:
-    if exact_constant(node, False):
-        return True
-    if not isinstance(node, ast.Tuple) or len(node.elts) > MAX_CDATA_NAMES:
+def bounded_cdata_strings(elements: list[ast.expr], *, xml_names: bool = False) -> bool:
+    if len(elements) > MAX_CDATA_NAMES:
         return False
     characters = 0
-    for item in node.elts:
+    for item in elements:
         if not isinstance(item, ast.Constant) or type(item.value) is not str:
             return False
         characters += len(item.value)
-        if characters > MAX_XML_LENGTH or not re.fullmatch(XML_NAME, item.value):
+        if characters > MAX_XML_LENGTH or (xml_names and not re.fullmatch(XML_NAME, item.value)):
             return False
     return True
+
+
+def selective_cdata_literal(node: ast.expr) -> bool:
+    return (
+        exact_constant(node, False)
+        or isinstance(node, ast.Tuple)
+        and bounded_cdata_strings(node.elts, xml_names=True)
+    )
+
+
+@dataclass(frozen=True)
+class LocalCdataCallback:
+    definition: ast.FunctionDef
+    calls: frozenset[ast.Call]
+
+
+def local_cdata_callback(fn: ast.AST | None, calls: list[ast.Call]) -> LocalCdataCallback | None:
+    """Prove a local definition whose only uses pass it directly to the parser."""
+    if not isinstance(fn, ast.FunctionDef):
+        return None
+    uses = {
+        kw.value: call
+        for call in calls
+        for kw in call.keywords
+        if kw.arg == "force_cdata" and isinstance(kw.value, ast.Name)
+    }
+    names = {use.id for use in uses}
+    if len(names) != 1:
+        return None
+    (name,) = names
+    definition = next(
+        (s for s in fn.body if isinstance(s, ast.FunctionDef) and s.name == name), None
+    )
+    if (
+        definition is None
+        or bindings(fn, name) != 1
+        or not inert_callable(definition)
+        or any(n.id == name and n not in uses for n in ast.walk(fn) if isinstance(n, ast.Name))
+    ):
+        return None
+    args = definition.args
+    if len(args.args) != 3 or any((args.posonlyargs, args.kwonlyargs, args.vararg, args.kwarg)):
+        return None
+    match definition.body:
+        case [
+            ast.Return(
+                value=ast.Compare(
+                    left=ast.Name(id=key),
+                    ops=[ast.In()],
+                    comparators=[ast.List(elts=elements)],
+                )
+            )
+        ] if key == args.args[1].arg and bounded_cdata_strings(elements):
+            pass
+        case _:
+            return None
+    supported: set[ast.AST] = set()
+    for stmt in fn.body[fn.body.index(definition) + 1 :]:
+        descendants = list(ast.walk(stmt))
+        if isinstance(stmt, (ast.Assign, ast.Assert, ast.Return, ast.Expr)) and not any(
+            isinstance(n, (ast.GeneratorExp, ast.ListComp, ast.SetComp, ast.DictComp))
+            for n in descendants
+        ):
+            supported.update(n for n in descendants if n in uses)
+    if uses.keys() != supported:
+        return None
+    return LocalCdataCallback(definition, frozenset(uses.values()))
 
 
 def attribute_key_construction(start: ast.FunctionDef, methods: dict[str, ast.FunctionDef]) -> bool:
@@ -850,7 +917,7 @@ def formatting_route(
     proved = set()
     start = methods.get(callbacks.get("StartElementHandler", ""))
     if (
-        mode in {"attr-prefix", "text-formatting", "selective-cdata"}
+        mode in {"attr-prefix", "text-formatting"} | SELECTIVE_CDATA_MODES
         and start is not None
         # Indirect class and method mutations can bypass the direct receiver checks.
         and not any(isinstance(n, ast.Attribute) and n.attr.startswith("__") for n in parents)
@@ -935,7 +1002,7 @@ def formatting_route(
 
     selective_cdata = False
     if (
-        mode in {"text-formatting", "selective-cdata"}
+        mode in {"text-formatting"} | SELECTIVE_CDATA_MODES
         and "attr_prefix" in proved
         and start is not None
         and force is not None
@@ -974,7 +1041,7 @@ def formatting_route(
             # With exact bools or tuples of strings, this helper returns before
             # any callback dispatch. Ordinary names are exact Expat strings.
             selective_cdata = (
-                mode == "selective-cdata"
+                mode in SELECTIVE_CDATA_MODES
                 and query.builtin(sid, "TypeError")
                 and shape(
                     force,
@@ -1140,7 +1207,7 @@ else:
     if not route:
         return None
     if (
-        mode in {"formatting", "attr-prefix", "text-formatting", "selective-cdata"}
+        mode in {"formatting", "attr-prefix", "text-formatting"} | SELECTIVE_CDATA_MODES
         and handler_class is not None
         and NORMAL_HANDLERS <= callbacks.keys()
         and sum(isinstance(n, ast.Name) and n.id == handler_class.name for n in ast.walk(tree)) == 1
@@ -1149,7 +1216,9 @@ else:
     return OrdinaryRoute()
 
 
-def call_environment(query: "Query", source: str, target: str, call: ast.Call) -> dict[str, str]:
+def call_environment(
+    query: "Query", source: str, target: str, call: ast.Call, definition: ast.FunctionDef | None
+) -> dict[str, str]:
     """Use unconditionally assigned local string constants in the test prefix."""
     fn = query.index.syntax.get(source)
     if (
@@ -1179,6 +1248,8 @@ def call_environment(query: "Query", source: str, target: str, call: ast.Call) -
         raise ValueError("unproved collection")
     env: dict[str, str] = {}
     for stmt in fn.body:
+        if stmt is definition:
+            continue
         if not isinstance(stmt, (ast.Assign, ast.Assert, ast.Return, ast.Expr)):
             break
         if any(
@@ -1209,7 +1280,9 @@ def call_environment(query: "Query", source: str, target: str, call: ast.Call) -
     raise ValueError("unproved call scope")
 
 
-def closed_calls(query: "Query", source: str, calls: list[ast.Call]) -> bool:
+def closed_calls(
+    query: "Query", source: str, calls: list[ast.Call], definition: ast.FunctionDef | None
+) -> bool:
     """Reject unresolved routes to the edited body when removing import fallback."""
     fn = query.index.syntax[source]
     if not isinstance(fn, ast.FunctionDef):
@@ -1218,7 +1291,8 @@ def closed_calls(query: "Query", source: str, calls: list[ast.Call]) -> bool:
     functions = {n for call in permitted for n in ast.walk(call.func)}
     roots = {n.id for n in functions if isinstance(n, ast.Name)}
     return all(
-        isinstance(s, (ast.Assign, ast.Assert, ast.Return, ast.Expr)) for s in fn.body
+        s is definition or isinstance(s, (ast.Assign, ast.Assert, ast.Return, ast.Expr))
+        for s in fn.body
     ) and all(
         not isinstance(n, (ast.Lambda, ast.NamedExpr, ast.Yield, ast.YieldFrom))
         and (not isinstance(n, ast.Call) or n in permitted)
@@ -1235,6 +1309,7 @@ def bypasses(
     guard: Guard,
     literal_route: OrdinaryRoute | None,
     call: ast.Call,
+    callback: LocalCdataCallback | None,
 ) -> bool:
     from codeimpact.call_arguments import Uncertain
 
@@ -1247,7 +1322,9 @@ def bypasses(
     ):
         return False
     try:
-        local = call_environment(query, source, target, call)
+        local = call_environment(
+            query, source, target, call, callback.definition if callback else None
+        )
         query.steps = 0
         args, kwargs = query.supplied(call, binding, local)
         bound = query.bind(target, guard.node, args, kwargs)
@@ -1269,7 +1346,13 @@ def bypasses(
                     keyword.arg in options
                     and not (
                         exact_constant(keyword.value, FORMATTING_VALUES[keyword.arg])
-                        or (allow_selective and selective_cdata_literal(keyword.value))
+                        or (
+                            allow_selective
+                            and (
+                                selective_cdata_literal(keyword.value)
+                                or (callback is not None and call in callback.calls)
+                            )
+                        )
                     )
                     for keyword in call.keywords
                 )
@@ -1295,6 +1378,7 @@ class DeclarationReachability:
         self, queries: tuple["Query", ...], targets: set[str], *, mode: XMLDeclarationMode
     ):
         self.queries = queries
+        self.allow_local_callback = mode == "cdata-callback"
         self.guards: dict[str, tuple[Guard, Guard]] = {}
         self.literal_routes: dict[str, tuple[OrdinaryRoute | None, OrdinaryRoute | None]] = {}
         before, after = queries
@@ -1325,12 +1409,20 @@ class DeclarationReachability:
                 for call, binding in query.index.call_bindings.items()
                 if binding.source == source and binding.target == target
             ]
+            callback = (
+                local_cdata_callback(query.index.syntax.get(source), calls)
+                if self.allow_local_callback and literal_route and literal_route.selective_cdata
+                else None
+            )
             if (
                 not calls
                 or closed
-                and not closed_calls(query, source, calls)
+                and not closed_calls(
+                    query, source, calls, callback.definition if callback else None
+                )
                 or not all(
-                    bypasses(query, source, target, guard, literal_route, call) for call in calls
+                    bypasses(query, source, target, guard, literal_route, call, callback)
+                    for call in calls
                 )
             ):
                 return False
