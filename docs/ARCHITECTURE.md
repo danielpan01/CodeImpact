@@ -553,6 +553,24 @@ other text option values preserve evidence. A test with multiple calls
 loses the declaration path only when every call qualifies in both
 revisions.
 
+### Selective XML text wrapping
+
+On the verified ordinary SAX text route, the selective rule accepts
+standalone `force_cdata=False` or a literal tuple of up to 32 exact,
+non-namespaced ASCII element names with at most 4,096 characters total.
+The forwarded value is stored on the fresh handler. The exact helper
+returns early for `False` and the empty tuple. For a nonempty tuple, the
+name helper supplies an ordinary Expat string, and builtin tuple
+membership compares it with exact strings. That comparison cannot
+enter the helper's callable fallback. Its result only controls the
+allocation of a local text wrapper.
+
+Each call site qualifies independently in both revisions, including
+tests that pass `True` and `False` in separate calls. Dynamic or mixed
+tuples, expanded arguments, other formatting overrides, custom parser
+or callback bindings, and rebound or escaped handler state keep their
+available evidence.
+
 ## Interfaces and UI
 
 `GET /health`, `GET /ready`, `GET /api/config`, `GET /api/demo`, `GET /api/demo/snapshots`, `POST /api/analyze` and

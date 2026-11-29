@@ -272,3 +272,55 @@ covers only these exact option values and combinations on the supported
 ordinary callback route. Dynamic inputs, alternate formatting, custom
 parsers and callbacks, and handler state the analyzer cannot prove keep
 their available evidence.
+
+
+## XML selective CDATA
+
+`make evaluate-real-v6-xml-selective-cdata` runs `xml-selective-cdata-v1`
+against the frozen v6 snapshots. It verifies all earlier v6 replays and
+pins the successor report hash and exact recommendation delta.
+[Successor receipt](../datasets/real-v6-successors/xml-selective-cdata-v1.json)
+· [Source preservation receipt](../benchmarks/xml-selective-cdata-v1-preservation.json)
+
+In both pinned cases and revisions, `parse` forwards the flag at
+`xmltodict.py:337`, and the fresh handler stores it at line 41.
+The end callback consults `_should_force_cdata` at line 133 only
+to decide whether to allocate a dictionary for ordinary text.
+`False` and `()` return at lines 189–190. `True` returns at
+lines 191–192. Nonempty literal tuples compare the ordinary string
+element name with exact strings at line 194. These values keep
+execution out of the callable fallback and the literal XML cannot
+reach the edited declaration handlers.
+[Entity policy change](https://github.com/martinblech/xmltodict/commit/c986d2d37a93d45fcc059b09063d9d9c45a655ec)
+· [DOCTYPE change](https://github.com/martinblech/xmltodict/commit/25b61a41f580cfc211df07c5fbbf603bd8eb5a5f)
+
+| Removed test in `tests/test_xmltodict.py` | Call line in both revisions | Proved value |
+| --- | ---: | --- |
+| `test_selective_force_cdata_tuple` | 31 | `('b', 'd')` |
+| `test_selective_force_cdata_single_element` | 41 | `('b',)` |
+| `test_selective_force_cdata_empty_tuple` | 49 | `()` |
+| `test_selective_force_cdata_nested_elements` | 71 | `('c',)` |
+| `test_selective_force_cdata_with_attributes` | 79 | `('b',)` |
+| `test_selective_force_cdata_backwards_compatibility` | 87, 92 | `True` and `False`, proved independently |
+
+| Case | Selected before → after | TP | FP before → after | FN | TN before → after | Uncertain selected / total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| XMLtodict allows DOCTYPE without entities | 47 → 41 / 102 | 5 | 41 → 35 | 0 | 55 → 61 | 1 / 1 |
+| XMLtodict rejects entity declarations | 46 → 40 / 101 | 3 | 42 → 36 | 0 | 55 → 61 | 1 / 1 |
+| **Overall** | **215 → 203 / 399** | **27** | **184 → 172** | **0** | **176 → 188** | **4 / 12** |
+
+The six IDs above are the only removals in each XMLtodict case. Each
+previously had a both-revision recommendation path from the test to
+`xmltodict.py::parse`. `test_selective_force_cdata_callable` remains
+selected with its both-revision edge at line 61. Retained recommendations
+keep their scores and evidence, and all call edges remain. The four non-XML
+reports match their earlier results. Resolved recommendations fall
+from 121 to 109. Precision against draft labels rises from 27/211
+(12.80%) to 27/199 (13.57%), and recall stays at 27/27. Independent
+label review is pending.
+
+The XMLtodict cases retain 71 draft false positives. The proof covers
+only the verified ordinary handler and the supported literal forms.
+Unknown or mixed-type names, alternate XML input or parser bindings,
+custom callbacks, and combined formatting overrides keep their
+available evidence.

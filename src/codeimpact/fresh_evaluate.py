@@ -516,7 +516,32 @@ XML_TEXT_FORMATTING_SOURCE_CHANGES = {
 }
 
 
+XML_SELECTIVE_CDATA_TRANSITION = Path("benchmarks/xml-selective-cdata-v1-preservation.json")
+XML_SELECTIVE_CDATA_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "fresh_evaluate",
+        "xml_declaration",
+        "xml_declaration_evaluate",
+        "xml_text_formatting_evaluate",
+    )
+}
+
+
+def xml_selective_cdata_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        XML_SELECTIVE_CDATA_TRANSITION,
+        XML_TEXT_FORMATTING_TRANSITION,
+        XML_SELECTIVE_CDATA_SOURCE_CHANGES,
+    )
+
+
 def xml_text_formatting_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = xml_selective_cdata_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,
