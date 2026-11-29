@@ -5193,3 +5193,33 @@ is pending.
 Logs and determinism scripts are under `reports/xml-postprocessor/`.
 [Source preservation receipt](../benchmarks/xml-postprocessor-v1-preservation.json)
 · [Successor measurement](../datasets/real-v6-successors/xml-postprocessor-v1.json)
+
+## Explicit dotenv current-directory guard
+
+Started from clean merged `main` at `22dab85`.
+`make evaluate-real-v6-xml-postprocessor` reproduced 195/399 selections,
+164 draft false positives, and zero false negatives. Three regressions
+based on the captured test, helper, and search bodies failed before
+the change and passed with closed initialization and setup. All three
+original tests keep their conservative path because the actual
+collection and package initialization remain unproved.
+[Pinned source audit](REAL_EVALUATION_V6.md#dotenv-explicit-current-directory-search)
+
+The separately pinned successor matches all six predecessor analyses.
+It selects **195/399**, with **27 draft true positives**, **164 false
+positives**, **zero false negatives**, **196 true negatives**, and
+**four selected uncertain definitions**. The snapshots were read as
+source data. Independent label review is pending.
+
+| Check | Observed result |
+| --- | --- |
+| Focused regressions | 326 passed, including the 67 usecwd tests, the v6 evaluators, argument binding, and source preservation checks. |
+| `make check` | Ruff lint and formatting, mypy, and the production build passed. Pytest reported 2,197 passed, one Linux-only `RLIMIT_AS` skip on macOS, one existing Starlette TestClient deprecation warning, and 92% coverage. |
+| Offline evaluations | All 37 Make targets passed through `make evaluate-real-v6-dotenv-usecwd`. All 1,542 archived report hashes matched. |
+| Determinism and evidence | All 253 analyses across 39 profiles matched their stable reports at hash seeds 7 and 173 with snapshot file order reversed. The full successor also matched after reversing case and file order. Each of the three closed positive examples matched across hash seeds and reversed file inputs. Only `stats.elapsed_ms` was excluded. Every recommendation path validated. |
+| Local pilot and frontend formatting | The pilot passed readiness, static UI, public demo, key protection, the frozen-input report, and absence of report storage. Prettier passed. |
+| Desktop and mobile browser suite | All 290 passed in the serial run without using its enabled retry. |
+
+Logs and determinism scripts are under `reports/dotenv-usecwd/`.
+[Source preservation receipt](../benchmarks/dotenv-usecwd-v1-preservation.json)
+· [Successor measurement](../datasets/real-v6-successors/dotenv-usecwd-v1.json)

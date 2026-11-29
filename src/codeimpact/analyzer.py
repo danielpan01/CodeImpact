@@ -50,6 +50,7 @@ from codeimpact.partial_bindings import PartialBindings
 from codeimpact.pytest_fixtures import add_fixture_edges
 from codeimpact.runtime_imports import add_runtime_import_edges
 from codeimpact.selection import AggregateFallback, propagation_changes
+from codeimpact.usecwd_fallback import UsecwdFallback
 from codeimpact.variadic_fallback import VariadicFallback
 from codeimpact.warning_callback import add_warning_callback_edges
 from codeimpact.xml_declaration import XMLDeclarationMode
@@ -740,6 +741,7 @@ def analyze(
     runtime_imports: bool = True,
     equality: EqualityMode = True,
     xml_declaration: XMLDeclarationMode = "postprocessor",
+    usecwd: bool = True,
 ) -> Report:
     started = time.perf_counter()
     before = build_index(
@@ -788,6 +790,7 @@ def analyze(
     )
 
     dispatch = DispatchFallback(before, after, call_arguments)
+    usecwd_fallback = UsecwdFallback(before, after, aggregate_paths) if usecwd else None
     module_data = ModuleDataFallback(before, after, {nodes[sid].path for sid in active})
     exports = AdditiveExports(before, after, {nodes[sid].path for sid in active})
     rows = ParameterRows(
@@ -930,7 +933,11 @@ def analyze(
             if nodes[sid].kind == "test" and (
                 (
                     sid not in changed
-                    and call_arguments.excludes_declaration_fallback(sid, nodes[module].path)
+                    and (
+                        call_arguments.excludes_declaration_fallback(sid, nodes[module].path)
+                        or usecwd_fallback is not None
+                        and usecwd_fallback.excludes(sid, nodes[module].path)
+                    )
                 )
                 or not descriptors.allows(sid, nodes[module].path)
                 or not dispatch.allows(sid, nodes[module].path)
