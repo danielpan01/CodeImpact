@@ -5248,3 +5248,28 @@ snapshots and the audit inputs were read as data.
 Logs and determinism scripts are under `reports/tokenize-middle/`.
 [Source preservation receipt](../benchmarks/tokenize-middle-v1-preservation.json)
 · [Successor measurement](../datasets/real-v6-successors/tokenize-middle-v1.json)
+
+## Additive pytest registration
+
+Reproduced `make evaluate-real-v6-tokenize-middle` on clean merged
+`main` at `60c7d3f` before editing. The pinned regression cases failed
+on their prior test-module evidence. The successor removes six
+template-string recommendations and reroutes the six named-escape
+recommendations to the independent production module. The v6 result
+is **189/399**, with **158 draft false positives** and **zero false
+negatives**. The upstream snapshots were read as data. Independent label
+review remains pending.
+[Exact IDs and source paths](REAL_EVALUATION_V6.md#additive-pytest-registration)
+
+| Check | Observed result |
+| --- | --- |
+| Focused regressions | All 57 tokenizer and registration cases passed, including rebinding, dynamic marks, malformed rows, unknown fixtures, opaque imports, unmatched revisions, and preserved independent paths. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 2,254 passed, one Linux-only `RLIMIT_AS` skip on macOS, one existing Starlette TestClient deprecation warning, and 91% coverage. |
+| Offline evaluations | All 39 Make targets passed, including the separately pinned registration successor. All 1,544 archived report hashes matched. The tracked corpus, snapshots, labels, and earlier receipts had no diff. |
+| Determinism and evidence | At hash seeds 7 and 173, 265 analyses across 41 profiles matched their stable reports with reversed snapshot file order. The full successor matched byte-for-byte with case and file order reversed. Only `stats.elapsed_ms` was excluded from analysis comparison, and every recommendation path validated. |
+| Local pilot and frontend formatting | The pilot passed readiness, static UI, public demo, pilot-key protection, the pinned-input report, and absence of report storage. Prettier passed. |
+| Desktop and mobile browser suite | All 290 passed in the serial run without using its enabled retry. |
+
+Logs and determinism scripts are under `reports/pytest-registration/`.
+[Source preservation receipt](../benchmarks/pytest-registration-v1-preservation.json)
+· [Successor measurement](../datasets/real-v6-successors/pytest-registration-v1.json)

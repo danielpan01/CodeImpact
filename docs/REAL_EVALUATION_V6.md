@@ -536,3 +536,63 @@ Unproved call inputs and collection effects remain conservative.
 A separate audit of test-module registration and import contributions
 would be needed to justify removing any of these twelve selections.
 The draft labels are unchanged and independent review is pending.
+
+## Additive pytest registration
+
+The middle-token replay reproduced **195/399** on clean merged `main`
+at `60c7d3f`. The separate
+`make evaluate-real-v6-pytest-registration` successor selects
+**189/399**, with **27 draft true positives**, **158 false positives**,
+**zero false negatives**, **202 true negatives**, and **four selected
+uncertain definitions**. The four non-tokenize cases match in full.
+[Successor receipt](../datasets/real-v6-successors/pytest-registration-v1.json)
+· [Source preservation receipt](../benchmarks/pytest-registration-v1-preservation.json)
+
+The template-string test module adds one definition at head line 206.
+Its mark at line 205 is the built-in `pytest.mark.skipif`, applied
+to that definition with a standard `sys.version_info` comparison.
+The other top-level statements and the existing numeric tests retain
+their original bindings and order. In production, the only change
+is in the existing converter body. The previous two-revision proof
+already established that the numeric inputs bypass that branch, so
+the production aggregate path adds no independent evidence.
+[Template-string revision](https://github.com/asottile/tokenize-rt/commit/2cb9c40dd1b7dc3942b45f8675ebba49149afbc0)
+
+The named-escape test module adds a direct `curly_escape` import at
+head line 9, an unmarked test at line 205, and a test at line 378
+with four literal two-column rows in its mark at line 369. The
+unchanged import at head line 8 already loads the same production
+module. The added import resolves to a plain function at production
+line 53 and binds a fresh name. The parameter names match the new
+test's whole signature and require no fixtures. Production separately
+adds the `NAMED_UNICODE_RE` initializer at line 50. The literal
+inputs cannot reach the changed helper through the guarded converter
+branch, so those call paths stay excluded. An explicit helper caller
+still qualifies through its own path. The eager production-module
+change continues to support the conservative import path.
+[Named-escape revision](https://github.com/asottile/tokenize-rt/commit/32e62360acc5f0eb311ce0197ecfd57875f90066)
+
+| ID suffix in `tests/tokenize_rt_test.py` | Template-string case | Named-escape case |
+| --- | --- | --- |
+| `test_src_to_tokens_simple` | Removed | Rerouted |
+| `test_src_to_tokens_no_eol_eof` | Removed | Rerouted |
+| `test_src_to_tokens_escaped_nl` | Removed | Rerouted |
+| `test_src_to_tokens_escaped_nl_windows` | Removed | Rerouted |
+| `test_src_to_tokens_implicit_continue` | Removed | Rerouted |
+| `test_src_to_tokens_escaped_nl_no_left_ws` | Removed | Rerouted |
+
+All six rerouted records keep both-revision evidence. The destination
+extends from `tests/tokenize_rt_test.py::<module>` along its existing
+import edge to `tokenize_rt.py::<module>`. Their scores move from 50
+to 40 under the existing scoring formula. None of the twelve keeps its
+prior evidence path. The template-string case goes from 26/26 to
+20/26 selected (1 draft true positive and 19 false positives).
+The named-escape case stays at 25/25 (3 draft true positives and
+22 false positives). All graph edges and all other recommendation
+records, including the three new tests' direct evidence, match.
+
+The proof is limited to ordinary source-visible collection on the
+verified tokenizer route. Module-wide marks, fixtures and collection
+hooks, rebinding, unproved imports, and dynamic marks or rows preserve
+fallback. The named-escape production initialization path remains a
+separate precision question. Independent label review is pending.

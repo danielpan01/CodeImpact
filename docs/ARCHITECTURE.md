@@ -677,6 +677,36 @@ effects and module or import changes remain separate contributions.
 [Token kinds in Python 3.12](https://docs.python.org/3.12/library/token.html#token.FSTRING_MIDDLE)
 · [Token kinds in Python 3.14](https://docs.python.org/3.14/library/token.html#token.TSTRING_MIDDLE)
 
+### Additive pytest test registration
+
+The registration proof extends the tokenizer route only for unchanged,
+closed numeric-input tests that already pass the two-revision
+middle-token proof. It requires the existing top-level test-module
+statements to appear unchanged and in order. Added top-level functions
+must have fresh test names and passive headers. The supported marks
+are a direct version check with `pytest.mark.skipif` and direct
+`pytest.mark.parametrize` with bounded literal scalar rows. Every
+parameter of an added test must be supplied by that table. The rule
+audits the unshadowed mark and version bindings before use.
+
+An added direct import must introduce a fresh plain function name from
+the same closed source module after an unchanged import has loaded
+that module. Hook and fixture names, opaque and early imports,
+rebinding, module-wide marks, computed or indirect rows, applicable
+conftest files, and unproved package initialization retain fallback.
+The proof models ordinary collection from the captured source.
+Custom plugin behavior, execution order, and effects of actually
+running added tests are outside that model.
+[Pytest skip marks](https://docs.pytest.org/en/stable/how-to/skipping.html#skipif)
+· [Pytest direct parametrization](https://docs.pytest.org/en/stable/how-to/parametrize.html#pytest-mark-parametrize-parametrizing-test-functions)
+
+Only the recommendation contribution from the test-module seed is
+excluded. A production aggregate path can also be excluded when the
+entire production diff is the already disproved existing function-body
+edit. An independent production initialization seed stays eligible.
+Traversal keeps the original ranking for paths that still qualify, and
+direct edits, stable IDs, graph edges, and revision ranges stay intact.
+
 ## Interfaces and UI
 
 `GET /health`, `GET /ready`, `GET /api/config`, `GET /api/demo`, `GET /api/demo/snapshots`, `POST /api/analyze` and
