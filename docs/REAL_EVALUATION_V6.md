@@ -596,3 +596,57 @@ verified tokenizer route. Module-wide marks, fixtures and collection
 hooks, rebinding, unproved imports, and dynamic marks or rows preserve
 fallback. The named-escape production initialization path remains a
 separate precision question. Independent label review is pending.
+
+## Isolated named-escape regex initialization
+
+The registration replay reproduced on clean merged `main` at
+`474c987`. The separately pinned `make evaluate-real-v6-regex-initializer`
+successor selects **183/399**, down from 189/399, with **27 draft true
+positives**, **152 false positives**, **zero false negatives**, **208
+true negatives**, and **four selected uncertain definitions**. Only
+`tokenize_rt_unicode_escapes` changes. Its result is **19/25**
+selected, with 3 draft true positives, 16 false positives, and
+6 true negatives.
+[Successor receipt](../datasets/real-v6-successors/regex-initializer-v1.json)
+· [Source preservation receipt](../benchmarks/regex-initializer-v1-preservation.json)
+
+The complete production diff adds the fresh `NAMED_UNICODE_RE`
+assignment at head line 50, adds `curly_escape` at line 53, and
+changes the converter branch at head lines 113–117. The previous
+branch directly doubled braces. The new branch calls the helper
+only for a middle token containing braces. The helper reads the
+compiled object once, as the receiver of `split` at line 54. The
+added import in the test module at line 9 binds the helper from the
+already loaded library. The constructor, stream, tokenization, and
+all other module statements match.
+[Pinned named-escape change](https://github.com/asottile/tokenize-rt/commit/32e62360acc5f0eb311ce0197ecfd57875f90066)
+
+The preceding, unshadowed `re` import supplies the compiler for
+the exact literal with no flags or expanded arguments. The proof
+checks for competing bindings, extra readers, reflective access,
+and any other production diff. Compilation can populate the standard
+library's internal cache. The proved numeric routes bypass the helper
+and do not inspect that cache or the new module binding. The named
+escape, formatted-string, and standalone helper tests have other
+paths and retain their evidence. The snapshots were parsed as data.
+[Standard regex compilation and caching](https://docs.python.org/3.14/library/re.html#re.compile)
+
+The prior path for each ID below was the test, its test module, and
+the production module. All six recommendations were removed. No
+recommendations were added or rerouted, and every retained record
+kept its score and evidence. Changed symbols, graph edges, IDs, and
+direct changed-test precedence match the predecessor.
+
+| ID suffix in `tests/tokenize_rt_test.py` | Successor result |
+| --- | --- |
+| `test_src_to_tokens_simple` | Removed |
+| `test_src_to_tokens_no_eol_eof` | Removed |
+| `test_src_to_tokens_escaped_nl` | Removed |
+| `test_src_to_tokens_escaped_nl_windows` | Removed |
+| `test_src_to_tokens_implicit_continue` | Removed |
+| `test_src_to_tokens_escaped_nl_no_left_ws` | Removed |
+
+This proof covers one audited initializer, the sole guarded production
+consumer, and calls whose numeric input and collection are already
+proved. Unknown effects retain fallback. Independent label review
+remains pending.

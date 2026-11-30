@@ -5273,3 +5273,28 @@ review remains pending.
 Logs and determinism scripts are under `reports/pytest-registration/`.
 [Source preservation receipt](../benchmarks/pytest-registration-v1-preservation.json)
 · [Successor measurement](../datasets/real-v6-successors/pytest-registration-v1.json)
+
+## Isolated named-escape regex initialization
+
+Reproduced `make evaluate-real-v6-pytest-registration` from clean merged
+`main` at `474c987` before editing. The pinned regression initially
+failed on the remaining production-module path for the numeric tests.
+The successor removes all six, selecting **183/399** with **152 draft
+false positives** and **zero false negatives**. The five other case
+reports and all retained recommendation records match the predecessor.
+Upstream source and the captured regex were inspected as data.
+Independent label review remains pending.
+[Exact IDs and source proof](REAL_EVALUATION_V6.md#isolated-named-escape-regex-initialization)
+
+| Check | Observed result |
+| --- | --- |
+| Focused regressions | All 81 tokenizer, registration, and initializer cases passed. Controls cover computed patterns, shadowed compilation in either revision, rebinding, dynamic reads, cache inspection, unrelated changes, and independent helper evidence with its exact revision. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 2,278 passed, one Linux-only `RLIMIT_AS` skip on macOS, one existing Starlette TestClient deprecation warning, and 91% coverage. |
+| Offline evaluations | All 40 Make targets passed, including the pinned initializer successor. All 1,545 archived report hashes matched. The tracked corpus, snapshots, draft labels, and earlier receipts had no diff. |
+| Determinism and evidence | All 271 analyses across 42 profiles matched their stable reports at hash seeds 7 and 173 with snapshot files reordered. The full successor matched byte-for-byte with case and file order reversed. Only `stats.elapsed_ms` was excluded from analysis comparison. Every recommendation path validated. |
+| Local pilot and frontend formatting | The pilot passed readiness, static UI, public demo, pilot-key protection, the pinned-input report, and absence of report storage. Prettier passed. |
+| Desktop and mobile browser suite | All 290 passed in the serial run without using its enabled retry. |
+
+Logs and determinism scripts are under `reports/regex-initializer/`.
+[Source preservation receipt](../benchmarks/regex-initializer-v1-preservation.json)
+· [Successor measurement](../datasets/real-v6-successors/regex-initializer-v1.json)

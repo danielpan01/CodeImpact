@@ -597,7 +597,34 @@ PYTEST_REGISTRATION_SOURCE_CHANGES = {
 }
 
 
+REGEX_INITIALIZER_TRANSITION = Path("benchmarks/regex-initializer-v1-preservation.json")
+REGEX_INITIALIZER_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "evaluate",
+        "fresh_evaluate",
+        "middle_tokens",
+        "pytest_registration_evaluate",
+        "v6_evaluate",
+        "xml_declaration_evaluate",
+    )
+}
+
+
+def regex_initializer_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        REGEX_INITIALIZER_TRANSITION,
+        PYTEST_REGISTRATION_TRANSITION,
+        REGEX_INITIALIZER_SOURCE_CHANGES,
+    )
+
+
 def pytest_registration_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = regex_initializer_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,
