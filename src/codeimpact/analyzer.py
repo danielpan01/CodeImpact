@@ -50,6 +50,7 @@ from codeimpact.parameter_rows import ParameterRows
 from codeimpact.partial_bindings import PartialBindings
 from codeimpact.pytest_fixtures import add_fixture_edges
 from codeimpact.pytest_registration import PytestRegistration
+from codeimpact.regex_initializer import RegexInitializerFallback
 from codeimpact.runtime_imports import add_runtime_import_edges
 from codeimpact.selection import AggregateFallback, propagation_changes
 from codeimpact.usecwd_fallback import UsecwdFallback
@@ -746,6 +747,7 @@ def analyze(
     usecwd: bool = True,
     middle_tokens: bool = True,
     pytest_registration: bool = True,
+    regex_initializer: bool = True,
 ) -> Report:
     started = time.perf_counter()
     before = build_index(
@@ -814,6 +816,11 @@ def analyze(
             call_arguments.changes,
         )
         if middle is not None and pytest_registration
+        else None
+    )
+    regex_fallback = (
+        RegexInitializerFallback(registration)
+        if registration is not None and regex_initializer
         else None
     )
     changed_ids = set(changed)
@@ -897,6 +904,8 @@ def analyze(
                     or nodes[seed].path in rows.changes
                     or registration is not None
                     and nodes[seed].path in registration.test_modules
+                    or regex_fallback is not None
+                    and nodes[seed].path in regex_fallback.production_paths
                 )
             )
 
@@ -906,6 +915,11 @@ def analyze(
                 guarded.allows(sid, path)
                 and rows.allows(sid, path)
                 and not registration_excludes(sid, path)
+                and (
+                    regex_fallback is None
+                    or sid in changed_ids
+                    or not regex_fallback.excludes(sid, path)
+                )
             )
 
         result = walk(seeds, calls_only, body_path=body_path)

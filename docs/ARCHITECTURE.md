@@ -707,6 +707,35 @@ edit. An independent production initialization seed stays eligible.
 Traversal keeps the original ranking for paths that still qualify, and
 direct edits, stable IDs, graph edges, and revision ranges stay intact.
 
+### Isolated tokenizer regex initialization
+
+A further selection check composes the closed tokenizer and additive
+registration proofs. It matches the complete production diff after
+removing one fresh audited literal `re.compile` assignment and one
+plain helper and masking the known middle-token edit. The remaining
+statements and the converter header must match in order.
+
+The rule verifies the preceding standard-library import, checks for
+source modules shadowing the compiler and its known imports, and
+checks all source reads of the fresh binding. The regex may be read
+only as the receiver of the verified helper's `split` call. The
+helper's only production use must be the resolved call inside the
+middle-token guard. The added test import is covered by the preceding
+registration proof. The numeric-call proof bypasses the branch in
+both revisions. Under these conditions the extra compilation can
+populate the standard regex cache, which the closed route cannot
+observe. The rule recognizes one audited pattern without compiling it.
+[Python regex compilation and caching](https://docs.python.org/3.14/library/re.html#re.compile)
+· [CPython 3.9 regex module](https://github.com/python/cpython/blob/v3.9.25/Lib/re.py)
+· [CPython 3.14 regex module](https://github.com/python/cpython/blob/v3.14.7/Lib/re/__init__.py)
+
+Shadowed imports, extra readers, namespace reflection, cache
+inspection, competing bindings, and other production changes
+retain the module path. The rule drops only the production seed
+contribution for callers already proved to bypass it. The changed
+module, guarded helper, and direct test edits remain visible with
+their existing revision evidence.
+
 ## Interfaces and UI
 
 `GET /health`, `GET /ready`, `GET /api/config`, `GET /api/demo`, `GET /api/demo/snapshots`, `POST /api/analyze` and

@@ -3,7 +3,11 @@
 from pathlib import Path
 from typing import Any
 
-from codeimpact.fresh_evaluate import PROJECT, PYTEST_REGISTRATION_TRANSITION
+from codeimpact.fresh_evaluate import (
+    PROJECT,
+    PYTEST_REGISTRATION_TRANSITION,
+    regex_initializer_source_hash,
+)
 from codeimpact.middle_tokens_evaluate import evaluate_middle_tokens
 from codeimpact.real_evaluate import main as real_main
 from codeimpact.v6_evaluate import DIRECTORY
@@ -17,7 +21,7 @@ def evaluate_pytest_registration(directory: Path) -> dict[str, Any]:
     return measure_xml(
         directory,
         evaluate_middle_tokens(directory),
-        verified_xml_receipt(NAME, PYTEST_REGISTRATION_TRANSITION),
+        verified_xml_receipt(NAME, PYTEST_REGISTRATION_TRANSITION, regex_initializer_source_hash),
         "postprocessor",
         "additive pytest registration",
         usecwd=True,

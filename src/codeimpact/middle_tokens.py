@@ -75,7 +75,11 @@ if sys.version_info < (3, 10) and callable(getattr(tokenize, '_compile', None)):
     tokenize._compile = lru_cache(tokenize._compile)
 """)
 
-SETUP = statements(r"""
+NAMED_ESCAPE_INITIALIZER = statements(r"""
+NAMED_UNICODE_RE = re.compile(r'(?<!\\)(?:\\\\)*(\\N\{[^}]+\})')
+""")
+
+SETUP = NAMED_ESCAPE_INITIALIZER | statements(r"""
 
 if __name__ == '__main__':
     raise SystemExit(main())
@@ -85,7 +89,6 @@ UNIMPORTANT_WS = 'UNIMPORTANT_WS'
 NON_CODING_TOKENS = frozenset(('COMMENT', ESCAPED_NL, 'NL', UNIMPORTANT_WS))
 _string_re = re.compile('^([^\'"]*)(.*)$', re.DOTALL)
 _escaped_nl_re = re.compile(r'\\(\n|\r\n|\r)')
-NAMED_UNICODE_RE = re.compile(r'(?<!\\)(?:\\\\)*(\\N\{[^}]+\})')
 
 class Offset(NamedTuple):
     line: int | None = None
