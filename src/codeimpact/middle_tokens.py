@@ -3,6 +3,7 @@
 import ast
 import copy
 import re
+from collections.abc import Callable
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
@@ -435,8 +436,15 @@ def token_assertion(
 
 
 class MiddleTokenFilter:
-    def __init__(self, before: "Index", after: "Index", changed: list[str]):
+    def __init__(
+        self,
+        before: "Index",
+        after: "Index",
+        changed: list[str],
+        pipeline_proof: Callable[["Index", str, str, str], bool] | None = None,
+    ):
         self.indexes = (before, after)
+        self.pipeline_proof = pipeline_proof
         self.routes: dict[str, dict[str, str]] = {}
         self.results: dict[tuple[str, str], bool] = {}
         self.test_modules: dict[tuple[int, str, str], bool] = {}
@@ -482,7 +490,11 @@ class MiddleTokenFilter:
         key = (id(index), node.path, library)
         if key not in self.test_modules:
             self.test_modules[key] = closed_test(index, node.path, library)
-        return self.test_modules[key] and ordinary_calls(index, sid, converter, library)
+        return self.test_modules[key] and (
+            ordinary_calls(index, sid, converter, library)
+            or self.pipeline_proof is not None
+            and self.pipeline_proof(index, sid, converter, library)
+        )
 
 
 def branch_targets(

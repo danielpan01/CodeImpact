@@ -31,7 +31,11 @@ def test_named_escape_initializer_does_not_reach_the_six_numeric_tests():
 def output(payload, *, enabled=True):
     request = AnalysisRequest.model_validate(payload)
     result = analyze(
-        request, regex_helpers=False, regex_initializer=enabled, token_operations=False
+        request,
+        regex_helpers=False,
+        regex_initializer=enabled,
+        token_operations=False,
+        token_pipelines=False,
     )
     validate_report(request, result)
     return result

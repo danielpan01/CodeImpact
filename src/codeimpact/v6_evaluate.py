@@ -183,6 +183,7 @@ def collect(
     regex_initializer: bool = False,
     token_operations: bool = False,
     regex_helpers: bool = False,
+    token_pipelines: bool = False,
 ) -> dict[str, Any]:
     selection, cases, provenance, coverage = load_real(directory, discovery_policy=CURRENT_POLICY)
     selected = {case.id: case for case in selection.cases}
@@ -228,6 +229,7 @@ def collect(
         regex_initializer=regex_initializer,
         token_operations=token_operations,
         regex_helpers=regex_helpers,
+        token_pipelines=token_pipelines,
     )
     results: list[dict[str, Any]] = []
     for item in evaluation.cases:

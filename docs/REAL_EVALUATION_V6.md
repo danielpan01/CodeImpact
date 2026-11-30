@@ -762,3 +762,67 @@ positives. No recommendations rerouted. All retained recommendation
 records, changed symbols, graph edges, and source ranges match the
 predecessor. Independent production initialization and additional
 calls remain eligible when present. Draft labels remain unchanged.
+
+## Fresh token lists and unchanged helpers
+
+The regex-helper replay reproduced **171/399** on clean merged
+`main` at `aea13f2`. The separately pinned
+`make evaluate-real-v6-token-pipelines` successor selects **165/399**,
+with **27 draft true positives**, **134 false positives**, **zero false
+negatives**, **226 true negatives**, and **four selected uncertain
+definitions**. The four other case reports match in full.
+[Successor receipt](../datasets/real-v6-successors/token-pipelines-v1.json)
+· [Source preservation receipt](../benchmarks/token-pipelines-v1-preservation.json)
+
+The three tests directly import `src_to_tokens` and their consumer from
+`tokenize_rt.py`. Each converter call passes a literal or a proved pytest
+parameter through the existing `StringIO` and `generate_tokens` proof.
+The converter allocates a new list and appends exact `Token` instances.
+The test bodies bind and consume that list locally, with each use checked
+in both revisions. The reverse helper is at production line 133 in
+the template pair and named-escape head, and at line 121 in the
+named-escape base. The string-part helper starts at line 147 and
+line 135 respectively. Both bodies match their predecessors.
+[Python tokenizer API and token coordinates](https://docs.python.org/3.9/library/tokenize.html#tokenize.generate_tokens)
+
+For `x = 5\n`, the converter inserts two `UNIMPORTANT_WS` entries
+between the `NAME`, `OP`, and `NUMBER` tokens. The `NEWLINE` is at
+offset 5 and the `ENDMARKER` is at line 2, offset 0. Unshadowed
+`reversed`, `range`, and `len` yield the list's indices from 6 to 0.
+The test checks the first yield with `next` and all six remaining
+entries with `list`, including each literal token and offset.
+
+At index zero the search only examines the first token. `print` yields
+`NAME` with depth zero, so the search breaks and returns `()`. The
+direct pytest table supplies three spellings of ordinary literals.
+Each yields one initial `STRING`, so the search appends 0 and returns
+`(0,)`. None of these inputs reaches a middle token or the new
+named-escape helper. Captured inputs were inspected as source text.
+[Python ordinary string and bytes grammar](https://docs.python.org/3.14/reference/lexical_analysis.html#formal-grammar)
+· [Python middle-token definitions](https://docs.python.org/3.14/library/token.html#token.FSTRING_MIDDLE)
+
+| Source text passed to the converter | First token | Verified search result |
+| --- | --- | --- |
+| `print` | `NAME` | `()` |
+| `""` | `STRING` | `(0,)` |
+| `b''` | `STRING` | `(0,)` |
+| `r'''.'''` | `STRING` | `(0,)` |
+
+| ID suffix in `tests/tokenize_rt_test.py` | Template-string case | Named-escape case |
+| --- | --- | --- |
+| `test_reversed_enumerate` | Removed | Removed |
+| `test_rfind_string_parts_not_a_string` | Removed | Removed |
+| `test_rfind_string_parts_only_literal` | Removed | Removed |
+
+Each candidate previously scored 90 with a both-revision call path
+to `tokenize_rt.py::src_to_tokens`. The registration audit separately
+isolates added tests and imports. The template case also proves the
+production edit is confined to the converter's body. The named-escape
+case requires the separate initializer proof for the compiled regex
+and its sole guarded consumer. The template case moves from 14/26 to
+11/26 selections with 1 draft true positive and 10 false positives.
+The named-escape case moves from 13/25 to 10/25 with 3 draft true
+positives and 7 false positives. All six candidates are removed,
+with no reroutes or additions. All retained evidence records, source
+ranges, changed symbols, and graph edges match the predecessor.
+Independent paths remain eligible. The labels remain drafts.
