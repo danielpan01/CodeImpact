@@ -274,6 +274,7 @@ def evaluate_case(
     middle_tokens: bool = False,
     pytest_registration: bool = False,
     regex_initializer: bool = False,
+    token_operations: bool = False,
     resolved_false_negatives: tuple[str, ...] = (),
 ) -> CaseResult:
     report = analyze(
@@ -290,6 +291,7 @@ def evaluate_case(
         middle_tokens=middle_tokens,
         pytest_registration=pytest_registration,
         regex_initializer=regex_initializer,
+        token_operations=token_operations,
     )
     validate_report(
         case.request,
@@ -358,6 +360,7 @@ def evaluate(
     middle_tokens: bool = False,
     pytest_registration: bool = False,
     regex_initializer: bool = False,
+    token_operations: bool = False,
     resolved_false_negatives: dict[str, tuple[str, ...]] | None = None,
 ) -> Evaluation:
     if not cases or len({case.id for case in cases}) != len(cases):
@@ -380,6 +383,7 @@ def evaluate(
             middle_tokens=middle_tokens,
             pytest_registration=pytest_registration,
             regex_initializer=regex_initializer,
+            token_operations=token_operations,
             resolved_false_negatives=resolved.get(case.id, ()),
         )
         for case in cases

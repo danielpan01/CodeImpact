@@ -5298,3 +5298,27 @@ Independent label review remains pending.
 Logs and determinism scripts are under `reports/regex-initializer/`.
 [Source preservation receipt](../benchmarks/regex-initializer-v1-preservation.json)
 · [Successor measurement](../datasets/real-v6-successors/regex-initializer-v1.json)
+
+## Unchanged Token and Offset operations
+
+Reproduced `make evaluate-real-v6-regex-initializer` on clean merged
+`main` at `c5721db` before editing. All six pinned regressions failed
+on the original test-module fallback. The successor removes three
+recommendations per tokenizer case and selects **177/399** with **146
+draft false positives** and **zero false negatives**. All retained
+records and the four other full case reports match the predecessor.
+The captured Python was inspected as data.
+[Exact IDs and source proof](REAL_EVALUATION_V6.md#unchanged-token-and-offset-operations)
+
+| Check | Observed result |
+| --- | --- |
+| Focused regressions | All 117 tokenizer, registration, initializer, and tuple-operation cases passed. Controls cover rebinding, shadowed constructors, custom descriptors and subclasses, dynamic arguments, one-sided setup, and independent calls and initialization paths. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 2,314 passed, one Linux-only `RLIMIT_AS` skip on macOS, one existing Starlette TestClient deprecation warning, and 91% coverage. |
+| Offline evaluations | All 41 Make targets passed, including the pinned tuple-operation successor. All 1,546 archived report hashes matched. The tracked corpus, snapshots, draft labels, and earlier receipts had no diff. |
+| Determinism and evidence | All 277 analyses across 43 profiles matched their stable reports at hash seeds 7 and 173 with snapshot files reordered. The full successor matched byte-for-byte with case and file order reversed. Only `stats.elapsed_ms` was excluded from analysis comparison. Every recommendation path validated. |
+| Local pilot and frontend formatting | Pilot readiness, built UI, public demo, pilot-key protection, pinned-input report, and absence of report storage passed. Prettier passed. |
+| Desktop and mobile browser suite | All 290 passed in the serial run without using its enabled retry. |
+
+Logs and determinism scripts are under `reports/token-operations/`.
+[Source preservation receipt](../benchmarks/token-operations-v1-preservation.json)
+· [Successor measurement](../datasets/real-v6-successors/token-operations-v1.json)

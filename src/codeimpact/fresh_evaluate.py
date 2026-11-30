@@ -612,7 +612,34 @@ REGEX_INITIALIZER_SOURCE_CHANGES = {
 }
 
 
+TOKEN_OPERATIONS_TRANSITION = Path("benchmarks/token-operations-v1-preservation.json")
+TOKEN_OPERATIONS_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "evaluate",
+        "fresh_evaluate",
+        "middle_tokens",
+        "regex_initializer_evaluate",
+        "v6_evaluate",
+        "xml_declaration_evaluate",
+    )
+}
+
+
+def token_operations_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        TOKEN_OPERATIONS_TRANSITION,
+        REGEX_INITIALIZER_TRANSITION,
+        TOKEN_OPERATIONS_SOURCE_CHANGES,
+    )
+
+
 def regex_initializer_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = token_operations_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,

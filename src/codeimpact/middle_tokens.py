@@ -79,17 +79,7 @@ NAMED_ESCAPE_INITIALIZER = statements(r"""
 NAMED_UNICODE_RE = re.compile(r'(?<!\\)(?:\\\\)*(\\N\{[^}]+\})')
 """)
 
-SETUP = NAMED_ESCAPE_INITIALIZER | statements(r"""
-
-if __name__ == '__main__':
-    raise SystemExit(main())
-
-ESCAPED_NL = 'ESCAPED_NL'
-UNIMPORTANT_WS = 'UNIMPORTANT_WS'
-NON_CODING_TOKENS = frozenset(('COMMENT', ESCAPED_NL, 'NL', UNIMPORTANT_WS))
-_string_re = re.compile('^([^\'"]*)(.*)$', re.DOTALL)
-_escaped_nl_re = re.compile(r'\\(\n|\r\n|\r)')
-
+TOKEN_TUPLES = statements("""
 class Offset(NamedTuple):
     line: int | None = None
     utf8_byte_offset: int | None = None
@@ -106,6 +96,21 @@ class Token(NamedTuple):
 
     def matches(self, *, name: str, src: str) -> bool:
         return self.name == name and self.src == src
+""")
+
+SETUP = (
+    NAMED_ESCAPE_INITIALIZER
+    | TOKEN_TUPLES
+    | statements(r"""
+
+if __name__ == '__main__':
+    raise SystemExit(main())
+
+ESCAPED_NL = 'ESCAPED_NL'
+UNIMPORTANT_WS = 'UNIMPORTANT_WS'
+NON_CODING_TOKENS = frozenset(('COMMENT', ESCAPED_NL, 'NL', UNIMPORTANT_WS))
+_string_re = re.compile('^([^\'"]*)(.*)$', re.DOTALL)
+_escaped_nl_re = re.compile(r'\\(\n|\r\n|\r)')
 
 def _re_partition(regex: Pattern[str], s: str) -> tuple[str, str, str]:
     match = regex.search(s)
@@ -114,6 +119,7 @@ def _re_partition(regex: Pattern[str], s: str) -> tuple[str, str, str]:
     else:
         return (s, '', '')
 """)
+)
 
 LIBRARY_IMPORTS = {
     "argparse",

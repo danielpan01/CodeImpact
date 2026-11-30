@@ -650,3 +650,52 @@ This proof covers one audited initializer, the sole guarded production
 consumer, and calls whose numeric input and collection are already
 proved. Unknown effects retain fallback. Independent label review
 remains pending.
+
+## Unchanged Token and Offset operations
+
+The regex-initializer replay reproduced **183/399** on clean merged
+`main` at `c5721db`. The separately pinned
+`make evaluate-real-v6-token-operations` successor selects **177/399**
+with **27 draft true positives**, **146 false positives**, **zero false
+negatives**, **214 true negatives**, and **four selected uncertain
+definitions**. The four other case reports match in full.
+[Successor receipt](../datasets/real-v6-successors/token-operations-v1.json)
+· [Source preservation receipt](../benchmarks/token-operations-v1-preservation.json)
+
+Both test modules explicitly import `Offset` and `Token` from
+`tokenize_rt.py`. The imports are at lines 12 and 17 in the template
+pair and named-escape head, and at lines 11 and 16 in the named-escape
+base. The exact class declarations begin at production lines 28 and
+33 in all four snapshots. Both use the same unshadowed standard-library
+`NamedTuple` import. The closed library audit also verifies the builtin
+`property` binding. Neither class declaration changes.
+[Pinned template-string change](https://github.com/asottile/tokenize-rt/commit/2cb9c40dd1b7dc3942b45f8675ebba49149afbc0)
+· [Pinned named-escape change](https://github.com/asottile/tokenize-rt/commit/32e62360acc5f0eb311ce0197ecfd57875f90066)
+
+| ID suffix in `tests/tokenize_rt_test.py` | Operation in both revisions | Template-string case | Named-escape case |
+| --- | --- | --- | --- |
+| `test_offset_default_values` | Compare `Offset()` to an exact `Offset` with both defaults set explicitly to `None` | Removed | Removed |
+| `test_token_offset` | Build `Token('NAME', 'x', line=1, utf8_byte_offset=2)`. Read the two stored fields through `Token.offset` and compare its returned `Offset` to an exact `Offset` | Removed | Removed |
+| `test_token_matches` | Build the same exact `Token`. Check `matches` with the literal name and source pairs `('NAME', 'x')`, `('OP', 'x')`, `('NAME', 'y')`, and `('OP', ':')` | Removed | Removed |
+
+The property at production lines 39–41 constructs `Offset` directly.
+The method at lines 43–44 only compares the stored strings to its
+keyword arguments. Construction, tuple equality, and those member calls
+stay within the unchanged definitions. The previously verified additions
+to test registration leave these test bodies and imports unchanged.
+
+The template-string production change is confined to the converter
+body, which none of the supported operations calls. For the named-escape
+case, the existing initializer proof also isolates the regex binding,
+helper, and guarded converter body. The tuple operations use neither
+the helper nor the cache populated by its regex initializer. A control
+with another production edit retains the production-module path. A control
+that calls the new helper directly retains the after-only call path.
+
+All six originally scored 50 and cited their test module in both
+revisions. The template-string case moves from 20/26 to 17/26
+selected, with 1 draft true positive and 16 false positives. The
+named-escape case moves from 19/25 to 16/25, with 3 draft true
+positives and 13 false positives. No recommendations rerouted.
+All retained recommendation records, source ranges, and graph edges
+match the predecessor. The draft labels remain unchanged.
