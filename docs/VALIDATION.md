@@ -5346,3 +5346,27 @@ Python and regex literals were inspected as data.
 Logs and determinism scripts are under `reports/regex-helpers/`.
 [Source preservation receipt](../benchmarks/regex-helpers-v1-preservation.json)
 · [Successor measurement](../datasets/real-v6-successors/regex-helpers-v1.json)
+
+## Fresh token lists and unchanged helpers
+
+Reproduced `make evaluate-real-v6-regex-helpers` on clean merged `main`
+at `aea13f2` before editing. All six new pinned regressions failed on
+the original direct `src_to_tokens` path. The measured successor removes
+three per tokenizer case and selects **165/399**, with **134 draft false
+positives** and **zero false negatives**. Every retained recommendation
+and the four other case reports match the predecessor. Captured inputs
+and helper bodies were inspected as data.
+[Exact IDs, literal rows, and proof boundaries](REAL_EVALUATION_V6.md#fresh-token-lists-and-unchanged-helpers)
+
+| Check | Observed result |
+| --- | --- |
+| Focused regressions | All 198 cases passed. Controls cover each literal row, changed setup, shadowed helpers, builtins and tokenizer imports, dynamic inputs, formatted and template strings, invalid indices, list mutation or escape, one-sided proof, and independent evidence. The three preservation tests also passed. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 2,395 passed, one Linux-only `RLIMIT_AS` skip on macOS, one existing Starlette TestClient deprecation warning, and 91% coverage. The local run used `COVERAGE_CORE=sysmon`. |
+| Offline evaluations | All 43 Make targets passed, including the separately pinned token-pipeline successor. All 1,547 archived report hashes matched. The tracked snapshots, draft labels, and earlier receipts had no diff. |
+| Determinism and evidence | All 289 analyses across 45 profiles matched their stable reports at hash seeds 7 and 173 with snapshot files reordered. The full successor matched byte-for-byte with case and file order reversed. Only `stats.elapsed_ms` was excluded from analysis comparison. Every recommendation path validated. |
+| Local pilot and frontend formatting | Pilot readiness, built UI, public demo, pilot-key protection, exact frozen-input report, and absence of report storage passed. Prettier passed. |
+| Desktop and mobile browser suite | All 290 passed with two workers and no retries used, across desktop Chromium, Firefox, and WebKit, plus mobile Chromium and WebKit. The run logged the existing Starlette TestClient deprecation and Node color environment warnings. |
+
+Logs and determinism scripts are under `reports/token-pipelines/`.
+[Source preservation receipt](../benchmarks/token-pipelines-v1-preservation.json)
+· [Successor measurement](../datasets/real-v6-successors/token-pipelines-v1.json)

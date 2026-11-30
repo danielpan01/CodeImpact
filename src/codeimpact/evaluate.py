@@ -276,6 +276,7 @@ def evaluate_case(
     regex_initializer: bool = False,
     token_operations: bool = False,
     regex_helpers: bool = False,
+    token_pipelines: bool = False,
     resolved_false_negatives: tuple[str, ...] = (),
 ) -> CaseResult:
     report = analyze(
@@ -294,6 +295,7 @@ def evaluate_case(
         regex_initializer=regex_initializer,
         token_operations=token_operations,
         regex_helpers=regex_helpers,
+        token_pipelines=token_pipelines,
     )
     validate_report(
         case.request,
@@ -364,6 +366,7 @@ def evaluate(
     regex_initializer: bool = False,
     token_operations: bool = False,
     regex_helpers: bool = False,
+    token_pipelines: bool = False,
     resolved_false_negatives: dict[str, tuple[str, ...]] | None = None,
 ) -> Evaluation:
     if not cases or len({case.id for case in cases}) != len(cases):
@@ -388,6 +391,7 @@ def evaluate(
             regex_initializer=regex_initializer,
             token_operations=token_operations,
             regex_helpers=regex_helpers,
+            token_pipelines=token_pipelines,
             resolved_false_negatives=resolved.get(case.id, ()),
         )
         for case in cases

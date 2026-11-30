@@ -125,8 +125,14 @@ def test_import_must_reuse_an_already_loaded_library():
 @pytest.mark.parametrize("case", ["tstrings", "unicode_escapes"])
 def test_unrelated_recommendations_and_changed_tests_keep_exact_evidence(case):
     request = AnalysisRequest.model_validate(request_for(case))
-    before = analyze(request, regex_helpers=False, pytest_registration=False)
-    after = analyze(request, regex_helpers=False, regex_initializer=False, token_operations=False)
+    before = analyze(request, regex_helpers=False, pytest_registration=False, token_pipelines=False)
+    after = analyze(
+        request,
+        regex_helpers=False,
+        regex_initializer=False,
+        token_operations=False,
+        token_pipelines=False,
+    )
     validate_report(request, after)
     numeric = {f"{TEST_FILE}::{name}" for name in NUMERIC_TESTS}
     assert before.nodes == after.nodes

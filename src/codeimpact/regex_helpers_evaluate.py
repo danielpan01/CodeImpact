@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Any
 
-from codeimpact.fresh_evaluate import PROJECT, REGEX_HELPERS_TRANSITION
+from codeimpact.fresh_evaluate import PROJECT, REGEX_HELPERS_TRANSITION, token_pipelines_source_hash
 from codeimpact.real_evaluate import main as real_main
 from codeimpact.token_operations_evaluate import evaluate_token_operations
 from codeimpact.v6_evaluate import DIRECTORY
@@ -17,7 +17,7 @@ def evaluate_regex_helpers(directory: Path) -> dict[str, Any]:
     return measure_xml(
         directory,
         evaluate_token_operations(directory),
-        verified_xml_receipt(NAME, REGEX_HELPERS_TRANSITION),
+        verified_xml_receipt(NAME, REGEX_HELPERS_TRANSITION, token_pipelines_source_hash),
         "postprocessor",
         "unchanged tokenizer regex helpers",
         usecwd=True,

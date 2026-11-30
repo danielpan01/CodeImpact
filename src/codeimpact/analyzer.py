@@ -54,6 +54,7 @@ from codeimpact.regex_initializer import RegexInitializerFallback
 from codeimpact.runtime_imports import add_runtime_import_edges
 from codeimpact.selection import AggregateFallback, propagation_changes
 from codeimpact.token_operations import TokenizerOperationsFallback
+from codeimpact.token_pipelines import closed_token_pipeline
 from codeimpact.usecwd_fallback import UsecwdFallback
 from codeimpact.variadic_fallback import VariadicFallback
 from codeimpact.warning_callback import add_warning_callback_edges
@@ -751,6 +752,7 @@ def analyze(
     regex_initializer: bool = True,
     token_operations: bool = True,
     regex_helpers: bool = True,
+    token_pipelines: bool = True,
 ) -> Report:
     started = time.perf_counter()
     before = build_index(
@@ -811,7 +813,11 @@ def analyze(
         {nodes[sid].path for sid in changed if nodes[sid].kind == "module"} if variadic else set(),
     )
 
-    middle = MiddleTokenFilter(before, after, active) if middle_tokens else None
+    middle = (
+        MiddleTokenFilter(before, after, active, closed_token_pipeline if token_pipelines else None)
+        if middle_tokens
+        else None
+    )
     registration = (
         PytestRegistration(
             middle,

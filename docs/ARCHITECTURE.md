@@ -792,6 +792,37 @@ patterns, dynamic rows, additional calls, or unproved initialization
 preserve the relevant fallback. Graph edges and direct changed-test
 evidence retain their existing IDs and source ranges.
 
+### Fresh token lists passed to unchanged helpers
+
+The middle-token filter also accepts two closed forms of test bodies
+that start with a direct, resolved converter call. The full converter
+loop must establish the fresh standard-library stream and the fresh list
+of exact source-owned `Token` tuples. The proof checks the consumer's
+direct import, complete source body, and builtin bindings independently
+in both revisions.
+
+One form checks reverse iteration for the ASCII assignment `x = 5\n`.
+ASCII token columns and the converter's gap insertion yield seven
+entries with known offsets. The test consumes index 6 with builtin
+`next`, then indices 5 through 0 with builtin `list`. Its literal
+`Token` assertions must match those values exactly.
+
+The other form calls the verified string-part helper at integer index
+zero. The first token is `NAME` for `print`, so the helper exits with an
+empty tuple. The supported literal spellings `""`, `b''`, and `r'''.'''`
+each yield a single initial `STRING` token and the result `(0,)`.
+A single, direct pytest mark binds every collected source row. The
+proof checks these spellings as text across supported token kinds.
+[Python string-literal grammar](https://docs.python.org/3.14/reference/lexical_analysis.html#formal-grammar)
+· [Standard-library tokenizer API](https://docs.python.org/3.9/library/tokenize.html#tokenize.generate_tokens)
+
+Unknown inputs, shadowing, unsupported indices, list mutation or
+escape, extra calls, and one-sided proofs keep the middle-token path.
+Separate registration and initializer checks determine whether each
+fallback still applies, including the named-escape production seed.
+Graph edges and evidence for retained recommendations match the
+predecessor on the frozen sample.
+
 ## Interfaces and UI
 
 `GET /health`, `GET /ready`, `GET /api/config`, `GET /api/demo`, `GET /api/demo/snapshots`, `POST /api/analyze` and
