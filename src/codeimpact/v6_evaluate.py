@@ -174,7 +174,11 @@ def validate_frozen(directory: Path, *, before_measurement: bool = False) -> Fro
 
 
 def collect(
-    directory: Path, *, xml_declaration: XMLDeclarationMode = False, usecwd: bool = False
+    directory: Path,
+    *,
+    xml_declaration: XMLDeclarationMode = False,
+    usecwd: bool = False,
+    middle_tokens: bool = False,
 ) -> dict[str, Any]:
     selection, cases, provenance, coverage = load_real(directory, discovery_policy=CURRENT_POLICY)
     selected = {case.id: case for case in selection.cases}
@@ -215,6 +219,7 @@ def collect(
         equality=True,
         xml_declaration=xml_declaration,
         usecwd=usecwd,
+        middle_tokens=middle_tokens,
     )
     results: list[dict[str, Any]] = []
     for item in evaluation.cases:

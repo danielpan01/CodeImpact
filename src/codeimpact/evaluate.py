@@ -271,6 +271,7 @@ def evaluate_case(
     equality: EqualityMode = False,
     xml_declaration: XMLDeclarationMode = False,
     usecwd: bool = False,
+    middle_tokens: bool = False,
     resolved_false_negatives: tuple[str, ...] = (),
 ) -> CaseResult:
     report = analyze(
@@ -284,6 +285,7 @@ def evaluate_case(
         equality=equality,
         xml_declaration=xml_declaration,
         usecwd=usecwd,
+        middle_tokens=middle_tokens,
     )
     validate_report(
         case.request,
@@ -349,6 +351,7 @@ def evaluate(
     equality: EqualityMode = False,
     xml_declaration: XMLDeclarationMode = False,
     usecwd: bool = False,
+    middle_tokens: bool = False,
     resolved_false_negatives: dict[str, tuple[str, ...]] | None = None,
 ) -> Evaluation:
     if not cases or len({case.id for case in cases}) != len(cases):
@@ -368,6 +371,7 @@ def evaluate(
             equality=equality,
             xml_declaration=xml_declaration,
             usecwd=usecwd,
+            middle_tokens=middle_tokens,
             resolved_false_negatives=resolved.get(case.id, ()),
         )
         for case in cases

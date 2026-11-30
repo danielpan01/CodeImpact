@@ -28,6 +28,7 @@ from codeimpact.discovery import (
 from codeimpact.dispatch_fallback import DispatchFallback
 from codeimpact.equality import EqualityMode, add_comparison_edges, add_keyed_extrema_edges
 from codeimpact.explicit_reexports import add_reexport_edges
+from codeimpact.middle_tokens import MiddleTokenFilter
 from codeimpact.models import (
     AnalysisRequest,
     DependencyEvidence,
@@ -742,6 +743,7 @@ def analyze(
     equality: EqualityMode = True,
     xml_declaration: XMLDeclarationMode = "postprocessor",
     usecwd: bool = True,
+    middle_tokens: bool = True,
 ) -> Report:
     started = time.perf_counter()
     before = build_index(
@@ -802,9 +804,16 @@ def analyze(
         {nodes[sid].path for sid in changed if nodes[sid].kind == "module"} if variadic else set(),
     )
 
-    def module_allows(sid: str, seed: str) -> bool:
-        path = nodes[seed].path
-        return guarded.allows(sid, path) and rows.allows(sid, path)
+    middle = MiddleTokenFilter(before, after, active) if middle_tokens else None
+    changed_ids = set(changed)
+
+    def middle_excludes(sid: str, target: str, seed: str) -> bool:
+        return (
+            middle is not None
+            and sid not in changed_ids
+            and nodes[sid].kind == "test"
+            and middle.excludes(sid, target, seed)
+        )
 
     def walk(
         seeds: list[str],
@@ -813,12 +822,19 @@ def analyze(
         initialization_path: str | None = None,
         body_path: str | None = None,
         revision: Literal["before", "after"] | None = None,
+        middle_seed: str | None = None,
     ) -> dict[str, list[str]]:
         adjacency: dict[str, set[str]] = defaultdict(set)
         for edge in edges.values():
             if revision is not None and not getattr(edge, revision):
                 continue
             if not calls_only or edge.kind == "call":
+                if (
+                    middle_seed is not None
+                    and edge.kind == "call"
+                    and middle_excludes(edge.source, edge.target, middle_seed)
+                ):
+                    continue
                 if (
                     body_path is not None
                     and edge.kind == "call"
@@ -853,6 +869,59 @@ def analyze(
                     queue.append(dependent)
         return paths
 
+    def reachable_paths(
+        seeds: list[str], calls_only: bool, *, body_path: str | None = None
+    ) -> dict[str, list[str]]:
+        def module_filter(seed: str) -> bool:
+            return (
+                body_path is None
+                and nodes[seed].kind == "module"
+                and (nodes[seed].path in guarded.changes or nodes[seed].path in rows.changes)
+            )
+
+        def module_allows(sid: str, seed: str) -> bool:
+            path = nodes[seed].path
+            return not module_filter(seed) or (guarded.allows(sid, path) and rows.allows(sid, path))
+
+        result = walk(seeds, calls_only, body_path=body_path)
+        filtered_seeds = {
+            seed
+            for seed in seeds
+            if module_filter(seed) or (middle is not None and seed in middle.routes)
+        }
+        excluded = {
+            sid
+            for sid, path in result.items()
+            if nodes[sid].kind == "test"
+            and path[-1] in filtered_seeds
+            and (
+                not module_allows(sid, path[-1])
+                or (len(path) > 1 and middle_excludes(sid, path[1], path[-1]))
+            )
+        }
+        if not excluded:
+            return result
+
+        # Preserve the original multi-source ordering for all other tests.
+        alternate = walk(
+            [seed for seed in seeds if seed not in filtered_seeds],
+            calls_only,
+            body_path=body_path,
+        )
+        for sid in excluded:
+            result.pop(sid)
+            if sid in alternate:
+                result[sid] = alternate[sid]
+        for seed in sorted(filtered_seeds):
+            candidates = walk([seed], calls_only, body_path=body_path, middle_seed=seed)
+            for sid in sorted(excluded & candidates.keys()):
+                candidate, current = candidates[sid], result.get(sid)
+                if module_allows(sid, seed) and (
+                    current is None or (len(candidate), candidate) < (len(current), current)
+                ):
+                    result[sid] = candidate
+        return result
+
     def active_paths(calls_only: bool) -> dict[str, list[str]]:
         seeds = [sid for sid in active if not calls_only or nodes[sid].kind != "module"]
         ordinary = [
@@ -863,39 +932,10 @@ def analyze(
             and nodes[sid].path not in module_data.changes
             and not (nodes[sid].kind == "module" and nodes[sid].path in exports.changes)
         ]
-        result = walk(ordinary, calls_only)
-        filtered_seeds = {
-            sid
-            for sid in ordinary
-            if nodes[sid].kind == "module"
-            and (nodes[sid].path in guarded.changes or nodes[sid].path in rows.changes)
-        }
-        excluded = {
-            sid
-            for sid, path in result.items()
-            if nodes[sid].kind == "test"
-            and path[-1] in filtered_seeds
-            and not module_allows(sid, path[-1])
-        }
-        if excluded:
-            # Reroute only tests whose winning module path was excluded. Keep
-            # the original multi-source traversal for every other test.
-            alternate = walk([sid for sid in ordinary if sid not in filtered_seeds], calls_only)
-            for sid in excluded:
-                result.pop(sid)
-                if sid in alternate:
-                    result[sid] = alternate[sid]
-            for seed in sorted(filtered_seeds):
-                candidates = walk([seed], calls_only)
-                for sid in sorted(excluded & candidates.keys()):
-                    candidate, current = candidates[sid], result.get(sid)
-                    if module_allows(sid, seed) and (
-                        current is None or (len(candidate), candidate) < (len(current), current)
-                    ):
-                        result[sid] = candidate
+        result = reachable_paths(ordinary, calls_only)
         for source_path in call_arguments.changes:
             group = [sid for sid in seeds if nodes[sid].path == source_path]
-            for sid, candidate in walk(group, calls_only, body_path=source_path).items():
+            for sid, candidate in reachable_paths(group, calls_only, body_path=source_path).items():
                 current = result.get(sid)
                 if current is None or (len(candidate), candidate) < (len(current), current):
                     result[sid] = candidate
@@ -984,6 +1024,7 @@ def analyze(
                     and nodes[source].kind == "test"
                     and source not in call_paths
                     and target in active_targets
+                    and not middle_excludes(source, target, target)
                     and call_arguments.allows(source, target, nodes[target].path)
                 ):
                     added_calls.setdefault(source, target)
