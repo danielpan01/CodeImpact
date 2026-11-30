@@ -182,6 +182,7 @@ def collect(
     pytest_registration: bool = False,
     regex_initializer: bool = False,
     token_operations: bool = False,
+    regex_helpers: bool = False,
 ) -> dict[str, Any]:
     selection, cases, provenance, coverage = load_real(directory, discovery_policy=CURRENT_POLICY)
     selected = {case.id: case for case in selection.cases}
@@ -226,6 +227,7 @@ def collect(
         pytest_registration=pytest_registration,
         regex_initializer=regex_initializer,
         token_operations=token_operations,
+        regex_helpers=regex_helpers,
     )
     results: list[dict[str, Any]] = []
     for item in evaluation.cases:

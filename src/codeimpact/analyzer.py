@@ -53,7 +53,7 @@ from codeimpact.pytest_registration import PytestRegistration
 from codeimpact.regex_initializer import RegexInitializerFallback
 from codeimpact.runtime_imports import add_runtime_import_edges
 from codeimpact.selection import AggregateFallback, propagation_changes
-from codeimpact.token_operations import TokenOperationsFallback
+from codeimpact.token_operations import TokenizerOperationsFallback
 from codeimpact.usecwd_fallback import UsecwdFallback
 from codeimpact.variadic_fallback import VariadicFallback
 from codeimpact.warning_callback import add_warning_callback_edges
@@ -750,6 +750,7 @@ def analyze(
     pytest_registration: bool = True,
     regex_initializer: bool = True,
     token_operations: bool = True,
+    regex_helpers: bool = True,
 ) -> Report:
     started = time.perf_counter()
     before = build_index(
@@ -825,18 +826,23 @@ def analyze(
         if registration is not None and regex_initializer
         else None
     )
-    tuple_fallback = (
-        TokenOperationsFallback(registration, regex_fallback)
-        if registration is not None and token_operations
+    operation_fallback = (
+        TokenizerOperationsFallback(
+            registration,
+            regex_fallback,
+            token_operations=token_operations,
+            regex_helpers=regex_helpers,
+        )
+        if registration is not None and (token_operations or regex_helpers)
         else None
     )
     changed_ids = set(changed)
 
-    def tuple_excludes(sid: str, path: str) -> bool:
+    def operation_excludes(sid: str, path: str) -> bool:
         return (
-            tuple_fallback is not None
+            operation_fallback is not None
             and sid not in changed_ids
-            and tuple_fallback.excludes(sid, path)
+            and operation_fallback.excludes(sid, path)
         )
 
     def registration_excludes(sid: str, path: str) -> bool:
@@ -929,7 +935,7 @@ def analyze(
                 guarded.allows(sid, path)
                 and rows.allows(sid, path)
                 and not registration_excludes(sid, path)
-                and not tuple_excludes(sid, path)
+                and not operation_excludes(sid, path)
                 and (
                     regex_fallback is None
                     or sid in changed_ids
@@ -1030,7 +1036,7 @@ def analyze(
                     and (
                         call_arguments.excludes_declaration_fallback(sid, nodes[module].path)
                         or registration_excludes(sid, nodes[module].path)
-                        or tuple_excludes(sid, nodes[module].path)
+                        or operation_excludes(sid, nodes[module].path)
                         or usecwd_fallback is not None
                         and usecwd_fallback.excludes(sid, nodes[module].path)
                     )

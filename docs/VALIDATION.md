@@ -5322,3 +5322,27 @@ The captured Python was inspected as data.
 Logs and determinism scripts are under `reports/token-operations/`.
 [Source preservation receipt](../benchmarks/token-operations-v1-preservation.json)
 · [Successor measurement](../datasets/real-v6-successors/token-operations-v1.json)
+
+## Unchanged tokenizer regex helpers
+
+Reproduced `make evaluate-real-v6-token-operations` on clean merged
+`main` at `ddb76b0` before editing. All six pinned regressions failed on
+their prior test-module fallback. The successor removes three per
+tokenizer case and selects **171/399**, with **140 draft false
+positives** and **zero false negatives**. All retained records and
+the four other full case reports match the predecessor. Captured
+Python and regex literals were inspected as data.
+[Exact IDs, match routes, and parameter rows](REAL_EVALUATION_V6.md#unchanged-tokenizer-regex-helpers)
+
+| Check | Observed result |
+| --- | --- |
+| Focused regressions | All 156 cases passed. Controls cover shadowed compilers, rebound helpers, custom pattern objects, malformed and dynamic rows, invalid parameter names, incorrect expected tuples, cache inspection, changed setup, and independent call evidence. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 2,353 passed, one Linux-only `RLIMIT_AS` skip on macOS, one existing Starlette TestClient deprecation warning, and 91% coverage. The local run used `COVERAGE_CORE=sysmon`. |
+| Offline evaluations | All 42 Make targets passed, including the pinned regex-helper successor. All 1,547 archived report hashes matched. The tracked corpus, snapshots, draft labels, and earlier receipts had no diff. |
+| Determinism and evidence | All 283 analyses across 44 profiles matched their stable reports at hash seeds 7 and 173 with snapshot files reordered. The full successor matched byte-for-byte with case and file order reversed. Only `stats.elapsed_ms` was excluded from analysis comparison. Every recommendation path validated. |
+| Local pilot and frontend formatting | Pilot readiness, built UI, public demo, pilot-key protection, pinned-input report, and absence of report storage passed. Prettier passed. |
+| Desktop and mobile browser suite | All 290 passed with two workers and no retries used, across desktop Chromium, Firefox, and WebKit, plus mobile Chromium and WebKit. The run logged the existing Starlette TestClient deprecation and Node color environment warnings. |
+
+Logs and determinism scripts are under `reports/regex-helpers/`.
+[Source preservation receipt](../benchmarks/regex-helpers-v1-preservation.json)
+· [Successor measurement](../datasets/real-v6-successors/regex-helpers-v1.json)

@@ -15,7 +15,7 @@ LIBRARY_MODULE = f"{LIBRARY}::<module>"
 @pytest.mark.parametrize("case", ["tstrings", "unicode_escapes"])
 def test_additive_registration_reconsiders_only_the_numeric_callers(case):
     request = AnalysisRequest.model_validate(request_for(case))
-    report = analyze(request, regex_initializer=False, token_operations=False)
+    report = analyze(request, regex_helpers=False, regex_initializer=False, token_operations=False)
     validate_report(request, report)
     recommendations = {rec.symbol: rec for rec in report.recommendations}
     for name in NUMERIC_TESTS:
@@ -63,9 +63,9 @@ def test_unknown_registration_preserves_each_numeric_recommendation(extra):
     payload = request_for("tstrings")
     payload["head"]["files"][TEST_FILE] += f"\n\n{extra}\n"
     request = AnalysisRequest.model_validate(payload)
-    report = analyze(request, regex_initializer=False, token_operations=False)
+    report = analyze(request, regex_helpers=False, regex_initializer=False, token_operations=False)
     validate_report(request, report)
-    baseline = analyze(request, pytest_registration=False)
+    baseline = analyze(request, regex_helpers=False, pytest_registration=False)
     assert report.recommendations == baseline.recommendations
 
 
@@ -83,9 +83,9 @@ def test_one_sided_collection_or_binding_proof_preserves_evidence(revision, path
     payload = request_for("tstrings")
     payload[revision]["files"][path] = content
     request = AnalysisRequest.model_validate(payload)
-    report = analyze(request, regex_initializer=False, token_operations=False)
+    report = analyze(request, regex_helpers=False, regex_initializer=False, token_operations=False)
     validate_report(request, report)
-    baseline = analyze(request, pytest_registration=False)
+    baseline = analyze(request, regex_helpers=False, pytest_registration=False)
     assert report.recommendations == baseline.recommendations
 
 
@@ -98,9 +98,12 @@ def test_added_import_cannot_supply_collection_hook(extra):
     payload["head"]["files"][LIBRARY] += f"\n\ndef {member}():\n    pass\n"
     payload["head"]["files"][TEST_FILE] += f"\n{extra}\n"
     request = AnalysisRequest.model_validate(payload)
-    report = analyze(request, regex_initializer=False, token_operations=False)
+    report = analyze(request, regex_helpers=False, regex_initializer=False, token_operations=False)
     validate_report(request, report)
-    assert report.recommendations == analyze(request, pytest_registration=False).recommendations
+    assert (
+        report.recommendations
+        == analyze(request, regex_helpers=False, pytest_registration=False).recommendations
+    )
 
 
 def test_import_must_reuse_an_already_loaded_library():
@@ -111,16 +114,19 @@ def test_import_must_reuse_an_already_loaded_library():
         "from tokenize_rt import curly_escape\nfrom tokenize_rt import _re_partition\n",
     )
     request = AnalysisRequest.model_validate(payload)
-    report = analyze(request, regex_initializer=False, token_operations=False)
+    report = analyze(request, regex_helpers=False, regex_initializer=False, token_operations=False)
     validate_report(request, report)
-    assert report.recommendations == analyze(request, pytest_registration=False).recommendations
+    assert (
+        report.recommendations
+        == analyze(request, regex_helpers=False, pytest_registration=False).recommendations
+    )
 
 
 @pytest.mark.parametrize("case", ["tstrings", "unicode_escapes"])
 def test_unrelated_recommendations_and_changed_tests_keep_exact_evidence(case):
     request = AnalysisRequest.model_validate(request_for(case))
-    before = analyze(request, pytest_registration=False)
-    after = analyze(request, regex_initializer=False, token_operations=False)
+    before = analyze(request, regex_helpers=False, pytest_registration=False)
+    after = analyze(request, regex_helpers=False, regex_initializer=False, token_operations=False)
     validate_report(request, after)
     numeric = {f"{TEST_FILE}::{name}" for name in NUMERIC_TESTS}
     assert before.nodes == after.nodes
@@ -138,7 +144,7 @@ def test_an_independent_call_to_the_added_helper_remains_selected():
             "\n\ndef test_helper_control():\n    src_to_tokens('1')\n    curly_escape('{name}')\n"
         )
     request = AnalysisRequest.model_validate(payload)
-    report = analyze(request, regex_initializer=False, token_operations=False)
+    report = analyze(request, regex_helpers=False, regex_initializer=False, token_operations=False)
     validate_report(request, report)
     allowed = next(
         rec for rec in report.recommendations if rec.symbol.endswith("::test_helper_control")
@@ -151,8 +157,11 @@ def test_duplicate_test_binding_disqualifies_module_proof():
     payload = request_for("tstrings")
     payload["head"]["files"][TEST_FILE] += "\n\ndef test_src_to_tokens_simple():\n    pass\n"
     request = AnalysisRequest.model_validate(payload)
-    report = analyze(request, regex_initializer=False, token_operations=False)
-    assert report.recommendations == analyze(request, pytest_registration=False).recommendations
+    report = analyze(request, regex_helpers=False, regex_initializer=False, token_operations=False)
+    assert (
+        report.recommendations
+        == analyze(request, regex_helpers=False, pytest_registration=False).recommendations
+    )
 
 
 def test_another_production_edit_retains_the_aggregate_path():
@@ -161,7 +170,7 @@ def test_another_production_edit_retains_the_aggregate_path():
         files = payload[revision]["files"]
         files[LIBRARY] += f"\n\ndef another_function():\n    return {value}\n"
     request = AnalysisRequest.model_validate(payload)
-    report = analyze(request, regex_initializer=False, token_operations=False)
+    report = analyze(request, regex_helpers=False, regex_initializer=False, token_operations=False)
     validate_report(request, report)
     recommendations = {rec.symbol: rec for rec in report.recommendations}
     sid = f"{TEST_FILE}::{NUMERIC_TESTS[0]}"
@@ -175,7 +184,7 @@ def test_new_scalar_parameter_rows_are_local_to_the_added_test():
         "    assert value >= 0\n"
     )
     request = AnalysisRequest.model_validate(payload)
-    report = analyze(request, regex_initializer=False, token_operations=False)
+    report = analyze(request, regex_helpers=False, regex_initializer=False, token_operations=False)
     validate_report(request, report)
     recommendations = {rec.symbol: rec for rec in report.recommendations}
     assert all(f"{TEST_FILE}::{name}" not in recommendations for name in NUMERIC_TESTS)

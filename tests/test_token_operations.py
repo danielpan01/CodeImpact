@@ -15,7 +15,7 @@ IDS = {f"{TEST_FILE}::{name}" for name in CANDIDATES}
 @pytest.mark.parametrize("test_name", CANDIDATES)
 def test_closed_namedtuple_operation_loses_its_fallback(case, test_name):
     request = AnalysisRequest.model_validate(request_for(case))
-    report = analyze(request)
+    report = analyze(request, regex_helpers=False)
     validate_report(request, report)
     sid = f"{TEST_FILE}::{test_name}"
     assert sid not in {rec.symbol for rec in report.recommendations}
@@ -23,7 +23,7 @@ def test_closed_namedtuple_operation_loses_its_fallback(case, test_name):
 
 def output(payload, **options):
     request = AnalysisRequest.model_validate(payload)
-    result = analyze(request, **options)
+    result = analyze(request, regex_helpers=False, **options)
     validate_report(request, result)
     return result
 

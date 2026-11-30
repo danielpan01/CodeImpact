@@ -699,3 +699,66 @@ named-escape case moves from 19/25 to 16/25, with 3 draft true
 positives and 13 false positives. No recommendations rerouted.
 All retained recommendation records, source ranges, and graph edges
 match the predecessor. The draft labels remain unchanged.
+
+## Unchanged tokenizer regex helpers
+
+The Token and Offset replay reproduced **177/399** on clean merged
+`main` at `ddb76b0`. The separately pinned
+`make evaluate-real-v6-regex-helpers` successor selects **171/399**,
+with **27 draft true positives**, **140 false positives**, **zero false
+negatives**, **220 true negatives**, and **four selected uncertain
+definitions**. The four other case reports match in full.
+[Successor receipt](../datasets/real-v6-successors/regex-helpers-v1.json)
+· [Source preservation receipt](../benchmarks/regex-helpers-v1-preservation.json)
+
+Both partition tests directly import `_re_partition` from
+`tokenize_rt.py`. It starts at production line 61 in the template-string
+pair and named-escape head, and at line 51 in the named-escape base.
+The test compiles one audited literal through the preceding standard
+`re` import, with no flags, and passes the native pattern directly
+to `search` on `'abc'`. For `'b'`, the match span is 1–2 and the
+helper yields `('a', 'b', 'c')` from the three slices. For `'z'`,
+the search misses and the helper yields `('abc', '', '')`.
+[Python regex search and match spans](https://docs.python.org/3.14/library/re.html#re.Pattern.search)
+
+The parameterized test directly imports `parse_string_literal`.
+Its body starts at production line 140 in the template pair and
+named-escape head, and at line 128 in the named-escape base. In
+all four snapshots it reads the unchanged `_string_re` at line 47,
+bound by the same standard compiler to the anchored prefix pattern
+with `re.DOTALL`. The direct pytest mark binds both parameters for
+each row. The test passes the spelling to the matcher as text.
+The uppercase `F` row and the triple-quoted row therefore use the
+same textual group split as the other two rows.
+
+| Source parameter | Verified expected tuple |
+| --- | --- |
+| `'""'` | `('', '""')` |
+| `'u"foo"'` | `('u', '"foo"')` |
+| `'F"hi"'` | `('F', '"hi"')` |
+| `'r"""x"""'` | `('r', '"""x"""')` |
+
+The registration proof isolates the added tests and import in both
+cases. The template-string production edit stays inside the converter
+body. The named-escape proof separately isolates the added regex and
+the guarded helper. The verified test bodies call neither converter
+nor helper. The partition compile may populate the standard cache, but
+the test and its helper use only the resulting text and span values.
+The parser uses an already compiled pattern and compares group strings.
+Neither test shape inspects cache state or regex object identity.
+[Python regex compilation and caching](https://docs.python.org/3.14/library/re.html#re.compile)
+
+| ID suffix in `tests/tokenize_rt_test.py` | Template-string case | Named-escape case |
+| --- | --- | --- |
+| `test_re_partition_match` | Removed | Removed |
+| `test_re_partition_no_match` | Removed | Removed |
+| `test_parse_string_literal` | Removed | Removed |
+
+All six previously scored 50 with both-revision test-module evidence.
+The template-string case moves from 17/26 to 14/26 selected, with
+1 draft true positive and 13 false positives. The named-escape case
+moves from 16/25 to 13/25, with 3 draft true positives and 10 false
+positives. No recommendations rerouted. All retained recommendation
+records, changed symbols, graph edges, and source ranges match the
+predecessor. Independent production initialization and additional
+calls remain eligible when present. Draft labels remain unchanged.

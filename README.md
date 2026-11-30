@@ -505,7 +505,10 @@ tests. V6 selects **183/399**, with **152 draft false positives** and
 and `Offset` operations stay outside the edited tokenizer paths. It
 removes three recommendations from each tokenizer case. V6 selects
 **177/399**, with **146 draft false positives** and **zero false negatives**.
-Independent label review is pending.
+`make evaluate-real-v6-regex-helpers` verifies unchanged literal regex
+partition and string-prefix cases. It removes three recommendations
+from each tokenizer case. V6 selects **171/399**, with **140 draft false
+positives** and **zero false negatives**. Independent label review is pending.
 [V6 results](docs/REAL_EVALUATION_V6.md) · [Source-only review pack](datasets/real-v6/REVIEW.md)
 
 ## Quality checks
@@ -553,6 +556,7 @@ make evaluate-real-v6-tokenize-middle
 make evaluate-real-v6-pytest-registration
 make evaluate-real-v6-regex-initializer
 make evaluate-real-v6-token-operations
+make evaluate-real-v6-regex-helpers
 make verify-pilot
 cd web
 npm run install:browsers
@@ -563,7 +567,7 @@ npm run quality:container -- visual
 npm run quality:container -- a11y
 ```
 
-[GitHub Actions](https://github.com/danielpan01/CodeImpact/actions/workflows/ci.yml) is configured to run Python linting and formatting, strict type checks, application tests, the frontend production build, all 41 offline evaluations, and desktop/mobile browser tests. Firefox and WebKit release checks accompany the complete Chromium suite. Milestone 6 adds local production-server verification and built-UI access checks. Milestone 8C adds a separate pinned Linux ARM64 job with a bounded matrix of reviewed screenshot comparisons and rendered WCAG A/AA scans. [Canonical setup, baseline review and failure artifacts](docs/FRONTEND_MILESTONE8C.md) include the Colima context commands for this Mac and optional native previews. The [validation record](docs/VALIDATION.md) distinguishes observed local results from remote CI runs. Check Actions for the exact commit being reviewed.
+[GitHub Actions](https://github.com/danielpan01/CodeImpact/actions/workflows/ci.yml) is configured to run Python linting and formatting, strict type checks, application tests, the frontend production build, all 42 offline evaluations, and desktop/mobile browser tests. Firefox and WebKit release checks accompany the complete Chromium suite. Milestone 6 adds local production-server verification and built-UI access checks. Milestone 8C adds a separate pinned Linux ARM64 job with a bounded matrix of reviewed screenshot comparisons and rendered WCAG A/AA scans. [Canonical setup, baseline review and failure artifacts](docs/FRONTEND_MILESTONE8C.md) include the Colima context commands for this Mac and optional native previews. The [validation record](docs/VALIDATION.md) distinguishes observed local results from remote CI runs. Check Actions for the exact commit being reviewed.
 
 ## Scope & next steps
 

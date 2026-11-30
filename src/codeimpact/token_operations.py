@@ -1,10 +1,12 @@
 """Prove the closed Token and Offset operations used by unchanged tests."""
 
 import ast
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Literal
 
 from codeimpact.middle_tokens import TOKEN_TUPLES
 from codeimpact.pytest_registration import PytestRegistration
+from codeimpact.regex_helpers import closed_regex_operations
 from codeimpact.regex_initializer import RegexInitializerFallback
 from codeimpact.xml_declaration import direct_assignment, dump
 
@@ -152,19 +154,31 @@ def closed_operations(index: "Index", sid: str, path: str, library: str) -> bool
     return TestBody(known, set(resolver.scopes[path].counts)).proves(fn.body)
 
 
-class TokenOperationsFallback:
+class TokenizerOperationsFallback:
     def __init__(
         self,
         registration: PytestRegistration,
         regex: RegexInitializerFallback | None,
+        *,
+        token_operations: bool,
+        regex_helpers: bool,
     ):
         self.indexes = registration.middle.indexes
         self.routes: dict[str, list[tuple[str, str, bool]]] = {}
+        self.proofs: dict[str, list[Callable[[Index, str, str, str], bool]]] = {}
         self.cache: dict[tuple[str, str], bool] = {}
         before, _ = self.indexes
         for path, routes in registration.test_modules.items():
             for converter, production in routes:
-                if not all(closed_tuple_types(index, production) for index in self.indexes):
+                if production not in self.proofs:
+                    proofs = self.proofs.setdefault(production, [])
+                    if token_operations and all(
+                        closed_tuple_types(index, production) for index in self.indexes
+                    ):
+                        proofs.append(closed_operations)
+                    if regex_helpers:
+                        proofs.append(closed_regex_operations)
+                if not self.proofs[production]:
                     continue
                 library = before.nodes[f"{production}::<module>"].name
                 isolated_production = (
@@ -181,8 +195,9 @@ class TokenOperationsFallback:
                 continue
             key = (sid, library)
             if key not in self.cache:
-                self.cache[key] = all(
-                    closed_operations(index, sid, path, library) for index in self.indexes
+                self.cache[key] = any(
+                    all(proof(index, sid, path, library) for index in self.indexes)
+                    for proof in self.proofs[production]
                 )
             if self.cache[key]:
                 return True

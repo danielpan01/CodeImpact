@@ -98,9 +98,24 @@ class Token(NamedTuple):
         return self.name == name and self.src == src
 """)
 
+STRING_RE_SETUP = statements(r"""
+_string_re = re.compile('^([^\'"]*)(.*)$', re.DOTALL)
+""")
+
+RE_PARTITION_SETUP = statements("""
+def _re_partition(regex: Pattern[str], s: str) -> tuple[str, str, str]:
+    match = regex.search(s)
+    if match:
+        return s[:match.start()], s[slice(*match.span())], s[match.end():]
+    else:
+        return (s, '', '')
+""")
+
 SETUP = (
     NAMED_ESCAPE_INITIALIZER
     | TOKEN_TUPLES
+    | STRING_RE_SETUP
+    | RE_PARTITION_SETUP
     | statements(r"""
 
 if __name__ == '__main__':
@@ -109,15 +124,7 @@ if __name__ == '__main__':
 ESCAPED_NL = 'ESCAPED_NL'
 UNIMPORTANT_WS = 'UNIMPORTANT_WS'
 NON_CODING_TOKENS = frozenset(('COMMENT', ESCAPED_NL, 'NL', UNIMPORTANT_WS))
-_string_re = re.compile('^([^\'"]*)(.*)$', re.DOTALL)
 _escaped_nl_re = re.compile(r'\\(\n|\r\n|\r)')
-
-def _re_partition(regex: Pattern[str], s: str) -> tuple[str, str, str]:
-    match = regex.search(s)
-    if match:
-        return s[:match.start()], s[slice(*match.span())], s[match.end():]
-    else:
-        return (s, '', '')
 """)
 )
 
