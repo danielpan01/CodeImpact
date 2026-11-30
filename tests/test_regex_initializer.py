@@ -11,7 +11,7 @@ from codeimpact.models import AnalysisRequest
 
 def test_named_escape_initializer_does_not_reach_the_six_numeric_tests():
     request = AnalysisRequest.model_validate(request_for("unicode_escapes"))
-    report = analyze(request)
+    report = analyze(request, token_operations=False)
     validate_report(request, report)
     recommendations = {rec.symbol for rec in report.recommendations}
     for name in NUMERIC_TESTS:
@@ -30,7 +30,7 @@ def test_named_escape_initializer_does_not_reach_the_six_numeric_tests():
 
 def output(payload, *, enabled=True):
     request = AnalysisRequest.model_validate(payload)
-    result = analyze(request, regex_initializer=enabled)
+    result = analyze(request, regex_initializer=enabled, token_operations=False)
     validate_report(request, result)
     return result
 

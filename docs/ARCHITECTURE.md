@@ -736,6 +736,34 @@ contribution for callers already proved to bypass it. The changed
 module, guarded helper, and direct test edits remain visible with
 their existing revision evidence.
 
+### Unchanged Token and Offset operations
+
+This proof reuses the closed tokenizer pair and the additive registration
+audit. In both revisions it checks the direct constructor imports, the
+preceding standard-library `typing.NamedTuple` binding, and the complete
+`Token` and `Offset` declarations. It binds literal arguments to their
+known fields, including the optional offset defaults. Values must be
+exact builtin strings, integers, or `None` as appropriate. Each local
+must keep one proved instance binding.
+
+The supported assertions are equality between exact instances of the
+same tuple type and direct positive or negated `Token.matches` calls
+with two literal string keywords. Access to `Token.offset` requires the
+verified builtin property body, which passes the two stored fields to
+the verified `Offset` constructor. Tuple equality and the comparisons
+in `matches` operate on builtin values. Subclasses, rebound imports,
+custom descriptors, expanded or computed arguments, and other operations
+retain fallback.
+[Python NamedTuple definitions](https://docs.python.org/3.14/library/typing.html#typing.NamedTuple)
+· [Python tuple subclass fields and defaults](https://docs.python.org/3.14/library/collections.html#collections.namedtuple)
+
+The collection proof can exclude the test-module contribution on its own.
+Production evidence needs a separate certificate for an isolated converter
+body edit or the previously verified named-escape initializer and helper.
+An additional production effect or a separate call remains eligible.
+The rule only filters recommendations. The graph and direct changed-test
+evidence retain their existing IDs and source ranges.
+
 ## Interfaces and UI
 
 `GET /health`, `GET /ready`, `GET /api/config`, `GET /api/demo`, `GET /api/demo/snapshots`, `POST /api/analyze` and

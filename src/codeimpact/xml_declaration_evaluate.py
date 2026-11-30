@@ -37,6 +37,7 @@ class Receipt(StrictModel):
         "tokenize-middle-v1",
         "pytest-registration-v1",
         "regex-initializer-v1",
+        "token-operations-v1",
     ]
     preservation_sha256: SHA256
     predecessor_report_sha256: SHA256
@@ -75,6 +76,7 @@ def measure_xml(
     middle_tokens: bool = False,
     pytest_registration: bool = False,
     regex_initializer: bool = False,
+    token_operations: bool = False,
 ) -> dict[str, Any]:
     require(
         not before["evaluation"]["regressions"]
@@ -88,6 +90,7 @@ def measure_xml(
         middle_tokens=middle_tokens,
         pytest_registration=pytest_registration,
         regex_initializer=regex_initializer,
+        token_operations=token_operations,
     )
     delta = changes(before, after)
     after["evaluation"]["regressions"] = (
