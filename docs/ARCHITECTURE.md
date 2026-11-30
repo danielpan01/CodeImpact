@@ -764,6 +764,34 @@ An additional production effect or a separate call remains eligible.
 The rule only filters recommendations. The graph and direct changed-test
 evidence retain their existing IDs and source ranges.
 
+### Unchanged tokenizer regex helpers
+
+The same module fallback check can prove two closed regex test shapes
+in both revisions. It checks direct imports, the unshadowed standard
+compiler and its known imports, and each complete source helper body.
+The partition test must pass `re.compile` of the literal `'b'` or
+`'z'` directly to the verified helper, with a bounded printable ASCII
+subject. A literal string search establishes the match position or
+absence and verifies the three expected tuple fields.
+
+The parser test must compare the result of the verified helper to its
+expected parameter. A single direct `pytest.mark.parametrize` names the
+two distinct parameters and supplies a bounded complete table. The names
+cannot shadow the imported helper or use pytest's reserved `request`.
+The code checks the preceding `_string_re` assignment with its exact
+anchored pattern and `re.DOTALL`. For each supported ASCII row the first
+quote separates the captured prefix from the remaining text. The expected
+tuple must match both strings. The check works on source literals and does not
+compile or run snapshot regexes.
+[Python regex matching and caching](https://docs.python.org/3.14/library/re.html#re.compile)
+
+Collection and production initialization remain separate proofs. The
+two supported bodies compare tuples of strings and cannot inspect
+the cache or the new named-escape binding. Shadowed imports, custom
+patterns, dynamic rows, additional calls, or unproved initialization
+preserve the relevant fallback. Graph edges and direct changed-test
+evidence retain their existing IDs and source ranges.
+
 ## Interfaces and UI
 
 `GET /health`, `GET /ready`, `GET /api/config`, `GET /api/demo`, `GET /api/demo/snapshots`, `POST /api/analyze` and
