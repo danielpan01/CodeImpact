@@ -860,6 +860,25 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         for path, digest in usecwd["current_sources_sha256"].items()
         if middle["current_sources_sha256"][path] != digest
     }
+    registration = json.loads(
+        (ROOT / "benchmarks/pytest-registration-v1-preservation.json").read_text()
+    )
+    assert (
+        hashlib.sha256(
+            (ROOT / "benchmarks/tokenize-middle-v1-preservation.json").read_bytes()
+        ).hexdigest()
+        == registration["previous_receipt_sha256"]
+    )
+    assert registration["added_corpus_sha256"] == {}
+    assert set(registration["current_sources_sha256"]) == set(middle["current_sources_sha256"]) | {
+        "src/codeimpact/pytest_registration.py",
+        "src/codeimpact/pytest_registration_evaluate.py",
+    }
+    assert set(registration["changed_historical_sources"]) == {
+        path
+        for path, digest in middle["current_sources_sha256"].items()
+        if registration["current_sources_sha256"][path] != digest
+    }
     extensions = (
         current,
         latest,
@@ -905,6 +924,7 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         postprocessor,
         usecwd,
         middle,
+        registration,
     )
     assert corpus == historical.union(*(r["added_corpus_sha256"] for r in extensions))
     assert CURRENT_SOURCES <= params["current_sources_sha256"].keys()

@@ -49,6 +49,7 @@ from codeimpact.namespace_callback import add_namespace_callback_edges
 from codeimpact.parameter_rows import ParameterRows
 from codeimpact.partial_bindings import PartialBindings
 from codeimpact.pytest_fixtures import add_fixture_edges
+from codeimpact.pytest_registration import PytestRegistration
 from codeimpact.runtime_imports import add_runtime_import_edges
 from codeimpact.selection import AggregateFallback, propagation_changes
 from codeimpact.usecwd_fallback import UsecwdFallback
@@ -744,6 +745,7 @@ def analyze(
     xml_declaration: XMLDeclarationMode = "postprocessor",
     usecwd: bool = True,
     middle_tokens: bool = True,
+    pytest_registration: bool = True,
 ) -> Report:
     started = time.perf_counter()
     before = build_index(
@@ -805,7 +807,21 @@ def analyze(
     )
 
     middle = MiddleTokenFilter(before, after, active) if middle_tokens else None
+    registration = (
+        PytestRegistration(
+            middle,
+            {nodes[sid].path for sid in changed if nodes[sid].kind == "module"},
+            call_arguments.changes,
+        )
+        if middle is not None and pytest_registration
+        else None
+    )
     changed_ids = set(changed)
+
+    def registration_excludes(sid: str, path: str) -> bool:
+        return (
+            registration is not None and sid not in changed_ids and registration.excludes(sid, path)
+        )
 
     def middle_excludes(sid: str, target: str, seed: str) -> bool:
         return (
@@ -876,12 +892,21 @@ def analyze(
             return (
                 body_path is None
                 and nodes[seed].kind == "module"
-                and (nodes[seed].path in guarded.changes or nodes[seed].path in rows.changes)
+                and (
+                    nodes[seed].path in guarded.changes
+                    or nodes[seed].path in rows.changes
+                    or registration is not None
+                    and nodes[seed].path in registration.test_modules
+                )
             )
 
         def module_allows(sid: str, seed: str) -> bool:
             path = nodes[seed].path
-            return not module_filter(seed) or (guarded.allows(sid, path) and rows.allows(sid, path))
+            return not module_filter(seed) or (
+                guarded.allows(sid, path)
+                and rows.allows(sid, path)
+                and not registration_excludes(sid, path)
+            )
 
         result = walk(seeds, calls_only, body_path=body_path)
         filtered_seeds = {
@@ -975,6 +1000,7 @@ def analyze(
                     sid not in changed
                     and (
                         call_arguments.excludes_declaration_fallback(sid, nodes[module].path)
+                        or registration_excludes(sid, nodes[module].path)
                         or usecwd_fallback is not None
                         and usecwd_fallback.excludes(sid, nodes[module].path)
                     )

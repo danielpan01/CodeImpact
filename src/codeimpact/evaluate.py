@@ -272,6 +272,7 @@ def evaluate_case(
     xml_declaration: XMLDeclarationMode = False,
     usecwd: bool = False,
     middle_tokens: bool = False,
+    pytest_registration: bool = False,
     resolved_false_negatives: tuple[str, ...] = (),
 ) -> CaseResult:
     report = analyze(
@@ -286,6 +287,7 @@ def evaluate_case(
         xml_declaration=xml_declaration,
         usecwd=usecwd,
         middle_tokens=middle_tokens,
+        pytest_registration=pytest_registration,
     )
     validate_report(
         case.request,
@@ -352,6 +354,7 @@ def evaluate(
     xml_declaration: XMLDeclarationMode = False,
     usecwd: bool = False,
     middle_tokens: bool = False,
+    pytest_registration: bool = False,
     resolved_false_negatives: dict[str, tuple[str, ...]] | None = None,
 ) -> Evaluation:
     if not cases or len({case.id for case in cases}) != len(cases):
@@ -372,6 +375,7 @@ def evaluate(
             xml_declaration=xml_declaration,
             usecwd=usecwd,
             middle_tokens=middle_tokens,
+            pytest_registration=pytest_registration,
             resolved_false_negatives=resolved.get(case.id, ()),
         )
         for case in cases

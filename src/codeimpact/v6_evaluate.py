@@ -179,6 +179,7 @@ def collect(
     xml_declaration: XMLDeclarationMode = False,
     usecwd: bool = False,
     middle_tokens: bool = False,
+    pytest_registration: bool = False,
 ) -> dict[str, Any]:
     selection, cases, provenance, coverage = load_real(directory, discovery_policy=CURRENT_POLICY)
     selected = {case.id: case for case in selection.cases}
@@ -220,6 +221,7 @@ def collect(
         xml_declaration=xml_declaration,
         usecwd=usecwd,
         middle_tokens=middle_tokens,
+        pytest_registration=pytest_registration,
     )
     results: list[dict[str, Any]] = []
     for item in evaluation.cases:

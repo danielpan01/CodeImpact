@@ -29,7 +29,7 @@ def request_for(case):
 @pytest.mark.parametrize("case", ["tstrings", "unicode_escapes"])
 def test_ordinary_literals_keep_the_independent_test_module_fallback(case):
     request = AnalysisRequest.model_validate(request_for(case))
-    report = analyze(request)
+    report = analyze(request, pytest_registration=False)
     validate_report(request, report)
     recommendations = {item.symbol: item for item in report.recommendations}
     for name in CANDIDATES:
@@ -62,7 +62,7 @@ def test_unproved_second_use_keeps_the_direct_call_evidence(extra):
         files = payload[revision]["files"]
         files[TEST_FILE] += f"\n\ndef test_probe():\n    src_to_tokens('1')\n    {extra}\n"
     request = AnalysisRequest.model_validate(payload)
-    report = analyze(request)
+    report = analyze(request, pytest_registration=False)
     validate_report(request, report)
     probe = next(r for r in report.recommendations if r.symbol == f"{TEST_FILE}::test_probe")
     assert probe.evidence_path == [probe.symbol, TARGET]
@@ -85,7 +85,7 @@ def test_unproved_binding_or_initialization_in_head_keeps_original_evidence(path
     files = payload["head"]["files"]
     files[path] = files.get(path, "") + f"\n{extra}\n"
     request = AnalysisRequest.model_validate(payload)
-    report = analyze(request)
+    report = analyze(request, pytest_registration=False)
     validate_report(request, report)
     candidate = next(
         r for r in report.recommendations if r.symbol == f"{TEST_FILE}::{CANDIDATES[0]}"
@@ -102,7 +102,7 @@ def test_an_independent_use_of_the_changed_helper_keeps_a_resolved_path():
             "\n\ndef test_probe():\n    src_to_tokens('1')\n    curly_escape('{q}')\n"
         )
     request = AnalysisRequest.model_validate(payload)
-    report = analyze(request)
+    report = analyze(request, pytest_registration=False)
     validate_report(request, report)
     probe = next(r for r in report.recommendations if r.symbol == f"{TEST_FILE}::test_probe")
     assert probe.evidence_path == [probe.symbol, f"{LIBRARY}::curly_escape"]
@@ -124,7 +124,7 @@ def test_multiple_proved_calls_remove_only_the_direct_contribution():
             "\n\ndef test_probe():\n    src_to_tokens('1')\n    src_to_tokens('2')\n"
         )
     request = AnalysisRequest.model_validate(payload)
-    report = analyze(request)
+    report = analyze(request, pytest_registration=False)
     validate_report(request, report)
     probe = next(r for r in report.recommendations if r.symbol == f"{TEST_FILE}::test_probe")
     assert probe.evidence_path == [probe.symbol, f"{TEST_FILE}::<module>"]
@@ -133,7 +133,7 @@ def test_multiple_proved_calls_remove_only_the_direct_contribution():
 @pytest.mark.parametrize("case", ["tstrings", "unicode_escapes"])
 def test_changed_test_keeps_direct_precedence(case):
     request = AnalysisRequest.model_validate(request_for(case))
-    report = analyze(request)
+    report = analyze(request, pytest_registration=False)
     validate_report(request, report)
     legacy = analyze(request, middle_tokens=False)
     assert report.edges == legacy.edges
@@ -162,6 +162,6 @@ def test_unsupported_tied_routes_keep_the_original_ranking():
     previous = next(
         rec for rec in analyze(request, middle_tokens=False).recommendations if rec.symbol == sid
     )
-    report = analyze(request)
+    report = analyze(request, pytest_registration=False)
     validate_report(request, report)
     assert next(rec for rec in report.recommendations if rec.symbol == sid) == previous

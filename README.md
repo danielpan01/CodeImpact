@@ -491,7 +491,13 @@ positives** and **zero false negatives**.
 source literals bypass edited f-string and template-string middle-token
 handling. Twelve recommendations switch from resolved call evidence to
 independent test-module fallback across the two tokenize-rt cases.
-Selection counts stay at **195/399**. Independent label review is pending.
+Selection counts stay at **195/399**.
+`make evaluate-real-v6-pytest-registration` proves that the added marks
+and tests leave the six numeric-input callers' collection unchanged. The
+template-string case drops those six selections. The named-escape case
+keeps them through its production-module initializer. V6 selects
+**189/399**, with **158 draft false positives** and **zero false negatives**.
+Independent label review is pending.
 [V6 results](docs/REAL_EVALUATION_V6.md) · [Source-only review pack](datasets/real-v6/REVIEW.md)
 
 ## Quality checks
@@ -536,6 +542,7 @@ make evaluate-real-v6-xml-cdata-callback
 make evaluate-real-v6-xml-postprocessor
 make evaluate-real-v6-dotenv-usecwd
 make evaluate-real-v6-tokenize-middle
+make evaluate-real-v6-pytest-registration
 make verify-pilot
 cd web
 npm run install:browsers

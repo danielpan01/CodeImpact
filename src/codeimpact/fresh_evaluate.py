@@ -583,7 +583,33 @@ MIDDLE_TOKENS_SOURCE_CHANGES = {
 }
 
 
+PYTEST_REGISTRATION_TRANSITION = Path("benchmarks/pytest-registration-v1-preservation.json")
+PYTEST_REGISTRATION_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "evaluate",
+        "fresh_evaluate",
+        "middle_tokens_evaluate",
+        "v6_evaluate",
+        "xml_declaration_evaluate",
+    )
+}
+
+
+def pytest_registration_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        PYTEST_REGISTRATION_TRANSITION,
+        MIDDLE_TOKENS_TRANSITION,
+        PYTEST_REGISTRATION_SOURCE_CHANGES,
+    )
+
+
 def middle_tokens_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = pytest_registration_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,
