@@ -1,6 +1,6 @@
 # CodeImpact daily maintenance report
 
-Checked on **2026-11-28** (America/New_York).
+Checked on **2026-11-29** (America/New_York).
 
 Generated automatically by the daily project health workflow. This is a maintenance observation, not a new research result or application test run.
 
@@ -140,13 +140,21 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: TEST_DISCOVERY.md#mixed-case-unittest-methods | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: UNCOUNTABLE_GUARD_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: VALIDATOR_EXPORT_REVIEW.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../benchmarks/dotenv-usecwd-v1-preservation.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../benchmarks/empty-string-guard-v1-preservation.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../benchmarks/finite-string-guards-v1-preservation.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../benchmarks/milestone6.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../benchmarks/preservation.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../benchmarks/pytest-fixtures-v1-preservation.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../benchmarks/set-cleanup-v1-preservation.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../benchmarks/tokenize-middle-v1-preservation.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../benchmarks/xml-attr-prefix-v1-preservation.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../benchmarks/xml-cdata-callback-v1-preservation.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../benchmarks/xml-declaration-v1-preservation.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../benchmarks/xml-formatting-v1-preservation.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../benchmarks/xml-postprocessor-v1-preservation.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../benchmarks/xml-selective-cdata-v1-preservation.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../benchmarks/xml-text-formatting-v1-preservation.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../corpus/real-v3/baselines/test-discovery-v1-labels.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../corpus/real-v4/PROTOCOL.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../corpus/real/README.md | PASS | Local target exists; fragment not checked |
@@ -155,7 +163,15 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../datasets/real-v5/baseline.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-v5/first-run.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-v5/frozen-inputs.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/real-v6-successors/dotenv-usecwd-v1.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/real-v6-successors/tokenize-middle-v1.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/real-v6-successors/xml-attr-prefix-v1.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/real-v6-successors/xml-cdata-callback-v1.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-v6-successors/xml-declaration-v1.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/real-v6-successors/xml-formatting-v1.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/real-v6-successors/xml-postprocessor-v1.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/real-v6-successors/xml-selective-cdata-v1.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/real-v6-successors/xml-text-formatting-v1.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../web/tests/quality/baselines/empty-phone-light.png | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../web/tests/quality/baselines/milestone7-empty-phone-light.png | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../web/tests/quality/baselines/milestone7-zero-discovery-desktop-dark.png | PASS | Local target exists; fragment not checked |
@@ -215,7 +231,15 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: REAL_EVALUATION_V5.md#rich-comparison-paths-to-the-changed-helper | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V5.md#rich-comparison-through-literal-dictionary-conversion | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V6.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V6.md#dotenv-explicit-current-directory-search | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V6.md#tokenizer-middle-token-reachability | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V6.md#xml-boolean-formatting-options | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V6.md#xml-declaration-handler-reachability | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V6.md#xml-literal-attribute-prefix | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V6.md#xml-literal-text-formatting | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V6.md#xml-selective-cdata | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V6.md#xml-test-local-cdata-callback | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V6.md#xml-test-local-postprocessors | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REPOSITORY_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: SET_CLEANUP_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: SLUGIFY_FALLBACK_REVIEW.md | PASS | Local target exists; fragment not checked |
@@ -264,7 +288,7 @@ Live PyPI metadata compared alongside the declared constraints. The reported lat
 | anyio | ==4.16.0 | 4.16.0 | >=3.10 |
 | certifi | ==2026.10.23 | 2026.11.20 | >=3.7 |
 | click | ==8.5.0 | 8.5.1 | >=3.10 |
-| coverage | ==7.17.2 | 7.17.5 | >=3.11 |
+| coverage | ==7.17.2 | 7.18.0 | >=3.11 |
 | fastapi | ==0.162.0 | 0.165.0 | >=3.11 |
 | h11 | ==0.16.0 | 0.16.0 | >=3.8 |
 | httpcore | ==1.0.9 | 1.0.9 | >=3.8 |
