@@ -883,3 +883,74 @@ The delta is four removals, zero additions, and zero reroutes. Graph
 edges, stable IDs, retained evidence, and direct changed-test precedence
 are preserved.
 The labels remain drafts.
+
+## Adjacent and multiline ordinary strings
+
+The string-part replay reproduced **161/399** on clean merged
+`main` at `95ded01`. The separately pinned
+`make evaluate-real-v6-token-adjacent-strings` selects **157/399**, with
+**27 draft true positives**, **126 false positives**, **zero false
+negatives**, **234 true negatives**, and **four selected uncertain
+definitions**. The four other case reports match in full.
+[Successor receipt](../datasets/real-v6-successors/token-adjacent-strings-v1.json)
+· [Source preservation receipt](../benchmarks/token-adjacent-strings-v1-preservation.json)
+
+All four snapshots supply the same four rows to the unchanged
+`rfind_string_parts`. The exact `src_to_tokens` binding produces a
+fresh list. Ordinary adjacent literal spellings stay separate at
+tokenization. The implicit continuation rows produce `NL` tokens and
+converter-inserted gaps where the next string is indented.
+[Python adjacent string literals](https://docs.python.org/3.9/reference/lexical_analysis.html#string-literal-concatenation)
+· [Implicit continuation](https://docs.python.org/3.14/reference/lexical_analysis.html#implicit-line-joining)
+· [Non-terminating newline tokens](https://docs.python.org/3.14/library/token.html#token.NL)
+
+| Source text | Start | Backward trace | Result |
+| --- | ---: | --- | --- |
+| `"foo" "bar"` | 2 | Collect both strings and skip the gap at 1 | `(0, 2)` |
+| `"""foo""" "bar"` | 2 | The triple-quoted spelling occupies one token at 0. Skip the gap at 1. | `(0, 2)` |
+| `(\n    "foo"\n    "bar"\n)` | 8 | Start at the closing parenthesis, collect at 6 and 3, skip `NL` at 7, 4, and 1 and gaps at 5 and 2, then unwind depth at 0 | `(3, 6)` |
+| `print(\n    "foo"\n    "bar"\n)` | 7 | Start at the second string and collect at 7 and 4. Skip `NL` at 5 and 2 and gaps at 6 and 3. The opening parenthesis at 1 stops the depth-zero scan, before the name at 0. | `(4, 7)` |
+
+The separate assertion converts `x = """\n  y\n""".format(1)\n`.
+It compares all twelve exact `Token` values. The span of the ordinary
+triple-quoted string ends at line 3, column 3. The converter resets
+the offset to the UTF-8 byte length of that line's consumed prefix,
+which is three ASCII quotes. The dot follows on line 3 at byte 3.
+Subsequent fields come from the exact ASCII bytes and the final LF.
+
+| Token | Text | Line | UTF-8 byte offset |
+| --- | --- | ---: | ---: |
+| `NAME` | `x` | 1 | 0 |
+| `UNIMPORTANT_WS` | One space | 1 | 1 |
+| `OP` | `=` | 1 | 2 |
+| `UNIMPORTANT_WS` | One space | 1 | 3 |
+| `STRING` | `"""\n  y\n"""` | 1 | 4 |
+| `OP` | `.` | 3 | 3 |
+| `NAME` | `format` | 3 | 4 |
+| `OP` | `(` | 3 | 10 |
+| `NUMBER` | `1` | 3 | 11 |
+| `OP` | `)` | 3 | 12 |
+| `NEWLINE` | `\n` | 3 | 13 |
+| `ENDMARKER` | Empty string | 4 | 0 |
+
+Text-only tokenization on CPython 3.12.0 and 3.14.7 agreed on all
+five inputs in each revision. Each audited stream uses ordinary
+`STRING` tokens and bypasses both middle-token edits and the guarded
+named-escape helper. The rule is confined to these five source spellings
+and the matching assertions. Unsupported starts, computed or interpolated
+text, escaped joins, unknown bindings, and extra uses preserve evidence.
+
+| ID suffix in `tests/tokenize_rt_test.py` | Template-string case | Named-escape case |
+| --- | --- | --- |
+| `test_rfind_string_parts_multiple_tokens` | Removed | Removed |
+| `test_src_to_tokens_multiline_string` | Removed | Removed |
+
+Each removed recommendation scored 90 and followed a both-revision
+path to `tokenize_rt.py::src_to_tokens`. The existing registration
+and initializer checks independently exclude the module paths for
+these candidates. The template case goes from 9/26 to 7/26 selections
+with 1 draft true positive and 6 false positives. The named-escape
+case goes from 8/25 to 6/25 with 3 draft true positives and 3 false
+positives. The delta is four removals, zero additions, and zero reroutes.
+Graph edges, stable IDs, retained evidence, and direct changed-test
+precedence are preserved. The labels remain drafts.

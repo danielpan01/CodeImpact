@@ -3,7 +3,11 @@
 from pathlib import Path
 from typing import Any
 
-from codeimpact.fresh_evaluate import PROJECT, TOKEN_STRING_PARTS_TRANSITION
+from codeimpact.fresh_evaluate import (
+    PROJECT,
+    TOKEN_STRING_PARTS_TRANSITION,
+    token_adjacent_strings_source_hash,
+)
 from codeimpact.real_evaluate import main as real_main
 from codeimpact.token_pipelines_evaluate import evaluate_token_pipelines
 from codeimpact.v6_evaluate import DIRECTORY
@@ -17,7 +21,9 @@ def evaluate_token_string_parts(directory: Path) -> dict[str, Any]:
     return measure_xml(
         directory,
         evaluate_token_pipelines(directory),
-        verified_xml_receipt(NAME, TOKEN_STRING_PARTS_TRANSITION),
+        verified_xml_receipt(
+            NAME, TOKEN_STRING_PARTS_TRANSITION, token_adjacent_strings_source_hash
+        ),
         "postprocessor",
         "parenthesized tokenizer string parts",
         usecwd=True,

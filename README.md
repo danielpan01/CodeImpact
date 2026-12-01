@@ -516,6 +516,10 @@ recommendations from each tokenizer case. V6 selects **165/399**, with
 `make evaluate-real-v6-token-string-parts` verifies eight literal rows for
 parenthesized strings and call boundaries. It removes two more recommendations
 from each tokenizer case. V6 selects **161/399**, with **130 draft false
+positives** and **zero false negatives** at that stage.
+`make evaluate-real-v6-token-adjacent-strings` verifies four adjacent-string
+searches and an exact multiline token list. It removes two more recommendations
+from each tokenizer case. V6 selects **157/399**, with **126 draft false
 positives** and **zero false negatives**. Independent label review is pending.
 [V6 results](docs/REAL_EVALUATION_V6.md) · [Source-only review pack](datasets/real-v6/REVIEW.md)
 
@@ -567,6 +571,7 @@ make evaluate-real-v6-token-operations
 make evaluate-real-v6-regex-helpers
 make evaluate-real-v6-token-pipelines
 make evaluate-real-v6-token-string-parts
+make evaluate-real-v6-token-adjacent-strings
 make verify-pilot
 cd web
 npm run install:browsers

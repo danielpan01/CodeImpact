@@ -847,6 +847,32 @@ extra operations on the list, and incomplete binding or setup proofs
 preserve evidence. Registration and production initialization are still
 checked independently of the direct converter path.
 
+### Adjacent and multiline ordinary strings
+
+The fresh-list proof also recognizes four audited adjacent-string inputs.
+Their literal tables supply the source, exact integer start, and complete
+expected index tuple. The converter retains separate ordinary `STRING`
+tokens. For implicit continuation, it retains `NL` and inserts a
+whitespace token for each indented gap. The known string-part helper
+skips both while scanning backward. Starting at a string inside the
+call leaves depth at zero, so the opening parenthesis ends that search.
+[Implicit line joining](https://docs.python.org/3.14/reference/lexical_analysis.html#implicit-line-joining)
+· [Non-terminating newline tokens](https://docs.python.org/3.14/library/token.html#token.NL)
+
+The exact multiline assignment accepts one closed token-list assertion.
+The proof walks the fixed stream, advancing by UTF-8 byte counts on
+each line and resetting to the consumed prefix of the ending line when
+a token spans lines. It checks every asserted `Token` field against
+the verified constructor and stream, including the punctuation after
+the multiline string and the end marker.
+
+These forms use ordinary unprefixed strings, so both middle-token
+branches and the guarded named-escape helper remain unreachable.
+Computed text, interpolated strings, escaped newlines, other source
+spellings, list mutation or escape, and unproved bindings preserve
+evidence. Collection and production initialization retain their
+separate checks and direct test edits still take precedence.
+
 ## Interfaces and UI
 
 `GET /health`, `GET /ready`, `GET /api/config`, `GET /api/demo`, `GET /api/demo/snapshots`, `POST /api/analyze` and
