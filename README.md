@@ -512,8 +512,11 @@ positives** and **zero false negatives**.
 `make evaluate-real-v6-token-pipelines` verifies fresh token lists passed to
 unchanged reverse iteration and string-part lookup. It removes three more
 recommendations from each tokenizer case. V6 selects **165/399**, with
-**134 draft false positives** and **zero false negatives**. Independent label
-review is pending.
+**134 draft false positives** and **zero false negatives** at that stage.
+`make evaluate-real-v6-token-string-parts` verifies eight literal rows for
+parenthesized strings and call boundaries. It removes two more recommendations
+from each tokenizer case. V6 selects **161/399**, with **130 draft false
+positives** and **zero false negatives**. Independent label review is pending.
 [V6 results](docs/REAL_EVALUATION_V6.md) · [Source-only review pack](datasets/real-v6/REVIEW.md)
 
 ## Quality checks
@@ -563,6 +566,7 @@ make evaluate-real-v6-regex-initializer
 make evaluate-real-v6-token-operations
 make evaluate-real-v6-regex-helpers
 make evaluate-real-v6-token-pipelines
+make evaluate-real-v6-token-string-parts
 make verify-pilot
 cd web
 npm run install:browsers

@@ -826,3 +826,60 @@ positives and 7 false positives. All six candidates are removed,
 with no reroutes or additions. All retained evidence records, source
 ranges, changed symbols, and graph edges match the predecessor.
 Independent paths remain eligible. The labels remain drafts.
+
+## Parenthesized strings and call boundaries
+
+The token-pipeline replay reproduced **165/399** on clean merged
+`main` at `911ec7d`. The separately pinned
+`make evaluate-real-v6-token-string-parts` selects **161/399**, with
+**27 draft true positives**, **130 false positives**, **zero false
+negatives**, **230 true negatives**, and **four selected uncertain
+definitions**. The four other case reports match in full.
+[Successor receipt](../datasets/real-v6-successors/token-string-parts-v1.json)
+· [Source preservation receipt](../benchmarks/token-string-parts-v1-preservation.json)
+
+All four snapshots contain the same two parameter tables and the same
+helper body. The closed converter produces a fresh list. The starting
+index points to the final closing parenthesis before the implicit
+newline and end marker. The scan tracks depth and skips whitespace
+inserted between lexemes. The preceding non-space token matters once
+the scan closes the candidate group and returns to depth zero.
+[Python tokenizer API](https://docs.python.org/3.14/library/tokenize.html#tokenize.generate_tokens)
+
+| Source text | Start | Backward trace | Result |
+| --- | ---: | --- | --- |
+| `("foo")` | 2 | Depth 1, string at 1, no preceding token | `(1,)` |
+| `((("foo")))` | 6 | Depth 3, string at 3, no preceding token after all three opens | `(3,)` |
+| `a + ("foo")` | 6 | Depth 1, string at 5, skip the space and stop at `+` | `(5,)` |
+| `a or ("foo")` | 6 | Depth 1, string at 5, skip the space and stop at keyword `or` | `(5,)` |
+| `x(1, "foo")` | 6 | Depth 1, string at 5, skip the space and reject at the comma | `()` |
+| `x ("foo")` | 4 | Depth 1, string at 3, skip the space and reject the ordinary name `x` | `()` |
+| `x[0]("foo")` | 6 | Depth 1, string at 5, reject the preceding `]` | `()` |
+| `x(0)("foo")` | 6 | Depth 1, string at 5, reject the preceding `)` | `()` |
+
+For the two name checks, the source-owned helper reads the direct
+standard `keyword` import at production line 5. The binding must be
+unshadowed and unrebound in both revisions. Standard `kwlist` contains
+`or` and excludes `x`. This proof uses only the eight audited spellings.
+Formatted and template strings, computed or mismatched parameters,
+invalid indices, list mutation or escape, and other calls keep the
+converter path. Captured source was read as data.
+[Python 3.9 reserved words](https://docs.python.org/3.9/reference/lexical_analysis.html#keywords)
+· [Python 3.14 reserved words](https://docs.python.org/3.14/reference/lexical_analysis.html#keywords)
+· [Standard keyword list](https://docs.python.org/3.14/library/keyword.html#keyword.kwlist)
+
+| ID suffix in `tests/tokenize_rt_test.py` | Template-string case | Named-escape case |
+| --- | --- | --- |
+| `test_rfind_string_parts_parenthesized` | Removed | Removed |
+| `test_rfind_string_parts_end_of_call_looks_like_string` | Removed | Removed |
+
+Each removed recommendation scored 90 with a both-revision call path
+to `tokenize_rt.py::src_to_tokens`. The template case moves from 11/26 to
+9/26 selections, including 1 draft true positive and 8 false positives.
+The named-escape case moves from 10/25 to 8/25, including 3 draft true
+positives and 5 false positives. The existing registration and
+initializer checks independently exclude the other module paths.
+The delta is four removals, zero additions, and zero reroutes. Graph
+edges, stable IDs, retained evidence, and direct changed-test precedence
+are preserved.
+The labels remain drafts.
