@@ -1,6 +1,6 @@
 # CodeImpact daily maintenance report
 
-Checked on **2026-11-29** (America/New_York).
+Checked on **2026-11-30** (America/New_York).
 
 Generated automatically by the daily project health workflow. This is a maintenance observation, not a new research result or application test run.
 
@@ -146,7 +146,14 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../benchmarks/milestone6.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../benchmarks/preservation.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../benchmarks/pytest-fixtures-v1-preservation.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../benchmarks/pytest-registration-v1-preservation.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../benchmarks/regex-helpers-v1-preservation.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../benchmarks/regex-initializer-v1-preservation.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../benchmarks/set-cleanup-v1-preservation.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../benchmarks/token-adjacent-strings-v1-preservation.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../benchmarks/token-operations-v1-preservation.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../benchmarks/token-pipelines-v1-preservation.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../benchmarks/token-string-parts-v1-preservation.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../benchmarks/tokenize-middle-v1-preservation.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../benchmarks/xml-attr-prefix-v1-preservation.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../benchmarks/xml-cdata-callback-v1-preservation.json | PASS | Local target exists; fragment not checked |
@@ -164,6 +171,13 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../datasets/real-v5/first-run.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-v5/frozen-inputs.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-v6-successors/dotenv-usecwd-v1.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/real-v6-successors/pytest-registration-v1.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/real-v6-successors/regex-helpers-v1.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/real-v6-successors/regex-initializer-v1.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/real-v6-successors/token-adjacent-strings-v1.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/real-v6-successors/token-operations-v1.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/real-v6-successors/token-pipelines-v1.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/real-v6-successors/token-string-parts-v1.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-v6-successors/tokenize-middle-v1.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-v6-successors/xml-attr-prefix-v1.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-v6-successors/xml-cdata-callback-v1.json | PASS | Local target exists; fragment not checked |
@@ -231,8 +245,15 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: REAL_EVALUATION_V5.md#rich-comparison-paths-to-the-changed-helper | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V5.md#rich-comparison-through-literal-dictionary-conversion | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V6.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V6.md#additive-pytest-registration | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V6.md#adjacent-and-multiline-ordinary-strings | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V6.md#dotenv-explicit-current-directory-search | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V6.md#fresh-token-lists-and-unchanged-helpers | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V6.md#isolated-named-escape-regex-initialization | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V6.md#parenthesized-strings-and-call-boundaries | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V6.md#tokenizer-middle-token-reachability | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V6.md#unchanged-token-and-offset-operations | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V6.md#unchanged-tokenizer-regex-helpers | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V6.md#xml-boolean-formatting-options | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V6.md#xml-declaration-handler-reachability | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V6.md#xml-literal-attribute-prefix | PASS | Local target exists; fragment not checked |
