@@ -5445,3 +5445,28 @@ four cases and every retained evidence record match the predecessor.
 Logs and determinism scripts are under `reports/token-versioned-fstrings/`.
 [Source preservation receipt](../benchmarks/token-versioned-fstrings-v1-preservation.json)
 · [Successor measurement](../datasets/real-v6-successors/token-versioned-fstrings-v1.json)
+
+## Unchanged tokenizer CLI test
+
+Reproduced `make evaluate-real-v6-token-versioned-fstrings` on clean
+merged `main` at `1037775769b1a6fb05a3af9eeb4cd4a8be1f254a` before
+editing. Both new regressions failed on the original two-edge CLI
+path. The pinned successor removes one recommendation per tokenizer
+case and selects **151/399**, with **120 draft false positives** and
+**zero false negatives**. The other four case reports and every
+retained evidence record match the predecessor.
+[Exact paths and modeled stdout](REAL_EVALUATION_V6.md#unchanged-tokenizer-cli-test)
+
+| Check | Observed result |
+| --- | --- |
+| Text audit | CPython 3.9.6, 3.12.0, and 3.14.7 tokenized the captured literal as text. Each interpreter reproduced all seven modeled stdout lines in all four snapshots. The file and CLI execution were modeled from AST data. |
+| Focused regressions | All 379 passed, including 45 cases for the CLI proof and the preservation tests. Controls cover fixture overrides, changed CLI code, mismatched text and output, shadowing, extra operations, independent initialization, and an unproved caller of the same CLI. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 2,573 passed, one Linux-only `RLIMIT_AS` skip on macOS, one existing Starlette TestClient deprecation warning, and 91% coverage. The local run used `COVERAGE_CORE=sysmon`. |
+| Offline evaluations | All 47 Make targets passed, including the pinned tokenizer CLI successor. All 1,567 archived and predecessor report hashes matched. The tracked snapshots, draft labels, and earlier receipts had no diff. |
+| Determinism and evidence | All 313 analyses across 49 profiles matched at hash seeds 7 and 173 with snapshot files reordered. The full successor also matched byte-for-byte with case and file order reversed. Only `stats.elapsed_ms` was excluded from analysis comparison. Every recommendation path validated. |
+| Local pilot and frontend formatting | Pilot readiness, built UI, public demo, pilot-key protection, exact frozen-input report, and absence of report storage passed. The pilot rerun passed after the successor receipt was created. Prettier passed. |
+| Desktop and mobile browser suite | All 290 passed with two workers and no retries used across desktop Chromium, Firefox, and WebKit, plus mobile Chromium and WebKit. The run logged the existing Starlette TestClient deprecation and Node color environment warnings. |
+
+Logs and determinism scripts are under `reports/token-cli/`.
+[Source preservation receipt](../benchmarks/token-cli-v1-preservation.json)
+· [Successor measurement](../datasets/real-v6-successors/token-cli-v1.json)

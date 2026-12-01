@@ -524,7 +524,11 @@ positives** and **zero false negatives** at that stage.
 `make evaluate-real-v6-token-versioned-fstrings` checks both sides of the
 Python 3.12 version guard and the exact brace restoration for the two audited
 f-strings in the template case. V6 selects **153/399**, with **122 draft false
-positives** and **zero false negatives**. Independent label review is pending.
+positives** and **zero false negatives** at that stage.
+`make evaluate-real-v6-token-cli` verifies the unchanged tokenizer CLI test
+with a symbolic fixture file and seven exact stdout lines. V6 selects
+**151/399**, with **120 draft false positives** and **zero false negatives**.
+Independent label review is pending.
 [V6 results](docs/REAL_EVALUATION_V6.md) · [Source-only review pack](datasets/real-v6/REVIEW.md)
 
 ## Quality checks
@@ -577,6 +581,7 @@ make evaluate-real-v6-token-pipelines
 make evaluate-real-v6-token-string-parts
 make evaluate-real-v6-token-adjacent-strings
 make evaluate-real-v6-token-versioned-fstrings
+make evaluate-real-v6-token-cli
 make verify-pilot
 cd web
 npm run install:browsers

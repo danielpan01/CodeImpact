@@ -3,7 +3,11 @@
 from pathlib import Path
 from typing import Any
 
-from codeimpact.fresh_evaluate import PROJECT, TOKEN_VERSIONED_FSTRINGS_TRANSITION
+from codeimpact.fresh_evaluate import (
+    PROJECT,
+    TOKEN_VERSIONED_FSTRINGS_TRANSITION,
+    token_cli_source_hash,
+)
 from codeimpact.real_evaluate import main as real_main
 from codeimpact.token_adjacent_strings_evaluate import evaluate_token_adjacent_strings
 from codeimpact.v6_evaluate import DIRECTORY
@@ -17,7 +21,7 @@ def evaluate_token_versioned_fstrings(directory: Path) -> dict[str, Any]:
     return measure_xml(
         directory,
         evaluate_token_adjacent_strings(directory),
-        verified_xml_receipt(NAME, TOKEN_VERSIONED_FSTRINGS_TRANSITION),
+        verified_xml_receipt(NAME, TOKEN_VERSIONED_FSTRINGS_TRANSITION, token_cli_source_hash),
         "postprocessor",
         "version-gated f-string tokenization",
         usecwd=True,

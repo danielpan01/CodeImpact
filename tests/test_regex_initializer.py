@@ -36,6 +36,7 @@ def output(payload, *, enabled=True):
         regex_initializer=enabled,
         token_operations=False,
         token_pipelines=False,
+        token_cli=False,
     )
     validate_report(request, result)
     return result
