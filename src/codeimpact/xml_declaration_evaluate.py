@@ -40,6 +40,7 @@ class Receipt(StrictModel):
         "token-operations-v1",
         "regex-helpers-v1",
         "token-pipelines-v1",
+        "token-string-parts-v1",
     ]
     preservation_sha256: SHA256
     predecessor_report_sha256: SHA256
@@ -81,6 +82,7 @@ def measure_xml(
     token_operations: bool = False,
     regex_helpers: bool = False,
     token_pipelines: bool = False,
+    token_string_parts: bool = False,
 ) -> dict[str, Any]:
     require(
         not before["evaluation"]["regressions"]
@@ -97,6 +99,7 @@ def measure_xml(
         token_operations=token_operations,
         regex_helpers=regex_helpers,
         token_pipelines=token_pipelines,
+        token_string_parts=token_string_parts,
     )
     delta = changes(before, after)
     after["evaluation"]["regressions"] = (

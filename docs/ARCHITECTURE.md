@@ -823,6 +823,30 @@ fallback still applies, including the named-escape production seed.
 Graph edges and evidence for retained recommendations match the
 predecessor on the frozen sample.
 
+### Parenthesized strings and call boundaries
+
+The same fresh-list proof recognizes a straight-line parametrized test
+that passes a literal source column into the converter and the starting
+index column into the unchanged string-part helper. A direct pytest
+mark must supply every argument. Each row uses one of eight audited
+ASCII spellings and an exact integer index at the final closing
+parenthesis, before the synthetic newline and end marker.
+
+The bounded lexical split preserves each inter-token space as an
+`UNIMPORTANT_WS` entry. The backward scan accounts for the parentheses,
+the string position, the comma inside a call, and the preceding
+non-space token. The proof checks the direct standard `keyword` import
+and rejects shadowing or rebinding. `or` belongs to `keyword.kwlist`,
+while `x` is an ordinary name. The proof requires the expected index
+tuple or the empty tuple for every row in each revision.
+[Python keywords](https://docs.python.org/3.14/reference/lexical_analysis.html#keywords)
+· [Standard keyword list](https://docs.python.org/3.14/library/keyword.html#keyword.kwlist)
+
+Other source forms, invalid starts, computed rows, a changed helper,
+extra operations on the list, and incomplete binding or setup proofs
+preserve evidence. Registration and production initialization are still
+checked independently of the direct converter path.
+
 ## Interfaces and UI
 
 `GET /health`, `GET /ready`, `GET /api/config`, `GET /api/demo`, `GET /api/demo/snapshots`, `POST /api/analyze` and

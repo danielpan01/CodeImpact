@@ -10,6 +10,7 @@ import json
 import time
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import PurePosixPath
 from typing import Literal
 
@@ -753,6 +754,7 @@ def analyze(
     token_operations: bool = True,
     regex_helpers: bool = True,
     token_pipelines: bool = True,
+    token_string_parts: bool = True,
 ) -> Report:
     started = time.perf_counter()
     before = build_index(
@@ -813,11 +815,12 @@ def analyze(
         {nodes[sid].path for sid in changed if nodes[sid].kind == "module"} if variadic else set(),
     )
 
-    middle = (
-        MiddleTokenFilter(before, after, active, closed_token_pipeline if token_pipelines else None)
-        if middle_tokens
+    pipeline_proof = (
+        partial(closed_token_pipeline, token_string_parts=token_string_parts)
+        if token_pipelines
         else None
     )
+    middle = MiddleTokenFilter(before, after, active, pipeline_proof) if middle_tokens else None
     registration = (
         PytestRegistration(
             middle,

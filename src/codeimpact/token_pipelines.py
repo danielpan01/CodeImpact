@@ -1,6 +1,7 @@
 """Closed tests that pass freshly tokenized literals to source-owned consumers."""
 
 import ast
+import re
 from typing import TYPE_CHECKING
 
 from codeimpact.middle_tokens import statements
@@ -93,6 +94,57 @@ assert rest == [
 # standard-library stream. Index zero never enters the backward paren scan.
 LITERAL_SOURCES = {'""', "b''", "r'''.'''"}
 MAX_ROWS = 16
+# A single physical line of ordinary tokens. Restrict the lexical split
+# to the audited spellings so string prefixes, escapes and comments never enter it.
+PARENTHESIZED_SOURCES = {
+    '("foo")',
+    '((("foo")))',
+    'a + ("foo")',
+    'a or ("foo")',
+    'x(1, "foo")',
+    'x ("foo")',
+    'x[0]("foo")',
+    'x(0)("foo")',
+}
+PARENTHESIZED_TOKEN = re.compile(r'"foo"|[a-z]+|[0-9]+| +|[\[\]()+,]')
+
+
+def parenthesized_result(source: str, start: int) -> tuple[int, ...] | None:
+    if source not in PARENTHESIZED_SOURCES:
+        return None
+    # For this grammar the converter emits one item per lexeme and one
+    # UNIMPORTANT_WS per inter-token gap. NEWLINE and ENDMARKER come later.
+    tokens = PARENTHESIZED_TOKEN.findall(source)
+    if "".join(tokens) != source or start != len(tokens) - 1 or tokens[start] != ")":
+        return None
+    depth = 0
+    parts = []
+    for i in range(start, -1, -1):
+        current = tokens[i]
+        if current == '"foo"':
+            parts.append(i)
+        elif current.isspace():
+            continue
+        elif current == ")":
+            depth += 1
+        elif depth and current == "(":
+            depth -= 1
+            if depth == 0:
+                preceding = next(
+                    (token for token in reversed(tokens[:i]) if not token.isspace()), None
+                )
+                # 'x' is a NAME outside kwlist. 'or' is a NAME inside kwlist
+                # on the supported Python versions, established under the import guard.
+                if preceding in {"]", ")", "x"}:
+                    return ()
+                if preceding in {None, "+", "or"}:
+                    return tuple(reversed(parts))
+                return None
+        elif depth:
+            return ()
+        else:
+            return None
+    return None
 
 
 def binds_call(index: "Index", call: ast.Call, sid: str, target: str) -> bool:
@@ -135,13 +187,16 @@ def reverse_consumer(
     )
 
 
-def literal_rows(fn: ast.FunctionDef, source: ast.Name, index: "Index", path: str) -> bool:
+def parameter_rows(
+    fn: ast.FunctionDef, names: tuple[str, ...], index: "Index", path: str
+) -> list[ast.expr] | None:
     if (
-        [arg.arg for arg in fn.args.args] != [source.id]
-        or source.id in {"request", "src_to_tokens", "rfind_string_parts"}
+        tuple(arg.arg for arg in fn.args.args) != names
+        or len(set(names)) != len(names)
+        or {"request", "src_to_tokens", "rfind_string_parts"}.intersection(names)
         or len(fn.decorator_list) != 1
     ):
-        return False
+        return None
     resolver = index.partials
     assert resolver is not None
     mark = fn.decorator_list[0]
@@ -151,21 +206,54 @@ def literal_rows(fn: ast.FunctionDef, source: ast.Name, index: "Index", path: st
                 value=ast.Attribute(value=ast.Name(id="pytest"), attr="mark"),
                 attr="parametrize",
             ),
-            args=[ast.Constant(value=column), ast.List(elts=rows) | ast.Tuple(elts=rows)],
+            args=[columns, ast.List(elts=rows) | ast.Tuple(elts=rows)],
             keywords=[],
-        ) if column == source.id:
-            return (
-                direct_import(resolver, path, "pytest", "pytest", mark)
-                and 1 <= len(rows) <= MAX_ROWS
-                and all(
-                    isinstance(row, ast.Constant)
-                    and type(row.value) is str
-                    and row.value in LITERAL_SOURCES
-                    for row in rows
+        ):
+            if not (
+                1 <= len(rows) <= MAX_ROWS
+                and direct_import(resolver, path, "pytest", "pytest", mark)
+            ):
+                return None
+            if len(names) == 1 and isinstance(columns, ast.Constant) and columns.value == names[0]:
+                return rows
+            if (
+                len(names) > 1
+                and isinstance(columns, ast.Tuple)
+                and (
+                    tuple(
+                        col.value if isinstance(col, ast.Constant) else None for col in columns.elts
+                    )
+                    == names
                 )
-            )
+            ):
+                return rows
+            return None
         case _:
-            return False
+            return None
+
+
+def literal_rows(fn: ast.FunctionDef, source: ast.Name, index: "Index", path: str) -> bool:
+    rows = parameter_rows(fn, (source.id,), index, path)
+    return rows is not None and all(
+        isinstance(row, ast.Constant) and type(row.value) is str and row.value in LITERAL_SOURCES
+        for row in rows
+    )
+
+
+def proves_parenthesized_row(row: ast.expr, width: int) -> bool:
+    if not (
+        isinstance(row, ast.Tuple)
+        and len(row.elts) == width
+        and all(isinstance(cell, ast.Constant) for cell in row.elts)
+    ):
+        return False
+    source, start, *expected = [cell.value for cell in row.elts if isinstance(cell, ast.Constant)]
+    return (
+        type(source) is str
+        and type(start) is int
+        and all(type(value) is int for value in expected)
+        and parenthesized_result(source, start) == tuple(expected)
+    )
 
 
 def string_parts_consumer(
@@ -177,6 +265,7 @@ def string_parts_consumer(
     production: str,
     tokens: str,
     source: ast.expr,
+    token_string_parts: bool,
 ) -> bool:
     resolver = index.partials
     assert resolver is not None
@@ -186,11 +275,11 @@ def string_parts_consumer(
         case (
             ast.Call(
                 func=ast.Name(id="rfind_string_parts"),
-                args=[ast.Name(id=local), ast.Constant(value=position)],
+                args=[ast.Name(id=local), position],
                 keywords=[],
             ) as call,
             ast.Tuple(elts=expected),
-        ) if local == tokens and type(position) is int and position == 0:
+        ) if local == tokens:
             pass
         case _:
             return False
@@ -202,6 +291,30 @@ def string_parts_consumer(
         and isinstance(non_coding, ast.Assign)
         and dump(non_coding) in NON_CODING
         and untouched(index, production, {"reversed", "range", "tuple"})
+    ):
+        return False
+    if (
+        token_string_parts
+        and isinstance(source, ast.Name)
+        and isinstance(position, ast.Name)
+        and "keyword" not in resolver.modules
+        and direct_import(resolver, production, "keyword", "keyword", helper)
+    ):
+        names: tuple[str, ...] = (source.id, position.id)
+        if len(expected) == 1 and isinstance(expected[0], ast.Name):
+            names = (*names, expected[0].id)
+        elif expected:
+            return False
+        rows = parameter_rows(fn, names, index, path)
+        return (
+            tokens not in names
+            and isinstance(ws := resolver.binding(production, "UNIMPORTANT_WS"), ast.Assign)
+            and dump(ws) in UNIMPORTANT_SPACE
+            and rows is not None
+            and all(proves_parenthesized_row(row, len(names)) for row in rows)
+        )
+    if not (
+        isinstance(position, ast.Constant) and type(position.value) is int and position.value == 0
     ):
         return False
     if isinstance(source, ast.Constant) and source.value == "print":
@@ -217,7 +330,9 @@ def string_parts_consumer(
     )
 
 
-def closed_token_pipeline(index: "Index", sid: str, converter: str, library: str) -> bool:
+def closed_token_pipeline(
+    index: "Index", sid: str, converter: str, library: str, *, token_string_parts: bool = False
+) -> bool:
     fn = index.syntax.get(sid)
     if not isinstance(fn, ast.FunctionDef) or len(fn.body) not in {2, 5}:
         return False
@@ -251,4 +366,6 @@ def closed_token_pipeline(index: "Index", sid: str, converter: str, library: str
             and source.value == "x = 5\n"
             and reverse_consumer(fn, index, sid, path, library, production)
         )
-    return string_parts_consumer(fn, index, sid, path, library, production, tokens, source)
+    return string_parts_consumer(
+        fn, index, sid, path, library, production, tokens, source, token_string_parts
+    )
