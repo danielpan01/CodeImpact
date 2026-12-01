@@ -132,6 +132,7 @@ not another replacement of the frontend. See FRONTEND_ROADMAP.md and VALIDATION.
 | Version-gated f-string tokenization — implemented | Prove the empty f-string search in both version branches and exact brace restoration for two audited literals | Three recommendations drop in the template case and one in the named-escape case. V6 selects 153/399, with 122 draft false positives and zero false negatives | The changed Unicode helper and directly added tests retain their evidence. [Successor results](REAL_EVALUATION_V6.md#version-gated-f-string-tokenization) |
 | Unchanged tokenizer CLI test — implemented | Model the built-in pytest fixtures, one explicit filename, and the seven printed token records for the fixed assignment | One recommendation drops per tokenizer case. V6 selects 151/399, with 120 draft false positives and zero false negatives | Changed CLI bodies, unproved fixtures, and independent paths retain evidence. [Successor results](REAL_EVALUATION_V6.md#unchanged-tokenizer-cli-test) |
 | Unchanged brace escape assertions — implemented | Verify additive registration, the bound helper and regex initializer, and all four literal rows in each revision | One template-case recommendation drops. V6 selects 150/399, with 119 draft false positives and zero false negatives | Roundtrip cases still need a verified working directory and file binding. Independent paths and added tests retain evidence. [Successor results](REAL_EVALUATION_V6.md#unchanged-brace-escape-assertions) |
+| Tokenizer roundtrip runner audit — implemented | Trace the pinned caller workflows, observed delegate and checkout revisions, tox commands, and relative-file provenance | Both roundtrip recommendations retain their exact evidence. The offline audit replay pins the unchanged 150/399 result | Historical run context, dependency versions and encoding remain unproved. [Runner audit](REAL_EVALUATION_V6.md#roundtrip-runner-audit) |
 | 11 | Developer pilot and usability iteration — owner-deferred | Other developers can expose workflow problems not visible to automated tests | Owner resumes the pilot; actual participants complete prepared tasks; feedback and resulting changes are documented |
 | 12 | Controlled hosted pilot — owner-deferred | The service is verified locally, not on a real host | Owner chooses/authorizes a host; TLS, secrets, Linux isolation/resource behavior, rate limits, recovery and privacy are verified there |
 | 13 | Integrations and persistence — conditional | Accounts, server-side report storage, CI annotations or private repositories need real usage requirements | A specific pilot need justifies one bounded feature and its access/data-retention model |
@@ -304,6 +305,7 @@ Run focused tests plus `make check`, `make evaluate`, `make evaluate-real`,
 `make evaluate-real-v6-token-versioned-fstrings`,
 `make evaluate-real-v6-token-cli`,
 `make evaluate-real-v6-token-curly-escape`,
+`make evaluate-real-v6-token-roundtrip`,
 `make verify-pilot`, and
 `cd web && npm run test:e2e` for application changes. Include frontend formatting
 for UI work. Verify relevant determinism and unchanged historical receipts, update
