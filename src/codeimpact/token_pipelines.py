@@ -10,9 +10,16 @@ from codeimpact.regex_initializer import REGEX_MODULES
 from codeimpact.token_operations import closed_tuple_types
 from codeimpact.token_ordinary_strings import (
     ADJACENT_STREAMS,
+    MULTILINE_RECORDS,
     MULTILINE_SOURCE,
     TokenText,
-    matches_multiline_assertion,
+    matches_token_assertion,
+)
+from codeimpact.token_versioned_fstrings import (
+    EMPTY_FSTRING,
+    fstring_records,
+    restores_fstring_braces,
+    version_branches,
 )
 from codeimpact.xml_declaration import direct_assignment, dump
 
@@ -307,6 +314,25 @@ def proves_adjacent_row(row: ast.expr) -> bool:
             return False
 
 
+def closed_string_parts(
+    fn: ast.FunctionDef, index: "Index", path: str, library: str, production: str
+) -> ast.FunctionDef | None:
+    resolver = index.partials
+    assert resolver is not None
+    helper = resolver.binding(production, "rfind_string_parts")
+    non_coding = resolver.binding(production, "NON_CODING_TOKENS")
+    if (
+        direct_import(resolver, path, "rfind_string_parts", f"{library}.rfind_string_parts", fn)
+        and isinstance(helper, ast.FunctionDef)
+        and dump(helper) in STRING_PARTS_HELPER
+        and isinstance(non_coding, ast.Assign)
+        and dump(non_coding) in NON_CODING
+        and untouched(index, production, {"reversed", "range", "tuple"})
+    ):
+        return helper
+    return None
+
+
 def string_parts_consumer(
     fn: ast.FunctionDef,
     index: "Index",
@@ -321,8 +347,6 @@ def string_parts_consumer(
 ) -> bool:
     resolver = index.partials
     assert resolver is not None
-    helper = resolver.binding(production, "rfind_string_parts")
-    non_coding = resolver.binding(production, "NON_CODING_TOKENS")
     match exact_equality(fn.body[1]):
         case (
             ast.Call(
@@ -335,15 +359,8 @@ def string_parts_consumer(
             pass
         case _:
             return False
-    if not (
-        binds_call(index, call, sid, f"{production}::rfind_string_parts")
-        and direct_import(resolver, path, "rfind_string_parts", f"{library}.rfind_string_parts", fn)
-        and isinstance(helper, ast.FunctionDef)
-        and dump(helper) in STRING_PARTS_HELPER
-        and isinstance(non_coding, ast.Assign)
-        and dump(non_coding) in NON_CODING
-        and untouched(index, production, {"reversed", "range", "tuple"})
-    ):
+    helper = closed_string_parts(fn, index, path, library, production)
+    if helper is None or not binds_call(index, call, sid, f"{production}::rfind_string_parts"):
         return False
     if (
         (token_string_parts or token_adjacent_strings)
@@ -395,6 +412,23 @@ def string_parts_consumer(
     )
 
 
+def assigned_text(
+    fn: ast.FunctionDef, index: "Index", path: str, tokens: str, source: ast.expr
+) -> str | None:
+    if not isinstance(source, ast.Name):
+        return None
+    match direct_assignment(fn.body[0]):
+        case ast.Name(id=local), ast.Constant(value=text) if (
+            local == source.id
+            and local != tokens
+            and type(text) is str
+            and untouched(index, path, {local})
+        ):
+            return text
+        case _:
+            return None
+
+
 def multiline_consumer(
     fn: ast.FunctionDef,
     index: "Index",
@@ -404,24 +438,106 @@ def multiline_consumer(
     tokens: str,
     source: ast.expr,
 ) -> bool:
-    if fn.decorator_list or fn.args.args or not isinstance(source, ast.Name):
-        return False
     resolver = index.partials
     assert resolver is not None
-    match direct_assignment(fn.body[0]):
-        case ast.Name(id=local), ast.Constant(value=text) if (
-            local == source.id and local != tokens and text == MULTILINE_SOURCE
+    ws = resolver.binding(production, "UNIMPORTANT_WS")
+    return (
+        not (fn.decorator_list or fn.args.args)
+        and assigned_text(fn, index, path, tokens, source) == MULTILINE_SOURCE
+        and isinstance(ws, ast.Assign)
+        and dump(ws) in UNIMPORTANT_SPACE
+        and direct_import(resolver, path, "Token", f"{library}.Token", fn)
+        and matches_token_assertion(fn.body[2], tokens, MULTILINE_RECORDS)
+    )
+
+
+def empty_fstring_branch(
+    stmt: ast.stmt,
+    index: "Index",
+    sid: str,
+    production: str,
+    tokens: str,
+    stream: tuple[TokenText, ...],
+) -> bool:
+    match exact_equality(stmt):
+        case (
+            ast.Call(
+                func=ast.Name(id="rfind_string_parts"),
+                args=[ast.Name(id=local), ast.Constant(value=start)],
+                keywords=[],
+            ) as call,
+            ast.Tuple(elts=items),
+        ) if (
+            local == tokens
+            and type(start) is int
+            and start == 0
+            and binds_call(index, call, sid, f"{production}::rfind_string_parts")
         ):
-            ws = resolver.binding(production, "UNIMPORTANT_WS")
+            expected = string_parts_result(stream, start)
             return (
-                untouched(index, path, {local})
-                and isinstance(ws, ast.Assign)
-                and dump(ws) in UNIMPORTANT_SPACE
-                and direct_import(resolver, path, "Token", f"{library}.Token", fn)
-                and matches_multiline_assertion(fn.body[2], tokens)
+                expected is not None
+                and len(items) == len(expected)
+                and all(
+                    isinstance(item, ast.Constant)
+                    and type(item.value) is int
+                    and item.value == part
+                    for item, part in zip(items, expected, strict=True)
+                )
             )
         case _:
             return False
+
+
+def versioned_consumer(
+    fn: ast.FunctionDef,
+    index: "Index",
+    sid: str,
+    converter: str,
+    library: str,
+    tokens: str,
+    source: ast.expr,
+) -> bool:
+    if fn.decorator_list or fn.args.args:
+        return False
+    path = index.nodes[sid].path
+    production = index.nodes[converter].path
+    branches = version_branches(fn.body[-1], index, path)
+    if branches is None:
+        return False
+    if len(fn.body) == 2:
+        if (
+            not isinstance(source, ast.Constant)
+            or source.value != EMPTY_FSTRING
+            or closed_string_parts(fn, index, path, library, production) is None
+        ):
+            return False
+        records = fstring_records(EMPTY_FSTRING)
+        assert records is not None
+        return all(
+            empty_fstring_branch(
+                stmt,
+                index,
+                sid,
+                production,
+                tokens,
+                tuple((kind, text) for kind, text, _, _ in stream),
+            )
+            for stmt, stream in zip(branches, records, strict=True)
+        )
+
+    text = assigned_text(fn, index, path, tokens, source)
+    records = fstring_records(text) if text is not None and text != EMPTY_FSTRING else None
+    resolver = index.partials
+    assert resolver is not None
+    return (
+        records is not None
+        and direct_import(resolver, path, "Token", f"{library}.Token", fn)
+        and restores_fstring_braces(index, converter, production)
+        and all(
+            matches_token_assertion(stmt, tokens, stream)
+            for stmt, stream in zip(branches, records, strict=True)
+        )
+    )
 
 
 def closed_token_pipeline(
@@ -432,12 +548,15 @@ def closed_token_pipeline(
     *,
     token_string_parts: bool = False,
     token_adjacent_strings: bool = False,
+    token_versioned_fstrings: bool = False,
 ) -> bool:
     fn = index.syntax.get(sid)
     if not isinstance(fn, ast.FunctionDef):
         return False
-    multiline = token_adjacent_strings and len(fn.body) == 3
-    if not multiline and len(fn.body) not in {2, 5}:
+    has_source_assignment = (token_adjacent_strings or token_versioned_fstrings) and len(
+        fn.body
+    ) == 3
+    if not has_source_assignment and len(fn.body) not in {2, 5}:
         return False
     args = fn.args
     if args.posonlyargs or args.kwonlyargs or args.defaults or args.vararg or args.kwarg:
@@ -446,7 +565,7 @@ def closed_token_pipeline(
     production = index.nodes[converter].path
     resolver = index.partials
     assert resolver is not None
-    match direct_assignment(fn.body[1 if multiline else 0]):
+    match direct_assignment(fn.body[1 if has_source_assignment else 0]):
         case (
             ast.Name(id=tokens),
             ast.Call(func=ast.Name(id="src_to_tokens"), args=[source], keywords=[]) as call,
@@ -462,8 +581,12 @@ def closed_token_pipeline(
         and closed_tuple_types(index, production)
     ):
         return False
-    if multiline:
-        return multiline_consumer(fn, index, path, library, production, tokens, source)
+    if token_versioned_fstrings and len(fn.body) in {2, 3} and isinstance(fn.body[-1], ast.If):
+        return versioned_consumer(fn, index, sid, converter, library, tokens, source)
+    if has_source_assignment:
+        return token_adjacent_strings and multiline_consumer(
+            fn, index, path, library, production, tokens, source
+        )
     if len(fn.body) == 5:
         return (
             tokens == "tokens"

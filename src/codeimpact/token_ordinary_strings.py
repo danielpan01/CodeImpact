@@ -87,12 +87,12 @@ def exact_token_literal(node: ast.expr, record: TokenRecord) -> bool:
             return False
 
 
-def matches_multiline_assertion(stmt: ast.stmt, local: str) -> bool:
+def matches_token_assertion(stmt: ast.stmt, local: str, records: tuple[TokenRecord, ...]) -> bool:
     match exact_equality(stmt):
         case ast.Name(id=name), ast.List(elts=items) if name == local:
-            return len(items) == len(MULTILINE_RECORDS) and all(
+            return len(items) == len(records) and all(
                 exact_token_literal(node, record)
-                for node, record in zip(items, MULTILINE_RECORDS, strict=True)
+                for node, record in zip(items, records, strict=True)
             )
         case _:
             return False

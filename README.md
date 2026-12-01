@@ -520,6 +520,10 @@ positives** and **zero false negatives** at that stage.
 `make evaluate-real-v6-token-adjacent-strings` verifies four adjacent-string
 searches and an exact multiline token list. It removes two more recommendations
 from each tokenizer case. V6 selects **157/399**, with **126 draft false
+positives** and **zero false negatives** at that stage.
+`make evaluate-real-v6-token-versioned-fstrings` checks both sides of the
+Python 3.12 version guard and the exact brace restoration for the two audited
+f-strings in the template case. V6 selects **153/399**, with **122 draft false
 positives** and **zero false negatives**. Independent label review is pending.
 [V6 results](docs/REAL_EVALUATION_V6.md) · [Source-only review pack](datasets/real-v6/REVIEW.md)
 
@@ -572,6 +576,7 @@ make evaluate-real-v6-regex-helpers
 make evaluate-real-v6-token-pipelines
 make evaluate-real-v6-token-string-parts
 make evaluate-real-v6-token-adjacent-strings
+make evaluate-real-v6-token-versioned-fstrings
 make verify-pilot
 cd web
 npm run install:browsers

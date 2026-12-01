@@ -873,6 +873,32 @@ spellings, list mutation or escape, and unproved bindings preserve
 evidence. Collection and production initialization retain their
 separate checks and direct test edits still take precedence.
 
+### Version-gated f-string tokenization
+
+The same closed converter proof accepts the exact
+`sys.version_info >= (3, 12)` guard with one assertion per branch and a
+direct, unshadowed `sys` import. It derives both outcomes independently
+of the analyzer's running version. At index zero an empty f-string is
+an ordinary `STRING` before 3.12. From 3.12 it has start and end tokens
+and bypasses the middle-token branch. The verified string-part helper
+returns `(0,)` for the older stream and `()` for the newer one.
+[Python 3.12 f-string tokenization](https://peps.python.org/pep-0701/#changes-to-the-tokenize-module)
+· [Python version tuple](https://docs.python.org/3.12/library/sys.html#sys.version_info)
+
+For two audited nonempty f-strings the proof checks the source-resolved
+`curly_escape` call, the exact helper and its named-escape regex before
+matching every asserted token field and offset in both branches. It
+doubles the audited ordinary brace fragments and preserves the named
+Unicode capture. The resulting byte lengths must agree with the adjusted
+columns and subsequent offsets. This covers the change from the f-string
+guard to the combined f-string and template-string guard only when both
+revisions establish the same restoration path.
+
+Other input spellings, version guards, helper changes, or shadowed
+bindings retain the relevant recommendation. Module initialization
+and test registration have separate proofs. The report preserves graph
+edges and independent paths, including direct changed-test evidence.
+
 ## Interfaces and UI
 
 `GET /health`, `GET /ready`, `GET /api/config`, `GET /api/demo`, `GET /api/demo/snapshots`, `POST /api/analyze` and

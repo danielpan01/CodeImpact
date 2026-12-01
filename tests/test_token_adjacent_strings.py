@@ -137,8 +137,8 @@ def test_independent_initialization_stays_selected():
 @pytest.mark.parametrize("case", CASES)
 def test_only_the_two_recommendations_change_and_graph_matches(case):
     payload = request_for(case)
-    baseline = output(payload, token_adjacent_strings=False)
-    report = output(payload)
+    baseline = output(payload, token_adjacent_strings=False, token_versioned_fstrings=False)
+    report = output(payload, token_versioned_fstrings=False)
     assert report.nodes == baseline.nodes
     assert report.edges == baseline.edges
     assert report.changed == baseline.changed

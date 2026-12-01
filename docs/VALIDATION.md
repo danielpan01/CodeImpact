@@ -5420,3 +5420,28 @@ other case reports match the predecessor.
 Logs and determinism scripts are under `reports/token-adjacent-strings/`.
 [Source preservation receipt](../benchmarks/token-adjacent-strings-v1-preservation.json)
 · [Successor measurement](../datasets/real-v6-successors/token-adjacent-strings-v1.json)
+
+## Version-gated f-string tokenization
+
+Reproduced `make evaluate-real-v6-token-adjacent-strings` on clean merged
+`main` at `e2c5f9400d5a75eb7ea88b8eda969f90723adca6` before editing.
+Four new regressions failed on the prior converter path. The measured
+successor removes three template-case recommendations and one
+named-escape-case recommendation. It selects **153/399**, with
+**122 draft false positives** and **zero false negatives**. The other
+four cases and every retained evidence record match the predecessor.
+[Exact cases, restoration results, and offsets](REAL_EVALUATION_V6.md#version-gated-f-string-tokenization)
+
+| Check | Observed result |
+| --- | --- |
+| Lexical audit | CPython 3.9.6, 3.12.0, and 3.14.7 scanned 11 captured inputs each as text. The newer interpreters agreed on all raw token text and spans. The modeled legacy records and modern spans matched the audits. |
+| Focused regressions | All 334 passed, including 41 cases for the new rule and the preservation tests. Controls cover both version branches, wrong token text and offsets, unknown guards and inputs, local or module shadowing, rebinding, helper changes, independent evidence, and directly added tests. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 2,528 passed, one Linux-only `RLIMIT_AS` skip on macOS, one existing Starlette TestClient deprecation warning, and 91% coverage. The local run used `COVERAGE_CORE=sysmon`. |
+| Offline evaluations | All 46 Make targets passed, including the pinned version-gated successor. All 1,562 archived and predecessor report hashes matched. The tracked snapshots, draft labels, and earlier receipts had no diff. |
+| Determinism and evidence | All 307 analyses across 48 profiles matched at hash seeds 7 and 173 with snapshot files reordered. The full successor also matched byte-for-byte with case and file order reversed. Only `stats.elapsed_ms` was excluded from analysis comparison. Every recommendation path validated. |
+| Local pilot and frontend formatting | Pilot readiness, built UI, public demo, pilot-key protection, exact frozen-input report, and absence of report storage passed. Prettier passed. |
+| Desktop and mobile browser suite | All 290 passed with two workers and no retries used across desktop Chromium, Firefox, and WebKit, plus mobile Chromium and WebKit. The run logged the existing Starlette TestClient deprecation and Node color environment warnings. |
+
+Logs and determinism scripts are under `reports/token-versioned-fstrings/`.
+[Source preservation receipt](../benchmarks/token-versioned-fstrings-v1-preservation.json)
+· [Successor measurement](../datasets/real-v6-successors/token-versioned-fstrings-v1.json)

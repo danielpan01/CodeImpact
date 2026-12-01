@@ -67,6 +67,20 @@ def uses_name(tree: ast.AST, name: str) -> list[ast.Name]:
     return [node for node in ast.walk(tree) if isinstance(node, ast.Name) and node.id == name]
 
 
+def named_escape_helper(fn: ast.FunctionDef, binding: str) -> bool:
+    return shape(
+        fn,
+        f"""
+def {fn.name}(s: str) -> str:
+    parts = {binding}.split(s)
+    return ''.join(
+        part.replace('{{', '{{{{').replace('}}', '}}}}') if i % 2 == 0 else part
+        for i, part in enumerate(parts)
+    )
+""",
+    )
+
+
 def unchanged_statements(
     module: ast.Module, converter: ast.FunctionDef, added: set[ast.stmt]
 ) -> list[str]:
@@ -148,17 +162,7 @@ if tok_name == 'FSTRING_MIDDLE':
         tok_text = new_tok_text
 """,
         )
-        and shape(
-            fn,
-            f"""
-def {fn.name}(s: str) -> str:
-    parts = {binding.id}.split(s)
-    return ''.join(
-        part.replace('{{', '{{{{').replace('}}', '}}}}') if i % 2 == 0 else part
-        for i, part in enumerate(parts)
-    )
-""",
-        )
+        and named_escape_helper(fn, binding.id)
         and uses_name(new, binding.id) == [binding, *uses_name(fn, binding.id)]
         and uses_name(new, fn.name) == uses_name(new_guard, fn.name)
     )

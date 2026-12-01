@@ -164,7 +164,12 @@ def test_independent_production_initialization_keeps_the_recommendation():
 def test_only_the_three_candidates_change_and_the_graph_matches(case):
     payload = request_for(case)
     previous = output(payload, token_pipelines=False)
-    current = output(payload, token_string_parts=False, token_adjacent_strings=False)
+    current = output(
+        payload,
+        token_string_parts=False,
+        token_adjacent_strings=False,
+        token_versioned_fstrings=False,
+    )
     assert current.nodes == previous.nodes
     assert current.edges == previous.edges
     assert current.changed == previous.changed
