@@ -279,6 +279,7 @@ def evaluate_case(
     token_pipelines: bool = False,
     token_string_parts: bool = False,
     token_adjacent_strings: bool = False,
+    token_versioned_fstrings: bool = False,
     resolved_false_negatives: tuple[str, ...] = (),
 ) -> CaseResult:
     report = analyze(
@@ -300,6 +301,7 @@ def evaluate_case(
         token_pipelines=token_pipelines,
         token_string_parts=token_string_parts,
         token_adjacent_strings=token_adjacent_strings,
+        token_versioned_fstrings=token_versioned_fstrings,
     )
     validate_report(
         case.request,
@@ -373,6 +375,7 @@ def evaluate(
     token_pipelines: bool = False,
     token_string_parts: bool = False,
     token_adjacent_strings: bool = False,
+    token_versioned_fstrings: bool = False,
     resolved_false_negatives: dict[str, tuple[str, ...]] | None = None,
 ) -> Evaluation:
     if not cases or len({case.id for case in cases}) != len(cases):
@@ -400,6 +403,7 @@ def evaluate(
             token_pipelines=token_pipelines,
             token_string_parts=token_string_parts,
             token_adjacent_strings=token_adjacent_strings,
+            token_versioned_fstrings=token_versioned_fstrings,
             resolved_false_negatives=resolved.get(case.id, ()),
         )
         for case in cases

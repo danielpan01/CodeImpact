@@ -954,3 +954,79 @@ case goes from 8/25 to 6/25 with 3 draft true positives and 3 false
 positives. The delta is four removals, zero additions, and zero reroutes.
 Graph edges, stable IDs, retained evidence, and direct changed-test
 precedence are preserved. The labels remain drafts.
+
+## Version-gated f-string tokenization
+
+The adjacent-string replay reproduced **157/399** on clean merged
+`main` at `e2c5f94`. The separately pinned
+`make evaluate-real-v6-token-versioned-fstrings` selects **153/399**,
+with **27 draft true positives**, **122 false positives**, **zero false
+negatives**, **238 true negatives**, and **four selected uncertain
+definitions**. The four other case reports match in full.
+[Successor receipt](../datasets/real-v6-successors/token-versioned-fstrings-v1.json)
+· [Source preservation receipt](../benchmarks/token-versioned-fstrings-v1-preservation.json)
+
+The proof checks the exact `sys.version_info >= (3, 12)` guard and a
+direct, unshadowed `sys` import. For `f''` the older branch sees a
+`STRING` at index zero, so `rfind_string_parts` collects it and returns
+`(0,)`. The newer branch sees `FSTRING_START` at byte 0 and
+`FSTRING_END` at byte 2. Index zero therefore ends the search with
+`()`. Neither branch emits a middle token. Both versions finish with
+the empty `NEWLINE` on line 1 at byte 3 and the end marker on line 2
+at byte 0.
+[F-string tokenization in Python 3.12](https://peps.python.org/pep-0701/#changes-to-the-tokenize-module)
+
+For the two escape cases in the template change, both revisions bind
+the actual converter call to the same `curly_escape` implementation.
+The rule checks the exact named-escape regex initializer and the
+helper's split and replacement loop. The ordinary brace fragments
+below split without a named capture, so they double their brace.
+The named fragment splits around the complete capture and preserves
+that text. The remaining middle fragments have neither brace and
+bypass the call.
+
+| Audited middle text | Restored text | Start byte | Raw end column | Adjusted end column |
+| --- | --- | ---: | ---: | ---: |
+| ` a {` | ` a {{` | 2 | 6 | 7 |
+| One space in the brace case | One space | 7 | 8 | 8 |
+| ` }` | ` }}` | 11 | 13 | 14 |
+| ` c` | ` c` | 14 | 16 | 16 |
+| ` \N{SNOWMAN}` | ` \N{SNOWMAN}` | 2 | 14 | 14 |
+| One space in the named case | One space | 14 | 15 | 15 |
+
+The brace case has its opener at byte 0, expression tokens `{`, `b`,
+and `}` at 8, 9, and 10, closing quote at 16, and empty newline at 17.
+The named case has its opener at byte 0, closing quote at 15, and
+empty newline at 16. These offsets are on line 1. Both end markers
+are on line 2 at byte 0. The older branch has one `STRING` with the
+full original spelling at byte 0 and the same two tail records.
+Each complete assertion matches the derived stream. Extending the
+guard to template tokens leaves these specific f-string streams and
+their restoration path equivalent.
+[Template-string middle tokens](https://docs.python.org/3.14/library/token.html#token.TSTRING_MIDDLE)
+
+Text-only audits on CPython 3.9.6, 3.12.0, and 3.14.7 scanned the
+11 captured inputs on each interpreter. The two newer versions
+agreed on raw token text and spans. The proof is confined to the
+three audited spellings, the exact version guard, and the verified
+bindings. Other forms, helper edits, shadowing, and independent
+paths retain evidence.
+
+| ID suffix in `tests/tokenize_rt_test.py` | Template-string case | Named-escape case |
+| --- | --- | --- |
+| `test_rfind_string_parts_py312_plus` | Removed | Removed |
+| `test_src_to_tokens_fstring_with_escapes` | Removed | Retained with the same converter path |
+| `test_src_to_tokens_fstring_with_named_escapes` | Removed | Retained as a directly added test |
+| `test_src_to_tokens_tstring_with_escapes` | Retained as a directly added test | Outside this case |
+
+The removed recommendations scored 90 and followed a both-revision
+path to `tokenize_rt.py::src_to_tokens`. The Unicode case changes the
+brace-restoration path by adding `curly_escape` and its regex. Its
+named-escape test keeps its after-only direct evidence. The new
+template-string test also keeps after-only direct evidence.
+Separate registration and initialization proofs cover the dropped
+module paths. The template case goes from 7/26 to 4/26 with one draft
+true positive and three false positives. The named-escape case goes
+from 6/25 to 5/25 with three draft true positives and two false
+positives. The delta is four removals, zero additions, and zero
+reroutes. Graph edges and all retained evidence match the predecessor.
