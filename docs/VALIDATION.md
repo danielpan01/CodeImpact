@@ -5545,3 +5545,35 @@ exclusion in the frozen case. [Exact findings](REAL_EVALUATION_V6.md#dotenv-expl
 
 Logs and determinism scripts are under `reports/dotenv-values/`.
 [Pinned audit](../datasets/real-v6-audits/dotenv-values-v1.json)
+
+## Fresh real-repository evaluation v7
+
+Before inspecting the v7 inputs, verified clean merged `main` at
+`302fbbb57c14ed4c75269dd9cb3c832678badc9e`. The v6 dotenv-values reference
+replay reproduced **150/399** selected, **119 draft false positives**, and
+**zero false negatives**. The engine inventory records 95 exact file
+hashes and the settings used in the v7 replay.
+
+The selection and source review produced six cases from parse, schema,
+and zipp, 356 exclusions, a complete discovery inventory, and draft labels
+for all 519 head definitions. The source-only pack and 32 data input hashes
+were frozen before the first analyzer measurement. The resulting first
+receipt records **417/519** selected, **22 draft true positives**, **381
+false positives**, **zero false negatives**, **102 true negatives**, and
+**14 of 14 uncertain definitions selected**. Review remains pending.
+[Case, repository, and evidence breakdown](REAL_EVALUATION_V7.md)
+
+| Check | Observed result |
+| --- | --- |
+| V7 pre-analysis freeze | All 33 pre-analysis hashes matched before execution, including the freeze manifest. Git object integrity and both first-parent links were checked for each selected pair. The reviewer pack was generated from source and labels. |
+| Focused evaluation and failure-mode tests | 246 passed, including all nine v7 regressions. The captured schema test contains an invalid escape spelling that emitted 24 Python `SyntaxWarning`s during AST parsing. The captured bytes were preserved. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 2,619 passed, one Linux-only `RLIMIT_AS` skip on macOS, 92% coverage with `COVERAGE_CORE=sysmon`, and 25 warnings. The warnings were the 24 captured-source warnings and the existing Starlette TestClient deprecation. |
+| V7 replay and evidence | `make evaluate-real-v7` matched the frozen first measurement and exact discrepancy baseline. Every retained path passed the shared revision-aware report validator. All six reports also matched direct calls to the analyzer with its default settings, excluding `stats.elapsed_ms`. |
+| Offline evaluations and preservation | All 51 Make targets passed. All 1,587 historical input, baseline, and archived report hashes and all 33 v7 pre-analysis hashes matched after verification. |
+| Determinism | The complete v7 report matched at hash seeds 7 and 173 with the order of cases and snapshot files reversed. The 319 historical analyses across 50 profiles also matched. The comparisons exclude only `stats.elapsed_ms`. |
+| Local pilot and frontend formatting | Pilot readiness, the built UI, public demo, pilot-key protection, exact frozen-input report, and absence of report storage passed. Prettier passed. |
+| Desktop and mobile browser suite | All 290 passed across desktop Chromium, Firefox, and WebKit, plus mobile Chromium and WebKit. Two workers ran with zero retries used. The existing Starlette TestClient and Node color environment warnings appeared. |
+
+Local logs, capture inspection, and the complete initial report are under
+`reports/fresh-v7/`. [Reference settings](../datasets/real-v7/analyzer.json)
+· [First measurement](../datasets/real-v7/first-run.json)

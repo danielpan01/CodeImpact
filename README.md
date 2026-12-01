@@ -545,6 +545,12 @@ positives** and **zero false negatives**.
 Independent label review is pending.
 [V6 results](docs/REAL_EVALUATION_V6.md) · [Source-only review pack](datasets/real-v6/REVIEW.md)
 
+`make evaluate-real-v7` measures the merged analyzer on six unseen changes
+from parse, schema, and zipp. It selects **417/519**, with **22 draft true
+positives, 381 false positives, and zero false negatives**. All 14 uncertain
+definitions were selected. V6 serves as development and regression data.
+[V7 results](docs/REAL_EVALUATION_V7.md) · [Source-only review pack](datasets/real-v7/REVIEW.md)
+
 ## Quality checks
 
 ```sh
@@ -599,6 +605,7 @@ make evaluate-real-v6-token-cli
 make evaluate-real-v6-token-curly-escape
 make evaluate-real-v6-token-roundtrip
 make evaluate-real-v6-dotenv-values
+make evaluate-real-v7
 make verify-pilot
 cd web
 npm run install:browsers
