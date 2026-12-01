@@ -945,6 +945,18 @@ relative file path still requires a verified runtime working directory
 before analysis can substitute snapshot text for a builtin `open` read.
 [Python file opening](https://docs.python.org/3.12/library/functions.html#open)
 
+### Offline tokenizer roundtrip audit
+
+The dedicated replay freezes the runner audit separately from the v6
+snapshots. It verifies the audit bytes and the complete brace escape
+report, then attaches the audit to the offline output. The live analyzer
+receives the same Python snapshots and preserves both resolved
+`test_roundtrip_tokenize` paths. A tree listing shows which regular file
+exists at a repository-relative path. It cannot bind a relative `open`
+to the test process's current directory. A runner-specific proof would
+also need the actual checkout, effective test command and setup, and text
+encoding. [Pinned source and runner audit](REAL_EVALUATION_V6.md#roundtrip-runner-audit)
+
 ## Interfaces and UI
 
 `GET /health`, `GET /ready`, `GET /api/config`, `GET /api/demo`, `GET /api/demo/snapshots`, `POST /api/analyze` and

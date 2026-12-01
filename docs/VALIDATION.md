@@ -5495,3 +5495,28 @@ match the predecessor. The v6 labels remain drafts.
 Logs and determinism scripts are under `reports/token-curly-escape/`.
 [Source preservation receipt](../benchmarks/token-curly-escape-v1-preservation.json)
 · [Successor measurement](../datasets/real-v6-successors/token-curly-escape-v1.json)
+
+## Tokenizer roundtrip runner audit
+
+Reproduced `make evaluate-real-v6-token-curly-escape` on clean merged `main`
+at `fd2fd87efaf4e379cea94daafd965243bb907ab7` before editing. The separate
+roundtrip audit pins the same **150/399** selections, **119 draft false
+positives**, and **zero false negatives**. The two roundtrip recommendations
+retain their both-revision call evidence. The retrieved configuration
+could identify an intended invocation, but public records did not bind
+the historical execution context in either case. Captured configurations,
+checkout code, and resource files were read as data.
+[Exact runner and file findings](REAL_EVALUATION_V6.md#roundtrip-runner-audit)
+
+| Check | Observed result |
+| --- | --- |
+| Text-only reconstruction | Verified all three regular blobs in each of four revisions. The source model reproduced all 12 UTF-8 inputs on each of CPython 3.9.6, 3.12.0, and 3.14.7, with five preserved escaped newlines in the continuation file and no middle tokens. The runtime cwd and encoding remain unproved. |
+| Focused regressions | All 410 passed, including eight roundtrip tests. The two gate regressions failed before the gate was implemented. Controls cover unproved cwd or file bindings, a mismatched capture, independently edited reconstruction, and replay or audit drift. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 2,604 passed, one Linux-only `RLIMIT_AS` skip on macOS, one existing Starlette TestClient deprecation warning, and 92% coverage with `COVERAGE_CORE=sysmon`. |
+| Offline evaluations | All 49 Make targets passed. The new audit replay preserves the complete predecessor report. All 1,577 archived and predecessor hashes matched. The tracked corpus, labels, and earlier receipts had no diff. |
+| Determinism and evidence | All 319 analyses across 50 profiles matched at hash seeds 7 and 173 with snapshot files reversed, excluding only `stats.elapsed_ms`. The complete offline roundtrip replay matched byte-for-byte with cases and files reversed. The replay keeps the predecessor's validated evidence. |
+| Local pilot and frontend formatting | Pilot readiness, the built UI, public demo, pilot-key protection, exact frozen-input report, and absence of report storage passed. Prettier passed. |
+| Desktop and mobile browser suite | All 290 passed across desktop Chromium, Firefox, and WebKit, plus mobile Chromium and WebKit. Two workers ran with zero retries used. The run logged the existing Starlette TestClient deprecation and Node color environment warnings. |
+
+Logs and determinism scripts are under `reports/token-roundtrip/`.
+[Pinned runner audit](../datasets/real-v6-audits/token-roundtrip-v1.json)

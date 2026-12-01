@@ -1157,3 +1157,98 @@ the process working directory. With that binding proved, analysis could
 check exact tokenization and reconstruction for each captured resource.
 [Pytest root directory](https://docs.pytest.org/en/stable/reference/customize.html#initialization-determining-rootdir-and-configfile)
 · [Python file opening](https://docs.python.org/3.12/library/functions.html#open)
+
+## Roundtrip runner audit
+
+`make evaluate-real-v6-token-curly-escape` reproduced the reference on
+merged commit `fd2fd87efaf4e379cea94daafd965243bb907ab7`. The new offline
+`make evaluate-real-v6-token-roundtrip` and CI gate pin the audit and
+require the entire predecessor report to match. Both roundtrip tests keep
+their score-90, both-revision path from `tests/tokenize_rt_test.py::test_roundtrip_tokenize`
+to `tokenize_rt.py::src_to_tokens`. The delta is zero removals, additions,
+and reroutes. V6 still selects **150/399**, with **27 draft true positives,
+119 false positives, zero false negatives**, and four of 12 uncertain
+definitions selected. The default analysis and historical receipts are
+unchanged. [Runner audit receipt](../datasets/real-v6-audits/token-roundtrip-v1.json)
+
+### What the retrieved source establishes
+
+| Case | Base and head commits | Caller workflow Git blob in both trees | Delegate tag and commit observed during audit |
+| --- | --- | --- | --- |
+| `tokenize_rt_tstrings` | `ed9a32cc33e454dea90a7715663453b7070bb8cd`, `2cb9c40dd1b7dc3942b45f8675ebba49149afbc0` | `300d188c11a427c0f88da8de1ac317ab029ecc46` | `v1.8.1` → `a24cbd9649beb9074bb3f36a598632264eda0803` |
+| `tokenize_rt_unicode_escapes` | `75de5c5c84e105531bd2702fae81ba973e40d830`, `32e62360acc5f0eb311ce0197ecfd57875f90066` | `8e1eb8dd4787ca69378a3435bf7c980981c5df3e` | `v1.7.0` → `e71ae5622d513fd14cb1d4c28c6b3e3daa1a97c7` |
+
+The caller workflows cover pushes, tags, and pull requests. The audited
+delegate files run a matrix on Linux and Windows. Each delegates checkout
+to `fast-checkout` at its own tag. The retrieved action defaults to the
+caller repository, `github.sha`, and path `.`. Its helper fetches the
+requested ref and checks it out in that path. With the documented Actions
+defaults, the action and the subsequent `tox -e` step start at
+`GITHUB_WORKSPACE`. For a pull request, `github.sha` can be the generated
+merge commit, so the checkout still has to be matched to the captured
+revision. [Template caller](https://github.com/asottile/tokenize-rt/blob/2cb9c40dd1b7dc3942b45f8675ebba49149afbc0/.github/workflows/main.yml)
+· [Named-escape caller](https://github.com/asottile/tokenize-rt/blob/32e62360acc5f0eb311ce0197ecfd57875f90066/.github/workflows/main.yml)
+· [v1.8.1 delegate snapshot](https://github.com/asottile/workflows/blob/a24cbd9649beb9074bb3f36a598632264eda0803/.github/workflows/tox.yml)
+· [v1.7.0 delegate snapshot](https://github.com/asottile/workflows/blob/e71ae5622d513fd14cb1d4c28c6b3e3daa1a97c7/.github/workflows/tox.yml)
+· [Checkout action and helper](https://github.com/asottile/workflows/tree/a24cbd9649beb9074bb3f36a598632264eda0803/.github/actions/fast-checkout)
+· [Workspace default](https://docs.github.com/en/actions/reference/workflows-and-actions/variables#default-environment-variables)
+· [Pull request event SHA](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request)
+
+The final merge of PR #201 is `07ad77b23e3e102f92ee1a97ad4d3e283d1c398e`
+and has the template head's tree `6f2d8567eab37865f730f28a6376d1bbe670a1a4`.
+The final merge of PR #192 is `3686bae7ade95e9feb14bb9eb97a4f23e06fba8d`
+and has the named-escape head's tree `abbdaaacfd1b558af0e969fd8ae70829c1d7d843`.
+The public Actions-run and check-run queries also returned zero entries
+for those two merge commits. [Template merge](https://github.com/asottile/tokenize-rt/commit/07ad77b23e3e102f92ee1a97ad4d3e283d1c398e)
+· [Named-escape merge](https://github.com/asottile/tokenize-rt/commit/3686bae7ade95e9feb14bb9eb97a4f23e06fba8d)
+
+All four trees have the same `tox.ini` blob
+`5370c9485451439199ab7ab9ba30c95d9a046275`. It declares
+`coverage run -m pytest {posargs:tests}` without a command-directory
+override. For the audited no-argument delegation, that gives
+`coverage run -m pytest tests`. The documented tox 4.23.2 default runs
+commands from the tox project root. The retrieved delegate installs tox
+without a version pin, so those docs describe a possible route. The
+trees have no local pre-test action, `conftest.py`, or pytest configuration
+section. `tests/__init__.py` is empty. `setup.cfg` configures the
+`covdefaults` coverage plugin, and `requirements-dev.txt` leaves
+`coverage` and `pytest` unpinned and puts only a lower bound on
+`covdefaults`. Pytest's computed root directory still cannot certify
+the working directory at the read. [Pinned tox config](https://github.com/asottile/tokenize-rt/blob/2cb9c40dd1b7dc3942b45f8675ebba49149afbc0/tox.ini)
+· [Pinned setup config](https://github.com/asottile/tokenize-rt/blob/2cb9c40dd1b7dc3942b45f8675ebba49149afbc0/setup.cfg)
+· [Pinned requirements](https://github.com/asottile/tokenize-rt/blob/2cb9c40dd1b7dc3942b45f8675ebba49149afbc0/requirements-dev.txt)
+· [Tox command directory](https://tox.wiki/en/4.23.2/config.html#change_dir)
+· [Pytest plugin loading](https://docs.pytest.org/en/stable/how-to/plugins.html)
+
+The receipt records both Git blob IDs and SHA-256 for the caller, delegate,
+checkout action and helper, tox, setup, requirements, and resource bytes.
+The retrieved caller bytes matched the frozen tree entries. The observed
+delegate and checkout bytes matched their retrieved commit tree entries.
+Source was inspected as data. The tag lookups establish the commits
+observed during the audit. Public Actions-run and check-run queries for
+the four exact snapshot SHAs each returned zero entries. A run record for
+the matching checkout would still need to establish the event, resolved
+workflow and action commits, tool versions and plugin setup, effective
+command directory, and default encoding. [Tag reference semantics](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows#calling-a-reusable-workflow)
+· [Workflow runs API](https://docs.github.com/en/rest/actions/workflow-runs#list-workflow-runs-for-a-repository)
+· [Check runs API](https://docs.github.com/en/rest/checks/runs#list-check-runs-for-a-git-reference)
+
+### File binding and remaining limit
+
+Conditional on a read from the matching checkout root, all three literal
+pathnames identify regular-file blobs with identical bytes in the four
+captured trees. Their Git IDs and SHA-256 digests were checked against the
+frozen receipts. The captured bytes decode as UTF-8 and contain empty
+source, an ordinary snowman string, and explicit line continuations,
+respectively. The unchanged `tokens_to_src` implementation joins `tok.src`
+in order. Its assertion compares the result to the process's complete
+text-mode read. A separate text-only audit ran the standard-library lexer
+on the verified UTF-8 bytes. Its model filled the gaps between token
+positions and preserved the five escaped newlines in `backslash_continuation.py`.
+The joined token text matched each input exactly, and neither middle-token
+kind appeared. All 12 revision and file pairs matched on each of CPython
+3.9.6, 3.12.0, and 3.14.7. The historical relative filename and default
+encoding at the read remain unbound, so the replay preserves both
+recommendations and all graph edges and evidence.
+[Captured template test](https://github.com/asottile/tokenize-rt/blob/2cb9c40dd1b7dc3942b45f8675ebba49149afbc0/tests/tokenize_rt_test.py#L244-L256)
+· [Python text-mode reads](https://docs.python.org/3.12/library/functions.html#open)

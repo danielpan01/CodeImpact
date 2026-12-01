@@ -533,6 +533,10 @@ escape rows and removes the isolated test-module recommendation in the
 template-string case. V6 selects **150/399**, with **119 draft false positives**
 and **zero false negatives**. Both file-based roundtrip tests keep their
 resolved converter evidence.
+`make evaluate-real-v6-token-roundtrip` checks the frozen runner audit and
+requires the full report to match the brace escape replay. Both roundtrip
+recommendations remain selected because the historical checkout and test
+process working directory could not be verified.
 Independent label review is pending.
 [V6 results](docs/REAL_EVALUATION_V6.md) · [Source-only review pack](datasets/real-v6/REVIEW.md)
 
@@ -588,6 +592,7 @@ make evaluate-real-v6-token-adjacent-strings
 make evaluate-real-v6-token-versioned-fstrings
 make evaluate-real-v6-token-cli
 make evaluate-real-v6-token-curly-escape
+make evaluate-real-v6-token-roundtrip
 make verify-pilot
 cd web
 npm run install:browsers
