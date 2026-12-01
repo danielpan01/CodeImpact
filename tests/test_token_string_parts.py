@@ -27,7 +27,7 @@ def modify_test(payload, name, transform, revisions=("base", "head")):
         source = files[TEST_FILE]
         fn = next(node for node in ast.parse(source).body if getattr(node, "name", None) == name)
         lines = source.splitlines(keepends=True)
-        start = fn.decorator_list[0].lineno - 1
+        start = min([fn.lineno, *(mark.lineno for mark in fn.decorator_list)]) - 1
         candidate = "".join(lines[start : fn.end_lineno])
         files[TEST_FILE] = (
             "".join(lines[:start]) + transform(candidate) + "".join(lines[fn.end_lineno :])
@@ -135,8 +135,8 @@ def test_independent_initialization_stays_selected():
 @pytest.mark.parametrize("case", CASES)
 def test_only_the_two_recommendations_change_and_graph_matches(case):
     payload = request_for(case)
-    baseline = output(payload, token_string_parts=False)
-    report = output(payload)
+    baseline = output(payload, token_string_parts=False, token_adjacent_strings=False)
+    report = output(payload, token_adjacent_strings=False)
     assert report.nodes == baseline.nodes
     assert report.edges == baseline.edges
     assert report.changed == baseline.changed

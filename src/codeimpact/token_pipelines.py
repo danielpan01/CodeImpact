@@ -8,6 +8,12 @@ from codeimpact.middle_tokens import statements
 from codeimpact.regex_helpers import direct_import, exact_equality
 from codeimpact.regex_initializer import REGEX_MODULES
 from codeimpact.token_operations import closed_tuple_types
+from codeimpact.token_ordinary_strings import (
+    ADJACENT_STREAMS,
+    MULTILINE_SOURCE,
+    TokenText,
+    matches_multiline_assertion,
+)
 from codeimpact.xml_declaration import direct_assignment, dump
 
 if TYPE_CHECKING:
@@ -107,6 +113,16 @@ PARENTHESIZED_SOURCES = {
     'x(0)("foo")',
 }
 PARENTHESIZED_TOKEN = re.compile(r'"foo"|[a-z]+|[0-9]+| +|[\[\]()+,]')
+PARENTHESIZED_KINDS = {
+    '"foo"': "STRING",
+    " ": "UNIMPORTANT_WS",
+    "a": "NAME",
+    "or": "NAME",
+    "x": "NAME",
+    "0": "NUMBER",
+    "1": "NUMBER",
+}
+NON_CODING_KINDS = {"COMMENT", "ESCAPED_NL", "NL", "UNIMPORTANT_WS"}
 
 
 def parenthesized_result(source: str, start: int) -> tuple[int, ...] | None:
@@ -117,34 +133,42 @@ def parenthesized_result(source: str, start: int) -> tuple[int, ...] | None:
     tokens = PARENTHESIZED_TOKEN.findall(source)
     if "".join(tokens) != source or start != len(tokens) - 1 or tokens[start] != ")":
         return None
+    return string_parts_result(
+        tuple((PARENTHESIZED_KINDS.get(text, "OP"), text) for text in tokens), start
+    )
+
+
+def string_parts_result(tokens: tuple[TokenText, ...], start: int) -> tuple[int, ...] | None:
+    """Trace the audited backward search up to its first boundary."""
     depth = 0
     parts = []
     for i in range(start, -1, -1):
-        current = tokens[i]
-        if current == '"foo"':
+        kind, current = tokens[i]
+        if kind == "STRING":
             parts.append(i)
-        elif current.isspace():
+        elif kind in NON_CODING_KINDS:
             continue
         elif current == ")":
             depth += 1
         elif depth and current == "(":
             depth -= 1
             if depth == 0:
-                preceding = next(
-                    (token for token in reversed(tokens[:i]) if not token.isspace()), None
+                preceding_kind, preceding = next(
+                    (token for token in reversed(tokens[:i]) if token[0] not in NON_CODING_KINDS),
+                    ("", ""),
                 )
                 # 'x' is a NAME outside kwlist. 'or' is a NAME inside kwlist
                 # on the supported Python versions, established under the import guard.
-                if preceding in {"]", ")", "x"}:
+                if preceding in {"]", ")"} or (preceding_kind == "NAME" and preceding == "x"):
                     return ()
-                if preceding in {None, "+", "or"}:
-                    return tuple(reversed(parts))
-                return None
+                if preceding not in {"", "+"} and (preceding_kind, preceding) != ("NAME", "or"):
+                    return None
+                break
         elif depth:
             return ()
         else:
-            return None
-    return None
+            break
+    return tuple(reversed(parts)) if depth == 0 else None
 
 
 def binds_call(index: "Index", call: ast.Call, sid: str, target: str) -> bool:
@@ -256,6 +280,33 @@ def proves_parenthesized_row(row: ast.expr, width: int) -> bool:
     )
 
 
+def proves_adjacent_row(row: ast.expr) -> bool:
+    match row:
+        case ast.Tuple(
+            elts=[
+                ast.Constant(value=source),
+                ast.Constant(value=start),
+                ast.Tuple(elts=expected),
+            ],
+        ) if type(source) is str and type(start) is int:
+            audited = ADJACENT_STREAMS.get(source)
+            if audited is None or start != audited[0]:
+                return False
+            positions = string_parts_result(audited[1], start)
+            return (
+                positions is not None
+                and len(expected) == len(positions)
+                and all(
+                    isinstance(node, ast.Constant)
+                    and type(node.value) is int
+                    and node.value == position
+                    for node, position in zip(expected, positions, strict=True)
+                )
+            )
+        case _:
+            return False
+
+
 def string_parts_consumer(
     fn: ast.FunctionDef,
     index: "Index",
@@ -266,6 +317,7 @@ def string_parts_consumer(
     tokens: str,
     source: ast.expr,
     token_string_parts: bool,
+    token_adjacent_strings: bool,
 ) -> bool:
     resolver = index.partials
     assert resolver is not None
@@ -278,7 +330,7 @@ def string_parts_consumer(
                 args=[ast.Name(id=local), position],
                 keywords=[],
             ) as call,
-            ast.Tuple(elts=expected),
+            expected,
         ) if local == tokens:
             pass
         case _:
@@ -294,47 +346,98 @@ def string_parts_consumer(
     ):
         return False
     if (
-        token_string_parts
+        (token_string_parts or token_adjacent_strings)
         and isinstance(source, ast.Name)
         and isinstance(position, ast.Name)
         and "keyword" not in resolver.modules
         and direct_import(resolver, production, "keyword", "keyword", helper)
+        and isinstance(ws := resolver.binding(production, "UNIMPORTANT_WS"), ast.Assign)
+        and dump(ws) in UNIMPORTANT_SPACE
     ):
         names: tuple[str, ...] = (source.id, position.id)
-        if len(expected) == 1 and isinstance(expected[0], ast.Name):
-            names = (*names, expected[0].id)
-        elif expected:
+        if token_adjacent_strings and isinstance(expected, ast.Name):
+            names = (*names, expected.id)
+            rows = parameter_rows(fn, names, index, path)
+            return (
+                tokens not in names
+                and rows is not None
+                and all(proves_adjacent_row(row) for row in rows)
+            )
+        if not token_string_parts or not isinstance(expected, ast.Tuple):
+            return False
+        if len(expected.elts) == 1 and isinstance(expected.elts[0], ast.Name):
+            names = (*names, expected.elts[0].id)
+        elif expected.elts:
             return False
         rows = parameter_rows(fn, names, index, path)
         return (
             tokens not in names
-            and isinstance(ws := resolver.binding(production, "UNIMPORTANT_WS"), ast.Assign)
-            and dump(ws) in UNIMPORTANT_SPACE
             and rows is not None
             and all(proves_parenthesized_row(row, len(names)) for row in rows)
         )
     if not (
-        isinstance(position, ast.Constant) and type(position.value) is int and position.value == 0
+        isinstance(position, ast.Constant)
+        and type(position.value) is int
+        and position.value == 0
+        and isinstance(expected, ast.Tuple)
     ):
         return False
     if isinstance(source, ast.Constant) and source.value == "print":
-        return not fn.args.args and not fn.decorator_list and not expected
+        return not fn.args.args and not fn.decorator_list and not expected.elts
     return (
         isinstance(source, ast.Name)
         and source.id != tokens
         and literal_rows(fn, source, index, path)
-        and len(expected) == 1
-        and isinstance(expected[0], ast.Constant)
-        and type(expected[0].value) is int
-        and expected[0].value == 0
+        and len(expected.elts) == 1
+        and isinstance(expected.elts[0], ast.Constant)
+        and type(expected.elts[0].value) is int
+        and expected.elts[0].value == 0
     )
 
 
+def multiline_consumer(
+    fn: ast.FunctionDef,
+    index: "Index",
+    path: str,
+    library: str,
+    production: str,
+    tokens: str,
+    source: ast.expr,
+) -> bool:
+    if fn.decorator_list or fn.args.args or not isinstance(source, ast.Name):
+        return False
+    resolver = index.partials
+    assert resolver is not None
+    match direct_assignment(fn.body[0]):
+        case ast.Name(id=local), ast.Constant(value=text) if (
+            local == source.id and local != tokens and text == MULTILINE_SOURCE
+        ):
+            ws = resolver.binding(production, "UNIMPORTANT_WS")
+            return (
+                untouched(index, path, {local})
+                and isinstance(ws, ast.Assign)
+                and dump(ws) in UNIMPORTANT_SPACE
+                and direct_import(resolver, path, "Token", f"{library}.Token", fn)
+                and matches_multiline_assertion(fn.body[2], tokens)
+            )
+        case _:
+            return False
+
+
 def closed_token_pipeline(
-    index: "Index", sid: str, converter: str, library: str, *, token_string_parts: bool = False
+    index: "Index",
+    sid: str,
+    converter: str,
+    library: str,
+    *,
+    token_string_parts: bool = False,
+    token_adjacent_strings: bool = False,
 ) -> bool:
     fn = index.syntax.get(sid)
-    if not isinstance(fn, ast.FunctionDef) or len(fn.body) not in {2, 5}:
+    if not isinstance(fn, ast.FunctionDef):
+        return False
+    multiline = token_adjacent_strings and len(fn.body) == 3
+    if not multiline and len(fn.body) not in {2, 5}:
         return False
     args = fn.args
     if args.posonlyargs or args.kwonlyargs or args.defaults or args.vararg or args.kwarg:
@@ -343,7 +446,7 @@ def closed_token_pipeline(
     production = index.nodes[converter].path
     resolver = index.partials
     assert resolver is not None
-    match direct_assignment(fn.body[0]):
+    match direct_assignment(fn.body[1 if multiline else 0]):
         case (
             ast.Name(id=tokens),
             ast.Call(func=ast.Name(id="src_to_tokens"), args=[source], keywords=[]) as call,
@@ -359,6 +462,8 @@ def closed_token_pipeline(
         and closed_tuple_types(index, production)
     ):
         return False
+    if multiline:
+        return multiline_consumer(fn, index, path, library, production, tokens, source)
     if len(fn.body) == 5:
         return (
             tokens == "tokens"
@@ -367,5 +472,14 @@ def closed_token_pipeline(
             and reverse_consumer(fn, index, sid, path, library, production)
         )
     return string_parts_consumer(
-        fn, index, sid, path, library, production, tokens, source, token_string_parts
+        fn,
+        index,
+        sid,
+        path,
+        library,
+        production,
+        tokens,
+        source,
+        token_string_parts,
+        token_adjacent_strings,
     )

@@ -755,6 +755,7 @@ def analyze(
     regex_helpers: bool = True,
     token_pipelines: bool = True,
     token_string_parts: bool = True,
+    token_adjacent_strings: bool = True,
 ) -> Report:
     started = time.perf_counter()
     before = build_index(
@@ -816,7 +817,11 @@ def analyze(
     )
 
     pipeline_proof = (
-        partial(closed_token_pipeline, token_string_parts=token_string_parts)
+        partial(
+            closed_token_pipeline,
+            token_string_parts=token_string_parts,
+            token_adjacent_strings=token_adjacent_strings,
+        )
         if token_pipelines
         else None
     )

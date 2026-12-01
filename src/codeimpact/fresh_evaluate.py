@@ -673,7 +673,34 @@ TOKEN_STRING_PARTS_SOURCE_CHANGES = {
 }
 
 
+TOKEN_ADJACENT_STRINGS_TRANSITION = Path("benchmarks/token-adjacent-strings-v1-preservation.json")
+TOKEN_ADJACENT_STRINGS_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "evaluate",
+        "fresh_evaluate",
+        "token_pipelines",
+        "token_string_parts_evaluate",
+        "v6_evaluate",
+        "xml_declaration_evaluate",
+    )
+}
+
+
+def token_adjacent_strings_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        TOKEN_ADJACENT_STRINGS_TRANSITION,
+        TOKEN_STRING_PARTS_TRANSITION,
+        TOKEN_ADJACENT_STRINGS_SOURCE_CHANGES,
+    )
+
+
 def token_string_parts_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = token_adjacent_strings_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,

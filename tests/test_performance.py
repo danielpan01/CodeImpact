@@ -967,6 +967,27 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         for path, digest in pipelines["current_sources_sha256"].items()
         if string_parts["current_sources_sha256"][path] != digest
     }
+    adjacent = json.loads(
+        (ROOT / "benchmarks/token-adjacent-strings-v1-preservation.json").read_text()
+    )
+    assert (
+        hashlib.sha256(
+            (ROOT / "benchmarks/token-string-parts-v1-preservation.json").read_bytes()
+        ).hexdigest()
+        == adjacent["previous_receipt_sha256"]
+    )
+    assert adjacent["added_corpus_sha256"] == {}
+    assert set(adjacent["current_sources_sha256"]) == set(
+        string_parts["current_sources_sha256"]
+    ) | {
+        "src/codeimpact/token_adjacent_strings_evaluate.py",
+        "src/codeimpact/token_ordinary_strings.py",
+    }
+    assert set(adjacent["changed_historical_sources"]) == {
+        path
+        for path, digest in string_parts["current_sources_sha256"].items()
+        if adjacent["current_sources_sha256"][path] != digest
+    }
     extensions = (
         current,
         latest,
@@ -1018,6 +1039,7 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         helpers,
         pipelines,
         string_parts,
+        adjacent,
     )
     assert corpus == historical.union(*(r["added_corpus_sha256"] for r in extensions))
     assert CURRENT_SOURCES <= params["current_sources_sha256"].keys()
