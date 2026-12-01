@@ -442,11 +442,13 @@ class MiddleTokenFilter:
         after: "Index",
         changed: list[str],
         pipeline_proof: Callable[["Index", str, str, str], bool] | None = None,
+        cli_proof: Callable[["Index", str, str, str], bool] | None = None,
     ):
         self.indexes = (before, after)
         self.pipeline_proof = pipeline_proof
+        self.cli_proof = cli_proof
         self.routes: dict[str, dict[str, str]] = {}
-        self.results: dict[tuple[str, str], bool] = {}
+        self.results: dict[tuple[str, str, bool], bool] = {}
         self.test_modules: dict[tuple[int, str, str], bool] = {}
         for sid in changed:
             left, right = (index.syntax.get(sid) for index in self.indexes)
@@ -472,29 +474,45 @@ class MiddleTokenFilter:
                 for dependency in branch_targets(self.indexes, sid, enclosed, changed):
                     self.routes.setdefault(dependency, {})[sid] = library
 
-    def excludes(self, sid: str, converter: str, seed: str) -> bool:
-        library = self.routes.get(seed, {}).get(converter)
+    def excludes(self, sid: str, target: str, seed: str) -> bool:
+        routes = self.routes.get(seed, {})
+        via_cli = target not in routes
+        converter = target
+        if via_cli:
+            if self.cli_proof is None or not target.endswith("::main"):
+                return False
+            # Only cut the test-to-entry edge for this converter's seed.
+            # The shared entry-to-converter edge remains available to other callers.
+            converter = f"{target.rpartition('::')[0]}::src_to_tokens"
+        library = routes.get(converter)
         if library is None:
             return False
-        key = (sid, converter)
+        key = (sid, converter, via_cli)
         if key not in self.results:
             self.results[key] = all(
-                self.proves(index, sid, converter, library) for index in self.indexes
+                self.proves(index, sid, converter, library, via_cli=via_cli)
+                for index in self.indexes
             )
         return self.results[key]
 
-    def proves(self, index: "Index", sid: str, converter: str, library: str) -> bool:
+    def proves(
+        self, index: "Index", sid: str, converter: str, library: str, *, via_cli: bool = False
+    ) -> bool:
         node = index.nodes.get(sid)
         if node is None:
             return False
         key = (id(index), node.path, library)
         if key not in self.test_modules:
             self.test_modules[key] = closed_test(index, node.path, library)
-        return self.test_modules[key] and (
+        if not self.test_modules[key]:
+            return False
+        if not via_cli and (
             ordinary_calls(index, sid, converter, library)
             or self.pipeline_proof is not None
             and self.pipeline_proof(index, sid, converter, library)
-        )
+        ):
+            return True
+        return self.cli_proof is not None and self.cli_proof(index, sid, converter, library)
 
 
 def branch_targets(

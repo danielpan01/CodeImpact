@@ -51,6 +51,16 @@ MULTILINE_STREAM: tuple[TokenText, ...] = (
     END,
 )
 MULTILINE_SOURCE = "".join(text for _, text in MULTILINE_STREAM)
+NUMERIC_ASSIGNMENT_STREAM: tuple[TokenText, ...] = (
+    ("NAME", "x"),
+    SPACE,
+    ("OP", "="),
+    SPACE,
+    ("NUMBER", "5"),
+    NEWLINE,
+    END,
+)
+NUMERIC_ASSIGNMENT_SOURCE = "".join(text for _, text in NUMERIC_ASSIGNMENT_STREAM)
 TOKEN_FIELDS = ("name", "src", "line", "utf8_byte_offset")
 
 
@@ -69,6 +79,7 @@ def token_records(tokens: tuple[TokenText, ...]) -> tuple[TokenRecord, ...]:
 
 
 MULTILINE_RECORDS = token_records(MULTILINE_STREAM)
+NUMERIC_ASSIGNMENT_RECORDS = token_records(NUMERIC_ASSIGNMENT_STREAM)
 
 
 def exact_token_literal(node: ast.expr, record: TokenRecord) -> bool:

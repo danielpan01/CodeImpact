@@ -899,6 +899,32 @@ bindings retain the relevant recommendation. Module initialization
 and test registration have separate proofs. The report preserves graph
 edges and independent paths, including direct changed-test evidence.
 
+### Unchanged tokenizer CLI test
+
+The closed `test_main` shape uses the standard `tmp_path` and `capsys`
+fixtures under ordinary pytest collection. It creates `simple.py` under
+a fresh absolute directory, writes one fixed ASCII assignment, and
+passes that same path as the only explicit `main` argument. The proof
+checks both resolved calls and the full unchanged CLI body. Standard
+`argparse` binds the path to `filename`. The builtin `open` and full text
+read pass the symbolic file contents into the closed converter.
+[Temporary directory fixture](https://docs.pytest.org/en/stable/how-to/tmp_path.html#the-tmp-path-fixture)
+· [Explicit parser arguments](https://docs.python.org/3.12/library/argparse.html#the-parse-args-method)
+· [Builtin text file reads](https://docs.python.org/3.12/library/functions.html#open)
+
+The proof reuses the seven numeric token records and matches the full
+stdout string with the captured `capsys.readouterr()` assertion. The
+file and output are symbolic. The proof considers successful text I/O
+under standard fixture behavior. Captured configuration, additional
+test modules, fixture overrides, shadowing, extra operations, changed
+CLI code, and unproved contents or output keep evidence.
+[Text capture fixture](https://docs.pytest.org/en/stable/how-to/capture-stdout-stderr.html#accessing-captured-output-from-a-test-function)
+
+For a proved call, the selection walk excludes the test-to-CLI edge
+only for the converter or its guarded-helper seed. The graph and the
+shared CLI-to-converter edge stay available to all callers. Independent
+module paths and changed-test precedence retain their separate checks.
+
 ## Interfaces and UI
 
 `GET /health`, `GET /ready`, `GET /api/config`, `GET /api/demo`, `GET /api/demo/snapshots`, `POST /api/analyze` and

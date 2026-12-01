@@ -707,7 +707,36 @@ TOKEN_VERSIONED_FSTRINGS_SOURCE_CHANGES = {
 }
 
 
+TOKEN_CLI_TRANSITION = Path("benchmarks/token-cli-v1-preservation.json")
+TOKEN_CLI_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "evaluate",
+        "fresh_evaluate",
+        "middle_tokens",
+        "token_ordinary_strings",
+        "token_pipelines",
+        "token_versioned_fstrings_evaluate",
+        "v6_evaluate",
+        "xml_declaration_evaluate",
+    )
+}
+
+
+def token_cli_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        TOKEN_CLI_TRANSITION,
+        TOKEN_VERSIONED_FSTRINGS_TRANSITION,
+        TOKEN_CLI_SOURCE_CHANGES,
+    )
+
+
 def token_versioned_fstrings_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = token_cli_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,

@@ -12,6 +12,8 @@ from codeimpact.token_ordinary_strings import (
     ADJACENT_STREAMS,
     MULTILINE_RECORDS,
     MULTILINE_SOURCE,
+    NUMERIC_ASSIGNMENT_RECORDS,
+    NUMERIC_ASSIGNMENT_SOURCE,
     TokenText,
     matches_token_assertion,
 )
@@ -81,27 +83,30 @@ NON_CODING_TOKENS = frozenset(('COMMENT', ESCAPED_NL, 'NL', UNIMPORTANT_WS))
 UNIMPORTANT_SPACE = statements("UNIMPORTANT_WS = 'UNIMPORTANT_WS'")
 TOKENIZER_MODULES = REGEX_MODULES | {"__future__", "codecs", "io", "itertools", "token", "tokenize"}
 
+
 # For the single audited assignment, the ASCII columns plus the loop's
 # whitespace insertions fix every Token field. The generator first yields
 # index 6, then descends to 0 without replacing or modifying the list.
-REVERSE_CONSUMER = tuple(
-    map(
-        dump,
-        ast.parse(r"""
+def reverse_consumer_shape() -> tuple[str, ...]:
+    entries = []
+    for i, (kind, text, line, offset) in enumerate(NUMERIC_ASSIGNMENT_RECORDS):
+        kind_arg = kind if kind == "UNIMPORTANT_WS" else repr(kind)
+        fields = f"name={kind_arg}, src={text!r}" if kind == "NEWLINE" else f"{kind_arg}, {text!r}"
+        entries.append(f"({i}, Token({fields}, line={line}, utf8_byte_offset={offset}))")
+    return tuple(
+        map(
+            dump,
+            ast.parse(f"""
 ret = reversed_enumerate(tokens)
-assert next(ret) == (6, Token('ENDMARKER', '', line=2, utf8_byte_offset=0))
+assert next(ret) == {entries[-1]}
 rest = list(ret)
-assert rest == [
-    (5, Token(name='NEWLINE', src='\n', line=1, utf8_byte_offset=5)),
-    (4, Token('NUMBER', '5', line=1, utf8_byte_offset=4)),
-    (3, Token(UNIMPORTANT_WS, ' ', line=1, utf8_byte_offset=3)),
-    (2, Token('OP', '=', line=1, utf8_byte_offset=2)),
-    (1, Token(UNIMPORTANT_WS, ' ', line=1, utf8_byte_offset=1)),
-    (0, Token('NAME', 'x', line=1, utf8_byte_offset=0)),
-]
+assert rest == [{", ".join(reversed(entries[:-1]))}]
 """).body,
+        )
     )
-)
+
+
+REVERSE_CONSUMER = reverse_consumer_shape()
 
 # These spellings begin with one NAME or STRING token on the verified
 # standard-library stream. Index zero never enters the backward paren scan.
@@ -591,7 +596,7 @@ def closed_token_pipeline(
         return (
             tokens == "tokens"
             and isinstance(source, ast.Constant)
-            and source.value == "x = 5\n"
+            and source.value == NUMERIC_ASSIGNMENT_SOURCE
             and reverse_consumer(fn, index, sid, path, library, production)
         )
     return string_parts_consumer(

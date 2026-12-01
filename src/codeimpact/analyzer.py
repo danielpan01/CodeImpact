@@ -54,6 +54,7 @@ from codeimpact.pytest_registration import PytestRegistration
 from codeimpact.regex_initializer import RegexInitializerFallback
 from codeimpact.runtime_imports import add_runtime_import_edges
 from codeimpact.selection import AggregateFallback, propagation_changes
+from codeimpact.token_cli import closed_cli_test
 from codeimpact.token_operations import TokenizerOperationsFallback
 from codeimpact.token_pipelines import closed_token_pipeline
 from codeimpact.usecwd_fallback import UsecwdFallback
@@ -757,6 +758,7 @@ def analyze(
     token_string_parts: bool = True,
     token_adjacent_strings: bool = True,
     token_versioned_fstrings: bool = True,
+    token_cli: bool = True,
 ) -> Report:
     started = time.perf_counter()
     before = build_index(
@@ -827,7 +829,13 @@ def analyze(
         if token_pipelines
         else None
     )
-    middle = MiddleTokenFilter(before, after, active, pipeline_proof) if middle_tokens else None
+    middle = (
+        MiddleTokenFilter(
+            before, after, active, pipeline_proof, closed_cli_test if token_cli else None
+        )
+        if middle_tokens
+        else None
+    )
     registration = (
         PytestRegistration(
             middle,

@@ -1030,3 +1030,61 @@ true positive and three false positives. The named-escape case goes
 from 6/25 to 5/25 with three draft true positives and two false
 positives. The delta is four removals, zero additions, and zero
 reroutes. Graph edges and all retained evidence match the predecessor.
+
+## Unchanged tokenizer CLI test
+
+The version-gated replay reproduced **153/399** on clean merged `main`
+at `1037775`. The separately pinned `make evaluate-real-v6-token-cli`
+successor selects **151/399**, with **27 draft true positives**,
+**120 false positives**, **zero false negatives**, **240 true
+negatives**, and **four selected uncertain definitions**. The four
+other case reports match in full.
+[Successor receipt](../datasets/real-v6-successors/token-cli-v1.json)
+· [Source preservation receipt](../benchmarks/token-cli-v1-preservation.json)
+
+In both revisions of each tokenizer case, `test_main` uses pytest's
+builtin `tmp_path` and `capsys` fixtures. The proof checks the complete
+test body and parameters. The symbolic child `simple.py` receives one
+write of `x = 5\n`. The singleton argument tuple passes the string
+form of the same path. A standard parser binds the absolute path to
+its one positional `filename` argument. The unchanged CLI opens
+that same file in text mode and passes its full read to
+`src_to_tokens`. On the supported successful path, writing and reading
+use the same text encoding and recover the line feed. The proof works
+with the file contents symbolically.
+[Pytest temporary paths](https://docs.pytest.org/en/stable/how-to/tmp_path.html#the-tmp-path-fixture)
+· [Standard argument parsing](https://docs.python.org/3.12/library/argparse.html#the-parse-args-method)
+· [Python text I/O](https://docs.python.org/3.12/library/functions.html#open)
+
+The previously verified numeric token stream bypasses the edited
+middle-token branches. The unchanged print loop formats each line,
+byte offset, token kind, and builtin representation of its text.
+The `capsys.readouterr()` assertion checks all seven newline-terminated
+stdout lines.
+
+```text
+1:0 NAME 'x'
+1:1 UNIMPORTANT_WS ' '
+1:2 OP '='
+1:3 UNIMPORTANT_WS ' '
+1:4 NUMBER '5'
+1:5 NEWLINE '\n'
+2:0 ENDMARKER ''
+```
+
+The text-only audit on CPython 3.9.6, 3.12.0, and 3.14.7 matched
+the captured assertion in each of the four revisions. The proof
+requires the exact source, fixtures, argument, CLI body, and output.
+Captured overrides, extra file operations, changed code, and
+independent evidence retain recommendations.
+[Pytest output capture](https://docs.pytest.org/en/stable/how-to/capture-stdout-stderr.html#accessing-captured-output-from-a-test-function)
+
+Both removals are `tests/tokenize_rt_test.py::test_main`. Each
+previously scored 80 with the both-revision path `test_main → main
+→ src_to_tokens`. The template case drops from 4/26 to 3/26 selected
+with one draft true positive and two false positives. The named-escape
+case drops from 5/25 to 4/25 with three draft true positives and one
+false positive. Separate registration and initialization proofs
+account for the other module paths. The delta is two removals, zero
+additions, and zero reroutes. Both original call edges and all
+retained evidence match the predecessor.
