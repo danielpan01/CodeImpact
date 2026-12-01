@@ -5470,3 +5470,28 @@ retained evidence record match the predecessor.
 Logs and determinism scripts are under `reports/token-cli/`.
 [Source preservation receipt](../benchmarks/token-cli-v1-preservation.json)
 · [Successor measurement](../datasets/real-v6-successors/token-cli-v1.json)
+
+## Unchanged brace escape assertions
+
+Reproduced `make evaluate-real-v6-token-cli` on clean merged `main` at
+`45a7efe1ed716756d8390436dd00d13d42daaf3e` before editing. The new regression
+failed on the original score-50 test-module fallback. The pinned successor
+removes that one recommendation and selects **150/399**, with **119 draft
+false positives** and **zero false negatives**. All five other case reports,
+both added tests, both roundtrip recommendations, and all retained evidence
+match the predecessor. The v6 labels remain drafts.
+[Source audit and exact delta](REAL_EVALUATION_V6.md#unchanged-brace-escape-assertions)
+
+| Check | Observed result |
+| --- | --- |
+| Source audit | Checked the direct import, exact regex initializer and helper, and all four rows in both template revisions. The file audit matched the modes, Git blob IDs, and SHA-256 digests for the three roundtrip resources in all four snapshots. The relative reads still lack a proved working directory. |
+| Focused regressions | All 402 passed, including 23 cases for the brace escape proof. The additive-registration regression compares its original feature in isolation, and the new regression pins the exact additional recommendation removal. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 2,596 passed, one Linux-only `RLIMIT_AS` skip on macOS, one existing Starlette TestClient deprecation warning, and 91% coverage with `COVERAGE_CORE=sysmon`. |
+| Offline evaluations | All 48 Make targets passed, including the new replay. All 1,572 archived and predecessor hashes matched. The tracked snapshots, labels, and prior receipts had no diff. |
+| Determinism and evidence | All 319 analyses across 50 profiles matched the recorded reports at hash seeds 7 and 173 with file order reversed. The full successor output matched byte-for-byte with case and file order reversed. Only `stats.elapsed_ms` was excluded from the analysis comparison. Every recommendation path validated. |
+| Local pilot and frontend formatting | Pilot readiness, the built UI, public demo, pilot-key protection, the exact frozen-input report, and absence of report storage passed. Prettier passed. |
+| Desktop and mobile browser suite | All 290 passed across desktop Chromium, Firefox, and WebKit, plus mobile Chromium and WebKit. Two workers ran with zero retries used. The run logged the existing Starlette TestClient deprecation and Node color environment warnings. |
+
+Logs and determinism scripts are under `reports/token-curly-escape/`.
+[Source preservation receipt](../benchmarks/token-curly-escape-v1-preservation.json)
+· [Successor measurement](../datasets/real-v6-successors/token-curly-escape-v1.json)

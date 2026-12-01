@@ -1024,6 +1024,25 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         for path, digest in versioned["current_sources_sha256"].items()
         if cli["current_sources_sha256"][path] != digest
     }
+    curly_escape = json.loads(
+        (ROOT / "benchmarks/token-curly-escape-v1-preservation.json").read_text()
+    )
+    assert (
+        hashlib.sha256(
+            (ROOT / "benchmarks/token-cli-v1-preservation.json").read_bytes()
+        ).hexdigest()
+        == curly_escape["previous_receipt_sha256"]
+    )
+    assert curly_escape["added_corpus_sha256"] == {}
+    assert set(curly_escape["current_sources_sha256"]) == set(cli["current_sources_sha256"]) | {
+        "src/codeimpact/token_curly_escape.py",
+        "src/codeimpact/token_curly_escape_evaluate.py",
+    }
+    assert set(curly_escape["changed_historical_sources"]) == {
+        path
+        for path, digest in cli["current_sources_sha256"].items()
+        if curly_escape["current_sources_sha256"][path] != digest
+    }
     extensions = (
         current,
         latest,
@@ -1078,6 +1097,7 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         adjacent,
         versioned,
         cli,
+        curly_escape,
     )
     assert corpus == historical.union(*(r["added_corpus_sha256"] for r in extensions))
     assert CURRENT_SOURCES <= params["current_sources_sha256"].keys()

@@ -1,6 +1,7 @@
 """Selection proof for additions to a closed pytest module on a tokenizer route."""
 
 import ast
+from collections.abc import Callable
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, cast
 
@@ -138,10 +139,13 @@ class PytestRegistration:
         middle: MiddleTokenFilter,
         modules: set[str],
         body_edits: dict[str, set[str]],
+        test_proof: Callable[["Index", str, str, str], bool] | None = None,
     ):
         self.middle = middle
         self.test_modules: dict[str, list[tuple[str, str]]] = {}
         self.body_edits = body_edits
+        self.test_proof = test_proof
+        self.proved_tests: dict[tuple[str, str], bool] = {}
         before, after = middle.indexes
         for converter, routes in middle.routes.items():
             library = routes.get(converter)
@@ -154,6 +158,17 @@ class PytestRegistration:
 
     def excludes(self, sid: str, seed_path: str) -> bool:
         path = sid.partition("::")[0]
+        if seed_path == path and self.test_proof is not None:
+            before, after = self.middle.indexes
+            for _, production in self.test_modules.get(path, ()):
+                key = (sid, production)
+                if key not in self.proved_tests:
+                    library = before.nodes[f"{production}::<module>"].name
+                    self.proved_tests[key] = self.test_proof(
+                        before, sid, path, library
+                    ) and self.test_proof(after, sid, path, library)
+                if self.proved_tests[key]:
+                    return True
         return any(
             (
                 seed_path == path
