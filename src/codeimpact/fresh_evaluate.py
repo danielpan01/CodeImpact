@@ -724,7 +724,34 @@ TOKEN_CLI_SOURCE_CHANGES = {
 }
 
 
+TOKEN_CURLY_ESCAPE_TRANSITION = Path("benchmarks/token-curly-escape-v1-preservation.json")
+TOKEN_CURLY_ESCAPE_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "evaluate",
+        "fresh_evaluate",
+        "pytest_registration",
+        "token_cli_evaluate",
+        "v6_evaluate",
+        "xml_declaration_evaluate",
+    )
+}
+
+
+def token_curly_escape_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        TOKEN_CURLY_ESCAPE_TRANSITION,
+        TOKEN_CLI_TRANSITION,
+        TOKEN_CURLY_ESCAPE_SOURCE_CHANGES,
+    )
+
+
 def token_cli_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = token_curly_escape_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,

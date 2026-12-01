@@ -1088,3 +1088,72 @@ false positive. Separate registration and initialization proofs
 account for the other module paths. The delta is two removals, zero
 additions, and zero reroutes. Both original call edges and all
 retained evidence match the predecessor.
+
+## Unchanged brace escape assertions
+
+`make evaluate-real-v6-token-cli` at `45a7efe1ed716756d8390436dd00d13d42daaf3e`
+selects 151/399 tests. The separate `make evaluate-real-v6-token-curly-escape`
+and its CI gate pin 150/399, with 27 draft true positives, 119 false positives,
+zero false negatives, 241 true negatives, and four of 12 uncertain definitions
+selected. The template-string case changes from 3/26 to 2/26 selected and from
+two to one draft false positive. The named-escape case stays at 4/25, and
+all five other case reports match the predecessor. The draft review status
+is unchanged. [Successor receipt](../datasets/real-v6-successors/token-curly-escape-v1.json)
+· [Source preservation receipt](../benchmarks/token-curly-escape-v1-preservation.json)
+
+The sole removal is `tests/tokenize_rt_test.py::test_curly_escape` in
+`tokenize_rt_tstrings`. It previously scored 50 with the both-revision
+path `test_curly_escape → tests/tokenize_rt_test.py::<module>`. The
+template change adds the guarded `test_src_to_tokens_tstring_with_escapes`
+registration. The existing `curly_escape` import still binds to the same
+source definition. In both revisions the verified `re.compile` initializer
+captures the named escape and the helper doubles the braces in the
+even-indexed text from the split. No captured code or regex runs during
+analysis. The exact four input and result pairs are below.
+[Base test](https://github.com/asottile/tokenize-rt/blob/ed9a32cc33e454dea90a7715663453b7070bb8cd/tests/tokenize_rt_test.py#L369-L379)
+· [Head test](https://github.com/asottile/tokenize-rt/blob/2cb9c40dd1b7dc3942b45f8675ebba49149afbc0/tests/tokenize_rt_test.py#L388-L398)
+· [Head helper](https://github.com/asottile/tokenize-rt/blob/2cb9c40dd1b7dc3942b45f8675ebba49149afbc0/tokenize_rt.py#L50-L58)
+· [Python regex splitting](https://docs.python.org/3.12/library/re.html#re.split)
+
+| Literal text | Modeled result |
+| --- | --- |
+| Empty string | Empty string |
+| `{foo}` | `{{foo}}` |
+| `\N{SNOWMAN}` | `\N{SNOWMAN}` |
+| `\N{SNOWMAN} {bar}` | `\N{SNOWMAN} {{bar}}` |
+
+The call edge to `curly_escape` remains in both revisions. There are zero
+additions and zero reroutes. The directly added template-string test and
+the directly added `test_curly_escape` in `tokenize_rt_unicode_escapes`
+keep their after-only, score-90 evidence. Each retained recommendation and
+its evidence remains identical. The total conservative paths fall from 57
+to 56. Resolved call paths stay at 69 and direct changed-test paths stay at
+25. Unknown or malformed rows, wrong expected text, fixture and import
+overrides, changed helper or initializer code, and additional dependencies
+keep evidence.
+
+### Roundtrip file audit
+
+In both cases, `test_roundtrip_tokenize` keeps its score-90 resolved path
+to `src_to_tokens` in both revisions. Each row passes a relative filename
+to builtin `open(filename)`. All four snapshots have the same three files
+under `testing/resources/`. The tree records the same regular-file blob
+for each path across all four revisions. `empty.py` is empty, `unicode_snowman.py`
+contains an ordinary string with U+2603, and `backslash_continuation.py`
+contains single and repeated explicit line continuations. The final
+`tokens_to_src` helper joins the token text and the test compares it to
+the full file read. [Template case provenance](../datasets/real-v6/provenance/tokenize_rt_tstrings.json)
+· [Named-escape case provenance](../datasets/real-v6/provenance/tokenize_rt_unicode_escapes.json)
+
+The captured Python files include no runner command that binds the working
+directory. The provenance lists the workflow file by blob ID. To prove
+the roundtrip path, analysis would need the exact invocation and working
+directory from a pinned runner, or an explicit source anchor for the paths.
+It would also need to rule out cwd changes by setup or plugins,
+verify each filename resolves to the captured file, and prove builtin
+`open` and text decoding, including the snowman. The pytest `rootdir`
+determines collection IDs and storage paths. Relative `open` resolves from
+the process working directory. With that binding proved, analysis could
+check exact tokenization and reconstruction for each captured resource.
+[Pytest root directory](https://docs.pytest.org/en/stable/reference/customize.html#initialization-determining-rootdir-and-configfile)
+· [Python file opening](https://docs.python.org/3.12/library/functions.html#open)

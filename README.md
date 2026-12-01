@@ -528,6 +528,11 @@ positives** and **zero false negatives** at that stage.
 `make evaluate-real-v6-token-cli` verifies the unchanged tokenizer CLI test
 with a symbolic fixture file and seven exact stdout lines. V6 selects
 **151/399**, with **120 draft false positives** and **zero false negatives**.
+`make evaluate-real-v6-token-curly-escape` verifies the four literal brace
+escape rows and removes the isolated test-module recommendation in the
+template-string case. V6 selects **150/399**, with **119 draft false positives**
+and **zero false negatives**. Both file-based roundtrip tests keep their
+resolved converter evidence.
 Independent label review is pending.
 [V6 results](docs/REAL_EVALUATION_V6.md) · [Source-only review pack](datasets/real-v6/REVIEW.md)
 
@@ -582,6 +587,7 @@ make evaluate-real-v6-token-string-parts
 make evaluate-real-v6-token-adjacent-strings
 make evaluate-real-v6-token-versioned-fstrings
 make evaluate-real-v6-token-cli
+make evaluate-real-v6-token-curly-escape
 make verify-pilot
 cd web
 npm run install:browsers

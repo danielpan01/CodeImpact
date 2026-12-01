@@ -139,6 +139,7 @@ def test_unrelated_recommendations_and_changed_tests_keep_exact_evidence(case):
         token_operations=False,
         token_pipelines=False,
         token_cli=False,
+        token_curly_escape=False,
     )
     validate_report(request, after)
     numeric = {f"{TEST_FILE}::{name}" for name in NUMERIC_TESTS}

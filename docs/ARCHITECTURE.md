@@ -925,6 +925,26 @@ only for the converter or its guarded-helper seed. The graph and the
 shared CLI-to-converter edge stay available to all callers. Independent
 module paths and changed-test precedence retain their separate checks.
 
+### Unchanged brace escape assertions
+
+The additive pytest registration proof can exclude the candidate's own
+test-module seed when both revisions prove the direct brace escape test.
+The proof checks the closed collection context, explicit source imports,
+and the graph's resolved call to the unchanged helper. It verifies the
+literal initializer and its standard `re.compile` binding, the exact
+helper body, and an unshadowed `enumerate`. For each audited literal, the
+verified split supplies the text surrounding the named escape and the
+captured escape itself. Doubling braces in the even-indexed text yields
+the exact expected string. The analysis models the four split results from
+source and never compiles a captured regex. [Python regex splitting](https://docs.python.org/3.12/library/re.html#re.split)
+
+The test-module filter leaves the call edge, other seeds, and direct test
+changes eligible. Missing imports, setup overrides, extra calls, and
+unsupported regexes or parameter rows keep the fallback. A captured
+relative file path still requires a verified runtime working directory
+before analysis can substitute snapshot text for a builtin `open` read.
+[Python file opening](https://docs.python.org/3.12/library/functions.html#open)
+
 ## Interfaces and UI
 
 `GET /health`, `GET /ready`, `GET /api/config`, `GET /api/demo`, `GET /api/demo/snapshots`, `POST /api/analyze` and
