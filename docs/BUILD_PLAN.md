@@ -133,6 +133,7 @@ not another replacement of the frontend. See FRONTEND_ROADMAP.md and VALIDATION.
 | Unchanged tokenizer CLI test — implemented | Model the built-in pytest fixtures, one explicit filename, and the seven printed token records for the fixed assignment | One recommendation drops per tokenizer case. V6 selects 151/399, with 120 draft false positives and zero false negatives | Changed CLI bodies, unproved fixtures, and independent paths retain evidence. [Successor results](REAL_EVALUATION_V6.md#unchanged-tokenizer-cli-test) |
 | Unchanged brace escape assertions — implemented | Verify additive registration, the bound helper and regex initializer, and all four literal rows in each revision | One template-case recommendation drops. V6 selects 150/399, with 119 draft false positives and zero false negatives | Roundtrip cases still need a verified working directory and file binding. Independent paths and added tests retain evidence. [Successor results](REAL_EVALUATION_V6.md#unchanged-brace-escape-assertions) |
 | Tokenizer roundtrip runner audit — implemented | Trace the pinned caller workflows, observed delegate and checkout revisions, tox commands, and relative-file provenance | Both roundtrip recommendations retain their exact evidence. The offline audit replay pins the unchanged 150/399 result | Historical run context, dependency versions and encoding remain unproved. [Runner audit](REAL_EVALUATION_V6.md#roundtrip-runner-audit) |
+| Dotenv file and stream setup audit — implemented | Trace the two `dotenv_values` calls, the five added registrations, and the package initialization path independently | Both recommendations retain their score-50 test-module evidence. A production-only diagnostic selects neither candidate | Audited test setup still depends on uncaptured `sh` and Click effects during collection. [Dotenv values audit](REAL_EVALUATION_V6.md#dotenv-explicit-file-and-stream-audit) |
 | 11 | Developer pilot and usability iteration — owner-deferred | Other developers can expose workflow problems not visible to automated tests | Owner resumes the pilot; actual participants complete prepared tasks; feedback and resulting changes are documented |
 | 12 | Controlled hosted pilot — owner-deferred | The service is verified locally, not on a real host | Owner chooses/authorizes a host; TLS, secrets, Linux isolation/resource behavior, rate limits, recovery and privacy are verified there |
 | 13 | Integrations and persistence — conditional | Accounts, server-side report storage, CI annotations or private repositories need real usage requirements | A specific pilot need justifies one bounded feature and its access/data-retention model |
@@ -306,6 +307,7 @@ Run focused tests plus `make check`, `make evaluate`, `make evaluate-real`,
 `make evaluate-real-v6-token-cli`,
 `make evaluate-real-v6-token-curly-escape`,
 `make evaluate-real-v6-token-roundtrip`,
+`make evaluate-real-v6-dotenv-values`,
 `make verify-pilot`, and
 `cd web && npm run test:e2e` for application changes. Include frontend formatting
 for UI work. Verify relevant determinism and unchanged historical receipts, update

@@ -5520,3 +5520,28 @@ checkout code, and resource files were read as data.
 
 Logs and determinism scripts are under `reports/token-roundtrip/`.
 [Pinned runner audit](../datasets/real-v6-audits/token-roundtrip-v1.json)
+
+## Dotenv explicit file and stream audit
+
+Reproduced `make evaluate-real-v6-token-roundtrip` and
+`make evaluate-real-v6-token-curly-escape` from clean merged `main` at
+`a42aa74ca00ed977c3e2b28d75e553348c952914`. Both reference replays selected
+**150/399** tests, with **119 draft false positives and zero false
+negatives**. The new audit retains the score-50 test-module fallback for
+both candidates. The diagnostic removes the test-module edit from its
+input copy and finds no independent production path for either candidate.
+Unproved collection-time imports and decorator bindings prevent a safe
+exclusion in the frozen case. [Exact findings](REAL_EVALUATION_V6.md#dotenv-explicit-file-and-stream-audit)
+
+| Check | Observed result |
+| --- | --- |
+| Source audit | Verified the five additive definitions, literal rows, explicit file and stream arguments, and re-export and fixture shapes from both snapshots. The retrieved workflow, tox, and setup config bytes match their Git blob hashes in both trees. Upstream code was inspected as data. |
+| Focused regressions | All 171 passed, including six tests for the new audit. Four audit regressions failed before the replay existed. Controls cover a fixture override, a rebound public export, an independent call to the changed function, and a changed predecessor report. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 2,610 passed, one Linux-only `RLIMIT_AS` skip on macOS, one existing Starlette TestClient deprecation warning, and 92% coverage with `COVERAGE_CORE=sysmon`. |
+| Offline evaluations | All 50 Make targets passed. The new replay preserves the full predecessor. All 1,582 archived and predecessor file hashes matched, and the tracked corpus, labels, and prior receipts had no diff. |
+| Determinism and evidence | All 319 analyses across 50 existing profiles matched at hash seeds 7 and 173 with files reversed, excluding only `stats.elapsed_ms`. The full new replay, including its audit and diagnostic verdict, matched byte-for-byte with case and file order reversed. |
+| Local pilot and frontend formatting | Pilot readiness, the built UI, public demo, pilot-key protection, exact frozen-input report, and absence of report storage passed. Prettier passed. |
+| Desktop and mobile browser suite | All 290 passed across desktop Chromium, Firefox, and WebKit, plus mobile Chromium and WebKit. Two workers ran with zero retries used. The existing Starlette TestClient and Node color environment warnings appeared. |
+
+Logs and determinism scripts are under `reports/dotenv-values/`.
+[Pinned audit](../datasets/real-v6-audits/dotenv-values-v1.json)

@@ -957,6 +957,17 @@ to the test process's current directory. A runner-specific proof would
 also need the actual checkout, effective test command and setup, and text
 encoding. [Pinned source and runner audit](REAL_EVALUATION_V6.md#roundtrip-runner-audit)
 
+### Offline dotenv file and stream audit
+
+The loading-flag case has separate test registration and production
+contributions. Its offline audit pins the complete predecessor and
+replays a diagnostic pair with the base test module on both sides. This
+isolates the production edit in a copy of the snapshots. The diagnostic
+can identify whether the current selector has an independent path. It
+provides no runtime assurance about the package or pytest collection.
+The replay preserves the original candidate records and the analyzer
+receives its original inputs. [Dotenv file and stream audit](REAL_EVALUATION_V6.md#dotenv-explicit-file-and-stream-audit)
+
 ## Interfaces and UI
 
 `GET /health`, `GET /ready`, `GET /api/config`, `GET /api/demo`, `GET /api/demo/snapshots`, `POST /api/analyze` and

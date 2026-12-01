@@ -1252,3 +1252,73 @@ encoding at the read remain unbound, so the replay preserves both
 recommendations and all graph edges and evidence.
 [Captured template test](https://github.com/asottile/tokenize-rt/blob/2cb9c40dd1b7dc3942b45f8675ebba49149afbc0/tests/tokenize_rt_test.py#L244-L256)
 · [Python text-mode reads](https://docs.python.org/3.12/library/functions.html#open)
+
+## Dotenv explicit file and stream audit
+
+Both reference commands reproduced from merged `main` at
+`a42aa74ca00ed977c3e2b28d75e553348c952914`. The new offline
+`make evaluate-real-v6-dotenv-values` CI gate pins the full reference
+report and a separate production-only diagnostic. The loading-flag case
+still selects **40/75**, with **5 draft true positives, 33 false positives,
+zero false negatives, and 30 true negatives**. Twenty-seven draft false
+positives still end at `tests/test_main.py::<module>`. This slice audits
+two of them. The aggregate stays at **150/399**, with **119 draft false
+positives and zero false negatives**. There are zero removals, additions,
+and reroutes. Both candidates keep their original score-50 fallback,
+including the evidence edge in each revision.
+[Pinned audit and exact records](../datasets/real-v6-audits/dotenv-values-v1.json)
+
+| Candidate in `tests/test_main.py` | Call line base → head | Argument on the source-visible route |
+| --- | --- | --- |
+| `test_dotenv_values_file` | 344 → 468 | Writes `a=b` to the fixture file and passes its `Path` as `dotenv_path`. |
+| `test_dotenv_values_file_stream` | 396 → 520 | Writes the same literal, enters `Path.open()` and passes the text stream as `stream=f`. |
+
+In both revisions the fixture at `tests/conftest.py:13` joins `.env`
+to `tmp_path`, initializes the empty file and yields its path. The
+separate `cli` fixture has no autouse marker and is unused by both tests.
+The relative import at `src/dotenv/__init__.py:3` explicitly re-exports
+`dotenv_values` from `src/dotenv/main.py:367` at base and `:373` at head.
+With those bindings, either explicit argument bypasses the `find_dotenv`
+branch. `dotenv_values` uses `DotEnv(...).dict()` and parses the provided
+file or stream. The new `_load_dotenv_disabled()` check belongs to
+`load_dotenv`, which this route never calls.
+[Fixture](https://github.com/theskumar/python-dotenv/blob/c715d19fb88e81f04cf3506a3c2c2812621d1b46/tests/conftest.py#L1-L16)
+· [Re-export](https://github.com/theskumar/python-dotenv/blob/c715d19fb88e81f04cf3506a3c2c2812621d1b46/src/dotenv/__init__.py#L1-L4)
+· [Production change](https://github.com/theskumar/python-dotenv/commit/c715d19fb88e81f04cf3506a3c2c2812621d1b46)
+
+### Test registration and production initialization
+
+The test-module diff adds exactly five definitions. The two disabled
+tests add 11 literal `flag_value` rows each. The two enabled tests add 12
+each. Their `pytest.mark.parametrize` decorators leave `dotenv_path` as
+a fixture argument. The fifth definition uses
+`@mock.patch.dict(os.environ, {}, clear=True)`. With the standard binding,
+it registers a wrapper that patches the environment during that test and
+restores it on exit. All five definitions keep after-only changed-test
+evidence. The visible definitions do not change the candidate bodies or
+the fixture. [Added registrations](https://github.com/theskumar/python-dotenv/blob/c715d19fb88e81f04cf3506a3c2c2812621d1b46/tests/test_main.py#L248-L369)
+· [Pytest parametrization](https://docs.pytest.org/en/stable/how-to/parametrize.html)
+· [Standard `patch.dict`](https://docs.python.org/3.12/library/unittest.mock.html#patch-dict)
+
+Both test modules eagerly import `sh` at line 9 and both conftests
+import `click.testing` at line 2, before registering fixtures. The
+snapshots omit both dependencies. The identical, blob-verified tox
+configuration allows a range of `sh` versions and leaves Click, pytest,
+and pytest-cov unpinned. The source does not establish the effects of
+these imports on the decorator and fixture bindings at collection. This
+blocks removal of the test-module fallback for either candidate.
+[Pinned test workflow](https://github.com/theskumar/python-dotenv/blob/c715d19fb88e81f04cf3506a3c2c2812621d1b46/.github/workflows/test.yml)
+· [Pinned tox configuration](https://github.com/theskumar/python-dotenv/blob/c715d19fb88e81f04cf3506a3c2c2812621d1b46/tox.ini)
+
+The graph separately records `tests/test_main.py → src/dotenv/__init__.py
+→ src/dotenv/main.py` imports in both revisions. The diagnostic replaces
+only the head test module with the base text and keeps the production
+edit. It finds no eligible recommendation for either candidate. A control
+with a separate `load_dotenv` call does retain that production evidence.
+Package initialization still includes `logging.getLogger`, the parser's
+eager regex setup, the variables module's regex and classes, and the
+evaluation of `DotEnv` and its method decorator. The diagnostic measures
+selector eligibility and leaves those initialization effects unproved.
+Any later narrowing needs a verified import and collection context as
+well as the source-bound explicit arguments. The live analyzer and
+earlier receipts, reports, and draft labels are unchanged.

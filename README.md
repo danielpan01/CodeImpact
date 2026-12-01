@@ -537,6 +537,11 @@ resolved converter evidence.
 requires the full report to match the brace escape replay. Both roundtrip
 recommendations remain selected because the historical checkout and test
 process working directory could not be verified.
+`make evaluate-real-v6-dotenv-values` pins the file and stream audit for
+the loading-flag case. Both calls bypass the new guard on the visible
+source route. Incomplete proof of collection keeps both test-module
+recommendations, and V6 stays at **150/399** with **119 draft false
+positives** and **zero false negatives**.
 Independent label review is pending.
 [V6 results](docs/REAL_EVALUATION_V6.md) · [Source-only review pack](datasets/real-v6/REVIEW.md)
 
@@ -593,6 +598,7 @@ make evaluate-real-v6-token-versioned-fstrings
 make evaluate-real-v6-token-cli
 make evaluate-real-v6-token-curly-escape
 make evaluate-real-v6-token-roundtrip
+make evaluate-real-v6-dotenv-values
 make verify-pilot
 cd web
 npm run install:browsers
