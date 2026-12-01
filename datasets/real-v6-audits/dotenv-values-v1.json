@@ -1,0 +1,134 @@
+{
+  "added_test_registrations": {
+    "test_load_dotenv_disabled": {
+      "decorator": "pytest.mark.parametrize",
+      "line": 248,
+      "literal_rows": 11
+    },
+    "test_load_dotenv_disabled_notification": {
+      "decorator": "pytest.mark.parametrize",
+      "line": 275,
+      "literal_rows": 11
+    },
+    "test_load_dotenv_doesnt_disable_itself": {
+      "decorator": "mock.patch.dict",
+      "line": 362,
+      "literal_rows": null
+    },
+    "test_load_dotenv_enabled": {
+      "decorator": "pytest.mark.parametrize",
+      "line": 305,
+      "literal_rows": 12
+    },
+    "test_load_dotenv_enabled_no_notification": {
+      "decorator": "pytest.mark.parametrize",
+      "line": 333,
+      "literal_rows": 12
+    }
+  },
+  "audit": "dotenv-values-v1",
+  "blockers": [
+    "The eager sh import and Click import during conftest loading are not captured. Their installed versions and collection-time effects are unproved.",
+    "The registration syntax and the expected standard decorator behavior do not establish the runtime decorator and fixture bindings in either revision.",
+    "The production-only reference traversal does not select these tests, but the package imports parser and variable setup eagerly. This diagnostic does not prove safe package initialization."
+  ],
+  "candidates": {
+    "tests/test_main.py::test_dotenv_values_file": {
+      "call_lines": {
+        "base": 344,
+        "head": 468
+      },
+      "evidence": {
+        "distance": 1,
+        "evidence_edges": [
+          "a7a74bf7e728ad04fe6ab1ee686d48513e98ada6810791e12d53921ac4d4f06b"
+        ],
+        "evidence_path": [
+          "tests/test_main.py::test_dotenv_values_file",
+          "tests/test_main.py::<module>"
+        ],
+        "path_revision": "both",
+        "reason": "Conservative module/import dependency",
+        "score": 50,
+        "symbol": "tests/test_main.py::test_dotenv_values_file"
+      },
+      "outcome": "retained",
+      "production_only_path": null
+    },
+    "tests/test_main.py::test_dotenv_values_file_stream": {
+      "call_lines": {
+        "base": 396,
+        "head": 520
+      },
+      "evidence": {
+        "distance": 1,
+        "evidence_edges": [
+          "23d3a8b8c361c15f43cfa9537e8ac7bc739133e389fe555717b685156e14fd01"
+        ],
+        "evidence_path": [
+          "tests/test_main.py::test_dotenv_values_file_stream",
+          "tests/test_main.py::<module>"
+        ],
+        "path_revision": "both",
+        "reason": "Conservative module/import dependency",
+        "score": 50,
+        "symbol": "tests/test_main.py::test_dotenv_values_file_stream"
+      },
+      "outcome": "retained",
+      "production_only_path": null
+    }
+  },
+  "case": "dotenv_disable_loading",
+  "configuration": {
+    ".github/workflows/test.yml": {
+      "git_blob": "fc86910d80bf2e40693d0764d0cc99e4f4e2f073",
+      "sha256": "fa3307629d9ef53a80e9e48cbb14ff14b6dbc4ed44643fdf3f567962064ef854"
+    },
+    "setup.cfg": {
+      "git_blob": "60effd2b6ee335cbce5314a5009706da629372cd",
+      "sha256": "f3e1abb25262d9c0335ae29456b47e06f15f6cc90c6dce4e358280f7a872ffc0"
+    },
+    "tox.ini": {
+      "git_blob": "186b3046f56ed2a6a15a9313a20e0dff27591434",
+      "sha256": "6d9515c198b882510f18a3f9c202ede7e4ab29b78a6eebf0ae202f0af41acdff"
+    }
+  },
+  "draft_false_positives_with_test_module_fallback": 27,
+  "predecessor_report_sha256": "4daf495604c4c42c8d5a3be63c9330ab6e2ecee42d261c1c7fa339fb5d46628c",
+  "reference_commit": "a42aa74ca00ed977c3e2b28d75e553348c952914",
+  "revisions": {
+    "base": "666984de9a730a54438362b1adedd09bb1e9f5c7",
+    "head": "c715d19fb88e81f04cf3506a3c2c2812621d1b46"
+  },
+  "schema_version": "1.0",
+  "source_trace": {
+    "fixture": {
+      "line": 13,
+      "path": "tests/conftest.py"
+    },
+    "opaque_imports": [
+      {
+        "line": 9,
+        "path": "tests/test_main.py"
+      },
+      {
+        "line": 2,
+        "path": "tests/conftest.py"
+      }
+    ],
+    "public_reexport": {
+      "line": 3,
+      "path": "src/dotenv/__init__.py"
+    },
+    "values_definition": {
+      "base": {
+        "line": 367,
+        "path": "src/dotenv/main.py"
+      },
+      "head": {
+        "line": 373,
+        "path": "src/dotenv/main.py"
+      }
+    }
+  }
+}
