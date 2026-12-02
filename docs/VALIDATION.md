@@ -5684,3 +5684,31 @@ false negatives, and all 14 uncertain selections.
 
 Local logs and deterministic replay commands are under
 `reports/format-multi-date/`.
+
+## V7 legacy datetime group-count refinement
+
+From merged `12c0894aaf994ad2c2ea4ed25956c5f514dbc708`, the date-capture
+replay reproduced 408/519 selected, with 372 draft false positives and
+zero false negatives. The new regression failed before the edit because
+`test_datetime_group_count` still followed the both-revision module
+path through `parse`.
+
+The successor removes exactly that recommendation with zero additions
+or reroutes. The case is 85/95 selected, with three draft true positives,
+82 false positives, zero false negatives, and ten true negatives.
+Overall v7 is 407/519, with 371 draft false positives, zero false
+negatives, and all 14 uncertain selections.
+[Seven-call source proof and exact delta](REAL_EVALUATION_V7.md#legacy-datetime-successor)
+
+| Check | Observed result |
+| --- | --- |
+| Focused regressions | 82 passed. Controls cover `%f`, unknown aliases and computed values, custom converters, malformed inputs, wrong capture indices and values, one-sided initializer changes, and independent test-module evidence. The 24 captured-source invalid-escape warnings still appear. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 2,691 passed, one Linux-only `RLIMIT_AS` skip on macOS, and 91% coverage with `COVERAGE_CORE=sysmon`. The 25 warnings were 24 captured-source warnings and the existing Starlette TestClient deprecation. |
+| Standard-library checks | CPython 3.12.0 and 3.14.7 matched the seven legacy regex layouts, converter arguments, and trailing captures in each snapshot. The production parser and tests were inspected as data. |
+| Evidence and determinism | The original and five successors each matched between seed 7 under `C` and seed 173 under `fr_FR.UTF-8` with reversed case and snapshot order, excluding only `stats.elapsed_ms`. The graph, retained recommendations, and the five other analyses match the predecessor exactly. |
+| Offline evaluations and preservation | All 56 targets passed. All 1,587 historical hashes, 33 frozen v7 hashes, and 99 starting dataset and benchmark hashes matched. |
+| Local pilot and frontend formatting | Pilot readiness, UI, public demo, key protection, exact frozen report and no report storage passed. Prettier passed. |
+| Desktop and mobile browser suite | 290 passed across desktop Chromium, Firefox, and WebKit, plus mobile Chromium and WebKit. Two workers ran with zero retries used. Existing Starlette TestClient and Node color environment warnings appeared. |
+
+Local logs and deterministic replay commands are under
+`reports/format-legacy-datetime/`.

@@ -373,6 +373,15 @@ audit pins the converter and literal month patterns. At a fixed test
 locale, successful conversions and conversion failures follow the same
 path in both revisions. The analyzer's own locale is outside the proof.
 [Date capture proof and measured delta](REAL_EVALUATION_V7.md#literal-date-capture-successor)
+
+The legacy datetime successor admits the seven audited literal alias and
+input pairs followed by an exact assertion on the second fixed capture.
+The aliases inspect only table keys and dispatch to the unchanged
+`date_convert` bindings. The masked production audit pins each regex,
+inner group count, and result assembly. Every direct call and assertion
+must qualify in both revisions. Custom converters and unproved inputs
+or captures preserve fallback.
+[Legacy datetime source audit and measured delta](REAL_EVALUATION_V7.md#legacy-datetime-successor)
 Arbitrary mutation, reflection, descriptors, implicit protocols, closure/data flow,
 fixture injection and runtime imports remain incomplete. This filter is not a
 proof that unselected tests are independent.

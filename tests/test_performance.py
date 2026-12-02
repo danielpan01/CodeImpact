@@ -1151,6 +1151,36 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
             if multi_date_sources[path] != timezone_sources[path]
         }
     )
+    legacy_datetime = json.loads(
+        (ROOT / "benchmarks/format-legacy-datetime-v1-preservation.json").read_text()
+    )
+    assert (
+        hashlib.sha256(
+            (ROOT / "benchmarks/format-multi-date-v1-preservation.json").read_bytes()
+        ).hexdigest()
+        == legacy_datetime["previous_receipt_sha256"]
+    )
+    legacy_sources = legacy_datetime["current_sources_sha256"]
+    legacy_changes = {
+        "src/codeimpact/analyzer.py",
+        "src/codeimpact/format_directives.py",
+        "src/codeimpact/format_directives_evaluate.py",
+        "src/codeimpact/format_multi_date_evaluate.py",
+        "src/codeimpact/fresh_evaluate.py",
+    }
+    assert legacy_datetime["added_corpus_sha256"] == {}
+    assert set(legacy_sources) == legacy_changes | {
+        "src/codeimpact/format_legacy_datetime_evaluate.py",
+    }
+    assert (
+        set(legacy_datetime["changed_historical_sources"])
+        == legacy_changes
+        == {
+            path
+            for path in legacy_sources.keys() & multi_date_sources.keys()
+            if legacy_sources[path] != multi_date_sources[path]
+        }
+    )
     extensions = (
         current,
         latest,
@@ -1210,6 +1240,7 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         date_time,
         timezone,
         multi_date,
+        legacy_datetime,
     )
     assert corpus == historical.union(*(r["added_corpus_sha256"] for r in extensions))
     assert CURRENT_SOURCES <= params["current_sources_sha256"].keys()

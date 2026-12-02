@@ -18,7 +18,7 @@ from codeimpact.xml_declaration import direct_assignment, dump, shape
 if TYPE_CHECKING:
     from codeimpact.analyzer import Index
 
-FormatDirectiveMode = bool | Literal["date-or-time", "timezone", "multi-date"]
+FormatDirectiveMode = bool | Literal["date-or-time", "timezone", "multi-date", "legacy-datetime"]
 
 TABLE = "dt_format_to_regex"
 ENTRY = "%f"
@@ -51,6 +51,17 @@ DATE_CAPTURE_TEXT = {
     "%Y%m%d": re.compile(r"([0-9]{4})([0-9]{2})([0-9]{2})"),
 }
 SHORT_DECIMAL = re.compile(r"[0-9]{1,3}")
+# Exact match and converter inputs audited against LIBRARY_AST. Legacy aliases
+# inspect the directive keys before dispatching to their fixed regex branches.
+LEGACY_DATETIME_TEXT = {
+    "{:ti} {}": "1972-01-01 spam",
+    "{:tg} {}": "1-1-1972 spam",
+    "{:ta} {}": "1-1-1972 spam",
+    "{:th} {}": "21/Nov/2011:10:21:36 +1000 spam",
+    "{:te} {}": "21 Nov 2011 10:21:36 +1000 spam",
+    "{:tc} {}": "Mon Nov 21 10:21:36 2011 spam",
+    "{:tt} {}": "10:21 spam",
+}
 TEST_IMPORTS = {
     "datetime.date",
     "datetime.datetime",
@@ -325,6 +336,39 @@ def date_or_time_value(fmt: str, text: str) -> tuple[str, str, tuple[int, ...]] 
     return name, "time", (hours, minutes, seconds)
 
 
+def literal_parse_assignment(
+    index: "Index",
+    sid: str,
+    statement: ast.stmt,
+    library: str,
+    production: str,
+    imports: dict[str, str],
+) -> tuple[str, str, str] | None:
+    pair = direct_assignment(statement)
+    if (
+        pair is None
+        or not isinstance(local := pair[0], ast.Name)
+        or local.id in imports
+        or not isinstance(call := pair[1], ast.Call)
+        or dotted(call.func) != f"{library}.parse"
+        or len(call.args) != 2
+        or call.keywords
+    ):
+        return None
+    binding = index.call_bindings.get(call)
+    if binding is None or binding.source != sid or binding.target != f"{production}::parse":
+        return None
+    fmt, text = call.args
+    if not (
+        isinstance(fmt, ast.Constant)
+        and type(fmt.value) is str
+        and isinstance(text, ast.Constant)
+        and type(text.value) is str
+    ):
+        return None
+    return local.id, fmt.value, text.value
+
+
 def literal_date_or_time(
     index: "Index",
     sid: str,
@@ -338,28 +382,11 @@ def literal_date_or_time(
         return False
     verified = [f"def {fn.name}():"]
     for statement in fn.body[::2]:
-        pair = direct_assignment(statement)
-        if (
-            pair is None
-            or not isinstance(local := pair[0], ast.Name)
-            or local.id in imports
-            or not isinstance(call := pair[1], ast.Call)
-            or len(call.args) != 2
-            or call.keywords
-        ):
+        parsed = literal_parse_assignment(index, sid, statement, library, production, imports)
+        if parsed is None:
             return False
-        binding = index.call_bindings.get(call)
-        if binding is None or binding.source != sid or binding.target != f"{production}::parse":
-            return False
-        fmt, text = call.args
-        if not (
-            isinstance(fmt, ast.Constant)
-            and type(fmt.value) is str
-            and isinstance(text, ast.Constant)
-            and type(text.value) is str
-        ):
-            return False
-        value = date_or_time_value(fmt.value, text.value)
+        local, fmt, text = parsed
+        value = date_or_time_value(fmt, text)
         if value is None:
             return False
         name, constructor, fields = value
@@ -367,8 +394,8 @@ def literal_date_or_time(
             return False
         verified.extend(
             (
-                f"    {local.id} = {library}.parse({fmt.value!r}, {text.value!r})",
-                f"    assert {local.id}.named[{name!r}] == {constructor}{fields!r}",
+                f"    {local} = {library}.parse({fmt!r}, {text!r})",
+                f"    assert {local}.named[{name!r}] == {constructor}{fields!r}",
             )
         )
     return shape(fn, "\n".join(verified))
@@ -444,35 +471,45 @@ def literal_date_captures(
             continue
         if required_date and not has_date_assertion:
             return False
-        pair = direct_assignment(statement)
-        if (
-            pair is None
-            or not isinstance(local := pair[0], ast.Name)
-            or local.id in imports
-            or local.id == "len"
-            or not isinstance(call := pair[1], ast.Call)
-            or dotted(call.func) != f"{library}.parse"
-            or len(call.args) != 2
-            or call.keywords
-        ):
+        parsed = literal_parse_assignment(index, sid, statement, library, production, imports)
+        if parsed is None:
             return False
-        binding = index.call_bindings.get(call)
-        if binding is None or binding.source != sid or binding.target != f"{production}::parse":
+        local, fmt, text = parsed
+        if local == "len":
             return False
-        fmt, text = call.args
-        if not (
-            isinstance(fmt, ast.Constant)
-            and type(fmt.value) is str
-            and isinstance(text, ast.Constant)
-            and type(text.value) is str
-        ):
-            return False
-        expected = date_capture_assertions(fmt.value, text.value, local.id)
+        expected = date_capture_assertions(fmt, text, local)
         if expected is None:
             return False
         required_date, optional = expected
         has_date_assertion = False
     return has_date_assertion
+
+
+def literal_legacy_datetimes(
+    index: "Index",
+    sid: str,
+    fn: ast.FunctionDef,
+    library: str,
+    production: str,
+    imports: dict[str, str],
+) -> bool:
+    if not 2 <= len(fn.body) <= 14 or len(fn.body) % 2:
+        return False
+    verified = [f"def {fn.name}():"]
+    for statement in fn.body[::2]:
+        parsed = literal_parse_assignment(index, sid, statement, library, production, imports)
+        if parsed is None:
+            return False
+        local, fmt, text = parsed
+        if LEGACY_DATETIME_TEXT.get(fmt) != text:
+            return False
+        verified.extend(
+            (
+                f"    {local} = {library}.parse({fmt!r}, {text!r})",
+                f"    assert {local}.fixed[1] == 'spam'",
+            )
+        )
+    return shape(fn, "\n".join(verified))
 
 
 def closed_route(
@@ -483,10 +520,11 @@ def closed_route(
     if not isinstance(fn, ast.FunctionDef) or resolver is None:
         return False
     path = index.nodes[sid].path
-    date_or_time = mode in {"date-or-time", "timezone", "multi-date"}
+    multi_date = mode in {"multi-date", "legacy-datetime"}
+    date_or_time = multi_date or mode in {"date-or-time", "timezone"}
     if fn not in resolver.trees[path].body or (len(fn.body) not in (2, 3) and not date_or_time):
         return False
-    utc = mode in {"timezone", "multi-date"} and import_statement(fn.body[0], {"datetime.timezone"})
+    utc = (multi_date or mode == "timezone") and import_statement(fn.body[0], {"datetime.timezone"})
     if utc and len(fn.body) != 3:
         return False
     pair = direct_assignment(fn.body[1] if utc else fn.body[0])
@@ -509,8 +547,10 @@ def closed_route(
         literal_datetime(fn, library, local, call, imports, utc=utc)
         or date_or_time
         and literal_date_or_time(index, sid, fn, library, production, imports)
-        or mode == "multi-date"
+        or multi_date
         and literal_date_captures(index, sid, fn, library, production, imports)
+        or mode == "legacy-datetime"
+        and literal_legacy_datetimes(index, sid, fn, library, production, imports)
     )
 
 
