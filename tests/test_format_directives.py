@@ -1,0 +1,163 @@
+"""Source-only regressions for the fractional-seconds table entry."""
+
+from pathlib import Path
+
+import pytest
+
+from codeimpact.analyzer import analyze
+from codeimpact.corpus import CorpusCase
+from codeimpact.evaluate import validate_report
+from codeimpact.models import Recommendation
+
+CASE = Path("datasets/real-v7/cases/parse_fractional_seconds.json")
+TZ = "tests/test_bugs.py::test_tz_compare_to_None"
+COLON = "tests/test_parse.py::test_flexible_datetime_with_colon"
+READER = "tests/test_parse.py::test_flexible_time_ms"
+GENERATED = "tests/test_parse.py::test_strftime_strptime_roundtrip"
+ADDED = "tests/test_parse.py::test_datetime_with_various_subsecond_precision"
+
+
+@pytest.fixture
+def request_pair():
+    return CorpusCase.model_validate_json(CASE.read_bytes()).request
+
+
+def selected(request_pair) -> dict[str, Recommendation]:
+    report = analyze(request_pair)
+    validate_report(request_pair, report, fixtures=True, runtime_imports=True, equality=True)
+    return {item.symbol: item for item in report.recommendations}
+
+
+@pytest.mark.parametrize("sid", [TZ, COLON])
+def test_unchanged_route_bypasses_fractional_entry(request_pair, sid):
+    rows = selected(request_pair)
+    assert sid not in rows
+    assert rows[ADDED].evidence_path == [ADDED]
+    for reader in (READER, GENERATED):
+        assert rows[reader].path_revision == "both"
+        assert rows[reader].evidence_path[-1] == "parse.py::<module>"
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        "\ndt_format_to_regex.update({'%f': 'something else'})\n",
+        "\ndt_format_to_regex = dict(dt_format_to_regex)\n",
+        "\ndt_format_symbols_re = re.compile('|'.join(dt_format_to_regex.values()))\n",
+        "\nsetup_at_import()\n",
+    ],
+)
+def test_unproved_initialization_keeps_fallback(request_pair, edit):
+    for snapshot in (request_pair.base, request_pair.head):
+        snapshot.files["parse.py"] += edit
+    assert {TZ, COLON} <= selected(request_pair).keys()
+
+
+@pytest.mark.parametrize("edit", ["provided_format", '"{dt:%Y-%m-%d %H:%M:%S.%f}"'])
+def test_unknown_or_fractional_format_keeps_fallback(request_pair, edit):
+    for snapshot in (request_pair.base, request_pair.head):
+        path = "tests/test_parse.py"
+        snapshot.files[path] = snapshot.files[path].replace('"{dt:%Y-%m-%d %H:%M:%S}"', edit)
+    rows = selected(request_pair)
+    assert COLON in rows
+    assert TZ not in rows
+
+
+@pytest.mark.parametrize("change", ["setup", "rebind", "fixture", "table_update", "table_alias"])
+def test_unproved_collection_or_import(request_pair, change):
+    for snapshot in (request_pair.base, request_pair.head):
+        if change == "fixture":
+            snapshot.files["tests/conftest.py"] = "def pytest_configure(config): ...\n"
+        else:
+            snapshot.files["tests/test_bugs.py"] += {
+                "setup": "\ndef setup_module():\n    startup()\n",
+                "rebind": "\nimport other_parser as parse\n",
+                "table_update": "\ndef test_other():\n    parse.dt_format_to_regex.clear()\n",
+                "table_alias": "\ndef test_other():\n    table = parse.dt_format_to_regex\n",
+            }[change]
+    assert TZ in selected(request_pair)
+
+
+def test_one_sided_initialization_proof_keeps_fallback(request_pair):
+    request_pair.head.files["parse.py"] += "\nsetup_at_import()\n"
+    assert {TZ, COLON} <= selected(request_pair).keys()
+
+
+def test_unrelated_test_seed_survives(request_pair):
+    path = "tests/test_parse.py"
+    request_pair.head.files[path] = request_pair.head.files[path].replace(
+        "Python 3+ required for timezone support", "Python 3+ needed for this timezone assertion"
+    )
+    rows = selected(request_pair)
+    assert rows[COLON].evidence_path == [COLON, "tests/test_parse.py::<module>"]
+    assert TZ not in rows
+
+
+def test_changed_test_keeps_direct_evidence(request_pair):
+    path = "tests/test_bugs.py"
+    request_pair.head.files[path] = request_pair.head.files[path].replace('!= "spam"', '!= "ham"')
+    assert selected(request_pair)[TZ].evidence_path == [TZ]
+
+
+DATE = "tests/test_parse.py::test_flexible_dates_single_digit"
+ORDINAL = "tests/test_parse.py::test_flexible_dates_j"
+TIME = "tests/test_parse.py::test_flexible_time"
+MINUTES = "tests/test_parse.py::test_flexible_time_no_hour"
+CURRENT_YEAR = "tests/test_parse.py::test_flexible_dates_year_current_year_inferred"
+MULTI_FIELD = "tests/test_parse.py::test_flexible_datetimes"
+PARSE_TESTS = "tests/test_parse.py"
+
+
+@pytest.mark.parametrize("sid", [DATE, ORDINAL, TIME, MINUTES])
+def test_literal_date_or_time_bypasses_fractional_entry(request_pair, sid):
+    rows = selected(request_pair)
+    assert sid not in rows
+    assert {READER, GENERATED, ADDED, CURRENT_YEAR, MULTI_FIELD} <= rows.keys()
+
+
+@pytest.mark.parametrize(
+    ("original", "edited"),
+    [
+        (
+            'parse.parse("{dt:%Y/%j}", "2023/009")',
+            'parse.parse("{dt:%Y/%j %f}", "2023/009 123456")',
+        ),
+        ('parse.parse("{dt:%Y/%j}", "2023/009")', 'parse.parse(runtime_format, "2023/009")'),
+        ('parse.parse("{dt:%Y/%j}", "2023/009")', 'parse.parse("{dt:%Y/%j}", runtime_text)'),
+        ('"2023/009"', '"2023/400"'),
+    ],
+)
+def test_every_ordinal_call_requires_proof(request_pair, original, edited):
+    for snapshot in (request_pair.base, request_pair.head):
+        snapshot.files[PARSE_TESTS] = snapshot.files[PARSE_TESTS].replace(original, edited)
+    rows = selected(request_pair)
+    assert ORDINAL in rows
+    assert DATE not in rows
+
+
+@pytest.mark.parametrize(
+    ("original", "edited"),
+    [
+        ('"a 23:27 b"', '"a 23:27 c"'),
+        ('"a 23:27 b"', '"a 60:27 b"'),
+        ("== time(0, 23, 27)", "== time(0, 24, 27)"),
+    ],
+)
+def test_time_proof_checks_affixes_ranges_and_assertion(request_pair, original, edited):
+    for snapshot in (request_pair.base, request_pair.head):
+        snapshot.files[PARSE_TESTS] = snapshot.files[PARSE_TESTS].replace(original, edited)
+    rows = selected(request_pair)
+    assert MINUTES in rows
+    assert TIME not in rows
+
+
+def test_date_or_time_keeps_independent_test_module_evidence(request_pair):
+    request_pair.head.files[PARSE_TESTS] = request_pair.head.files[PARSE_TESTS].replace(
+        "Python 3+ required for timezone support", "Python 3+ needed for this timezone assertion"
+    )
+    assert selected(request_pair)[DATE].evidence_path == [DATE, f"{PARSE_TESTS}::<module>"]
+
+
+def test_date_or_time_keeps_one_sided_initializer(request_pair):
+    request_pair.head.files["parse.py"] += "\ndt_format_symbols_re = initializer()\n"
+    assert {DATE, ORDINAL, TIME, MINUTES} <= selected(request_pair).keys()

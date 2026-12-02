@@ -131,6 +131,14 @@ evaluate-real-v6-dotenv-values:
 evaluate-real-v7:
 	.venv/bin/python -m codeimpact.v7_evaluate
 
+.PHONY: evaluate-real-v7-format-directives
+evaluate-real-v7-format-directives:
+	.venv/bin/python -m codeimpact.format_directives_evaluate
+
+.PHONY: evaluate-real-v7-format-date-time
+evaluate-real-v7-format-date-time:
+	.venv/bin/python -m codeimpact.format_date_time_evaluate
+
 pilot:
 	.venv/bin/python scripts/prepare_pilot.py
 benchmark:

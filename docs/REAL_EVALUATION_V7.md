@@ -61,7 +61,9 @@ changed. Uncertain definitions are excluded from TP, FP, FN and TN.
 
 `make evaluate-real-v7` replays the complete frozen inputs offline and
 validates every recommendation's direction, edge IDs, and revision evidence.
-CI runs the same gate, which requires the recorded engine bytes and settings.
+CI runs the same gate with the recorded engine identity and settings. A
+versioned source transition verifies the exact successor hashes and keeps
+the fractional-seconds refinement disabled for this replay.
 The first receipt keeps all selected IDs, scores,
 reasons, exact paths, metrics, initial discrepancies, and report hashes.
 The separate baseline pins the observed false positives, false negatives,
@@ -97,15 +99,92 @@ and selected uncertainties. The replay writes the detailed report to
   [In-memory string edit](https://github.com/jaraco/zipp/commit/f7bdf7cc2227b18567378cd859709d44f8179c47)
   · [Internal string edit](https://github.com/jaraco/zipp/commit/c5320cca2c08055e7df17eaf84e025d4aca1c9f2)
 
-## Next bounded analyzer milestone
+## Fractional-seconds directive successor
 
-Start with the single `%f` table-entry edit in `parse_fractional_seconds`.
-First prove why the fixed-offset comparison has no table-reading path.
-Then trace a bounded literal format through the public parser and prove
-which directive keys it reads in each revision. Keep the explicit `%f`
-call, the generated-format reader, and the directly added fractional
-test as positive controls. Decline on opaque initialization, unknown
-formats or table users, and independent evidence. This case puts 92 draft
-false positives on the same broad fallback while supplying exact positive
-controls and a complete source path. The original v7 result becomes
-regression data for any follow-up.
+`make evaluate-real-v7-format-directives` replays the enabled refinement.
+The only production change in the target snapshots is the `%f` dictionary
+value at `parse.py:310`, from `[0-9]{6}` to `[0-9]{1,6}`. The literal
+assignment performs no calls or callbacks. The separate initializer at
+`parse.py:319` compiles `"|".join(dt_format_to_regex)`. Direct iteration
+over that exact builtin dictionary yields the same ordered keys in both
+revisions, so the input to the standard `re.compile` is identical.
+[Pinned production diff](https://github.com/r1chardj0n3s/parse/commit/b1d2121902a0d3a2e3a58758d24dad1ead9a3c61)
+
+The two removals were previously conservative paths with both-revision
+evidence and score 40.
+
+| Removed definition | Original path after the test | Source proof in both revisions |
+| --- | --- | --- |
+| `tests/test_bugs.py::test_tz_compare_to_None` | `FixedTzOffset → parse.py::<module>` | The exact `tzinfo` subclass constructor stores the builtin timedelta and name. The `is not None` check uses identity. The string comparison reaches the unchanged `__eq__` type guard, then the builtin string comparison fallback. Neither route reads a directive. |
+| `tests/test_parse.py::test_flexible_datetime_with_colon` | `parse → parse.py::<module>` | The public `parse` constructs `Parser` with default options. `_generate_expression` splits one named field and `_handle_field` uses `extract_format` and a key-only membership check. The replacement callback reads exactly `%Y`, `%m`, `%d`, `%H`, `%M`, and `%S`. The unchanged conversion calls builtin `datetime.strptime` with that same format. |
+
+The proof also checks test registration. The additional unmarked,
+fixture-free fractional test registers its own fresh name. Its body
+runs under its own test definition. A changed decorator or other
+independent source path can still explain an existing test.
+
+`test_flexible_time_ms` retains the explicit `%f` route.
+`test_strftime_strptime_roundtrip` retains the route that reads the
+value after generating a format from the table keys.
+`test_datetime_with_various_subsecond_precision` retains its direct
+head-only evidence. No recommendations were added or rerouted. Every
+retained recommendation, including its reason, score, and revision
+evidence, is identical. The other five v7 case analyses are unchanged.
+
+| Scope | Selected | Draft TP | Draft FP | Draft FN | Draft TN | Uncertain selected / total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fractional seconds, before | 95/95 | 3 | 92 | 0 | 0 | 0/0 |
+| Fractional seconds, after | 93/95 | 3 | 90 | 0 | 2 | 0/0 |
+| V7, after | **415/519** | **22** | **379** | **0** | **104** | **14/14** |
+
+The successor retains 401 conservative paths and 14 direct changed-test
+paths. It uses an audited production AST with only the fractional value
+masked. Any other production edit, changed setup, opaque initialization,
+table rebinding or escape, or unknown input keeps fallback. Other format
+grammars, timezones, multiple fields, and generated formats are outside
+the proof. A next slice can extend the literal directive scanner to
+fixed date-only and time-only forms while keeping the `%f` readers as
+controls. Draft labels and independent review status are unchanged.
+[Successor receipt](../datasets/real-v7-successors/format-directives-v1.json)
+· [Source transition](../benchmarks/format-directives-v1-preservation.json)
+
+## Literal date and time successor
+
+`make evaluate-real-v7-format-date-time` extends the same isolated `%f`
+proof to four tests. The previous replay still selects 93/95 definitions
+in this case and 415/519 overall. The new replay checks every parse call
+in each candidate in both revisions, including both ordinal-date inputs.
+The initializer still compiles only the unchanged table keys. The
+replacement callback reads only the supported directives in each format.
+The explicit-year inputs bypass the converter's year substitution. The
+clock inputs use the converter's current-year substitution and then
+return only the time component. That substitution cannot read the table.
+
+| Removed test in `tests/test_parse.py` | Format and assertion checked in both revisions |
+| --- | --- |
+| `test_flexible_dates_single_digit` | `%Y/%m/%d` with `2023/1/1` yields a date with year, month, and day from the literal. |
+| `test_flexible_dates_j` | `%Y/%j` with `2023/9` and `2023/009` resolves both ordinal days to January 9 in the explicit year. |
+| `test_flexible_time` | `%H:%M:%S` reads hour, minute, and second between the same literal affixes. |
+| `test_flexible_time_no_hour` | `%M:%S` reads minute and second, with the standard parser's default hour of zero. |
+
+Each removed recommendation previously had score 40 and used the
+both-revision path `test → parse → parse.py::<module>`. There were no
+additions or reroutes.
+Every retained recommendation, including score and evidence, matches
+the predecessor. The directly added fractional test and both existing
+`%f` readers stay selected.
+
+| Scope | Selected | Draft TP | Draft FP | Draft FN | Draft TN | Uncertain selected / total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fractional seconds | 89/95 | 3 | 86 | 0 | 6 | 0/0 |
+| V7 overall | **411/519** | **22** | **375** | **0** | **108** | **14/14** |
+
+The proof accepts a single named numeric field, small literal affixes,
+and a literal result assertion with the matching `date` or `time`
+binding. If one of the calls uses `%f`, an unknown value, or an unsupported
+shape, the test keeps its recommendation. The runtime-derived year,
+timezone assertions, and the test with month names and multiple fields
+remain outside this slice. The other five cases and the frozen draft
+labels are unchanged. Independent review is pending.
+[Successor receipt](../datasets/real-v7-successors/format-date-time-v1.json)
+· [Source transition](../benchmarks/format-date-time-v1-preservation.json)

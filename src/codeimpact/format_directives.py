@@ -1,0 +1,400 @@
+"""Bounded selection proof for an isolated fractional-second directive edit."""
+
+import ast
+import copy
+import hashlib
+import re
+import sys
+from datetime import date, timedelta
+from pathlib import PurePosixPath
+from typing import TYPE_CHECKING, Literal
+
+from codeimpact.discovery import is_test_file
+from codeimpact.explicit_reexports import DYNAMIC_NAMES, NAMESPACE_ATTRS, passive_definition
+from codeimpact.middle_tokens import import_statement
+from codeimpact.partial_bindings import dotted
+from codeimpact.xml_declaration import direct_assignment, dump, shape
+
+if TYPE_CHECKING:
+    from codeimpact.analyzer import Index
+
+FormatDirectiveMode = bool | Literal["date-or-time"]
+
+TABLE = "dt_format_to_regex"
+ENTRY = "%f"
+# AST of the audited flat module with only the fractional value blanked.
+# This closes initialization and the dynamic Parser/result routes as a unit.
+# Comments, positions and the test files are outside the fingerprint.
+LIBRARY_AST = "312897860fb9ec88ed9079ae876174eee5987a3bdd3484cdcd9729c0c4349722"
+FRACTION = re.compile(r"\[0-9\]\{[1-9](?:,[1-9])?\}")
+FORMAT = re.compile(r"\{([a-zA-Z_][a-zA-Z_0-9]{0,31}):%Y-%m-%d %H:%M:%S\}")
+DATETIME_TEXT = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}")
+DATE_OR_TIME_FORMAT = re.compile(
+    r"([a-zA-Z0-9 ]{0,16})\{([a-zA-Z_][a-zA-Z_0-9]{0,31}):"
+    r"(%Y/%m/%d|%Y/%j|%H:%M:%S|%M:%S)\}([a-zA-Z0-9 ]{0,16})"
+)
+DATE_OR_TIME_TEXT = {
+    "%Y/%m/%d": re.compile(r"([0-9]{4})/([0-9]{1,2})/([0-9]{1,2})"),
+    "%Y/%j": re.compile(r"([0-9]{4})/([0-9]{1,3})"),
+    "%H:%M:%S": re.compile(r"([0-9]{1,2}):([0-9]{2}):([0-9]{2})"),
+    "%M:%S": re.compile(r"([0-9]{2}):([0-9]{2})"),
+}
+TEST_IMPORTS = {
+    "datetime.date",
+    "datetime.datetime",
+    "datetime.time",
+    "decimal.Decimal",
+    "pickle",
+    "pytest",
+    "sys",
+}
+LIBRARY_IMPORTS = {"__future__", "datetime", "decimal", "functools", "logging", "re", "sys"}
+HOOKS = ("__", "pytest_", "setup", "teardown", "setUp", "tearDown", "load_tests")
+
+
+def audited_fraction(tree: ast.Module) -> str | None:
+    for position, statement in enumerate(tree.body):
+        pair = direct_assignment(statement)
+        if pair is None or dotted(pair[0]) != TABLE or not isinstance(pair[1], ast.Dict):
+            continue
+        table = pair[1]
+        for column, key in enumerate(table.keys):
+            if not isinstance(key, ast.Constant) or key.value != ENTRY:
+                continue
+            value = table.values[column]
+            if not isinstance(value, ast.Constant) or type(value.value) is not str:
+                return None
+            if not FRACTION.fullmatch(value.value):
+                return None
+            # Copy only the changed statement. The indexed AST remains untouched.
+            masked = copy.deepcopy(statement)
+            assert isinstance(masked, ast.Assign) and isinstance(masked.value, ast.Dict)
+            masked.value.values[column] = ast.Constant(value="")
+            module = ast.Module(
+                body=[*tree.body[:position], masked, *tree.body[position + 1 :]],
+                type_ignores=tree.type_ignores,
+            )
+            # Include empty AST fields as Python 3.12 did by default.
+            if sys.version_info >= (3, 13):
+                syntax = ast.dump(module, show_empty=True)  # type: ignore[call-arg]
+            else:
+                syntax = dump(module)
+            if hashlib.sha256(syntax.encode()).hexdigest() == LIBRARY_AST:
+                return value.value
+            return None
+    return None
+
+
+def passive_test_header(fn: ast.FunctionDef, imports: set[str]) -> bool:
+    if not fn.decorator_list:
+        return passive_definition(fn)
+    if len(fn.decorator_list) != 1 or not {"pytest", "sys"} <= imports:
+        return False
+    mark = fn.decorator_list[0]
+    header = copy.copy(fn)
+    header.decorator_list = []
+    return (
+        passive_definition(header)
+        and isinstance(mark, ast.Call)
+        and dotted(mark.func) == "pytest.mark.skipif"
+        and len(mark.args) == len(mark.keywords) == 1
+        and (
+            shape(ast.Expr(value=mark.args[0]), "sys.version_info[0] < 3")
+            or shape(ast.Expr(value=mark.args[0]), "sys.version_info >= (3, 5)")
+        )
+        and mark.keywords[0].arg == "reason"
+        and isinstance(mark.keywords[0].value, ast.Constant)
+        and type(mark.keywords[0].value.value) is str
+    )
+
+
+def closed_collection(index: "Index", production: str, library: str) -> bool:
+    resolver = index.partials
+    if resolver is None or (LIBRARY_IMPORTS | {"pytest", "pickle"}) & resolver.modules.keys():
+        return False
+    for path in index.sources:
+        if path == production:
+            continue
+        if not is_test_file(path) or not (tree := resolver.trees.get(path)):
+            return False
+        if PurePosixPath(path).name.startswith("__"):
+            return False
+        imports = {
+            target
+            for name, (target, statement) in resolver.imports[path].items()
+            if resolver.binding(path, name) is statement
+        }
+        if not all(
+            import_statement(statement, imports & (TEST_IMPORTS | {library}))
+            or (
+                isinstance(statement, ast.FunctionDef)
+                and not statement.name.startswith(HOOKS)
+                and resolver.binding(path, statement.name) is statement
+                and passive_test_header(statement, imports)
+            )
+            for statement in tree.body
+        ):
+            return False
+        top_level = set(tree.body)
+        for parent in ast.walk(tree):
+            for child in ast.iter_child_nodes(parent):
+                if (
+                    isinstance(child, (ast.Import, ast.ImportFrom))
+                    and child not in top_level
+                    and not import_statement(child, {"datetime.timezone"})
+                ):
+                    return False
+                if isinstance(child, (ast.Global, ast.Nonlocal)):
+                    return False
+                if isinstance(child, ast.Name) and (
+                    child.id in DYNAMIC_NAMES
+                    or child.id == library
+                    and (
+                        not isinstance(child.ctx, ast.Load) or not isinstance(parent, ast.Attribute)
+                    )
+                ):
+                    return False
+                if isinstance(child, ast.Attribute) and (
+                    child.attr in DYNAMIC_NAMES | NAMESPACE_ATTRS | {"__class__"}
+                    or not isinstance(child.ctx, ast.Load)
+                    and (dotted(child) or "").split(".")[0] in {library, "pytest", "sys"}
+                ):
+                    return False
+                if (
+                    isinstance(child, ast.Attribute)
+                    and isinstance(child.value, ast.Name)
+                    and child.value.id == library
+                    and not (
+                        isinstance(parent, ast.Call)
+                        and parent.func is child
+                        or isinstance(parent, ast.comprehension)
+                        and parent.iter is child
+                        and child.attr == TABLE
+                        or isinstance(parent, ast.Call)
+                        and dotted(parent.func) == "pytest.raises"
+                        and child.attr in {"RepeatedNameError", "TooManyFields"}
+                    )
+                ):
+                    return False
+    return True
+
+
+def isolated_registration(before: ast.Module, after: ast.Module) -> bool:
+    """Allow fresh unmarked, fixture-free test definitions only."""
+    original = [dump(statement) for statement in before.body]
+    mentioned = {node.id for node in ast.walk(before) if isinstance(node, ast.Name)}
+    prior_names = {node.name for node in before.body if isinstance(node, ast.FunctionDef)}
+    position = 0
+    new_tests: set[str] = set()
+    for statement in after.body:
+        if position < len(original) and dump(statement) == original[position]:
+            position += 1
+        elif (
+            isinstance(statement, ast.FunctionDef)
+            and statement.name.startswith("test_")
+            and statement.name not in mentioned | prior_names | new_tests
+            and passive_test_header(statement, set())
+            and not statement.args.posonlyargs
+            and not statement.args.args
+            and not statement.args.kwonlyargs
+            and not statement.args.vararg
+            and not statement.args.kwarg
+        ):
+            new_tests.add(statement.name)
+        else:
+            return False
+    return position == len(original) and 1 <= len(new_tests) <= 8
+
+
+def fixed_offset(fn: ast.FunctionDef, library: str, name: str) -> bool:
+    return shape(
+        fn,
+        f"""
+def {fn.name}():
+    {name} = {library}.FixedTzOffset(0, 'UTC')
+    assert {name} is not None
+    assert {name} != 'spam'
+""",
+    )
+
+
+def literal_datetime(
+    fn: ast.FunctionDef, library: str, name: str, call: ast.Call, imports: dict[str, str]
+) -> bool:
+    if len(call.args) != 2 or call.keywords or imports.get("datetime") != "datetime.datetime":
+        return False
+    fmt, text = call.args
+    if not (
+        isinstance(fmt, ast.Constant)
+        and type(fmt.value) is str
+        and isinstance(text, ast.Constant)
+        and type(text.value) is str
+    ):
+        return False
+    match = FORMAT.fullmatch(fmt.value)
+    if match is None or DATETIME_TEXT.fullmatch(text.value) is None:
+        return False
+    fields = tuple(int(field) for field in re.findall(r"[0-9]+", text.value))
+    return shape(
+        fn,
+        f"""
+def {fn.name}():
+    {name} = {library}.parse({fmt.value!r}, {text.value!r})
+    assert {name}.named[{match[1]!r}] == datetime{fields!r}
+""",
+    )
+
+
+def date_or_time_value(fmt: str, text: str) -> tuple[str, str, tuple[int, ...]] | None:
+    field = DATE_OR_TIME_FORMAT.fullmatch(fmt)
+    if field is None:
+        return None
+    prefix, name, directives, suffix = field.groups()
+    if not text.startswith(prefix) or not text.endswith(suffix):
+        return None
+    numbers = DATE_OR_TIME_TEXT[directives].fullmatch(text[len(prefix) : len(text) - len(suffix)])
+    if numbers is None:
+        return None
+    parts = tuple(map(int, numbers.groups()))
+    if directives.startswith("%Y"):
+        try:
+            year = parts[0]
+            if directives == "%Y/%j":
+                ordinal = parts[1]
+                if not 1 <= ordinal <= 366:
+                    return None
+                value = date(year, 1, 1) + timedelta(days=ordinal - 1)
+                if value.year != year:
+                    return None
+            else:
+                value = date(*parts)
+        except (ValueError, OverflowError):
+            return None
+        return name, "date", (value.year, value.month, value.day)
+    hours, minutes, seconds = parts if len(parts) == 3 else (0, *parts)
+    if hours >= 24 or minutes >= 60 or seconds >= 60:
+        return None
+    return name, "time", (hours, minutes, seconds)
+
+
+def literal_date_or_time(
+    index: "Index",
+    sid: str,
+    fn: ast.FunctionDef,
+    library: str,
+    production: str,
+    imports: dict[str, str],
+) -> bool:
+    # Repeated calls qualify only when every assignment and assertion is proved.
+    if len(fn.body) not in (2, 4, 6, 8):
+        return False
+    verified = [f"def {fn.name}():"]
+    for statement in fn.body[::2]:
+        pair = direct_assignment(statement)
+        if (
+            pair is None
+            or not isinstance(local := pair[0], ast.Name)
+            or local.id in imports
+            or not isinstance(call := pair[1], ast.Call)
+            or len(call.args) != 2
+            or call.keywords
+        ):
+            return False
+        binding = index.call_bindings.get(call)
+        if binding is None or binding.source != sid or binding.target != f"{production}::parse":
+            return False
+        fmt, text = call.args
+        if not (
+            isinstance(fmt, ast.Constant)
+            and type(fmt.value) is str
+            and isinstance(text, ast.Constant)
+            and type(text.value) is str
+        ):
+            return False
+        value = date_or_time_value(fmt.value, text.value)
+        if value is None:
+            return False
+        name, constructor, fields = value
+        if imports.get(constructor) != f"datetime.{constructor}":
+            return False
+        verified.extend(
+            (
+                f"    {local.id} = {library}.parse({fmt.value!r}, {text.value!r})",
+                f"    assert {local.id}.named[{name!r}] == {constructor}{fields!r}",
+            )
+        )
+    return shape(fn, "\n".join(verified))
+
+
+def closed_route(
+    index: "Index", sid: str, library: str, production: str, *, date_or_time: bool
+) -> bool:
+    fn = index.syntax.get(sid)
+    resolver = index.partials
+    if not isinstance(fn, ast.FunctionDef) or resolver is None:
+        return False
+    path = index.nodes[sid].path
+    if fn not in resolver.trees[path].body or (len(fn.body) not in (2, 3) and not date_or_time):
+        return False
+    pair = direct_assignment(fn.body[0])
+    if not pair or not isinstance(pair[0], ast.Name) or not isinstance(pair[1], ast.Call):
+        return False
+    local, call = pair[0].id, pair[1]
+    imports = {
+        name: target
+        for name, (target, statement) in resolver.imports[path].items()
+        if resolver.binding(path, name) is statement
+    }
+    if imports.get(library) != library or local in imports:
+        return False
+    binding = index.call_bindings.get(call)
+    if binding is None or binding.source != sid:
+        return False
+    if binding.target == f"{production}::FixedTzOffset":
+        return fixed_offset(fn, library, local)
+    return binding.target == f"{production}::parse" and (
+        literal_datetime(fn, library, local, call, imports)
+        or date_or_time
+        and literal_date_or_time(index, sid, fn, library, production, imports)
+    )
+
+
+class FormatDirectiveFallback:
+    def __init__(
+        self, before: "Index", after: "Index", paths: set[str], *, date_or_time: bool
+    ) -> None:
+        self.exclusions: dict[str, set[str]] = {}
+        self.paths: set[str] = set()
+        left, right = before.partials, after.partials
+        if left is None or right is None:
+            return
+        for library, path in left.modules.items():
+            if path not in paths or "." in library or right.modules.get(library) != path:
+                continue
+            old, new = left.trees.get(path), right.trees.get(path)
+            if old is None or new is None:
+                continue
+            a, b = audited_fraction(old), audited_fraction(new)
+            if a is None or b is None or a == b:
+                continue
+            if not all(closed_collection(index, path, library) for index in (before, after)):
+                continue
+            for sid, node in after.nodes.items():
+                if (
+                    node.kind != "test"
+                    or sid not in before.nodes
+                    or before.nodes[sid].fingerprint != node.fingerprint
+                    or not all(
+                        closed_route(i, sid, library, path, date_or_time=date_or_time)
+                        for i in (before, after)
+                    )
+                ):
+                    continue
+                seeds = {path}
+                if isolated_registration(left.trees[node.path], right.trees[node.path]):
+                    seeds.add(node.path)
+                self.exclusions[sid] = seeds
+                self.paths.update(seeds)
+
+    def excludes(self, sid: str, path: str) -> bool:
+        return path in self.exclusions.get(sid, ())

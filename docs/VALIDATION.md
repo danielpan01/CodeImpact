@@ -5577,3 +5577,57 @@ false positives**, **zero false negatives**, **102 true negatives**, and
 Local logs, capture inspection, and the complete initial report are under
 `reports/fresh-v7/`. [Reference settings](../datasets/real-v7/analyzer.json)
 · [First measurement](../datasets/real-v7/first-run.json)
+
+## V7 fractional-seconds directive refinement
+
+On merged `68c9669529abf051781dfec4e3bc5290fb080c3c`, the original v7
+replay selected 95/95 in `parse_fractional_seconds`, including 92 draft
+false positives. Both target regressions reproduced that selection
+before the analyzer edit. The successor removes exactly the fixed-offset
+comparison and the literal datetime with colons. The case selects 93/95
+with three draft true positives, 90 false positives, zero false negatives,
+and two true negatives. The full successor selects 415/519 with 379 draft
+false positives, zero false negatives, and all 14 uncertain selections.
+The evidence delta contains two removals and zero additions or reroutes.
+[Source proof and exact IDs](REAL_EVALUATION_V7.md#fractional-seconds-directive-successor)
+
+| Check | Observed result |
+| --- | --- |
+| Focused regressions | 26 passed, including 16 fractional-seconds controls, nine frozen-v7 tests, and the preservation-chain check. The chain check exposed a stale terminal hash in the first full run. It now verifies the new transition and keeps all prior receipts intact. AST parsing of the captured schema source emitted 24 existing invalid-escape warnings. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 2,635 passed, one Linux-only `RLIMIT_AS` skip on macOS, and 92% coverage with `COVERAGE_CORE=sysmon`. The 25 warnings were 24 captured-source warnings and the existing Starlette TestClient deprecation. |
+| Parser AST portability | Both captured production revisions match the same masked syntax fingerprint on CPython 3.12 and 3.14. Only parsing was performed. |
+| Retained evidence and graph | The other five v7 case results match exactly after omitting `stats.elapsed_ms`. The target graph, source, changes, and retained recommendation fields match. All retained paths passed revision-aware validation. |
+| Offline evaluations and preservation | All 52 targets passed. The original v7 replay matches its first measurement at 417/519, and the v6 dotenv-values replay remains 150/399. All 1,587 historical hashes and all 33 frozen v7 hashes match. |
+| Determinism | The reference and successor reports each matched at hash seeds 7 and 173 after reversing case and snapshot file order. Comparisons omit only `stats.elapsed_ms`. |
+| Local pilot and frontend formatting | Local pilot readiness, UI, public demo, key protection, exact frozen report and no report storage passed. Prettier passed. |
+| Desktop and mobile browser suite | 290 passed across desktop Chromium, Firefox, and WebKit, plus mobile Chromium and WebKit. Two workers ran with zero retries used. Existing Starlette TestClient and Node color environment warnings appeared. |
+
+Local logs and deterministic replay commands are under
+`reports/parse-fractional-seconds/`.
+
+## V7 literal date and time refinement
+
+Continued on the local fractional-seconds changes over `68c9669`. The
+previous replay reproduced 415/519 before edits. Four new regressions
+reproduced recommendations for the unchanged numeric date, ordinal date,
+hour-minute-second and minute-second tests.
+
+The successor removes exactly those four recommendations, with zero
+additions or reroutes. The target case is 89/95 with three draft true
+positives, 86 false positives and zero false negatives. Overall v7 is
+411/519 selected, with 375 draft false positives, zero false negatives,
+and all 14 uncertain selections. The prior receipt files match their
+starting hashes. [Exact IDs and proof boundary](REAL_EVALUATION_V7.md#literal-date-and-time-successor)
+
+| Check | Observed result |
+| --- | --- |
+| Focused regressions | 39 passed. They cover both ordinal calls, unknown and fractional formats, invalid values, mismatched affixes and assertions, one-sided initialization, and independent test-module evidence. The 24 captured-source invalid-escape warnings still appear. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 2,648 passed, one Linux-only `RLIMIT_AS` skip on macOS, and 91% coverage with `COVERAGE_CORE=sysmon`. The 25 warnings were 24 captured-source warnings and the existing Starlette TestClient deprecation. |
+| Standard-library calendar checks | All five captured input and result pairs matched on CPython 3.12.0 and 3.14.7 using standard-library code alone. The upstream parser and test bodies were inspected as data. |
+| Evidence and determinism | The reference and both successor reports each matched at hash seeds 7 and 173 with reversed case and snapshot order, excluding only `stats.elapsed_ms`. The graph, retained recommendations, and other five analyses match the predecessor exactly. |
+| Offline evaluations and preservation | All 53 targets passed. Both earlier v7 replays matched their receipts at 417/519 and 415/519. All 1,587 historical hashes, 33 frozen v7 hashes, and both first-successor receipt file hashes matched. |
+| Local pilot and frontend formatting | Pilot readiness, public demo, key protection, report replay, and no report storage passed. Prettier passed. |
+| Desktop and mobile browser suite | 290 passed across desktop Chromium, Firefox, and WebKit, plus mobile Chromium and WebKit. Two workers ran with zero retries used. Existing Starlette TestClient and Node color environment warnings appeared. |
+
+Local logs and deterministic replay commands are under
+`reports/format-date-time/`.

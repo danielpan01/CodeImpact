@@ -7,6 +7,7 @@ from typing import Any, Literal
 from codeimpact.corpus import MAX_CORPUS_BYTES, Nonblank, StrictModel
 from codeimpact.discovery import CURRENT_POLICY
 from codeimpact.evaluate import evaluate
+from codeimpact.format_directives import FormatDirectiveMode
 from codeimpact.fresh_evaluate import PROJECT, FirstRun, file_hash, xml_declaration_source_hash
 from codeimpact.github import SHA
 from codeimpact.holdout_evaluate import safe_file
@@ -189,6 +190,7 @@ def collect(
     token_versioned_fstrings: bool = False,
     token_cli: bool = False,
     token_curly_escape: bool = False,
+    format_directives: FormatDirectiveMode = False,
 ) -> dict[str, Any]:
     selection, cases, provenance, coverage = load_real(directory, discovery_policy=CURRENT_POLICY)
     selected = {case.id: case for case in selection.cases}
@@ -240,6 +242,7 @@ def collect(
         token_versioned_fstrings=token_versioned_fstrings,
         token_cli=token_cli,
         token_curly_escape=token_curly_escape,
+        format_directives=format_directives,
     )
     results: list[dict[str, Any]] = []
     for item in evaluation.cases:

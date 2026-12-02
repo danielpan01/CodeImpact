@@ -739,7 +739,59 @@ TOKEN_CURLY_ESCAPE_SOURCE_CHANGES = {
 }
 
 
+FORMAT_DIRECTIVES_TRANSITION = Path("benchmarks/format-directives-v1-preservation.json")
+FORMAT_DIRECTIVES_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "evaluate",
+        "fresh_evaluate",
+        "token_curly_escape_evaluate",
+        "v6_evaluate",
+    )
+}
+
+
+FORMAT_DATE_TIME_TRANSITION = Path("benchmarks/format-date-time-v1-preservation.json")
+FORMAT_DATE_TIME_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "evaluate",
+        "format_directives",
+        "format_directives_evaluate",
+        "fresh_evaluate",
+        "v6_evaluate",
+        "v7_evaluate",
+    )
+}
+
+
+def format_date_time_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        FORMAT_DATE_TIME_TRANSITION,
+        FORMAT_DIRECTIVES_TRANSITION,
+        FORMAT_DATE_TIME_SOURCE_CHANGES,
+    )
+
+
+def format_directive_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = format_date_time_source_hash(project, path, actual)
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        FORMAT_DIRECTIVES_TRANSITION,
+        TOKEN_CURLY_ESCAPE_TRANSITION,
+        FORMAT_DIRECTIVES_SOURCE_CHANGES,
+    )
+
+
 def token_curly_escape_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = format_directive_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,

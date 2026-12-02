@@ -1043,6 +1043,56 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         for path, digest in cli["current_sources_sha256"].items()
         if curly_escape["current_sources_sha256"][path] != digest
     }
+    directives = json.loads(
+        (ROOT / "benchmarks/format-directives-v1-preservation.json").read_text()
+    )
+    assert (
+        hashlib.sha256(
+            (ROOT / "benchmarks/token-curly-escape-v1-preservation.json").read_bytes()
+        ).hexdigest()
+        == directives["previous_receipt_sha256"]
+    )
+    directive_sources = directives["current_sources_sha256"]
+    assert directives["added_corpus_sha256"] == {}
+    directive_changes = {
+        "src/codeimpact/analyzer.py",
+        "src/codeimpact/evaluate.py",
+        "src/codeimpact/fresh_evaluate.py",
+        "src/codeimpact/token_curly_escape_evaluate.py",
+        "src/codeimpact/v6_evaluate.py",
+    }
+    assert set(directives["changed_historical_sources"]) == directive_changes
+    assert set(directive_sources) == directive_changes | {
+        "src/codeimpact/format_directives.py",
+        "src/codeimpact/format_directives_evaluate.py",
+        "src/codeimpact/v7_evaluate.py",
+    }
+    assert directive_changes == {
+        path
+        for path in directive_sources.keys() & curly_escape["current_sources_sha256"].keys()
+        if directive_sources[path] != curly_escape["current_sources_sha256"][path]
+    }
+    date_time = json.loads((ROOT / "benchmarks/format-date-time-v1-preservation.json").read_text())
+    assert (
+        hashlib.sha256(
+            (ROOT / "benchmarks/format-directives-v1-preservation.json").read_bytes()
+        ).hexdigest()
+        == date_time["previous_receipt_sha256"]
+    )
+    date_time_sources = date_time["current_sources_sha256"]
+    assert date_time["added_corpus_sha256"] == {}
+    assert set(date_time_sources) == set(directive_sources) - {
+        "src/codeimpact/token_curly_escape_evaluate.py",
+    } | {"src/codeimpact/format_date_time_evaluate.py"}
+    assert (
+        set(date_time["changed_historical_sources"])
+        == (set(date_time_sources) & set(directive_sources))
+        == {
+            path
+            for path in date_time_sources.keys() & directive_sources.keys()
+            if date_time_sources[path] != directive_sources[path]
+        }
+    )
     extensions = (
         current,
         latest,
@@ -1098,6 +1148,8 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         versioned,
         cli,
         curly_escape,
+        directives,
+        date_time,
     )
     assert corpus == historical.union(*(r["added_corpus_sha256"] for r in extensions))
     assert CURRENT_SOURCES <= params["current_sources_sha256"].keys()
