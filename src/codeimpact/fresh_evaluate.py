@@ -780,7 +780,32 @@ FORMAT_TIMEZONE_SOURCE_CHANGES = {
 }
 
 
+FORMAT_MULTI_DATE_TRANSITION = Path("benchmarks/format-multi-date-v1-preservation.json")
+FORMAT_MULTI_DATE_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "format_directives",
+        "format_directives_evaluate",
+        "format_timezone_evaluate",
+        "fresh_evaluate",
+    )
+}
+
+
+def format_multi_date_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        FORMAT_MULTI_DATE_TRANSITION,
+        FORMAT_TIMEZONE_TRANSITION,
+        FORMAT_MULTI_DATE_SOURCE_CHANGES,
+    )
+
+
 def format_timezone_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = format_multi_date_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,

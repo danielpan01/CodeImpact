@@ -9,6 +9,7 @@ from codeimpact.fresh_evaluate import (
     FORMAT_TIMEZONE_SOURCE_CHANGES,
     FORMAT_TIMEZONE_TRANSITION,
     PROJECT,
+    format_multi_date_source_hash,
 )
 from codeimpact.real_evaluate import main as real_main
 from codeimpact.v7_evaluate import DIRECTORY
@@ -19,7 +20,9 @@ SOURCES = FORMAT_TIMEZONE_SOURCE_CHANGES | {"src/codeimpact/format_timezone_eval
 
 
 def evaluate_format_timezone(directory: Path) -> dict[str, Any]:
-    receipt = verified_receipt(NAME, FORMAT_TIMEZONE_TRANSITION, SOURCES)
+    receipt = verified_receipt(
+        NAME, FORMAT_TIMEZONE_TRANSITION, SOURCES, format_multi_date_source_hash
+    )
     return measure(directory, evaluate_format_date_time(directory), receipt, "timezone")
 
 
