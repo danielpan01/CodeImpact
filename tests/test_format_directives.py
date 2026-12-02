@@ -445,3 +445,110 @@ def test_plain_capture_keeps_direct_test_edit(request_pair):
     )
     sid = f"{PARSE_TESTS}::test_named"
     assert selected(request_pair)[sid].evidence_path == [sid]
+
+
+REPEATED_CAPTURES = tuple(
+    f"{PARSE_TESTS}::{name}"
+    for name in (
+        "test_named_repeated",
+        "test_named_repeated_fail_value",
+        "test_named_repeated_type",
+        "test_named_repeated_type_fail_value",
+    )
+)
+TYPE_MISMATCH = f"{PARSE_TESTS}::test_named_repeated_type_mismatch"
+
+
+@pytest.mark.parametrize("sid", REPEATED_CAPTURES)
+def test_repeated_capture_bypasses_fractional_entry(request_pair, sid):
+    previous = selected(request_pair, format_directives="plain-captures")
+    assert previous[sid].evidence_path == [sid, "parse.py::parse", "parse.py::<module>"]
+    assert previous[sid].path_revision == "both"
+    rows = selected(request_pair)
+    assert sid not in rows
+    for retained in (READER, GENERATED, ADDED, TYPE_MISMATCH):
+        assert rows[retained] == previous[retained]
+
+
+def replace_repeated_test(request_pair, name, original, edited):
+    for snapshot in (request_pair.base, request_pair.head):
+        source = snapshot.files[PARSE_TESTS]
+        start = source.index(f"def {name}():")
+        stop = source.index("\ndef ", start + 1)
+        block = source[start:stop]
+        assert original in block
+        snapshot.files[PARSE_TESTS] = (
+            source[:start] + block.replace(original, edited, 1) + source[stop:]
+        )
+
+
+@pytest.mark.parametrize(
+    ("original", "edited"),
+    [
+        ('"{n:d} {n:d}"', "runtime_format"),
+        ('"{n:d} {n:d}"', '"{n:d} {n:w}"'),
+        ('"{n:d} {n:d}"', '"{n:%f} {n:%f}"'),
+        ('"{n:d} {n:d}"', '"{n:d} {other:d}"'),
+        ('"{n:d} {n:d}"', '"{n:d} {n:d} {n:d}"'),
+        ('"{n:d} {n:d}"', '"{n:03d} {n:03d}"'),
+        ('"1 1"', "runtime_text"),
+        ('"1 1"', '"1  1"'),
+        ('"1 1"', '"0x10 0x10"'),
+        ('"1 1"', '"1 2"'),
+        ('"1 1")', '"1 1", extra_types={"d": convert})'),
+        ('{"n": 1}', '{"n": "1"}'),
+        ('{"n": 1}', '{"other": 1}'),
+    ],
+)
+def test_repeated_capture_requires_supported_format_input_and_result(
+    request_pair, original, edited
+):
+    name = "test_named_repeated_type"
+    replace_repeated_test(request_pair, name, original, edited)
+    sid = f"{PARSE_TESTS}::{name}"
+    assert selected(request_pair)[sid].evidence_path == [
+        sid,
+        "parse.py::parse",
+        "parse.py::<module>",
+    ]
+
+
+def test_repeated_capture_requires_none_for_mismatch(request_pair):
+    name = "test_named_repeated_fail_value"
+    replace_repeated_test(request_pair, name, "assert r is None", 'assert r.named == {"n": "x"}')
+    assert f"{PARSE_TESTS}::{name}" in selected(request_pair)
+
+
+def test_decimal_backreference_compares_text_before_conversion(request_pair):
+    name = "test_named_repeated_type_fail_value"
+    replace_repeated_test(request_pair, name, '"1 2"', '"01 1"')
+    assert f"{PARSE_TESTS}::{name}" not in selected(request_pair)
+
+
+def test_plain_backreference_matches_case_insensitively(request_pair):
+    name = "test_named_repeated"
+    replace_repeated_test(request_pair, name, '"x x"', '"x X"')
+    assert f"{PARSE_TESTS}::{name}" not in selected(request_pair)
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        '\ndt_format_symbols_re = re.compile("|".join(dt_format_to_regex.values()))\n',
+        "\nint_convert = custom_converter\n",
+        '\nALLOWED_TYPES.discard("d")\n',
+    ],
+)
+def test_repeated_capture_keeps_unproved_initialization_in_one_revision(request_pair, edit):
+    request_pair.head.files["parse.py"] += edit
+    assert set(REPEATED_CAPTURES) <= selected(request_pair).keys()
+
+
+def test_repeated_capture_keeps_independent_test_module_evidence(request_pair):
+    request_pair.head.files[PARSE_TESTS] = request_pair.head.files[PARSE_TESTS].replace(
+        "Python 3.5 removed the limit of 100 named groups",
+        "Python 3.5 changed the limit of 100 named groups",
+    )
+    rows = selected(request_pair)
+    for sid in REPEATED_CAPTURES:
+        assert rows[sid].evidence_path == [sid, f"{PARSE_TESTS}::<module>"]

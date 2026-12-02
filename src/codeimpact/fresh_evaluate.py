@@ -819,7 +819,34 @@ FORMAT_PLAIN_CAPTURES_SOURCE_CHANGES = {
 }
 
 
+FORMAT_REPEATED_CAPTURES_TRANSITION = Path(
+    "benchmarks/format-repeated-captures-v1-preservation.json"
+)
+FORMAT_REPEATED_CAPTURES_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "format_directives",
+        "format_directives_evaluate",
+        "format_plain_captures_evaluate",
+        "fresh_evaluate",
+    )
+}
+
+
+def format_repeated_captures_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        FORMAT_REPEATED_CAPTURES_TRANSITION,
+        FORMAT_PLAIN_CAPTURES_TRANSITION,
+        FORMAT_REPEATED_CAPTURES_SOURCE_CHANGES,
+    )
+
+
 def format_plain_captures_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = format_repeated_captures_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,
