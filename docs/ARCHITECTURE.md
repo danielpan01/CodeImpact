@@ -382,6 +382,19 @@ inner group count, and result assembly. Every direct call and assertion
 must qualify in both revisions. Custom converters and unproved inputs
 or captures preserve fallback.
 [Legacy datetime source audit and measured delta](REAL_EVALUATION_V7.md#legacy-datetime-successor)
+
+The plain capture successor checks one bound parse call with literal
+input, a leading ASCII alphanumeric word, and one to four anonymous or
+distinct plain named fields separated by single spaces. In the audited
+parser, each untyped field adds one group and returns before type
+dispatch. The anchored input contains exactly the space separators in
+the format, so group order determines the fixed tuple and named
+dictionary. The test must assert the exact values for each nonempty
+result attribute. Both revisions must prove the complete route.
+Repeated names, typed fields, computed arguments, and unsupported
+assertions retain fallback.
+[Plain capture source audit and measured delta](REAL_EVALUATION_V7.md#plain-capture-successor)
+
 Arbitrary mutation, reflection, descriptors, implicit protocols, closure/data flow,
 fixture injection and runtime imports remain incomplete. This filter is not a
 proof that unselected tests are independent.

@@ -18,7 +18,9 @@ from codeimpact.xml_declaration import direct_assignment, dump, shape
 if TYPE_CHECKING:
     from codeimpact.analyzer import Index
 
-FormatDirectiveMode = bool | Literal["date-or-time", "timezone", "multi-date", "legacy-datetime"]
+FormatDirectiveMode = (
+    bool | Literal["date-or-time", "timezone", "multi-date", "legacy-datetime", "plain-captures"]
+)
 
 TABLE = "dt_format_to_regex"
 ENTRY = "%f"
@@ -62,6 +64,8 @@ LEGACY_DATETIME_TEXT = {
     "{:tc} {}": "Mon Nov 21 10:21:36 2011 spam",
     "{:tt} {}": "10:21 spam",
 }
+PLAIN_CAPTURE_WORD = re.compile(r"[A-Za-z0-9]{1,32}")
+PLAIN_CAPTURE_FIELD = re.compile(r"\{([A-Za-z][A-Za-z0-9_]{0,31}|)\}")
 TEST_IMPORTS = {
     "datetime.date",
     "datetime.datetime",
@@ -512,6 +516,52 @@ def literal_legacy_datetimes(
     return shape(fn, "\n".join(verified))
 
 
+def literal_plain_captures(
+    index: "Index",
+    sid: str,
+    fn: ast.FunctionDef,
+    library: str,
+    production: str,
+    imports: dict[str, str],
+) -> bool:
+    if len(fn.body) not in (2, 3):
+        return False
+    parsed = literal_parse_assignment(index, sid, fn.body[0], library, production, imports)
+    if parsed is None:
+        return False
+    local, fmt, text = parsed
+    prefix, *fields = fmt.split(" ", 4)
+    start, *values = text.split(" ", 4)
+    if (
+        not 1 <= len(fields) <= 4
+        or len(fields) != len(values)
+        or PLAIN_CAPTURE_WORD.fullmatch(prefix) is None
+        or prefix != start
+    ):
+        return False
+    # The anchored match has a space between fields and exactly that many
+    # separators in the input. Each untyped group therefore captures one word.
+    fixed = []
+    named: dict[str, str] = {}
+    for field, value in zip(fields, values, strict=True):
+        match = PLAIN_CAPTURE_FIELD.fullmatch(field)
+        if match is None or PLAIN_CAPTURE_WORD.fullmatch(value) is None:
+            return False
+        name = match[1]
+        if not name:
+            fixed.append(value)
+        elif name in named:
+            return False
+        else:
+            named[name] = value
+    verified = [f"def {fn.name}():", f"    {local} = {library}.parse({fmt!r}, {text!r})"]
+    if fixed:
+        verified.append(f"    assert {local}.fixed == {tuple(fixed)!r}")
+    if named:
+        verified.append(f"    assert {local}.named == {named!r}")
+    return shape(fn, "\n".join(verified))
+
+
 def closed_route(
     index: "Index", sid: str, library: str, production: str, mode: FormatDirectiveMode
 ) -> bool:
@@ -520,7 +570,8 @@ def closed_route(
     if not isinstance(fn, ast.FunctionDef) or resolver is None:
         return False
     path = index.nodes[sid].path
-    multi_date = mode in {"multi-date", "legacy-datetime"}
+    legacy_datetime = mode in {"legacy-datetime", "plain-captures"}
+    multi_date = mode == "multi-date" or legacy_datetime
     date_or_time = multi_date or mode in {"date-or-time", "timezone"}
     if fn not in resolver.trees[path].body or (len(fn.body) not in (2, 3) and not date_or_time):
         return False
@@ -549,8 +600,10 @@ def closed_route(
         and literal_date_or_time(index, sid, fn, library, production, imports)
         or multi_date
         and literal_date_captures(index, sid, fn, library, production, imports)
-        or mode == "legacy-datetime"
+        or legacy_datetime
         and literal_legacy_datetimes(index, sid, fn, library, production, imports)
+        or mode == "plain-captures"
+        and literal_plain_captures(index, sid, fn, library, production, imports)
     )
 
 

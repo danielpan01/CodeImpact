@@ -151,6 +151,10 @@ evaluate-real-v7-format-multi-date:
 evaluate-real-v7-format-legacy-datetime:
 	.venv/bin/python -m codeimpact.format_legacy_datetime_evaluate
 
+.PHONY: evaluate-real-v7-format-plain-captures
+evaluate-real-v7-format-plain-captures:
+	.venv/bin/python -m codeimpact.format_plain_captures_evaluate
+
 pilot:
 	.venv/bin/python scripts/prepare_pilot.py
 benchmark:

@@ -358,3 +358,90 @@ def test_legacy_datetime_keeps_independent_test_module_evidence(request_pair):
         LEGACY_GROUPS,
         f"{PARSE_TESTS}::<module>",
     ]
+
+
+PLAIN_CAPTURES = tuple(
+    f"{PARSE_TESTS}::{name}" for name in ("test_fixed", "test_named", "test_mixed")
+)
+
+
+@pytest.mark.parametrize("sid", PLAIN_CAPTURES)
+def test_plain_captures_bypass_fractional_entry(request_pair, sid):
+    previous = selected(request_pair, format_directives="legacy-datetime")
+    assert previous[sid].evidence_path == [sid, "parse.py::parse", "parse.py::<module>"]
+    assert previous[sid].path_revision == "both"
+    rows = selected(request_pair)
+    assert sid not in rows
+    for retained in (READER, GENERATED, ADDED):
+        assert rows[retained] == previous[retained]
+
+
+@pytest.mark.parametrize(
+    ("original", "edited"),
+    [
+        ('"hello {} {name} {} {spam}"', "runtime_format"),
+        ('"hello world and other beings"', "runtime_text"),
+        ('"hello {} {name} {} {spam}"', '"hello {} {name:d} {} {spam}"'),
+        ('"hello {} {name} {} {spam}"', '"hello {} {name:%f} {} {spam}"'),
+        ('"hello {} {name} {} {spam}"', '"hello {} {name} {} {name}"'),
+        ('"hello {} {name} {} {spam}"', '"hello {} {name} {} {spam"'),
+        ('"hello {} {name} {} {spam}"', '"hello {} {name} {} {spam:}"'),
+        ('"hello world and other beings"', '"HELLO world  and other beings"'),
+        ('"hello world and other beings"', '"goodbye world and other beings"'),
+        ('"hello world and other beings"', '"hello world and other"'),
+        ('("world", "other")', '("other", "world")'),
+        ('{"name": "and", "spam": "beings"}', '{"name": "world", "spam": "beings"}'),
+        ("assert r.named ==", "assert r.name =="),
+        ('"hello world and other beings")', '"hello world and other beings", extra_types=types)'),
+    ],
+)
+def test_plain_captures_require_literal_fields_values_and_assertions(
+    request_pair, original, edited
+):
+    for snapshot in (request_pair.base, request_pair.head):
+        source = snapshot.files[PARSE_TESTS]
+        start = source.index("def test_mixed():")
+        stop = source.index("\ndef ", start + 1)
+        block = source[start:stop]
+        assert original in block
+        snapshot.files[PARSE_TESTS] = (
+            source[:start] + block.replace(original, edited, 1) + source[stop:]
+        )
+    sid = f"{PARSE_TESTS}::test_mixed"
+    assert selected(request_pair)[sid].evidence_path == [
+        sid,
+        "parse.py::parse",
+        "parse.py::<module>",
+    ]
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        '\ndt_format_symbols_re = re.compile("|".join(dt_format_to_regex.values()))\n',
+        "\nfrom other_parser import parse\n",
+        "\nResult = make_result_type()\n",
+    ],
+)
+def test_plain_capture_keeps_unproved_initialization_in_one_revision(request_pair, edit):
+    request_pair.head.files["parse.py"] += edit
+    assert set(PLAIN_CAPTURES) <= selected(request_pair).keys()
+
+
+def test_plain_capture_keeps_independent_test_module_evidence(request_pair):
+    request_pair.head.files[PARSE_TESTS] = request_pair.head.files[PARSE_TESTS].replace(
+        "Python 3.5 removed the limit of 100 named groups",
+        "Python 3.5 changed the limit of 100 named groups",
+    )
+    rows = selected(request_pair)
+    for sid in PLAIN_CAPTURES:
+        assert rows[sid].evidence_path == [sid, f"{PARSE_TESTS}::<module>"]
+
+
+def test_plain_capture_keeps_direct_test_edit(request_pair):
+    request_pair.head.files[PARSE_TESTS] = request_pair.head.files[PARSE_TESTS].replace(
+        'r = parse.parse("hello {name}", "hello world")\n    assert r.named == {"name": "world"}',
+        'r = parse.parse("hello {name}", "hello there")\n    assert r.named == {"name": "there"}',
+    )
+    sid = f"{PARSE_TESTS}::test_named"
+    assert selected(request_pair)[sid].evidence_path == [sid]

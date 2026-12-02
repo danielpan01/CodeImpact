@@ -348,3 +348,60 @@ fallback. Independent test-module evidence also survives. Frozen
 labels remain draft.
 [Successor receipt](../datasets/real-v7-successors/format-legacy-datetime-v1.json)
 · [Source transition](../benchmarks/format-legacy-datetime-v1-preservation.json)
+
+## Plain capture successor
+
+`make evaluate-real-v7-format-plain-captures` checks the direct literal
+calls in three unchanged tests in `tests/test_parse.py`. Each call uses
+the default arguments to the bound `parse.py::parse` entry point. The
+default `evaluate_result=True` goes through the fresh parser and its
+anchored regex to `evaluate_result`. The other source change adds a
+separate unmarked fractional-precision test. Its registration is
+checked independently from the production route.
+
+| Test and start line in both revisions | Format | Input | Exact captured assertion values |
+| --- | --- | --- | --- |
+| `test_fixed` at 66 | `hello {}` | `hello world` | `r.fixed == ("world",)` |
+| `test_named` at 142 | `hello {name}` | `hello world` | `r.named == {"name": "world"}` |
+| `test_mixed` at 178 | `hello {} {name} {} {spam}` | `hello world and other beings` | `r.fixed == ("world", "other")` and `r.named == {"name": "and", "spam": "beings"}` |
+
+In both revisions, `_generate_expression` splits at `PARSE_RE` and
+passes the fields to `_handle_field` while preserving the literal
+`hello ` prefix and spaces. The branch at `parse.py:680` increments the
+group index once and returns `(.+?)` or its named-group equivalent for
+each untyped field. It returns before `extract_format` and the
+directive lookup at line 742. The module initializer at line 319 still
+compiles a regex from the identical table keys. The full production AST
+matches across revisions after masking only the `%f` value.
+
+The mixed case registers zero-based fixed positions 0 and 2. Its two
+named groups occupy the intervening and trailing positions. The input
+contains one nonempty word for each field and only the literal separator
+spaces. No conversion is registered, so `evaluate_result` reads those
+same groups in order and stores the tuple and flat dictionary on
+`Result`. Standard-library checks on CPython 3.12.0 and 3.14.7 confirmed
+all three anchored group layouts and assertion values in both
+snapshots. The captured parser and tests were read as data.
+
+The successor removes exactly `tests/test_parse.py::test_fixed`,
+`tests/test_parse.py::test_named`, and `tests/test_parse.py::test_mixed`.
+Each formerly had score 40 and the both-revision path
+`test → parse.py::parse → parse.py::<module>`. There are zero additions
+or reroutes. The same three IDs leave the impact list. The case drops
+from 85/95 to **82/95 selected**, with three draft true positives, 79
+false positives, zero false negatives, and 13 true negatives. Overall
+v7 drops from 407/519 to **404/519**, with 22 draft true positives, 368
+false positives, zero false negatives, 115 true negatives, and all 14
+uncertain selections. All three draft-affected tests retain their exact
+evidence. The graph and the other five case analyses match the
+predecessor.
+
+The proof requires one to four single-space-separated untyped fields
+after a plain prefix and exact tuple or dictionary assertions. Computed
+formats, custom options, duplicate names, malformed inputs, changed
+initialization, unsupported result uses, and independent paths retain
+recommendations. For example, repeated-name backreferences, newline
+separators, and indexed result assertions remain outside this slice.
+Frozen labels remain draft.
+[Successor receipt](../datasets/real-v7-successors/format-plain-captures-v1.json)
+· [Source transition](../benchmarks/format-plain-captures-v1-preservation.json)
