@@ -159,6 +159,10 @@ evaluate-real-v7-format-plain-captures:
 evaluate-real-v7-format-repeated-captures:
 	.venv/bin/python -m codeimpact.format_repeated_captures_evaluate
 
+.PHONY: evaluate-real-v7-format-typed-captures
+evaluate-real-v7-format-typed-captures:
+	.venv/bin/python -m codeimpact.format_typed_captures_evaluate
+
 pilot:
 	.venv/bin/python scripts/prepare_pilot.py
 benchmark:

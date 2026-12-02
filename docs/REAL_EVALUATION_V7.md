@@ -467,3 +467,64 @@ paths keep their recommendations. In particular,
 `parse.py::compile`. Frozen labels remain draft.
 [Successor receipt](../datasets/real-v7-successors/format-repeated-captures-v1.json)
 · [Source transition](../benchmarks/format-repeated-captures-v1-preservation.json)
+
+## Literal decimal and word capture successor
+
+`make evaluate-real-v7-format-typed-captures` checks all six direct
+calls in four unchanged tests in `tests/test_parse.py` in both pinned
+revisions. Each binds to `parse.py::parse` with default options and
+starts with a fresh parser, an empty custom converter map, and an
+anchored match expression.
+
+| Test and call line in both revisions | Literal format | Input | Exact asserted result |
+| --- | --- | --- | --- |
+| `test_typed` at 92 | `hello {:d} {:w}` | `hello 12 people` | `r.fixed == (12, "people")` |
+| `test_typed` at 94 | `hello {:w} {:w}` | `hello 12 people` | `r.fixed == ("12", "people")` |
+| `test_named_typed` at 187 | `hello {number:d} {things}` | `hello 12 people` | `r.named == {"number": 12, "things": "people"}` |
+| `test_named_typed` at 189 | `hello {number:w} {things}` | `hello 12 people` | `r.named == {"number": "12", "things": "people"}` |
+| `test_typed_fail` at 139 | `hello {:d} {:w}` | `hello people 12` | The direct call `is None` |
+| `test_hexadecimal` at 62 | `{:d}` | `abcdef` | The assigned result `is None` |
+
+`_handle_field` registers each fixed position or named group in source
+order. It handles the untyped `things` field before type dispatch at
+`parse.py:680–682`. For typed fields, the unchanged `ALLOWED_TYPES`
+contains `d` and `w`, so `extract_format` skips its directive-key
+condition at lines 388–396. The `d` branch at lines 732–741 registers
+`int_convert()` before the datetime directive check. The converter
+uses base ten for the supported digit string `12`.
+
+For `w`, dispatch reaches the key-only check at line 742. All table keys
+start with `%`, so none can occur in `w`. Field handling reaches the
+generic typed branch at lines 797–798, producing `\w+` without
+registering a converter. The word capture therefore retains `"12"`
+as a string. Module initialization at line 319 also uses only the
+stable keys. The masked AST comparison requires the full production
+module to match outside the edited `%f` value.
+
+The decimal regex rejects `people` and `abcdef` at the start of the
+decimal field. The alternate binary, octal, and hexadecimal forms
+require prefixes, which both inputs lack. `Parser.parse` returns
+`None` at lines 494–496 before calling `evaluate_result`. On success,
+`evaluate_result` uses the recorded group positions and converts only
+the decimal group. Standard-library checks on CPython 3.12.0 and 3.14.7
+confirmed all six results in both snapshots. Upstream code was read as
+data.
+
+The four IDs in the table leave the recommendation and impact lists.
+Each formerly had score 40 and the both-revision path
+`test → parse.py::parse → parse.py::<module>`. There are zero additions
+or reroutes. The case drops from 78/95 to **74/95 selected**, with three
+draft true positives, 71 false positives, zero false negatives, and 21
+true negatives. Overall v7 drops from 400/519 to **396/519**, with 22
+draft true positives, 360 false positives, zero false negatives, 123 true
+negatives, and all 14 uncertain selections. The graph, retained evidence,
+and the other five case analyses match the predecessor.
+
+The proof checks the supported simple format and literal arguments on
+every call. Signed, prefixed, or longer inputs to decimal fields,
+computed formats, `%f`, custom converters, duplicate names, altered
+initialization, and independent paths retain recommendations.
+`test_named_repeated_type_mismatch` keeps its score-40 path through
+`parse.py::compile`. Frozen labels remain draft.
+[Successor receipt](../datasets/real-v7-successors/format-typed-captures-v1.json)
+· [Source transition](../benchmarks/format-typed-captures-v1-preservation.json)
