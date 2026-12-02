@@ -139,6 +139,10 @@ evaluate-real-v7-format-directives:
 evaluate-real-v7-format-date-time:
 	.venv/bin/python -m codeimpact.format_date_time_evaluate
 
+.PHONY: evaluate-real-v7-format-timezone
+evaluate-real-v7-format-timezone:
+	.venv/bin/python -m codeimpact.format_timezone_evaluate
+
 pilot:
 	.venv/bin/python scripts/prepare_pilot.py
 benchmark:

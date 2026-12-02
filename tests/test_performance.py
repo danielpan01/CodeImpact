@@ -1093,6 +1093,34 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
             if date_time_sources[path] != directive_sources[path]
         }
     )
+    timezone = json.loads((ROOT / "benchmarks/format-timezone-v1-preservation.json").read_text())
+    assert (
+        hashlib.sha256(
+            (ROOT / "benchmarks/format-date-time-v1-preservation.json").read_bytes()
+        ).hexdigest()
+        == timezone["previous_receipt_sha256"]
+    )
+    timezone_sources = timezone["current_sources_sha256"]
+    timezone_changes = {
+        "src/codeimpact/analyzer.py",
+        "src/codeimpact/format_date_time_evaluate.py",
+        "src/codeimpact/format_directives.py",
+        "src/codeimpact/format_directives_evaluate.py",
+        "src/codeimpact/fresh_evaluate.py",
+    }
+    assert timezone["added_corpus_sha256"] == {}
+    assert set(timezone_sources) == timezone_changes | {
+        "src/codeimpact/format_timezone_evaluate.py",
+    }
+    assert (
+        set(timezone["changed_historical_sources"])
+        == timezone_changes
+        == {
+            path
+            for path in timezone_sources.keys() & date_time_sources.keys()
+            if timezone_sources[path] != date_time_sources[path]
+        }
+    )
     extensions = (
         current,
         latest,
@@ -1150,6 +1178,7 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         curly_escape,
         directives,
         date_time,
+        timezone,
     )
     assert corpus == historical.union(*(r["added_corpus_sha256"] for r in extensions))
     assert CURRENT_SOURCES <= params["current_sources_sha256"].keys()

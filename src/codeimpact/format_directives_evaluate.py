@@ -31,7 +31,7 @@ SOURCES = FORMAT_DIRECTIVES_SOURCE_CHANGES | {
 
 class Receipt(StrictModel):
     schema_version: Literal["1.0"]
-    name: Literal["format-directives-v1", "format-date-time-v1"]
+    name: Literal["format-directives-v1", "format-date-time-v1", "format-timezone-v1"]
     preservation_sha256: SHA256
     predecessor_report_sha256: SHA256
     report_sha256: SHA256

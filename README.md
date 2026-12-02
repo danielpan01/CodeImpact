@@ -562,6 +562,10 @@ ordinal date, and clock literals. Four more draft false positives drop,
 bringing v7 to **411/519** with **375 draft false positives and zero false
 negatives**. [Literal date and time results](docs/REAL_EVALUATION_V7.md#literal-date-and-time-successor)
 
+`make evaluate-real-v7-format-timezone` extends the proof to two literal
+UTC datetime tests. V7 selects **409/519**, with **373 draft false
+positives and zero false negatives**. [UTC datetime results](docs/REAL_EVALUATION_V7.md#literal-utc-datetime-successor)
+
 ## Quality checks
 
 ```sh
@@ -619,6 +623,7 @@ make evaluate-real-v6-dotenv-values
 make evaluate-real-v7
 make evaluate-real-v7-format-directives
 make evaluate-real-v7-format-date-time
+make evaluate-real-v7-format-timezone
 make verify-pilot
 cd web
 npm run install:browsers

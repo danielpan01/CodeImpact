@@ -5,7 +5,7 @@ import copy
 import hashlib
 import re
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Literal
 
@@ -18,7 +18,7 @@ from codeimpact.xml_declaration import direct_assignment, dump, shape
 if TYPE_CHECKING:
     from codeimpact.analyzer import Index
 
-FormatDirectiveMode = bool | Literal["date-or-time"]
+FormatDirectiveMode = bool | Literal["date-or-time", "timezone"]
 
 TABLE = "dt_format_to_regex"
 ENTRY = "%f"
@@ -28,6 +28,7 @@ ENTRY = "%f"
 LIBRARY_AST = "312897860fb9ec88ed9079ae876174eee5987a3bdd3484cdcd9729c0c4349722"
 FRACTION = re.compile(r"\[0-9\]\{[1-9](?:,[1-9])?\}")
 FORMAT = re.compile(r"\{([a-zA-Z_][a-zA-Z_0-9]{0,31}):%Y-%m-%d %H:%M:%S\}")
+UTC_FORMAT = re.compile(r"\{([a-zA-Z_][a-zA-Z_0-9]{0,31}):%Y-%m-%d %H:%M:%S %z\}")
 DATETIME_TEXT = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}")
 DATE_OR_TIME_FORMAT = re.compile(
     r"([a-zA-Z0-9 ]{0,16})\{([a-zA-Z_][a-zA-Z_0-9]{0,31}):"
@@ -219,7 +220,13 @@ def {fn.name}():
 
 
 def literal_datetime(
-    fn: ast.FunctionDef, library: str, name: str, call: ast.Call, imports: dict[str, str]
+    fn: ast.FunctionDef,
+    library: str,
+    name: str,
+    call: ast.Call,
+    imports: dict[str, str],
+    *,
+    utc: bool,
 ) -> bool:
     if len(call.args) != 2 or call.keywords or imports.get("datetime") != "datetime.datetime":
         return False
@@ -231,16 +238,46 @@ def literal_datetime(
         and type(text.value) is str
     ):
         return False
-    match = FORMAT.fullmatch(fmt.value)
-    if match is None or DATETIME_TEXT.fullmatch(text.value) is None:
+    match = (UTC_FORMAT if utc else FORMAT).fullmatch(fmt.value)
+    clock = text.value
+    if utc:
+        clock, _, offset = clock.rpartition(" ")
+        if offset not in {"+0000", "+00:00:00"}:
+            return False
+    if match is None or DATETIME_TEXT.fullmatch(clock) is None:
         return False
-    fields = tuple(int(field) for field in re.findall(r"[0-9]+", text.value))
+    fields = tuple(map(int, re.findall(r"[0-9]+", clock)))
+    header = f"def {fn.name}():"
+    expected = f"datetime{fields!r}"
+    if utc:
+        if (
+            name == "timezone"
+            or imports.get("sys") != "sys"
+            or imports.get("pytest") != "pytest"
+            or not fn.decorator_list
+            or not passive_test_header(fn, set(imports.values()))
+        ):
+            return False
+        year, month, day, hour, minute, second = fields
+        try:
+            datetime(year, month, day, hour, minute, second)
+        except ValueError:
+            return False
+        mark = fn.decorator_list[0]
+        assert isinstance(mark, ast.Call) and isinstance(
+            reason := mark.keywords[0].value, ast.Constant
+        )
+        header = (
+            f"@pytest.mark.skipif(sys.version_info[0] < 3, reason={reason.value!r})\n"
+            f"{header}\n    from datetime import timezone"
+        )
+        expected = f"datetime({', '.join(map(str, fields))}, tzinfo=timezone.utc)"
     return shape(
         fn,
         f"""
-def {fn.name}():
+{header}
     {name} = {library}.parse({fmt.value!r}, {text.value!r})
-    assert {name}.named[{match[1]!r}] == datetime{fields!r}
+    assert {name}.named[{match[1]!r}] == {expected}
 """,
     )
 
@@ -327,16 +364,20 @@ def literal_date_or_time(
 
 
 def closed_route(
-    index: "Index", sid: str, library: str, production: str, *, date_or_time: bool
+    index: "Index", sid: str, library: str, production: str, mode: FormatDirectiveMode
 ) -> bool:
     fn = index.syntax.get(sid)
     resolver = index.partials
     if not isinstance(fn, ast.FunctionDef) or resolver is None:
         return False
     path = index.nodes[sid].path
+    date_or_time = mode in {"date-or-time", "timezone"}
     if fn not in resolver.trees[path].body or (len(fn.body) not in (2, 3) and not date_or_time):
         return False
-    pair = direct_assignment(fn.body[0])
+    utc = mode == "timezone" and import_statement(fn.body[0], {"datetime.timezone"})
+    if utc and len(fn.body) != 3:
+        return False
+    pair = direct_assignment(fn.body[1] if utc else fn.body[0])
     if not pair or not isinstance(pair[0], ast.Name) or not isinstance(pair[1], ast.Call):
         return False
     local, call = pair[0].id, pair[1]
@@ -353,7 +394,7 @@ def closed_route(
     if binding.target == f"{production}::FixedTzOffset":
         return fixed_offset(fn, library, local)
     return binding.target == f"{production}::parse" and (
-        literal_datetime(fn, library, local, call, imports)
+        literal_datetime(fn, library, local, call, imports, utc=utc)
         or date_or_time
         and literal_date_or_time(index, sid, fn, library, production, imports)
     )
@@ -361,7 +402,7 @@ def closed_route(
 
 class FormatDirectiveFallback:
     def __init__(
-        self, before: "Index", after: "Index", paths: set[str], *, date_or_time: bool
+        self, before: "Index", after: "Index", paths: set[str], mode: FormatDirectiveMode
     ) -> None:
         self.exclusions: dict[str, set[str]] = {}
         self.paths: set[str] = set()
@@ -384,10 +425,7 @@ class FormatDirectiveFallback:
                     node.kind != "test"
                     or sid not in before.nodes
                     or before.nodes[sid].fingerprint != node.fingerprint
-                    or not all(
-                        closed_route(i, sid, library, path, date_or_time=date_or_time)
-                        for i in (before, after)
-                    )
+                    or not all(closed_route(i, sid, library, path, mode) for i in (before, after))
                 ):
                     continue
                 seeds = {path}

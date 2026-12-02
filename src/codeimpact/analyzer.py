@@ -762,7 +762,7 @@ def analyze(
     token_versioned_fstrings: bool = True,
     token_cli: bool = True,
     token_curly_escape: bool = True,
-    format_directives: FormatDirectiveMode = "date-or-time",
+    format_directives: FormatDirectiveMode = "timezone",
 ) -> Report:
     started = time.perf_counter()
     before = build_index(
@@ -871,7 +871,7 @@ def analyze(
             before,
             after,
             {nodes[sid].path for sid in changed if nodes[sid].kind == "module"},
-            date_or_time=format_directives == "date-or-time",
+            format_directives,
         )
         if format_directives
         else None

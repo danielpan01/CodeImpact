@@ -188,3 +188,53 @@ remain outside this slice. The other five cases and the frozen draft
 labels are unchanged. Independent review is pending.
 [Successor receipt](../datasets/real-v7-successors/format-date-time-v1.json)
 · [Source transition](../benchmarks/format-date-time-v1-preservation.json)
+
+## Literal UTC datetime successor
+
+`make evaluate-real-v7-format-timezone` extends the isolated `%f` proof
+to two unchanged tests in `tests/test_parse.py`. The predecessor
+reproduces 89/95 selected in the case and 411/519 across v7.
+
+| Removed test | Literal input | Base and head definition lines |
+| --- | --- | --- |
+| `test_flexible_datetime_with_timezone` | `2023-11-21 13:23:27 +0000` | 381 and 398 |
+| `test_flexible_datetime_with_timezone_that_has_colons` | `2023-11-21 13:23:27 +00:00:00` | 391 and 408 |
+
+In both revisions, the same literal named field passes `%Y-%m-%d
+%H:%M:%S %z` to `_handle_field`. The membership checks in
+`extract_format` and `_handle_field` iterate table keys.
+`get_regex_for_datetime_format` substitutes the seven corresponding
+values without reading `%f`. The `%z` value at `parse.py:311` and
+the 19 ordered keys are identical. The initializer at `parse.py:319`
+therefore passes the same joined keys to `re.compile` in both revisions.
+The masked source audit also pins the path to
+`datetime.strptime(x, type)` and the explicit year avoids the
+runtime-year substitution.
+
+Both tests use the exact `pytest.mark.skipif(sys.version_info[0] < 3, ...)`
+guard and import `timezone` directly from `datetime` inside the test.
+Their named result assertions use the bound standard-library
+`datetime` constructor and `tzinfo=timezone.utc`. Standard-library
+spot checks on CPython 3.12.0 and 3.14.7 confirmed that the guard allows
+both tests and both values equal their UTC assertions. The malformed
+inputs `+000` and `+00:0000` were rejected on those interpreters.
+
+Each removed recommendation had score 40 and the both-revision path
+`test → parse → parse.py::<module>`. There were no additions or
+reroutes. Retained recommendations, graph edges, and the other five
+case analyses match the predecessor. All three draft-affected tests
+retain their evidence.
+
+| Scope | Selected | Draft TP | Draft FP | Draft FN | Draft TN | Uncertain selected / total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fractional seconds | 87/95 | 3 | 84 | 0 | 8 | 0/0 |
+| V7 overall | **409/519** | **22** | **373** | **0** | **110** | **14/14** |
+
+The proof is limited to those two offset spellings, a valid literal
+clock value, an unambiguous import and guard, and the complete
+single-call assertion. Nonzero and malformed offsets, computed values,
+`%f` formats, shadowed bindings, changed initialization, and additional
+calls retain recommendations. An independent test-module path still
+supports selection where present. Frozen labels remain draft.
+[Successor receipt](../datasets/real-v7-successors/format-timezone-v1.json)
+· [Source transition](../benchmarks/format-timezone-v1-preservation.json)

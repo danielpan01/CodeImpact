@@ -354,6 +354,15 @@ ordinal day must resolve within that year, and each clock value must be
 within range. Every call and assertion in the supported sequence must
 qualify in both revisions.
 [Supported formats and measured delta](REAL_EVALUATION_V7.md#literal-date-and-time-successor)
+
+The UTC datetime successor admits the same single datetime field with
+`%z` and the literal offsets `+0000` and `+00:00:00`. The masked
+production AST pins the `%z` entry, key-only regex initialization,
+substitution, and conversion. The test proof checks the exact Python 3
+skip guard, standard-library bindings, local `timezone` import, and
+`timezone.utc` assertion. Additional statements or an unproved offset
+keep the recommendation.
+[UTC source audit and measured delta](REAL_EVALUATION_V7.md#literal-utc-datetime-successor)
 Arbitrary mutation, reflection, descriptors, implicit protocols, closure/data flow,
 fixture injection and runtime imports remain incomplete. This filter is not a
 proof that unselected tests are independent.
