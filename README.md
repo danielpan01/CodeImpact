@@ -579,6 +579,11 @@ and mixed captures from three untyped literal formats. V7 selects **404/519**,
 with **368 draft false positives and zero false negatives**.
 [Plain capture results](docs/REAL_EVALUATION_V7.md#plain-capture-successor)
 
+`make evaluate-real-v7-format-repeated-captures` checks matching and
+mismatching literal backreferences for untyped and decimal named fields.
+V7 selects **400/519**, with **364 draft false positives and zero false
+negatives**. [Repeated named capture results](docs/REAL_EVALUATION_V7.md#repeated-named-capture-successor)
+
 ## Quality checks
 
 ```sh
@@ -640,6 +645,7 @@ make evaluate-real-v7-format-timezone
 make evaluate-real-v7-format-multi-date
 make evaluate-real-v7-format-legacy-datetime
 make evaluate-real-v7-format-plain-captures
+make evaluate-real-v7-format-repeated-captures
 make verify-pilot
 cd web
 npm run install:browsers

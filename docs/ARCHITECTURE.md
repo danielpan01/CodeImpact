@@ -395,6 +395,18 @@ Repeated names, typed fields, computed arguments, and unsupported
 assertions retain fallback.
 [Plain capture source audit and measured delta](REAL_EVALUATION_V7.md#plain-capture-successor)
 
+The repeated named capture successor admits exactly two identical named
+fields with a single space separator and one literal input per field.
+The fields may be untyped or use the same bare `:d` specifier. The
+audited parser binds one group and uses a case-insensitive backreference
+for the second field. A match must assert the first captured string or
+its single decimal conversion. A mismatch must assert `None` because the
+parser returns before conversion. The proof compares the bounded ASCII
+input text before conversion and requires both revisions to qualify.
+Mixed types, custom converters, and unsupported input or assertion
+shapes retain fallback.
+[Repeated named capture source audit and measured delta](REAL_EVALUATION_V7.md#repeated-named-capture-successor)
+
 Arbitrary mutation, reflection, descriptors, implicit protocols, closure/data flow,
 fixture injection and runtime imports remain incomplete. This filter is not a
 proof that unselected tests are independent.

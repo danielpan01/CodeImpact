@@ -19,7 +19,15 @@ if TYPE_CHECKING:
     from codeimpact.analyzer import Index
 
 FormatDirectiveMode = (
-    bool | Literal["date-or-time", "timezone", "multi-date", "legacy-datetime", "plain-captures"]
+    bool
+    | Literal[
+        "date-or-time",
+        "timezone",
+        "multi-date",
+        "legacy-datetime",
+        "plain-captures",
+        "repeated-captures",
+    ]
 )
 
 TABLE = "dt_format_to_regex"
@@ -66,6 +74,7 @@ LEGACY_DATETIME_TEXT = {
 }
 PLAIN_CAPTURE_WORD = re.compile(r"[A-Za-z0-9]{1,32}")
 PLAIN_CAPTURE_FIELD = re.compile(r"\{([A-Za-z][A-Za-z0-9_]{0,31}|)\}")
+REPEATED_CAPTURE_FIELD = re.compile(r"\{([A-Za-z][A-Za-z0-9_]{0,31})(:d)?\}")
 TEST_IMPORTS = {
     "datetime.date",
     "datetime.datetime",
@@ -562,6 +571,44 @@ def literal_plain_captures(
     return shape(fn, "\n".join(verified))
 
 
+def literal_repeated_captures(
+    index: "Index",
+    sid: str,
+    fn: ast.FunctionDef,
+    library: str,
+    production: str,
+    imports: dict[str, str],
+) -> bool:
+    if len(fn.body) != 2:
+        return False
+    parsed = literal_parse_assignment(index, sid, fn.body[0], library, production, imports)
+    if parsed is None:
+        return False
+    local, fmt, text = parsed
+    field, _, repeated = fmt.partition(" ")
+    match = REPEATED_CAPTURE_FIELD.fullmatch(field)
+    if match is None or field != repeated:
+        return False
+    name, decimal_spec = match.groups()
+    first, _, second = text.partition(" ")
+    word = SHORT_DECIMAL if decimal_spec else PLAIN_CAPTURE_WORD
+    if word.fullmatch(first) is None or word.fullmatch(second) is None:
+        return False
+    # The audited parser compares the captured text under IGNORECASE before
+    # converting the single registered group. Both operands are ASCII.
+    if first.lower() == second.lower():
+        value = int(first, 10) if decimal_spec else first
+        assertion = f"{local}.named == {{{name!r}: {value!r}}}"
+    else:
+        assertion = f"{local} is None"
+    return shape(
+        fn,
+        f"def {fn.name}():\n"
+        f"    {local} = {library}.parse({fmt!r}, {text!r})\n"
+        f"    assert {assertion}",
+    )
+
+
 def closed_route(
     index: "Index", sid: str, library: str, production: str, mode: FormatDirectiveMode
 ) -> bool:
@@ -570,7 +617,8 @@ def closed_route(
     if not isinstance(fn, ast.FunctionDef) or resolver is None:
         return False
     path = index.nodes[sid].path
-    legacy_datetime = mode in {"legacy-datetime", "plain-captures"}
+    plain_captures = mode in {"plain-captures", "repeated-captures"}
+    legacy_datetime = mode == "legacy-datetime" or plain_captures
     multi_date = mode == "multi-date" or legacy_datetime
     date_or_time = multi_date or mode in {"date-or-time", "timezone"}
     if fn not in resolver.trees[path].body or (len(fn.body) not in (2, 3) and not date_or_time):
@@ -602,8 +650,10 @@ def closed_route(
         and literal_date_captures(index, sid, fn, library, production, imports)
         or legacy_datetime
         and literal_legacy_datetimes(index, sid, fn, library, production, imports)
-        or mode == "plain-captures"
+        or plain_captures
         and literal_plain_captures(index, sid, fn, library, production, imports)
+        or mode == "repeated-captures"
+        and literal_repeated_captures(index, sid, fn, library, production, imports)
     )
 
 

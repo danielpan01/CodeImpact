@@ -38,6 +38,7 @@ class Receipt(StrictModel):
         "format-multi-date-v1",
         "format-legacy-datetime-v1",
         "format-plain-captures-v1",
+        "format-repeated-captures-v1",
     ]
     preservation_sha256: SHA256
     predecessor_report_sha256: SHA256

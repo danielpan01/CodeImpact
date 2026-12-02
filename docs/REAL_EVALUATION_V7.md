@@ -405,3 +405,65 @@ separators, and indexed result assertions remain outside this slice.
 Frozen labels remain draft.
 [Successor receipt](../datasets/real-v7-successors/format-plain-captures-v1.json)
 · [Source transition](../benchmarks/format-plain-captures-v1-preservation.json)
+
+## Repeated named capture successor
+
+`make evaluate-real-v7-format-repeated-captures` checks four unchanged
+tests that call the bound `parse.py::parse` entry point with default
+options. The fresh parser starts with an empty custom converter map
+and applies the same anchored, case-insensitive regex in both revisions.
+The separate addition of the unmarked fractional-precision test remains
+subject to the registration check.
+
+| Test in `tests/test_parse.py` and start line in both revisions | Format | Input | Asserted result |
+| --- | --- | --- | --- |
+| `test_named_repeated` at 148 | `{n} {n}` | `x x` | `r.named == {"n": "x"}` |
+| `test_named_repeated_fail_value` at 160 | `{n} {n}` | `x y` | `r is None` |
+| `test_named_repeated_type` at 154 | `{n:d} {n:d}` | `1 1` | `r.named == {"n": 1}` |
+| `test_named_repeated_type_fail_value` at 166 | `{n:d} {n:d}` | `1 2` | `r is None` |
+
+The first `n` field records its format and registers the single
+named group at `parse.py:657–673`. The untyped first field returns
+`(?P<n>.+?)` at lines 680–682. For a decimal first field,
+`extract_format` accepts `d` from `ALLOWED_TYPES` at lines 388–396,
+short-circuiting its directive-key check. The `d` branch at lines
+732–741 then builds the numeric group and registers `int_convert()`
+before the datetime directive lookup at line 742. The default-base
+converter uses base ten for the admitted digit strings.
+
+The second `n` field verifies the same format and returns
+`(?P=n)` at lines 658–667 before registering a group or selecting a
+converter. On success, `evaluate_result` reads the first capture
+and calls its converter once if registered. On a failed backreference,
+`Parser.parse` returns `None` at lines 494–496 before evaluating any
+group. The plain match keeps the first spelling under case-insensitive
+matching. The decimal backreference compares raw text, so `01 1`
+fails before either value can be converted.
+
+The key-only regex initializer at line 319 remains identical. The full
+production AST matches in both revisions after masking only the edited
+`%f` value. Standard-library checks on CPython 3.12.0 and 3.14.7
+confirmed the single-group layouts, successful capture values, and
+mismatch outcomes from the captured patterns. Upstream code was read as
+data.
+
+The four IDs in the table leave both the recommendation and impact
+lists. Their former score was 40 and their both-revision path ran
+through `parse.py::parse` to `parse.py::<module>`. There are zero
+additions or reroutes. The case drops from 82/95 to **78/95 selected**,
+with three draft true positives, 75 false positives, zero false
+negatives, and 17 true negatives. Overall v7 drops from 404/519 to
+**400/519**, with 22 draft true positives, 364 false positives, zero
+false negatives, 119 true negatives, and all 14 uncertain selections.
+All affected and uncertain recommendations retain their full evidence.
+The graph and the other five case analyses match the predecessor.
+
+The proof accepts two identical fields with bounded ASCII alphanumeric
+text or up to three ASCII decimal digits per field and requires the exact
+named dictionary or `None` assertion. Computed formats, mixed types,
+`%f`, custom converters, unproved initialization, and independent
+paths keep their recommendations. In particular,
+`test_named_repeated_type_mismatch` retains its score-40 path through
+`parse.py::compile`. Frozen labels remain draft.
+[Successor receipt](../datasets/real-v7-successors/format-repeated-captures-v1.json)
+· [Source transition](../benchmarks/format-repeated-captures-v1-preservation.json)
