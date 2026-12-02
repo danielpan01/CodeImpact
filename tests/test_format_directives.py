@@ -295,3 +295,66 @@ def test_literal_dates_keep_independent_test_module_evidence(request_pair):
         MULTI_FIELD,
         f"{PARSE_TESTS}::<module>",
     ]
+
+
+LEGACY_GROUPS = "tests/test_parse.py::test_datetime_group_count"
+
+
+def test_seven_legacy_datetime_calls_bypass_fractional_entry(request_pair):
+    rows = selected(request_pair)
+    assert LEGACY_GROUPS not in rows
+    assert {READER, GENERATED, ADDED} <= rows.keys()
+
+
+@pytest.mark.parametrize(
+    ("original", "edited"),
+    [
+        ('"{:tt} {}", "10:21 spam"', '"{:%H:%M:%S.%f} {}", "10:21:22.123456 spam"'),
+        ('"{:tt} {}", "10:21 spam"', '"{:unknown} {}", "10:21 spam"'),
+        ('"{:tt} {}", "10:21 spam"', 'runtime_format, "10:21 spam"'),
+        ('"{:tt} {}", "10:21 spam"', '"{:tt} {}", runtime_text'),
+        (
+            'parse.parse("{:tt} {}", "10:21 spam")',
+            'parse.parse("{:tt} {}", "10:21 spam", extra_types={"tt": convert})',
+        ),
+        ("1972-01-01 spam", "1972-02-30 spam"),
+        ("21/Nov/2011:10:21:36 +1000 spam", "21/Nov/2011:10:21:36 +9999 spam"),
+        ('r.fixed[1] == "spam"', 'r.fixed[2] == "spam"'),
+        ('r.fixed[1] == "spam"', 'r.fixed[1] == "other"'),
+    ],
+)
+def test_every_legacy_datetime_call_and_capture_requires_proof(request_pair, original, edited):
+    for snapshot in (request_pair.base, request_pair.head):
+        source = snapshot.files[PARSE_TESTS]
+        start = source.index("def test_datetime_group_count():")
+        stop = source.index("\ndef ", start + 1)
+        block = source[start:stop]
+        assert original in block
+        snapshot.files[PARSE_TESTS] = (
+            source[:start] + block.replace(original, edited, 1) + source[stop:]
+        )
+    assert LEGACY_GROUPS in selected(request_pair)
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        '\ndt_format_symbols_re = re.compile("|".join(dt_format_to_regex.values()))\n',
+        "\ndate_convert = custom_converter\n",
+        '\nTIME_PAT = r"(.*)"\n',
+    ],
+)
+def test_legacy_datetime_keeps_unproved_initialization(request_pair, edit):
+    request_pair.head.files["parse.py"] += edit
+    assert LEGACY_GROUPS in selected(request_pair)
+
+
+def test_legacy_datetime_keeps_independent_test_module_evidence(request_pair):
+    request_pair.head.files[PARSE_TESTS] = request_pair.head.files[PARSE_TESTS].replace(
+        "Python 3.5 removed the limit of 100 named groups",
+        "Python 3.5 changed the limit of 100 named groups",
+    )
+    assert selected(request_pair)[LEGACY_GROUPS].evidence_path == [
+        LEGACY_GROUPS,
+        f"{PARSE_TESTS}::<module>",
+    ]

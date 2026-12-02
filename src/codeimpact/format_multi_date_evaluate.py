@@ -9,6 +9,7 @@ from codeimpact.fresh_evaluate import (
     FORMAT_MULTI_DATE_SOURCE_CHANGES,
     FORMAT_MULTI_DATE_TRANSITION,
     PROJECT,
+    format_legacy_datetime_source_hash,
 )
 from codeimpact.real_evaluate import main as real_main
 from codeimpact.v7_evaluate import DIRECTORY
@@ -19,7 +20,9 @@ SOURCES = FORMAT_MULTI_DATE_SOURCE_CHANGES | {"src/codeimpact/format_multi_date_
 
 
 def evaluate_format_multi_date(directory: Path) -> dict[str, Any]:
-    receipt = verified_receipt(NAME, FORMAT_MULTI_DATE_TRANSITION, SOURCES)
+    receipt = verified_receipt(
+        NAME, FORMAT_MULTI_DATE_TRANSITION, SOURCES, format_legacy_datetime_source_hash
+    )
     return measure(directory, evaluate_format_timezone(directory), receipt, "multi-date")
 
 

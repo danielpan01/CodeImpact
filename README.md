@@ -570,6 +570,10 @@ positives and zero false negatives**. [UTC datetime results](docs/REAL_EVALUATIO
 literal date-capture test. V7 selects **408/519**, with **372 draft false
 positives and zero false negatives**. [Date capture results](docs/REAL_EVALUATION_V7.md#literal-date-capture-successor)
 
+`make evaluate-real-v7-format-legacy-datetime` checks the seven legacy
+datetime group-count calls. V7 selects **407/519**, with **371 draft
+false positives and zero false negatives**. [Legacy datetime results](docs/REAL_EVALUATION_V7.md#legacy-datetime-successor)
+
 ## Quality checks
 
 ```sh
@@ -629,6 +633,7 @@ make evaluate-real-v7-format-directives
 make evaluate-real-v7-format-date-time
 make evaluate-real-v7-format-timezone
 make evaluate-real-v7-format-multi-date
+make evaluate-real-v7-format-legacy-datetime
 make verify-pilot
 cd web
 npm run install:browsers

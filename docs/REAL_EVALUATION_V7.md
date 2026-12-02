@@ -293,3 +293,58 @@ and shadowed assertion bindings keep fallback. An independent test-module
 path continues to support selection. Frozen labels remain draft.
 [Successor receipt](../datasets/real-v7-successors/format-multi-date-v1.json)
 · [Source transition](../benchmarks/format-multi-date-v1-preservation.json)
+
+## Legacy datetime successor
+
+`make evaluate-real-v7-format-legacy-datetime` checks the seven calls in
+`tests/test_parse.py::test_datetime_group_count` at lines 591–606 in the
+base and 608–623 in the head. Each uses `{:alias} {}` and expects
+`r.fixed[1] == "spam"`. The parser normalizes the default
+`extra_types=None` to an empty mapping, so field dispatch reaches the
+built-in alias. These aliases contain none of the
+19 directive keys. The membership check at `parse.py:742` therefore
+reads only keys and skips `get_regex_for_datetime_format`. Regex
+initialization at `parse.py:319` still joins the identical keys in both
+revisions.
+
+| Alias | Literal input before ` spam` | `date_convert` inputs used | Inner regex groups | Regex group for `spam` |
+| --- | --- | --- | ---: | ---: |
+| `ti` | `1972-01-01` | Year, month, day. Optional clock and zone absent. | 7 | 9 |
+| `tg` | `1-1-1972` | Day, month, year. Optional clock, AM/PM, and zone absent. | 9 | 11 |
+| `ta` | `1-1-1972` | Month, day, year. Optional clock, AM/PM, and zone absent. | 9 | 11 |
+| `th` | `21/Nov/2011:10:21:36 +1000` | Day, month, year, clock, and +600-minute fixed offset. | 6 | 8 |
+| `te` | `21 Nov 2011 10:21:36 +1000` | Day, month, year, clock, and +600-minute fixed offset. | 8 | 10 |
+| `tc` | `Mon Nov 21 10:21:36 2011` | Separate day, month, and year captures and a clock. | 8 | 10 |
+| `tt` | `10:21` | Clock only. Seconds default to zero, AM/PM and zone absent. | 5 | 7 |
+
+The unchanged dispatch arms at `parse.py:745–789` bind `partial(date_convert, ...)` with
+the same capture indices in both revisions. The legacy converter
+uses `MONTHS_MAP` for `Nov` and numeric splitting for the other date
+parts. Its timezone path parses `+1000` and calls the unchanged
+`FixedTzOffset` constructor. The time-only path produces a `time`.
+These inputs take no locale lookup or current-year branch.
+
+The first field adds one outer capture in addition to its inner groups.
+`_group_index` skips those inner groups, so the empty second field
+registers the trailing capture as the second fixed field.
+`evaluate_result` converts the first field and assembles the two fixed
+results in order. Standard-library checks on CPython 3.12.0 and 3.14.7
+confirmed all seven match layouts and converter inputs in both snapshots.
+The captured parser and tests were inspected as data.
+
+Exactly one recommendation drops. Its score was 40 and its
+both-revision path was `test → parse → parse.py::<module>`. There are
+zero additions or reroutes. The case drops from 86/95 to **85/95
+selected**, with three draft true positives, 82 false positives, zero
+false negatives, and ten true negatives. Overall v7 is **407/519
+selected**, with 371 draft false positives and zero false negatives.
+All three draft-affected tests, the 14 uncertain selections, graph
+edges, retained evidence, and the other five analyses match the
+predecessor.
+
+Any unsupported alias, fractional or unknown format, malformed input,
+custom converter, changed initializer, or mismatched assertion keeps
+fallback. Independent test-module evidence also survives. Frozen
+labels remain draft.
+[Successor receipt](../datasets/real-v7-successors/format-legacy-datetime-v1.json)
+· [Source transition](../benchmarks/format-legacy-datetime-v1-preservation.json)

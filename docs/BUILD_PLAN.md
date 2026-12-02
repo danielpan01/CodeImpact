@@ -139,6 +139,7 @@ not another replacement of the frontend. See FRONTEND_ROADMAP.md and VALIDATION.
 | Parse literal dates and times — implemented | Prove all literal date, ordinal-date and clock inputs in four tests against the isolated `%f` edit | Four more recommendations drop. V7 selects 411/519 with 375 draft false positives, zero false negatives, and 14 uncertain selections | Runtime-derived years, timezone inputs, and multi-field formats retain evidence. [Successor results](REAL_EVALUATION_V7.md#literal-date-and-time-successor) |
 | Parse literal UTC datetimes — implemented | Audit the `%z` value, key-only initialization, local `timezone` import, UTC assertion, and version mark in both revisions | Two more recommendations drop. V7 selects 409/519 with 373 draft false positives, zero false negatives, and 14 uncertain selections | Other offsets, dynamic bindings, runtime-derived date assertions, and multi-field formats retain evidence. [Successor results](REAL_EVALUATION_V7.md#literal-utc-datetime-successor) |
 | Parse literal date captures — implemented | Check all six literal calls, including month names, decimal fields, and positional and named assertions | One more recommendation drops. V7 selects 408/519 with 372 draft false positives, zero false negatives, and 14 uncertain selections | Locale changes in captured setup and unsupported formats or assertions retain evidence. [Successor results](REAL_EVALUATION_V7.md#literal-date-capture-successor) |
+| Parse legacy datetime group counts — implemented | Trace the seven literal aliases through key-only dispatch, their unchanged converters, and the trailing fixed capture | One more recommendation drops. V7 selects 407/519 with 371 draft false positives, zero false negatives, and 14 uncertain selections | Unsupported inputs, custom converters, mismatched captures, and initialization changes retain evidence. [Successor results](REAL_EVALUATION_V7.md#legacy-datetime-successor) |
 | 11 | Developer pilot and usability iteration — owner-deferred | Other developers can expose workflow problems not visible to automated tests | Owner resumes the pilot; actual participants complete prepared tasks; feedback and resulting changes are documented |
 | 12 | Controlled hosted pilot — owner-deferred | The service is verified locally, not on a real host | Owner chooses/authorizes a host; TLS, secrets, Linux isolation/resource behavior, rate limits, recovery and privacy are verified there |
 | 13 | Integrations and persistence — conditional | Accounts, server-side report storage, CI annotations or private repositories need real usage requirements | A specific pilot need justifies one bounded feature and its access/data-retention model |
@@ -318,6 +319,7 @@ Run focused tests plus `make check`, `make evaluate`, `make evaluate-real`,
 `make evaluate-real-v7-format-date-time`,
 `make evaluate-real-v7-format-timezone`,
 `make evaluate-real-v7-format-multi-date`,
+`make evaluate-real-v7-format-legacy-datetime`,
 `make verify-pilot`, and
 `cd web && npm run test:e2e` for application changes. Include frontend formatting
 for UI work. Verify relevant determinism and unchanged historical receipts, update
