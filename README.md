@@ -584,6 +584,11 @@ mismatching literal backreferences for untyped and decimal named fields.
 V7 selects **400/519**, with **364 draft false positives and zero false
 negatives**. [Repeated named capture results](docs/REAL_EVALUATION_V7.md#repeated-named-capture-successor)
 
+`make evaluate-real-v7-format-typed-captures` checks fixed and named
+captures from literal decimal and word formats, including failed matches.
+V7 selects **396/519**, with **360 draft false positives and zero false
+negatives**. [Literal decimal and word capture results](docs/REAL_EVALUATION_V7.md#literal-decimal-and-word-capture-successor)
+
 ## Quality checks
 
 ```sh
@@ -646,6 +651,7 @@ make evaluate-real-v7-format-multi-date
 make evaluate-real-v7-format-legacy-datetime
 make evaluate-real-v7-format-plain-captures
 make evaluate-real-v7-format-repeated-captures
+make evaluate-real-v7-format-typed-captures
 make verify-pilot
 cd web
 npm run install:browsers

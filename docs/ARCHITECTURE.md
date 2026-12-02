@@ -407,6 +407,18 @@ Mixed types, custom converters, and unsupported input or assertion
 shapes retain fallback.
 [Repeated named capture source audit and measured delta](REAL_EVALUATION_V7.md#repeated-named-capture-successor)
 
+The literal decimal and word capture successor checks a bare anonymous
+`:d` field or two fixed or distinct named fields after a literal prefix.
+The two-field form admits untyped fields and bare `:d` or `:w`, with
+at least one typed field. Inputs use single spaces and bounded ASCII
+alphanumeric tokens. A decimal field accepts up to three digits and
+proves a miss for bare letters. A word field keeps its text. The proof
+checks the exact result tuple or dictionary, or the `None` assertion
+on a miss. Each direct call in the test must qualify in both revisions.
+Unknown bindings, unsupported inputs, and independent paths retain
+their evidence.
+[Literal decimal and word capture source audit and measured delta](REAL_EVALUATION_V7.md#literal-decimal-and-word-capture-successor)
+
 Arbitrary mutation, reflection, descriptors, implicit protocols, closure/data flow,
 fixture injection and runtime imports remain incomplete. This filter is not a
 proof that unselected tests are independent.

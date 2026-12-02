@@ -9,6 +9,7 @@ from codeimpact.fresh_evaluate import (
     FORMAT_REPEATED_CAPTURES_SOURCE_CHANGES,
     FORMAT_REPEATED_CAPTURES_TRANSITION,
     PROJECT,
+    format_typed_captures_source_hash,
 )
 from codeimpact.real_evaluate import main as real_main
 from codeimpact.v7_evaluate import DIRECTORY
@@ -21,7 +22,9 @@ SOURCES = FORMAT_REPEATED_CAPTURES_SOURCE_CHANGES | {
 
 
 def evaluate_format_repeated_captures(directory: Path) -> dict[str, Any]:
-    receipt = verified_receipt(NAME, FORMAT_REPEATED_CAPTURES_TRANSITION, SOURCES)
+    receipt = verified_receipt(
+        NAME, FORMAT_REPEATED_CAPTURES_TRANSITION, SOURCES, format_typed_captures_source_hash
+    )
     return measure(
         directory, evaluate_format_plain_captures(directory), receipt, "repeated-captures"
     )

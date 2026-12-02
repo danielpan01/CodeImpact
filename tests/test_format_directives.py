@@ -470,7 +470,7 @@ def test_repeated_capture_bypasses_fractional_entry(request_pair, sid):
         assert rows[retained] == previous[retained]
 
 
-def replace_repeated_test(request_pair, name, original, edited):
+def replace_test_source(request_pair, name, original, edited):
     for snapshot in (request_pair.base, request_pair.head):
         source = snapshot.files[PARSE_TESTS]
         start = source.index(f"def {name}():")
@@ -504,7 +504,7 @@ def test_repeated_capture_requires_supported_format_input_and_result(
     request_pair, original, edited
 ):
     name = "test_named_repeated_type"
-    replace_repeated_test(request_pair, name, original, edited)
+    replace_test_source(request_pair, name, original, edited)
     sid = f"{PARSE_TESTS}::{name}"
     assert selected(request_pair)[sid].evidence_path == [
         sid,
@@ -515,19 +515,19 @@ def test_repeated_capture_requires_supported_format_input_and_result(
 
 def test_repeated_capture_requires_none_for_mismatch(request_pair):
     name = "test_named_repeated_fail_value"
-    replace_repeated_test(request_pair, name, "assert r is None", 'assert r.named == {"n": "x"}')
+    replace_test_source(request_pair, name, "assert r is None", 'assert r.named == {"n": "x"}')
     assert f"{PARSE_TESTS}::{name}" in selected(request_pair)
 
 
 def test_decimal_backreference_compares_text_before_conversion(request_pair):
     name = "test_named_repeated_type_fail_value"
-    replace_repeated_test(request_pair, name, '"1 2"', '"01 1"')
+    replace_test_source(request_pair, name, '"1 2"', '"01 1"')
     assert f"{PARSE_TESTS}::{name}" not in selected(request_pair)
 
 
 def test_plain_backreference_matches_case_insensitively(request_pair):
     name = "test_named_repeated"
-    replace_repeated_test(request_pair, name, '"x x"', '"x X"')
+    replace_test_source(request_pair, name, '"x x"', '"x X"')
     assert f"{PARSE_TESTS}::{name}" not in selected(request_pair)
 
 
@@ -551,4 +551,91 @@ def test_repeated_capture_keeps_independent_test_module_evidence(request_pair):
     )
     rows = selected(request_pair)
     for sid in REPEATED_CAPTURES:
+        assert rows[sid].evidence_path == [sid, f"{PARSE_TESTS}::<module>"]
+
+
+TYPED_CAPTURES = tuple(
+    f"{PARSE_TESTS}::{name}"
+    for name in ("test_typed", "test_named_typed", "test_typed_fail", "test_hexadecimal")
+)
+
+
+@pytest.mark.parametrize("sid", TYPED_CAPTURES)
+def test_typed_literal_capture_bypasses_fractional_entry(request_pair, sid):
+    previous = selected(request_pair, format_directives="repeated-captures")
+    assert previous[sid].evidence_path == [sid, "parse.py::parse", "parse.py::<module>"]
+    assert previous[sid].path_revision == "both"
+    rows = selected(request_pair)
+    assert sid not in rows
+    for retained in (READER, GENERATED, ADDED, TYPE_MISMATCH):
+        assert rows[retained] == previous[retained]
+
+
+@pytest.mark.parametrize(
+    ("original", "edited"),
+    [
+        ('"hello {:w} {:w}"', "runtime_format"),
+        ('"hello {:w} {:w}"', '"hello {:%f} {:w}"'),
+        ('"hello {:w} {:w}"', '"hello {:d} {:D}"'),
+        ('"hello {:w} {:w}", "hello 12 people"', '"hello {:w} {:w}", runtime_text'),
+        (
+            '"hello {:w} {:w}", "hello 12 people")',
+            '"hello {:w} {:w}", "hello 12 people", extra_types={"w": convert})',
+        ),
+        ('"hello 12 people"', '"hello 0x10 people"'),
+        ('"hello 12 people"', '"hello -12 people"'),
+        ('"hello 12 people"', '"hello １２ people"'),
+        ('"hello 12 people"', '"hello 1234 people"'),
+        ('"hello 12 people"', '"hello  12 people"'),
+        ('("12", "people")', '(12, "people")'),
+        ('(12, "people")', '(12, "wrong")'),
+    ],
+)
+def test_all_typed_capture_calls_require_proof(request_pair, original, edited):
+    replace_test_source(request_pair, "test_typed", original, edited)
+    sid = f"{PARSE_TESTS}::test_typed"
+    assert selected(request_pair)[sid].evidence_path == [
+        sid,
+        "parse.py::parse",
+        "parse.py::<module>",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("name", "original", "edited"),
+    [
+        ("test_typed_fail", '"hello people 12"', '"hello 12 people"'),
+        ("test_hexadecimal", '"abcdef"', '"0xabcdef"'),
+        ("test_hexadecimal", '"abcdef"', '"12"'),
+        ("test_named_typed", '"number": "12"', '"number": 12'),
+        ("test_named_typed", "{number:w} {things}", "{number:w} {number}"),
+    ],
+)
+def test_typed_capture_keeps_mismatched_assertions_or_bindings(
+    request_pair, name, original, edited
+):
+    replace_test_source(request_pair, name, original, edited)
+    assert f"{PARSE_TESTS}::{name}" in selected(request_pair)
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        '\ndt_format_symbols_re = re.compile("|".join(dt_format_to_regex.values()))\n',
+        "\nint_convert = custom_converter\n",
+        '\nALLOWED_TYPES.discard("w")\n',
+    ],
+)
+def test_typed_capture_keeps_unproved_initialization_in_one_revision(request_pair, edit):
+    request_pair.head.files["parse.py"] += edit
+    assert set(TYPED_CAPTURES) <= selected(request_pair).keys()
+
+
+def test_typed_capture_keeps_independent_test_module_evidence(request_pair):
+    request_pair.head.files[PARSE_TESTS] = request_pair.head.files[PARSE_TESTS].replace(
+        "Python 3.5 removed the limit of 100 named groups",
+        "Python 3.5 changed the limit of 100 named groups",
+    )
+    rows = selected(request_pair)
+    for sid in TYPED_CAPTURES:
         assert rows[sid].evidence_path == [sid, f"{PARSE_TESTS}::<module>"]

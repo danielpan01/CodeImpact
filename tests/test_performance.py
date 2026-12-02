@@ -1241,6 +1241,36 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
             if repeated_sources[path] != plain_sources[path]
         }
     )
+    typed_captures = json.loads(
+        (ROOT / "benchmarks/format-typed-captures-v1-preservation.json").read_text()
+    )
+    assert (
+        hashlib.sha256(
+            (ROOT / "benchmarks/format-repeated-captures-v1-preservation.json").read_bytes()
+        ).hexdigest()
+        == typed_captures["previous_receipt_sha256"]
+    )
+    typed_sources = typed_captures["current_sources_sha256"]
+    typed_changes = {
+        "src/codeimpact/analyzer.py",
+        "src/codeimpact/format_directives.py",
+        "src/codeimpact/format_directives_evaluate.py",
+        "src/codeimpact/format_repeated_captures_evaluate.py",
+        "src/codeimpact/fresh_evaluate.py",
+    }
+    assert typed_captures["added_corpus_sha256"] == {}
+    assert set(typed_sources) == typed_changes | {
+        "src/codeimpact/format_typed_captures_evaluate.py",
+    }
+    assert (
+        set(typed_captures["changed_historical_sources"])
+        == typed_changes
+        == {
+            path
+            for path in typed_sources.keys() & repeated_sources.keys()
+            if typed_sources[path] != repeated_sources[path]
+        }
+    )
     extensions = (
         current,
         latest,
@@ -1303,6 +1333,7 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         legacy_datetime,
         plain_captures,
         repeated_captures,
+        typed_captures,
     )
     assert corpus == historical.union(*(r["added_corpus_sha256"] for r in extensions))
     assert CURRENT_SOURCES <= params["current_sources_sha256"].keys()

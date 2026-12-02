@@ -27,6 +27,7 @@ FormatDirectiveMode = (
         "legacy-datetime",
         "plain-captures",
         "repeated-captures",
+        "typed-captures",
     ]
 )
 
@@ -75,6 +76,7 @@ LEGACY_DATETIME_TEXT = {
 PLAIN_CAPTURE_WORD = re.compile(r"[A-Za-z0-9]{1,32}")
 PLAIN_CAPTURE_FIELD = re.compile(r"\{([A-Za-z][A-Za-z0-9_]{0,31}|)\}")
 REPEATED_CAPTURE_FIELD = re.compile(r"\{([A-Za-z][A-Za-z0-9_]{0,31})(:d)?\}")
+TYPED_CAPTURE_FIELD = re.compile(r"\{([A-Za-z][A-Za-z0-9_]{0,31}|)(?::([dw]))?\}")
 TEST_IMPORTS = {
     "datetime.date",
     "datetime.datetime",
@@ -349,20 +351,15 @@ def date_or_time_value(fmt: str, text: str) -> tuple[str, str, tuple[int, ...]] 
     return name, "time", (hours, minutes, seconds)
 
 
-def literal_parse_assignment(
+def literal_parse_call(
     index: "Index",
     sid: str,
-    statement: ast.stmt,
+    call: ast.expr,
     library: str,
     production: str,
-    imports: dict[str, str],
-) -> tuple[str, str, str] | None:
-    pair = direct_assignment(statement)
+) -> tuple[str, str] | None:
     if (
-        pair is None
-        or not isinstance(local := pair[0], ast.Name)
-        or local.id in imports
-        or not isinstance(call := pair[1], ast.Call)
+        not isinstance(call, ast.Call)
         or dotted(call.func) != f"{library}.parse"
         or len(call.args) != 2
         or call.keywords
@@ -379,7 +376,24 @@ def literal_parse_assignment(
         and type(text.value) is str
     ):
         return None
-    return local.id, fmt.value, text.value
+    return fmt.value, text.value
+
+
+def literal_parse_assignment(
+    index: "Index",
+    sid: str,
+    statement: ast.stmt,
+    library: str,
+    production: str,
+    imports: dict[str, str],
+) -> tuple[str, str, str] | None:
+    pair = direct_assignment(statement)
+    if pair is None or not isinstance(local := pair[0], ast.Name) or local.id in imports:
+        return None
+    parsed = literal_parse_call(index, sid, pair[1], library, production)
+    if parsed is None:
+        return None
+    return local.id, *parsed
 
 
 def literal_date_or_time(
@@ -609,6 +623,89 @@ def literal_repeated_captures(
     )
 
 
+def typed_capture_assertion(fmt: str, text: str, result: str) -> str | None:
+    fields = fmt.split(" ", 2)
+    values = text.split(" ", 2)
+    if len(fields) != len(values):
+        return None
+    if len(fields) == 3 and PLAIN_CAPTURE_WORD.fullmatch(fields[0]) and fields[0] == values[0]:
+        fields, values = fields[1:], values[1:]
+    elif fields != ["{:d}"]:
+        return None
+
+    fixed: list[int | str] = []
+    named: dict[str, int | str] = {}
+    typed = False
+    matched = True
+    for field, value in zip(fields, values, strict=True):
+        match = TYPED_CAPTURE_FIELD.fullmatch(field)
+        if match is None or PLAIN_CAPTURE_WORD.fullmatch(value) is None:
+            return None
+        name, kind = match.groups()
+        typed = typed or kind is not None
+        captured: int | str = value
+        if kind == "d":
+            if SHORT_DECIMAL.fullmatch(value):
+                captured = int(value, 10)
+            elif value.isalpha():
+                # Bare ASCII letters cannot start any alternative in the
+                # audited decimal pattern. Mixed alphanumerics may be prefixes.
+                matched = False
+            else:
+                return None
+        if not name:
+            fixed.append(captured)
+        elif name in named:
+            return None
+        else:
+            named[name] = captured
+    if not typed or (fixed and named):
+        return None
+    if not matched:
+        return f"assert {result} is None"
+    if named:
+        return f"assert {result}.named == {named!r}"
+    return f"assert {result}.fixed == {tuple(fixed)!r}"
+
+
+def literal_typed_captures(
+    index: "Index",
+    sid: str,
+    fn: ast.FunctionDef,
+    library: str,
+    production: str,
+    imports: dict[str, str],
+) -> bool:
+    verified = [f"def {fn.name}():"]
+    if len(fn.body) == 1:
+        statement = fn.body[0]
+        if not isinstance(statement, ast.Assert) or not isinstance(statement.test, ast.Compare):
+            return False
+        parsed_call = literal_parse_call(index, sid, statement.test.left, library, production)
+        if parsed_call is None:
+            return False
+        fmt, text = parsed_call
+        call = f"{library}.parse({fmt!r}, {text!r})"
+        assertion = typed_capture_assertion(fmt, text, call)
+        return assertion == f"assert {call} is None" and shape(
+            fn, "\n".join([*verified, f"    {assertion}"])
+        )
+    if len(fn.body) not in (2, 4):
+        return False
+    for statement in fn.body[::2]:
+        parsed_assignment = literal_parse_assignment(
+            index, sid, statement, library, production, imports
+        )
+        if parsed_assignment is None:
+            return False
+        local, fmt, text = parsed_assignment
+        assertion = typed_capture_assertion(fmt, text, local)
+        if assertion is None:
+            return False
+        verified.extend((f"    {local} = {library}.parse({fmt!r}, {text!r})", f"    {assertion}"))
+    return shape(fn, "\n".join(verified))
+
+
 def closed_route(
     index: "Index", sid: str, library: str, production: str, mode: FormatDirectiveMode
 ) -> bool:
@@ -617,12 +714,24 @@ def closed_route(
     if not isinstance(fn, ast.FunctionDef) or resolver is None:
         return False
     path = index.nodes[sid].path
-    plain_captures = mode in {"plain-captures", "repeated-captures"}
+    repeated_captures = mode in {"repeated-captures", "typed-captures"}
+    plain_captures = mode == "plain-captures" or repeated_captures
     legacy_datetime = mode == "legacy-datetime" or plain_captures
     multi_date = mode == "multi-date" or legacy_datetime
     date_or_time = multi_date or mode in {"date-or-time", "timezone"}
     if fn not in resolver.trees[path].body or (len(fn.body) not in (2, 3) and not date_or_time):
         return False
+    imports = {
+        name: target
+        for name, (target, statement) in resolver.imports[path].items()
+        if resolver.binding(path, name) is statement
+    }
+    if imports.get(library) != library:
+        return False
+    if mode == "typed-captures" and literal_typed_captures(
+        index, sid, fn, library, production, imports
+    ):
+        return True
     utc = (multi_date or mode == "timezone") and import_statement(fn.body[0], {"datetime.timezone"})
     if utc and len(fn.body) != 3:
         return False
@@ -630,12 +739,7 @@ def closed_route(
     if not pair or not isinstance(pair[0], ast.Name) or not isinstance(pair[1], ast.Call):
         return False
     local, call = pair[0].id, pair[1]
-    imports = {
-        name: target
-        for name, (target, statement) in resolver.imports[path].items()
-        if resolver.binding(path, name) is statement
-    }
-    if imports.get(library) != library or local in imports:
+    if local in imports:
         return False
     binding = index.call_bindings.get(call)
     if binding is None or binding.source != sid:
@@ -652,7 +756,7 @@ def closed_route(
         and literal_legacy_datetimes(index, sid, fn, library, production, imports)
         or plain_captures
         and literal_plain_captures(index, sid, fn, library, production, imports)
-        or mode == "repeated-captures"
+        or repeated_captures
         and literal_repeated_captures(index, sid, fn, library, production, imports)
     )
 
