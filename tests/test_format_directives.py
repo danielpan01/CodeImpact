@@ -22,8 +22,8 @@ def request_pair():
     return CorpusCase.model_validate_json(CASE.read_bytes()).request
 
 
-def selected(request_pair) -> dict[str, Recommendation]:
-    report = analyze(request_pair)
+def selected(request_pair, **analysis_options) -> dict[str, Recommendation]:
+    report = analyze(request_pair, **analysis_options)
     validate_report(request_pair, report, fixtures=True, runtime_imports=True, equality=True)
     return {item.symbol: item for item in report.recommendations}
 
@@ -110,7 +110,7 @@ PARSE_TESTS = "tests/test_parse.py"
 
 @pytest.mark.parametrize("sid", [DATE, ORDINAL, TIME, MINUTES])
 def test_literal_date_or_time_bypasses_fractional_entry(request_pair, sid):
-    rows = selected(request_pair)
+    rows = selected(request_pair, format_directives="date-or-time")
     assert sid not in rows
     assert {READER, GENERATED, ADDED, CURRENT_YEAR, MULTI_FIELD} <= rows.keys()
 
@@ -230,3 +230,68 @@ def test_utc_datetime_keeps_independent_test_module_evidence(request_pair):
     rows = selected(request_pair)
     assert rows[UTC].evidence_path == [UTC, f"{path}::<module>"]
     assert rows[UTC_COLONS].evidence_path == [UTC_COLONS, f"{path}::<module>"]
+
+
+def test_six_literal_dates_bypass_fractional_entry(request_pair):
+    rows = selected(request_pair)
+    assert MULTI_FIELD not in rows
+    assert {READER, GENERATED, ADDED} <= rows.keys()
+
+
+@pytest.mark.parametrize(
+    ("original", "edited"),
+    [
+        (
+            '"a {:%Y%m%d} b", "a 19970716 b"',
+            '"a {:%Y%m%d.%f} b", "a 19970716.123456 b"',
+        ),
+        ('"a {:%Y%m%d} b", "a 19970716 b"', 'runtime_format, "a 19970716 b"'),
+        ('"a 19970716 b"', "runtime_text"),
+        ('"a 19970716 b"', '"a 19970230 b"'),
+        ('"a 1997-February-16 b"', '"a 1997-Février-16 b"'),
+        ('"a 1997-Feb-16 8 b"', '"a 1997-Feb-16 eight b"'),
+        ('r.named["num"]', 'r.named["missing"]'),
+        ('r.named["num"]) == 8', 'r.named["num"]) == 9'),
+        ("len(r.fixed) == 2", "len(r.fixed) == 3"),
+        ("r[0] == date(1997, 2, 16)", "r[1] == date(1997, 2, 16)"),
+    ],
+)
+def test_each_date_call_and_capture_requires_proof(request_pair, original, edited):
+    for snapshot in (request_pair.base, request_pair.head):
+        source = snapshot.files[PARSE_TESTS]
+        start = source.index("def test_flexible_datetimes():")
+        stop = source.index("def test_flexible_datetime_with_colon():", start)
+        block = source[start:stop]
+        assert original in block
+        snapshot.files[PARSE_TESTS] = (
+            source[:start] + block.replace(original, edited, 1) + source[stop:]
+        )
+    assert MULTI_FIELD in selected(request_pair)
+
+
+@pytest.mark.parametrize(
+    ("path", "edit"),
+    [
+        (
+            "parse.py",
+            '\ndt_format_symbols_re = re.compile("|".join(dt_format_to_regex.values()))\n',
+        ),
+        (PARSE_TESTS, "\nimport locale\nlocale.setlocale(locale.LC_TIME, '')\n"),
+        (PARSE_TESTS, "\ndef len(value):\n    return 1\n"),
+    ],
+)
+def test_literal_dates_keep_unproved_initialization(request_pair, path, edit):
+    for snapshot in (request_pair.base, request_pair.head):
+        snapshot.files[path] += edit
+    assert MULTI_FIELD in selected(request_pair)
+
+
+def test_literal_dates_keep_independent_test_module_evidence(request_pair):
+    request_pair.head.files[PARSE_TESTS] = request_pair.head.files[PARSE_TESTS].replace(
+        "Python 3.5 removed the limit of 100 named groups",
+        "Python 3.5 changed the limit of 100 named groups",
+    )
+    assert selected(request_pair)[MULTI_FIELD].evidence_path == [
+        MULTI_FIELD,
+        f"{PARSE_TESTS}::<module>",
+    ]

@@ -238,3 +238,58 @@ calls retain recommendations. An independent test-module path still
 supports selection where present. Frozen labels remain draft.
 [Successor receipt](../datasets/real-v7-successors/format-timezone-v1.json)
 · [Source transition](../benchmarks/format-timezone-v1-preservation.json)
+
+## Literal date capture successor
+
+`make evaluate-real-v7-format-multi-date` checks all six unchanged calls
+in `tests/test_parse.py::test_flexible_datetimes`, lines 349–370 in both
+snapshots. Each input has the literal affixes `a ` and ` b`. The table
+lists the contents between them.
+
+| Format fields | Input between affixes | Directive values read | Result assertions |
+| --- | --- | --- | --- |
+| `{:%Y-%m-%d}` | `1997-07-16` | `%Y`, `%m`, `%d` | One fixed capture, July 16 at index 0 |
+| `{:%Y-%b-%d}` | `1997-Feb-16` | `%Y`, `%b`, `%d` | One fixed capture, February 16 at index 0 |
+| `{:%Y-%b-%d} {:d}` | `1997-Feb-16 8` | `%Y`, `%b`, `%d` | Two fixed captures with February 16 at index 0. The decimal converter produces 8 in slot 1. |
+| `{my_date:%Y-%b-%d} {num:d}` | `1997-Feb-16 8` | `%Y`, `%b`, `%d` | Named captures `my_date` with February 16 and `num` with 8 |
+| `{:%Y-%B-%d}` | `1997-February-16` | `%Y`, `%B`, `%d` | February 16 at index 0 |
+| `{:%Y%m%d}` | `19970716` | `%Y`, `%m`, `%d` | July 16 at index 0 |
+
+The key-only initializer and the table's 19 ordered keys are unchanged.
+`_handle_field` sends each date field to the regex substitution and
+registers `strf_date_convert`. The explicit year avoids the current-year
+substitution. The converter uses the identical `datetime.strptime` call
+and returns the date part. The unchanged `:d` branch registers
+`int_convert` before the table lookup branch. It handles these ASCII
+digits as decimal. The unchanged date patterns add no inner captures.
+`evaluate_result` constructs the fixed tuple and named dictionary, and
+`Result.__getitem__` reads the original positional slots.
+
+The English month spellings match the same frozen regexes in both
+revisions. Their conversion depends on the test's `LC_TIME`. Given the
+same locale, both revisions reach the same standard-library conversion
+with identical inputs and have the same result or failure. The proof
+checks the English date assertions without reading or changing the
+analyzer's locale. Standard-library spot checks on CPython 3.12.0 and
+3.14.7 matched all six dates under `C`. Under `fr_FR.UTF-8`, both
+numeric dates still matched and all four English month-name conversions
+were rejected in both snapshots. The upstream parser and tests were
+inspected as data.
+
+Exactly one recommendation drops. Its score was 40 and its
+both-revision path was `test → parse → parse.py::<module>`. There are
+zero additions or reroutes. The target case falls from 87/95 to
+**86/95 selected**, with 3 draft true positives, 83 false positives,
+zero false negatives, and 9 true negatives. Overall v7 selects
+**408/519**, with 22 draft true positives, 372 false positives, zero
+false negatives, and 111 true negatives. All 14 uncertain definitions
+remain selected. All three draft-affected tests, graph edges, retained
+recommendations, and the other five analyses match the predecessor.
+
+The proof requires each call and its date assertion to qualify. Unknown
+or fractional formats, malformed literals, other month spellings,
+capture or integer mismatches, changed initialization or locale setup,
+and shadowed assertion bindings keep fallback. An independent test-module
+path continues to support selection. Frozen labels remain draft.
+[Successor receipt](../datasets/real-v7-successors/format-multi-date-v1.json)
+· [Source transition](../benchmarks/format-multi-date-v1-preservation.json)

@@ -363,6 +363,16 @@ skip guard, standard-library bindings, local `timezone` import, and
 `timezone.utc` assertion. Additional statements or an unproved offset
 keep the recommendation.
 [UTC source audit and measured delta](REAL_EVALUATION_V7.md#literal-utc-datetime-successor)
+
+The date-capture successor checks a bounded sequence of direct literal
+parse assignments and assertions. Its grammar admits numeric dates,
+the literal `Feb` and `February` forms, and one optional decimal `:d`
+field. It proves the positional or plain named capture layout, date
+assertion, and any count or integer assertion. The masked production
+audit pins the converter and literal month patterns. At a fixed test
+locale, successful conversions and conversion failures follow the same
+path in both revisions. The analyzer's own locale is outside the proof.
+[Date capture proof and measured delta](REAL_EVALUATION_V7.md#literal-date-capture-successor)
 Arbitrary mutation, reflection, descriptors, implicit protocols, closure/data flow,
 fixture injection and runtime imports remain incomplete. This filter is not a
 proof that unselected tests are independent.

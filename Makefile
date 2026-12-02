@@ -143,6 +143,10 @@ evaluate-real-v7-format-date-time:
 evaluate-real-v7-format-timezone:
 	.venv/bin/python -m codeimpact.format_timezone_evaluate
 
+.PHONY: evaluate-real-v7-format-multi-date
+evaluate-real-v7-format-multi-date:
+	.venv/bin/python -m codeimpact.format_multi_date_evaluate
+
 pilot:
 	.venv/bin/python scripts/prepare_pilot.py
 benchmark:

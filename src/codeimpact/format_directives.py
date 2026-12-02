@@ -18,7 +18,7 @@ from codeimpact.xml_declaration import direct_assignment, dump, shape
 if TYPE_CHECKING:
     from codeimpact.analyzer import Index
 
-FormatDirectiveMode = bool | Literal["date-or-time", "timezone"]
+FormatDirectiveMode = bool | Literal["date-or-time", "timezone", "multi-date"]
 
 TABLE = "dt_format_to_regex"
 ENTRY = "%f"
@@ -40,6 +40,17 @@ DATE_OR_TIME_TEXT = {
     "%H:%M:%S": re.compile(r"([0-9]{1,2}):([0-9]{2}):([0-9]{2})"),
     "%M:%S": re.compile(r"([0-9]{2}):([0-9]{2})"),
 }
+DATE_CAPTURE_FORMAT = re.compile(
+    r"a \{([a-zA-Z][a-zA-Z_0-9]{0,31}|):(%Y-%m-%d|%Y-%b-%d|%Y-%B-%d|%Y%m%d)\}"
+    r"(?: \{([a-zA-Z][a-zA-Z_0-9]{0,31}|):d\})? b"
+)
+DATE_CAPTURE_TEXT = {
+    "%Y-%m-%d": re.compile(r"([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})"),
+    "%Y-%b-%d": re.compile(r"([0-9]{4})-Feb-([0-9]{1,2})"),
+    "%Y-%B-%d": re.compile(r"([0-9]{4})-February-([0-9]{1,2})"),
+    "%Y%m%d": re.compile(r"([0-9]{4})([0-9]{2})([0-9]{2})"),
+}
+SHORT_DECIMAL = re.compile(r"[0-9]{1,3}")
 TEST_IMPORTS = {
     "datetime.date",
     "datetime.datetime",
@@ -363,6 +374,107 @@ def literal_date_or_time(
     return shape(fn, "\n".join(verified))
 
 
+def date_capture_assertions(fmt: str, text: str, result: str) -> tuple[str, list[str]] | None:
+    fields = DATE_CAPTURE_FORMAT.fullmatch(fmt)
+    if fields is None or not text.startswith("a ") or not text.endswith(" b"):
+        return None
+    date_name, directives, number_name = fields.groups()
+    clock = text[2:-2]
+    integer = None
+    if number_name is not None:
+        if bool(date_name) != bool(number_name) or (date_name and date_name == number_name):
+            return None
+        clock, _, number = clock.rpartition(" ")
+        if SHORT_DECIMAL.fullmatch(number) is None:
+            return None
+        integer = int(number)
+    parts = DATE_CAPTURE_TEXT[directives].fullmatch(clock)
+    if parts is None:
+        return None
+    year, *rest = map(int, parts.groups())
+    # Feb and February denote February in the English month tables. The audited
+    # converter consults the same ambient locale in both revisions, including
+    # locales where the conversion fails. Never consult the analyzer's locale.
+    month, day = rest if len(rest) == 2 else (2, rest[0])
+    try:
+        date(year, month, day)
+    except ValueError:
+        return None
+    date_slot = f"{result}.named[{date_name!r}]" if date_name else f"{result}[0]"
+    expected_date = f"assert {date_slot} == date({year}, {month}, {day})"
+    optional = []
+    if not date_name:
+        optional.append(f"assert len({result}.fixed) == {2 if integer is not None else 1}")
+    if integer is not None:
+        number_slot = f"{result}.named[{number_name!r}]" if number_name else f"{result}[1]"
+        optional.append(f"assert {number_slot} == {integer}")
+    return expected_date, optional
+
+
+def literal_date_captures(
+    index: "Index",
+    sid: str,
+    fn: ast.FunctionDef,
+    library: str,
+    production: str,
+    imports: dict[str, str],
+) -> bool:
+    if imports.get("date") != "datetime.date" or not 2 <= len(fn.body) <= 24:
+        return False
+    header = copy.copy(fn)
+    header.body = [ast.Pass()]
+    if not shape(header, f"def {fn.name}(): pass"):
+        return False
+    resolver = index.partials
+    assert resolver is not None
+    scope = resolver.scopes[index.nodes[sid].path]
+    if scope.counts["len"] or "len" in scope.blocked or scope.wildcard:
+        return False
+    required_date = ""
+    has_date_assertion = False
+    optional: list[str] = []
+    for statement in fn.body:
+        if isinstance(statement, ast.Assert):
+            if not required_date:
+                return False
+            if shape(statement, required_date):
+                has_date_assertion = True
+            elif not any(shape(statement, pattern) for pattern in optional):
+                return False
+            continue
+        if required_date and not has_date_assertion:
+            return False
+        pair = direct_assignment(statement)
+        if (
+            pair is None
+            or not isinstance(local := pair[0], ast.Name)
+            or local.id in imports
+            or local.id == "len"
+            or not isinstance(call := pair[1], ast.Call)
+            or dotted(call.func) != f"{library}.parse"
+            or len(call.args) != 2
+            or call.keywords
+        ):
+            return False
+        binding = index.call_bindings.get(call)
+        if binding is None or binding.source != sid or binding.target != f"{production}::parse":
+            return False
+        fmt, text = call.args
+        if not (
+            isinstance(fmt, ast.Constant)
+            and type(fmt.value) is str
+            and isinstance(text, ast.Constant)
+            and type(text.value) is str
+        ):
+            return False
+        expected = date_capture_assertions(fmt.value, text.value, local.id)
+        if expected is None:
+            return False
+        required_date, optional = expected
+        has_date_assertion = False
+    return has_date_assertion
+
+
 def closed_route(
     index: "Index", sid: str, library: str, production: str, mode: FormatDirectiveMode
 ) -> bool:
@@ -371,10 +483,10 @@ def closed_route(
     if not isinstance(fn, ast.FunctionDef) or resolver is None:
         return False
     path = index.nodes[sid].path
-    date_or_time = mode in {"date-or-time", "timezone"}
+    date_or_time = mode in {"date-or-time", "timezone", "multi-date"}
     if fn not in resolver.trees[path].body or (len(fn.body) not in (2, 3) and not date_or_time):
         return False
-    utc = mode == "timezone" and import_statement(fn.body[0], {"datetime.timezone"})
+    utc = mode in {"timezone", "multi-date"} and import_statement(fn.body[0], {"datetime.timezone"})
     if utc and len(fn.body) != 3:
         return False
     pair = direct_assignment(fn.body[1] if utc else fn.body[0])
@@ -397,6 +509,8 @@ def closed_route(
         literal_datetime(fn, library, local, call, imports, utc=utc)
         or date_or_time
         and literal_date_or_time(index, sid, fn, library, production, imports)
+        or mode == "multi-date"
+        and literal_date_captures(index, sid, fn, library, production, imports)
     )
 
 
