@@ -331,6 +331,29 @@ executed. Node/edge IDs, graph direction, before/head evidence, removed symbols,
 full changed-file source and report schemas are unchanged. A subsequent bounded
 argument filter handles eligible class-default initialization changes as described
 below; other initialization effects still propagate conservatively.
+
+The v7 fractional-seconds filter checks an isolated literal `%f` value
+edit against the full audited parser AST with that one value masked.
+The table's ordered keys and the standard-library regex initializer
+remain identical in both revisions. The proof follows exact bindings
+for a fixed-offset constructor and comparison, or a single literal
+named datetime field using six unchanged directives. It independently
+checks test-module collection and the addition of fresh, unmarked
+definitions. Unknown arguments, rebinding, table escape, and opaque
+initialization retain conservative paths. The filter removes only
+the proved module seed for a test and leaves the graph and independent
+paths available to the existing selection walk.
+[Source audit and measured delta](REAL_EVALUATION_V7.md#fractional-seconds-directive-successor)
+
+The literal date and time successor reuses that production and collection
+audit. It checks each direct parse call followed by an assertion against a
+statically bound standard-library `date` or `time` constructor. It admits
+one named numeric field at a time, with bounded alphanumeric and space
+affixes. The admitted date directives include an explicit year. Each
+ordinal day must resolve within that year, and each clock value must be
+within range. Every call and assertion in the supported sequence must
+qualify in both revisions.
+[Supported formats and measured delta](REAL_EVALUATION_V7.md#literal-date-and-time-successor)
 Arbitrary mutation, reflection, descriptors, implicit protocols, closure/data flow,
 fixture injection and runtime imports remain incomplete. This filter is not a
 proof that unselected tests are independent.

@@ -29,6 +29,7 @@ from codeimpact.discovery import (
 from codeimpact.dispatch_fallback import DispatchFallback
 from codeimpact.equality import EqualityMode, add_comparison_edges, add_keyed_extrema_edges
 from codeimpact.explicit_reexports import add_reexport_edges
+from codeimpact.format_directives import FormatDirectiveFallback, FormatDirectiveMode
 from codeimpact.middle_tokens import MiddleTokenFilter
 from codeimpact.models import (
     AnalysisRequest,
@@ -761,6 +762,7 @@ def analyze(
     token_versioned_fstrings: bool = True,
     token_cli: bool = True,
     token_curly_escape: bool = True,
+    format_directives: FormatDirectiveMode = "date-or-time",
 ) -> Report:
     started = time.perf_counter()
     before = build_index(
@@ -864,6 +866,19 @@ def analyze(
         else None
     )
     changed_ids = set(changed)
+    directives = (
+        FormatDirectiveFallback(
+            before,
+            after,
+            {nodes[sid].path for sid in changed if nodes[sid].kind == "module"},
+            date_or_time=format_directives == "date-or-time",
+        )
+        if format_directives
+        else None
+    )
+
+    def directive_excludes(sid: str, path: str) -> bool:
+        return directives is not None and directives.excludes(sid, path)
 
     def operation_excludes(sid: str, path: str) -> bool:
         return (
@@ -953,6 +968,8 @@ def analyze(
                     and nodes[seed].path in registration.test_modules
                     or regex_fallback is not None
                     and nodes[seed].path in regex_fallback.production_paths
+                    or directives is not None
+                    and nodes[seed].path in directives.paths
                 )
             )
 
@@ -963,6 +980,7 @@ def analyze(
                 and rows.allows(sid, path)
                 and not registration_excludes(sid, path)
                 and not operation_excludes(sid, path)
+                and not directive_excludes(sid, path)
                 and (
                     regex_fallback is None
                     or sid in changed_ids
@@ -1064,6 +1082,7 @@ def analyze(
                         call_arguments.excludes_declaration_fallback(sid, nodes[module].path)
                         or registration_excludes(sid, nodes[module].path)
                         or operation_excludes(sid, nodes[module].path)
+                        or directive_excludes(sid, nodes[module].path)
                         or usecwd_fallback is not None
                         and usecwd_fallback.excludes(sid, nodes[module].path)
                     )

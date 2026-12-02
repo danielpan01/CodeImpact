@@ -551,6 +551,17 @@ positives, 381 false positives, and zero false negatives**. All 14 uncertain
 definitions were selected. V6 serves as development and regression data.
 [V7 results](docs/REAL_EVALUATION_V7.md) · [Source-only review pack](datasets/real-v7/REVIEW.md)
 
+`make evaluate-real-v7-format-directives` pins the first v7 refinement.
+It removes two false positives for the isolated `%f` value edit, retaining
+all three affected tests in the fractional-seconds case. V7 selects
+**415/519**, with **379 draft false positives and zero false negatives**.
+[Exact removals and proof boundary](docs/REAL_EVALUATION_V7.md#fractional-seconds-directive-successor)
+
+`make evaluate-real-v7-format-date-time` extends that proof to numeric date,
+ordinal date, and clock literals. Four more draft false positives drop,
+bringing v7 to **411/519** with **375 draft false positives and zero false
+negatives**. [Literal date and time results](docs/REAL_EVALUATION_V7.md#literal-date-and-time-successor)
+
 ## Quality checks
 
 ```sh
@@ -606,6 +617,8 @@ make evaluate-real-v6-token-curly-escape
 make evaluate-real-v6-token-roundtrip
 make evaluate-real-v6-dotenv-values
 make evaluate-real-v7
+make evaluate-real-v7-format-directives
+make evaluate-real-v7-format-date-time
 make verify-pilot
 cd web
 npm run install:browsers

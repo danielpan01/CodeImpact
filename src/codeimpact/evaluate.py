@@ -13,6 +13,7 @@ from codeimpact.analyzer import analyze, build_index
 from codeimpact.corpus import CorpusCase, discover_tests, load_corpus
 from codeimpact.discovery import CURRENT_POLICY, V2_POLICY, DiscoveryPolicy
 from codeimpact.equality import EqualityMode
+from codeimpact.format_directives import FormatDirectiveMode
 from codeimpact.models import AnalysisRequest, DependencyEvidence, Report
 from codeimpact.xml_declaration import XMLDeclarationMode
 
@@ -282,6 +283,7 @@ def evaluate_case(
     token_versioned_fstrings: bool = False,
     token_cli: bool = False,
     token_curly_escape: bool = False,
+    format_directives: FormatDirectiveMode = False,
     resolved_false_negatives: tuple[str, ...] = (),
 ) -> CaseResult:
     report = analyze(
@@ -306,6 +308,7 @@ def evaluate_case(
         token_versioned_fstrings=token_versioned_fstrings,
         token_cli=token_cli,
         token_curly_escape=token_curly_escape,
+        format_directives=format_directives,
     )
     validate_report(
         case.request,
@@ -382,6 +385,7 @@ def evaluate(
     token_versioned_fstrings: bool = False,
     token_cli: bool = False,
     token_curly_escape: bool = False,
+    format_directives: FormatDirectiveMode = False,
     resolved_false_negatives: dict[str, tuple[str, ...]] | None = None,
 ) -> Evaluation:
     if not cases or len({case.id for case in cases}) != len(cases):
@@ -412,6 +416,7 @@ def evaluate(
             token_versioned_fstrings=token_versioned_fstrings,
             token_cli=token_cli,
             token_curly_escape=token_curly_escape,
+            format_directives=format_directives,
             resolved_false_negatives=resolved.get(case.id, ()),
         )
         for case in cases

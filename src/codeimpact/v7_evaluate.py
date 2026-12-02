@@ -6,7 +6,8 @@ from typing import Any, Literal
 
 from codeimpact.analyzer import analyze
 from codeimpact.corpus import MAX_CORPUS_BYTES, StrictModel
-from codeimpact.fresh_evaluate import PROJECT, FirstRun, file_hash
+from codeimpact.format_directives import FormatDirectiveMode
+from codeimpact.fresh_evaluate import PROJECT, FirstRun, file_hash, format_directive_source_hash
 from codeimpact.github import SHA
 from codeimpact.holdout_evaluate import safe_file
 from codeimpact.real_evaluate import SHA256, Selection, canonical_hash, require
@@ -56,12 +57,12 @@ class FrozenAnalyzer(StrictModel):
     sources_sha256: dict[str, SHA256]
 
 
-def analysis_settings() -> dict[str, Any]:
+def analysis_settings(*, format_directives: FormatDirectiveMode = False) -> dict[str, Any]:
     return {
         name: parameter.default
         for name, parameter in signature(analyze).parameters.items()
-        if name != "request"
-    }
+        if name not in {"request", "format_directives"}
+    } | ({"format_directives": format_directives} if format_directives else {})
 
 
 def validate_selection(directory: Path, selection: Selection) -> None:
@@ -142,15 +143,19 @@ def validate_frozen(directory: Path, *, before_measurement: bool = False) -> Fro
         "V7 analyzer identity, settings, or inventory differs",
     )
     for path, digest in sorted(engine.sources_sha256.items()):
-        require(file_hash(safe_file(PROJECT, path)) == digest, f"V7 engine source changed: {path}")
+        actual = file_hash(safe_file(PROJECT, path))
+        require(
+            format_directive_source_hash(PROJECT, path, actual) == digest,
+            f"V7 engine source changed: {path}",
+        )
     validate_selection(directory, selection)
     return frozen
 
 
-def collect(directory: Path) -> dict[str, Any]:
+def collect(directory: Path, *, format_directives: FormatDirectiveMode = False) -> dict[str, Any]:
     # The shared collector explicitly enables fixtures, runtime imports, and equality.
     # Other reference options are passed as recorded by the frozen analyzer signature.
-    settings = analysis_settings()
+    settings = analysis_settings(format_directives=format_directives)
     result = collect_v6(
         directory,
         **{name: settings[name] for name in signature(collect_v6).parameters if name in settings},

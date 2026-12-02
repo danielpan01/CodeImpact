@@ -3,7 +3,11 @@
 from pathlib import Path
 from typing import Any
 
-from codeimpact.fresh_evaluate import PROJECT, TOKEN_CURLY_ESCAPE_TRANSITION
+from codeimpact.fresh_evaluate import (
+    PROJECT,
+    TOKEN_CURLY_ESCAPE_TRANSITION,
+    format_directive_source_hash,
+)
 from codeimpact.real_evaluate import main as real_main
 from codeimpact.token_cli_evaluate import evaluate_token_cli
 from codeimpact.v6_evaluate import DIRECTORY
@@ -17,7 +21,7 @@ def evaluate_token_curly_escape(directory: Path) -> dict[str, Any]:
     return measure_xml(
         directory,
         evaluate_token_cli(directory),
-        verified_xml_receipt(NAME, TOKEN_CURLY_ESCAPE_TRANSITION),
+        verified_xml_receipt(NAME, TOKEN_CURLY_ESCAPE_TRANSITION, format_directive_source_hash),
         "postprocessor",
         "tokenizer literal brace escape assertions",
         usecwd=True,
