@@ -161,3 +161,72 @@ def test_date_or_time_keeps_independent_test_module_evidence(request_pair):
 def test_date_or_time_keeps_one_sided_initializer(request_pair):
     request_pair.head.files["parse.py"] += "\ndt_format_symbols_re = initializer()\n"
     assert {DATE, ORDINAL, TIME, MINUTES} <= selected(request_pair).keys()
+
+
+UTC = "tests/test_parse.py::test_flexible_datetime_with_timezone"
+UTC_COLONS = "tests/test_parse.py::test_flexible_datetime_with_timezone_that_has_colons"
+
+
+@pytest.mark.parametrize("sid", [UTC, UTC_COLONS])
+def test_literal_utc_datetime_bypasses_fractional_entry(request_pair, sid):
+    rows = selected(request_pair)
+    assert sid not in rows
+    assert {READER, GENERATED, ADDED} <= rows.keys()
+
+
+@pytest.mark.parametrize(
+    ("original", "edited"),
+    [
+        ('"2023-11-21 13:23:27 +0000"', '"2023-11-21 13:23:27 +000"'),
+        ('"2023-11-21 13:23:27 +0000"', '"2023-11-21 13:23:27 +00:0000"'),
+        ('"2023-11-21 13:23:27 +0000"', '"2023-11-21 13:23:27 +0100"'),
+        ('"2023-11-21 13:23:27 +0000"', "dynamic_text"),
+        (
+            '"{dt:%Y-%m-%d %H:%M:%S %z}", "2023-11-21 13:23:27 +0000"',
+            '"{dt:%Y-%m-%d %H:%M:%S.%f %z}", "2023-11-21 13:23:27.123456 +0000"',
+        ),
+        (
+            'r = parse.parse("{dt:%Y-%m-%d %H:%M:%S %z}", "2023-11-21 13:23:27 +0000")',
+            "timezone = other_timezone\n"
+            '    r = parse.parse("{dt:%Y-%m-%d %H:%M:%S %z}", "2023-11-21 13:23:27 +0000")',
+        ),
+        ("tzinfo=timezone.utc", "tzinfo=unknown_timezone"),
+        ("sys.version_info[0] < 3", "sys.version_info[0] < 4"),
+        (
+            'assert r.named["dt"] == datetime(2023, 11, 21, 13, 23, 27, tzinfo=timezone.utc)',
+            'parse.parse("{t:%M:%S:%f}", "23:27:123456")\n'
+            '    assert r.named["dt"] == datetime(2023, 11, 21, 13, 23, 27, tzinfo=timezone.utc)',
+        ),
+    ],
+)
+def test_utc_datetime_requires_complete_literal_proof(request_pair, original, edited):
+    for snapshot in (request_pair.base, request_pair.head):
+        source = snapshot.files[PARSE_TESTS]
+        assert original in source
+        snapshot.files[PARSE_TESTS] = source.replace(original, edited, 1)
+    rows = selected(request_pair)
+    assert UTC in rows
+    assert {READER, GENERATED, ADDED} <= rows.keys()
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        '\ndt_format_symbols_re = re.compile("|".join(dt_format_to_regex.values()))\n',
+        '\ndt_format_to_regex["%z"] = "[+][0-9]+"\n',
+    ],
+)
+def test_utc_datetime_keeps_unproved_initialization(request_pair, edit):
+    request_pair.head.files["parse.py"] += edit
+    assert {UTC, UTC_COLONS} <= selected(request_pair).keys()
+
+
+def test_utc_datetime_keeps_independent_test_module_evidence(request_pair):
+    path = PARSE_TESTS
+    request_pair.head.files[path] = request_pair.head.files[path].replace(
+        "Python 3.5 removed the limit of 100 named groups",
+        "Python 3.5 changed the limit of 100 named groups",
+    )
+    rows = selected(request_pair)
+    assert rows[UTC].evidence_path == [UTC, f"{path}::<module>"]
+    assert rows[UTC_COLONS].evidence_path == [UTC_COLONS, f"{path}::<module>"]

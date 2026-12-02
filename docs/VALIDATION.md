@@ -5631,3 +5631,29 @@ starting hashes. [Exact IDs and proof boundary](REAL_EVALUATION_V7.md#literal-da
 
 Local logs and deterministic replay commands are under
 `reports/format-date-time/`.
+
+## V7 literal UTC datetime refinement
+
+From merged `a07f69f5c49e4b41864fab112549a1876b5619ac`, the date/time
+replay reproduced 411/519 selected, with 375 draft false positives and
+zero false negatives. Two focused regressions failed before the edit
+because both timezone tests still used the conservative module path.
+
+The UTC successor removes exactly those two recommendations. No other
+recommendation is added or rerouted. The case is 87/95 selected with
+three draft true positives, 84 false positives, zero false negatives,
+and eight true negatives. Overall v7 is 409/519 selected with 373 draft
+false positives and all 14 uncertain selections. [Source proof and exact IDs](REAL_EVALUATION_V7.md#literal-utc-datetime-successor)
+
+| Check | Observed result |
+| --- | --- |
+| Focused regressions | 53 passed. They cover both UTC tests, malformed and nonzero offsets, a dynamic input, the `%f` format, rebound timezone and assertion operands, altered version marks, additional calls, independent test-module evidence, and one-sided initialization changes. The 24 captured-source invalid-escape warnings still appear. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 2,662 passed, one Linux-only `RLIMIT_AS` skip on macOS, and 91% coverage with `COVERAGE_CORE=sysmon`. The 25 warnings were 24 captured-source warnings and the existing Starlette TestClient deprecation. |
+| Standard-library UTC checks | CPython 3.12.0 and 3.14.7 matched both UTC assertions and rejected `+000` and `+00:0000`. The upstream production and test bodies were inspected as data. |
+| Evidence and determinism | The original and three successor reports each matched at hash seeds 7 and 173 with reversed case and snapshot order, excluding only `stats.elapsed_ms`. The graph, retained recommendations, and other five analyses match the predecessor exactly. |
+| Offline evaluations and preservation | All 54 targets passed. All 1,587 historical hashes, 33 frozen v7 hashes, and 95 starting dataset and benchmark hashes matched. |
+| Local pilot and frontend formatting | Pilot readiness, UI, public demo, key protection, exact frozen report and no report storage passed. Prettier passed. |
+| Desktop and mobile browser suite | 290 passed across desktop Chromium, Firefox, and WebKit, plus mobile Chromium and WebKit. Two workers ran with zero retries used. Existing Starlette TestClient and Node color environment warnings appeared. |
+
+Local logs and deterministic replay commands are under
+`reports/format-timezone/`.

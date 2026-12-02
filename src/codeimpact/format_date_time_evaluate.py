@@ -12,6 +12,7 @@ from codeimpact.fresh_evaluate import (
     FORMAT_DATE_TIME_SOURCE_CHANGES,
     FORMAT_DATE_TIME_TRANSITION,
     PROJECT,
+    format_timezone_source_hash,
 )
 from codeimpact.real_evaluate import main as real_main
 from codeimpact.v7_evaluate import DIRECTORY
@@ -22,7 +23,9 @@ SOURCES = FORMAT_DATE_TIME_SOURCE_CHANGES | {"src/codeimpact/format_date_time_ev
 
 
 def evaluate_format_date_time(directory: Path) -> dict[str, Any]:
-    receipt = verified_receipt(NAME, FORMAT_DATE_TIME_TRANSITION, SOURCES)
+    receipt = verified_receipt(
+        NAME, FORMAT_DATE_TIME_TRANSITION, SOURCES, format_timezone_source_hash
+    )
     return measure(directory, evaluate_format_directives(directory), receipt, "date-or-time")
 
 
