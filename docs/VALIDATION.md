@@ -5712,3 +5712,33 @@ negatives, and all 14 uncertain selections.
 
 Local logs and deterministic replay commands are under
 `reports/format-legacy-datetime/`.
+
+## V7 plain fixed, named, and mixed captures
+
+From merged `5158132e688bf666766bf3f1c95860c53ce36d90`, the legacy
+datetime replay reproduced 407/519 selected, 371 draft false
+positives, and zero false negatives. All three new target regressions
+failed before the edit with the expected both-revision module path
+through `parse`.
+
+The successor removes exactly `test_fixed`, `test_named`, and
+`test_mixed` in `tests/test_parse.py` in the fractional-seconds case,
+with zero additions or reroutes. The case is 82/95 selected, with three
+draft true positives, 79 false positives, zero false negatives, and
+13 true negatives. Overall v7 is 404/519, with 368 draft false positives,
+zero false negatives, and all 14 uncertain selections.
+[Capture layouts and exact delta](REAL_EVALUATION_V7.md#plain-capture-successor)
+
+| Check | Observed result |
+| --- | --- |
+| Focused regressions | 104 passed. Controls cover computed formats and inputs, typed and fractional fields, duplicate names, malformed and mismatched captures, one-sided initialization, direct test edits, and independent module evidence. The 24 captured-source invalid-escape warnings still appear. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 2,713 passed, one Linux-only `RLIMIT_AS` skip on macOS, and 91% coverage with `COVERAGE_CORE=sysmon`. The 25 warnings were 24 captured-source warnings and the existing Starlette TestClient deprecation. |
+| Standard-library checks | CPython 3.12.0 and 3.14.7 confirmed the anchored match groups, fixed positions, and named keys and values in both snapshots. Captured source was inspected as data. |
+| Evidence and determinism | All seven v7 profiles matched between seed 7 under `C` and seed 173 under `fr_FR.UTF-8` with reversed case and snapshot order, excluding only `stats.elapsed_ms`. The six predecessor profiles match their archived reports byte for byte. Graph edges, retained recommendations, and the other five case analyses are identical to the preceding replay. |
+| Offline evaluations | All 57 Make targets passed, including the plain-capture successor. The seven v7 Make reports match their deterministic runs. |
+| Historical preservation | All 364 starting tracked corpus, dataset, and benchmark hashes, 32 v7 frozen entries, and 1,582 historical archive hashes matched. |
+| Local pilot and frontend formatting | Pilot readiness, built UI, public demo, key protection, exact frozen report and no report storage passed. Prettier passed. |
+| Desktop and mobile browser suite | 290 passed across desktop Chromium, Firefox, and WebKit, plus mobile Chromium and WebKit. The first run stopped after Chromium aborted at launch inside the managed sandbox. The rerun with browser process permissions passed with two workers and zero retries. |
+
+Local logs and deterministic replay commands are under
+`reports/format-plain-captures/`.

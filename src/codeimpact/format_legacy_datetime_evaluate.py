@@ -9,6 +9,7 @@ from codeimpact.fresh_evaluate import (
     FORMAT_LEGACY_DATETIME_SOURCE_CHANGES,
     FORMAT_LEGACY_DATETIME_TRANSITION,
     PROJECT,
+    format_plain_captures_source_hash,
 )
 from codeimpact.real_evaluate import main as real_main
 from codeimpact.v7_evaluate import DIRECTORY
@@ -21,7 +22,9 @@ SOURCES = FORMAT_LEGACY_DATETIME_SOURCE_CHANGES | {
 
 
 def evaluate_format_legacy_datetime(directory: Path) -> dict[str, Any]:
-    receipt = verified_receipt(NAME, FORMAT_LEGACY_DATETIME_TRANSITION, SOURCES)
+    receipt = verified_receipt(
+        NAME, FORMAT_LEGACY_DATETIME_TRANSITION, SOURCES, format_plain_captures_source_hash
+    )
     return measure(directory, evaluate_format_multi_date(directory), receipt, "legacy-datetime")
 
 
