@@ -902,3 +902,64 @@ input, custom converters, unsupported result access, altered
 initialization, and independent test-module paths retain evidence.
 Frozen labels remain draft. [Successor receipt](../datasets/real-v7-successors/format-literal-escaping-v1.json)
 · [Source transition](../benchmarks/format-literal-escaping-v1-preservation.json)
+
+## Untyped Parse capture and flag successor
+
+`make evaluate-real-v7-format-untyped-flags` checks five calls in four
+unchanged tests independently in both pinned revisions of the
+fractional-seconds case. Spans are zero-based, half-open character
+indices. The euro sign occupies one character in these indices.
+
+| Test and call line in both revisions | Format and input | Flags | Whole match and capture | Exact assertion |
+| --- | --- | --- | --- | --- |
+| `tests/test_parse.py::test_multiline` at 204 | `"hello\n{}\nworld"` and `"hello\nthere\nworld"` | Default | `[0, 17)`, group `[6, 11)` → `"there"` | `r.fixed[0] == "there"` |
+| `tests/test_parse.py::test_unicode` at 56 | `"{}"` and `"t€ststr"` | Default | `[0, 7)`, group `[0, 7)` → `"t€ststr"` | `r[0] == "t€ststr"` |
+| `tests/test_bugs.py::test_match_trailing_newline` at 102 | `"{}"` and `"test\n"` | Default | `[0, 5)`, group `[0, 5)` → `"test\n"` | `r[0] == "test\n"` |
+| `tests/test_parsetype.py::test_case_sensitivity` at 165 | `"SPAM {} SPAM"` and `"spam spam spam"` | Default | `[0, 14)`, group `[5, 9)` → `"spam"` | `r[0] == "spam"` |
+| `tests/test_parsetype.py::test_case_sensitivity` at 167 | Same format and input | `case_sensitive=True` | No match | The direct call returns `None` |
+
+Public `parse` at `parse.py:931–958` forwards the case flag to a fresh
+parser with an empty default converter map. Lines 424–427 select
+`DOTALL` and add `IGNORECASE` by default. `_generate_expression` at
+lines 601–617 preserves the literal newlines and spaces around the
+field. `_handle_field` at lines 674–682 records one fixed group and
+returns the nonempty lazy `(.+?)` expression before typed dispatch.
+`_match_re` at lines 457–462 wraps the expression with `\A` and `\Z`.
+The bare capture therefore consumes the entire input, including the
+trailing newline under `DOTALL`. The affixed multiline expression
+consumes the two literal separators and captures `"there"` between them.
+
+`parse` at lines 489–501 returns `None` if the anchored match fails.
+On success, `evaluate_result` at lines 568–596 preserves each untyped
+group in the fixed tuple and records its span. `Result.__getitem__`
+at lines 872–875 reads that tuple for integer index `0`. The default
+case flag permits the lowercase affixes and leaves the captured
+`"spam"` unchanged. The second call requires the literal Boolean
+`True`, the same format and text, and a miss with `DOTALL` alone.
+Either unproved call preserves the recommendation.
+
+Independent standard-library checks on CPython 3.12.0 and 3.14.7
+reproduced every span, capture, and result assertion in both revisions.
+Captured source was inspected as data. The parser ASTs match after
+masking the isolated `%f` value, and the initializer derives its
+regex from the unchanged directive keys.
+
+The four tests in the table leave the recommendation and impact lists.
+Each had score 40 with a both-revision path through `parse.py::parse`
+to `parse.py::<module>`. There are zero additions or reroutes. The case
+drops from 56/95 to **52/95 selected**, with three draft true positives,
+49 false positives, zero false negatives, and 43 true negatives. Overall
+v7 drops from 378/519 to **374/519**, with 22 draft true positives,
+338 false positives, zero false negatives, 145 true negatives, and all
+14 uncertain selections. Graph edges, retained recommendations, and
+the five other case analyses match the predecessor.
+
+The proof admits the three literal formats in the table and up to 256
+input characters. The bare capture supports Unicode. The two formats
+with literal prefixes and suffixes require ASCII input to bound case
+matching. The proof checks the exact index-zero assertion and the
+case-sensitive `None` assertion where applicable. Computed inputs or
+flags, typed fields, custom converters, unsupported result access,
+altered initialization, and independent test-module paths retain
+evidence. Frozen labels remain draft. [Successor receipt](../datasets/real-v7-successors/format-untyped-flags-v1.json)
+· [Source transition](../benchmarks/format-untyped-flags-v1-preservation.json)

@@ -187,6 +187,10 @@ evaluate-real-v7-format-eager-search:
 evaluate-real-v7-format-literal-escaping:
 	.venv/bin/python -m codeimpact.format_literal_escaping_evaluate
 
+.PHONY: evaluate-real-v7-format-untyped-flags
+evaluate-real-v7-format-untyped-flags:
+	.venv/bin/python -m codeimpact.format_untyped_flags_evaluate
+
 pilot:
 	.venv/bin/python scripts/prepare_pilot.py
 benchmark:

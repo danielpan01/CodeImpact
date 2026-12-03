@@ -46,6 +46,7 @@ class Receipt(StrictModel):
         "format-findall-v1",
         "format-eager-search-v1",
         "format-literal-escaping-v1",
+        "format-untyped-flags-v1",
     ]
     preservation_sha256: SHA256
     predecessor_report_sha256: SHA256

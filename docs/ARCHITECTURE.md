@@ -485,6 +485,16 @@ regex flags, and `Result` access. Malformed braces, typed fields,
 unsupported assertions, and independent paths retain fallback.
 [Literal escaping source audit and measured delta](REAL_EVALUATION_V7.md#literal-parse-escaping-successor)
 
+The untyped capture and flag successor checks the three audited
+one-field formats with anchored `DOTALL` matching. It admits bounded
+Unicode input for the bare capture and ASCII input for the two formats
+with literal prefixes and suffixes. It checks the exact index-zero
+assertion and, for the case-sensitivity test, the second call with the
+same literals and `case_sensitive=True`. Both calls must match their
+asserted outcomes in both revisions. Computed options, typed fields,
+unsupported access, and independent paths retain fallback.
+[Untyped capture and flag audit and measured delta](REAL_EVALUATION_V7.md#untyped-parse-capture-and-flag-successor)
+
 Arbitrary mutation, reflection, descriptors, implicit protocols, closure/data flow,
 fixture injection and runtime imports remain incomplete. This filter is not a
 proof that unselected tests are independent.
