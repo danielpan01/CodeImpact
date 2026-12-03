@@ -5,6 +5,7 @@ import copy
 import hashlib
 import re
 import sys
+from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Literal
@@ -29,6 +30,7 @@ FormatDirectiveMode = (
         "repeated-captures",
         "typed-captures",
         "aligned-captures",
+        "fixed-point",
     ]
 )
 
@@ -84,6 +86,10 @@ ALIGNED_NAMED_FORMAT = re.compile(
     r" \{([A-Za-z][A-Za-z0-9_]{0,31})\}"
 )
 ALIGNED_TEXT = re.compile(r"[A-Za-z0-9 ]{1,160}")
+FIXED_POINT_FORMAT = re.compile(
+    r"([A-Za-z][A-Za-z0-9]{0,15}(?:/[0-9]{1,3})? = )\{:[+ -]?(8)?\.[1-9]f\}"
+)
+FIXED_POINT_DIGITS = r"[-+ ]?[0-9]{0,8}\.[0-9]{1,8}"
 TEST_IMPORTS = {
     "datetime.date",
     "datetime.datetime",
@@ -714,6 +720,19 @@ def aligned_capture_assertion(fmt: str, text: str, result: str) -> str | None:
     return f"assert {result}.named == {values!r}"
 
 
+def fixed_point_capture_assertion(fmt: str, text: str, result: str) -> str | None:
+    if len(text) > 96 or (field := FIXED_POINT_FORMAT.fullmatch(fmt)) is None:
+        return None
+    prefix, width = field.groups()
+    # The audited f branch uses the same signed decimal pattern regardless of
+    # the declared sign or precision. Width adds default padding before the group.
+    group = aligned_group(">", FIXED_POINT_DIGITS) if width else f"({FIXED_POINT_DIGITS})"
+    capture = re.fullmatch(re.escape(prefix) + group, text, re.IGNORECASE | re.ASCII)
+    if capture is None:
+        return None
+    return f"assert {result}.fixed == {(float(capture[1]),)!r}"
+
+
 def literal_capture_assertions(
     index: "Index",
     sid: str,
@@ -722,10 +741,11 @@ def literal_capture_assertions(
     production: str,
     imports: dict[str, str],
     *,
-    aligned: bool = False,
+    capture_assertion: Callable[[str, str, str], str | None] = typed_capture_assertion,
+    max_calls: int = 2,
 ) -> bool:
     verified = [f"def {fn.name}():"]
-    if len(fn.body) == 1 and not aligned:
+    if len(fn.body) == 1 and capture_assertion is typed_capture_assertion:
         statement = fn.body[0]
         if not isinstance(statement, ast.Assert) or not isinstance(statement.test, ast.Compare):
             return False
@@ -738,9 +758,8 @@ def literal_capture_assertions(
         return assertion == f"assert {call} is None" and shape(
             fn, "\n".join([*verified, f"    {assertion}"])
         )
-    if len(fn.body) not in ((2, 4, 6) if aligned else (2, 4)):
+    if not 2 <= len(fn.body) <= 2 * max_calls or len(fn.body) % 2:
         return False
-    capture_assertion = aligned_capture_assertion if aligned else typed_capture_assertion
     for statement in fn.body[::2]:
         parsed_assignment = literal_parse_assignment(
             index, sid, statement, library, production, imports
@@ -763,7 +782,8 @@ def closed_route(
     if not isinstance(fn, ast.FunctionDef) or resolver is None:
         return False
     path = index.nodes[sid].path
-    aligned = mode == "aligned-captures"
+    fixed_point = mode == "fixed-point"
+    aligned = mode == "aligned-captures" or fixed_point
     typed_captures = mode == "typed-captures" or aligned
     repeated_captures = mode == "repeated-captures" or typed_captures
     plain_captures = mode == "plain-captures" or repeated_captures
@@ -782,7 +802,25 @@ def closed_route(
     if typed_captures and literal_capture_assertions(index, sid, fn, library, production, imports):
         return True
     if aligned and literal_capture_assertions(
-        index, sid, fn, library, production, imports, aligned=True
+        index,
+        sid,
+        fn,
+        library,
+        production,
+        imports,
+        capture_assertion=aligned_capture_assertion,
+        max_calls=3,
+    ):
+        return True
+    if fixed_point and literal_capture_assertions(
+        index,
+        sid,
+        fn,
+        library,
+        production,
+        imports,
+        capture_assertion=fixed_point_capture_assertion,
+        max_calls=4,
     ):
         return True
     utc = (multi_date or mode == "timezone") and import_statement(fn.body[0], {"datetime.timezone"})

@@ -860,7 +860,32 @@ FORMAT_ALIGNED_CAPTURES_SOURCE_CHANGES = {
 }
 
 
+FORMAT_FIXED_POINT_TRANSITION = Path("benchmarks/format-fixed-point-v1-preservation.json")
+FORMAT_FIXED_POINT_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "format_directives",
+        "format_directives_evaluate",
+        "format_aligned_captures_evaluate",
+        "fresh_evaluate",
+    )
+}
+
+
+def format_fixed_point_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        FORMAT_FIXED_POINT_TRANSITION,
+        FORMAT_ALIGNED_CAPTURES_TRANSITION,
+        FORMAT_FIXED_POINT_SOURCE_CHANGES,
+    )
+
+
 def format_aligned_captures_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = format_fixed_point_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,

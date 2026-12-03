@@ -9,6 +9,7 @@ from codeimpact.fresh_evaluate import (
     FORMAT_ALIGNED_CAPTURES_SOURCE_CHANGES,
     FORMAT_ALIGNED_CAPTURES_TRANSITION,
     PROJECT,
+    format_fixed_point_source_hash,
 )
 from codeimpact.real_evaluate import main as real_main
 from codeimpact.v7_evaluate import DIRECTORY
@@ -21,7 +22,9 @@ SOURCES = FORMAT_ALIGNED_CAPTURES_SOURCE_CHANGES | {
 
 
 def evaluate_format_aligned_captures(directory: Path) -> dict[str, Any]:
-    receipt = verified_receipt(NAME, FORMAT_ALIGNED_CAPTURES_TRANSITION, SOURCES)
+    receipt = verified_receipt(
+        NAME, FORMAT_ALIGNED_CAPTURES_TRANSITION, SOURCES, format_fixed_point_source_hash
+    )
     return measure(
         directory, evaluate_format_typed_captures(directory), receipt, "aligned-captures"
     )

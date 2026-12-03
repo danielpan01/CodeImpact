@@ -731,3 +731,75 @@ def test_aligned_capture_keeps_independent_test_module_evidence(request_pair):
     rows = selected(request_pair)
     for sid in ALIGNED_CAPTURES:
         assert rows[sid].evidence_path == [sid, f"{PARSE_TESTS}::<module>"]
+
+
+FIXED_POINT = tuple(f"{PARSE_TESTS}::{name}" for name in ("test_sign", "test_precision"))
+
+
+@pytest.mark.parametrize("sid", FIXED_POINT)
+def test_literal_fixed_point_bypasses_fractional_entry(request_pair, sid):
+    previous = selected(request_pair, format_directives="aligned-captures")
+    assert previous[sid].evidence_path == [sid, "parse.py::parse", "parse.py::<module>"]
+    assert previous[sid].path_revision == "both"
+    rows = selected(request_pair)
+    assert sid not in rows
+    for retained in (READER, GENERATED, ADDED, TYPE_MISMATCH):
+        assert rows[retained] == previous[retained]
+
+
+@pytest.mark.parametrize(
+    ("original", "edited"),
+    [
+        ('"Pi/10 = {:8.5f}", "Pi/10 = -.31415"', 'runtime_format, "Pi/10 = -.31415"'),
+        ('"Pi/10 = {:8.5f}", "Pi/10 = -.31415"', '"Pi/10 = {:%f}", "Pi/10 = -.31415"'),
+        ('"Pi/10 = {:8.5f}", "Pi/10 = -.31415"', '"Pi/10 = {:9.5f}", "Pi/10 = -.31415"'),
+        ('"Pi/10 = {:8.5f}", "Pi/10 = -.31415"', '"Pi/10 = {:08.5f}", "Pi/10 = -.31415"'),
+        ('"Pi/10 = {:8.5f}", "Pi/10 = -.31415"', '"Pi/10 = {:*>8.5f}", "Pi/10 = -.31415"'),
+        ('"Pi/10 = {:8.5f}", "Pi/10 = -.31415"', '"Pi/10 = {:8.15f}", "Pi/10 = -.31415"'),
+        ('"Pi/10 = -.31415"', "runtime_text"),
+        ('"Pi/10 = -.31415")', '"Pi/10 = -.31415", extra_types={"f": other_float})'),
+        ('"Pi/10 = -.31415"', '"Pi/10 = -3.1415e-1"'),
+        ('"Pi/10 = -.31415"', '"Pi/10 = -inf"'),
+        ('"Pi/10 = -.31415"', '"Pi/10 = -0x1.2"'),
+        ('"Pi/10 = -.31415"', '"Pi/10 = -31415"'),
+        ('"Pi/10 = -.31415"', '"Pi/10 = -１２.３"'),
+        ('"Pi/10 = -.31415"', '"Pi/10 = -.31415 "'),
+        ('"Pi/10 = -.31415"', '"Pi/10 = -.314150000"'),
+        ('"Pi/10 = -.31415"', '"Pi/100 = -.31415"'),
+        ("(-0.31415,)", "(0.31415,)"),
+        ("(-0.31415,)", "(-0.31416,)"),
+    ],
+)
+def test_all_fixed_point_calls_require_supported_arguments_and_results(
+    request_pair, original, edited
+):
+    replace_test_source(request_pair, "test_precision", original, edited)
+    sid = f"{PARSE_TESTS}::test_precision"
+    assert selected(request_pair)[sid].evidence_path == [
+        sid,
+        "parse.py::parse",
+        "parse.py::<module>",
+    ]
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        '\ndt_format_symbols_re = re.compile("|".join(dt_format_to_regex.values()))\n',
+        "\nfloat = custom_float\n",
+        "\nconvert_first = custom_convert_first\n",
+    ],
+)
+def test_fixed_point_keeps_unproved_initialization_in_one_revision(request_pair, edit):
+    request_pair.head.files["parse.py"] += edit
+    assert set(FIXED_POINT) <= selected(request_pair).keys()
+
+
+def test_fixed_point_keeps_independent_test_module_evidence(request_pair):
+    request_pair.head.files[PARSE_TESTS] = request_pair.head.files[PARSE_TESTS].replace(
+        "Python 3.5 removed the limit of 100 named groups",
+        "Python 3.5 changed the limit of 100 named groups",
+    )
+    rows = selected(request_pair)
+    for sid in FIXED_POINT:
+        assert rows[sid].evidence_path == [sid, f"{PARSE_TESTS}::<module>"]

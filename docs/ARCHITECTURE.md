@@ -430,6 +430,17 @@ must produce the exact asserted tuple or dictionary. Custom fills,
 widths, unsupported inputs, and independent paths retain evidence.
 [Literal aligned capture source audit and measured delta](REAL_EVALUATION_V7.md#literal-aligned-capture-successor)
 
+The fixed-point successor checks one anonymous `:f` field after a
+literal prefix. It models the audited parser's optional input sign,
+leading padding for default right alignment, and bounded decimal capture. The
+format admits optional sign flags, optional width eight, and one digit
+of precision. The built-in `f` branch uses the same capture pattern
+with each supported sign flag and precision. An anchored match and
+builtin `float` determine the exact expected tuple. Each direct call
+must qualify in both revisions. Datetime `%f`, custom converters,
+unsupported numeric forms, and independent paths retain evidence.
+[Literal fixed-point source audit and measured delta](REAL_EVALUATION_V7.md#literal-fixed-point-successor)
+
 Arbitrary mutation, reflection, descriptors, implicit protocols, closure/data flow,
 fixture injection and runtime imports remain incomplete. This filter is not a
 proof that unselected tests are independent.
