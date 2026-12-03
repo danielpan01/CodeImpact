@@ -963,3 +963,26 @@ flags, typed fields, custom converters, unsupported result access,
 altered initialization, and independent test-module paths retain
 evidence. Frozen labels remain draft. [Successor receipt](../datasets/real-v7-successors/format-untyped-flags-v1.json)
 · [Source transition](../benchmarks/format-untyped-flags-v1-preservation.json)
+
+## Batched offline replay
+
+Run `make evaluate-real-v7-suite` to verify the reference and all 15
+successors. The suite checks that its profile sequence matches the receipt
+inventory, then runs the reference validator and each successor's existing
+receipt and measurement checks. Those measurements validate provenance,
+evidence, and discrepancies for each profile. Each profile runs once and
+supplies its verified report to the next profile's predecessor check.
+The reports exposed to the writer are copies, so modifying one cannot
+change the next predecessor.
+
+The suite prints each profile's metrics and writes the existing 16 report
+filenames in `reports/`. A failed check exits nonzero and stops before
+any dependent profile runs. Reports already verified in that invocation
+remain available. The original Make targets still support individual
+replays. To write a suite run to a separate directory, use
+`.venv/bin/python -m codeimpact.v7_suite --output-dir reports/v7-repeat`.
+
+The measured suite run produced the same 16 reports as the standalone
+run. The latest result remains **374/519 selected**, with 338 draft false
+positives, zero false negatives, and 14 uncertain selections.
+[Timing and verification](VALIDATION.md#batched-v7-offline-gate)
