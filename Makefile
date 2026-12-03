@@ -171,6 +171,10 @@ evaluate-real-v7-format-aligned-captures:
 evaluate-real-v7-format-fixed-point:
 	.venv/bin/python -m codeimpact.format_fixed_point_evaluate
 
+.PHONY: evaluate-real-v7-format-deferred-match
+evaluate-real-v7-format-deferred-match:
+	.venv/bin/python -m codeimpact.format_deferred_match_evaluate
+
 pilot:
 	.venv/bin/python scripts/prepare_pilot.py
 benchmark:

@@ -9,6 +9,7 @@ from codeimpact.fresh_evaluate import (
     FORMAT_FIXED_POINT_SOURCE_CHANGES,
     FORMAT_FIXED_POINT_TRANSITION,
     PROJECT,
+    format_deferred_match_source_hash,
 )
 from codeimpact.real_evaluate import main as real_main
 from codeimpact.v7_evaluate import DIRECTORY
@@ -21,7 +22,9 @@ SOURCES = FORMAT_FIXED_POINT_SOURCE_CHANGES | {
 
 
 def evaluate_format_fixed_point(directory: Path) -> dict[str, Any]:
-    receipt = verified_receipt(NAME, FORMAT_FIXED_POINT_TRANSITION, SOURCES)
+    receipt = verified_receipt(
+        NAME, FORMAT_FIXED_POINT_TRANSITION, SOURCES, format_deferred_match_source_hash
+    )
     return measure(directory, evaluate_format_aligned_captures(directory), receipt, "fixed-point")
 
 

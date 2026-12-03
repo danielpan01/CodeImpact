@@ -31,6 +31,7 @@ FormatDirectiveMode = (
         "typed-captures",
         "aligned-captures",
         "fixed-point",
+        "deferred-match",
     ]
 )
 
@@ -90,6 +91,8 @@ FIXED_POINT_FORMAT = re.compile(
     r"([A-Za-z][A-Za-z0-9]{0,15}(?:/[0-9]{1,3})? = )\{:[+ -]?(8)?\.[1-9]f\}"
 )
 FIXED_POINT_DIGITS = r"[-+ ]?[0-9]{0,8}\.[0-9]{1,8}"
+DEFERRED_SEARCH_FORMAT = re.compile(r"([A-Za-z][A-Za-z0-9]{0,31}: )\{:d\}\n")
+DECIMAL_GROUP_WITHOUT_WIDTH = r"([-+ ]?[0-9]+|[-+ ]?0x[0-9a-f]+|[-+ ]?0b[01]+|[-+ ]?0o[0-7]+)"
 TEST_IMPORTS = {
     "datetime.date",
     "datetime.datetime",
@@ -370,16 +373,30 @@ def literal_parse_call(
     call: ast.expr,
     library: str,
     production: str,
+    *,
+    entry: str = "parse",
+    deferred: bool = False,
 ) -> tuple[str, str] | None:
     if (
         not isinstance(call, ast.Call)
-        or dotted(call.func) != f"{library}.parse"
+        or dotted(call.func) != f"{library}.{entry}"
         or len(call.args) != 2
-        or call.keywords
     ):
         return None
+    if deferred:
+        if len(call.keywords) != 1:
+            return None
+        keyword = call.keywords[0]
+        if (
+            keyword.arg != "evaluate_result"
+            or not isinstance(keyword.value, ast.Constant)
+            or keyword.value.value is not False
+        ):
+            return None
+    elif call.keywords:
+        return None
     binding = index.call_bindings.get(call)
-    if binding is None or binding.source != sid or binding.target != f"{production}::parse":
+    if binding is None or binding.source != sid or binding.target != f"{production}::{entry}":
         return None
     fmt, text = call.args
     if not (
@@ -774,6 +791,70 @@ def literal_capture_assertions(
     return shape(fn, "\n".join(verified))
 
 
+def deferred_match_value(entry: str, fmt: str, text: str) -> str | int | None:
+    if len(text) > 256 or not text.isascii():
+        return None
+    if entry == "parse":
+        prefix, _, field = fmt.partition(" ")
+        start, _, word = text.partition(" ")
+        if (
+            field == "{}"
+            and PLAIN_CAPTURE_WORD.fullmatch(prefix)
+            and prefix.lower() == start.lower()
+            and PLAIN_CAPTURE_WORD.fullmatch(word)
+        ):
+            return word
+        return None
+    field_format = DEFERRED_SEARCH_FORMAT.fullmatch(fmt)
+    if field_format is None:
+        return None
+    # Search with every audited :d alternative before checking the capture.
+    # An earlier sign or base prefix can win, even if a later match is decimal.
+    expression = re.escape(field_format[1]) + DECIMAL_GROUP_WITHOUT_WIDTH + "\n"
+    capture = re.search(expression, text, re.IGNORECASE | re.ASCII)
+    if capture is None or SHORT_DECIMAL.fullmatch(capture[1]) is None:
+        return None
+    return int(capture[1], 10)
+
+
+def literal_deferred_match(
+    index: "Index",
+    sid: str,
+    fn: ast.FunctionDef,
+    library: str,
+    production: str,
+    imports: dict[str, str],
+) -> bool:
+    if len(fn.body) != 3:
+        return False
+    match_assignment = direct_assignment(fn.body[0])
+    result_assignment = direct_assignment(fn.body[1])
+    if (
+        match_assignment is None
+        or not isinstance(local := match_assignment[0], ast.Name)
+        or local.id in imports
+        or not isinstance(call := match_assignment[1], ast.Call)
+        or not isinstance(call.func, ast.Attribute)
+        or (entry := call.func.attr) not in {"parse", "search"}
+        or result_assignment is None
+        or not isinstance(result := result_assignment[0], ast.Name)
+        or result.id in imports
+    ):
+        return False
+    parsed = literal_parse_call(index, sid, call, library, production, entry=entry, deferred=True)
+    if parsed is None:
+        return False
+    fmt, text = parsed
+    value = deferred_match_value(entry, fmt, text)
+    return value is not None and shape(
+        fn,
+        f"def {fn.name}():\n"
+        f"    {local.id} = {library}.{entry}({fmt!r}, {text!r}, evaluate_result=False)\n"
+        f"    {result.id} = {local.id}.evaluate_result()\n"
+        f"    assert {result.id}.fixed == {(value,)!r}",
+    )
+
+
 def closed_route(
     index: "Index", sid: str, library: str, production: str, mode: FormatDirectiveMode
 ) -> bool:
@@ -782,7 +863,8 @@ def closed_route(
     if not isinstance(fn, ast.FunctionDef) or resolver is None:
         return False
     path = index.nodes[sid].path
-    fixed_point = mode == "fixed-point"
+    deferred = mode == "deferred-match"
+    fixed_point = mode == "fixed-point" or deferred
     aligned = mode == "aligned-captures" or fixed_point
     typed_captures = mode == "typed-captures" or aligned
     repeated_captures = mode == "repeated-captures" or typed_captures
@@ -799,6 +881,8 @@ def closed_route(
     }
     if imports.get(library) != library:
         return False
+    if deferred and literal_deferred_match(index, sid, fn, library, production, imports):
+        return True
     if typed_captures and literal_capture_assertions(index, sid, fn, library, production, imports):
         return True
     if aligned and literal_capture_assertions(

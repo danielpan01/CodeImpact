@@ -470,16 +470,16 @@ def test_repeated_capture_bypasses_fractional_entry(request_pair, sid):
         assert rows[retained] == previous[retained]
 
 
-def replace_test_source(request_pair, name, original, edited):
+def replace_test_source(request_pair, name, original, edited, *, path=PARSE_TESTS):
     for snapshot in (request_pair.base, request_pair.head):
-        source = snapshot.files[PARSE_TESTS]
+        source = snapshot.files[path]
         start = source.index(f"def {name}():")
-        stop = source.index("\ndef ", start + 1)
+        stop = source.find("\ndef ", start + 1)
+        if stop == -1:
+            stop = len(source)
         block = source[start:stop]
         assert original in block
-        snapshot.files[PARSE_TESTS] = (
-            source[:start] + block.replace(original, edited, 1) + source[stop:]
-        )
+        snapshot.files[path] = source[:start] + block.replace(original, edited, 1) + source[stop:]
 
 
 @pytest.mark.parametrize(
@@ -803,3 +803,103 @@ def test_fixed_point_keeps_independent_test_module_evidence(request_pair):
     rows = selected(request_pair)
     for sid in FIXED_POINT:
         assert rows[sid].evidence_path == [sid, f"{PARSE_TESTS}::<module>"]
+
+
+SEARCH_TESTS = "tests/test_search.py"
+DEFERRED_TEST = "test_no_evaluate_result"
+DEFERRED_MATCHES = (f"{PARSE_TESTS}::{DEFERRED_TEST}", f"{SEARCH_TESTS}::{DEFERRED_TEST}")
+DEFERRED_FINDALL = f"tests/test_findall.py::{DEFERRED_TEST}"
+SEARCH_TEXT = r'"name: Rufus\nage: 42\ncolor: red\n"'
+
+
+@pytest.mark.parametrize(
+    ("sid", "entry"), tuple(zip(DEFERRED_MATCHES, ("parse", "search"), strict=True))
+)
+def test_literal_deferred_match_bypasses_fractional_entry(request_pair, sid, entry):
+    previous = selected(request_pair, format_directives="fixed-point")
+    assert previous[sid].evidence_path == [sid, f"parse.py::{entry}", "parse.py::<module>"]
+    assert previous[sid].score == 40
+    assert previous[sid].path_revision == "both"
+    rows = selected(request_pair)
+    assert sid not in rows
+    for retained in (READER, GENERATED, ADDED, DEFERRED_FINDALL):
+        assert rows[retained] == previous[retained]
+
+
+@pytest.mark.parametrize(
+    ("original", "edited"),
+    [
+        ('"hello {}"', "runtime_format"),
+        ('"hello {}"', '"hello {:%f}"'),
+        ('"hello world"', "runtime_text"),
+        ('"hello world"', '"prefix hello world"'),
+        ('"hello world"', '"bye world"'),
+        ("evaluate_result=False", "evaluate_result=True"),
+        ("evaluate_result=False", "evaluate_result=0"),
+        ("evaluate_result=False", "extra_types=converters, evaluate_result=False"),
+        ("r = match.evaluate_result()", "r = another_match.evaluate_result()"),
+        ("r = match.evaluate_result()", "r = match.evaluate_result(1)"),
+        ("r = match.evaluate_result()", "use(match)\n    r = match.evaluate_result()"),
+        (
+            "r = match.evaluate_result()",
+            "match.match = replacement\n    r = match.evaluate_result()",
+        ),
+        ('("world",)', '("other",)'),
+    ],
+)
+def test_deferred_parse_requires_literal_match_and_immediate_evaluation(
+    request_pair, original, edited
+):
+    replace_test_source(request_pair, DEFERRED_TEST, original, edited)
+    assert DEFERRED_MATCHES[0] in selected(request_pair)
+
+
+@pytest.mark.parametrize(
+    ("original", "edited"),
+    [
+        ("evaluate_result=False", "pos=13, evaluate_result=False"),
+        ("evaluate_result=False", "endpos=19, evaluate_result=False"),
+        ("evaluate_result=False", 'extra_types={"d": converter}, evaluate_result=False'),
+        (SEARCH_TEXT, "runtime_text"),
+        (SEARCH_TEXT, r'"name: Rufus\ncolor: red\n"'),
+        (SEARCH_TEXT, r'"age: 17\nname: Rufus\nage: 42\n"'),
+        (SEARCH_TEXT, r'"age: 0x10\nname: Rufus\nage: 42\n"'),
+        ("(42,)", '("42",)'),
+    ],
+)
+def test_deferred_search_requires_default_bounds_and_exact_first_match(
+    request_pair, original, edited
+):
+    replace_test_source(request_pair, DEFERRED_TEST, original, edited, path=SEARCH_TESTS)
+    assert DEFERRED_MATCHES[1] in selected(request_pair)
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        '\ndt_format_symbols_re = re.compile("|".join(dt_format_to_regex.values()))\n',
+        "\nMatch.evaluate_result = alternate_evaluation\n",
+    ],
+)
+def test_deferred_match_keeps_unproved_initialization_in_one_revision(request_pair, edit):
+    request_pair.head.files["parse.py"] += edit
+    assert set(DEFERRED_MATCHES) <= selected(request_pair).keys()
+
+
+def test_deferred_match_keeps_independent_test_modules(request_pair):
+    request_pair.head.files[PARSE_TESTS] = request_pair.head.files[PARSE_TESTS].replace(
+        "Python 3.5 removed the limit of 100 named groups",
+        "Python 3.5 changed the limit of 100 named groups",
+    )
+    search = request_pair.head.files[SEARCH_TESTS].replace(
+        "import parse\n", "import parse\nimport pytest\nimport sys\n", 1
+    )
+    request_pair.head.files[SEARCH_TESTS] = search.replace(
+        "def test_basic():",
+        '@pytest.mark.skipif(sys.version_info[0] < 3, reason="requires Python 3")\n'
+        "def test_basic():",
+        1,
+    )
+    rows = selected(request_pair)
+    for sid, path in zip(DEFERRED_MATCHES, (PARSE_TESTS, SEARCH_TESTS), strict=True):
+        assert rows[sid].evidence_path == [sid, f"{path}::<module>"]
