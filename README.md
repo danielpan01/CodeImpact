@@ -614,6 +614,11 @@ literal untyped and decimal captures, plus the audited start-offset miss.
 V7 selects **382/519**, with **346 draft false positives and zero false
 negatives**. [Eager search results](docs/REAL_EVALUATION_V7.md#literal-eager-parse-search-successor)
 
+`make evaluate-real-v7-format-literal-escaping` checks anchored literal
+brace matches and untyped captures beside escaped punctuation. V7
+selects **378/519**, with **342 draft false positives and zero false
+negatives**. [Literal escaping results](docs/REAL_EVALUATION_V7.md#literal-parse-escaping-successor)
+
 ## Quality checks
 
 ```sh
@@ -682,6 +687,7 @@ make evaluate-real-v7-format-fixed-point
 make evaluate-real-v7-format-deferred-match
 make evaluate-real-v7-format-findall
 make evaluate-real-v7-format-eager-search
+make evaluate-real-v7-format-literal-escaping
 make verify-pilot
 cd web
 npm run install:browsers

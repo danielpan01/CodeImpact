@@ -5958,3 +5958,35 @@ false positives, zero false negatives, and all 14 uncertain selections.
 
 Local logs and deterministic replay commands are under
 `reports/format-eager-search/`.
+
+## V7 bounded Parse literal escaping
+
+From merged `9915eb9e2917ed1c96f43fc092931fdf7a2c39f2`, the eager
+search replay reproduced 382/519 selected, 346 draft false positives,
+zero false negatives, and 14 uncertain selections. All four new
+regressions failed before the analyzer edit on the expected score-40
+both-revision paths through `parse.py::parse` to `parse.py::<module>`.
+
+The successor removes exactly `test_no_match`, `test_nothing`,
+`test_question_mark`, and `test_pipe` in `tests/test_parse.py` in the
+fractional-seconds case. There are zero additions or reroutes. The
+case is 56/95 selected, with three draft true positives, 53 false
+positives, zero false negatives, and 39 true negatives. Overall v7
+is 378/519 selected, with 342 draft false positives, zero false
+negatives, and all 14 uncertain selections.
+[Literal escaping trace and exact delta](REAL_EVALUATION_V7.md#literal-parse-escaping-successor)
+
+| Check | Observed result |
+| --- | --- |
+| Literal escaping regressions | 38 passed. Controls cover anchored misses, malformed and unmatched braces, typed fields, dynamic and unbounded inputs, custom converters, unsupported result access, altered initialization, and independent module evidence. |
+| Focused suite and preservation test | 331 passed, with 24 captured-source invalid-escape warnings. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 2,940 passed, one Linux-only `RLIMIT_AS` skip on macOS, and 90% coverage with `COVERAGE_CORE=sysmon`. The 25 warnings were 24 captured-source invalid-escape warnings and the existing Starlette TestClient deprecation. |
+| Standard-library checks | CPython 3.12.0 and 3.14.7 reproduced all four matches or misses in both snapshots, including the exact whole-match and capture spans, empty collections, and indexed captures. Captured source was inspected as data. |
+| Evidence and determinism | All 15 v7 profiles matched between seed 7 under `C` and seed 173 under `fr_FR.UTF-8` with reversed case and snapshot order, excluding only `stats.elapsed_ms`. The 14 predecessor profiles matched their archived reports byte for byte. The graph and retained recommendations matched the preceding replay. |
+| Offline evaluations | All 65 Make targets passed, including the pinned literal escaping successor. CI includes all 65 targets, and the 15 v7 Make reports matched the deterministic runs. |
+| Historical preservation | All 380 starting tracked corpus, dataset, and benchmark hashes, 32 v7 frozen entries, and 1,582 historical archive hashes matched. |
+| Local pilot and frontend formatting | Pilot readiness, static UI, public demo, key protection, the exact current frozen report, lack of report storage, and Prettier passed. |
+| Desktop and mobile browser suite | 290 passed across desktop Chromium, Firefox, and WebKit, plus mobile Chromium and WebKit. The suite ran with two workers, browser launch permissions, and zero retries. |
+
+Local logs and deterministic replay commands are under
+`reports/format-literal-escaping/`.

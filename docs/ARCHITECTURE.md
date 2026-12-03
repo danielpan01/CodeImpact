@@ -476,6 +476,15 @@ input end. Dynamic arguments, custom converters, explicit end bounds,
 and independent test-module paths retain fallback.
 [Eager search source audit and measured delta](REAL_EVALUATION_V7.md#literal-eager-parse-search-successor)
 
+The literal escaping successor checks three audited formats over bounded
+ASCII input with default options. It models literal braces, the escaped
+question mark and pipe, and the anchored match. The proof checks the
+direct `None` assertion, both empty collections, or index-zero access to
+the single untyped capture. The masked parser AST pins the formatter,
+regex flags, and `Result` access. Malformed braces, typed fields,
+unsupported assertions, and independent paths retain fallback.
+[Literal escaping source audit and measured delta](REAL_EVALUATION_V7.md#literal-parse-escaping-successor)
+
 Arbitrary mutation, reflection, descriptors, implicit protocols, closure/data flow,
 fixture injection and runtime imports remain incomplete. This filter is not a
 proof that unselected tests are independent.

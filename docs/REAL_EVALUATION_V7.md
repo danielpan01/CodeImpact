@@ -841,3 +841,64 @@ converters, explicit end bounds, unsupported captures, altered
 initialization, and independent test-module paths retain evidence.
 Frozen labels remain draft. [Successor receipt](../datasets/real-v7-successors/format-eager-search-v1.json)
 · [Source transition](../benchmarks/format-eager-search-v1-preservation.json)
+
+## Literal Parse escaping successor
+
+`make evaluate-real-v7-format-literal-escaping` checks four unchanged
+tests in `tests/test_parse.py` independently in both pinned revisions
+of the fractional-seconds case. Spans are zero-based and half-open.
+
+| Test and call line in both revisions | Whole match | Capture span and value | Asserted result |
+| --- | --- | --- | --- |
+| `test_no_match` at 14 | None | None | The direct call returns `None` |
+| `test_nothing` at 19 | `[0, 7)` | No capture groups | `r.fixed == ()` and `r.named == {}` |
+| `test_question_mark` at 44 | `[0, 10)` | `[1, 8)` → `"teststr"` | `r[0] == "teststr"` |
+| `test_pipe` at 50 | `[0, 9)` | `[2, 9)` → `"teststr"` | `r[0] == "teststr"` |
+
+The `PARSE_RE` split at `parse.py:401` separates doubled braces and
+fields. `_generate_expression` at lines 601–617 maps `{{` and `}}`
+to `\{` and `\}`. The literal text between them yields `\{hello\}`
+with zero groups. The default whole-string match rejects `"hello"`
+and accepts `"{hello}"`.
+
+The format `'"{}"?'` against `'"teststr"?'` yields the expression
+`"(.+?)"\?`. The format `"| {}"` against `"| teststr"` yields
+`\| (.+?)`. In both forms, `REGEX_SAFETY` at line 345 matches the
+punctuation in the surrounding literal text, and `_regex_replace`
+at lines 598–599 prefixes a backslash. `_handle_field` at lines
+674–682 creates one anonymous group and returns its lazy nonempty
+pattern before typed dispatch.
+
+Public `parse` at lines 931–958 forwards to a fresh parser with its
+default flags and empty converter map. `_match_re` at lines 457–462
+wraps each expression with `\A` and `\Z`. The anchored match returns
+`None` on a miss or eagerly assembles the `Result` at lines 489–501.
+`evaluate_result` at lines 568–596 leaves the untyped groups unchanged,
+records their spans, and builds the fixed and named collections.
+`Result.__getitem__` at lines 872–875 reads the fixed tuple for the
+literal integer index `0`. The literal-only match has empty fixed,
+named, and capture-span collections.
+
+Independent standard-library checks on CPython 3.12.0 and 3.14.7
+reproduced the exact match spans, capture spans, and collections in
+both snapshots. Captured source was inspected as data. The parser
+ASTs match after masking the isolated `%f` value, and the initializer
+derives its regex from the unchanged directive keys.
+
+The four IDs in the table leave the recommendation and impact lists.
+Each had score 40 with a both-revision path through `parse.py::parse`
+to `parse.py::<module>`. There are zero additions or reroutes. The case
+drops from 60/95 to **56/95 selected**, with three draft true positives,
+53 false positives, zero false negatives, and 39 true negatives. Overall
+v7 drops from 382/519 to **378/519**, with 22 draft true positives,
+342 false positives, zero false negatives, 141 true negatives, and all
+14 uncertain selections. Graph edges, retained recommendations, and
+the five other case analyses match the predecessor.
+
+The proof admits these three literal formats, up to 256 ASCII input
+characters, and default options. It checks the exact result access
+and assertions. Malformed or unmatched braces, typed fields, computed
+input, custom converters, unsupported result access, altered
+initialization, and independent test-module paths retain evidence.
+Frozen labels remain draft. [Successor receipt](../datasets/real-v7-successors/format-literal-escaping-v1.json)
+· [Source transition](../benchmarks/format-literal-escaping-v1-preservation.json)

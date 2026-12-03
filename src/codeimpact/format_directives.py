@@ -34,6 +34,7 @@ FormatDirectiveMode = (
         "deferred-match",
         "findall",
         "eager-search",
+        "literal-escaping",
     ]
 )
 
@@ -97,6 +98,7 @@ DECIMAL_SEARCH_FORMAT = re.compile(r"([A-Za-z][A-Za-z0-9]{0,31}: )\{:d\}\n")
 DECIMAL_GROUP_WITHOUT_WIDTH = r"([-+ ]?[0-9]+|[-+ ]?0x[0-9a-f]+|[-+ ]?0b[01]+|[-+ ]?0o[0-7]+)"
 FINDALL_PATTERNS = {">{}<": r">(.+?)<", "x({})x": r"x\((.+?)\)x"}
 PLAIN_SEARCH_PATTERN = re.compile(r"a (.+?) c", re.DOTALL | re.IGNORECASE | re.ASCII)
+LITERAL_PARSE_PATTERNS = {"{{hello}}": r"\{hello\}", '"{}"?': r'"(.+?)"\?', "| {}": r"\| (.+?)"}
 TEST_IMPORTS = {
     "datetime.date",
     "datetime.datetime",
@@ -972,6 +974,52 @@ def literal_eager_search(
     )
 
 
+def literal_escaping(
+    index: "Index",
+    sid: str,
+    fn: ast.FunctionDef,
+    library: str,
+    production: str,
+    imports: dict[str, str],
+) -> bool:
+    if len(fn.body) not in (1, 2, 3):
+        return False
+    first = fn.body[0]
+    local = None
+    if isinstance(first, ast.Assert) and isinstance(first.test, ast.Compare):
+        call = first.test.left
+    else:
+        pair = direct_assignment(first)
+        if pair is None or not isinstance(target := pair[0], ast.Name) or target.id in imports:
+            return False
+        local, call = target.id, pair[1]
+    parsed = literal_parse_call(index, sid, call, library, production)
+    if parsed is None:
+        return False
+    fmt, text = parsed
+    pattern = LITERAL_PARSE_PATTERNS.get(fmt)
+    if pattern is None or len(text) > 256 or not text.isascii():
+        return False
+    # The audited parser wraps the escaped format in \A and \Z.
+    match = re.fullmatch(pattern, text, re.IGNORECASE | re.DOTALL | re.ASCII)
+    invocation = f"{library}.parse({fmt!r}, {text!r})"
+    header = f"def {fn.name}():\n"
+    if local is None:
+        return (
+            fmt == "{{hello}}"
+            and match is None
+            and shape(fn, f"{header}    assert {invocation} is None")
+        )
+    if match is None:
+        return False
+    assignment = f"{header}    {local} = {invocation}\n"
+    if match.lastindex is None:
+        return shape(
+            fn, f"{assignment}    assert {local}.fixed == ()\n    assert {local}.named == {{}}"
+        )
+    return shape(fn, f"{assignment}    assert {local}[0] == {match[1]!r}")
+
+
 def closed_route(
     index: "Index", sid: str, library: str, production: str, mode: FormatDirectiveMode
 ) -> bool:
@@ -980,7 +1028,8 @@ def closed_route(
     if not isinstance(fn, ast.FunctionDef) or resolver is None:
         return False
     path = index.nodes[sid].path
-    eager_search = mode == "eager-search"
+    escaping = mode == "literal-escaping"
+    eager_search = mode == "eager-search" or escaping
     findall = mode == "findall" or eager_search
     deferred = mode == "deferred-match" or findall
     fixed_point = mode == "fixed-point" or deferred
@@ -1000,6 +1049,8 @@ def closed_route(
     }
     if imports.get(library) != library:
         return False
+    if escaping and literal_escaping(index, sid, fn, library, production, imports):
+        return True
     if eager_search and literal_eager_search(index, sid, fn, library, production, imports):
         return True
     if findall and literal_findall(index, sid, fn, library, production, imports):
