@@ -6058,3 +6058,41 @@ the timed interval. Each profile analysis covers all six frozen cases.
 
 Local timings, profile counts, and replay logs are under
 `reports/v7-suite/`.
+
+## Batched v6 offline gate
+
+All 22 standalone v6 reports reproduced and were saved from merged
+`5d156f1f6294f86146c944f00142f484ee48c89e` before editing. The final
+dotenv values audit selected 150/399, with 119 draft false positives,
+zero false negatives, and four uncertain selections. The batch retains
+the tokenizer roundtrip audit and the separate production-only evidence
+check for dotenv values. Existing evaluator sources and historical
+receipts stayed pinned, so no source-hash transition was needed.
+
+| Workflow | Wall time | Full-profile analyses | Production-only analyses |
+| --- | ---: | ---: | ---: |
+| 22 standalone Make invocations, in CI order | 815.10 s | 250 | 1 |
+| `make evaluate-real-v6-suite` | 72.41 s | 20 | 1 |
+
+The suite was 11.26× faster in the measured run. Both timings used
+the same arm64 Mac, CPython 3.12.0, hash seed 7, and `LC_ALL=C`.
+The same counters tracked full corpus evaluation calls and separately
+counted the production-only analyzer call. The counters preserved the
+wrapped function signatures. The first counter bound the imported
+reference module, so its partial attempt was discarded and the shared
+corpus evaluation entry point was counted for both workflows. Wall
+time covers the Make commands and report writes. Saving copies after
+completion is outside the timed interval.
+
+| Check | Observed result |
+| --- | --- |
+| Focused tests | 219 passed, including nine new controls for missing or reordered profiles, tampered successor and audit receipts, predecessor drift, changed audit evidence, and mutation between reports. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 2,991 passed, one Linux-only `RLIMIT_AS` skip on macOS, and 92% coverage with `COVERAGE_CORE=sysmon`. The 25 warnings were 24 captured-source invalid-escape warnings and the existing Starlette TestClient deprecation. |
+| Report comparison and determinism | All 22 reports matched byte for byte across standalone and batched replays under seed 7 with captured order and seed 173 with reversed case and snapshot-file order. The comparison applied only the existing `stats.elapsed_ms` exclusion. |
+| Suite targets | Both v6 and v7 suite targets passed. The 16 v7 reports matched their saved standalone baselines byte for byte. |
+| Offline evaluations | All 66 standalone Make targets passed. |
+| Historical preservation | All 384 starting tracked corpus, dataset, and benchmark hashes and 1,582 historical archive hashes matched. The original evaluator source hashes and receipts stayed pinned. |
+| CI step coverage | The workflow diff replaces only the 22 serial v6 steps. The v7 suite, other evaluations, local pilot, visual accessibility checks, and browser steps remain configured. |
+
+Local timings, saved reports, and replay logs are under
+`reports/v6-suite/`.

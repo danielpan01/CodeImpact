@@ -128,6 +128,10 @@ evaluate-real-v6-token-roundtrip:
 evaluate-real-v6-dotenv-values:
 	.venv/bin/python -m codeimpact.dotenv_values_evaluate
 
+.PHONY: evaluate-real-v6-suite
+evaluate-real-v6-suite:
+	.venv/bin/python -m codeimpact.v6_suite
+
 evaluate-real-v7:
 	.venv/bin/python -m codeimpact.v7_evaluate
 
