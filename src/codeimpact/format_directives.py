@@ -32,6 +32,7 @@ FormatDirectiveMode = (
         "aligned-captures",
         "fixed-point",
         "deferred-match",
+        "findall",
     ]
 )
 
@@ -93,6 +94,7 @@ FIXED_POINT_FORMAT = re.compile(
 FIXED_POINT_DIGITS = r"[-+ ]?[0-9]{0,8}\.[0-9]{1,8}"
 DEFERRED_SEARCH_FORMAT = re.compile(r"([A-Za-z][A-Za-z0-9]{0,31}: )\{:d\}\n")
 DECIMAL_GROUP_WITHOUT_WIDTH = r"([-+ ]?[0-9]+|[-+ ]?0x[0-9a-f]+|[-+ ]?0b[01]+|[-+ ]?0o[0-7]+)"
+FINDALL_PATTERNS = {">{}<": r">(.+?)<", "x({})x": r"x\((.+?)\)x"}
 TEST_IMPORTS = {
     "datetime.date",
     "datetime.datetime",
@@ -375,7 +377,7 @@ def literal_parse_call(
     production: str,
     *,
     entry: str = "parse",
-    deferred: bool = False,
+    flag: tuple[str, bool] | None = None,
 ) -> tuple[str, str] | None:
     if (
         not isinstance(call, ast.Call)
@@ -383,14 +385,14 @@ def literal_parse_call(
         or len(call.args) != 2
     ):
         return None
-    if deferred:
+    if flag is not None:
         if len(call.keywords) != 1:
             return None
         keyword = call.keywords[0]
         if (
-            keyword.arg != "evaluate_result"
+            keyword.arg != flag[0]
             or not isinstance(keyword.value, ast.Constant)
-            or keyword.value.value is not False
+            or keyword.value.value is not flag[1]
         ):
             return None
     elif call.keywords:
@@ -841,7 +843,9 @@ def literal_deferred_match(
         or result.id in imports
     ):
         return False
-    parsed = literal_parse_call(index, sid, call, library, production, entry=entry, deferred=True)
+    parsed = literal_parse_call(
+        index, sid, call, library, production, entry=entry, flag=("evaluate_result", False)
+    )
     if parsed is None:
         return False
     fmt, text = parsed
@@ -855,6 +859,66 @@ def literal_deferred_match(
     )
 
 
+def literal_findall(
+    index: "Index",
+    sid: str,
+    fn: ast.FunctionDef,
+    library: str,
+    production: str,
+    imports: dict[str, str],
+) -> bool:
+    if len(fn.body) not in (2, 4):
+        return False
+    verified = [f"def {fn.name}():"]
+    for statement in fn.body[::2]:
+        pair = direct_assignment(statement)
+        if pair is None or not isinstance(local := pair[0], ast.Name) or local.id in imports:
+            return False
+        expression = pair[1]
+        joined = isinstance(expression, ast.Call)
+        if isinstance(expression, ast.Call):
+            if len(expression.args) != 1 or not isinstance(
+                comprehension := expression.args[0], ast.GeneratorExp
+            ):
+                return False
+        elif isinstance(expression, ast.ListComp):
+            comprehension = expression
+        else:
+            return False
+        if len(comprehension.generators) != 1:
+            return False
+        generator = comprehension.generators[0]
+        if not isinstance(item := generator.target, ast.Name) or not isinstance(
+            call := generator.iter, ast.Call
+        ):
+            return False
+        flag = None
+        if call.keywords:
+            flag = ("evaluate_result", False) if joined else ("case_sensitive", True)
+        parsed = literal_parse_call(
+            index, sid, call, library, production, entry="findall", flag=flag
+        )
+        if parsed is None:
+            return False
+        fmt, text = parsed
+        pattern = FINDALL_PATTERNS.get(fmt)
+        if pattern is None or len(text) > 256 or not text.isascii():
+            return False
+        # The delimited, nonempty group consumes input on every match, so
+        # finditer advances to the same match ends as the audited iterator.
+        flags = re.DOTALL | re.ASCII
+        if flag != ("case_sensitive", True):
+            flags |= re.IGNORECASE
+        captures = [match[1] for match in re.finditer(pattern, text, flags)]
+        options = f", {flag[0]}={flag[1]}" if flag is not None else ""
+        receiver = f"{item.id}.evaluate_result()" if flag == ("evaluate_result", False) else item.id
+        body = f"{receiver}.fixed[0] for {item.id} in {library}.findall({fmt!r}, {text!r}{options})"
+        value = "".join(captures) if joined else captures
+        output = f"''.join({body})" if joined else f"[{body}]"
+        verified.extend((f"    {local.id} = {output}", f"    assert {local.id} == {value!r}"))
+    return shape(fn, "\n".join(verified))
+
+
 def closed_route(
     index: "Index", sid: str, library: str, production: str, mode: FormatDirectiveMode
 ) -> bool:
@@ -863,7 +927,8 @@ def closed_route(
     if not isinstance(fn, ast.FunctionDef) or resolver is None:
         return False
     path = index.nodes[sid].path
-    deferred = mode == "deferred-match"
+    findall = mode == "findall"
+    deferred = mode == "deferred-match" or findall
     fixed_point = mode == "fixed-point" or deferred
     aligned = mode == "aligned-captures" or fixed_point
     typed_captures = mode == "typed-captures" or aligned
@@ -881,6 +946,8 @@ def closed_route(
     }
     if imports.get(library) != library:
         return False
+    if findall and literal_findall(index, sid, fn, library, production, imports):
+        return True
     if deferred and literal_deferred_match(index, sid, fn, library, production, imports):
         return True
     if typed_captures and literal_capture_assertions(index, sid, fn, library, production, imports):

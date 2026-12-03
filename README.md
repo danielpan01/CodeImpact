@@ -604,6 +604,11 @@ evaluation of a fresh `Match` from literal `parse` and `search` calls.
 V7 selects **388/519**, with **352 draft false positives and zero false
 negatives**. [Deferred Match results](docs/REAL_EVALUATION_V7.md#deferred-parse-match-successor)
 
+`make evaluate-real-v7-format-findall` checks bounded literal iteration
+with eager and deferred captures and explicit case sensitivity. V7
+selects **385/519**, with **349 draft false positives and zero false
+negatives**. [Literal `findall` results](docs/REAL_EVALUATION_V7.md#literal-parse-findall-successor)
+
 ## Quality checks
 
 ```sh
@@ -670,6 +675,7 @@ make evaluate-real-v7-format-typed-captures
 make evaluate-real-v7-format-aligned-captures
 make evaluate-real-v7-format-fixed-point
 make evaluate-real-v7-format-deferred-match
+make evaluate-real-v7-format-findall
 make verify-pilot
 cd web
 npm run install:browsers

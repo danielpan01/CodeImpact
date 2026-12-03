@@ -5895,3 +5895,35 @@ and all 14 uncertain selections.
 
 Local logs and deterministic replay commands are under
 `reports/format-deferred-match/`.
+
+## V7 literal Parse findall iteration
+
+From merged `bb732033cf493d07bdbe528e1b17d5311da7f770`, the deferred
+Match replay reproduced 388/519 selected, 352 draft false positives,
+zero false negatives, and 14 uncertain selections. The three new
+regressions failed before the analyzer edit on the expected score-40
+both-revision paths, each through `parse.py::findall` to
+`parse.py::<module>`.
+
+The successor removes exactly `test_findall`, `test_no_evaluate_result`,
+and `test_case_sensitivity` in `tests/test_findall.py` in the
+fractional-seconds case. It adds or reroutes zero recommendations. The
+case is 63/95 selected, with three draft true positives, 60 false
+positives, zero false negatives, and 32 true negatives. Overall v7 is
+385/519 selected, with 22 draft true positives, 349 false positives,
+zero false negatives, 134 true negatives, and all 14 uncertain
+selections. [Literal `findall` trace and exact delta](REAL_EVALUATION_V7.md#literal-parse-findall-successor)
+
+| Check | Observed result |
+| --- | --- |
+| Focused regressions | 259 passed, with 24 captured-source invalid-escape warnings. The initial run exposed two predecessor tests using the current default profile. Both tests now explicitly exercise the deferred Match profile and retain their original assertions. The new controls cover bounds, custom converters, dynamic inputs, unproved progress, altered initialization, and independent module evidence. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 2,868 passed, one Linux-only `RLIMIT_AS` skip on macOS, and 91% coverage with `COVERAGE_CORE=sysmon`. The 25 warnings were 24 captured-source invalid-escape warnings and the existing Starlette TestClient deprecation. |
+| Standard-library checks | CPython 3.12.0 and 3.14.7 confirmed full-match and capture spans, advancing positions, and exact eager, deferred, and case-sensitive outputs in each snapshot. Captured source was inspected as data. |
+| Evidence and determinism | All 13 v7 profiles matched between seed 7 under `C` and seed 173 under `fr_FR.UTF-8` with reversed case and snapshot order, excluding only `stats.elapsed_ms`. The 12 predecessor profiles matched their archived reports byte for byte. The graph and retained evidence matched the preceding replay. |
+| Offline evaluations | All 63 Make targets passed, including the literal `findall` successor. The 13 v7 Make reports match their deterministic runs. |
+| Historical preservation | All 376 starting tracked corpus, dataset, and benchmark hashes, 32 v7 frozen entries, and 1,582 historical archive hashes matched. |
+| Local pilot and frontend formatting | Pilot readiness, static UI, public demo, key protection, the exact current frozen report, lack of report storage, and Prettier passed. |
+| Desktop and mobile browser suite | 290 passed across desktop Chromium, Firefox, and WebKit, plus mobile Chromium and WebKit. The suite ran with two workers, browser launch permissions, and zero retries. |
+
+Local logs and deterministic replay commands are under
+`reports/format-findall/`.
