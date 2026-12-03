@@ -179,6 +179,10 @@ evaluate-real-v7-format-deferred-match:
 evaluate-real-v7-format-findall:
 	.venv/bin/python -m codeimpact.format_findall_evaluate
 
+.PHONY: evaluate-real-v7-format-eager-search
+evaluate-real-v7-format-eager-search:
+	.venv/bin/python -m codeimpact.format_eager_search_evaluate
+
 pilot:
 	.venv/bin/python scripts/prepare_pilot.py
 benchmark:

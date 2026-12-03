@@ -466,6 +466,16 @@ revision. Custom converters, explicit bounds, altered initialization,
 and independent test-module evidence retain fallback.
 [Literal `findall` source audit and measured delta](REAL_EVALUATION_V7.md#literal-parse-findall-successor)
 
+The eager search successor checks a direct literal `search` call followed
+by its exact fixed tuple or `None` assertion. It models the unanchored
+first match over bounded ASCII input. The decimal proof searches with
+all signed and base-prefixed alternatives before validating the winning
+capture. The start-offset proof requires a literal positional `2`, a
+default match before that offset, and exhaustion from the offset to the
+input end. Dynamic arguments, custom converters, explicit end bounds,
+and independent test-module paths retain fallback.
+[Eager search source audit and measured delta](REAL_EVALUATION_V7.md#literal-eager-parse-search-successor)
+
 Arbitrary mutation, reflection, descriptors, implicit protocols, closure/data flow,
 fixture injection and runtime imports remain incomplete. This filter is not a
 proof that unselected tests are independent.
