@@ -1,6 +1,6 @@
 # CodeImpact daily maintenance report
 
-Checked on **2026-12-02** (America/New_York).
+Checked on **2026-12-03** (America/New_York).
 
 Generated automatically by the daily project health workflow. This is a maintenance observation, not a new research result or application test run.
 
@@ -80,12 +80,21 @@ Generated automatically by the daily project health workflow. This is a maintena
 | README.md: docs/REAL_EVALUATION_V5.md#rich-comparison-through-literal-dictionary-conversion | PASS | Local target exists; fragment not checked |
 | README.md: docs/REAL_EVALUATION_V6.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/REAL_EVALUATION_V7.md | PASS | Local target exists; fragment not checked |
+| README.md: docs/REAL_EVALUATION_V7.md#deferred-parse-match-successor | PASS | Local target exists; fragment not checked |
 | README.md: docs/REAL_EVALUATION_V7.md#fractional-seconds-directive-successor | PASS | Local target exists; fragment not checked |
 | README.md: docs/REAL_EVALUATION_V7.md#legacy-datetime-successor | PASS | Local target exists; fragment not checked |
+| README.md: docs/REAL_EVALUATION_V7.md#literal-aligned-capture-successor | PASS | Local target exists; fragment not checked |
 | README.md: docs/REAL_EVALUATION_V7.md#literal-date-and-time-successor | PASS | Local target exists; fragment not checked |
 | README.md: docs/REAL_EVALUATION_V7.md#literal-date-capture-successor | PASS | Local target exists; fragment not checked |
+| README.md: docs/REAL_EVALUATION_V7.md#literal-decimal-and-word-capture-successor | PASS | Local target exists; fragment not checked |
+| README.md: docs/REAL_EVALUATION_V7.md#literal-eager-parse-search-successor | PASS | Local target exists; fragment not checked |
+| README.md: docs/REAL_EVALUATION_V7.md#literal-fixed-point-successor | PASS | Local target exists; fragment not checked |
+| README.md: docs/REAL_EVALUATION_V7.md#literal-parse-escaping-successor | PASS | Local target exists; fragment not checked |
+| README.md: docs/REAL_EVALUATION_V7.md#literal-parse-findall-successor | PASS | Local target exists; fragment not checked |
 | README.md: docs/REAL_EVALUATION_V7.md#literal-utc-datetime-successor | PASS | Local target exists; fragment not checked |
 | README.md: docs/REAL_EVALUATION_V7.md#plain-capture-successor | PASS | Local target exists; fragment not checked |
+| README.md: docs/REAL_EVALUATION_V7.md#repeated-named-capture-successor | PASS | Local target exists; fragment not checked |
+| README.md: docs/REAL_EVALUATION_V7.md#untyped-parse-capture-and-flag-successor | PASS | Local target exists; fragment not checked |
 | README.md: docs/REPOSITORY_REVIEW.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/SET_CLEANUP_REVIEW.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/SLUGIFY_FALLBACK_REVIEW.md | PASS | Local target exists; fragment not checked |
@@ -144,12 +153,21 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V5.md#rich-comparison-through-literal-dictionary-conversion | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V6.md#dotenv-explicit-file-and-stream-audit | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V6.md#roundtrip-runner-audit | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: REAL_EVALUATION_V7.md#deferred-parse-match-successor | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V7.md#fractional-seconds-directive-successor | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V7.md#legacy-datetime-successor | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: REAL_EVALUATION_V7.md#literal-aligned-capture-successor | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V7.md#literal-date-and-time-successor | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V7.md#literal-date-capture-successor | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: REAL_EVALUATION_V7.md#literal-decimal-and-word-capture-successor | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: REAL_EVALUATION_V7.md#literal-eager-parse-search-successor | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: REAL_EVALUATION_V7.md#literal-fixed-point-successor | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: REAL_EVALUATION_V7.md#literal-parse-escaping-successor | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: REAL_EVALUATION_V7.md#literal-parse-findall-successor | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V7.md#literal-utc-datetime-successor | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V7.md#plain-capture-successor | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: REAL_EVALUATION_V7.md#repeated-named-capture-successor | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: REAL_EVALUATION_V7.md#untyped-parse-capture-and-flag-successor | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: SET_CLEANUP_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: SLUGIFY_FALLBACK_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: TEST_DISCOVERY.md | PASS | Local target exists; fragment not checked |
@@ -293,12 +311,21 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: REAL_EVALUATION_V6.md#xml-test-local-cdata-callback | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V6.md#xml-test-local-postprocessors | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V7.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V7.md#deferred-parse-match-successor | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V7.md#fractional-seconds-directive-successor | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V7.md#legacy-datetime-successor | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V7.md#literal-aligned-capture-successor | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V7.md#literal-date-and-time-successor | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V7.md#literal-date-capture-successor | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V7.md#literal-decimal-and-word-capture-successor | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V7.md#literal-eager-parse-search-successor | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V7.md#literal-fixed-point-successor | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V7.md#literal-parse-escaping-successor | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V7.md#literal-parse-findall-successor | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V7.md#literal-utc-datetime-successor | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V7.md#plain-capture-successor | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V7.md#repeated-named-capture-successor | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V7.md#untyped-parse-capture-and-flag-successor | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REPOSITORY_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: SET_CLEANUP_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: SLUGIFY_FALLBACK_REVIEW.md | PASS | Local target exists; fragment not checked |
@@ -348,7 +375,7 @@ Live PyPI metadata compared alongside the declared constraints. The reported lat
 | certifi | ==2026.10.23 | 2026.11.20 | >=3.7 |
 | click | ==8.5.0 | 8.5.1 | >=3.10 |
 | coverage | ==7.17.2 | 7.18.0 | >=3.11 |
-| fastapi | ==0.162.0 | 0.165.0 | >=3.11 |
+| fastapi | ==0.162.0 | 0.165.1 | >=3.11 |
 | h11 | ==0.16.0 | 0.16.0 | >=3.8 |
 | httpcore | ==1.0.9 | 1.0.9 | >=3.8 |
 | httpx | ==0.28.1 | 0.29.0 | >=3.10 |
