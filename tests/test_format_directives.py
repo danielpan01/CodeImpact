@@ -639,3 +639,95 @@ def test_typed_capture_keeps_independent_test_module_evidence(request_pair):
     rows = selected(request_pair)
     for sid in TYPED_CAPTURES:
         assert rows[sid].evidence_path == [sid, f"{PARSE_TESTS}::<module>"]
+
+
+ALIGNED_CAPTURES = tuple(
+    f"{PARSE_TESTS}::{name}"
+    for name in ("test_left", "test_right", "test_center", "test_named_aligned_typed")
+)
+
+
+@pytest.mark.parametrize("sid", ALIGNED_CAPTURES)
+def test_aligned_literal_capture_bypasses_fractional_entry(request_pair, sid):
+    previous = selected(request_pair, format_directives="typed-captures")
+    assert previous[sid].evidence_path == [sid, "parse.py::parse", "parse.py::<module>"]
+    assert previous[sid].path_revision == "both"
+    rows = selected(request_pair)
+    assert sid not in rows
+    for retained in (READER, GENERATED, ADDED, TYPE_MISMATCH):
+        assert rows[retained] == previous[retained]
+
+
+@pytest.mark.parametrize(
+    ("original", "edited"),
+    [
+        ('"hello {number:^d} {things}"', "runtime_format"),
+        ("{number:^d}", "{number:*^d}"),
+        ("{number:^d}", "{number: ^d}"),
+        ("{number:^d}", "{number:^4d}"),
+        ("{number:^d}", "{number:^%f}"),
+        ("{number:^d} {things}", "{number:^d} {number}"),
+        ('"hello      12      people"', "runtime_text"),
+        ('"hello      12      people"', '"hello      -12      people"'),
+        ('"hello      12      people"', '"hello      0x12      people"'),
+        ('"hello      12      people"', '"hello      1234      people"'),
+        ('"hello      12      people"', '"hello      １２      people"'),
+        ('"hello      12      people"', '"hello\t12      people"'),
+        ('"hello      12      people")', '"hello      12      people", extra_types=types)'),
+        ('{"number": 12, "things": "people"}', '{"number": "12", "things": "people"}'),
+        ('{"number": 12, "things": "people"}', '{"number": 12, "things": " people"}'),
+    ],
+)
+def test_all_aligned_calls_require_supported_arguments_and_results(request_pair, original, edited):
+    name = "test_named_aligned_typed"
+    replace_test_source(request_pair, name, original, edited)
+    sid = f"{PARSE_TESTS}::{name}"
+    assert selected(request_pair)[sid].evidence_path == [
+        sid,
+        "parse.py::parse",
+        "parse.py::<module>",
+    ]
+
+
+def test_aligned_decimal_can_capture_a_single_leading_space(request_pair):
+    name = "test_named_aligned_typed"
+    replace_test_source(request_pair, name, '"hello 12      people"', '"hello  12      people"')
+    assert f"{PARSE_TESTS}::{name}" not in selected(request_pair)
+
+
+@pytest.mark.parametrize(
+    ("original", "edited"),
+    [
+        ('"hello {:^} world"', '"hello {:^8} world"'),
+        ('"hello {:^} world"', '"hello {:*^} world"'),
+        ('"hello  there     world"', '"hello  over there     world"'),
+        ('"hello  there     world"', '"hello  there     elsewhere"'),
+        ('("there",)', '(" there",)'),
+    ],
+)
+def test_aligned_fixed_capture_requires_supported_layout(request_pair, original, edited):
+    replace_test_source(request_pair, "test_center", original, edited)
+    assert f"{PARSE_TESTS}::test_center" in selected(request_pair)
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        '\ndt_format_symbols_re = re.compile("|".join(dt_format_to_regex.values()))\n',
+        "\nint_convert = custom_converter\n",
+        '\nALLOWED_TYPES.discard("d")\n',
+    ],
+)
+def test_aligned_capture_keeps_unproved_initialization_in_one_revision(request_pair, edit):
+    request_pair.head.files["parse.py"] += edit
+    assert set(ALIGNED_CAPTURES) <= selected(request_pair).keys()
+
+
+def test_aligned_capture_keeps_independent_test_module_evidence(request_pair):
+    request_pair.head.files[PARSE_TESTS] = request_pair.head.files[PARSE_TESTS].replace(
+        "Python 3.5 removed the limit of 100 named groups",
+        "Python 3.5 changed the limit of 100 named groups",
+    )
+    rows = selected(request_pair)
+    for sid in ALIGNED_CAPTURES:
+        assert rows[sid].evidence_path == [sid, f"{PARSE_TESTS}::<module>"]

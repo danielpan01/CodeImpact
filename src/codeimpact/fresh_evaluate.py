@@ -847,7 +847,32 @@ FORMAT_TYPED_CAPTURES_SOURCE_CHANGES = {
 }
 
 
+FORMAT_ALIGNED_CAPTURES_TRANSITION = Path("benchmarks/format-aligned-captures-v1-preservation.json")
+FORMAT_ALIGNED_CAPTURES_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "format_directives",
+        "format_directives_evaluate",
+        "format_typed_captures_evaluate",
+        "fresh_evaluate",
+    )
+}
+
+
+def format_aligned_captures_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        FORMAT_ALIGNED_CAPTURES_TRANSITION,
+        FORMAT_TYPED_CAPTURES_TRANSITION,
+        FORMAT_ALIGNED_CAPTURES_SOURCE_CHANGES,
+    )
+
+
 def format_typed_captures_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = format_aligned_captures_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,
