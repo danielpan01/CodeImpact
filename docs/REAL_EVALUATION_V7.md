@@ -662,3 +662,64 @@ forms, mismatched assertions, changed initialization, and independent
 paths retain their recommendations. Frozen labels remain draft.
 [Successor receipt](../datasets/real-v7-successors/format-fixed-point-v1.json)
 · [Source transition](../benchmarks/format-fixed-point-v1-preservation.json)
+
+## Deferred Parse Match successor
+
+`make evaluate-real-v7-format-deferred-match` checks the two
+unchanged tests below in both pinned revisions. Each starts with a
+bound direct call, stores its fresh Match locally, and immediately
+calls `match.evaluate_result()` before asserting the exact tuple.
+Spans are zero-based and half-open in the original input.
+
+| Test and call line in both revisions | Literal format and input | Match span | Capture span and value | Exact fixed tuple |
+| --- | --- | --- | --- | --- |
+| `tests/test_parse.py::test_no_evaluate_result` at 26 | `"hello {}"` with `"hello world"` | `[0, 11)` | `[6, 11)` captures `"world"` | `("world",)` |
+| `tests/test_search.py::test_no_evaluate_result` at 20 | `"age: {:d}\n"` with `"name: Rufus\nage: 42\ncolor: red\n"` | `[12, 20)` | `[17, 19)` captures `"42"` | `(42,)` |
+
+Both public routes instantiate a fresh `Parser` with default case
+handling and an empty custom converter map. `parse` forwards to
+`Parser.parse` at `parse.py:957–958`. The parser anchors its expression
+with `\A` and `\Z` at lines 457–462 and matches the entire input at
+line 494. The anonymous untyped field returns the lazy capture at
+lines 680–682 before type extraction or the datetime directive lookup.
+
+`search` forwards to `Parser.search` at lines 998–999. With the default
+`pos=0` and no `endpos`, lines 515–517 search the complete 31-character
+input. The expression has no outer anchors and the format's literal
+newline ends the match. The built-in `:d` branch at lines 732–741
+registers `int_convert()` before the datetime directive lookup.
+The proof searches with the full signed decimal and prefixed base
+alternatives, then checks the **first** match. If a signed or prefixed
+value matches first, the proof retains the recommendation even if
+a supported unsigned decimal follows it.
+
+On a successful match with `evaluate_result=False`, lines 498–501 and
+521–524 return `Match(self, m)`. Lines 891–897 store that parser and
+regex match, then forward the same match to the parser during
+evaluation. Lines 568–575 assemble the fixed tuple, converting only
+the search capture with the default decimal converter. Lines 591–596
+preserve the original group span in the result. Standard-library checks
+on CPython 3.12.0 and 3.14.7 confirmed both whole-match spans, capture
+spans, and tuples in both snapshots. Upstream source was inspected as
+data. The masked production AST matches outside the changed `%f`
+value, and the module initializer uses the same directive keys.
+
+Only the two IDs in the table leave the recommendation and impact
+lists. Each had score 40 and a both-revision path through its own entry
+point to `parse.py::<module>`. There are zero additions or reroutes.
+The case drops from 68/95 to **66/95 selected**, with three draft true
+positives, 63 false positives, zero false negatives, and 29 true
+negatives. Overall v7 drops from 390/519 to **388/519**, with 22 draft
+true positives, 352 false positives, zero false negatives, 131 true
+negatives, and all 14 uncertain selections. Graph edges, retained
+evidence, and the five other case analyses match the predecessor.
+
+The proof admits bounded ASCII literal input, the one supported field
+in each format, a direct call with only `evaluate_result=False`, and
+immediate evaluation with the exact tuple assertion. Computed inputs,
+custom converters, explicit bounds, missing matches, intervening
+operations, changed initialization, and independent test-module paths
+retain their recommendations. The deferred `findall` test keeps its
+prior evidence. Frozen labels remain draft.
+[Successor receipt](../datasets/real-v7-successors/format-deferred-match-v1.json)
+· [Source transition](../benchmarks/format-deferred-match-v1-preservation.json)

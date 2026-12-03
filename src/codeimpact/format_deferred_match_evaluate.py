@@ -1,0 +1,36 @@
+"""Replay the bounded deferred Parse match successor."""
+
+from pathlib import Path
+from typing import Any
+
+from codeimpact.format_directives_evaluate import measure, verified_receipt
+from codeimpact.format_fixed_point_evaluate import evaluate_format_fixed_point
+from codeimpact.fresh_evaluate import (
+    FORMAT_DEFERRED_MATCH_SOURCE_CHANGES,
+    FORMAT_DEFERRED_MATCH_TRANSITION,
+    PROJECT,
+)
+from codeimpact.real_evaluate import main as real_main
+from codeimpact.v7_evaluate import DIRECTORY
+
+NAME = "format-deferred-match-v1"
+OUTPUT = Path(f"reports/real-v7-{NAME}-evaluation.json")
+SOURCES = FORMAT_DEFERRED_MATCH_SOURCE_CHANGES | {
+    "src/codeimpact/format_deferred_match_evaluate.py",
+}
+
+
+def evaluate_format_deferred_match(directory: Path) -> dict[str, Any]:
+    receipt = verified_receipt(NAME, FORMAT_DEFERRED_MATCH_TRANSITION, SOURCES)
+    return measure(directory, evaluate_format_fixed_point(directory), receipt, "deferred-match")
+
+
+if __name__ == "__main__":
+    raise SystemExit(
+        real_main(
+            evaluator=evaluate_format_deferred_match,
+            default_corpus=DIRECTORY,
+            default_output=OUTPUT,
+            protected_inputs=(PROJECT / "corpus", PROJECT / "datasets", PROJECT / "benchmarks"),
+        )
+    )

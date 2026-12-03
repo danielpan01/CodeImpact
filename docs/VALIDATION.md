@@ -5866,3 +5866,32 @@ positives, zero false negatives, and all 14 uncertain selections.
 
 Local logs and deterministic replay commands are under
 `reports/format-fixed-point/`.
+
+## V7 deferred Parse Match evaluation
+
+From merged `79a5ec101ba106225703604b856f7cb540939db5`, the fixed-point
+replay reproduced 390/519 selected, 354 draft false positives, zero
+false negatives, and 14 uncertain selections. Both new regressions
+failed before the edit with the expected score-40 both-revision paths.
+
+The successor removes exactly `tests/test_parse.py::test_no_evaluate_result`
+and `tests/test_search.py::test_no_evaluate_result` in the
+fractional-seconds case. There are zero additions or reroutes. The
+case is 66/95 selected, with three draft true positives, 63 false
+positives, zero false negatives, and 29 true negatives. Overall v7 is
+388/519 selected, with 352 draft false positives, zero false negatives,
+and all 14 uncertain selections.
+[Deferred Match trace and exact delta](REAL_EVALUATION_V7.md#deferred-parse-match-successor)
+
+| Check | Observed result |
+| --- | --- |
+| Focused regressions | 232 passed after the independent search-module fixture was corrected to change collection through a supported registration. A test-body edit in the initial fixture produced no independent module path. Controls cover dynamic inputs, missing and earlier matches, converters, bounds, immediate evaluation, and one-sided initialization. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 2,841 passed, one Linux-only `RLIMIT_AS` skip on macOS, and 91% coverage with `COVERAGE_CORE=sysmon`. The 25 warnings were 24 captured-source warnings and the existing Starlette TestClient deprecation. |
+| Standard-library checks | CPython 3.12.0 and 3.14.7 confirmed both full-match and capture spans and exact fixed tuples in each snapshot. Captured source was inspected as data. |
+| Evidence and determinism | All twelve v7 profiles matched between seed 7 under `C` and seed 173 under `fr_FR.UTF-8` with reversed case and snapshot order, excluding only `stats.elapsed_ms`. The eleven predecessor profiles matched their archived reports byte for byte. Graph edges, retained recommendations, and the five non-target case analyses match the preceding replay. |
+| Offline evaluations | All 62 Make targets passed, including the deferred Match successor. The twelve v7 Make reports match their deterministic runs. |
+| Historical preservation | All 374 starting tracked corpus, dataset, and benchmark hashes, 32 v7 frozen entries, and 1,582 historical archive hashes matched. |
+| Desktop and mobile browser suite | 290 passed across desktop Chromium, Firefox, and WebKit, plus mobile Chromium and WebKit. The suite ran with two workers, browser launch permissions, and zero retries. |
+
+Local logs and deterministic replay commands are under
+`reports/format-deferred-match/`.

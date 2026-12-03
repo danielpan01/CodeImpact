@@ -599,6 +599,11 @@ captures with sign flags, precision, and default width padding. V7
 selects **390/519**, with **354 draft false positives and zero false
 negatives**. [Literal fixed-point results](docs/REAL_EVALUATION_V7.md#literal-fixed-point-successor)
 
+`make evaluate-real-v7-format-deferred-match` checks immediate
+evaluation of a fresh `Match` from literal `parse` and `search` calls.
+V7 selects **388/519**, with **352 draft false positives and zero false
+negatives**. [Deferred Match results](docs/REAL_EVALUATION_V7.md#deferred-parse-match-successor)
+
 ## Quality checks
 
 ```sh
@@ -664,6 +669,7 @@ make evaluate-real-v7-format-repeated-captures
 make evaluate-real-v7-format-typed-captures
 make evaluate-real-v7-format-aligned-captures
 make evaluate-real-v7-format-fixed-point
+make evaluate-real-v7-format-deferred-match
 make verify-pilot
 cd web
 npm run install:browsers

@@ -441,6 +441,21 @@ must qualify in both revisions. Datetime `%f`, custom converters,
 unsupported numeric forms, and independent paths retain evidence.
 [Literal fixed-point source audit and measured delta](REAL_EVALUATION_V7.md#literal-fixed-point-successor)
 
+The deferred Match successor checks a direct literal `parse` or
+`search` call with exactly `evaluate_result=False`, followed by an
+immediate call to the same local match's `evaluate_result()` and the
+exact fixed tuple assertion. The anchored parse proof admits a plain
+word followed by an anonymous capture. The unanchored search proof
+checks the first match of a literal label, a built-in `:d` field, and
+a newline over the default search bounds. It checks all audited
+decimal alternatives before accepting the captured ASCII digits.
+The masked production AST pins the fresh parser, Match storage and
+forwarding, and result conversion in both revisions. Explicit
+search bounds, converters, missing matches, intervening operations,
+and independent paths retain fallback. Iterator routes are outside
+this proof.
+[Deferred Match source audit and measured delta](REAL_EVALUATION_V7.md#deferred-parse-match-successor)
+
 Arbitrary mutation, reflection, descriptors, implicit protocols, closure/data flow,
 fixture injection and runtime imports remain incomplete. This filter is not a
 proof that unselected tests are independent.
