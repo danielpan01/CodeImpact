@@ -9,6 +9,7 @@ from codeimpact.fresh_evaluate import (
     FORMAT_EAGER_SEARCH_SOURCE_CHANGES,
     FORMAT_EAGER_SEARCH_TRANSITION,
     PROJECT,
+    format_literal_escaping_source_hash,
 )
 from codeimpact.real_evaluate import main as real_main
 from codeimpact.v7_evaluate import DIRECTORY
@@ -21,7 +22,9 @@ SOURCES = FORMAT_EAGER_SEARCH_SOURCE_CHANGES | {
 
 
 def evaluate_format_eager_search(directory: Path) -> dict[str, Any]:
-    receipt = verified_receipt(NAME, FORMAT_EAGER_SEARCH_TRANSITION, SOURCES)
+    receipt = verified_receipt(
+        NAME, FORMAT_EAGER_SEARCH_TRANSITION, SOURCES, format_literal_escaping_source_hash
+    )
     return measure(directory, evaluate_format_findall(directory), receipt, "eager-search")
 
 

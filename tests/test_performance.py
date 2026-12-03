@@ -1419,6 +1419,36 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
             if eager_search_sources[path] != findall_sources[path]
         }
     )
+    literal_escaping = json.loads(
+        (ROOT / "benchmarks/format-literal-escaping-v1-preservation.json").read_text()
+    )
+    assert (
+        hashlib.sha256(
+            (ROOT / "benchmarks/format-eager-search-v1-preservation.json").read_bytes()
+        ).hexdigest()
+        == literal_escaping["previous_receipt_sha256"]
+    )
+    literal_escaping_sources = literal_escaping["current_sources_sha256"]
+    literal_escaping_changes = {
+        "src/codeimpact/analyzer.py",
+        "src/codeimpact/format_directives.py",
+        "src/codeimpact/format_directives_evaluate.py",
+        "src/codeimpact/format_eager_search_evaluate.py",
+        "src/codeimpact/fresh_evaluate.py",
+    }
+    assert literal_escaping["added_corpus_sha256"] == {}
+    assert set(literal_escaping_sources) == literal_escaping_changes | {
+        "src/codeimpact/format_literal_escaping_evaluate.py",
+    }
+    assert (
+        set(literal_escaping["changed_historical_sources"])
+        == literal_escaping_changes
+        == {
+            path
+            for path in literal_escaping_sources.keys() & eager_search_sources.keys()
+            if literal_escaping_sources[path] != eager_search_sources[path]
+        }
+    )
     extensions = (
         current,
         latest,
@@ -1487,6 +1517,7 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         deferred_match,
         findall,
         eager_search,
+        literal_escaping,
     )
     assert corpus == historical.union(*(r["added_corpus_sha256"] for r in extensions))
     assert CURRENT_SOURCES <= params["current_sources_sha256"].keys()

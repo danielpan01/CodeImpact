@@ -1067,3 +1067,96 @@ def test_eager_search_keeps_independent_test_module_evidence(request_pair):
     rows = selected(request_pair)
     for sid in EAGER_SEARCH:
         assert rows[sid].evidence_path == [sid, f"{SEARCH_TESTS}::<module>"]
+
+
+LITERAL_ESCAPING = tuple(
+    f"{PARSE_TESTS}::{name}"
+    for name in ("test_no_match", "test_nothing", "test_question_mark", "test_pipe")
+)
+BRACE_FORMAT = '"{{hello}}"'
+BRACE_TEXT = '"{hello}"'
+QUESTION_TEXT = repr('"teststr"?')
+PIPE_TEXT = '"| teststr"'
+
+
+@pytest.mark.parametrize("sid", LITERAL_ESCAPING)
+def test_literal_escaping_bypasses_fractional_entry(request_pair, sid):
+    previous = selected(request_pair, format_directives="eager-search")
+    assert previous[sid].evidence_path == [sid, "parse.py::parse", "parse.py::<module>"]
+    assert previous[sid].score == 40
+    assert previous[sid].path_revision == "both"
+    rows = selected(request_pair)
+    assert sid not in rows
+    for retained in (READER, GENERATED, ADDED, f"{PARSE_TESTS}::test_regular_expression"):
+        assert rows[retained] == previous[retained]
+
+
+@pytest.mark.parametrize("text", ["before {hello}", "{hello} after", "{hello}\n"])
+def test_literal_brace_miss_requires_the_entire_input(request_pair, text):
+    replace_test_source(request_pair, "test_no_match", '"hello"', repr(text))
+    assert LITERAL_ESCAPING[0] not in selected(request_pair)
+
+
+@pytest.mark.parametrize(
+    ("name", "original", "edited"),
+    [
+        ("test_no_match", BRACE_FORMAT, '"{{hello}"'),
+        ("test_no_match", BRACE_FORMAT, '"{hello}}"'),
+        ("test_no_match", BRACE_FORMAT, '"{hello:%f}"'),
+        ("test_no_match", BRACE_FORMAT, "runtime_format"),
+        ("test_no_match", '"hello"', BRACE_TEXT),
+        ("test_no_match", '"hello"', "runtime_text"),
+        ("test_no_match", " is None", " == None"),
+        ("test_no_match", '"hello")', '"hello", evaluate_result=False)'),
+        ("test_nothing", BRACE_FORMAT, '"{hello}"'),
+        ("test_nothing", BRACE_TEXT, '"hello"'),
+        ("test_nothing", BRACE_TEXT, f'{BRACE_TEXT}, extra_types={{"x": convert}}'),
+        ("test_nothing", "r.fixed == ()", 'r.fixed == ("hello",)'),
+        ("test_nothing", "r.named == {}", "r.named == dict()"),
+        ("test_nothing", "    assert r.named == {}", ""),
+        ("test_question_mark", QUESTION_TEXT, repr('"teststr"')),
+        ("test_question_mark", QUESTION_TEXT, repr('"teststr"??')),
+        ("test_question_mark", QUESTION_TEXT, repr('"téststr"?')),
+        ("test_question_mark", QUESTION_TEXT, f"{QUESTION_TEXT}, case_sensitive=False"),
+        ("test_question_mark", "r[0]", "r.fixed[0]"),
+        ("test_question_mark", "r[0]", "r[-1]"),
+        ("test_question_mark", "r[0]", "r[:1]"),
+        ("test_pipe", PIPE_TEXT, '" teststr"'),
+        ("test_pipe", PIPE_TEXT, "value"),
+        ("test_pipe", PIPE_TEXT, repr("| " + "x" * 257)),
+        ("test_pipe", '"| {}"', '"| {:d}"'),
+        ("test_pipe", "r[0]", 'r["0"]'),
+        ("test_pipe", '== "teststr"', '== "wrong"'),
+    ],
+)
+def test_literal_escaping_keeps_unproved_calls_or_results(request_pair, name, original, edited):
+    replace_test_source(request_pair, name, original, edited)
+    sid = f"{PARSE_TESTS}::{name}"
+    row = selected(request_pair)[sid]
+    assert row.evidence_path == [sid, "parse.py::parse", "parse.py::<module>"]
+    assert row.score == 40
+    assert row.path_revision == "both"
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        '\nREGEX_SAFETY = re.compile("x")\n',
+        '\ndt_format_symbols_re = re.compile("|".join(dt_format_to_regex.values()))\n',
+        "\nResult.__getitem__ = alternate_index\n",
+    ],
+)
+def test_literal_escaping_keeps_changed_initialization_in_one_revision(request_pair, edit):
+    request_pair.head.files["parse.py"] += edit
+    assert set(LITERAL_ESCAPING) <= selected(request_pair).keys()
+
+
+def test_literal_escaping_keeps_independent_test_module_evidence(request_pair):
+    for snapshot, reason in ((request_pair.base, "Python 3"), (request_pair.head, "Python 3 only")):
+        snapshot.files[PARSE_TESTS] += (
+            f"\n\n@pytest.mark.skipif(sys.version_info[0] < 3, reason={reason!r})\n"
+            "def test_independent_registration():\n    assert True\n"
+        )
+    rows = selected(request_pair)
+    for sid in LITERAL_ESCAPING:
+        assert rows[sid].evidence_path == [sid, f"{PARSE_TESTS}::<module>"]

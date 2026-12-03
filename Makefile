@@ -183,6 +183,10 @@ evaluate-real-v7-format-findall:
 evaluate-real-v7-format-eager-search:
 	.venv/bin/python -m codeimpact.format_eager_search_evaluate
 
+.PHONY: evaluate-real-v7-format-literal-escaping
+evaluate-real-v7-format-literal-escaping:
+	.venv/bin/python -m codeimpact.format_literal_escaping_evaluate
+
 pilot:
 	.venv/bin/python scripts/prepare_pilot.py
 benchmark:
