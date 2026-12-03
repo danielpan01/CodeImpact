@@ -589,6 +589,11 @@ captures from literal decimal and word formats, including failed matches.
 V7 selects **396/519**, with **360 draft false positives and zero false
 negatives**. [Literal decimal and word capture results](docs/REAL_EVALUATION_V7.md#literal-decimal-and-word-capture-successor)
 
+`make evaluate-real-v7-format-aligned-captures` checks literal left-,
+right-, and center-aligned captures with default space padding. V7
+selects **392/519**, with **356 draft false positives and zero false
+negatives**. [Literal aligned capture results](docs/REAL_EVALUATION_V7.md#literal-aligned-capture-successor)
+
 ## Quality checks
 
 ```sh
@@ -652,6 +657,7 @@ make evaluate-real-v7-format-legacy-datetime
 make evaluate-real-v7-format-plain-captures
 make evaluate-real-v7-format-repeated-captures
 make evaluate-real-v7-format-typed-captures
+make evaluate-real-v7-format-aligned-captures
 make verify-pilot
 cd web
 npm run install:browsers

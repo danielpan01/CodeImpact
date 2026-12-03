@@ -28,6 +28,7 @@ FormatDirectiveMode = (
         "plain-captures",
         "repeated-captures",
         "typed-captures",
+        "aligned-captures",
     ]
 )
 
@@ -77,6 +78,12 @@ PLAIN_CAPTURE_WORD = re.compile(r"[A-Za-z0-9]{1,32}")
 PLAIN_CAPTURE_FIELD = re.compile(r"\{([A-Za-z][A-Za-z0-9_]{0,31}|)\}")
 REPEATED_CAPTURE_FIELD = re.compile(r"\{([A-Za-z][A-Za-z0-9_]{0,31})(:d)?\}")
 TYPED_CAPTURE_FIELD = re.compile(r"\{([A-Za-z][A-Za-z0-9_]{0,31}|)(?::([dw]))?\}")
+ALIGNED_FIXED_FORMAT = re.compile(r"(?:([A-Za-z0-9]{1,32}) )?\{:([<>^])\}(?: ([A-Za-z0-9]{1,32}))?")
+ALIGNED_NAMED_FORMAT = re.compile(
+    r"([A-Za-z0-9]{1,32}) \{([A-Za-z][A-Za-z0-9_]{0,31}):([<>^])d\}"
+    r" \{([A-Za-z][A-Za-z0-9_]{0,31})\}"
+)
+ALIGNED_TEXT = re.compile(r"[A-Za-z0-9 ]{1,160}")
 TEST_IMPORTS = {
     "datetime.date",
     "datetime.datetime",
@@ -668,16 +675,57 @@ def typed_capture_assertion(fmt: str, text: str, result: str) -> str | None:
     return f"assert {result}.fixed == {tuple(fixed)!r}"
 
 
-def literal_typed_captures(
+def aligned_group(alignment: str, pattern: str) -> str:
+    before = " *" if alignment in ">^" else ""
+    after = " *" if alignment in "<^" else ""
+    return f"{before}({pattern}){after}"
+
+
+def aligned_capture_assertion(fmt: str, text: str, result: str) -> str | None:
+    if ALIGNED_TEXT.fullmatch(text) is None:
+        return None
+    if fixed := ALIGNED_FIXED_FORMAT.fullmatch(fmt):
+        prefix, alignment, suffix = fixed.groups()
+        if bool(prefix) != (alignment in ">^") or bool(suffix) != (alignment in "<^"):
+            return None
+        before = f"{re.escape(prefix)} " if prefix else ""
+        after = f" {re.escape(suffix)}" if suffix else ""
+        expression = before + aligned_group(alignment, ".+?") + after
+        capture = re.fullmatch(expression, text, re.IGNORECASE)
+        if capture is None or PLAIN_CAPTURE_WORD.fullmatch(capture[1]) is None:
+            return None
+        return f"assert {result}.fixed == {(capture[1],)!r}"
+
+    named = ALIGNED_NAMED_FORMAT.fullmatch(fmt)
+    if named is None:
+        return None
+    prefix, number, alignment, word = named.groups()
+    if number == word:
+        return None
+    # Restrict the numeric alternative to short ASCII decimal runs. The optional
+    # space belongs to the numeric capture, while the alignment spaces are outside it.
+    decimal = aligned_group(alignment, r" ?[0-9]{1,3}")
+    capture = re.fullmatch(rf"{re.escape(prefix)} {decimal} (.+?)", text, re.IGNORECASE)
+    if capture is None or PLAIN_CAPTURE_WORD.fullmatch(capture[2]) is None:
+        return None
+    # The audited converter recognizes only explicit +/- signs and removes
+    # the captured space before converting the decimal digits.
+    values = {number: int(capture[1].lstrip(" "), 10), word: capture[2]}
+    return f"assert {result}.named == {values!r}"
+
+
+def literal_capture_assertions(
     index: "Index",
     sid: str,
     fn: ast.FunctionDef,
     library: str,
     production: str,
     imports: dict[str, str],
+    *,
+    aligned: bool = False,
 ) -> bool:
     verified = [f"def {fn.name}():"]
-    if len(fn.body) == 1:
+    if len(fn.body) == 1 and not aligned:
         statement = fn.body[0]
         if not isinstance(statement, ast.Assert) or not isinstance(statement.test, ast.Compare):
             return False
@@ -690,8 +738,9 @@ def literal_typed_captures(
         return assertion == f"assert {call} is None" and shape(
             fn, "\n".join([*verified, f"    {assertion}"])
         )
-    if len(fn.body) not in (2, 4):
+    if len(fn.body) not in ((2, 4, 6) if aligned else (2, 4)):
         return False
+    capture_assertion = aligned_capture_assertion if aligned else typed_capture_assertion
     for statement in fn.body[::2]:
         parsed_assignment = literal_parse_assignment(
             index, sid, statement, library, production, imports
@@ -699,7 +748,7 @@ def literal_typed_captures(
         if parsed_assignment is None:
             return False
         local, fmt, text = parsed_assignment
-        assertion = typed_capture_assertion(fmt, text, local)
+        assertion = capture_assertion(fmt, text, local)
         if assertion is None:
             return False
         verified.extend((f"    {local} = {library}.parse({fmt!r}, {text!r})", f"    {assertion}"))
@@ -714,7 +763,9 @@ def closed_route(
     if not isinstance(fn, ast.FunctionDef) or resolver is None:
         return False
     path = index.nodes[sid].path
-    repeated_captures = mode in {"repeated-captures", "typed-captures"}
+    aligned = mode == "aligned-captures"
+    typed_captures = mode == "typed-captures" or aligned
+    repeated_captures = mode == "repeated-captures" or typed_captures
     plain_captures = mode == "plain-captures" or repeated_captures
     legacy_datetime = mode == "legacy-datetime" or plain_captures
     multi_date = mode == "multi-date" or legacy_datetime
@@ -728,8 +779,10 @@ def closed_route(
     }
     if imports.get(library) != library:
         return False
-    if mode == "typed-captures" and literal_typed_captures(
-        index, sid, fn, library, production, imports
+    if typed_captures and literal_capture_assertions(index, sid, fn, library, production, imports):
+        return True
+    if aligned and literal_capture_assertions(
+        index, sid, fn, library, production, imports, aligned=True
     ):
         return True
     utc = (multi_date or mode == "timezone") and import_statement(fn.body[0], {"datetime.timezone"})

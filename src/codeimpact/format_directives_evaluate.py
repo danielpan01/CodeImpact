@@ -40,6 +40,7 @@ class Receipt(StrictModel):
         "format-plain-captures-v1",
         "format-repeated-captures-v1",
         "format-typed-captures-v1",
+        "format-aligned-captures-v1",
     ]
     preservation_sha256: SHA256
     predecessor_report_sha256: SHA256

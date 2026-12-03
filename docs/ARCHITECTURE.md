@@ -419,6 +419,17 @@ Unknown bindings, unsupported inputs, and independent paths retain
 their evidence.
 [Literal decimal and word capture source audit and measured delta](REAL_EVALUATION_V7.md#literal-decimal-and-word-capture-successor)
 
+The aligned capture successor checks the default-space forms of
+`:<`, `:>`, and `:^` with literal word affixes. It also admits one
+short aligned decimal field followed by one distinct untyped named
+field. A bounded anchored match resolves the capture boundaries using
+the audited lazy group and greedy padding. An optional space inside a
+decimal capture follows the converter's default positive-sign route
+and is removed before conversion. Every call across both revisions
+must produce the exact asserted tuple or dictionary. Custom fills,
+widths, unsupported inputs, and independent paths retain evidence.
+[Literal aligned capture source audit and measured delta](REAL_EVALUATION_V7.md#literal-aligned-capture-successor)
+
 Arbitrary mutation, reflection, descriptors, implicit protocols, closure/data flow,
 fixture injection and runtime imports remain incomplete. This filter is not a
 proof that unselected tests are independent.

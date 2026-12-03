@@ -528,3 +528,73 @@ initialization, and independent paths retain recommendations.
 `parse.py::compile`. Frozen labels remain draft.
 [Successor receipt](../datasets/real-v7-successors/format-typed-captures-v1.json)
 · [Source transition](../benchmarks/format-typed-captures-v1-preservation.json)
+
+## Literal aligned capture successor
+
+`make evaluate-real-v7-format-aligned-captures` checks six literal
+calls in four unchanged tests in `tests/test_parse.py` in both pinned
+revisions. Each uses the bound `parse.py::parse` entry point and its
+default options. In the inputs below, each `·` is one ASCII space, and
+capture spans are zero-based and half-open.
+
+| Test and call line in both revisions | Format | Input | Raw capture spans and values |
+| --- | --- | --- | --- |
+| `test_left` at 74 | `{:<} world` | `hello·······world` | `[0, 5)` captures `"hello"` |
+| `test_right` at 80 | `hello {:>}` | `hello·······world` | `[12, 17)` captures `"world"` |
+| `test_center` at 86 | `hello {:^} world` | `hello··there·····world` | `[7, 12)` captures `"there"` |
+| `test_named_aligned_typed` at 195 | `hello {number:<d} {things}` | `hello·12······people` | `[6, 8)` captures `"12"` and `[14, 20)` captures `"people"` |
+| `test_named_aligned_typed` at 197 | `hello {number:>d} {things}` | `hello······12·people` | `[11, 13)` captures `"12"` and `[14, 20)` captures `"people"` |
+| `test_named_aligned_typed` at 199 | `hello {number:^d} {things}` | `hello······12······people` | `[11, 13)` captures `"12"` and `[19, 25)` captures `"people"` |
+
+`extract_format` at `parse.py:351–398` consumes the single alignment
+character and leaves the fill unset and the width empty. The aligned
+untyped fields have an empty type after this step. The key-only check
+at line 742 cannot find any directive in the empty string, so the
+parser uses the lazy `.+?` capture at line 807. The untyped `things`
+field has no format specifier and returns the lazy group earlier at
+lines 680–682.
+
+For the decimal fields, `ALLOWED_TYPES` accepts `d` in
+`extract_format` and the unchanged decimal branch at lines 732–741
+registers `int_convert()` before the key-only check. The numeric
+pattern has an optional sign position including one space. The parser
+defaults the fill to a space at line 825 and places greedy space
+padding after the group for `<`, before it for `>`, and on both
+sides for `^` at lines 845–851. Literal spaces in the format remain
+outside those captures, and `_match_re` anchors the complete expression
+at lines 457–462.
+
+The three fixed assertions expect exactly `("hello",)`, `("world",)`,
+and `("there",)`, respectively. The decimal branch uses base ten and
+all three named assertions expect `{"number": 12, "things": "people"}`.
+In the pinned inputs, none of the decimal groups includes a leading
+space. With one extra space before the left-aligned number, the group
+captures `" 12"`. The converter at lines 70–98 sees neither an explicit
+plus nor minus, uses the positive sign and base ten, and removes the
+space before converting. Standard-library checks on CPython 3.12.0
+and 3.14.7 confirmed the captures, spans, and leading-space case in
+both revisions. Upstream source was inspected as data.
+
+The initializer at line 319 reads only the stable table keys. The masked
+production AST matches outside the edited `%f` value. The registration
+check independently verifies the added test. Each admitted route
+bypasses the changed value.
+
+The four IDs in the table leave the recommendation and impact lists.
+Each formerly had score 40 and the both-revision path
+`test → parse.py::parse → parse.py::<module>`. There are zero additions
+or reroutes. The case drops from 74/95 to **70/95 selected**, with three
+draft true positives, 67 false positives, zero false negatives, and 25
+true negatives. Overall v7 drops from 396/519 to **392/519**, with 22
+draft true positives, 356 false positives, zero false negatives, 127 true
+negatives, and all 14 uncertain selections. Graph edges, retained
+evidence, and the other five case analyses match the predecessor.
+
+The proof accepts at most three calls per test, default space padding,
+single ASCII alphanumeric captures, and decimal captures of up to
+three digits with an optional captured space. Custom fills, widths,
+signs or base prefixes, computed inputs, `%f`, mismatched assertions,
+altered initialization, and independent paths retain recommendations.
+Frozen labels remain draft.
+[Successor receipt](../datasets/real-v7-successors/format-aligned-captures-v1.json)
+· [Source transition](../benchmarks/format-aligned-captures-v1-preservation.json)
