@@ -1301,6 +1301,36 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
             if aligned_sources[path] != typed_sources[path]
         }
     )
+    fixed_point = json.loads(
+        (ROOT / "benchmarks/format-fixed-point-v1-preservation.json").read_text()
+    )
+    assert (
+        hashlib.sha256(
+            (ROOT / "benchmarks/format-aligned-captures-v1-preservation.json").read_bytes()
+        ).hexdigest()
+        == fixed_point["previous_receipt_sha256"]
+    )
+    fixed_point_sources = fixed_point["current_sources_sha256"]
+    fixed_point_changes = {
+        "src/codeimpact/analyzer.py",
+        "src/codeimpact/format_directives.py",
+        "src/codeimpact/format_directives_evaluate.py",
+        "src/codeimpact/format_aligned_captures_evaluate.py",
+        "src/codeimpact/fresh_evaluate.py",
+    }
+    assert fixed_point["added_corpus_sha256"] == {}
+    assert set(fixed_point_sources) == fixed_point_changes | {
+        "src/codeimpact/format_fixed_point_evaluate.py",
+    }
+    assert (
+        set(fixed_point["changed_historical_sources"])
+        == fixed_point_changes
+        == {
+            path
+            for path in fixed_point_sources.keys() & aligned_sources.keys()
+            if fixed_point_sources[path] != aligned_sources[path]
+        }
+    )
     extensions = (
         current,
         latest,
@@ -1365,6 +1395,7 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         repeated_captures,
         typed_captures,
         aligned_captures,
+        fixed_point,
     )
     assert corpus == historical.union(*(r["added_corpus_sha256"] for r in extensions))
     assert CURRENT_SOURCES <= params["current_sources_sha256"].keys()

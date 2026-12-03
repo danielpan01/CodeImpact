@@ -594,6 +594,11 @@ right-, and center-aligned captures with default space padding. V7
 selects **392/519**, with **356 draft false positives and zero false
 negatives**. [Literal aligned capture results](docs/REAL_EVALUATION_V7.md#literal-aligned-capture-successor)
 
+`make evaluate-real-v7-format-fixed-point` checks literal fixed-point
+captures with sign flags, precision, and default width padding. V7
+selects **390/519**, with **354 draft false positives and zero false
+negatives**. [Literal fixed-point results](docs/REAL_EVALUATION_V7.md#literal-fixed-point-successor)
+
 ## Quality checks
 
 ```sh
@@ -658,6 +663,7 @@ make evaluate-real-v7-format-plain-captures
 make evaluate-real-v7-format-repeated-captures
 make evaluate-real-v7-format-typed-captures
 make evaluate-real-v7-format-aligned-captures
+make evaluate-real-v7-format-fixed-point
 make verify-pilot
 cd web
 npm run install:browsers

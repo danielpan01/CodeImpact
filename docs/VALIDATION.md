@@ -5836,3 +5836,33 @@ positives, zero false negatives, and 25 true negatives. Overall v7 is
 
 Local logs and deterministic replay commands are under
 `reports/format-aligned-captures/`.
+
+## V7 literal fixed-point captures
+
+From merged `92be5b2619d20bb1fbef04e935e6995a36e09e55`, the aligned
+capture replay reproduced 392/519 selected, 356 draft false positives,
+and zero false negatives. Both new target regressions failed before
+the edit with the expected both-revision path through `parse` to the
+production module.
+
+The successor removes exactly `test_sign` and `test_precision` in
+`tests/test_parse.py` in the fractional-seconds case. There are zero
+additions or reroutes. The case is 68/95 selected, with three draft
+true positives, 65 false positives, zero false negatives, and 27 true
+negatives. Overall v7 is 390/519 selected, with 354 draft false
+positives, zero false negatives, and all 14 uncertain selections.
+[Fixed-point trace and exact delta](REAL_EVALUATION_V7.md#literal-fixed-point-successor)
+
+| Check | Observed result |
+| --- | --- |
+| Focused regressions | 206 passed. Controls cover `%f`, custom converters, computed inputs and formats, unsupported widths and numeric forms, mismatched tuples, one-sided initialization, and independent module evidence. The 24 captured-source invalid-escape warnings still appear. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 2,815 passed, one Linux-only `RLIMIT_AS` skip on macOS, and 91% coverage with `COVERAGE_CORE=sysmon`. The 25 warnings were 24 captured-source warnings and the existing Starlette TestClient deprecation. |
+| Standard-library checks | CPython 3.12.0 and 3.14.7 confirmed the eight anchored match layouts, raw capture spans, and exact float conversions in both snapshots. Captured source was inspected as data. |
+| Evidence and determinism | All eleven v7 profiles matched between seed 7 under `C` and seed 173 under `fr_FR.UTF-8` with reversed case and snapshot order, excluding only `stats.elapsed_ms`. The ten predecessor profiles matched their archived reports byte for byte. Graph edges, retained recommendations, and the five non-target case analyses match the preceding replay. |
+| Offline evaluations | All 61 Make targets passed, including the fixed-point successor. The eleven v7 Make reports match their deterministic runs. |
+| Historical preservation | All 372 starting tracked corpus, dataset, and benchmark hashes, 32 v7 frozen entries, and 1,582 historical archive hashes matched. |
+| Local pilot and frontend formatting | Pilot readiness, built UI, public demo, key protection, exact frozen report, no report storage, and Prettier passed. |
+| Desktop and mobile browser suite | 290 passed across desktop Chromium, Firefox, and WebKit, plus mobile Chromium and WebKit. The suite ran with two workers, browser launch permissions, and zero retries. |
+
+Local logs and deterministic replay commands are under
+`reports/format-fixed-point/`.

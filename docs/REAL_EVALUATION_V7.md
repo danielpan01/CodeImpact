@@ -598,3 +598,67 @@ altered initialization, and independent paths retain recommendations.
 Frozen labels remain draft.
 [Successor receipt](../datasets/real-v7-successors/format-aligned-captures-v1.json)
 · [Source transition](../benchmarks/format-aligned-captures-v1-preservation.json)
+
+## Literal fixed-point successor
+
+`make evaluate-real-v7-format-fixed-point` checks eight direct calls
+in two unchanged tests in `tests/test_parse.py` in both pinned revisions.
+All bind to `parse.py::parse` with default options and an empty custom
+converter map. Each `·` in the table denotes one ASCII space. Capture
+spans are zero-based and half-open.
+
+| Test and call line in both revisions | Literal format | Input | Capture and exact fixed tuple |
+| --- | --- | --- | --- |
+| `test_sign` at 100 | `Pi = {:.7f}` | `Pi·=·3.1415926` | `[5, 14)` captures `"3.1415926"` → `(3.1415926,)` |
+| `test_sign` at 102 | `Pi = {:+.7f}` | `Pi·=·3.1415926` | `[5, 14)` captures `"3.1415926"` → `(3.1415926,)` |
+| `test_sign` at 104 | `Pi = {:-.7f}` | `Pi·=·3.1415926` | `[5, 14)` captures `"3.1415926"` → `(3.1415926,)` |
+| `test_sign` at 106 | `Pi = {: .7f}` | `Pi·=·3.1415926` | `[5, 14)` captures `"3.1415926"` → `(3.1415926,)` |
+| `test_precision` at 112 | `Pi = {:.7f}` | `Pi·=·3.1415926` | `[5, 14)` captures `"3.1415926"` → `(3.1415926,)` |
+| `test_precision` at 114 | `Pi/10 = {:8.5f}` | `Pi/10·=··0.31415` | `[9, 16)` captures `"0.31415"` → `(0.31415,)` |
+| `test_precision` at 117 | `Pi/10 = {:8.5f}` | `Pi/10·=··.31415` | `[9, 15)` captures `".31415"` → `(0.31415,)` |
+| `test_precision` at 119 | `Pi/10 = {:8.5f}` | `Pi/10·=·-.31415` | `[8, 15)` captures `"-.31415"` → `(-0.31415,)` |
+
+`extract_format` at `parse.py:351–398` consumes the optional format
+sign, width digits, and precision digits. The remaining type is `f`,
+which is in `ALLOWED_TYPES`. The built-in branch at lines 719–721
+registers `convert_first(float)` before the datetime directive lookup
+at line 742. The same fixed-point pattern applies to all eight fields,
+regardless of the declared sign or precision. The numeric wrapper
+at line 823 allows a sign in the input, including a leading space.
+
+A width selects default right alignment at lines 834–840. The space
+fill adds greedy padding before the capture at lines 825–849. In the
+two padded inputs, the extra space is consumed before the group. The
+negative input has no extra padding and preserves the minus inside the
+group. The regex is anchored at lines 457–462. `evaluate_result` invokes
+the registered converter on the captured string and assembles the fixed
+tuple at lines 568–575. Standard-library checks on CPython 3.12.0 and
+3.14.7 confirmed the eight captures, spans, and conversions in both
+revisions. Upstream source was inspected as data.
+
+The masked production AST matches outside the edited `%f` value,
+and the initializer at line 319 reads only stable directive keys. The
+registration check independently verifies the added test. Both admitted
+routes bypass the edited value.
+
+Only `tests/test_parse.py::test_sign` and
+`tests/test_parse.py::test_precision` leave the recommendation and
+impact lists. Each had score 40 and the both-revision path
+`test → parse.py::parse → parse.py::<module>`. There are zero additions
+or reroutes. The case drops from 70/95 to **68/95 selected**, with three
+draft true positives, 65 false positives, zero false negatives, and 27
+true negatives. Overall v7 drops from 392/519 to **390/519**, with 22
+draft true positives, 354 false positives, zero false negatives, 129
+true negatives, and all 14 uncertain selections. Graph edges, retained
+evidence, and the other five case analyses match the predecessor.
+
+The proof admits up to four direct calls with one anonymous fixed-point
+field, an optional sign flag, width eight or no width, and one precision
+digit from 1 to 9. It accepts bounded ASCII signed decimals with up
+to eight digits on either side of the decimal point and at least one
+digit after it. It requires the exact asserted float tuple. Datetime
+`%f`, computed arguments, custom converters, unsupported numeric
+forms, mismatched assertions, changed initialization, and independent
+paths retain their recommendations. Frozen labels remain draft.
+[Successor receipt](../datasets/real-v7-successors/format-fixed-point-v1.json)
+· [Source transition](../benchmarks/format-fixed-point-v1-preservation.json)
