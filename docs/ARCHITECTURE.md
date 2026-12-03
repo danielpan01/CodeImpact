@@ -456,6 +456,16 @@ and independent paths retain fallback. Iterator routes are outside
 this proof.
 [Deferred Match source audit and measured delta](REAL_EVALUATION_V7.md#deferred-parse-match-successor)
 
+The literal `findall` successor checks direct calls with the two
+audited single-capture formats, bounded ASCII input, and default search
+bounds. Their delimiters and nonempty capture guarantee that each match
+advances the iterator. The masked production AST pins the unanchored
+search, iterator state, eager result, and deferred Match handoff. The
+proof checks the exact comprehension and asserted output in each
+revision. Custom converters, explicit bounds, altered initialization,
+and independent test-module evidence retain fallback.
+[Literal `findall` source audit and measured delta](REAL_EVALUATION_V7.md#literal-parse-findall-successor)
+
 Arbitrary mutation, reflection, descriptors, implicit protocols, closure/data flow,
 fixture injection and runtime imports remain incomplete. This filter is not a
 proof that unselected tests are independent.

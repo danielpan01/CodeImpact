@@ -9,6 +9,7 @@ from codeimpact.fresh_evaluate import (
     FORMAT_DEFERRED_MATCH_SOURCE_CHANGES,
     FORMAT_DEFERRED_MATCH_TRANSITION,
     PROJECT,
+    format_findall_source_hash,
 )
 from codeimpact.real_evaluate import main as real_main
 from codeimpact.v7_evaluate import DIRECTORY
@@ -21,7 +22,9 @@ SOURCES = FORMAT_DEFERRED_MATCH_SOURCE_CHANGES | {
 
 
 def evaluate_format_deferred_match(directory: Path) -> dict[str, Any]:
-    receipt = verified_receipt(NAME, FORMAT_DEFERRED_MATCH_TRANSITION, SOURCES)
+    receipt = verified_receipt(
+        NAME, FORMAT_DEFERRED_MATCH_TRANSITION, SOURCES, format_findall_source_hash
+    )
     return measure(directory, evaluate_format_fixed_point(directory), receipt, "deferred-match")
 
 

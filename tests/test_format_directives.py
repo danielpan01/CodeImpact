@@ -820,7 +820,7 @@ def test_literal_deferred_match_bypasses_fractional_entry(request_pair, sid, ent
     assert previous[sid].evidence_path == [sid, f"parse.py::{entry}", "parse.py::<module>"]
     assert previous[sid].score == 40
     assert previous[sid].path_revision == "both"
-    rows = selected(request_pair)
+    rows = selected(request_pair, format_directives="deferred-match")
     assert sid not in rows
     for retained in (READER, GENERATED, ADDED, DEFERRED_FINDALL):
         assert rows[retained] == previous[retained]
@@ -903,3 +903,80 @@ def test_deferred_match_keeps_independent_test_modules(request_pair):
     rows = selected(request_pair)
     for sid, path in zip(DEFERRED_MATCHES, (PARSE_TESTS, SEARCH_TESTS), strict=True):
         assert rows[sid].evidence_path == [sid, f"{path}::<module>"]
+
+
+FINDALL_TESTS = "tests/test_findall.py"
+FINDALL_ITERATION = tuple(
+    f"{FINDALL_TESTS}::{name}" for name in ("test_findall", DEFERRED_TEST, "test_case_sensitivity")
+)
+FINDALL_TEXT = '"<p>some <b>bold</b> text</p>"'
+
+
+@pytest.mark.parametrize("sid", FINDALL_ITERATION)
+def test_literal_findall_iteration_bypasses_fractional_entry(request_pair, sid):
+    previous = selected(request_pair, format_directives="deferred-match")
+    assert previous[sid].evidence_path == [sid, "parse.py::findall", "parse.py::<module>"]
+    assert previous[sid].score == 40
+    assert previous[sid].path_revision == "both"
+    rows = selected(request_pair)
+    assert sid not in rows
+    for retained in (READER, GENERATED, ADDED):
+        assert rows[retained] == previous[retained]
+
+
+@pytest.mark.parametrize(
+    ("name", "original", "edited"),
+    [
+        ("test_findall", FINDALL_TEXT, "runtime_text"),
+        ("test_findall", FINDALL_TEXT, repr("x" * 257)),
+        ("test_findall", '">{}<"', "runtime_format"),
+        ("test_findall", '">{}<"', '""'),
+        ("test_findall", '">{}<"', '"{}"'),
+        ("test_findall", '">{}<"', '">{:%f}<"'),
+        ("test_findall", FINDALL_TEXT, f"{FINDALL_TEXT}, pos=3"),
+        ("test_findall", FINDALL_TEXT, f"{FINDALL_TEXT}, endpos=24"),
+        ("test_findall", FINDALL_TEXT, f"{FINDALL_TEXT}, extra_types=converters"),
+        ("test_findall", "r.fixed[0]", "r.fixed[1]"),
+        ("test_findall", '"".join(', '" ".join('),
+        ("test_findall", f"{FINDALL_TEXT})", f"{FINDALL_TEXT}) if keep(r)"),
+        ("test_findall", '"some bold text"', '"someboldtext"'),
+        (DEFERRED_TEST, "evaluate_result=False", "evaluate_result=0"),
+        (DEFERRED_TEST, "m.evaluate_result()", "m.evaluate_result(1)"),
+        (DEFERRED_TEST, "m.evaluate_result().fixed[0]", "m.fixed[0]"),
+        ("test_case_sensitivity", "case_sensitive=True", "case_sensitive=runtime_case"),
+        ("test_case_sensitivity", "case_sensitive=True", "case_sensitive=1"),
+        ("test_case_sensitivity", 'assert l == ["hi"]', 'assert l == ["HI"]'),
+        ("test_case_sensitivity", "assert l == []", 'assert l == ["hi"]'),
+    ],
+)
+def test_findall_keeps_unproved_calls_and_consumers(request_pair, name, original, edited):
+    replace_test_source(request_pair, name, original, edited, path=FINDALL_TESTS)
+    assert f"{FINDALL_TESTS}::{name}" in selected(request_pair)
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        "\nResultIterator.__next__ = alternate_next\n",
+        "\nMatch.evaluate_result = alternate_evaluation\n",
+        '\ndt_format_symbols_re = re.compile("|".join(dt_format_to_regex.values()))\n',
+    ],
+)
+def test_findall_keeps_changed_iterator_or_initialization(request_pair, edit):
+    request_pair.head.files["parse.py"] += edit
+    assert set(FINDALL_ITERATION) <= selected(request_pair).keys()
+
+
+def test_findall_keeps_independent_test_module_evidence(request_pair):
+    for snapshot, reason in ((request_pair.base, "Python 3"), (request_pair.head, "Python 3 only")):
+        source = snapshot.files[FINDALL_TESTS].replace(
+            "import parse\n", "import parse\nimport pytest\nimport sys\n", 1
+        )
+        snapshot.files[FINDALL_TESTS] = (
+            source
+            + f"\n\n@pytest.mark.skipif(sys.version_info[0] < 3, reason={reason!r})\n"
+            + "def test_independent_registration():\n    assert True\n"
+        )
+    rows = selected(request_pair)
+    for sid in FINDALL_ITERATION:
+        assert rows[sid].evidence_path == [sid, f"{FINDALL_TESTS}::<module>"]

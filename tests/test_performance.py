@@ -1361,6 +1361,34 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
             if deferred_match_sources[path] != fixed_point_sources[path]
         }
     )
+    findall = json.loads((ROOT / "benchmarks/format-findall-v1-preservation.json").read_text())
+    assert (
+        hashlib.sha256(
+            (ROOT / "benchmarks/format-deferred-match-v1-preservation.json").read_bytes()
+        ).hexdigest()
+        == findall["previous_receipt_sha256"]
+    )
+    findall_sources = findall["current_sources_sha256"]
+    findall_changes = {
+        "src/codeimpact/analyzer.py",
+        "src/codeimpact/format_directives.py",
+        "src/codeimpact/format_directives_evaluate.py",
+        "src/codeimpact/format_deferred_match_evaluate.py",
+        "src/codeimpact/fresh_evaluate.py",
+    }
+    assert findall["added_corpus_sha256"] == {}
+    assert set(findall_sources) == findall_changes | {
+        "src/codeimpact/format_findall_evaluate.py",
+    }
+    assert (
+        set(findall["changed_historical_sources"])
+        == findall_changes
+        == {
+            path
+            for path in findall_sources.keys() & deferred_match_sources.keys()
+            if findall_sources[path] != deferred_match_sources[path]
+        }
+    )
     extensions = (
         current,
         latest,
@@ -1427,6 +1455,7 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         aligned_captures,
         fixed_point,
         deferred_match,
+        findall,
     )
     assert corpus == historical.union(*(r["added_corpus_sha256"] for r in extensions))
     assert CURRENT_SOURCES <= params["current_sources_sha256"].keys()

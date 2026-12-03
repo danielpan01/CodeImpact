@@ -886,7 +886,32 @@ FORMAT_DEFERRED_MATCH_SOURCE_CHANGES = {
 }
 
 
+FORMAT_FINDALL_TRANSITION = Path("benchmarks/format-findall-v1-preservation.json")
+FORMAT_FINDALL_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "format_directives",
+        "format_directives_evaluate",
+        "format_deferred_match_evaluate",
+        "fresh_evaluate",
+    )
+}
+
+
+def format_findall_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        FORMAT_FINDALL_TRANSITION,
+        FORMAT_DEFERRED_MATCH_TRANSITION,
+        FORMAT_FINDALL_SOURCE_CHANGES,
+    )
+
+
 def format_deferred_match_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = format_findall_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,

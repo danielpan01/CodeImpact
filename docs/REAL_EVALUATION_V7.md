@@ -723,3 +723,62 @@ retain their recommendations. The deferred `findall` test keeps its
 prior evidence. Frozen labels remain draft.
 [Successor receipt](../datasets/real-v7-successors/format-deferred-match-v1.json)
 · [Source transition](../benchmarks/format-deferred-match-v1-preservation.json)
+
+## Literal Parse findall successor
+
+`make evaluate-real-v7-format-findall` replays the predecessor and checks
+the three unchanged tests in `tests/test_findall.py` independently in
+both pinned fractional-seconds revisions. The spans below are zero-based
+and half-open. The HTML calls use `">{}<"` and
+`"<p>some <b>bold</b> text</p>"`. The case checks use `"x({})x"` and
+`"X(hi)X"`.
+
+| Test and call line in both revisions | Options | Whole-match spans | Capture spans and values | Position at exhaustion | Asserted output |
+| --- | --- | --- | --- | --- | --- |
+| `test_findall` at 6 | Defaults | `[2, 9)`, `[10, 16)`, `[18, 25)` | `[3, 8)` → `"some "`, `[11, 15)` → `"bold"`, `[19, 24)` → `" text"` | 25 | `"some bold text"` |
+| `test_no_evaluate_result` at 14 | `evaluate_result=False` | `[2, 9)`, `[10, 16)`, `[18, 25)` | `[3, 8)` → `"some "`, `[11, 15)` → `"bold"`, `[19, 24)` → `" text"` | 25 | `"some bold text"` |
+| `test_case_sensitivity` at 22 | Defaults | `[0, 6)` | `[2, 4)` → `"hi"` | 6 | `["hi"]` |
+| `test_case_sensitivity` at 25 | `case_sensitive=True` | None | None | 0 | `[]` |
+
+The public `findall` at `parse.py:1002–1037` creates a fresh parser with
+the default empty converter map. The anonymous untyped field returns a
+nonempty lazy capture at lines 680–682 before the datetime directive
+lookup. `Parser.findall` at lines 526–542 sets the default start and end
+to zero and the input length. The unanchored search expression at lines
+443–455 uses `DOTALL`, with `IGNORECASE` enabled by default.
+`ResultIterator.__next__` at lines 900–928 searches from the stored position
+and raises `StopIteration` when the search fails. After each match it sets
+the position to the match end. Each supported pattern consumes its capture
+and surrounding delimiters, so the HTML call advances to 9, 16, and 25, and
+the default case-sensitivity call advances to 6.
+
+The eager path evaluates the regex match immediately. The deferred path
+returns a fresh `Match` whose `evaluate_result()` forwards the same regex
+match to the same parser at lines 884–897. Both yield the original text
+from `fixed[0]` without a converter. Standard-library checks on CPython
+3.12.0 and 3.14.7 reproduced all match spans, capture spans, stopping
+positions, and outputs in both snapshots. Captured source was read as
+data. The production fingerprint continues to require an unchanged AST
+outside the isolated `%f` value, including the initializer derived from
+the directive keys.
+
+Only the three IDs in the table leave the recommendation and impact
+lists. Each had score 40 with a both-revision path through
+`parse.py::findall` to `parse.py::<module>`. There are zero additions or
+reroutes. The case drops from 66/95 to **63/95 selected**, with three
+draft true positives, 60 false positives, zero false negatives, and 32
+true negatives. Overall v7 drops from 388/519 to **385/519**, with 22
+draft true positives, 349 false positives, zero false negatives, 134
+true negatives, and all 14 uncertain selections. Graph edges, retained
+evidence, and the five other case analyses match the predecessor.
+
+The proof accepts up to 256 ASCII characters with the two literal
+formats and default search bounds. It verifies the exact join or list
+comprehension and its asserted output. The deferred join requires the
+literal `evaluate_result=False` and immediate evaluation of each
+yielded Match. The list form supports default and explicit case-sensitive
+search. Dynamic inputs, custom converters, additional options, explicit
+bounds, unproved progress, mismatched assertions, altered initialization,
+and independent test-module paths retain evidence. Frozen labels remain
+draft. [Successor receipt](../datasets/real-v7-successors/format-findall-v1.json)
+· [Source transition](../benchmarks/format-findall-v1-preservation.json)
