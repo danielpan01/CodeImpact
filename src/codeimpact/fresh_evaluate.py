@@ -899,7 +899,32 @@ FORMAT_FINDALL_SOURCE_CHANGES = {
 }
 
 
+FORMAT_EAGER_SEARCH_TRANSITION = Path("benchmarks/format-eager-search-v1-preservation.json")
+FORMAT_EAGER_SEARCH_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "format_directives",
+        "format_directives_evaluate",
+        "format_findall_evaluate",
+        "fresh_evaluate",
+    )
+}
+
+
+def format_eager_search_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        FORMAT_EAGER_SEARCH_TRANSITION,
+        FORMAT_FINDALL_TRANSITION,
+        FORMAT_EAGER_SEARCH_SOURCE_CHANGES,
+    )
+
+
 def format_findall_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = format_eager_search_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,

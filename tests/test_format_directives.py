@@ -980,3 +980,90 @@ def test_findall_keeps_independent_test_module_evidence(request_pair):
     rows = selected(request_pair)
     for sid in FINDALL_ITERATION:
         assert rows[sid].evidence_path == [sid, f"{FINDALL_TESTS}::<module>"]
+
+
+EAGER_SEARCH = tuple(
+    f"{SEARCH_TESTS}::{name}" for name in ("test_basic", "test_multiline", "test_pos")
+)
+PLAIN_SEARCH_TEXT = '" a b c "'
+
+
+@pytest.mark.parametrize("sid", EAGER_SEARCH)
+def test_eager_search_bypasses_fractional_entry(request_pair, sid):
+    previous = selected(request_pair, format_directives="findall")
+    assert previous[sid].evidence_path == [sid, "parse.py::search", "parse.py::<module>"]
+    assert previous[sid].score == 40
+    assert previous[sid].path_revision == "both"
+    rows = selected(request_pair)
+    assert sid not in rows
+    for retained in (READER, GENERATED, ADDED):
+        assert rows[retained] == previous[retained]
+
+
+@pytest.mark.parametrize(
+    ("name", "original", "edited"),
+    [
+        ("test_basic", '"a {} c"', "runtime_format"),
+        ("test_basic", '"a {} c"', '"a {:%f} c"'),
+        ("test_basic", PLAIN_SEARCH_TEXT, "runtime_text"),
+        ("test_basic", PLAIN_SEARCH_TEXT, repr("x" * 257 + " a b c ")),
+        ("test_basic", PLAIN_SEARCH_TEXT, '"é a b c "'),
+        ("test_basic", PLAIN_SEARCH_TEXT, '" a x c a b c "'),
+        ("test_basic", PLAIN_SEARCH_TEXT, f"{PLAIN_SEARCH_TEXT}, endpos=6"),
+        ("test_basic", PLAIN_SEARCH_TEXT, f"{PLAIN_SEARCH_TEXT}, evaluate_result=False"),
+        ("test_basic", PLAIN_SEARCH_TEXT, f"{PLAIN_SEARCH_TEXT}, case_sensitive=False"),
+        ("test_basic", '("b",)', '("z",)'),
+        ("test_basic", 'assert r.fixed == ("b",)', 'observe(r)\n    assert r.fixed == ("b",)'),
+        ("test_multiline", SEARCH_TEXT, f'{SEARCH_TEXT}, extra_types={{"d": convert}}'),
+        ("test_multiline", SEARCH_TEXT, r'"age: 17\nage: 42\n"'),
+        ("test_multiline", SEARCH_TEXT, r'"age: +42\nage: 42\n"'),
+        ("test_multiline", SEARCH_TEXT, r'"age: 0X2a\nage: 42\n"'),
+        ("test_multiline", SEARCH_TEXT, r'"age: 0B101010\nage: 42\n"'),
+        ("test_multiline", SEARCH_TEXT, r'"age: 0O52\nage: 42\n"'),
+        ("test_multiline", SEARCH_TEXT, r'"age: 0042\nage: 42\n"'),
+        ("test_multiline", "(42,)", '("42",)'),
+        ("test_pos", ", 2)", ", runtime_offset)"),
+        ("test_pos", ", 2)", ", 3)"),
+        ("test_pos", ", 2)", ", 2.0)"),
+        ("test_pos", ", 2)", ", True)"),
+        ("test_pos", ", 2)", ", pos=2)"),
+        ("test_pos", ", 2)", ", 2, 7)"),
+        ("test_pos", PLAIN_SEARCH_TEXT, '" a b c a d c "'),
+        ("test_pos", PLAIN_SEARCH_TEXT, '"no matching text"'),
+        ("test_pos", "assert r is None", "assert r is not None"),
+    ],
+)
+def test_eager_search_keeps_unproved_calls_or_first_matches(request_pair, name, original, edited):
+    replace_test_source(request_pair, name, original, edited, path=SEARCH_TESTS)
+    sid = f"{SEARCH_TESTS}::{name}"
+    row = selected(request_pair)[sid]
+    assert row.evidence_path == [sid, "parse.py::search", "parse.py::<module>"]
+    assert row.score == 40
+    assert row.path_revision == "both"
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        '\ndt_format_symbols_re = re.compile("|".join(dt_format_to_regex.values()))\n',
+        "\nParser.evaluate_result = alternate_evaluation\n",
+    ],
+)
+def test_eager_search_keeps_changed_initialization_in_one_revision(request_pair, edit):
+    request_pair.head.files["parse.py"] += edit
+    assert set(EAGER_SEARCH) <= selected(request_pair).keys()
+
+
+def test_eager_search_keeps_independent_test_module_evidence(request_pair):
+    for snapshot, reason in ((request_pair.base, "Python 3"), (request_pair.head, "Python 3 only")):
+        source = snapshot.files[SEARCH_TESTS].replace(
+            "import parse\n", "import parse\nimport pytest\nimport sys\n", 1
+        )
+        snapshot.files[SEARCH_TESTS] = (
+            source
+            + f"\n\n@pytest.mark.skipif(sys.version_info[0] < 3, reason={reason!r})\n"
+            + "def test_independent_registration():\n    assert True\n"
+        )
+    rows = selected(request_pair)
+    for sid in EAGER_SEARCH:
+        assert rows[sid].evidence_path == [sid, f"{SEARCH_TESTS}::<module>"]

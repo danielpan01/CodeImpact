@@ -609,6 +609,11 @@ with eager and deferred captures and explicit case sensitivity. V7
 selects **385/519**, with **349 draft false positives and zero false
 negatives**. [Literal `findall` results](docs/REAL_EVALUATION_V7.md#literal-parse-findall-successor)
 
+`make evaluate-real-v7-format-eager-search` checks eager search with
+literal untyped and decimal captures, plus the audited start-offset miss.
+V7 selects **382/519**, with **346 draft false positives and zero false
+negatives**. [Eager search results](docs/REAL_EVALUATION_V7.md#literal-eager-parse-search-successor)
+
 ## Quality checks
 
 ```sh
@@ -676,6 +681,7 @@ make evaluate-real-v7-format-aligned-captures
 make evaluate-real-v7-format-fixed-point
 make evaluate-real-v7-format-deferred-match
 make evaluate-real-v7-format-findall
+make evaluate-real-v7-format-eager-search
 make verify-pilot
 cd web
 npm run install:browsers

@@ -782,3 +782,62 @@ bounds, unproved progress, mismatched assertions, altered initialization,
 and independent test-module paths retain evidence. Frozen labels remain
 draft. [Successor receipt](../datasets/real-v7-successors/format-findall-v1.json)
 · [Source transition](../benchmarks/format-findall-v1-preservation.json)
+
+## Literal eager Parse search successor
+
+`make evaluate-real-v7-format-eager-search` checks three unchanged
+tests in `tests/test_search.py` independently in both pinned revisions
+of the fractional-seconds case. All spans are zero-based and half-open.
+
+| Test and call line in both revisions | Literal format and input | Search bounds | First match and capture | Exact assertion |
+| --- | --- | --- | --- | --- |
+| `test_basic` at 5 | `"a {} c"` with `" a b c "` | `[0, 7)` | Match `[1, 6)`, capture `[3, 4)` → `"b"` | `r.fixed == ("b",)` |
+| `test_multiline` at 10 | `"age: {:d}\n"` with `"name: Rufus\nage: 42\ncolor: red\n"` | `[0, 31)` | Match `[12, 20)`, capture `[17, 19)` → `"42"` | `r.fixed == (42,)` |
+| `test_pos` at 15 | `"a {} c"` with `" a b c "` and positional `2` | `[2, 7)` | The only default match begins at 1. The search from 2 finds no match. | `r is None` |
+
+Public `search` at `parse.py:961–999` creates a fresh parser with the
+default empty converter map and forwards `pos`, `endpos`, and
+`evaluate_result`. `Parser._search_re` at lines 443–455 compiles the
+unanchored expression with default `IGNORECASE | DOTALL`. Lines
+515–519 supply `len(string)` as the default end and return `None`
+if the first search produces no match. A successful eager search
+passes that first match directly to `evaluate_result` at lines 521–522.
+
+The anonymous untyped field returns a lazy nonempty group at lines
+679–682 before typed dispatch. The decimal field uses the builtin
+`d` branch at lines 732–741 and optional sign handling at lines 812–831.
+The proof searches the full decimal pattern, including signed and
+base-prefixed alternatives. It checks the first capture for one to
+three ASCII digits before converting. An earlier unsupported capture
+keeps the recommendation even if a later match would give the asserted
+value. `evaluate_result` at lines 568–596 assembles the fixed tuple and
+records the group's original span. The untyped group keeps its text,
+and the default decimal converter returns the integer `42`.
+
+Standard-library checks on CPython 3.12.0 and 3.14.7 reproduced each
+search bound, match span, capture span, and asserted result in both
+snapshots. These checks also exercised earlier signed, hexadecimal,
+binary, octal, and overlong decimal captures. Captured Python source
+was inspected as data. The library ASTs match after masking the
+isolated `%f` value, and the initializer builds its regex from the
+unchanged directive keys.
+
+Only the three IDs in the table leave the recommendation and impact
+lists. Each had score 40 with the both-revision path through
+`parse.py::search` to `parse.py::<module>`. There are zero additions
+or reroutes. The case drops from 63/95 to **60/95 selected**, with
+three draft true positives, 57 false positives, zero false negatives,
+and 35 true negatives. Overall v7 drops from 385/519 to **382/519**,
+with 22 draft true positives, 346 false positives, zero false negatives,
+137 true negatives, and all 14 uncertain selections. Graph edges,
+retained evidence, and the five other case analyses match the predecessor.
+
+The proof accepts up to 256 ASCII characters and verifies a direct call
+and its exact assertion. It supports the audited untyped format and a
+literal label followed by `{:d}` and a newline. The offset route admits
+only the audited positional value `2` for the untyped format, with a
+default match and no match from that offset. Computed arguments, custom
+converters, explicit end bounds, unsupported captures, altered
+initialization, and independent test-module paths retain evidence.
+Frozen labels remain draft. [Successor receipt](../datasets/real-v7-successors/format-eager-search-v1.json)
+· [Source transition](../benchmarks/format-eager-search-v1-preservation.json)

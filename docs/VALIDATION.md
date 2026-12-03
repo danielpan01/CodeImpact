@@ -5927,3 +5927,34 @@ selections. [Literal `findall` trace and exact delta](REAL_EVALUATION_V7.md#lite
 
 Local logs and deterministic replay commands are under
 `reports/format-findall/`.
+
+## V7 bounded eager Parse search
+
+From merged `8cb776007d60c4faa1c3b14a765d2692537d44b2`, the `findall`
+replay reproduced 385/519 selected, 349 draft false positives, zero
+false negatives, and 14 uncertain selections. The three new
+regressions failed before the analyzer edit on the expected score-40
+both-revision paths through `parse.py::search` to `parse.py::<module>`.
+
+The successor removes exactly `test_basic`, `test_multiline`, and
+`test_pos` in `tests/test_search.py` in the fractional-seconds case.
+There are zero additions or reroutes. The case is 60/95 selected, with
+three draft true positives, 57 false positives, zero false negatives,
+and 35 true negatives. Overall v7 is 382/519 selected, with 346 draft
+false positives, zero false negatives, and all 14 uncertain selections.
+[Eager search trace and exact delta](REAL_EVALUATION_V7.md#literal-eager-parse-search-successor)
+
+| Check | Observed result |
+| --- | --- |
+| Eager search regressions | 34 passed. Controls cover earlier unsupported or different first captures, dynamic arguments, wrong assertions, custom converters, explicit end bounds, altered initialization, and independent module evidence. |
+| Focused suite and preservation test | 293 passed, with 24 captured-source invalid-escape warnings. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 2,902 passed, one Linux-only `RLIMIT_AS` skip on macOS, and 91% coverage with `COVERAGE_CORE=sysmon`. The 25 warnings were 24 captured-source invalid-escape warnings and the existing Starlette TestClient deprecation. |
+| Standard-library checks | CPython 3.12.0 and 3.14.7 reproduced all three searches in both snapshots, including the full-match and capture spans and the absent match from position 2. Captured source was inspected as data. |
+| Evidence and determinism | All 14 v7 profiles matched between seed 7 under `C` and seed 173 under `fr_FR.UTF-8` with reversed case and snapshot order, excluding only `stats.elapsed_ms`. The 13 predecessor profiles matched their archived reports byte for byte. The graph and retained recommendations matched the preceding replay. |
+| Offline evaluations | All 64 Make targets passed, including the pinned eager search successor. CI includes all 64 targets, and the 14 v7 Make reports matched the deterministic runs. |
+| Historical preservation | All 378 starting tracked corpus, dataset, and benchmark hashes, 32 v7 frozen entries, and 1,582 historical archive hashes matched. |
+| Local pilot and frontend formatting | Pilot readiness, static UI, public demo, key protection, the exact current frozen report, lack of report storage, and Prettier passed. |
+| Desktop and mobile browser suite | 290 passed across desktop Chromium, Firefox, and WebKit, plus mobile Chromium and WebKit. The suite ran with two workers, browser launch permissions, and zero retries. |
+
+Local logs and deterministic replay commands are under
+`reports/format-eager-search/`.

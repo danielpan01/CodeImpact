@@ -33,6 +33,7 @@ FormatDirectiveMode = (
         "fixed-point",
         "deferred-match",
         "findall",
+        "eager-search",
     ]
 )
 
@@ -92,9 +93,10 @@ FIXED_POINT_FORMAT = re.compile(
     r"([A-Za-z][A-Za-z0-9]{0,15}(?:/[0-9]{1,3})? = )\{:[+ -]?(8)?\.[1-9]f\}"
 )
 FIXED_POINT_DIGITS = r"[-+ ]?[0-9]{0,8}\.[0-9]{1,8}"
-DEFERRED_SEARCH_FORMAT = re.compile(r"([A-Za-z][A-Za-z0-9]{0,31}: )\{:d\}\n")
+DECIMAL_SEARCH_FORMAT = re.compile(r"([A-Za-z][A-Za-z0-9]{0,31}: )\{:d\}\n")
 DECIMAL_GROUP_WITHOUT_WIDTH = r"([-+ ]?[0-9]+|[-+ ]?0x[0-9a-f]+|[-+ ]?0b[01]+|[-+ ]?0o[0-7]+)"
 FINDALL_PATTERNS = {">{}<": r">(.+?)<", "x({})x": r"x\((.+?)\)x"}
+PLAIN_SEARCH_PATTERN = re.compile(r"a (.+?) c", re.DOTALL | re.IGNORECASE | re.ASCII)
 TEST_IMPORTS = {
     "datetime.date",
     "datetime.datetime",
@@ -378,11 +380,12 @@ def literal_parse_call(
     *,
     entry: str = "parse",
     flag: tuple[str, bool] | None = None,
+    pos: int | None = None,
 ) -> tuple[str, str] | None:
     if (
         not isinstance(call, ast.Call)
         or dotted(call.func) != f"{library}.{entry}"
-        or len(call.args) != 2
+        or len(call.args) != (2 if pos is None else 3)
     ):
         return None
     if flag is not None:
@@ -397,10 +400,16 @@ def literal_parse_call(
             return None
     elif call.keywords:
         return None
+    if pos is not None and (
+        not isinstance(offset := call.args[2], ast.Constant)
+        or type(offset.value) is not int
+        or offset.value != pos
+    ):
+        return None
     binding = index.call_bindings.get(call)
     if binding is None or binding.source != sid or binding.target != f"{production}::{entry}":
         return None
-    fmt, text = call.args
+    fmt, text = call.args[:2]
     if not (
         isinstance(fmt, ast.Constant)
         and type(fmt.value) is str
@@ -807,7 +816,11 @@ def deferred_match_value(entry: str, fmt: str, text: str) -> str | int | None:
         ):
             return word
         return None
-    field_format = DEFERRED_SEARCH_FORMAT.fullmatch(fmt)
+    return decimal_search_value(fmt, text)
+
+
+def decimal_search_value(fmt: str, text: str) -> int | None:
+    field_format = DECIMAL_SEARCH_FORMAT.fullmatch(fmt)
     if field_format is None:
         return None
     # Search with every audited :d alternative before checking the capture.
@@ -919,6 +932,46 @@ def literal_findall(
     return shape(fn, "\n".join(verified))
 
 
+def literal_eager_search(
+    index: "Index",
+    sid: str,
+    fn: ast.FunctionDef,
+    library: str,
+    production: str,
+    imports: dict[str, str],
+) -> bool:
+    if len(fn.body) != 2:
+        return False
+    pair = direct_assignment(fn.body[0])
+    if (
+        pair is None
+        or not isinstance(local := pair[0], ast.Name)
+        or local.id in imports
+        or not isinstance(call := pair[1], ast.Call)
+    ):
+        return False
+    pos = 2 if len(call.args) == 3 else None
+    parsed = literal_parse_call(index, sid, call, library, production, entry="search", pos=pos)
+    if parsed is None:
+        return False
+    fmt, text = parsed
+    if len(text) > 256 or not text.isascii():
+        return False
+    assignment = f"    {local.id} = {library}.search({fmt!r}, {text!r}"
+    if pos is not None:
+        if fmt != "a {} c" or PLAIN_SEARCH_PATTERN.search(text, pos) is not None:
+            return False
+        # Require that a match exists before the offset, as in the audited miss.
+        if PLAIN_SEARCH_PATTERN.search(text) is None:
+            return False
+        return shape(fn, f"def {fn.name}():\n{assignment}, {pos})\n    assert {local.id} is None")
+    match = PLAIN_SEARCH_PATTERN.search(text) if fmt == "a {} c" else None
+    value = match[1] if match is not None else decimal_search_value(fmt, text)
+    return value is not None and shape(
+        fn, f"def {fn.name}():\n{assignment})\n    assert {local.id}.fixed == {(value,)!r}"
+    )
+
+
 def closed_route(
     index: "Index", sid: str, library: str, production: str, mode: FormatDirectiveMode
 ) -> bool:
@@ -927,7 +980,8 @@ def closed_route(
     if not isinstance(fn, ast.FunctionDef) or resolver is None:
         return False
     path = index.nodes[sid].path
-    findall = mode == "findall"
+    eager_search = mode == "eager-search"
+    findall = mode == "findall" or eager_search
     deferred = mode == "deferred-match" or findall
     fixed_point = mode == "fixed-point" or deferred
     aligned = mode == "aligned-captures" or fixed_point
@@ -946,6 +1000,8 @@ def closed_route(
     }
     if imports.get(library) != library:
         return False
+    if eager_search and literal_eager_search(index, sid, fn, library, production, imports):
+        return True
     if findall and literal_findall(index, sid, fn, library, production, imports):
         return True
     if deferred and literal_deferred_match(index, sid, fn, library, production, imports):
