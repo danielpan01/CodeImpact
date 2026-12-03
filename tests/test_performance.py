@@ -1449,6 +1449,36 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
             if literal_escaping_sources[path] != eager_search_sources[path]
         }
     )
+    untyped_flags = json.loads(
+        (ROOT / "benchmarks/format-untyped-flags-v1-preservation.json").read_text()
+    )
+    assert (
+        hashlib.sha256(
+            (ROOT / "benchmarks/format-literal-escaping-v1-preservation.json").read_bytes()
+        ).hexdigest()
+        == untyped_flags["previous_receipt_sha256"]
+    )
+    untyped_flags_sources = untyped_flags["current_sources_sha256"]
+    untyped_flags_changes = {
+        "src/codeimpact/analyzer.py",
+        "src/codeimpact/format_directives.py",
+        "src/codeimpact/format_directives_evaluate.py",
+        "src/codeimpact/format_literal_escaping_evaluate.py",
+        "src/codeimpact/fresh_evaluate.py",
+    }
+    assert untyped_flags["added_corpus_sha256"] == {}
+    assert set(untyped_flags_sources) == untyped_flags_changes | {
+        "src/codeimpact/format_untyped_flags_evaluate.py",
+    }
+    assert (
+        set(untyped_flags["changed_historical_sources"])
+        == untyped_flags_changes
+        == {
+            path
+            for path in untyped_flags_sources.keys() & literal_escaping_sources.keys()
+            if untyped_flags_sources[path] != literal_escaping_sources[path]
+        }
+    )
     extensions = (
         current,
         latest,
@@ -1518,6 +1548,7 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         findall,
         eager_search,
         literal_escaping,
+        untyped_flags,
     )
     assert corpus == historical.union(*(r["added_corpus_sha256"] for r in extensions))
     assert CURRENT_SOURCES <= params["current_sources_sha256"].keys()

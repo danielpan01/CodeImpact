@@ -1160,3 +1160,133 @@ def test_literal_escaping_keeps_independent_test_module_evidence(request_pair):
     rows = selected(request_pair)
     for sid in LITERAL_ESCAPING:
         assert rows[sid].evidence_path == [sid, f"{PARSE_TESTS}::<module>"]
+
+
+BUG_TESTS = "tests/test_bugs.py"
+PARSETYPE_TESTS = "tests/test_parsetype.py"
+UNTYPED_FLAGS = (
+    f"{PARSE_TESTS}::test_multiline",
+    f"{PARSE_TESTS}::test_unicode",
+    f"{BUG_TESTS}::test_match_trailing_newline",
+    f"{PARSETYPE_TESTS}::test_case_sensitivity",
+)
+MULTILINE_FORMAT = r'"hello\n{}\nworld"'
+MULTILINE_TEXT = r'"hello\nthere\nworld"'
+CASE_TEXT = '"spam spam spam"'
+CASE_ASSERTION = f'assert parse.parse("SPAM {{}} SPAM", {CASE_TEXT}, case_sensitive=True) is None'
+
+
+@pytest.mark.parametrize("sid", UNTYPED_FLAGS)
+def test_untyped_flags_bypass_fractional_entry(request_pair, sid):
+    previous = selected(request_pair, format_directives="literal-escaping")
+    assert previous[sid].evidence_path == [sid, "parse.py::parse", "parse.py::<module>"]
+    assert previous[sid].score == 40
+    assert previous[sid].path_revision == "both"
+    rows = selected(request_pair)
+    assert sid not in rows
+    for retained in (READER, GENERATED, ADDED, f"{PARSE_TESTS}::test_regular_expression"):
+        assert rows[retained] == previous[retained]
+
+
+@pytest.mark.parametrize(
+    ("path", "name", "original", "edited"),
+    [
+        (PARSE_TESTS, "test_multiline", MULTILINE_FORMAT, "runtime_format"),
+        (PARSE_TESTS, "test_multiline", MULTILINE_FORMAT, r'"hello\n{:d}\nworld"'),
+        (PARSE_TESTS, "test_multiline", MULTILINE_TEXT, "runtime_text"),
+        (PARSE_TESTS, "test_multiline", MULTILINE_TEXT, r'"hello\nthere\nworld\n"'),
+        (PARSE_TESTS, "test_multiline", '== "there"', '== "wrong"'),
+        (PARSE_TESTS, "test_multiline", "r.fixed[0]", "r.fixed[1]"),
+        (PARSE_TESTS, "test_multiline", "r.fixed[0]", "r[0]"),
+        (PARSE_TESTS, "test_unicode", '"t€ststr"', '""'),
+        (PARSE_TESTS, "test_unicode", '"t€ststr"', repr("€" * 257)),
+        (PARSE_TESTS, "test_unicode", '"t€ststr"', 'f"{value}€"'),
+        (PARSE_TESTS, "test_unicode", '"t€ststr")', '"t€ststr", extra_types={"x": convert})'),
+        (PARSE_TESTS, "test_unicode", "r[0]", "r[-1]"),
+        (PARSE_TESTS, "test_unicode", "r[0]", 'r["0"]'),
+        (BUG_TESTS, "test_match_trailing_newline", r'"test\n"', '"test"'),
+        (
+            BUG_TESTS,
+            "test_match_trailing_newline",
+            r'"test\n")',
+            r'"test\n", evaluate_result=False)',
+        ),
+    ],
+)
+def test_untyped_flags_keep_unproved_captures(request_pair, path, name, original, edited):
+    replace_test_source(request_pair, name, original, edited, path=path)
+    row = selected(request_pair)[f"{path}::{name}"]
+    assert row.evidence_path == [f"{path}::{name}", "parse.py::parse", "parse.py::<module>"]
+    assert row.score == 40
+    assert row.path_revision == "both"
+
+
+@pytest.mark.parametrize(
+    ("original", "edited"),
+    [
+        (CASE_TEXT, "runtime_text"),
+        ('"SPAM {} SPAM"', '"SPAM {:%f} SPAM"'),
+        (f"{CASE_TEXT})", f"{CASE_TEXT}, case_sensitive=True)"),
+        ("case_sensitive=True", "case_sensitive=False"),
+        ("case_sensitive=True", "case_sensitive=runtime_flag"),
+        ("case_sensitive=True", "case_sensitive=1"),
+        ("case_sensitive=True", "**options"),
+        ("case_sensitive=True", "case_sensitive=True, extra_types=converters"),
+        (CASE_ASSERTION, CASE_ASSERTION.replace(CASE_TEXT, '"SPAM spam SPAM"')),
+        (CASE_ASSERTION, CASE_ASSERTION.replace(CASE_TEXT, '"different text"')),
+        (CASE_ASSERTION, CASE_ASSERTION.replace(" is None", " == None")),
+        (CASE_ASSERTION, ""),
+        ('== "spam"', '== "SPAM"'),
+    ],
+)
+def test_untyped_flags_require_both_case_assertions(request_pair, original, edited):
+    replace_test_source(
+        request_pair, "test_case_sensitivity", original, edited, path=PARSETYPE_TESTS
+    )
+    assert UNTYPED_FLAGS[-1] in selected(request_pair)
+
+
+def test_untyped_flags_keep_a_case_sensitive_match(request_pair):
+    for _ in range(2):
+        replace_test_source(
+            request_pair,
+            "test_case_sensitivity",
+            CASE_TEXT,
+            '"SPAM spam SPAM"',
+            path=PARSETYPE_TESTS,
+        )
+    assert UNTYPED_FLAGS[-1] in selected(request_pair)
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        '\ndt_format_symbols_re = re.compile("|".join(dt_format_to_regex.values()))\n',
+        "\nParser._match_re = alternate_match\n",
+        "\nResult.__getitem__ = alternate_index\n",
+    ],
+)
+def test_untyped_flags_keep_changed_initialization_in_one_revision(request_pair, edit):
+    request_pair.head.files["parse.py"] += edit
+    assert set(UNTYPED_FLAGS) <= selected(request_pair).keys()
+
+
+def test_untyped_flags_keep_independent_test_module_evidence(request_pair):
+    imports = {
+        PARSE_TESTS: "",
+        BUG_TESTS: "import pytest\nimport sys\n",
+        PARSETYPE_TESTS: "import sys\n",
+    }
+    for snapshot, reason in ((request_pair.base, "Python 3"), (request_pair.head, "Python 3 only")):
+        for path, extra_imports in imports.items():
+            source = snapshot.files[path].replace(
+                "import parse\n", "import parse\n" + extra_imports, 1
+            )
+            snapshot.files[path] = (
+                source
+                + f"\n\n@pytest.mark.skipif(sys.version_info[0] < 3, reason={reason!r})\n"
+                + "def test_independent_registration():\n    assert True\n"
+            )
+    rows = selected(request_pair)
+    for sid in UNTYPED_FLAGS:
+        assert rows[sid].evidence_path == [sid, f"{sid.split('::')[0]}::<module>"]

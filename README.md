@@ -619,6 +619,11 @@ brace matches and untyped captures beside escaped punctuation. V7
 selects **378/519**, with **342 draft false positives and zero false
 negatives**. [Literal escaping results](docs/REAL_EVALUATION_V7.md#literal-parse-escaping-successor)
 
+`make evaluate-real-v7-format-untyped-flags` checks literal untyped
+captures across newlines, Unicode text, and both case-sensitivity calls.
+V7 selects **374/519**, with **338 draft false positives and zero false
+negatives**. [Untyped capture and flag results](docs/REAL_EVALUATION_V7.md#untyped-parse-capture-and-flag-successor)
+
 ## Quality checks
 
 ```sh
@@ -688,6 +693,7 @@ make evaluate-real-v7-format-deferred-match
 make evaluate-real-v7-format-findall
 make evaluate-real-v7-format-eager-search
 make evaluate-real-v7-format-literal-escaping
+make evaluate-real-v7-format-untyped-flags
 make verify-pilot
 cd web
 npm run install:browsers

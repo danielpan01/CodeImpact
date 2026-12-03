@@ -35,6 +35,7 @@ FormatDirectiveMode = (
         "findall",
         "eager-search",
         "literal-escaping",
+        "untyped-flags",
     ]
 )
 
@@ -99,6 +100,8 @@ DECIMAL_GROUP_WITHOUT_WIDTH = r"([-+ ]?[0-9]+|[-+ ]?0x[0-9a-f]+|[-+ ]?0b[01]+|[-
 FINDALL_PATTERNS = {">{}<": r">(.+?)<", "x({})x": r"x\((.+?)\)x"}
 PLAIN_SEARCH_PATTERN = re.compile(r"a (.+?) c", re.DOTALL | re.IGNORECASE | re.ASCII)
 LITERAL_PARSE_PATTERNS = {"{{hello}}": r"\{hello\}", '"{}"?': r'"(.+?)"\?', "| {}": r"\| (.+?)"}
+MULTILINE_CAPTURE_FORMAT = "hello\n{}\nworld"
+CASE_CAPTURE_FORMAT = "SPAM {} SPAM"
 TEST_IMPORTS = {
     "datetime.date",
     "datetime.datetime",
@@ -1020,6 +1023,53 @@ def literal_escaping(
     return shape(fn, f"{assignment}    assert {local}[0] == {match[1]!r}")
 
 
+def literal_untyped_flags(
+    index: "Index",
+    sid: str,
+    fn: ast.FunctionDef,
+    library: str,
+    production: str,
+    imports: dict[str, str],
+) -> bool:
+    if len(fn.body) not in (2, 3):
+        return False
+    pair = direct_assignment(fn.body[0])
+    if pair is None or not isinstance(local := pair[0], ast.Name) or local.id in imports:
+        return False
+    parsed = literal_parse_call(index, sid, pair[1], library, production)
+    if parsed is None:
+        return False
+    fmt, text = parsed
+    if fmt not in {"{}", MULTILINE_CAPTURE_FORMAT, CASE_CAPTURE_FORMAT} or len(text) > 256:
+        return False
+    # Bare captures have no literal letters whose Unicode case mapping can vary.
+    if fmt != "{}" and not text.isascii():
+        return False
+    prefix, suffix = fmt.split("{}")
+    pattern = re.escape(prefix) + r"(.+?)" + re.escape(suffix)
+    match = re.fullmatch(pattern, text, re.IGNORECASE | re.DOTALL)
+    if match is None:
+        return False
+    field = f"{local.id}.fixed" if fmt == MULTILINE_CAPTURE_FORMAT else local.id
+    verified = (
+        f"def {fn.name}():\n"
+        f"    {local.id} = {library}.parse({fmt!r}, {text!r})\n"
+        f"    assert {field}[0] == {match[1]!r}"
+    )
+    if fmt == CASE_CAPTURE_FORMAT:
+        if len(fn.body) != 3 or not isinstance(assertion := fn.body[2], ast.Assert):
+            return False
+        if not isinstance(comparison := assertion.test, ast.Compare):
+            return False
+        sensitive = literal_parse_call(
+            index, sid, comparison.left, library, production, flag=("case_sensitive", True)
+        )
+        if sensitive != parsed or re.fullmatch(pattern, text, re.DOTALL) is not None:
+            return False
+        verified += f"\n    assert {library}.parse({fmt!r}, {text!r}, case_sensitive=True) is None"
+    return shape(fn, verified)
+
+
 def closed_route(
     index: "Index", sid: str, library: str, production: str, mode: FormatDirectiveMode
 ) -> bool:
@@ -1028,7 +1078,8 @@ def closed_route(
     if not isinstance(fn, ast.FunctionDef) or resolver is None:
         return False
     path = index.nodes[sid].path
-    escaping = mode == "literal-escaping"
+    untyped_flags = mode == "untyped-flags"
+    escaping = mode == "literal-escaping" or untyped_flags
     eager_search = mode == "eager-search" or escaping
     findall = mode == "findall" or eager_search
     deferred = mode == "deferred-match" or findall
@@ -1049,6 +1100,8 @@ def closed_route(
     }
     if imports.get(library) != library:
         return False
+    if untyped_flags and literal_untyped_flags(index, sid, fn, library, production, imports):
+        return True
     if escaping and literal_escaping(index, sid, fn, library, production, imports):
         return True
     if eager_search and literal_eager_search(index, sid, fn, library, production, imports):

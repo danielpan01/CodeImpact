@@ -9,6 +9,7 @@ from codeimpact.fresh_evaluate import (
     FORMAT_LITERAL_ESCAPING_SOURCE_CHANGES,
     FORMAT_LITERAL_ESCAPING_TRANSITION,
     PROJECT,
+    format_untyped_flags_source_hash,
 )
 from codeimpact.real_evaluate import main as real_main
 from codeimpact.v7_evaluate import DIRECTORY
@@ -21,7 +22,9 @@ SOURCES = FORMAT_LITERAL_ESCAPING_SOURCE_CHANGES | {
 
 
 def evaluate_format_literal_escaping(directory: Path) -> dict[str, Any]:
-    receipt = verified_receipt(NAME, FORMAT_LITERAL_ESCAPING_TRANSITION, SOURCES)
+    receipt = verified_receipt(
+        NAME, FORMAT_LITERAL_ESCAPING_TRANSITION, SOURCES, format_untyped_flags_source_hash
+    )
     return measure(directory, evaluate_format_eager_search(directory), receipt, "literal-escaping")
 
 

@@ -925,7 +925,32 @@ FORMAT_LITERAL_ESCAPING_SOURCE_CHANGES = {
 }
 
 
+FORMAT_UNTYPED_FLAGS_TRANSITION = Path("benchmarks/format-untyped-flags-v1-preservation.json")
+FORMAT_UNTYPED_FLAGS_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "format_directives",
+        "format_directives_evaluate",
+        "format_literal_escaping_evaluate",
+        "fresh_evaluate",
+    )
+}
+
+
+def format_untyped_flags_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        FORMAT_UNTYPED_FLAGS_TRANSITION,
+        FORMAT_LITERAL_ESCAPING_TRANSITION,
+        FORMAT_UNTYPED_FLAGS_SOURCE_CHANGES,
+    )
+
+
 def format_literal_escaping_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = format_untyped_flags_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,
