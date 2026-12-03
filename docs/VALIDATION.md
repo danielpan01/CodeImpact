@@ -6023,3 +6023,38 @@ positives, zero false negatives, and all 14 uncertain selections.
 
 Local logs and deterministic replay commands are under
 `reports/format-untyped-flags/`.
+
+## Batched v7 offline gate
+
+All 16 standalone v7 targets reproduced from merged
+`167527904995c825692eb8b1f0703ca6aa02cba2` before editing. The latest
+profile selected 374/519, with 338 draft false positives, zero false
+negatives, and 14 uncertain selections. The suite uses the same receipts,
+provenance, evidence, and discrepancy checks for each profile. The
+analyzer and existing evaluator sources stayed pinned, so this change
+needed no source-hash transition.
+
+| Workflow | Wall time | Profile analyses |
+| --- | ---: | ---: |
+| 16 standalone Make invocations, in CI order | 666.19 s | 136 |
+| `make evaluate-real-v7-suite` | 99.31 s | 16 |
+
+The measured suite run was 6.71× faster. Both timings used the same
+arm64 Mac, CPython 3.12.0, seed 7, `LC_ALL=C`, and the same collector
+counter. The counter preserved the collector signature used to pass
+analysis settings. An initial measurement attempt without that
+signature preservation was discarded. Wall time covers each Make
+invocation and report writes. Copying the completed reports is outside
+the timed interval. Each profile analysis covers all six frozen cases.
+
+| Check | Observed result |
+| --- | --- |
+| Focused tests | 15 passed, including tests for missing profiles, a tampered receipt, predecessor drift, successor discrepancies, and report mutation between profiles. Pytest emitted 24 captured-source invalid-escape warnings. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 2,982 passed, one Linux-only `RLIMIT_AS` skip on macOS, and 92% coverage with `COVERAGE_CORE=sysmon`. The 25 warnings were 24 captured-source invalid-escape warnings and the existing Starlette TestClient deprecation. |
+| Report comparison and determinism | All 16 reports matched byte for byte across the standalone targets and the suite, using seed 7 with captured order and seed 173 with reversed case and snapshot-file order. The comparison applied the existing `stats.elapsed_ms` exclusion. |
+| Offline evaluations | All 66 standalone Make targets and the batched suite passed. |
+| Historical preservation | All 384 starting tracked corpus, dataset, and benchmark hashes and 1,582 archive hashes matched. Existing evaluator sources and historical receipts stayed pinned. |
+| CI step coverage | The workflow diff replaces only the 16 serial v7 steps. The other offline evaluation, pilot, visual accessibility, and browser gates remain configured. |
+
+Local timings, profile counts, and replay logs are under
+`reports/v7-suite/`.

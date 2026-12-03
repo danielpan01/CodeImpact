@@ -1,12 +1,14 @@
 """Failure-mode coverage for the frozen v7 dataset and replay gate."""
 
 import copy
+from pathlib import Path
 from shutil import copytree
 
 import pytest
 from test_v6_evaluate import load, save
 
 from codeimpact import v7_evaluate as v7
+from codeimpact import v7_suite as suite
 from codeimpact.fresh_evaluate import file_hash
 
 CASE = "cases/parse_hyphenated_fields.json"
@@ -121,3 +123,90 @@ def test_v7_detects_discrepancy_drift(dataset, observed, monkeypatch):
     assert replay["evaluation"]["regressions"] == [
         "V7 discrepancies differ from the recorded baseline"
     ]
+
+
+@pytest.fixture
+def verified_reference(observed, monkeypatch):
+    monkeypatch.setattr(v7, "collect", lambda _: copy.deepcopy(observed))
+    return v7.evaluate_v7(v7.DIRECTORY)
+
+
+def test_v7_suite_rejects_missing_profile_before_analysis(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(suite, "SUCCESSORS", suite.SUCCESSORS[:-1])
+    monkeypatch.setattr(v7, "evaluate_v7", lambda _: pytest.fail("unexpected analysis"))
+
+    assert suite.main(["--output-dir", str(tmp_path)]) == 2
+    assert "V7 suite profile inventory or order differs" in capsys.readouterr().err
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_v7_suite_rejects_tampered_receipt(verified_reference, monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(v7, "evaluate_v7", lambda _: verified_reference)
+    project = tmp_path / "project"
+    monkeypatch.setattr(suite.directives, "PROJECT", project)
+    first = suite.SUCCESSORS[0]
+    receipt_path = Path("datasets/real-v7-successors") / f"{first.standalone.NAME}.json"
+    receipt = load(receipt_path)
+    receipt["preservation_sha256"] = "0" * 64
+    tampered = project / receipt_path
+    tampered.parent.mkdir(parents=True)
+    save(tampered, receipt)
+    transition = project / first.transition
+    transition.parent.mkdir(parents=True)
+    transition.write_bytes(first.transition.read_bytes())
+
+    output_dir = tmp_path / "reports"
+    assert suite.main(["--output-dir", str(output_dir)]) == 2
+    assert "format-directives-v1 preservation receipt changed" in capsys.readouterr().err
+    assert {path.name for path in output_dir.iterdir()} == {v7.OUTPUT.name}
+
+
+def test_v7_suite_rejects_predecessor_drift(verified_reference, monkeypatch, tmp_path, capsys):
+    verified_reference["summary"]["selected_count"] += 1
+    monkeypatch.setattr(v7, "evaluate_v7", lambda _: verified_reference)
+    monkeypatch.setattr(
+        suite.directives, "collect", lambda *args, **kwargs: pytest.fail("unexpected analysis")
+    )
+
+    assert suite.main(["--output-dir", str(tmp_path)]) == 2
+    assert "format-directives-v1 predecessor replay differs" in capsys.readouterr().err
+    assert {path.name for path in tmp_path.iterdir()} == {v7.OUTPUT.name}
+
+
+def test_v7_suite_stops_on_successor_discrepancy(verified_reference, monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(v7, "evaluate_v7", lambda _: verified_reference)
+    monkeypatch.setattr(
+        suite.directives,
+        "measure",
+        lambda *args: {"evaluation": {"regressions": ["successor evidence changed"]}},
+    )
+
+    assert suite.main(["--output-dir", str(tmp_path)]) == 2
+    assert "successor evidence changed" in capsys.readouterr().err
+    assert {path.name for path in tmp_path.iterdir()} == {v7.OUTPUT.name}
+
+
+def test_v7_suite_reuses_each_verified_report_and_isolates_mutation(monkeypatch):
+    analyzed = []
+
+    def record(mode):
+        analyzed.append(mode)
+        return {"mode": mode, "evaluation": {"regressions": [], "cases": [{"path": ["original"]}]}}
+
+    def successor(directory, previous, receipt, mode):
+        assert previous["mode"] == analyzed[-1]
+        assert previous["evaluation"] == {"regressions": [], "cases": [{"path": ["original"]}]}
+        assert receipt.name == suite.SUCCESSORS[len(analyzed) - 1].standalone.NAME
+        return record(mode)
+
+    monkeypatch.setattr(v7, "evaluate_v7", lambda _: record(False))
+    monkeypatch.setattr(suite.directives, "measure", successor)
+    outputs = []
+    for output, report in suite.evaluate_suite(v7.DIRECTORY):
+        outputs.append(output)
+        report["evaluation"]["cases"][0]["path"].clear()
+        report["evaluation"]["regressions"].append("consumer mutation")
+
+    assert len(outputs) == len(set(outputs)) == 16
+    assert outputs == [v7.OUTPUT, *(p.standalone.OUTPUT for p in suite.SUCCESSORS)]
+    assert analyzed == [False, *(p.mode for p in suite.SUCCESSORS)]

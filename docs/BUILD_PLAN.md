@@ -150,6 +150,7 @@ not another replacement of the frontend. See FRONTEND_ROADMAP.md and VALIDATION.
 | Parse bounded eager search — implemented | Verify the first unanchored match for literal plain and decimal captures and the positional-offset miss | Three recommendations drop without reroutes. V7 selects 382/519 with 346 draft false positives, zero false negatives, and 14 uncertain selections | Unsupported first matches, custom converters, explicit end bounds, and independent paths retain evidence. [Successor results](REAL_EVALUATION_V7.md#literal-eager-parse-search-successor) |
 | Parse bounded literal escaping — implemented | Verify anchored doubled-brace matches and misses, and index-zero captures beside escaped punctuation | Four recommendations drop without reroutes. V7 selects 378/519 with 342 draft false positives, zero false negatives, and 14 uncertain selections | Malformed braces, typed fields, unsupported assertions, altered initialization, and independent paths retain evidence. [Successor results](REAL_EVALUATION_V7.md#literal-parse-escaping-successor) |
 | Parse bounded untyped captures and flags — implemented | Verify newline and Unicode captures and both outcomes of the literal case-sensitivity test | Four recommendations drop without reroutes. V7 selects 374/519 with 338 draft false positives, zero false negatives, and 14 uncertain selections | Dynamic flags, unsupported fields or access, altered initialization, and independent paths retain evidence. [Successor results](REAL_EVALUATION_V7.md#untyped-parse-capture-and-flag-successor) |
+| Batched offline v7 gate — implemented | Run the reference and all 15 successors in order, passing each verified report to its immediate successor | Profile analyses fell from 136 to 16 and measured local wall time fell from 666.19 s to 99.31 s | The standalone targets and filenames remain available. Add new successor profiles to the suite in receipt order. [Validation](VALIDATION.md#batched-v7-offline-gate) |
 | 11 | Developer pilot and usability iteration — owner-deferred | Other developers can expose workflow problems not visible to automated tests | Owner resumes the pilot; actual participants complete prepared tasks; feedback and resulting changes are documented |
 | 12 | Controlled hosted pilot — owner-deferred | The service is verified locally, not on a real host | Owner chooses/authorizes a host; TLS, secrets, Linux isolation/resource behavior, rate limits, recovery and privacy are verified there |
 | 13 | Integrations and persistence — conditional | Accounts, server-side report storage, CI annotations or private repositories need real usage requirements | A specific pilot need justifies one bounded feature and its access/data-retention model |
@@ -324,22 +325,7 @@ Run focused tests plus `make check`, `make evaluate`, `make evaluate-real`,
 `make evaluate-real-v6-token-curly-escape`,
 `make evaluate-real-v6-token-roundtrip`,
 `make evaluate-real-v6-dotenv-values`,
-`make evaluate-real-v7`,
-`make evaluate-real-v7-format-directives`,
-`make evaluate-real-v7-format-date-time`,
-`make evaluate-real-v7-format-timezone`,
-`make evaluate-real-v7-format-multi-date`,
-`make evaluate-real-v7-format-legacy-datetime`,
-`make evaluate-real-v7-format-plain-captures`,
-`make evaluate-real-v7-format-repeated-captures`,
-`make evaluate-real-v7-format-typed-captures`,
-`make evaluate-real-v7-format-aligned-captures`,
-`make evaluate-real-v7-format-fixed-point`,
-`make evaluate-real-v7-format-deferred-match`,
-`make evaluate-real-v7-format-findall`,
-`make evaluate-real-v7-format-eager-search`,
-`make evaluate-real-v7-format-literal-escaping`,
-`make evaluate-real-v7-format-untyped-flags`,
+`make evaluate-real-v7-suite`,
 `make verify-pilot`, and
 `cd web && npm run test:e2e` for application changes. Include frontend formatting
 for UI work. Verify relevant determinism and unchanged historical receipts, update
