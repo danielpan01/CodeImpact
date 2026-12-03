@@ -545,6 +545,12 @@ positives** and **zero false negatives**.
 Independent label review is pending.
 [V6 results](docs/REAL_EVALUATION_V6.md) · [Source-only review pack](datasets/real-v6/REVIEW.md)
 
+`make evaluate-real-v6-suite` verifies all 22 v6 reports in one offline
+run. It measures the 20 full profiles once each and preserves the
+roundtrip and production-only dotenv audit checks. The standalone
+targets and report filenames remain available.
+[Suite measurements and usage](docs/VALIDATION.md#batched-v6-offline-gate)
+
 `make evaluate-real-v7` measures the merged analyzer on six unseen changes
 from parse, schema, and zipp. It selects **417/519**, with **22 draft true
 positives, 381 false positives, and zero false negatives**. All 14 uncertain
@@ -660,28 +666,7 @@ make evaluate-real-v5-comparison-helper
 make evaluate-real-v5-dictionary-comparison-helper
 make evaluate-real-v5-namespace-callback
 make evaluate-real-v5-warning-callback
-make evaluate-real-v6
-make evaluate-real-v6-xml-declaration
-make evaluate-real-v6-xml-formatting
-make evaluate-real-v6-xml-attr-prefix
-make evaluate-real-v6-xml-text-formatting
-make evaluate-real-v6-xml-selective-cdata
-make evaluate-real-v6-xml-cdata-callback
-make evaluate-real-v6-xml-postprocessor
-make evaluate-real-v6-dotenv-usecwd
-make evaluate-real-v6-tokenize-middle
-make evaluate-real-v6-pytest-registration
-make evaluate-real-v6-regex-initializer
-make evaluate-real-v6-token-operations
-make evaluate-real-v6-regex-helpers
-make evaluate-real-v6-token-pipelines
-make evaluate-real-v6-token-string-parts
-make evaluate-real-v6-token-adjacent-strings
-make evaluate-real-v6-token-versioned-fstrings
-make evaluate-real-v6-token-cli
-make evaluate-real-v6-token-curly-escape
-make evaluate-real-v6-token-roundtrip
-make evaluate-real-v6-dotenv-values
+make evaluate-real-v6-suite
 make evaluate-real-v7-suite
 make verify-pilot
 cd web

@@ -1322,3 +1322,28 @@ selector eligibility and leaves those initialization effects unproved.
 Any later narrowing needs a verified import and collection context as
 well as the source-bound explicit arguments. The live analyzer and
 earlier receipts, reports, and draft labels are unchanged.
+
+## Batched offline replay
+
+Run `make evaluate-real-v6-suite` to verify the reference, all 19
+successors, and both audits. The suite checks the profile order against
+the receipt sequence before analysis. Each full profile runs once and
+passes its verified report to the next profile's predecessor check.
+The suite uses the existing source, receipt, provenance, evidence, and
+discrepancy validators. Each output is a copy, so a later predecessor
+check sees the original verified report.
+
+The roundtrip audit checks its pinned receipt and the full brace-escape
+report digest. The dotenv values audit checks its pinned receipt and
+the full roundtrip report digest, then reruns the existing production-only
+analysis and checks both candidate paths. The resulting report retains
+both audit records. The final result is **150/399 selected**, with
+119 draft false positives, zero false negatives, and four uncertain
+selections.
+
+The suite reports each result and writes the existing 22 filenames in
+`reports/`. A failed check exits nonzero before a dependent stage runs.
+The standalone commands remain available for individual replays. To
+write a suite run to a separate directory, use
+`.venv/bin/python -m codeimpact.v6_suite --output-dir reports/v6-repeat`.
+[Timing and verification](VALIDATION.md#batched-v6-offline-gate)

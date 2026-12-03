@@ -8,6 +8,7 @@ from shutil import copytree
 import pytest
 
 from codeimpact import v6_evaluate as v6
+from codeimpact import v6_suite as suite
 from codeimpact.fresh_evaluate import file_hash
 
 XML_CASE = "cases/xmltodict_doctype.json"
@@ -35,6 +36,149 @@ def rehash_input(dataset: Path, name: str) -> None:
     manifest = load(dataset / v6.FREEZE)
     manifest["files_sha256"][name] = file_hash(dataset / name)
     save(dataset / v6.FREEZE, manifest)
+
+
+@pytest.fixture
+def verified_reference(report, monkeypatch):
+    monkeypatch.setattr(v6, "collect", lambda _: copy.deepcopy(report))
+    return v6.evaluate_v6(v6.DIRECTORY)
+
+
+@pytest.mark.parametrize("change", ["missing", "reordered"])
+def test_v6_suite_requires_profiles_in_receipt_order(change, monkeypatch, tmp_path, capsys):
+    profiles = suite.SUCCESSORS
+    altered = profiles[:-1] if change == "missing" else (profiles[1], profiles[0], *profiles[2:])
+    monkeypatch.setattr(suite, "SUCCESSORS", altered)
+    monkeypatch.setattr(v6, "evaluate_v6", lambda _: pytest.fail("unexpected analysis"))
+
+    assert suite.main(["--output-dir", str(tmp_path)]) == 2
+    assert "V6 suite profile inventory or order differs" in capsys.readouterr().err
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_v6_suite_rejects_tampered_receipt(verified_reference, monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(v6, "evaluate_v6", lambda _: verified_reference)
+    project = tmp_path / "project"
+    monkeypatch.setattr(suite.xml_declaration_evaluate, "PROJECT", project)
+    receipt_path = Path("datasets/real-v6-successors/xml-declaration-v1.json")
+    receipt = load(receipt_path)
+    receipt["preservation_sha256"] = "0" * 64
+    tampered = project / receipt_path
+    tampered.parent.mkdir(parents=True)
+    save(tampered, receipt)
+    transition_path = Path("benchmarks/xml-declaration-v1-preservation.json")
+    transition = project / transition_path
+    transition.parent.mkdir(parents=True)
+    transition.write_bytes(transition_path.read_bytes())
+
+    output_dir = tmp_path / "reports"
+    assert suite.main(["--output-dir", str(output_dir)]) == 2
+    assert "xml-declaration-v1 preservation receipt changed" in capsys.readouterr().err
+    assert {path.name for path in output_dir.iterdir()} == {v6.OUTPUT.name}
+
+
+def test_v6_suite_rejects_predecessor_drift(verified_reference, monkeypatch, tmp_path, capsys):
+    verified_reference["summary"]["selected_count"] += 1
+    monkeypatch.setattr(v6, "evaluate_v6", lambda _: verified_reference)
+    monkeypatch.setattr(
+        suite.xml_declaration_evaluate,
+        "collect",
+        lambda *args, **kwargs: pytest.fail("unexpected analysis"),
+    )
+
+    assert suite.main(["--output-dir", str(tmp_path)]) == 2
+    assert "xml-declaration-v1 predecessor replay differs" in capsys.readouterr().err
+    assert {path.name for path in tmp_path.iterdir()} == {v6.OUTPUT.name}
+
+
+@pytest.mark.parametrize(
+    ("module", "replay", "message"),
+    [
+        (suite.token_roundtrip_evaluate, suite.roundtrip_report, "Roundtrip audit changed"),
+        (suite.dotenv_values_evaluate, suite.dotenv_values_report, "Dotenv values audit changed"),
+    ],
+)
+def test_v6_suite_rejects_tampered_audits(module, replay, message, monkeypatch, tmp_path):
+    original = Path(module.AUDIT)
+    tampered = tmp_path / original
+    tampered.parent.mkdir(parents=True)
+    tampered.write_bytes(original.read_bytes() + b"\n")
+    monkeypatch.setattr(suite.preservation, "PROJECT", tmp_path)
+
+    with pytest.raises(ValueError, match=message):
+        replay({})
+
+
+def test_v6_suite_rejects_roundtrip_evidence_drift():
+    previous = {"evaluation": {"cases": [], "regressions": []}}
+    with pytest.raises(ValueError, match="Roundtrip predecessor report changed"):
+        suite.roundtrip_report(previous)
+
+
+def test_v6_suite_rejects_failed_dotenv_production_evidence(monkeypatch):
+    dotenv = suite.dotenv_values_evaluate
+    audit = load(Path(dotenv.AUDIT))
+    case = load(v6.DIRECTORY / "cases" / f"{audit['case']}.json")
+    previous = {"evaluation": {"cases": [{"case": case}], "regressions": []}}
+    monkeypatch.setattr(suite, "file_digest", lambda _: audit["predecessor_report_sha256"])
+    requests = []
+
+    def production_paths(request):
+        requests.append(request.model_dump())
+        return {sid: ["unexpected path"] for sid in audit["candidates"]}
+
+    monkeypatch.setattr(dotenv, "production_paths", production_paths)
+    with pytest.raises(ValueError, match="Dotenv values production-only evidence changed"):
+        suite.dotenv_values_report(previous)
+    assert requests == [case["request"]]
+
+
+def test_v6_suite_reuses_verified_predecessors_and_isolates_mutation(monkeypatch):
+    analyzed = []
+    audits = []
+
+    def measurement(name):
+        analyzed.append(name)
+        return {"name": name, "evaluation": {"regressions": [], "cases": [{"path": ["original"]}]}}
+
+    def successor(_directory, previous, receipt, _mode, _title, **_options):
+        assert previous["name"] == analyzed[-1]
+        assert previous["evaluation"] == {"regressions": [], "cases": [{"path": ["original"]}]}
+        return measurement(receipt.name)
+
+    def roundtrip(previous):
+        assert previous["name"] == "token-curly-escape-v1"
+        assert not previous["evaluation"]["regressions"]
+        audits.append("roundtrip")
+        return {**previous, "roundtrip_audit": {"path": ["original audit"]}}
+
+    def dotenv_values(previous):
+        assert previous["roundtrip_audit"] == {"path": ["original audit"]}
+        assert not previous["evaluation"]["regressions"]
+        audits.append("dotenv")
+        return {**previous, "dotenv_values_audit": {}}
+
+    monkeypatch.setattr(v6, "evaluate_v6", lambda _: measurement("reference"))
+    monkeypatch.setattr(suite.xml_declaration_evaluate, "measure_xml", successor)
+    monkeypatch.setattr(suite, "roundtrip_report", roundtrip)
+    monkeypatch.setattr(suite, "dotenv_values_report", dotenv_values)
+    outputs = []
+    for output, report in suite.evaluate_suite(v6.DIRECTORY):
+        outputs.append(output)
+        report["evaluation"]["cases"][0]["path"].clear()
+        report["evaluation"]["regressions"].append("consumer mutation")
+        if "roundtrip_audit" in report:
+            report["roundtrip_audit"]["path"].clear()
+
+    assert len(outputs) == len(set(outputs)) == 22
+    assert outputs == [
+        v6.OUTPUT,
+        *(p.standalone.OUTPUT for p in suite.SUCCESSORS),
+        suite.token_roundtrip_evaluate.OUTPUT,
+        suite.dotenv_values_evaluate.OUTPUT,
+    ]
+    assert analyzed == ["reference", *(p.standalone.NAME for p in suite.SUCCESSORS)]
+    assert audits == ["roundtrip", "dotenv"]
 
 
 def test_v6_replays_frozen_measurement(report, monkeypatch):
