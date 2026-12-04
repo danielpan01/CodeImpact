@@ -24,17 +24,18 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
    nine-definition Pathvalidate comparison showed no gain over merged main or
    the changed-module baseline. All three had two TP, six FP and one uncertain
    selection. Labels remain drafts. [Proof, per-case deltas and fresh comparison](REAL_EVALUATION_V7.md#schema-guarded-dictionary-writes)
-2. **Next — validate generalization on a separate set of changes.** Expand the fresh
-   evaluation to repositories unused in earlier development. Compare the
-   existing analyzer, the candidate, and a changed-module baseline on the same
-   cases. Report precision, recall, uncertain selections, and every newly
-   missed test. Track the label review that actually occurred. The longer-term
-   benchmark goal is at least 80% precision with high recall on independently
-   reviewed, previously unused changes.
-3. **Revisit Zipp and Parse using the audit results.** Investigate Zipp's overlay
-   and test-module paths next. Reuse the Schema rule where its evidence applies.
-   Revisit the queued Parse search and iteration work after these shared paths
-   have been evaluated.
+2. **Completed — fresh evaluation v8.** Four changes from three repositories
+   produced 129 discovered, source-labeled definitions. The 9064e24 and 5d72878
+   analyzers each selected 63 affected, 59 unaffected and 3 uncertain tests.
+   The one-hop baseline selected 63 affected, 56 unaffected and 2 uncertain.
+   The fresh slice showed the v7-derived rule did not change these cases.
+   Labels remain drafts with independent review pending.
+   [Frozen protocol, results and next accuracy step](REAL_EVALUATION_V8.md)
+3. **Next — verify Identify's filename-only CLI dispatch.** Start with its
+   two literal `--filename-only` tests. Check the selected callable and
+   initialization in both revisions, retain the executable shebang and
+   uncertain relative-path controls, and measure any improvement separately.
+   Classify-imports descriptor consumers are the next group to investigate.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned
@@ -46,8 +47,8 @@ the metrics. The complete test suite remains the merge gate.
 Include a model recommendation whenever handing off a CodeImpact prompt.
 Recommend **GPT-6.2 Astra** for analyzer design, difficult accuracy work, and
 review of dependency proofs. Recommend **GPT-6.2 Sol** for scoped implementation,
-routine testing, documentation, and release work. Start the fresh evaluation design
-on **GPT-6.2 Astra with High reasoning**.
+routine testing, documentation, and release work. Start the next analyzer accuracy refinement on **GPT-6.2 Astra with High
+reasoning**.
 
 Reviewed reference: `8d9661f1640619741ed25e570911bea838198666` on `main`, merged in
 [PR #12](https://github.com/danielpan01/CodeImpact/pull/12). Its

@@ -6218,3 +6218,31 @@ precision and 2/2 recall. There were zero newly missed tests. These draft
 labels await independent review. The default CI merge gate still runs the
 full test suite. The fresh comparison also runs as an offline CI step.
 [Fresh results](../datasets/schema-validation/first-result.json) · [Draft labels](../datasets/schema-validation/labels.json)
+
+## Fresh real-repository evaluation v8
+
+The v8 protocol and source-only review pack were present and frozen before
+the first v8 measurement in this working copy. The selection ledger applies
+its fixed repository order and eligibility rules. The review status is draft
+with no independent human review. The four snapshot pairs cover three new public
+repositories, two production-only and two paired changes. Each has complete
+supported revisions, MIT license and source/tree hashes. Discovery accounted
+for all 129 head definitions and reported no outside-discovery or unparseable
+test files. [Frozen protocol, inputs and results](REAL_EVALUATION_V8.md)
+
+| Check | Observed result |
+| --- | --- |
+| Starting replay | The v7 suite reproduced its 20-profile merged baseline at 349/519, with 22 TP, 313 FP, 0 FN, 170 TN and 14 uncertain selections. The v6 suite reproduced all 22 profiles, including the dotenv-values result of 150/399, with 27 TP, 119 FP, 0 FN, 241 TN and four uncertain selected definitions. The Schema validation target reproduced its frozen Pathvalidate first result. The separate 9064e24 source tree matched all 37 frozen source hashes and reproduced the four reference profile report digests. |
+| V8 first measurement and replay | The existing frozen first result was reproduced by `make evaluate-real-v8`; candidate data and labels were not changed. The 9064e24 profile and merged 5d72878 analyzer each selected 63 draft-affected, 59 draft-unaffected and three uncertain definitions. The one-hop baseline selected 63 affected, 56 unaffected and two uncertain definitions. No new false negatives occurred. |
+| Per-case and group results | Case-qualified selections, all scores and evidence paths, TP/FP/FN/TN, uncertain outcomes, repository and production-only/paired aggregates are recorded in `datasets/real-v8/first-result.json`. The largest FP groups were 29 in classify-imports and 26 in Identify. |
+| Failure modes | Ten v8 tests passed for input tampering, missing labels, invalid recommendation paths, first-result drift and determinism after reversing case and snapshot order. |
+| Reversed replay | Seed 173 with reversed case and snapshot order reproduced the frozen result. Seed 7 standard order did as well. |
+| Full suites | The v6 and v7 suites were rerun. All 22 v6 profiles and all 20 v7 profiles matched their pinned reports. |
+| Merge gate | `make check` passed Ruff lint and formatting, mypy, pytest and the production web build. Pytest reported 3,092 passed, one Linux-only address-space test skipped on macOS, 89 warnings and 92% coverage. The warnings comprised 88 captured-source invalid-escape warnings and one Starlette TestClient deprecation. |
+
+The fresh labels are source-based drafts; no independent review was performed.
+The findings are specific to this selected sample. The 9064 and 5d728 analyzer
+results were identical. The one-hop baseline's four fewer selections are all
+in the paired Identify case, where it kept all four affected tests and
+classified three additional false positives as true negatives. The next milestone investigates the two explicit filename-only CLI paths
+with executable-shebang and uncertain relative-path controls.
