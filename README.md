@@ -630,7 +630,13 @@ captures across newlines, Unicode text, and both case-sensitivity calls.
 V7 selects **374/519**, with **338 draft false positives and zero false
 negatives**. [Untyped capture and flag results](docs/REAL_EVALUATION_V7.md#untyped-parse-capture-and-flag-successor)
 
-`make evaluate-real-v7-suite` verifies all 16 v7 profiles in one offline
+`make evaluate-real-v7-format-hyphenated-fields` verifies that nine
+unchanged literal-capture tests bypass the changed field-name handling.
+V7 selects **365/519**, with **329 draft false positives and zero false
+negatives**. Both added hyphenated-field tests retain direct evidence.
+[Hyphenated-field results](docs/REAL_EVALUATION_V7.md#parse-hyphenated-field-successor)
+
+`make evaluate-real-v7-suite` verifies all 17 v7 profiles in one offline
 run. It writes the same reports as the standalone targets and passes
 each verified report to its immediate successor. [Suite measurements and usage](docs/VALIDATION.md#batched-v7-offline-gate)
 

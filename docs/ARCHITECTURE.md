@@ -495,6 +495,16 @@ asserted outcomes in both revisions. Computed options, typed fields,
 unsupported access, and independent paths retain fallback.
 [Untyped capture and flag audit and measured delta](REAL_EVALUATION_V7.md#untyped-parse-capture-and-flag-successor)
 
+The hyphenated-field successor pins both library ASTs, including
+regular-expression initialization and group-name normalization. For a
+single bound literal parse call, it compares the old and new format
+tokenizations and reuses the bounded plain, untyped, and escaping
+assertion proofs. Unique ASCII identifier fields keep their original
+names. Both revisions require closed collection, and the test-module
+change must be limited to additional plain, fixture-free test definitions.
+Unproved routes and independently supported evidence keep their fallback.
+[Hyphenated-field source audit and measured delta](REAL_EVALUATION_V7.md#parse-hyphenated-field-successor)
+
 Arbitrary mutation, reflection, descriptors, implicit protocols, closure/data flow,
 fixture injection and runtime imports remain incomplete. This filter is not a
 proof that unselected tests are independent.

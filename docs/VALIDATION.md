@@ -6096,3 +6096,36 @@ completion is outside the timed interval.
 
 Local timings, saved reports, and replay logs are under
 `reports/v6-suite/`.
+
+## V7 bounded Parse hyphenated-field handling
+
+From clean merged `2c1cf14da5fd59139c84496c1f990b1b68f02c3c`, the
+16-profile v7 suite reproduced 374/519 selected, with 338 draft false
+positives, zero false negatives, and 14 uncertain selections. Each
+of the nine new target regressions failed before the analyzer edit.
+All nine reproduced score-40, both-revision evidence through
+`parse.py::parse` to `parse.py::<module>`.
+
+The successor removes the nine recommendations and their impact
+entries in `parse_hyphenated_fields`. There are zero additions or
+reroutes. Both added tests retain direct after-revision evidence,
+including the name-collision assertion. The case selects 88/97
+with two draft true positives, 86 false positives, zero false
+negatives, and nine true negatives. Overall v7 selects 365/519
+with 22 draft true positives, 329 false positives, zero false
+negatives, 154 true negatives, and all 14 uncertain selections.
+[Per-test delta and proof limits](REAL_EVALUATION_V7.md#parse-hyphenated-field-successor)
+
+| Check | Observed result |
+| --- | --- |
+| Focused regressions | 27 passed after nine expected red regressions. Controls keep evidence for unknown calls, incompatible formats or results, changed initialization, collection overrides, shadowing, independent paths, and direct test edits. The direct-edit assertion uses `both` revision evidence because the edited test exists in both snapshots. |
+| Replay and preservation tests | 17 passed. Pytest emitted 24 captured-source invalid-escape warnings. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 3,018 passed, one Linux-only `RLIMIT_AS` skip on macOS, and 92% coverage with `COVERAGE_CORE=sysmon`. The 25 warnings were 24 captured-source invalid-escape warnings and the existing Starlette TestClient deprecation. |
+| Source audit | CPython 3.12.0 and 3.14.7 standard-library checks reproduced token splits, the match or miss, capture indices, and result contents in both snapshots. The captured code was inspected as data. |
+| Offline replays | `make evaluate-real-v6-suite` verified 22 profiles. `make evaluate-real-v7-suite` verified 17 profiles, including the pinned successor. `make evaluate-real-v7-format-hyphenated-fields` also passed. The existing v7 CI step runs the full suite. |
+| Determinism | All 39 reports matched across seed 7 under `C` and seed 173 under `fr_FR.UTF-8` with reversed case and snapshot-file order. The comparison applied only the existing `stats.elapsed_ms` exclusion. The standalone successor report matched the suite report byte for byte. |
+| Historical preservation | The 16 pre-edit v7 reports, 22 stored standalone v6 reports, 384 starting tracked corpus, dataset, and benchmark hashes, 32 v7 freeze entries, and 1,582 historical archive hashes matched. The successor preserves graph edges and retained evidence. |
+| Final diff | `git diff --check` passed. The index is empty. |
+
+Local source checks, reports, and logs are under
+`reports/format-hyphenated-fields/`.

@@ -1,4 +1,4 @@
-"""Replay the v7 fractional-seconds refinement against its own receipt."""
+"""Verify pinned v7 Parse refinements against their receipts."""
 
 from collections.abc import Callable
 from pathlib import Path
@@ -47,6 +47,7 @@ class Receipt(StrictModel):
         "format-eager-search-v1",
         "format-literal-escaping-v1",
         "format-untyped-flags-v1",
+        "format-hyphenated-fields-v1",
     ]
     preservation_sha256: SHA256
     predecessor_report_sha256: SHA256
