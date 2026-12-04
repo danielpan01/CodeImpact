@@ -1078,9 +1078,60 @@ outcomes, and independent paths.
 [Successor receipt](../datasets/real-v7-successors/format-hyphenated-typed-captures-v1.json) ·
 [Source transition](../benchmarks/format-hyphenated-typed-captures-v1-preservation.json)
 
+## Parse alignment and fixed-point captures across the hyphenated-field edit
+
+`make evaluate-real-v7-format-hyphenated-alignment` removes six
+recommendations in `parse_hyphenated_fields`. Each had score 40 and
+the path from the test through `parse.py::parse` to `parse.py::<module>`
+in both revisions. All 14 direct calls bind two literal arguments and
+use the default options. The field tokenizers split every format
+identically. Anonymous fields use numbered groups. The two named
+groups retain the distinct original names `number` and `things`.
+
+| Removed test in `tests/test_parse.py` | Call lines in both snapshots | Captures and exact assertions |
+| --- | --- | --- |
+| `test_left` | 74 | `{:<}` captures `hello` at `[0,5)` before the padding and literal suffix. Fixed tuple `("hello",)`. |
+| `test_right` | 80 | `{:>}` captures `world` at `[12,17)` after the prefix and padding. Fixed tuple `("world",)`. |
+| `test_center` | 86 | `{:^}` captures `there` at `[7,12)` between the two runs of spaces. Fixed tuple `("there",)`. |
+| `test_named_aligned_typed` | 195, 197, 199 | Left, right and center alignment capture `12` and `people` at `[6,8), [14,20)`, then `[11,13), [14,20)`, then `[11,13), [19,25)`. Each named result is `{"number": 12, "things": "people"}`. |
+| `test_sign` | 100, 102, 104, 106 | The absent, plus, minus and space sign specifications all capture `3.1415926` at `[5,14)`. All four fixed tuples are `(3.1415926,)`. |
+| `test_precision` | 112, 114, 117, 119 | Captures are `3.1415926` at `[5,14)`, `0.31415` at `[9,16)`, `.31415` at `[9,15)`, and `-.31415` at `[8,15)`. The four fixed tuples are `(3.1415926,)`, `(0.31415,)`, `(0.31415,)`, and `(-0.31415,)`. |
+
+Spans are half-open character offsets into the complete input. Both
+captured parsers wrap the group before adding the space padding.
+The decimal converter uses base ten for the captured digits and
+discards a space if it is captured in the optional sign position.
+The fixed-point branch binds the builtin `float`. Width permits
+padding before the group. Precision consumes format digits without
+rounding the captured value. Independent standard-library checks on
+CPython 3.12.0 and 3.14.7 reproduced the splits, spans and asserted
+results from both snapshots.
+
+| Scope | Selected | Draft TP / FP / FN / TN | Uncertain selected | Precision | Recall |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Hyphenated fields, predecessor | 80/97 | 2 / 78 / 0 / 17 | 0 | 2/80 (2.50%) | 2/2 (100%) |
+| Hyphenated fields, successor | 74/97 | 2 / 72 / 0 / 23 | 0 | 2/74 (2.70%) | 2/2 (100%) |
+| V7, predecessor | 357/519 | 22 / 321 / 0 / 162 | 14 | 22/343 (6.41%) | 22/22 (100%) |
+| V7, successor | 351/519 | 22 / 315 / 0 / 168 | 14 | 22/337 (6.53%) | 22/22 (100%) |
+
+The six removals account for the entire delta. There are zero additions
+or reroutes. The two added hyphenated-field tests keep direct
+after-revision evidence, and `test_named_repeated_type_mismatch`
+keeps its module path. All retained scores, evidence, graph edges and
+the five other case analyses match the predecessor. Precision and recall
+exclude uncertain definitions and use the same frozen draft labels.
+
+The exclusion requires the pinned library initialization, isolated
+registration of the added tests, and agreement on every call and
+assertion in both revisions. Computed arguments, custom fill or
+converters, ambiguous names, unsupported numeric forms, altered
+collection, and independent paths continue to receive recommendations.
+[Successor receipt](../datasets/real-v7-successors/format-hyphenated-alignment-v1.json) ·
+[Source transition](../benchmarks/format-hyphenated-alignment-v1-preservation.json)
+
 ## Batched offline replay
 
-Run `make evaluate-real-v7-suite` to verify the reference and all 17
+Run `make evaluate-real-v7-suite` to verify the reference and all 18
 successors. The suite checks that its profile sequence matches the receipt
 inventory, then runs the reference validator and each successor's existing
 receipt and measurement checks. Those measurements validate provenance,
@@ -1089,7 +1140,7 @@ supplies its verified report to the next profile's predecessor check.
 The reports exposed to the writer are copies, so modifying one cannot
 change the next predecessor.
 
-The suite prints each profile's metrics and writes all 18 report
+The suite prints each profile's metrics and writes all 19 report
 filenames in `reports/`. A failed check exits nonzero and stops before
 any dependent profile runs. Reports already verified in that invocation
 remain available. The original Make targets still support individual
@@ -1097,7 +1148,7 @@ replays. To write a suite run to a separate directory, use
 `.venv/bin/python -m codeimpact.v7_suite --output-dir reports/v7-repeat`.
 
 The original batching measurement produced the same 16 reports as
-the standalone run. The two hyphenated-field successors bring the
-suite to 18 profiles. The latest selects **357/519**, with 321 draft
+the standalone run. The three hyphenated-field successors bring the
+suite to 19 profiles. The latest selects **351/519**, with 315 draft
 false positives, zero false negatives, and 14 uncertain selections.
 [Timing and verification](VALIDATION.md#batched-v7-offline-gate)

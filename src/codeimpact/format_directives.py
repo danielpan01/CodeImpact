@@ -38,6 +38,7 @@ FormatDirectiveMode = (
         "untyped-flags",
         "hyphenated-fields",
         "hyphenated-typed-captures",
+        "hyphenated-alignment",
     ]
 )
 
@@ -55,7 +56,7 @@ HYPHENATED_LIBRARY_AST = (
 )
 FIELD_TOKENS_BEFORE = re.compile(r"({{|}}|{\w*(?:\.\w+|\[[^]]+])*(?::[^}]+)?})")
 FIELD_TOKENS_AFTER = re.compile(r"({{|}}|{[\w-]*(?:\.[\w-]+|\[[^]]+])*(?::[^}]+)?})")
-HYPHENATED_MODES = {"hyphenated-fields", "hyphenated-typed-captures"}
+HYPHENATED_MODES = {"hyphenated-fields", "hyphenated-typed-captures", "hyphenated-alignment"}
 FRACTION = re.compile(r"\[0-9\]\{[1-9](?:,[1-9])?\}")
 FORMAT = re.compile(r"\{([a-zA-Z_][a-zA-Z_0-9]{0,31}):%Y-%m-%d %H:%M:%S\}")
 UTC_FORMAT = re.compile(r"\{([a-zA-Z_][a-zA-Z_0-9]{0,31}):%Y-%m-%d %H:%M:%S %z\}")
@@ -1089,7 +1090,7 @@ def same_field_tokens(fmt: str) -> bool:
     return len(fmt) <= 256 and FIELD_TOKENS_BEFORE.split(fmt) == FIELD_TOKENS_AFTER.split(fmt)
 
 
-def literal_hyphenated_route(
+def literal_numeric_layout(
     index: "Index",
     sid: str,
     fn: ast.FunctionDef,
@@ -1097,16 +1098,48 @@ def literal_hyphenated_route(
     production: str,
     imports: dict[str, str],
     *,
-    typed_captures: bool,
+    fixed_point: bool,
 ) -> bool:
-    if typed_captures and (
+    if literal_capture_assertions(
+        index,
+        sid,
+        fn,
+        library,
+        production,
+        imports,
+        capture_assertion=aligned_capture_assertion,
+        max_calls=3,
+    ):
+        return True
+    return fixed_point and literal_capture_assertions(
+        index,
+        sid,
+        fn,
+        library,
+        production,
+        imports,
+        capture_assertion=fixed_point_capture_assertion,
+        max_calls=4,
+    )
+
+
+def literal_hyphenated_route(
+    index: "Index",
+    sid: str,
+    fn: ast.FunctionDef,
+    library: str,
+    production: str,
+    imports: dict[str, str],
+    mode: FormatDirectiveMode,
+) -> bool:
+    if mode != "hyphenated-fields" and (
         literal_capture_assertions(index, sid, fn, library, production, imports)
         or literal_repeated_captures(index, sid, fn, library, production, imports)
+        or mode == "hyphenated-alignment"
+        and literal_numeric_layout(index, sid, fn, library, production, imports, fixed_point=True)
     ):
-        # The assertion proofs account for every statement and admit only
-        # distinct plain names or a backreference to the same name and type.
-        # Check both tokenizers for every call, including the second call
-        # in a test that asserts both the decimal and word results.
+        # The assertion proofs cover the whole body and admit only unchanged
+        # field names. Compare the two tokenizers for every admitted format.
         return all(
             (parsed := literal_parse_call(index, sid, call, library, production)) is not None
             and same_field_tokens(parsed[0])
@@ -1178,7 +1211,7 @@ def closed_route(
             library,
             production,
             imports,
-            typed_captures=mode == "hyphenated-typed-captures",
+            mode,
         )
     if untyped_flags and literal_untyped_flags(index, sid, fn, library, production, imports):
         return True
@@ -1192,26 +1225,8 @@ def closed_route(
         return True
     if typed_captures and literal_capture_assertions(index, sid, fn, library, production, imports):
         return True
-    if aligned and literal_capture_assertions(
-        index,
-        sid,
-        fn,
-        library,
-        production,
-        imports,
-        capture_assertion=aligned_capture_assertion,
-        max_calls=3,
-    ):
-        return True
-    if fixed_point and literal_capture_assertions(
-        index,
-        sid,
-        fn,
-        library,
-        production,
-        imports,
-        capture_assertion=fixed_point_capture_assertion,
-        max_calls=4,
+    if aligned and literal_numeric_layout(
+        index, sid, fn, library, production, imports, fixed_point=fixed_point
     ):
         return True
     utc = (multi_date or mode == "timezone") and import_statement(fn.body[0], {"datetime.timezone"})

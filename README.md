@@ -642,7 +642,13 @@ named fields. Eight more recommendations drop. V7 selects **357/519**,
 with **321 draft false positives and zero false negatives**.
 [Typed and repeated capture results](docs/REAL_EVALUATION_V7.md#parse-typed-captures-across-the-hyphenated-field-edit)
 
-`make evaluate-real-v7-suite` verifies all 18 v7 profiles in one offline
+`make evaluate-real-v7-format-hyphenated-alignment` verifies 14 aligned
+and fixed-point calls in both revisions. Six module-fallback recommendations
+drop. V7 selects **351/519**, with **315 draft false positives**, zero false
+negatives, and 14 uncertain selections.
+[Per-test results and precision](docs/REAL_EVALUATION_V7.md#parse-alignment-and-fixed-point-captures-across-the-hyphenated-field-edit)
+
+`make evaluate-real-v7-suite` verifies all 19 v7 profiles in one offline
 run. It writes the same reports as the standalone targets and passes
 each verified report to its immediate successor. [Suite measurements and usage](docs/VALIDATION.md#batched-v7-offline-gate)
 

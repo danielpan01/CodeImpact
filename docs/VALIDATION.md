@@ -6161,3 +6161,30 @@ selections. Overall precision moves from 22/351 (6.27%) to 22/343
 
 Local audits, reports, and logs are under
 `reports/format-hyphenated-typed/`.
+
+## Parse alignment and fixed-point captures across the hyphenated-field edit
+
+The v7 suite reproduced all 18 predecessor profiles on merged main at
+`02ff94c449a95884d1f63b3d944c0122bb3d5fb9`. Its last profile selected
+357/519 with 321 draft false positives, zero false negatives, and 14
+uncertain selections. The pinned successor selects 351/519 with 315
+false positives. Precision rises from 22/343 (6.41%) to 22/337 (6.53%)
+and recall stays at 22/22 (100%) on the same classified draft labels.
+In the hyphenated-field case, six score-40 recommendations drop and all
+74 retained recommendations keep their scores and evidence. There are
+zero additions or reroutes across v7.
+[Per-test results, capture spans and proof limits](REAL_EVALUATION_V7.md#parse-alignment-and-fixed-point-captures-across-the-hyphenated-field-edit)
+
+| Check | Observed result |
+| --- | --- |
+| Source audit | CPython 3.12.0 and 3.14.7 standard-library checks reproduced all 14 token splits, capture spans, conversions, and assertions in each revision. Captured source and tests were read as data. |
+| Red and focused regressions | Before the analyzer edit, the six requested exclusions failed and 15 controls passed. After the edit, all 71 hyphenated-field regressions passed. |
+| Preservation and replay tests | 17 passed, with 24 existing invalid-escape warnings from captured Schema source. |
+| V6 and v7 offline suites | The v6 suite verified all 22 profiles and the v7 suite verified all 19. The standalone `make evaluate-real-v7-format-hyphenated-alignment` report matched the suite output byte for byte. CI runs this successor through the existing v7 suite step. |
+| Determinism | All 41 profile reports matched byte for byte between seed 7 under `C` and seed 173 under `fr_FR.UTF-8` with reversed case order and both revisions’ snapshot-file order. The structured comparison excluded only `stats.elapsed_ms`. |
+| Historical preservation | All 18 pre-edit v7 reports, 22 archived v6 reports, 388 starting corpus, dataset and benchmark hashes, and 1,582 historical archive hashes matched. Separate authored and v1–v5 replays each reproduced their existing report bytes. |
+| `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 3,062 passed, one Linux-only address-space-limit test skipped on macOS, 25 warnings, and 92% coverage. The warnings were 24 existing captured-source invalid-escape warnings and one Starlette TestClient deprecation. |
+| Final working tree | `git diff --check` passed and the index was empty. |
+
+Local logs, source checks and replay comparisons are under
+`reports/format-hyphenated-alignment/`.
