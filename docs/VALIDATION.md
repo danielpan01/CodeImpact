@@ -6246,3 +6246,31 @@ results were identical. The one-hop baseline's four fewer selections are all
 in the paired Identify case, where it kept all four affected tests and
 classified three additional false positives as true negatives. The next milestone investigates the two explicit filename-only CLI paths
 with executable-shebang and uncertain relative-path controls.
+
+## Identify filename-only dispatch
+
+Started from clean merged `bc31bcd46c31cd6c32ebedbcc62a4d1210b48cbd`.
+The original v8 replay reproduced 32/36 selected in Identify before any edit.
+The two explicit filename-only tests each had a three-edge, score-30
+conservative path in both revisions. The ordinary CLI path, the executable
+env-shebang test and both uncertain relative-path controls were checked
+individually. [Source audit, precision, recall and exact evidence](REAL_EVALUATION_V8.md#identify-filename-only-cli-dispatch)
+
+| Check | Observed result |
+| --- | --- |
+| Red regressions | Before the analyzer edit, both filename-only rows remained selected even with source-visible inert vendor data. The Git-context tests also failed on the missing input support. A separate renamed-option and renamed-test regression failed before the option spelling and destination were derived from the parser. |
+| Focused regressions | 105 passed, including mocked GitHub-to-worker analysis, local Git inventory, unchanged snapshot export, overrides, one-sided proof, an independent changed call, archive tampering and successor drift. One Starlette TestClient deprecation warning. |
+| Original v8 | `make evaluate-real-v8` reproduced the first measurement byte for byte. Its SHA-256 is `306ac039229e9fe848294cf21345badb852d0742dbe2695d84e346c4e9a42165`. The archived CodeImpact entry point matches its original source pin and runs in a separate interpreter. Shared engine and environment pins are checked against the frozen manifest. |
+| Candidate v8 | `make evaluate-real-v8-filename-dispatch` selected 30/36 in Identify and 123/129 overall. Exactly two draft false positives were removed. All 63 affected and three uncertain selections remained. Restoring the two rows and corresponding counts reproduced all four complete predecessor report hashes. |
+| Determinism | Seed 23 in normal order and seed 173 with reversed cases and snapshot files produced byte-identical reports for each gate. The candidate report SHA-256 is `864a53534a81d128e6d5b4c88a38f8b93ebe5c80cf21ebab6d3fe27b61dff5f5`. Only the existing `stats.elapsed_ms` exclusion applies to analyzed reports. |
+| V6 suite | All 22 pinned profiles passed. The final audit reproduced 150/399 selected, 27 TP, 119 FP, zero FN, 241 TN and four uncertain selections. |
+| V7 suite | All 20 pinned profiles passed. The guarded-write result reproduced 349/519 selected, 22 TP, 313 FP, zero FN, 170 TN and 14 uncertain selections. Repeated invalid-escape warnings came from static parsing of captured Schema source. |
+| Historical replay order | All 22 v6 and 20 v7 output files matched byte for byte between seed 23 and seed 173 with reversed case and snapshot-file order. |
+| Schema validation | All three Pathvalidate methods reproduced 2 TP, 6 FP, 0 FN, 0 TN and one uncertain selection. Reversing the snapshot order also reproduced the frozen measurement. |
+| Full merge gate | `make check` passed Ruff lint and formatting, strict mypy, pytest and the production web build. Pytest reported 3,119 passed, one Linux-only address-space test skipped on macOS, 89 warnings and 92% statement coverage. The warnings comprised 88 invalid-escape notices from parsing captured Schema source and one existing Starlette TestClient deprecation. |
+| Frozen files | All 412 previously tracked files under `benchmarks/`, `corpus/` and `datasets/` matched the starting commit. The successor and its preservation record are separate files. |
+
+The metrics use frozen source-drafted labels. Independent review is pending.
+V8 now serves as regression data. Snapshot-only analysis retains both fallback
+paths when the vendor module is missing. The Git-backed proof verifies the
+excluded module by identity without expanding report or ingestion limits.

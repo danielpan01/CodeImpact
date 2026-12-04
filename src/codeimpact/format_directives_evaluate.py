@@ -12,6 +12,7 @@ from codeimpact.fresh_evaluate import (
     FORMAT_DIRECTIVES_TRANSITION,
     PROJECT,
     file_hash,
+    filename_source_hash,
     format_date_time_source_hash,
 )
 from codeimpact.holdout_evaluate import safe_file
@@ -74,6 +75,7 @@ def verified_receipt(
     require(set(sources) == expected_sources, f"{name} source inventory differs")
     for path, expected in sorted(sources.items()):
         actual = file_hash(safe_file(PROJECT, path))
+        actual = filename_source_hash(PROJECT, path, actual)
         if source_hash is not None:
             actual = source_hash(PROJECT, path, actual)
         require(actual == expected, f"{name} source changed: {path}")

@@ -1675,6 +1675,21 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         hyphenated_alignment,
         guarded_writes,
     )
+    filename = json.loads((ROOT / "benchmarks/filename-dispatch-v1-preservation.json").read_bytes())
+    assert (
+        filename["previous_receipt_sha256"]
+        == hashlib.sha256(
+            (ROOT / "benchmarks/guarded-writes-v1-preservation.json").read_bytes()
+        ).hexdigest()
+    )
+    prior_sources = dict(receipt["files_sha256"])
+    for prior in extensions:
+        prior_sources.update(prior["current_sources_sha256"])
+    assert set(filename["previous_sources_sha256"]) == set(filename["changed_historical_sources"])
+    for path, previous in filename["previous_sources_sha256"].items():
+        if path in prior_sources:
+            assert previous == prior_sources[path]
+    extensions = (*extensions, filename)
     assert corpus == historical.union(*(r["added_corpus_sha256"] for r in extensions))
     assert CURRENT_SOURCES <= params["current_sources_sha256"].keys()
     assert set(current["current_sources_sha256"]) == {

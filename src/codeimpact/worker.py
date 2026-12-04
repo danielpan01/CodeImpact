@@ -14,7 +14,10 @@ def apply_limits(cpu_seconds: int, address_space_bytes: int) -> None:
 
 def main() -> int:
     try:
-        cpu, address_space, output_limit = (int(value) for value in sys.argv[1:])
+        if len(sys.argv) not in (4, 6):
+            return 78
+        cpu, address_space, output_limit = (int(value) for value in sys.argv[1:4])
+        vendor_trees = (sys.argv[4], sys.argv[5]) if len(sys.argv) == 6 else (None, None)
         if not 1 <= cpu <= 60 or not 0 < address_space <= 4096 * 1024 * 1024:
             return 78
         if not 0 < output_limit <= 32 * 1024 * 1024:
@@ -28,7 +31,7 @@ def main() -> int:
         if len(raw) > 6_000_000:
             return 77
         request = AnalysisRequest.model_validate_json(raw)
-        report = analyze(request)
+        report = analyze(request, vendor_trees=vendor_trees)
         data = report.model_dump(mode="json")
         # Internal reconstruction needs fingerprints; public Report serialization
         # still excludes them and preserves the existing schema byte for byte.

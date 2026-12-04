@@ -61,7 +61,8 @@ def analysis_settings(*, format_directives: FormatDirectiveMode = False) -> dict
     return {
         name: parameter.default
         for name, parameter in signature(analyze).parameters.items()
-        if name not in {"request", "format_directives"}
+        # Git tree witnesses are per-revision input evidence, like the request.
+        if name not in {"request", "format_directives", "vendor_trees"}
     } | ({"format_directives": format_directives} if format_directives else {})
 
 

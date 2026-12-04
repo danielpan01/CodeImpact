@@ -2100,3 +2100,13 @@ tests are reported outside classified precision and recall. The first report
 is a strict replay receipt, not an observed runtime test result. Independent
 source-label review is pending.
 [V8 protocol and measurements](REAL_EVALUATION_V8.md)
+
+The filename-dispatch successor checks each revision's argparse registrations,
+literal argv, selected reader and import initialization before removing a single
+test-to-module fallback contribution. The graph and ranking formula still
+serve every other path. Git-backed analyses can pass an audited subtree hash
+to the engine for an excluded eager import. The importer checks the tree,
+file modes, content identities and collection configuration first. Snapshot
+uploads require visible inert source to establish the same fact. The public
+request, export and report schemas keep their existing formats.
+[Identify source audit and replay](REAL_EVALUATION_V8.md#identify-filename-only-cli-dispatch)

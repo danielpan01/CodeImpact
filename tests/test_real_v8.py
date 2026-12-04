@@ -86,3 +86,31 @@ def test_evidence_path_mutation_is_rejected(v8):
 
 def test_reverse_case_and_snapshot_order_reproduces_frozen_result(v8):
     assert v8.collect(reverse=True) == v8.replay()
+
+
+@pytest.mark.parametrize("source", ["scripts/frozen_v8/analyzer.py", "src/codeimpact/selection.py"])
+def test_frozen_engine_hashes_checked_before_historical_execution(
+    v8, tmp_path, monkeypatch, source
+):
+    damaged = tmp_path / "changed.py"
+    damaged.write_text("# different engine")
+    original = v8.safe_file
+    monkeypatch.setattr(
+        v8, "safe_file", lambda root, path: damaged if path == source else original(root, path)
+    )
+    with pytest.raises(ValueError, match="Frozen engine drift"):
+        v8.collect()
+
+
+def test_separate_filename_dispatch_receipt_rejects_drift(v8, tmp_path, monkeypatch):
+    successor = import_module("scripts.evaluate_filename_dispatch")
+    record = successor.replay()
+    assert record["overall"]["counts"] == dict(
+        tp=63, fp=57, fn=0, tn=6, uncertain_selected=3, uncertain_unselected=0
+    )
+    record["cases"]["identify_env_shebang"]["removed"][0]["score"] += 1
+    changed = tmp_path / "changed.json"
+    changed.write_text(json.dumps(record))
+    monkeypatch.setattr(successor, "RECEIPT", changed)
+    with pytest.raises(ValueError, match="receipt drift"):
+        successor.replay()

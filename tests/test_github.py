@@ -532,3 +532,33 @@ def test_optional_token_is_server_only(monkeypatch, caplog, token):
     for request in server.calls:
         assert request.headers.get("authorization") == (f"Bearer {token}" if token else None)
     assert "server-only-test-secret" not in response.text + caplog.text
+
+
+def test_filename_dispatch_uses_pinned_trees_through_api_and_worker(serve):
+    import json
+    from pathlib import Path
+
+    directory = Path(__file__).resolve().parents[1] / "datasets/real-v8"
+    filename = "identify_env_shebang.json"
+    request = json.loads((directory / "cases" / filename).read_bytes())["request"]
+    provenance = json.loads((directory / "provenance" / filename).read_bytes())
+    server = FakeGitHub(request["base"]["files"], request["head"]["files"])
+    for side, sha in (("base", OLD_TREE), ("head", NEW_TREE)):
+        server.routes[f"/repos/{server.repo}/git/trees/{sha}"]["tree"] = provenance[side]["tree"][
+            "tree"
+        ]
+    client = serve(server)
+    response = client.post("/api/github/pr", json={"url": URL})
+    assert response.status_code == 200, response.text
+    selected = {row["symbol"] for row in response.json()["recommendations"]}
+    control = client.post("/api/analyze", json=request)
+    assert control.status_code == 200, control.text
+    uploaded = {row["symbol"] for row in control.json()["recommendations"]}
+    assert uploaded - selected == {
+        "tests/cli_test.py::test_identify_cli_filename_only",
+        "tests/cli_test.py::test_identify_cli_filename_only_unidentified",
+    }
+    assert not selected - uploaded
+    assert not any(
+        r.url.path.endswith("14ebfb3ea35e1cc3ff0ff401d91c0d32e99922a6") for r in server.calls
+    )

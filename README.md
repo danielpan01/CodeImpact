@@ -660,7 +660,7 @@ run. It writes the same reports as the standalone targets and passes
 each verified report to its immediate successor. [Suite measurements and usage](docs/VALIDATION.md#batched-v7-offline-gate)
 
 
-## Fresh analyzer evaluation v8
+## Analyzer evaluation v8
 
 `make evaluate-real-v8` replays four frozen changes from iniconfig,
 classify-imports and Identify. It compares the 9064e24 baseline, merged 5d72878
@@ -670,6 +670,13 @@ selected definitions. The one-hop baseline has 63 TP, 56 FP, zero FN and seven
 TN, plus two uncertain selected definitions. The fresh labels remain drafts and
 independent review is pending. [V8 dataset and protocol](datasets/real-v8/PROTOCOL.md) ·
 [Results and largest error groups](docs/REAL_EVALUATION_V8.md)
+
+The filename-dispatch successor removes the two explicit filename-only tests in
+Identify when the pinned Git trees establish the otherwise omitted package
+initializer. V8 now serves as regression data. It selects 123/129, with 63 draft
+TP, 57 FP, zero FN, six TN and three uncertain selections. Uploaded snapshots
+with the same missing import keep their conservative evidence.
+[Proof and replay](docs/REAL_EVALUATION_V8.md#identify-filename-only-cli-dispatch)
 
 
 ## Quality checks
@@ -708,6 +715,7 @@ make evaluate-real-v6-suite
 make evaluate-real-v7-suite
 make evaluate-schema-validation
 make evaluate-real-v8
+make evaluate-real-v8-filename-dispatch
 make verify-pilot
 cd web
 npm run install:browsers

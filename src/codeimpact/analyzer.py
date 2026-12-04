@@ -29,8 +29,11 @@ from codeimpact.discovery import (
 from codeimpact.dispatch_fallback import DispatchFallback
 from codeimpact.equality import EqualityMode, add_comparison_edges, add_keyed_extrema_edges
 from codeimpact.explicit_reexports import add_reexport_edges
+from codeimpact.filename_dispatch import PRODUCTION as FILENAME_MODULE
+from codeimpact.filename_dispatch import filename_exclusions
 from codeimpact.format_directives import FormatDirectiveFallback, FormatDirectiveMode
 from codeimpact.guarded_writes import guarded_write_exclusions
+from codeimpact.import_provenance import VendorTrees
 from codeimpact.middle_tokens import MiddleTokenFilter
 from codeimpact.models import (
     AnalysisRequest,
@@ -764,6 +767,7 @@ def analyze(
     token_cli: bool = True,
     token_curly_escape: bool = True,
     format_directives: FormatDirectiveMode = "guarded-writes",
+    vendor_trees: VendorTrees = (None, None),
 ) -> Report:
     started = time.perf_counter()
     before = build_index(
@@ -805,6 +809,7 @@ def analyze(
     active = [sid for sid in active if sid not in arguments.passive_import_modules]
     aggregate = [sid for sid in changed if nodes[sid].kind == "module" and sid not in active]
     aggregate_paths = {nodes[sid].path for sid in aggregate}
+    filename_only = filename_exclusions(before, after, aggregate_paths, vendor_trees)
     fallback = AggregateFallback(before, after, aggregate_paths)
     descriptors = DescriptorFallback(fallback.before, fallback.after, aggregate_paths)
     call_arguments = CallArgumentFilter(
@@ -1089,7 +1094,8 @@ def analyze(
                 (
                     sid not in changed
                     and (
-                        call_arguments.excludes_declaration_fallback(sid, nodes[module].path)
+                        (sid in filename_only and nodes[module].path == FILENAME_MODULE)
+                        or call_arguments.excludes_declaration_fallback(sid, nodes[module].path)
                         or registration_excludes(sid, nodes[module].path)
                         or operation_excludes(sid, nodes[module].path)
                         or nodes[module].path in write_exclusions.get(sid, ())

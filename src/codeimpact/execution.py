@@ -11,6 +11,7 @@ from dataclasses import dataclass
 import psutil
 from pydantic import BaseModel, ConfigDict, Field
 
+from codeimpact.import_provenance import VendorTrees
 from codeimpact.models import AnalysisRequest, Report
 
 MIB = 1024 * 1024
@@ -107,7 +108,12 @@ class WorkerRunner:
             except ProcessLookupError:
                 pass
 
-    async def run(self, request: AnalysisRequest) -> Execution:
+    async def run(
+        self,
+        request: AnalysisRequest,
+        *,
+        vendor_trees: VendorTrees = (None, None),
+    ) -> Execution:
         if self.closed:
             raise WorkerError(
                 "unavailable", "Analysis service is stopping. Retry shortly.", 503, True
@@ -122,9 +128,12 @@ class WorkerRunner:
         try:
             async with asyncio.timeout(self.limits.wall_seconds):
                 # No inherited credentials, PYTHONPATH, shell or pickle transport.
+                command = self.command()
+                if any(vendor_trees):
+                    command.extend(tree or "-" for tree in vendor_trees)
                 spawning = asyncio.create_task(
                     asyncio.create_subprocess_exec(
-                        *self.command(),
+                        *command,
                         stdin=asyncio.subprocess.PIPE,
                         stdout=asyncio.subprocess.PIPE,
                         stderr=asyncio.subprocess.DEVNULL,
