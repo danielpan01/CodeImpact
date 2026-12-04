@@ -964,9 +964,63 @@ altered initialization, and independent test-module paths retain
 evidence. Frozen labels remain draft. [Successor receipt](../datasets/real-v7-successors/format-untyped-flags-v1.json)
 · [Source transition](../benchmarks/format-untyped-flags-v1-preservation.json)
 
+## Parse hyphenated-field successor
+
+`make evaluate-real-v7-format-hyphenated-fields` verifies nine unchanged
+tests in `parse_hyphenated_fields`. In `parse.py`, the format tokenizer
+at line 401 adds hyphens to the character classes for named fields and
+dotted components. `Parser._to_group_name` adds hyphen-to-underscore
+normalization and a collision retry for a raw name containing a hyphen.
+Both complete library ASTs are pinned, including imports, regex
+initialization, anchored matching, and result construction. Identical
+token splits preserve the field and literal segments. The admitted
+named fields are distinct ASCII identifiers. Neither normalization
+changes those identifiers, and they never reach the collision retry.
+
+All rows below are in `tests/test_parse.py`. Line numbers and results
+agree in both revisions. Spans are zero-based, half-open character
+indices. The tokenizer column omits empty segments.
+
+| Removed test and call line | Format tokens | Whole-match and group spans | Checked result |
+| --- | --- | --- | --- |
+| `test_fixed`, 68 | `"hello "`, `"{}"` | `[0, 11)`, group 1 `[6, 11)` | `r.fixed == ("world",)` |
+| `test_named`, 144 | `"hello "`, `"{name}"` | `[0, 11)`, group 1 `[6, 11)` | `r.named == {"name": "world"}` |
+| `test_mixed`, 180 | `"hello "`, `"{}"`, `" "`, `"{name}"`, `" "`, `"{}"`, `" "`, `"{spam}"` | `[0, 28)`, groups 1–4 `[6, 11)`, `[12, 15)`, `[16, 21)`, `[22, 28)` | `r.fixed == ("world", "other")` and `r.named == {"name": "and", "spam": "beings"}` |
+| `test_multiline`, 204 | `"hello\n"`, `"{}"`, `"\nworld"` | `[0, 17)`, group 1 `[6, 11)` | `r.fixed[0] == "there"` |
+| `test_unicode`, 56 | `"{}"` | `[0, 7)`, group 1 `[0, 7)` | `r[0] == "t€ststr"` |
+| `test_no_match`, 14 | `"{{"`, `"hello"`, `"}}"` | No match | `None` for `"hello"` |
+| `test_nothing`, 19 | `"{{"`, `"hello"`, `"}}"` | `[0, 7)`, zero groups | `r.fixed == ()` and `r.named == {}` for `"{hello}"` |
+| `test_pipe`, 50 | `"\| "`, `"{}"` | `[0, 9)`, group 1 `[2, 9)` | `r[0] == "teststr"` |
+| `test_question_mark`, 44 | `'"'`, `"{}"`, `'"?'` | `[0, 10)`, group 1 `[1, 8)` | `r[0] == "teststr"` |
+
+Independent standard-library checks on CPython 3.12.0 and 3.14.7
+reproduced the segments, spans, and asserted results for each revision.
+Collection inspection verified that the test module adds only two
+fresh, undecorated, fixture-free test definitions. Its existing imports,
+bindings, and test definitions stay unchanged. Both added tests keep
+their score-90, after-revision, single-node evidence.
+
+Each removed test had score 40 and a both-revision fallback through
+`parse.py::parse` to `parse.py::<module>`. There are **nine removals,
+zero additions, and zero reroutes**. The case moves from 97/97 to
+**88/97 selected**, with two draft true positives, 86 false positives,
+zero false negatives, and nine true negatives. Overall v7 moves from
+374/519 to **365/519 selected**, with 22 draft true positives, 329
+false positives, zero false negatives, 154 true negatives, and all
+14 uncertain selections. The retained recommendations, graph edges,
+and the five other case analyses match the predecessor.
+
+The proof accepts the existing bounded literal shapes with default
+options and their exact assertions. Dynamic or typed formats, custom
+converters, repeated or normalized-name collisions, altered
+initialization, unproved collection, and independent paths retain
+evidence. Frozen labels remain draft.
+[Successor receipt](../datasets/real-v7-successors/format-hyphenated-fields-v1.json) ·
+[Source transition](../benchmarks/format-hyphenated-fields-v1-preservation.json)
+
 ## Batched offline replay
 
-Run `make evaluate-real-v7-suite` to verify the reference and all 15
+Run `make evaluate-real-v7-suite` to verify the reference and all 16
 successors. The suite checks that its profile sequence matches the receipt
 inventory, then runs the reference validator and each successor's existing
 receipt and measurement checks. Those measurements validate provenance,
@@ -975,14 +1029,15 @@ supplies its verified report to the next profile's predecessor check.
 The reports exposed to the writer are copies, so modifying one cannot
 change the next predecessor.
 
-The suite prints each profile's metrics and writes the existing 16 report
+The suite prints each profile's metrics and writes all 17 report
 filenames in `reports/`. A failed check exits nonzero and stops before
 any dependent profile runs. Reports already verified in that invocation
 remain available. The original Make targets still support individual
 replays. To write a suite run to a separate directory, use
 `.venv/bin/python -m codeimpact.v7_suite --output-dir reports/v7-repeat`.
 
-The measured suite run produced the same 16 reports as the standalone
-run. The latest result remains **374/519 selected**, with 338 draft false
-positives, zero false negatives, and 14 uncertain selections.
+The original batching measurement produced the same 16 reports as
+the standalone run. The hyphenated-field successor adds a 17th
+profile with **365/519 selected**, 329 draft false positives, zero
+false negatives, and 14 uncertain selections.
 [Timing and verification](VALIDATION.md#batched-v7-offline-gate)

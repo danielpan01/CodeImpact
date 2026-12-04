@@ -1,4 +1,4 @@
-"""Source-only regressions for the fractional-seconds table entry."""
+"""Source-only regressions for the bounded Parse fallback proofs."""
 
 from pathlib import Path
 
@@ -1290,3 +1290,139 @@ def test_untyped_flags_keep_independent_test_module_evidence(request_pair):
     rows = selected(request_pair)
     for sid in UNTYPED_FLAGS:
         assert rows[sid].evidence_path == [sid, f"{sid.split('::')[0]}::<module>"]
+
+
+HYPHENATED_CASE = CASE.with_name("parse_hyphenated_fields.json")
+HYPHENATED_CAPTURES = (
+    "test_fixed",
+    "test_named",
+    "test_mixed",
+    "test_multiline",
+    "test_unicode",
+    "test_no_match",
+    "test_nothing",
+    "test_pipe",
+    "test_question_mark",
+)
+ADDED_HYPHENATED_TESTS = (
+    "test_hyphen_inside_field_name",
+    "test_hyphen_inside_field_name_collision_handling",
+)
+
+
+@pytest.fixture
+def hyphenated_pair():
+    return CorpusCase.model_validate_json(HYPHENATED_CASE.read_bytes()).request
+
+
+@pytest.mark.parametrize("name", HYPHENATED_CAPTURES)
+def test_hyphenated_fields_exclude_proven_captures(hyphenated_pair, name):
+    sid = f"{PARSE_TESTS}::{name}"
+    previous = selected(hyphenated_pair, format_directives="untyped-flags")
+    assert previous[sid].evidence_path == [sid, "parse.py::parse", "parse.py::<module>"]
+    assert previous[sid].score == 40
+    assert previous[sid].path_revision == "both"
+    current = selected(hyphenated_pair)
+    assert sid not in current
+    for added in ADDED_HYPHENATED_TESTS:
+        changed_sid = f"{PARSE_TESTS}::{added}"
+        assert current[changed_sid] == previous[changed_sid]
+        assert current[changed_sid].evidence_path == [changed_sid]
+        assert current[changed_sid].path_revision == "after"
+
+
+@pytest.mark.parametrize(
+    ("name", "original", "edited"),
+    [
+        ("test_fixed", '"hello {}"', "runtime_format"),
+        ("test_fixed", '"hello world"', "runtime_text"),
+        ("test_fixed", '"hello {}"', '"hello {:w}"'),
+        ("test_fixed", '"hello world")', '"hello world", extra_types={"w": convert})'),
+        ("test_fixed", '== ("world",)', '== ("other",)'),
+        ("test_named", '"hello {name}"', '"hello {new-name}"'),
+        ("test_named", '"hello {name}", "hello world"', '"{new_name} {new.name}", "one two"'),
+        ("test_named", '"hello {name}", "hello world"', '"{name} {name}", "one two"'),
+        ("test_no_match", BRACE_FORMAT, '"{{hello}"'),
+    ],
+)
+def test_hyphenated_fields_keep_unproved_captures(hyphenated_pair, name, original, edited):
+    replace_test_source(hyphenated_pair, name, original, edited)
+    sid = f"{PARSE_TESTS}::{name}"
+    row = selected(hyphenated_pair)[sid]
+    assert row.evidence_path == [sid, "parse.py::parse", "parse.py::<module>"]
+    assert row.path_revision == "both"
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        "\nPARSE_RE = re.compile(provided_pattern)\n",
+        "\nParser._to_group_name = alternate_group_name\n",
+        "\ninitialize()\n",
+    ],
+)
+def test_hyphenated_fields_keep_one_sided_initialization(hyphenated_pair, edit):
+    hyphenated_pair.head.files["parse.py"] += edit
+    assert f"{PARSE_TESTS}::test_fixed" in selected(hyphenated_pair)
+
+
+@pytest.mark.parametrize(
+    "header",
+    [
+        "@pytest.mark.skipif(sys.version_info[0] < 3, reason='Python 3')\ndef added():",
+        "def added(fixture):",
+    ],
+)
+def test_hyphenated_fields_require_isolated_registration(hyphenated_pair, header):
+    added = ADDED_HYPHENATED_TESTS[0]
+    hyphenated_pair.head.files[PARSE_TESTS] = hyphenated_pair.head.files[PARSE_TESTS].replace(
+        f"def {added}():", header.replace("added", added)
+    )
+    sid = f"{PARSE_TESTS}::test_fixed"
+    assert sid in selected(hyphenated_pair)
+
+
+def test_hyphenated_fields_keep_independent_resolved_path(hyphenated_pair):
+    replace_test_source(
+        hyphenated_pair,
+        "test_fixed",
+        'assert r.fixed == ("world",)',
+        'assert r.fixed == ("world",)\n    check_marker()',
+    )
+    for i, snapshot in enumerate((hyphenated_pair.base, hyphenated_pair.head)):
+        snapshot.files[PARSE_TESTS] += f"\n\ndef check_marker():\n    return {i}\n"
+    sid = f"{PARSE_TESTS}::test_fixed"
+    row = selected(hyphenated_pair)[sid]
+    assert row.evidence_path == [sid, f"{PARSE_TESTS}::check_marker"]
+    assert row.path_revision == "both"
+
+
+def test_hyphenated_fields_keep_unproved_collection_hook(hyphenated_pair):
+    for snapshot in (hyphenated_pair.base, hyphenated_pair.head):
+        snapshot.files["tests/conftest.py"] = "def pytest_collection_modifyitems(items): ...\n"
+    sid = f"{PARSE_TESTS}::test_fixed"
+    assert sid in selected(hyphenated_pair)
+
+
+def test_hyphenated_fields_keep_shadowed_parse_binding(hyphenated_pair):
+    replace_test_source(
+        hyphenated_pair,
+        "test_fixed",
+        "    r = parse.parse(",
+        "    import other as parse\n    r = parse.parse(",
+    )
+    sid = f"{PARSE_TESTS}::test_fixed"
+    assert sid in selected(hyphenated_pair)
+
+
+def test_hyphenated_fields_keep_directly_edited_capture(hyphenated_pair):
+    hyphenated_pair.head.files[PARSE_TESTS] = hyphenated_pair.head.files[PARSE_TESTS].replace(
+        'r = parse.parse("hello {}", "hello world")\n    assert r.fixed == ("world",)',
+        'r = parse.parse("hello {}", "hello hello")\n    assert r.fixed == ("hello",)',
+        1,
+    )
+    sid = f"{PARSE_TESTS}::test_fixed"
+    row = selected(hyphenated_pair)[sid]
+    assert row.evidence_path == [sid]
+    assert row.path_revision == "both"
+    assert row.score == 90

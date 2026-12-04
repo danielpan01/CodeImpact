@@ -194,6 +194,9 @@ evaluate-real-v7-format-literal-escaping:
 .PHONY: evaluate-real-v7-format-untyped-flags
 evaluate-real-v7-format-untyped-flags:
 	.venv/bin/python -m codeimpact.format_untyped_flags_evaluate
+.PHONY: evaluate-real-v7-format-hyphenated-fields
+evaluate-real-v7-format-hyphenated-fields:
+	.venv/bin/python -m codeimpact.format_hyphenated_fields_evaluate
 
 .PHONY: evaluate-real-v7-suite
 evaluate-real-v7-suite:

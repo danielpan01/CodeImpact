@@ -1,4 +1,4 @@
-"""Bounded selection proof for an isolated fractional-second directive edit."""
+"""Bounded selection proofs for audited Parse format edits."""
 
 import ast
 import copy
@@ -36,6 +36,7 @@ FormatDirectiveMode = (
         "eager-search",
         "literal-escaping",
         "untyped-flags",
+        "hyphenated-fields",
     ]
 )
 
@@ -45,6 +46,14 @@ ENTRY = "%f"
 # This closes initialization and the dynamic Parser/result routes as a unit.
 # Comments, positions and the test files are outside the fingerprint.
 LIBRARY_AST = "312897860fb9ec88ed9079ae876174eee5987a3bdd3484cdcd9729c0c4349722"
+# The complete library pair closes initialization, tokenization, and result
+# construction around the tokenizer expansion and group-name normalization.
+HYPHENATED_LIBRARY_AST = (
+    "08e509963b4f36f822a4a4640dee2bda27139d4875b876d303b2c1e5ed673dc5",
+    "a4505bbd34d1468e9d794a5befd2a93ad6c57d8e133a0df36af49dfb38bb29f0",
+)
+FIELD_TOKENS_BEFORE = re.compile(r"({{|}}|{\w*(?:\.\w+|\[[^]]+])*(?::[^}]+)?})")
+FIELD_TOKENS_AFTER = re.compile(r"({{|}}|{[\w-]*(?:\.[\w-]+|\[[^]]+])*(?::[^}]+)?})")
 FRACTION = re.compile(r"\[0-9\]\{[1-9](?:,[1-9])?\}")
 FORMAT = re.compile(r"\{([a-zA-Z_][a-zA-Z_0-9]{0,31}):%Y-%m-%d %H:%M:%S\}")
 UTC_FORMAT = re.compile(r"\{([a-zA-Z_][a-zA-Z_0-9]{0,31}):%Y-%m-%d %H:%M:%S %z\}")
@@ -115,6 +124,15 @@ LIBRARY_IMPORTS = {"__future__", "datetime", "decimal", "functools", "logging", 
 HOOKS = ("__", "pytest_", "setup", "teardown", "setUp", "tearDown", "load_tests")
 
 
+def library_fingerprint(tree: ast.Module) -> str:
+    # Include empty AST fields as Python 3.12 did by default.
+    if sys.version_info >= (3, 13):
+        syntax = ast.dump(tree, show_empty=True)  # type: ignore[call-arg]
+    else:
+        syntax = dump(tree)
+    return hashlib.sha256(syntax.encode()).hexdigest()
+
+
 def audited_fraction(tree: ast.Module) -> str | None:
     for position, statement in enumerate(tree.body):
         pair = direct_assignment(statement)
@@ -137,12 +155,7 @@ def audited_fraction(tree: ast.Module) -> str | None:
                 body=[*tree.body[:position], masked, *tree.body[position + 1 :]],
                 type_ignores=tree.type_ignores,
             )
-            # Include empty AST fields as Python 3.12 did by default.
-            if sys.version_info >= (3, 13):
-                syntax = ast.dump(module, show_empty=True)  # type: ignore[call-arg]
-            else:
-                syntax = dump(module)
-            if hashlib.sha256(syntax.encode()).hexdigest() == LIBRARY_AST:
+            if library_fingerprint(module) == LIBRARY_AST:
                 return value.value
             return None
     return None
@@ -1070,15 +1083,53 @@ def literal_untyped_flags(
     return shape(fn, verified)
 
 
+def literal_hyphenated_route(
+    index: "Index",
+    sid: str,
+    fn: ast.FunctionDef,
+    library: str,
+    production: str,
+    imports: dict[str, str],
+) -> bool:
+    first = fn.body[0]
+    if isinstance(first, ast.Assert) and isinstance(first.test, ast.Compare):
+        call = first.test.left
+    elif (pair := direct_assignment(first)) is not None:
+        call = pair[1]
+    else:
+        return False
+    parsed = literal_parse_call(index, sid, call, library, production)
+    if parsed is None:
+        return False
+    fmt, _ = parsed
+    if len(fmt) > 256 or FIELD_TOKENS_BEFORE.split(fmt) != FIELD_TOKENS_AFTER.split(fmt):
+        return False
+    # The plain proof admits only unique ASCII identifiers. Neither
+    # normalization changes those names, and the collision branch is dead.
+    # The remaining shapes have only anonymous fields or no fields.
+    return (
+        literal_plain_captures(index, sid, fn, library, production, imports)
+        or literal_escaping(index, sid, fn, library, production, imports)
+        or len(fn.body) == 2
+        and literal_untyped_flags(index, sid, fn, library, production, imports)
+    )
+
+
 def closed_route(
-    index: "Index", sid: str, library: str, production: str, mode: FormatDirectiveMode
+    index: "Index",
+    sid: str,
+    library: str,
+    production: str,
+    mode: FormatDirectiveMode,
+    *,
+    hyphenation: bool = False,
 ) -> bool:
     fn = index.syntax.get(sid)
     resolver = index.partials
     if not isinstance(fn, ast.FunctionDef) or resolver is None:
         return False
     path = index.nodes[sid].path
-    untyped_flags = mode == "untyped-flags"
+    untyped_flags = mode in {"untyped-flags", "hyphenated-fields"}
     escaping = mode == "literal-escaping" or untyped_flags
     eager_search = mode == "eager-search" or escaping
     findall = mode == "findall" or eager_search
@@ -1100,6 +1151,8 @@ def closed_route(
     }
     if imports.get(library) != library:
         return False
+    if hyphenation:
+        return literal_hyphenated_route(index, sid, fn, library, production, imports)
     if untyped_flags and literal_untyped_flags(index, sid, fn, library, production, imports):
         return True
     if escaping and literal_escaping(index, sid, fn, library, production, imports):
@@ -1179,7 +1232,14 @@ class FormatDirectiveFallback:
             if old is None or new is None:
                 continue
             a, b = audited_fraction(old), audited_fraction(new)
-            if a is None or b is None or a == b:
+            fractional = a is not None and b is not None and a != b
+            hyphenation = (
+                not fractional
+                and mode == "hyphenated-fields"
+                and library_fingerprint(old) == HYPHENATED_LIBRARY_AST[0]
+                and library_fingerprint(new) == HYPHENATED_LIBRARY_AST[1]
+            )
+            if not fractional and not hyphenation:
                 continue
             if not all(closed_collection(index, path, library) for index in (before, after)):
                 continue
@@ -1188,12 +1248,17 @@ class FormatDirectiveFallback:
                     node.kind != "test"
                     or sid not in before.nodes
                     or before.nodes[sid].fingerprint != node.fingerprint
-                    or not all(closed_route(i, sid, library, path, mode) for i in (before, after))
+                    or not all(
+                        closed_route(i, sid, library, path, mode, hyphenation=hyphenation)
+                        for i in (before, after)
+                    )
                 ):
                     continue
                 seeds = {path}
                 if isolated_registration(left.trees[node.path], right.trees[node.path]):
                     seeds.add(node.path)
+                elif hyphenation:
+                    continue
                 self.exclusions[sid] = seeds
                 self.paths.update(seeds)
 

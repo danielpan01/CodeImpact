@@ -1479,6 +1479,36 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
             if untyped_flags_sources[path] != literal_escaping_sources[path]
         }
     )
+    hyphenated_fields = json.loads(
+        (ROOT / "benchmarks/format-hyphenated-fields-v1-preservation.json").read_text()
+    )
+    assert (
+        hashlib.sha256(
+            (ROOT / "benchmarks/format-untyped-flags-v1-preservation.json").read_bytes()
+        ).hexdigest()
+        == hyphenated_fields["previous_receipt_sha256"]
+    )
+    hyphenated_sources = hyphenated_fields["current_sources_sha256"]
+    hyphenated_changes = {
+        "src/codeimpact/analyzer.py",
+        "src/codeimpact/format_directives.py",
+        "src/codeimpact/format_directives_evaluate.py",
+        "src/codeimpact/format_untyped_flags_evaluate.py",
+        "src/codeimpact/fresh_evaluate.py",
+    }
+    assert hyphenated_fields["added_corpus_sha256"] == {}
+    assert set(hyphenated_sources) == hyphenated_changes | {
+        "src/codeimpact/format_hyphenated_fields_evaluate.py",
+    }
+    assert (
+        set(hyphenated_fields["changed_historical_sources"])
+        == hyphenated_changes
+        == {
+            path
+            for path in hyphenated_sources.keys() & untyped_flags_sources.keys()
+            if hyphenated_sources[path] != untyped_flags_sources[path]
+        }
+    )
     extensions = (
         current,
         latest,
@@ -1549,6 +1579,7 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         eager_search,
         literal_escaping,
         untyped_flags,
+        hyphenated_fields,
     )
     assert corpus == historical.union(*(r["added_corpus_sha256"] for r in extensions))
     assert CURRENT_SOURCES <= params["current_sources_sha256"].keys()

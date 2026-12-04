@@ -30,6 +30,9 @@ from codeimpact import (
     format_fixed_point_evaluate as fixed_point,
 )
 from codeimpact import (
+    format_hyphenated_fields_evaluate as hyphenated_fields,
+)
+from codeimpact import (
     format_legacy_datetime_evaluate as legacy_datetime,
 )
 from codeimpact import (
@@ -163,7 +166,15 @@ SUCCESSORS = (
         preservation.FORMAT_LITERAL_ESCAPING_TRANSITION,
         preservation.format_untyped_flags_source_hash,
     ),
-    Successor(untyped_flags, "untyped-flags", preservation.FORMAT_UNTYPED_FLAGS_TRANSITION),
+    Successor(
+        untyped_flags,
+        "untyped-flags",
+        preservation.FORMAT_UNTYPED_FLAGS_TRANSITION,
+        preservation.format_hyphenated_fields_source_hash,
+    ),
+    Successor(
+        hyphenated_fields, "hyphenated-fields", preservation.FORMAT_HYPHENATED_FIELDS_TRANSITION
+    ),
 )
 
 

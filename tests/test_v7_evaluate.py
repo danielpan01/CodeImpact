@@ -207,6 +207,6 @@ def test_v7_suite_reuses_each_verified_report_and_isolates_mutation(monkeypatch)
         report["evaluation"]["cases"][0]["path"].clear()
         report["evaluation"]["regressions"].append("consumer mutation")
 
-    assert len(outputs) == len(set(outputs)) == 16
+    assert len(outputs) == len(set(outputs)) == 17
     assert outputs == [v7.OUTPUT, *(p.standalone.OUTPUT for p in suite.SUCCESSORS)]
     assert analyzed == [False, *(p.mode for p in suite.SUCCESSORS)]
