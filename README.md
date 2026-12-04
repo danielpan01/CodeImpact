@@ -685,6 +685,10 @@ bounded fixture-setup dependency found in synthetic controls. All four v8 case
 reports match the Identify successor. [Audit and scope](docs/REAL_EVALUATION_V8.md#classify-imports-cached-descriptor-audit)
 
 
+## Analyzer evaluation v9
+
+`make evaluate-real-v9` compares two frozen analyzers and one-hop changed-module selection on four fresh cached-descriptor changes. Both analyzers selected the same 26 of 65 definitions, including one draft-affected, 16 draft-unaffected and nine uncertain tests. The sole affected test was directly edited. The next accuracy target is PyBotB's eleven conservative module paths. [V9 results and coverage limits](docs/REAL_EVALUATION_V9.md)
+
 ## Quality checks
 
 ```sh
@@ -723,6 +727,7 @@ make evaluate-schema-validation
 make evaluate-real-v8
 make evaluate-real-v8-filename-dispatch
 make evaluate-real-v8-descriptor-fixtures
+make evaluate-real-v9
 make verify-pilot
 cd web
 npm run install:browsers

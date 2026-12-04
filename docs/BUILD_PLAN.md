@@ -44,11 +44,16 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
    fallback for a cached getter read during fixture setup. The correction
    retains that evidence. All four v8 report digests reproduce the Identify
    successor. [Source trace and measured delta](REAL_EVALUATION_V8.md#classify-imports-cached-descriptor-audit)
-5. **Next — measure descriptor reachability on unseen changes.** Freeze cases
-   with a stable interpreter range, getter-body edits and registration changes.
-   Include fixture setup that reads the key, indirect equality/hash/sort
-   consumers and render-only controls. Report recovered affected tests and new
-   unnecessary recommendations separately. Keep v8 as regression data.
+5. **Completed — fresh cached-descriptor evaluation v9.** Both analyzers selected
+   26/65 across four repositories. The sole affected test was directly edited.
+   All 16 draft false positives concern registrations. Nine Any-auth definitions
+   remain uncertain due to model initialization. Getter-only recall has no
+   labeled positive denominator. [V9 results and coverage](REAL_EVALUATION_V9.md)
+6. **Next — isolate PyBotB's registration fallback.** Begin with
+   `test_botb_api_misc` and verify fixture construction, both endpoint calls,
+   module initialization and the edited neighboring test independently. Keep the
+   directly affected read selected and test fixture-warmed reads on fresh source
+   before drawing a conclusion about their recall.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

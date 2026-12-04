@@ -6299,3 +6299,18 @@ all four cases. Labels remain source drafts pending independent review.
 | Historical determinism | All 22 v6 and 20 v7 report files were byte-identical between seed 23 in forward order and seed 173 with reversed cases and snapshot files. |
 | Full merge gate | `make check` passed Ruff lint and formatting, strict mypy, pytest and the production web build. Pytest reported 3,132 passed, one Linux-only address-space test skipped on macOS, 89 warnings and 92% coverage in 21m 47s. There were 88 invalid-escape warnings from captured Schema test source and one Starlette TestClient deprecation. |
 | Frozen inputs | All 414 previously tracked files under `benchmarks/`, `corpus/` and `datasets/` matched the starting commit. The new measurement and preservation record have their own filenames. |
+
+## Fresh cached-descriptor evaluation v9
+
+The checkout started clean on merged `ff754f5127ce909e464ae7c0527d35b4f0efa6bd`. The dataset freezes four previously unused repositories, complete supported source in eight revisions, interpreter evidence, 65 head labels and the two engine manifests before the first measurement. Review consists of Codex source inspection. Independent review remains pending. [Measured outcomes and scope](REAL_EVALUATION_V9.md)
+
+| Check | Observed result |
+| --- | --- |
+| Source and provenance | Reconstructed eight commit and recursive tree identities. Verified MIT license bytes at both revisions of all four repositories, along with every supported Python blob size, Git ID and SHA-256 hash. Interpreter declaration bytes matched their tree entries and were identical across each pair. |
+| Focused tests | Eight passed. Covered changed frozen files and first measurement, missing labels, an invalid revision on an evidence path, and recomputed metric drift. The first run found a pytest import-path error in the new tests; the corrected tests use the existing repository-root fixture convention. |
+| Fresh offline gate | Both pinned analyzers produced identical full stable reports in each case. Each had 1 TP, 16 FP, 0 FN, 39 TN and 9 uncertain selected. One hop had 1 TP, 22 FP, 0 FN, 33 TN and 9 uncertain unselected. |
+| Determinism | `PYTHONHASHSEED=1 make evaluate-real-v9` and `PYTHONHASHSEED=73 .venv/bin/python -m scripts.evaluate_real_v9 --reverse` produced byte-identical JSON matching the first measurement. Reverse mode reverses case traversal and both snapshot file maps. The report digest excludes only `stats.elapsed_ms`. |
+| Integrity | First-result SHA-256 is `aa5ffb6718bcf3cb8ba7cc0cac77f997a75d4e360ef43d8e43696127ff41cd27`. The source/label freeze is `e6a0fa0908e30aa02dab7a8874880a12b9a863a69fce8ad30201e8d4bc01d041`. All earlier tracked analyzer, corpus, dataset and benchmark bytes matched the starting commit. |
+| Historical gates | All 77 Makefile evaluation targets passed locally. This includes the 34 existing CI evaluation commands, all 42 additional standalone v6/v7 replays and the new v9 gate. The suites verified 22 v6 and 20 v7 profiles. All three v8 receipts reproduced. |
+| Offline operation | The v9 replay also passed with a Python audit hook rejecting DNS lookups, socket connections and datagram sends. It verified all four cases from the dataset after the temporary Git object stores had been moved outside the working copy. |
+| Full merge gate | `make check` passed Ruff lint and formatting (216 files), strict mypy (120 source files), pytest and the production web build. Pytest reported 3,140 passed, one Linux-only address-space test skipped on macOS, 89 warnings and 92% coverage in 4,467.11 seconds. The warnings were 88 invalid-escape notices from frozen Schema source and one Starlette TestClient deprecation. |
