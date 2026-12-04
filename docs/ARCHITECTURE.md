@@ -1666,6 +1666,16 @@ measurements. Metadata/source limits and historical integrity checks remain.
 
 ## Bounded ordinary descriptor binding
 
+For a decorated getter-body edit, a test can depend on the getter during
+fixture setup even when its assertion only renders the fixture. After normal
+selection, `descriptor_fixtures.py` considers direct `repr(parameter)` calls
+whose same-module fixture references the getter's source class. It can restore
+an existing two-hop module/import path when setup, construction, rendering or
+decorator binding is ambiguous. It checks each revision's index separately
+and uses the ordinary graph for evidence and scoring. A descriptor replacement
+at class definition time also has an eager module dependency of its own.
+[Classify-imports audit and limits](REAL_EVALUATION_V8.md#classify-imports-cached-descriptor-audit)
+
 When the complete module AST change moves only an existing descriptor
 `__call__` receiver into the positional-only list, `descriptor_binding.py`
 can inspect a narrow zero-argument ordinary descriptor invocation. The source

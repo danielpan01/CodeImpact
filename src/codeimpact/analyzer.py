@@ -19,6 +19,7 @@ from codeimpact.arguments import ArgumentFallback
 from codeimpact.call_arguments import CallArgumentFilter, CallBinding
 from codeimpact.comparison_helper import add_comparison_helper_edges
 from codeimpact.descriptor_binding import DescriptorFallback
+from codeimpact.descriptor_fixtures import fixture_repr_paths
 from codeimpact.discovery import (
     CURRENT_POLICY,
     DiscoveryPolicy,
@@ -1244,6 +1245,9 @@ def analyze(
         or comparison_helpers
     ):
         edges = merge_edges(before, after)
+    # Keep every previously established path, including independent fallbacks.
+    for fixture_path in sorted(fixture_repr_paths(fallback)):
+        paths.setdefault(fixture_path[0], list(fixture_path))
     recommendations = []
     for sid in sorted(paths):
         if nodes[sid].kind != "test" or sid not in after.nodes:

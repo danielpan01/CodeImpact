@@ -37,10 +37,18 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
    59 to 57 draft false positives, with all 63 affected and three uncertain
    definitions retained. V8 now serves as regression data.
    [Source audit and exact delta](REAL_EVALUATION_V8.md#identify-filename-only-cli-dispatch)
-4. **Next — audit Classify-imports descriptor consumers.** Start with
-   `test_import_import_repr` and the directly affected `test_import_import_key`.
-   Check whether the repr path can observe construction or use of the cached key
-   before changing its module fallback. Measure generalization on new changes.
+4. **Completed — audit Classify-imports cached keys.** The fixture's concrete
+   `Import` renders its alias without reading `key`. Module import still
+   constructs both descriptors, and the head raises the Python floor from 3.7
+   to 3.8. Keep the score-40 import path. Synthetic controls exposed missing
+   fallback for a cached getter read during fixture setup. The correction
+   retains that evidence. All four v8 report digests reproduce the Identify
+   successor. [Source trace and measured delta](REAL_EVALUATION_V8.md#classify-imports-cached-descriptor-audit)
+5. **Next — measure descriptor reachability on unseen changes.** Freeze cases
+   with a stable interpreter range, getter-body edits and registration changes.
+   Include fixture setup that reads the key, indirect equality/hash/sort
+   consumers and render-only controls. Report recovered affected tests and new
+   unnecessary recommendations separately. Keep v8 as regression data.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned
