@@ -648,7 +648,14 @@ drop. V7 selects **351/519**, with **315 draft false positives**, zero false
 negatives, and 14 uncertain selections.
 [Per-test results and precision](docs/REAL_EVALUATION_V7.md#parse-alignment-and-fixed-point-captures-across-the-hyphenated-field-edit)
 
-`make evaluate-real-v7-suite` verifies all 19 v7 profiles in one offline
+`make evaluate-real-v7-guarded-writes` removes one array-rendering
+recommendation from each pinned Schema change. V7 selects **349/519**, with
+22 draft true positives, 313 false positives, zero false negatives and
+14 uncertain selections. On the separately frozen Pathvalidate slice,
+the candidate, merged main and a changed-module baseline all selected 9/9.
+[Schema proof and fresh comparison](docs/REAL_EVALUATION_V7.md#schema-guarded-dictionary-writes)
+
+`make evaluate-real-v7-suite` verifies all 20 v7 profiles in one offline
 run. It writes the same reports as the standalone targets and passes
 each verified report to its immediate successor. [Suite measurements and usage](docs/VALIDATION.md#batched-v7-offline-gate)
 
@@ -686,6 +693,7 @@ make evaluate-real-v5-namespace-callback
 make evaluate-real-v5-warning-callback
 make evaluate-real-v6-suite
 make evaluate-real-v7-suite
+make evaluate-schema-validation
 make verify-pilot
 cd web
 npm run install:browsers

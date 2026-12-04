@@ -1140,7 +1140,7 @@ supplies its verified report to the next profile's predecessor check.
 The reports exposed to the writer are copies, so modifying one cannot
 change the next predecessor.
 
-The suite prints each profile's metrics and writes all 19 report
+The suite prints each profile's metrics and writes all 20 report
 filenames in `reports/`. A failed check exits nonzero and stops before
 any dependent profile runs. Reports already verified in that invocation
 remain available. The original Make targets still support individual
@@ -1149,6 +1149,126 @@ replays. To write a suite run to a separate directory, use
 
 The original batching measurement produced the same 16 reports as
 the standalone run. The three hyphenated-field successors bring the
-suite to 19 profiles. The latest selects **351/519**, with 315 draft
-false positives, zero false negatives, and 14 uncertain selections.
+suite to 19 profiles. Guarded writes adds the twentieth, selecting **349/519**
+with 313 draft false positives, zero false negatives and 14 uncertain selections.
 [Timing and verification](VALIDATION.md#batched-v7-offline-gate)
+
+## Schema guarded dictionary writes
+
+The two Schema cases lost one recommendation each. Both losses were the
+unchanged `test_schema.py::test_json_schema_array`. No test gained a
+recommendation or received replacement evidence. The other four v7 cases
+retained their complete stable reports. Metrics below use the same frozen
+draft labels, with uncertain selections excluded from precision and recall.
+
+| Case | Selected, before → after | TP | FP | FN | TN | Classified precision | Recall |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Named subschema titles | 53 → 52 of 104 | 8 | 45 → 44 | 0 | 51 → 52 | 8/53 (15.09%) → 8/52 (15.38%) | 8/8 both |
+| Null type | 52 → 51 of 103 | 2 | 50 → 49 | 0 | 51 → 52 | 2/52 (3.85%) → 2/51 (3.92%) | 2/2 both |
+| All v7 | 351 → 349 of 519 | 22 | 315 → 313 | 0 | 168 → 170 | 22/337 (6.53%) → 22/335 (6.57%) | 22/22 both |
+
+All 14 uncertain tests remained selected. The successor has 335 conservative
+module/import explanations and 14 directly changed tests. The pinned receipt
+contains the test IDs for each case and its remaining discrepancies.
+[Successor](../datasets/real-v7-successors/guarded-writes-v1.json) ·
+[Engine and evaluator transition](../benchmarks/guarded-writes-v1-preservation.json)
+
+### What the three rows establish
+
+All 45 named-title and 50 null-type draft false positives initially used
+the same score-40, both-revision path from the test to
+`test_schema.py::<module>`, then to `schema/__init__.py::<module>`.
+The import identifies the producer. The call graph does not carry the
+constructor's row values into the nested recursive `_json_schema` renderer.
+A missing resolved call gives no basis for removing that import path.
+
+In each of the four snapshots, the imported `Schema` binds to the source
+class. The direct pytest table supplies the only constructor argument. Its
+defaults leave the name and description absent, references disabled, and
+extra keys enabled only by explicit choice. The direct call passes
+`"my-id"` to `json_schema`. It allocates fresh result, reference and
+definition dictionaries. Each resulting root contains `"type": "array"`,
+that literal ID and the draft-07 schema URI. The following entries complete
+the assertion in both revisions.
+
+| Input | Branch taken | Exact root `items` |
+| --- | --- | --- |
+| `[1, 2, 3]` | Multiple elements construct an unnamed `Schema(Or(*s))`. All three alternatives are comparable and the length exceeds one. | `{"enum": [1, 2, 3]}` |
+| `[1]` | The single-element path wraps the integer in an unnamed schema. The comparable value is non-null and its JSON value is the same integer. | `{"const": 1}` |
+| `[str]` | The single element is the unshadowed builtin type. The type-name lookup returns `"string"`. | `{"type": "string"}` |
+
+The named-title edit inserts one result write guarded by `schema.name and
+not title`. Every visited schema here is unnamed. The null-type edit changes
+the value of two writes guarded by an identity test against `None`, for a
+comparable schema or a singleton comparable alternative. Each row bypasses
+both writes. Neither edit changes the returned local array data, initialization
+or dependency edges. The analysis reads the captured Python as data.
+[Named-title source and provenance](../datasets/real-v7/provenance/schema_named_subschema_titles.json) ·
+[Null-type source and provenance](../datasets/real-v7/provenance/schema_null_type.json)
+
+The rule compares the residual production modules after eliminating only
+writes whose conditions are false for every row. The compact form derives
+field facts from ordinary constructor assignments and a fresh dictionary
+returned by the method. A differently named `Envelope.render` fixture
+exercises both an inserted write and a changed write value. The recursive
+form pins the rest of the audited module AST. An unrelated production edit,
+unresolved binding, callback, collection hook or unproved row keeps fallback.
+
+Collection is a separate obligation. In these snapshots the test module
+imports the same package exports, binds pytest's marker and `raises`,
+builds its exception context, and evaluates unchanged decorators, including
+constructors in neighboring tables. None calls the renderer at collection.
+The named-title change updates literal expected dictionaries in five test
+bodies and adds an undecorated, fixture-free test for two named alternatives.
+The null-type change updates one expectation and renames an unreferenced
+test without changing its body. The distribution setup has no pytest plugin
+entry point and the captured tree has no conftest. The proof assumes ordinary
+pytest collection in this source context. Reflective access to shared state in
+another test body retains fallback. Dynamic installation or an uncaptured
+plugin is outside the model.
+
+### Why other Schema tests stayed selected
+
+In the named-title and null-type cases respectively, 42 and 47 of the
+remaining draft false positives have no literal parameter table. This rule
+does not establish all their constructor options, callbacks, key types or
+recursive inputs. The same two additional parameterized tests stay selected
+in both cases. `test_json_schema_root_not_dict` includes eager `Or` and
+`And` objects and mixed root types. `test_json_schema_additional_properties`
+constructs dictionary schemas with `Optional(str)` and passes a second
+constructor option. Both exceed the array proof. These 44 and 49
+recommendations retain their original scores and exact evidence. The full
+per-test inventory is in each case's `remaining.false_positives` in the
+successor receipt. The direct edits and the other draft-affected tests
+also retain their original evidence.
+
+### Fresh validation on Pathvalidate
+
+The selection protocol, both supported source snapshots, MIT license and
+tree receipts, and nine draft source labels were frozen before candidate
+measurement. The initial Voluptuous candidate's relevant file falls outside
+test discovery. The predeclared reserve yielded the first eligible filename
+validator edit in Pathvalidate. The change builds error-formatting data in
+the Windows validation branch and edits an exception assertion. The actual
+first parent is `b93fce774101fd78954ab17fd0f9f084ca8c3cad` and the head
+is `2f5b3a115a1ac75a25a40b92239771cfd06f5011`.
+[Protocol and exclusions](../datasets/schema-validation/PROTOCOL.md) ·
+[Label rationales and spans](../datasets/schema-validation/labels.json) ·
+[Upstream change](https://github.com/thombashi/pathvalidate/commit/2f5b3a115a1ac75a25a40b92239771cfd06f5011)
+
+| Method | Selected | TP / FP / FN / TN | Uncertain selected / unselected | Classified precision | Recall |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Merged analyzer at `9064e24` | 9/9 | 2 / 6 / 0 / 0 | 1 / 0 | 25% | 2/2 |
+| Guarded writes | 9/9 | 2 / 6 / 0 / 0 | 1 / 0 | 25% | 2/2 |
+| One-hop changed modules | 9/9 | 2 / 6 / 0 / 0 | 1 / 0 | 25% | 2/2 |
+
+All nine live in the edited test file. The validator uses inheritance,
+platform checks and exception construction outside the supported record
+builder. The candidate and merged full report digests agree. No test was
+newly missed. `Test_validate_filename.test_normal_multibyte` stays uncertain
+because reaching the affected Windows path depends on the host encoding.
+Independent review is pending. The fresh slice showed no precision gain,
+and its two affected definitions give limited evidence about recall.
+The next accuracy measurement should expand the predeclared fresh sample
+before using any of these nine labels for development.
+[First result with exact IDs](../datasets/schema-validation/first-result.json)

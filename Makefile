@@ -205,6 +205,10 @@ evaluate-real-v7-format-hyphenated-typed-captures:
 evaluate-real-v7-format-hyphenated-alignment:
 	.venv/bin/python -m codeimpact.format_hyphenated_alignment_evaluate
 
+.PHONY: evaluate-real-v7-guarded-writes
+evaluate-real-v7-guarded-writes:
+	.venv/bin/python -m codeimpact.guarded_writes_evaluate
+
 .PHONY: evaluate-real-v7-suite
 evaluate-real-v7-suite:
 	.venv/bin/python -m codeimpact.v7_suite
@@ -218,3 +222,7 @@ serve:
 	.venv/bin/python -m codeimpact.serve
 verify-pilot:
 	.venv/bin/python scripts/verify_pilot.py
+
+.PHONY: evaluate-schema-validation
+evaluate-schema-validation:
+	.venv/bin/python -m scripts.evaluate_schema_validation

@@ -30,6 +30,7 @@ from codeimpact.dispatch_fallback import DispatchFallback
 from codeimpact.equality import EqualityMode, add_comparison_edges, add_keyed_extrema_edges
 from codeimpact.explicit_reexports import add_reexport_edges
 from codeimpact.format_directives import FormatDirectiveFallback, FormatDirectiveMode
+from codeimpact.guarded_writes import guarded_write_exclusions
 from codeimpact.middle_tokens import MiddleTokenFilter
 from codeimpact.models import (
     AnalysisRequest,
@@ -762,7 +763,7 @@ def analyze(
     token_versioned_fstrings: bool = True,
     token_cli: bool = True,
     token_curly_escape: bool = True,
-    format_directives: FormatDirectiveMode = "hyphenated-alignment",
+    format_directives: FormatDirectiveMode = "guarded-writes",
 ) -> Report:
     started = time.perf_counter()
     before = build_index(
@@ -866,12 +867,19 @@ def analyze(
         else None
     )
     changed_ids = set(changed)
+    changed_modules = {nodes[sid].path for sid in changed if nodes[sid].kind == "module"}
+    write_exclusions = (
+        guarded_write_exclusions(before, after, changed_modules)
+        if format_directives == "guarded-writes"
+        else {}
+    )
+    write_paths = {path for paths_for_test in write_exclusions.values() for path in paths_for_test}
     directives = (
         FormatDirectiveFallback(
             before,
             after,
-            {nodes[sid].path for sid in changed if nodes[sid].kind == "module"},
-            format_directives,
+            changed_modules,
+            "hyphenated-alignment" if format_directives == "guarded-writes" else format_directives,
         )
         if format_directives
         else None
@@ -968,6 +976,7 @@ def analyze(
                     and nodes[seed].path in registration.test_modules
                     or regex_fallback is not None
                     and nodes[seed].path in regex_fallback.production_paths
+                    or nodes[seed].path in write_paths
                     or directives is not None
                     and nodes[seed].path in directives.paths
                 )
@@ -980,6 +989,7 @@ def analyze(
                 and rows.allows(sid, path)
                 and not registration_excludes(sid, path)
                 and not operation_excludes(sid, path)
+                and path not in write_exclusions.get(sid, ())
                 and not directive_excludes(sid, path)
                 and (
                     regex_fallback is None
@@ -1082,6 +1092,7 @@ def analyze(
                         call_arguments.excludes_declaration_fallback(sid, nodes[module].path)
                         or registration_excludes(sid, nodes[module].path)
                         or operation_excludes(sid, nodes[module].path)
+                        or nodes[module].path in write_exclusions.get(sid, ())
                         or directive_excludes(sid, nodes[module].path)
                         or usecwd_fallback is not None
                         and usecwd_fallback.excludes(sid, nodes[module].path)

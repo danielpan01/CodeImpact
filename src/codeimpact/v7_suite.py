@@ -65,6 +65,7 @@ from codeimpact import (
 from codeimpact import (
     fresh_evaluate as preservation,
 )
+from codeimpact import guarded_writes_evaluate
 from codeimpact import (
     v7_evaluate as reference,
 )
@@ -194,7 +195,9 @@ SUCCESSORS = (
         hyphenated_alignment,
         "hyphenated-alignment",
         preservation.FORMAT_HYPHENATED_ALIGNMENT_TRANSITION,
+        preservation.guarded_writes_source_hash,
     ),
+    Successor(guarded_writes_evaluate, "guarded-writes", preservation.GUARDED_WRITES_TRANSITION),
 )
 
 

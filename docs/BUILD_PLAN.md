@@ -2,11 +2,52 @@
 
 ## Active roadmap — updated December 3, 2026
 
-**Milestones 1–6 match their implemented technical scope. The product still has
-explicit coverage, accuracy and release-readiness work.** Live hosting and the human
-pilot remain owner-deferred. The v4 source-label pilot self-review is complete.
-The owner chose to skip the independent human-review pilot.
-Do not interpret completion of local deployment preparation as a hosted release.
+**Recommendation accuracy is the current priority.** Milestones 1–6 match their
+implemented technical scope, including local deployment preparation. Live hosting
+and the developer usability pilot remain owner-deferred. The v4 source-label pilot
+self-review is complete. The owner chose to skip the independent human-review pilot.
+
+### Accuracy milestones in order
+
+The Schema milestone started from merged commit
+`9064e24c62d0e8e3efb69b4ea5f85dabcdcc013f`. Its v7 replay selected
+351/519 with 22 draft TP, 315 FP, zero FN, 168 TN and all 14 uncertain
+definitions selected. The new regression baseline has 313 draft false positives
+with module or import evidence across Parse (121), Schema (93) and Zipp (99).
+V7 has informed development. Use separately frozen changes to measure
+generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixed-point-captures-across-the-hyphenated-field-edit)
+
+1. **Completed — narrow module fallback across both Schema changes.** The
+   guarded-write successor removes only `test_json_schema_array` in each case.
+   V7 selects 349/519 with 22 TP, 313 FP, 0 FN, 170 TN and 14 uncertain
+   selections. Classified precision is 6.57% and recall is 22/22. The fresh
+   nine-definition Pathvalidate comparison showed no gain over merged main or
+   the changed-module baseline. All three had two TP, six FP and one uncertain
+   selection. Labels remain drafts. [Proof, per-case deltas and fresh comparison](REAL_EVALUATION_V7.md#schema-guarded-dictionary-writes)
+2. **Next — validate generalization on a separate set of changes.** Expand the fresh
+   evaluation to repositories unused in earlier development. Compare the
+   existing analyzer, the candidate, and a changed-module baseline on the same
+   cases. Report precision, recall, uncertain selections, and every newly
+   missed test. Track the label review that actually occurred. The longer-term
+   benchmark goal is at least 80% precision with high recall on independently
+   reviewed, previously unused changes.
+3. **Revisit Zipp and Parse using the audit results.** Investigate Zipp's overlay
+   and test-module paths next. Reuse the Schema rule where its evidence applies.
+   Revisit the queued Parse search and iteration work after these shared paths
+   have been evaluated.
+
+For each accuracy change, preserve the historical datasets and exact replay
+reports. Keep all draft-affected tests and uncertain selections on the pinned
+regressions. Publish the per-test changes, evidence, and review status with
+the metrics. The complete test suite remains the merge gate.
+
+### Model recommendation for development prompts
+
+Include a model recommendation whenever handing off a CodeImpact prompt.
+Recommend **GPT-6.2 Astra** for analyzer design, difficult accuracy work, and
+review of dependency proofs. Recommend **GPT-6.2 Sol** for scoped implementation,
+routine testing, documentation, and release work. Start the fresh evaluation design
+on **GPT-6.2 Astra with High reasoning**.
 
 Reviewed reference: `8d9661f1640619741ed25e570911bea838198666` on `main`, merged in
 [PR #12](https://github.com/danielpan01/CodeImpact/pull/12). Its

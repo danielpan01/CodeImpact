@@ -1,0 +1,132 @@
+{
+  "definitions": {
+    "test/test_filename.py::Test_FileNameValidator.test_normal_additional_reserved_names": {
+      "label": "unaffected",
+      "rationale": "Both constructors and the reserved_keywords comparisons bypass invalid-character handling.",
+      "spans": {
+        "base": [
+          129,
+          137
+        ],
+        "head": [
+          129,
+          137
+        ]
+      }
+    },
+    "test/test_filename.py::Test_FileNameValidator.test_normal_reserved_keywords": {
+      "label": "unaffected",
+      "rationale": "Each row constructs a validator and reads its reserved-name tuple without validating input.",
+      "spans": {
+        "base": [
+          83,
+          127
+        ],
+        "head": [
+          83,
+          127
+        ]
+      }
+    },
+    "test/test_filename.py::Test_FileSanitizer.test_normal_additional_reserved_names": {
+      "label": "unaffected",
+      "rationale": "The extra-name constructor and reserved_keywords property do not validate a filename.",
+      "spans": {
+        "base": [
+          77,
+          79
+        ],
+        "head": [
+          77,
+          79
+        ]
+      }
+    },
+    "test/test_filename.py::Test_FileSanitizer.test_normal_platform_auto": {
+      "label": "unaffected",
+      "rationale": "Patches platform.system and reads the constructed sanitizer platform. Neither error formatting helper is invoked.",
+      "spans": {
+        "base": [
+          55,
+          75
+        ],
+        "head": [
+          55,
+          75
+        ]
+      }
+    },
+    "test/test_filename.py::Test_validate_filename.test_abnormal_only_whitespaces": {
+      "label": "unaffected",
+      "rationale": "For Windows and universal, validate_pathtype rejects the blank input before character checks. The companion predicate likewise handles the early validation error.",
+      "spans": {
+        "base": [
+          179,
+          191
+        ],
+        "head": [
+          179,
+          191
+        ]
+      }
+    },
+    "test/test_filename.py::Test_validate_filename.test_exception_escape_err_msg": {
+      "label": "affected",
+      "rationale": "Both the Windows invalid-character error and the assertion on the formatted exception changed.",
+      "spans": {
+        "base": [
+          458,
+          474
+        ],
+        "head": [
+          458,
+          474
+        ]
+      }
+    },
+    "test/test_filename.py::Test_validate_filename.test_normal": {
+      "label": "affected",
+      "rationale": "The table includes NTFS metadata names such as $Mft on Windows. Validation reaches the new error-keyword dictionary after the dot special case even when no exception is raised.",
+      "spans": {
+        "base": [
+          144,
+          164
+        ],
+        "head": [
+          144,
+          164
+        ]
+      }
+    },
+    "test/test_filename.py::Test_validate_filename.test_normal_multibyte": {
+      "label": "uncertain",
+      "rationale": "Both Japanese names cross the implicit filesystem encoding before the Windows branch. The encoded length and ability to reach the new error dictionary depend on the runtime environment.",
+      "spans": {
+        "base": [
+          193,
+          204
+        ],
+        "head": [
+          193,
+          204
+        ]
+      }
+    },
+    "test/test_filename.py::Test_validate_filename.test_normal_only_whitespaces": {
+      "label": "unaffected",
+      "rationale": "The explicit Linux, macOS and POSIX rows allow spaces. No invalid universal character matches and the Windows path is skipped.",
+      "spans": {
+        "base": [
+          166,
+          177
+        ],
+        "head": [
+          166,
+          177
+        ]
+      }
+    }
+  },
+  "independent_review": "pending",
+  "status": "draft"
+}

@@ -6188,3 +6188,33 @@ zero additions or reroutes across v7.
 
 Local logs, source checks and replay comparisons are under
 `reports/format-hyphenated-alignment/`.
+
+## Schema guarded writes and fresh validation
+
+Started from merged main at `9064e24c62d0e8e3efb69b4ea5f85dabcdcc013f`.
+The saved pre-edit v7 suite selected 351/519, with 22 TP, 315 FP, 0 FN,
+168 TN and 14 uncertain selections. All 95 Schema false positives had the
+same score-40, both-revision module path. The candidate removed the array
+test in each Schema case. The 349 retained recommendations have identical
+scores, reasons and revision evidence. Both Schema graphs retain all 456
+edges each. No v7 case gained a selection or lost a draft-affected or
+uncertain test. [Metrics, per-ID receipt and proof limits](REAL_EVALUATION_V7.md#schema-guarded-dictionary-writes)
+
+| Check | Observed result |
+| --- | --- |
+| Red regressions | Four failures and 11 passing controls before implementation. The failures were the two frozen array tests and both differently named record-builder variants. |
+| Focused regressions | The initial focused run passed 18 guarded-write tests, three performance and preservation tests, and 14 v7 replay tests. Release review added two controls for reflective access to shared state from another test. Both reproduced the unsafe exclusion before the guard was tightened. All 20 guarded-write tests passed afterward. |
+| Offline suites and standalone | All 22 v6 and 20 v7 profiles validated. The standalone `make evaluate-real-v7-guarded-writes` report matched its suite report byte for byte. |
+| Determinism | Seed 7 in the C locale and seed 173 with reversed cases and reversed snapshot-file order under `fr_FR.UTF-8` produced 42 byte-identical reports. The structured comparison excluded only `stats.elapsed_ms`. |
+| Historical preservation | All 19 pre-edit v7 reports and all 22 archived v6 reports matched byte for byte. All 390 pre-existing corpus, dataset and benchmark files matched their merged Git blobs. All 1,582 entries in the historical report hash manifest verified. Separate authored and v1–v5 replays reproduced six prior release reports byte for byte. |
+| Fresh validation | Before measurement, the selection protocol, complete source capture and nine draft labels were frozen. The freeze SHA-256 is `76725f82a2199ffe69062103116f8eddf201a90e6973d30eef505dd8a7587999`. The merged analyzer from Git, its retained replay profile and the candidate produced the same complete analysis digest. `make evaluate-schema-validation` and the reversed-files replay both reproduced the first measurement. Corrupting a copy of the labels or first result caused validation to fail. |
+| Dashboard browser suite | All 290 desktop and phone tests passed with normal macOS browser-launch permissions. The first sandboxed run had 257 failures during browser startup and 33 passes. |
+| Full merge gate | After tightening the guard, `make check` passed lint, formatting, mypy, all applicable Python tests and the production frontend build. Pytest reported 3,082 passed, one Linux-only address-space test skipped on macOS, 89 warnings and 92% coverage. The warnings were 88 invalid-escape notices from static parsing of captured Schema source and one Starlette TestClient deprecation. |
+| Working tree | The final whitespace check passed. The index was empty. Local reports and verification logs are under `reports/schema-branches/`. |
+
+On fresh Pathvalidate, both analyzers and the one-hop baseline selected two
+affected, six unaffected and one uncertain definition. Each had 25% classified
+precision and 2/2 recall. There were zero newly missed tests. These draft
+labels await independent review. The default CI merge gate still runs the
+full test suite. The fresh comparison also runs as an offline CI step.
+[Fresh results](../datasets/schema-validation/first-result.json) · [Draft labels](../datasets/schema-validation/labels.json)
