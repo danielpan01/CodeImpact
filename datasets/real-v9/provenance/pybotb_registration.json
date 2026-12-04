@@ -1,0 +1,596 @@
+{
+  "base": {
+    "commit": {
+      "message": "botb: add more convenience methods for botbrs + add tag_cloud_by_substring + fix some missing offset params",
+      "parents": [
+        {
+          "sha": "611a9a46c24cbf5fced6069a16c8b9aeb1e1879a"
+        }
+      ],
+      "sha": "0c3344ce89cc1616f6bdcaeed4c3d0befba9a847",
+      "tree": {
+        "sha": "f24db5ea4fadc12a91d81da0eebcebecaad5d5b1"
+      }
+    },
+    "license": {
+      "path": "COPYING",
+      "sha256": "8e962d2a1d013e6e3b885b3f807c6488b400a69e7a05cea72af37e09d8b67da4",
+      "spdx": "MIT",
+      "text": "MIT License\n\nCopyright (c) 2024 knuxify\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+    },
+    "source_sha256": {
+      "docs/conf.py": "b0b39c8f35f125ebfa323820d33f2bb399b8859c00198f4f15337ba78c667a44",
+      "pybotb/__init__.py": "764dd53db4c453a7740d363f4aa9ba11c5dc72fd3b1d87a011d4ab0c9ceaaead",
+      "pybotb/botb.py": "a8bba087bb90d1313e151f5428c32d3d99a8f5579b87ea29ca0fe982f22a34d0",
+      "pybotb/types.py": "5f01c60122705b59a65ece2fd2ecc62399fc17ef76581e99933d941d92815df3",
+      "pybotb/utils.py": "13a65f65aeb65efdb6fd281de3bfc2c057ab74f740373e3ecce12c102f0ca294",
+      "tests/__init__.py": "9a3f9dbcb4c8b77e9586e2d14bef5abdf651bf178ca8a23dbc7b8e38b643448e",
+      "tests/test_botb_api.py": "9828e08b0d46add608c4a4d615faa778ce6a847ec983bf04fe328bfa36bf2be7",
+      "tools/check_api_coverage.py": "0fd5cea234d3af31c79ce35af1c5bb3b1bf0a48a16419f8b0deae5d3356fbded",
+      "tools/check_dataclass_compat.py": "ae55cc47908967e1e56782984b353ed0be971125173708297ee73a8cf434f009",
+      "tools/generate_api.py": "27ef571fb0ba57aa955133db6c93605538afde4717836c6c62ebaaab006c7b26"
+    },
+    "tree": {
+      "sha": "f24db5ea4fadc12a91d81da0eebcebecaad5d5b1",
+      "tree": [
+        {
+          "mode": "040000",
+          "path": ".github",
+          "sha": "b573a794ce53fc677693e9101d3860c316545b5f",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "040000",
+          "path": ".github/workflows",
+          "sha": "cdb85386a16ea5b6f0e4519c64dc33b4249d19fa",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": ".github/workflows/deploy-docs.yml",
+          "sha": "076cf34e48881f35177985dfc23050f352ae90ee",
+          "size": 1156,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": ".github/workflows/lint-and-test.yml",
+          "sha": "b3489eee76071200f3a7fde8b86578db839781a5",
+          "size": 1065,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": ".gitignore",
+          "sha": "db8fc074b29ac2efa8e02c32da45603811939be1",
+          "size": 112,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "COPYING",
+          "sha": "e92e83f5c3c558599566cddf6d909d64fd8a4b1b",
+          "size": 1064,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "README.md",
+          "sha": "073ba82b321ec430d5b4233822daea5dd6366cbb",
+          "size": 958,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "docs",
+          "sha": "b4856d49e24097b8cc7786d5eb98ac0d795b5ed2",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "docs/Makefile",
+          "sha": "d4bb2cbb9eddb1bb1b4f366623044af8e4830919",
+          "size": 634,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "docs/_static",
+          "sha": "814b00a4dc252567b618503ef92f3b1162ce0082",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "docs/_static/index.html",
+          "sha": "5fffd89f9b0c4b67b3555f5dc7b47aa82b172475",
+          "size": 279,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "docs/_templates",
+          "sha": "002ace5d7f504bb73fc93c8cfb65de4e7b54e680",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "040000",
+          "path": "docs/_templates/sidebar",
+          "sha": "98a5b148397b7dac90f9f1fd07a6032460384102",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "docs/_templates/sidebar/versions.html",
+          "sha": "4a427df4dae0db8a2561eff71d24d7d30ee5e1fd",
+          "size": 582,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "docs/botb_api.md",
+          "sha": "9c866068cf23165a01237508d66179c75277c2ad",
+          "size": 21597,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "docs/conf.py",
+          "sha": "7cf5944b36eaf6c2c56cd970195928176e1a5519",
+          "size": 1678,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "docs/index.rst",
+          "sha": "7d17fe93ded67212867060677b702ade1edd6848",
+          "size": 355,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "docs/make.bat",
+          "sha": "32bb24529f92346af26219baed295b7488b77534",
+          "size": 800,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "docs/usage",
+          "sha": "a4c6add55f3804c84f76fa0e826f19301ed9fdd7",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "docs/usage/api.rst",
+          "sha": "b5f4e59ad6682f5f7edb003d752c14bfa23747c2",
+          "size": 387,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "docs/usage/data_classes.rst",
+          "sha": "691c213bfb7986ff8b3d9272656faac4c960fda8",
+          "size": 279,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "docs/usage/index.rst",
+          "sha": "6f2e68cab1d2a8859d37721246cb4b904ce303f4",
+          "size": 66,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "pybotb",
+          "sha": "a726a6eb16d1f14310a3268fc4e0048b698c85ae",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "pybotb/__init__.py",
+          "sha": "209e2f7ac53c6f05c157c46e633938123c87b914",
+          "size": 174,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "pybotb/botb.py",
+          "sha": "cac9b8905585be86eee15b9e0be8c7da9569192e",
+          "size": 108797,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "pybotb/types.py",
+          "sha": "97e4b2a70ce3fba57f2b2cc7da3afefee27990ec",
+          "size": 43159,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "pybotb/utils.py",
+          "sha": "af53a2420bd0756cf3f8518fdac8d41cc69b1b83",
+          "size": 8726,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "pyproject.toml",
+          "sha": "8afe7bbb7593ee6c363a4acc2a627c08c7667a05",
+          "size": 1878,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "tests",
+          "sha": "8406a57aae9d0cc0eeb487085f9d93cc1e2e45f5",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "tests/__init__.py",
+          "sha": "06f5e0437693dd84eab6e7a5d1677f239fbe79c7",
+          "size": 55,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "tests/test_botb_api.py",
+          "sha": "a625711d2e50345f31babc683897b822e77a685d",
+          "size": 11103,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "tools",
+          "sha": "62d27814aefd3ae36825b0eab3bbd410901e2696",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "tools/README.md",
+          "sha": "f86ff230154a8f04bf1d52586b262fd4ef39cb2e",
+          "size": 77,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "tools/check_api_coverage.py",
+          "sha": "ccde75f6892132872be1baf6c07790f513159473",
+          "size": 8814,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "tools/check_dataclass_compat.py",
+          "sha": "dd4f89355f96500db09cdbb8046ad5e0074040a3",
+          "size": 682,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "tools/generate_api.py",
+          "sha": "c70a7ffdf69d776e1b1875c0ec60df4fa3f2aa4a",
+          "size": 8880,
+          "type": "blob"
+        }
+      ],
+      "truncated": false
+    }
+  },
+  "change_url": "https://github.com/serialuart/pyBotB/commit/a69a3268c6b60e1c8b5bd87af7ef62b926ed2e75",
+  "head": {
+    "commit": {
+      "message": "botb: add botbr_levels cached property",
+      "parents": [
+        {
+          "sha": "0c3344ce89cc1616f6bdcaeed4c3d0befba9a847"
+        }
+      ],
+      "sha": "a69a3268c6b60e1c8b5bd87af7ef62b926ed2e75",
+      "tree": {
+        "sha": "43d136d83f0caff41f2d899fdf9c3b3b35e39feb"
+      }
+    },
+    "license": {
+      "path": "COPYING",
+      "sha256": "8e962d2a1d013e6e3b885b3f807c6488b400a69e7a05cea72af37e09d8b67da4",
+      "spdx": "MIT",
+      "text": "MIT License\n\nCopyright (c) 2024 knuxify\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+    },
+    "source_sha256": {
+      "docs/conf.py": "b0b39c8f35f125ebfa323820d33f2bb399b8859c00198f4f15337ba78c667a44",
+      "pybotb/__init__.py": "764dd53db4c453a7740d363f4aa9ba11c5dc72fd3b1d87a011d4ab0c9ceaaead",
+      "pybotb/botb.py": "02548886609e732535c480c138def126d45be26f81dcc2e3bc287284fb3f1016",
+      "pybotb/types.py": "5f01c60122705b59a65ece2fd2ecc62399fc17ef76581e99933d941d92815df3",
+      "pybotb/utils.py": "13a65f65aeb65efdb6fd281de3bfc2c057ab74f740373e3ecce12c102f0ca294",
+      "tests/__init__.py": "9a3f9dbcb4c8b77e9586e2d14bef5abdf651bf178ca8a23dbc7b8e38b643448e",
+      "tests/test_botb_api.py": "66a400176dc9d0d0bce4f558a32335cecd1dd66648247a178630f705c7be8b8d",
+      "tools/check_api_coverage.py": "0fd5cea234d3af31c79ce35af1c5bb3b1bf0a48a16419f8b0deae5d3356fbded",
+      "tools/check_dataclass_compat.py": "ae55cc47908967e1e56782984b353ed0be971125173708297ee73a8cf434f009",
+      "tools/generate_api.py": "27ef571fb0ba57aa955133db6c93605538afde4717836c6c62ebaaab006c7b26"
+    },
+    "tree": {
+      "sha": "43d136d83f0caff41f2d899fdf9c3b3b35e39feb",
+      "tree": [
+        {
+          "mode": "040000",
+          "path": ".github",
+          "sha": "b573a794ce53fc677693e9101d3860c316545b5f",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "040000",
+          "path": ".github/workflows",
+          "sha": "cdb85386a16ea5b6f0e4519c64dc33b4249d19fa",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": ".github/workflows/deploy-docs.yml",
+          "sha": "076cf34e48881f35177985dfc23050f352ae90ee",
+          "size": 1156,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": ".github/workflows/lint-and-test.yml",
+          "sha": "b3489eee76071200f3a7fde8b86578db839781a5",
+          "size": 1065,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": ".gitignore",
+          "sha": "db8fc074b29ac2efa8e02c32da45603811939be1",
+          "size": 112,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "COPYING",
+          "sha": "e92e83f5c3c558599566cddf6d909d64fd8a4b1b",
+          "size": 1064,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "README.md",
+          "sha": "073ba82b321ec430d5b4233822daea5dd6366cbb",
+          "size": 958,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "docs",
+          "sha": "b4856d49e24097b8cc7786d5eb98ac0d795b5ed2",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "docs/Makefile",
+          "sha": "d4bb2cbb9eddb1bb1b4f366623044af8e4830919",
+          "size": 634,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "docs/_static",
+          "sha": "814b00a4dc252567b618503ef92f3b1162ce0082",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "docs/_static/index.html",
+          "sha": "5fffd89f9b0c4b67b3555f5dc7b47aa82b172475",
+          "size": 279,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "docs/_templates",
+          "sha": "002ace5d7f504bb73fc93c8cfb65de4e7b54e680",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "040000",
+          "path": "docs/_templates/sidebar",
+          "sha": "98a5b148397b7dac90f9f1fd07a6032460384102",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "docs/_templates/sidebar/versions.html",
+          "sha": "4a427df4dae0db8a2561eff71d24d7d30ee5e1fd",
+          "size": 582,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "docs/botb_api.md",
+          "sha": "9c866068cf23165a01237508d66179c75277c2ad",
+          "size": 21597,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "docs/conf.py",
+          "sha": "7cf5944b36eaf6c2c56cd970195928176e1a5519",
+          "size": 1678,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "docs/index.rst",
+          "sha": "7d17fe93ded67212867060677b702ade1edd6848",
+          "size": 355,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "docs/make.bat",
+          "sha": "32bb24529f92346af26219baed295b7488b77534",
+          "size": 800,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "docs/usage",
+          "sha": "a4c6add55f3804c84f76fa0e826f19301ed9fdd7",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "docs/usage/api.rst",
+          "sha": "b5f4e59ad6682f5f7edb003d752c14bfa23747c2",
+          "size": 387,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "docs/usage/data_classes.rst",
+          "sha": "691c213bfb7986ff8b3d9272656faac4c960fda8",
+          "size": 279,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "docs/usage/index.rst",
+          "sha": "6f2e68cab1d2a8859d37721246cb4b904ce303f4",
+          "size": 66,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "pybotb",
+          "sha": "17e1347ef92eb70693f317cb0b3c5ac74161b621",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "pybotb/__init__.py",
+          "sha": "209e2f7ac53c6f05c157c46e633938123c87b914",
+          "size": 174,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "pybotb/botb.py",
+          "sha": "ca2ba1c959bd746e0da6b99f92e21bf152f962d0",
+          "size": 109140,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "pybotb/types.py",
+          "sha": "97e4b2a70ce3fba57f2b2cc7da3afefee27990ec",
+          "size": 43159,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "pybotb/utils.py",
+          "sha": "af53a2420bd0756cf3f8518fdac8d41cc69b1b83",
+          "size": 8726,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "pyproject.toml",
+          "sha": "8afe7bbb7593ee6c363a4acc2a627c08c7667a05",
+          "size": 1878,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "tests",
+          "sha": "9ec0b3833c4fdaadaabd6c5d30f7401c6277df01",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "tests/__init__.py",
+          "sha": "06f5e0437693dd84eab6e7a5d1677f239fbe79c7",
+          "size": 55,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "tests/test_botb_api.py",
+          "sha": "5b2fcec908fc161fe4fa7ce534c751ec02519526",
+          "size": 11141,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "tools",
+          "sha": "62d27814aefd3ae36825b0eab3bbd410901e2696",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "tools/README.md",
+          "sha": "f86ff230154a8f04bf1d52586b262fd4ef39cb2e",
+          "size": 77,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "tools/check_api_coverage.py",
+          "sha": "ccde75f6892132872be1baf6c07790f513159473",
+          "size": 8814,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "tools/check_dataclass_compat.py",
+          "sha": "dd4f89355f96500db09cdbb8046ad5e0074040a3",
+          "size": 682,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "tools/generate_api.py",
+          "sha": "c70a7ffdf69d776e1b1875c0ec60df4fa3f2aa4a",
+          "size": 8880,
+          "type": "blob"
+        }
+      ],
+      "truncated": false
+    }
+  },
+  "id": "pybotb_registration",
+  "label_review": {
+    "author": "Codex source inspection",
+    "drafted_before_analysis": true,
+    "labels_sha256": "e9f1ac02cc96bffc778a104825b788f76b7b73411401b65fb0b3b823d2fb82b4",
+    "review_reference": null,
+    "reviewer": null,
+    "status": "draft"
+  },
+  "repository": "serialuart/pyBotB",
+  "schema_version": "1.0",
+  "selection_reason": "serialuart/pyBotB changes BotB.botbr_levels (registration).",
+  "warnings": []
+}

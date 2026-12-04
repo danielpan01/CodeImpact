@@ -235,6 +235,10 @@ evaluate-real-v8-filename-dispatch:
 evaluate-real-v8-descriptor-fixtures:
 	.venv/bin/python -m scripts.evaluate_descriptor_fixtures
 
+.PHONY: evaluate-real-v9
+evaluate-real-v9:
+	.venv/bin/python -m scripts.evaluate_real_v9
+
 .PHONY: evaluate-schema-validation
 evaluate-schema-validation:
 	.venv/bin/python -m scripts.evaluate_schema_validation

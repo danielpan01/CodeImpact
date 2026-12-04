@@ -1,0 +1,54 @@
+{
+  "base": {
+    ".github/workflows/deploy-docs.yml": {
+      "lines": [
+        22
+      ],
+      "sha256": "14b8d30a0af93dc9550892b88e269e6b9712e61867f70ef1b0b57148d8d59212",
+      "text": "name: Deploy docs\n\non:\n  push:\n    branches: [ main ]\n  pull_request:\n    branches: [ main ]\n\nconcurrency:\n  group: \"pages\"\n  cancel-in-progress: false\n\njobs:\n  build:\n    runs-on: ubuntu-latest\n\n    steps:\n      - uses: actions/checkout@v4\n      - name: Set up Python 3.12\n        uses: actions/setup-python@v3\n        with:\n          python-version: 3.12\n      - name: Setup Pages\n        uses: actions/configure-pages@v5\n      - name: Install dependencies\n        run: |\n          python -m pip install --upgrade pip\n          pip install . .[docs]\n      - name: Build with sphinx-multiversion\n        run: |\n          sphinx-multiversion docs docs/_build\n          cp docs/_static/index.html docs/_build/index.html\n      - name: Upload artifact\n        uses: actions/upload-pages-artifact@v3\n        with:\n          path: 'docs/_build'\n\n  deploy:\n    needs: build\n    permissions:\n      pages: write\n      id-token: write\n    environment:\n      name: github-pages\n      url: ${{ steps.deployment.outputs.page_url }}\n    runs-on: ubuntu-latest\n    steps:\n      - name: Deploy to GitHub Pages\n        id: deployment\n        uses: actions/deploy-pages@v4\n"
+    },
+    ".github/workflows/lint-and-test.yml": {
+      "lines": [
+        16,
+        20,
+        23
+      ],
+      "sha256": "b254f11c8c33fa148e96493a9f41b9dfd344663c6717811b5e2754087626aeaf",
+      "text": "name: Lint and test\n\non:\n  push:\n    branches: [ main ]\n  pull_request:\n    branches: [ main ]\n\njobs:\n  build:\n\n    runs-on: ubuntu-latest\n    strategy:\n      fail-fast: false\n      matrix:\n        python-version: [\"3.9\", \"3.10\", \"3.11\", \"3.12\"]\n\n    steps:\n    - uses: actions/checkout@v4\n    - name: Set up Python ${{ matrix.python-version }}\n      uses: actions/setup-python@v3\n      with:\n        python-version: ${{ matrix.python-version }}\n    - name: Install dependencies\n      run: |\n        python -m pip install --upgrade pip\n        python -m pip install ruff pytest mypy\n        pip install --editable .\n    - name: Lint with ruff\n      run: |\n        # stop the build if there are Python syntax errors or undefined names\n        ruff check . --select=E9,F63,F7,F82\n        # exit-zero treats all errors as warnings. The GitHub editor is 127 chars wide\n        ruff check . --exit-zero\n    - name: Check typing with mypy\n      run: |\n        mypy pybotb --install-types --non-interactive || true\n    - name: Test with pytest\n      run: |\n        pytest\n"
+    },
+    "pyproject.toml": {
+      "lines": [
+        27,
+        29
+      ],
+      "sha256": "d80cdf5d7fbeb662e8c45391ddc95ff45cc1e9c9c9db77a87dc1211bd32d4346",
+      "text": "[build-system]\nrequires = [\"hatchling\"]\nbuild-backend = \"hatchling.build\"\n\n[project]\nname = \"pybotb\"\nversion = \"0.0.1\"\ndependencies = [\n\t\"BeautifulSoup4\",\n\t\"enum-tools\",\n\t\"lxml\",\n\t\"pytz\",\n\t\"requests\",\n\t\"strenum\",\n\t\"typing_extensions\",\n]\nauthors = [\n  { name=\"knuxify\", email=\"knuxify@gmail.com\" },\n]\nmaintainers = [\n  { name=\"knuxify\", email=\"knuxify@gmail.com\" },\n]\ndescription = \"Python library for interacting with both the Battle of the Bits API and the site itself\"\nreadme = \"README.md\"\nlicense = {file = \"COPYING\"}\nkeywords = [\"botb\", \"battleofthebits\", \"Battle of the Bits\", \"api\"]\nrequires-python = \">=3.9\"\nclassifiers = [\n    \"Programming Language :: Python :: 3\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Operating System :: OS Independent\",\n]\n\n[project.optional-dependencies]\ndocs = [\"sphinx\", \"sphinx-autodoc-typehints\", \"enum-tools[sphinx]\", \"furo\", \"myst-parser\", \"sphinx-multiversion\"]\nformat = [\"ruff\"]\ntest = [\"pytest\"]\n\n[project.urls]\nHomepage = \"https://github.com/knuxify/pybotb\"\nIssues = \"https://github.com/knuxify/pybotb/issues\"\n\n[tool.ruff]\nextend-exclude = [\"docs\"]\nforce-exclude = true\n\n[tool.ruff.lint]\nselect = [\"E4\", \"E7\", \"E9\", \"B\", \"D\", \"F\"]\nignore = [\"D212\", \"D203\", \"D205\", \"D105\", \"D107\"]\nexclude = [\"models/migrations\"]\n\n[tool.docformatter]\nrecursive = true\nblack = true\nclose-quotes-on-newline = true\npre-summary-newline = true\n\n[tool.poe.tasks]\ntest = \"python3 -m pytest\"\nlint = \"ruff check .\"\nbuild-docs = \"sphinx-build -M html docs/ docs/_build/\"\nserve-docs = \"sh -c \\\"PYTHONPATH=. sphinx-autobuild docs/ docs/_build/\\\"\"\ncheck-api-coverage = \"sh -c \\\"PYTHONPATH=. python3 tools/check_api_coverage.py\\\"\"\ncheck-dataclass-compat = \"sh -c \\\"PYTHONPATH=. python3 tools/check_dataclass_compat.py\\\"\"\n\n[tool.poe.tasks.format]\nshell = \"\"\"\nruff format .\ndocformatter pybotb -ir || true\nruff check --fix --quiet .\n\"\"\"\ninterpreter = \"posix\"\n"
+    }
+  },
+  "head": {
+    ".github/workflows/deploy-docs.yml": {
+      "lines": [
+        22
+      ],
+      "sha256": "14b8d30a0af93dc9550892b88e269e6b9712e61867f70ef1b0b57148d8d59212",
+      "text": "name: Deploy docs\n\non:\n  push:\n    branches: [ main ]\n  pull_request:\n    branches: [ main ]\n\nconcurrency:\n  group: \"pages\"\n  cancel-in-progress: false\n\njobs:\n  build:\n    runs-on: ubuntu-latest\n\n    steps:\n      - uses: actions/checkout@v4\n      - name: Set up Python 3.12\n        uses: actions/setup-python@v3\n        with:\n          python-version: 3.12\n      - name: Setup Pages\n        uses: actions/configure-pages@v5\n      - name: Install dependencies\n        run: |\n          python -m pip install --upgrade pip\n          pip install . .[docs]\n      - name: Build with sphinx-multiversion\n        run: |\n          sphinx-multiversion docs docs/_build\n          cp docs/_static/index.html docs/_build/index.html\n      - name: Upload artifact\n        uses: actions/upload-pages-artifact@v3\n        with:\n          path: 'docs/_build'\n\n  deploy:\n    needs: build\n    permissions:\n      pages: write\n      id-token: write\n    environment:\n      name: github-pages\n      url: ${{ steps.deployment.outputs.page_url }}\n    runs-on: ubuntu-latest\n    steps:\n      - name: Deploy to GitHub Pages\n        id: deployment\n        uses: actions/deploy-pages@v4\n"
+    },
+    ".github/workflows/lint-and-test.yml": {
+      "lines": [
+        16,
+        20,
+        23
+      ],
+      "sha256": "b254f11c8c33fa148e96493a9f41b9dfd344663c6717811b5e2754087626aeaf",
+      "text": "name: Lint and test\n\non:\n  push:\n    branches: [ main ]\n  pull_request:\n    branches: [ main ]\n\njobs:\n  build:\n\n    runs-on: ubuntu-latest\n    strategy:\n      fail-fast: false\n      matrix:\n        python-version: [\"3.9\", \"3.10\", \"3.11\", \"3.12\"]\n\n    steps:\n    - uses: actions/checkout@v4\n    - name: Set up Python ${{ matrix.python-version }}\n      uses: actions/setup-python@v3\n      with:\n        python-version: ${{ matrix.python-version }}\n    - name: Install dependencies\n      run: |\n        python -m pip install --upgrade pip\n        python -m pip install ruff pytest mypy\n        pip install --editable .\n    - name: Lint with ruff\n      run: |\n        # stop the build if there are Python syntax errors or undefined names\n        ruff check . --select=E9,F63,F7,F82\n        # exit-zero treats all errors as warnings. The GitHub editor is 127 chars wide\n        ruff check . --exit-zero\n    - name: Check typing with mypy\n      run: |\n        mypy pybotb --install-types --non-interactive || true\n    - name: Test with pytest\n      run: |\n        pytest\n"
+    },
+    "pyproject.toml": {
+      "lines": [
+        27,
+        29
+      ],
+      "sha256": "d80cdf5d7fbeb662e8c45391ddc95ff45cc1e9c9c9db77a87dc1211bd32d4346",
+      "text": "[build-system]\nrequires = [\"hatchling\"]\nbuild-backend = \"hatchling.build\"\n\n[project]\nname = \"pybotb\"\nversion = \"0.0.1\"\ndependencies = [\n\t\"BeautifulSoup4\",\n\t\"enum-tools\",\n\t\"lxml\",\n\t\"pytz\",\n\t\"requests\",\n\t\"strenum\",\n\t\"typing_extensions\",\n]\nauthors = [\n  { name=\"knuxify\", email=\"knuxify@gmail.com\" },\n]\nmaintainers = [\n  { name=\"knuxify\", email=\"knuxify@gmail.com\" },\n]\ndescription = \"Python library for interacting with both the Battle of the Bits API and the site itself\"\nreadme = \"README.md\"\nlicense = {file = \"COPYING\"}\nkeywords = [\"botb\", \"battleofthebits\", \"Battle of the Bits\", \"api\"]\nrequires-python = \">=3.9\"\nclassifiers = [\n    \"Programming Language :: Python :: 3\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Operating System :: OS Independent\",\n]\n\n[project.optional-dependencies]\ndocs = [\"sphinx\", \"sphinx-autodoc-typehints\", \"enum-tools[sphinx]\", \"furo\", \"myst-parser\", \"sphinx-multiversion\"]\nformat = [\"ruff\"]\ntest = [\"pytest\"]\n\n[project.urls]\nHomepage = \"https://github.com/knuxify/pybotb\"\nIssues = \"https://github.com/knuxify/pybotb/issues\"\n\n[tool.ruff]\nextend-exclude = [\"docs\"]\nforce-exclude = true\n\n[tool.ruff.lint]\nselect = [\"E4\", \"E7\", \"E9\", \"B\", \"D\", \"F\"]\nignore = [\"D212\", \"D203\", \"D205\", \"D105\", \"D107\"]\nexclude = [\"models/migrations\"]\n\n[tool.docformatter]\nrecursive = true\nblack = true\nclose-quotes-on-newline = true\npre-summary-newline = true\n\n[tool.poe.tasks]\ntest = \"python3 -m pytest\"\nlint = \"ruff check .\"\nbuild-docs = \"sphinx-build -M html docs/ docs/_build/\"\nserve-docs = \"sh -c \\\"PYTHONPATH=. sphinx-autobuild docs/ docs/_build/\\\"\"\ncheck-api-coverage = \"sh -c \\\"PYTHONPATH=. python3 tools/check_api_coverage.py\\\"\"\ncheck-dataclass-compat = \"sh -c \\\"PYTHONPATH=. python3 tools/check_dataclass_compat.py\\\"\"\n\n[tool.poe.tasks.format]\nshell = \"\"\"\nruff format .\ndocformatter pybotb -ir || true\nruff check --fix --quiet .\n\"\"\"\ninterpreter = \"posix\"\n"
+    }
+  }
+}

@@ -1,0 +1,964 @@
+{
+  "base": {
+    "commit": {
+      "message": "test: add comprehensive project management tests\n\nAdd test suite for project-related functionality in the backend, including:\n- Test fixtures for user and organization setup\n- Project CRUD operations validation\n- Pagination testing with proper cursor handling\n- Project metadata and state management tests\n- Integration tests for project-organization relationships\n\nThis completes the backend testing suite alongside existing user and\norganization tests, ensuring full coverage of core functionality.",
+      "parents": [
+        {
+          "sha": "e7846983b1aec874866cff85af39d9f0bd4f8854"
+        }
+      ],
+      "sha": "883cebffe77cccbcc7fbcb57b2b5963dbc642c88",
+      "tree": {
+        "sha": "a5414133c57c556d24464d3ab4d12dfef8796af8"
+      }
+    },
+    "license": {
+      "path": "LICENSE",
+      "sha256": "1854dbb8416745bf6bb513c1fbd024f4ce871677b2c96a72fa91df08cd68d519",
+      "spdx": "MIT",
+      "text": "MIT License\n\nCopyright (c) 2025 AllenChou\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+    },
+    "source_sha256": {
+      "any_auth/__init__.py": "924208e37f68050fc1e539fec49d6c8577903e471ec5e1e1f1eb138345ca2e86",
+      "any_auth/api/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "any_auth/app.py": "23efacbf6455ff9220c4a058b343456d5e0b736197b2becfd5a9022d30b7feb8",
+      "any_auth/backend/__init__.py": "fb92a32be16577bb8686bb5f9bb6ee443b0c4e420f0e70e9ddb2567c12f8b106",
+      "any_auth/backend/_client.py": "49da7ff8e6c5cb7aa351d80dc1653bb63d722fd77349371245045a29ad6421fa",
+      "any_auth/backend/organizations.py": "d69256b72311f0fd022d46540391ce7238ac001257f3ea815b9bdd2020d7b22d",
+      "any_auth/backend/projects.py": "af79682d4fc0eb495f2cecb979d3ac6f8c6660917c16b76945bcfaf572dd3e49",
+      "any_auth/backend/resources.py": "a88d80bcc79c9e83449000d8913d2980492f415fe390a625b254515a11232029",
+      "any_auth/backend/roles.py": "574cf96c7b259838094ca1330a8488d7bb7a59547b74dbb9c931dbbee3892d63",
+      "any_auth/backend/users.py": "b02cfc36ae527c550992428e6a54fb15bf94bc0dd24c09200edcce69ee9bb8fa",
+      "any_auth/config.py": "436768d48c5887a00f712e8a23f4da41f46f62753852dad5b05f830a0cd97150",
+      "any_auth/deps/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "any_auth/deps/cache.py": "00fc9c05b9c445f85ca1e7386d279332ceb77f6fd2666e772066e2bad6a0b2c0",
+      "any_auth/deps/db.py": "f7ec9f30ca9b44c79c336bc0c8b9e62e7fad13851bc1a8960bbae0d09a510f62",
+      "any_auth/deps/settings.py": "3589822c29c528b1af46881b49accd9d01907255b511f3c00ec9440d0877eb09",
+      "any_auth/types/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "any_auth/types/organization.py": "1818ee6510d1f4f3a1d4144f40d59f028aa71255271e66f1abefbe38defbb9b4",
+      "any_auth/types/pagination.py": "a3c33da4464a9d72412c70dabae0a90e63a5cf1ac5cbbbf64246df6bc1a69843",
+      "any_auth/types/project.py": "8f38ea283264c7de7a3ce07f6db3edbcbab3a1dbbb50bf350bc34d1ba2b7bf95",
+      "any_auth/types/resource.py": "fe32b2e2ad2a321a321b634fce89b4e7d11c56090d204ec22ccaa3725106eca8",
+      "any_auth/types/role.py": "bc11e0d1308451b5df68095ae7834ec72bc695236d7980c05706081a5bdaf935",
+      "any_auth/types/role_assignment.py": "2a2fa859ae12d129ec85abf0cd0083ea28fd031c55175435cfa10c1d3566be44",
+      "any_auth/types/token.py": "dce6e32e8a1995d6a28b61b3775521a039086bca1de3d4c5e33a26108c4f3e6c",
+      "any_auth/types/user.py": "393ff65006b193e868b2c7ac16e1e4cdfaa1dad80d37a0ca3e0b0e416ed93c27",
+      "any_auth/utils/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "any_auth/utils/auth.py": "a24237cbcd6e7ee3befc6fc2544d4dd9f73427d6f743700f1bb7bf714e96d7fb",
+      "any_auth/version.py": "3f2ce62a055627d96c7f4fc6264f7cbd5a3c759a6fc31767a5219f505b018164",
+      "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tests/backend.py/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tests/backend.py/test_organizations.py": "d05750cf2311e5dede6b52eefc8b754fa08e8caeff41511ea31d80ff251d7099",
+      "tests/backend.py/test_projects.py": "bdbb47ad9b091d5187c021524327c006dbf3b301dbd891d24e740ae562f9ae4a",
+      "tests/backend.py/test_users.py": "939c02d7867ae857b417ceffa543f66c7e4e8c93a2350e664d02c6af7aa8581b",
+      "tests/conftest.py": "974f34c5eaab41268dc008d267fda9f52944c7d53b0a273a561bbace208cc77a",
+      "tests/test_init.py": "a1a95f154a0edd14a73485c41aaf72b9411716951d4550252ee0e792b3e62a03",
+      "tests/utils/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tests/utils/test_auth.py": "3e29943b526582cec88fa5778fa0743fe99226842b0139603a9f25cbce20f47e"
+    },
+    "tree": {
+      "sha": "a5414133c57c556d24464d3ab4d12dfef8796af8",
+      "tree": [
+        {
+          "mode": "100644",
+          "path": ".gitignore",
+          "sha": "15201acc113da01edf6fa2fb2708b2e9076b6bc5",
+          "size": 3415,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": ".vscode",
+          "sha": "f7ba0ce95587f89734f1bae0de1d557ade38eef9",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": ".vscode/settings.json",
+          "sha": "913b79dbe3eb42ea8189f7a022695b9002f5b2ab",
+          "size": 1691,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "LICENSE",
+          "sha": "94d3a2eefa15de6d6192f9cc93c3bb8c041ff904",
+          "size": 1066,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "Makefile",
+          "sha": "55d5d4a1bbd267629dabf5ab3f3c6456f9ca4acc",
+          "size": 772,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "README.md",
+          "sha": "7a2d4dd00b4e9d05bff01dee219ec6450851a566",
+          "size": 46,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "any_auth",
+          "sha": "09da6275a4625b0da6ba670f33481b8cc6d02f30",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/VERSION",
+          "sha": "8a9ecc2ea99d607e92feae1656ddbf6fdd82a2c1",
+          "size": 5,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/__init__.py",
+          "sha": "6a6bfa9aa225b51c8e3e8ab58f4c2e1552354ac6",
+          "size": 70,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "any_auth/api",
+          "sha": "9d1dcfdaf1a6857c5f83dc27019c7600e1ffaff8",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/api/__init__.py",
+          "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "size": 0,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/app.py",
+          "sha": "1b41e8fcf5843053d600fa33f2d50d7f6f2218fe",
+          "size": 64,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "any_auth/backend",
+          "sha": "5ec86fc4c6cdbce7cc2a670f3d2f14f7ef20a39f",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/backend/__init__.py",
+          "sha": "4195f32fc22f33444303952f360ecfad6271c9ce",
+          "size": 100,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/backend/_client.py",
+          "sha": "de2f41930d1ceb682602a4c3bd47bcbd5c880aa3",
+          "size": 6957,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/backend/organizations.py",
+          "sha": "1b4541197ebb19a6768a3b2071cdde7397aad694",
+          "size": 7068,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/backend/projects.py",
+          "sha": "ed8e15184cb033b242a1eeae6a92dc1947679556",
+          "size": 7332,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/backend/resources.py",
+          "sha": "ab1f756e22ae2e818572426d3bdcb275bf1a87c7",
+          "size": 1067,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/backend/roles.py",
+          "sha": "398f20e7febe703352f26748e6d16135a1d4b16b",
+          "size": 3299,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/backend/users.py",
+          "sha": "8ad0761fea2afeaccd32f1ce849b762e461de0d1",
+          "size": 7980,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/config.py",
+          "sha": "cc79d7ad35349fdc5cf6e8c5f3fc6602f9be96c5",
+          "size": 789,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "any_auth/deps",
+          "sha": "665c455990b30e85f59a23f5b911a942e03ec4cd",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/deps/__init__.py",
+          "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "size": 0,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/deps/cache.py",
+          "sha": "b05769bc1126fbf23c5d77a59acb34dc3092eb0e",
+          "size": 916,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/deps/db.py",
+          "sha": "fef9779e284f7a9aa485b3b257e0652ee1951e80",
+          "size": 694,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/deps/settings.py",
+          "sha": "e95e6bb23fe445575448abaa7f2fdbb48cae54f5",
+          "size": 431,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "any_auth/types",
+          "sha": "d63e27953f322f452d53a14ff6dfd7638aa5c7d9",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/types/__init__.py",
+          "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "size": 0,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/types/organization.py",
+          "sha": "98f6777cf9427737cfbe1cccb5d5d38536a33948",
+          "size": 1662,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/types/pagination.py",
+          "sha": "f128efe9d371d2b0aba6c29b7fe95c56df878842",
+          "size": 312,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/types/project.py",
+          "sha": "185436e7f320c2271b5ade9045b936722d26d373",
+          "size": 1694,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/types/resource.py",
+          "sha": "3c2ca1cc22306d873c456658e08a832c9c72e5af",
+          "size": 894,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/types/role.py",
+          "sha": "04a369bea6ee93fac0b3209733d2f482a70f7fbb",
+          "size": 4655,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/types/role_assignment.py",
+          "sha": "47d4d6972397804452d3d970d9493315282e8711",
+          "size": 571,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/types/token.py",
+          "sha": "0b3ed1b03d3a1526966afbbc35803334310000a3",
+          "size": 501,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/types/user.py",
+          "sha": "5d63624eae2f67bb2848efb97c50f54b4d7fda4d",
+          "size": 2917,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "any_auth/utils",
+          "sha": "a0e1162d7f14a4cd50ccab342f61a61d67601402",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/utils/__init__.py",
+          "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "size": 0,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/utils/auth.py",
+          "sha": "b71755eadf020ab80a64963ef456701484827cb0",
+          "size": 2282,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/version.py",
+          "sha": "a6f5415876f66d4b946c61b3d9a8eb6e325b4249",
+          "size": 146,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "poetry.lock",
+          "sha": "d284c335cb2e6c4ca786520f2ad2d3188b58a9bb",
+          "size": 232083,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "pyproject.toml",
+          "sha": "337020fafb674beb0e1aaa52e84560f7fa979bf9",
+          "size": 952,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "requirements-all.txt",
+          "sha": "4310190221a2d43ecce6f36c6f0ea87ca7f9d31c",
+          "size": 9052,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "requirements.txt",
+          "sha": "198c732d0c4c952cf5afe457c0f8fc7605fd01a9",
+          "size": 3324,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "scripts",
+          "sha": "d564d0bc3dd917926892c55e3706cc116d5b165e",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "scripts/.gitkeep",
+          "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "size": 0,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "tests",
+          "sha": "0ccd6c564ea18ab84805548494d8e6352efe2b80",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "tests/__init__.py",
+          "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "size": 0,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "tests/backend.py",
+          "sha": "b20243cb380019a3e1a0969f4a696757f10f90ae",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "tests/backend.py/__init__.py",
+          "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "size": 0,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "tests/backend.py/test_organizations.py",
+          "sha": "6f20bafb402551c0e1747b5970d9928c325d4265",
+          "size": 3672,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "tests/backend.py/test_projects.py",
+          "sha": "31693df61e9511ee4af0b9750770eb1f26b4b939",
+          "size": 5330,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "tests/backend.py/test_users.py",
+          "sha": "7ac46a2c9d095a2a94f1fe4bf66c6ba1876c9a2f",
+          "size": 3151,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "tests/conftest.py",
+          "sha": "2e6453f245276a333f44f836de7bafb36fc1c92b",
+          "size": 1975,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "tests/test_init.py",
+          "sha": "005e798ecd13d4e76e7244d50401fd15ff5b424c",
+          "size": 47,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "tests/utils",
+          "sha": "8b1d7edfac1cae15245b30d3f67712de1b46283b",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "tests/utils/__init__.py",
+          "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "size": 0,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "tests/utils/test_auth.py",
+          "sha": "0014d892504641efc73d69fe4e376f20fbacce49",
+          "size": 835,
+          "type": "blob"
+        }
+      ],
+      "truncated": false
+    }
+  },
+  "change_url": "https://github.com/allen2c/any-auth/commit/497167062e16354864c67ad044d7d5b17cf9a476",
+  "head": {
+    "commit": {
+      "message": "refactor: separate role assignments and standardize API patterns\n\nThis commit introduces several architectural improvements to the role\nmanagement system:\n\n- Create dedicated RoleAssignments class for managing role assignments\n- Move role assignment logic from Roles class to new RoleAssignments\n- Add RoleCreate and RoleAssignmentCreate models for better type safety\n- Standardize method names across classes (create, retrieve, update)\n- Simplify collection naming and management in Roles class\n- Update BackendClient to expose new role_assignments property\n\nThe changes improve code organization by separating concerns and following\nconsistent patterns seen in Users and Organizations implementations. This\nmakes the codebase more maintainable and easier to understand.",
+      "parents": [
+        {
+          "sha": "883cebffe77cccbcc7fbcb57b2b5963dbc642c88"
+        }
+      ],
+      "sha": "497167062e16354864c67ad044d7d5b17cf9a476",
+      "tree": {
+        "sha": "8fcb5ca1f3e73b0a9ab0f60a7647eed5388048c4"
+      }
+    },
+    "license": {
+      "path": "LICENSE",
+      "sha256": "1854dbb8416745bf6bb513c1fbd024f4ce871677b2c96a72fa91df08cd68d519",
+      "spdx": "MIT",
+      "text": "MIT License\n\nCopyright (c) 2025 AllenChou\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+    },
+    "source_sha256": {
+      "any_auth/__init__.py": "924208e37f68050fc1e539fec49d6c8577903e471ec5e1e1f1eb138345ca2e86",
+      "any_auth/api/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "any_auth/app.py": "23efacbf6455ff9220c4a058b343456d5e0b736197b2becfd5a9022d30b7feb8",
+      "any_auth/backend/__init__.py": "fb92a32be16577bb8686bb5f9bb6ee443b0c4e420f0e70e9ddb2567c12f8b106",
+      "any_auth/backend/_client.py": "78920d41af41e9806e7876e93085d61ef3d82450136aaff5108cf9ebd56ef1ed",
+      "any_auth/backend/organizations.py": "d69256b72311f0fd022d46540391ce7238ac001257f3ea815b9bdd2020d7b22d",
+      "any_auth/backend/projects.py": "af79682d4fc0eb495f2cecb979d3ac6f8c6660917c16b76945bcfaf572dd3e49",
+      "any_auth/backend/resources.py": "a88d80bcc79c9e83449000d8913d2980492f415fe390a625b254515a11232029",
+      "any_auth/backend/role_assignments.py": "f6b4ebf779ea4109a7d08138c19c2cdadfc5fa4e36b98eabe8d3303e5e497886",
+      "any_auth/backend/roles.py": "08b2fdb55c86a2f948679f080a46a321944fbc06f926d702a3cc902ea4d68cd1",
+      "any_auth/backend/users.py": "b02cfc36ae527c550992428e6a54fb15bf94bc0dd24c09200edcce69ee9bb8fa",
+      "any_auth/config.py": "436768d48c5887a00f712e8a23f4da41f46f62753852dad5b05f830a0cd97150",
+      "any_auth/deps/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "any_auth/deps/cache.py": "00fc9c05b9c445f85ca1e7386d279332ceb77f6fd2666e772066e2bad6a0b2c0",
+      "any_auth/deps/db.py": "f7ec9f30ca9b44c79c336bc0c8b9e62e7fad13851bc1a8960bbae0d09a510f62",
+      "any_auth/deps/settings.py": "3589822c29c528b1af46881b49accd9d01907255b511f3c00ec9440d0877eb09",
+      "any_auth/types/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "any_auth/types/organization.py": "1818ee6510d1f4f3a1d4144f40d59f028aa71255271e66f1abefbe38defbb9b4",
+      "any_auth/types/pagination.py": "a3c33da4464a9d72412c70dabae0a90e63a5cf1ac5cbbbf64246df6bc1a69843",
+      "any_auth/types/project.py": "8f38ea283264c7de7a3ce07f6db3edbcbab3a1dbbb50bf350bc34d1ba2b7bf95",
+      "any_auth/types/resource.py": "fe32b2e2ad2a321a321b634fce89b4e7d11c56090d204ec22ccaa3725106eca8",
+      "any_auth/types/role.py": "379039a255d9eae8e9d82fd383ae5e243ee68a1a8422e61d1cbdb530f866d49f",
+      "any_auth/types/role_assignment.py": "3ef04120cb78c2fb3366e5dd149a880abff0e405cea37dab7cba5a7f174f3730",
+      "any_auth/types/token.py": "dce6e32e8a1995d6a28b61b3775521a039086bca1de3d4c5e33a26108c4f3e6c",
+      "any_auth/types/user.py": "393ff65006b193e868b2c7ac16e1e4cdfaa1dad80d37a0ca3e0b0e416ed93c27",
+      "any_auth/utils/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "any_auth/utils/auth.py": "a24237cbcd6e7ee3befc6fc2544d4dd9f73427d6f743700f1bb7bf714e96d7fb",
+      "any_auth/version.py": "3f2ce62a055627d96c7f4fc6264f7cbd5a3c759a6fc31767a5219f505b018164",
+      "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tests/backend.py/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tests/backend.py/test_organizations.py": "d05750cf2311e5dede6b52eefc8b754fa08e8caeff41511ea31d80ff251d7099",
+      "tests/backend.py/test_projects.py": "bdbb47ad9b091d5187c021524327c006dbf3b301dbd891d24e740ae562f9ae4a",
+      "tests/backend.py/test_users.py": "939c02d7867ae857b417ceffa543f66c7e4e8c93a2350e664d02c6af7aa8581b",
+      "tests/conftest.py": "974f34c5eaab41268dc008d267fda9f52944c7d53b0a273a561bbace208cc77a",
+      "tests/test_init.py": "a1a95f154a0edd14a73485c41aaf72b9411716951d4550252ee0e792b3e62a03",
+      "tests/utils/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tests/utils/test_auth.py": "3e29943b526582cec88fa5778fa0743fe99226842b0139603a9f25cbce20f47e"
+    },
+    "tree": {
+      "sha": "8fcb5ca1f3e73b0a9ab0f60a7647eed5388048c4",
+      "tree": [
+        {
+          "mode": "100644",
+          "path": ".gitignore",
+          "sha": "15201acc113da01edf6fa2fb2708b2e9076b6bc5",
+          "size": 3415,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": ".vscode",
+          "sha": "f7ba0ce95587f89734f1bae0de1d557ade38eef9",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": ".vscode/settings.json",
+          "sha": "913b79dbe3eb42ea8189f7a022695b9002f5b2ab",
+          "size": 1691,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "LICENSE",
+          "sha": "94d3a2eefa15de6d6192f9cc93c3bb8c041ff904",
+          "size": 1066,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "Makefile",
+          "sha": "55d5d4a1bbd267629dabf5ab3f3c6456f9ca4acc",
+          "size": 772,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "README.md",
+          "sha": "7a2d4dd00b4e9d05bff01dee219ec6450851a566",
+          "size": 46,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "any_auth",
+          "sha": "6291fa41335cb69e1bd7e8be91be3cf78e4e8467",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/VERSION",
+          "sha": "8a9ecc2ea99d607e92feae1656ddbf6fdd82a2c1",
+          "size": 5,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/__init__.py",
+          "sha": "6a6bfa9aa225b51c8e3e8ab58f4c2e1552354ac6",
+          "size": 70,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "any_auth/api",
+          "sha": "9d1dcfdaf1a6857c5f83dc27019c7600e1ffaff8",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/api/__init__.py",
+          "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "size": 0,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/app.py",
+          "sha": "1b41e8fcf5843053d600fa33f2d50d7f6f2218fe",
+          "size": 64,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "any_auth/backend",
+          "sha": "4add6ea67739bff206e83a59b3b4eb9b99c23bbe",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/backend/__init__.py",
+          "sha": "4195f32fc22f33444303952f360ecfad6271c9ce",
+          "size": 100,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/backend/_client.py",
+          "sha": "04d8b0880d50e1cbc648cd46474391a58d3137ec",
+          "size": 7119,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/backend/organizations.py",
+          "sha": "1b4541197ebb19a6768a3b2071cdde7397aad694",
+          "size": 7068,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/backend/projects.py",
+          "sha": "ed8e15184cb033b242a1eeae6a92dc1947679556",
+          "size": 7332,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/backend/resources.py",
+          "sha": "ab1f756e22ae2e818572426d3bdcb275bf1a87c7",
+          "size": 1067,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/backend/role_assignments.py",
+          "sha": "ca57459d986b65428d6fa7246b968db7be5918ea",
+          "size": 2328,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/backend/roles.py",
+          "sha": "d932474ced63aef8cb9f914486818864b0fa7d0c",
+          "size": 1887,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/backend/users.py",
+          "sha": "8ad0761fea2afeaccd32f1ce849b762e461de0d1",
+          "size": 7980,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/config.py",
+          "sha": "cc79d7ad35349fdc5cf6e8c5f3fc6602f9be96c5",
+          "size": 789,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "any_auth/deps",
+          "sha": "665c455990b30e85f59a23f5b911a942e03ec4cd",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/deps/__init__.py",
+          "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "size": 0,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/deps/cache.py",
+          "sha": "b05769bc1126fbf23c5d77a59acb34dc3092eb0e",
+          "size": 916,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/deps/db.py",
+          "sha": "fef9779e284f7a9aa485b3b257e0652ee1951e80",
+          "size": 694,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/deps/settings.py",
+          "sha": "e95e6bb23fe445575448abaa7f2fdbb48cae54f5",
+          "size": 431,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "any_auth/types",
+          "sha": "3aed01d2ce8721dcafe7966b4c8bf2edfc511ee5",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/types/__init__.py",
+          "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "size": 0,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/types/organization.py",
+          "sha": "98f6777cf9427737cfbe1cccb5d5d38536a33948",
+          "size": 1662,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/types/pagination.py",
+          "sha": "f128efe9d371d2b0aba6c29b7fe95c56df878842",
+          "size": 312,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/types/project.py",
+          "sha": "185436e7f320c2271b5ade9045b936722d26d373",
+          "size": 1694,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/types/resource.py",
+          "sha": "3c2ca1cc22306d873c456658e08a832c9c72e5af",
+          "size": 894,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/types/role.py",
+          "sha": "34cbc8bd49266a213c16253db345bd479cc060bd",
+          "size": 5025,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/types/role_assignment.py",
+          "sha": "e340c32dab2de80d3c5f9332831355768e7a0dbf",
+          "size": 982,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/types/token.py",
+          "sha": "0b3ed1b03d3a1526966afbbc35803334310000a3",
+          "size": 501,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/types/user.py",
+          "sha": "5d63624eae2f67bb2848efb97c50f54b4d7fda4d",
+          "size": 2917,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "any_auth/utils",
+          "sha": "a0e1162d7f14a4cd50ccab342f61a61d67601402",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/utils/__init__.py",
+          "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "size": 0,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/utils/auth.py",
+          "sha": "b71755eadf020ab80a64963ef456701484827cb0",
+          "size": 2282,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "any_auth/version.py",
+          "sha": "a6f5415876f66d4b946c61b3d9a8eb6e325b4249",
+          "size": 146,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "poetry.lock",
+          "sha": "d284c335cb2e6c4ca786520f2ad2d3188b58a9bb",
+          "size": 232083,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "pyproject.toml",
+          "sha": "337020fafb674beb0e1aaa52e84560f7fa979bf9",
+          "size": 952,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "requirements-all.txt",
+          "sha": "4310190221a2d43ecce6f36c6f0ea87ca7f9d31c",
+          "size": 9052,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "requirements.txt",
+          "sha": "198c732d0c4c952cf5afe457c0f8fc7605fd01a9",
+          "size": 3324,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "scripts",
+          "sha": "d564d0bc3dd917926892c55e3706cc116d5b165e",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "scripts/.gitkeep",
+          "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "size": 0,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "tests",
+          "sha": "0ccd6c564ea18ab84805548494d8e6352efe2b80",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "tests/__init__.py",
+          "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "size": 0,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "tests/backend.py",
+          "sha": "b20243cb380019a3e1a0969f4a696757f10f90ae",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "tests/backend.py/__init__.py",
+          "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "size": 0,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "tests/backend.py/test_organizations.py",
+          "sha": "6f20bafb402551c0e1747b5970d9928c325d4265",
+          "size": 3672,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "tests/backend.py/test_projects.py",
+          "sha": "31693df61e9511ee4af0b9750770eb1f26b4b939",
+          "size": 5330,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "tests/backend.py/test_users.py",
+          "sha": "7ac46a2c9d095a2a94f1fe4bf66c6ba1876c9a2f",
+          "size": 3151,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "tests/conftest.py",
+          "sha": "2e6453f245276a333f44f836de7bafb36fc1c92b",
+          "size": 1975,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "tests/test_init.py",
+          "sha": "005e798ecd13d4e76e7244d50401fd15ff5b424c",
+          "size": 47,
+          "type": "blob"
+        },
+        {
+          "mode": "040000",
+          "path": "tests/utils",
+          "sha": "8b1d7edfac1cae15245b30d3f67712de1b46283b",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "path": "tests/utils/__init__.py",
+          "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "size": 0,
+          "type": "blob"
+        },
+        {
+          "mode": "100644",
+          "path": "tests/utils/test_auth.py",
+          "sha": "0014d892504641efc73d69fe4e376f20fbacce49",
+          "size": 835,
+          "type": "blob"
+        }
+      ],
+      "truncated": false
+    }
+  },
+  "id": "any_auth_registration",
+  "label_review": {
+    "author": "Codex source inspection",
+    "drafted_before_analysis": true,
+    "labels_sha256": "57226feb31dd7dc517db3b69fec3fb7eb647c9c1bcbb0744eb864919c1ef43d8",
+    "review_reference": null,
+    "reviewer": null,
+    "status": "draft"
+  },
+  "repository": "allen2c/any-auth",
+  "schema_version": "1.0",
+  "selection_reason": "allen2c/any-auth changes BackendClient.role_assignments (registration).",
+  "warnings": []
+}

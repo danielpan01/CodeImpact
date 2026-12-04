@@ -1,0 +1,34 @@
+{
+  "base": {
+    ".github/workflows/python-app.yml": {
+      "lines": [
+        25
+      ],
+      "sha256": "2c394f3e12459259748b84c206c6e4f6a69e371efa17bbeec028437d6457b950",
+      "text": "# This workflow will install Python dependencies, run tests and lint with a single version of Python\n# For more information see: https://help.github.com/actions/language-and-framework-guides/using-python-with-github-actions\n\nname: Python application\n\non:\n  push:\n    branches: [ \"main\", \"develop\" ]\n  pull_request:\n    branches: [ \"main\", \"develop\" ]\n\npermissions:\n  contents: read\n\njobs:\n  build:\n\n    runs-on: ubuntu-latest\n\n    steps:\n    - uses: actions/checkout@v3\n    - name: Set up Python 3.10\n      uses: actions/setup-python@v4\n      with:\n        python-version: \"3.10\"\n    - name: Install dependencies\n      run: |\n        python -m pip install --upgrade pip\n        pip install black pytest\n        pip install -r requirements.txt\n        pip install -r test_requirements.txt\n    - name: Lint with black\n      run: |\n        black --check src/\n    - name: Test with pytest\n      run: |\n        PYTHONPATH=src/ pytest\n"
+    },
+    "setup.py": {
+      "lines": [
+        24
+      ],
+      "sha256": "976aaf09f806255173dc0218bbaf2d9bdee41be4e855e9f08a4e49f9060b8dd6",
+      "text": "from setuptools import setup\n\nwith open(\"README.md\") as f:\n    long_description = f.read()\n\nsetup(\n    name=\"RNApolis\",\n    version=\"0.0.12\",\n    packages=[\"rnapolis\"],\n    package_dir={\"\": \"src\"},\n    author=\"Tomasz Zok\",\n    author_email=\"tomasz.zok@cs.put.poznan.pl\",\n    description=\"A Python library containing RNA-related bioinformatics functions and classes\",\n    long_description=long_description,\n    long_description_content_type=\"text/markdown\",\n    url=\"https://github.com/tzok/rnapolis-py\",\n    project_urls={\"Bug Tracker\": \"https://github.com/tzok/rnapolis-py/issues\"},\n    classifiers=[\n        \"Development Status :: 5 - Production/Stable\",\n        \"Environment :: Console\",\n        \"Intended Audience :: Science/Research\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Operating System :: OS Independent\",\n        \"Programming Language :: Python :: 3\",\n        \"Topic :: Scientific/Engineering :: Bio-Informatics\",\n    ],\n    entry_points={\n        \"console_scripts\": [\n            \"annotator=rnapolis.annotator:main\",\n            \"clashfinder=rnapolis.clashfinder:main\",\n            \"metareader=rnapolis.metareader:main\",\n            \"transformer=rnapolis.transformer:main\",\n        ]\n    },\n    install_requires=[\"mmcif\", \"numpy\", \"orjson\", \"scipy\"],\n)\n"
+    }
+  },
+  "head": {
+    ".github/workflows/python-app.yml": {
+      "lines": [
+        25
+      ],
+      "sha256": "2c394f3e12459259748b84c206c6e4f6a69e371efa17bbeec028437d6457b950",
+      "text": "# This workflow will install Python dependencies, run tests and lint with a single version of Python\n# For more information see: https://help.github.com/actions/language-and-framework-guides/using-python-with-github-actions\n\nname: Python application\n\non:\n  push:\n    branches: [ \"main\", \"develop\" ]\n  pull_request:\n    branches: [ \"main\", \"develop\" ]\n\npermissions:\n  contents: read\n\njobs:\n  build:\n\n    runs-on: ubuntu-latest\n\n    steps:\n    - uses: actions/checkout@v3\n    - name: Set up Python 3.10\n      uses: actions/setup-python@v4\n      with:\n        python-version: \"3.10\"\n    - name: Install dependencies\n      run: |\n        python -m pip install --upgrade pip\n        pip install black pytest\n        pip install -r requirements.txt\n        pip install -r test_requirements.txt\n    - name: Lint with black\n      run: |\n        black --check src/\n    - name: Test with pytest\n      run: |\n        PYTHONPATH=src/ pytest\n"
+    },
+    "setup.py": {
+      "lines": [
+        24
+      ],
+      "sha256": "976aaf09f806255173dc0218bbaf2d9bdee41be4e855e9f08a4e49f9060b8dd6",
+      "text": "from setuptools import setup\n\nwith open(\"README.md\") as f:\n    long_description = f.read()\n\nsetup(\n    name=\"RNApolis\",\n    version=\"0.0.12\",\n    packages=[\"rnapolis\"],\n    package_dir={\"\": \"src\"},\n    author=\"Tomasz Zok\",\n    author_email=\"tomasz.zok@cs.put.poznan.pl\",\n    description=\"A Python library containing RNA-related bioinformatics functions and classes\",\n    long_description=long_description,\n    long_description_content_type=\"text/markdown\",\n    url=\"https://github.com/tzok/rnapolis-py\",\n    project_urls={\"Bug Tracker\": \"https://github.com/tzok/rnapolis-py/issues\"},\n    classifiers=[\n        \"Development Status :: 5 - Production/Stable\",\n        \"Environment :: Console\",\n        \"Intended Audience :: Science/Research\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Operating System :: OS Independent\",\n        \"Programming Language :: Python :: 3\",\n        \"Topic :: Scientific/Engineering :: Bio-Informatics\",\n    ],\n    entry_points={\n        \"console_scripts\": [\n            \"annotator=rnapolis.annotator:main\",\n            \"clashfinder=rnapolis.clashfinder:main\",\n            \"metareader=rnapolis.metareader:main\",\n            \"transformer=rnapolis.transformer:main\",\n        ]\n    },\n    install_requires=[\"mmcif\", \"numpy\", \"orjson\", \"scipy\"],\n)\n"
+    }
+  }
+}
