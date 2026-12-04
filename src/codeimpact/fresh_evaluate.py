@@ -968,7 +968,34 @@ FORMAT_HYPHENATED_TYPED_SOURCE_CHANGES = {
 }
 
 
+FORMAT_HYPHENATED_ALIGNMENT_TRANSITION = Path(
+    "benchmarks/format-hyphenated-alignment-v1-preservation.json"
+)
+FORMAT_HYPHENATED_ALIGNMENT_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "format_directives",
+        "format_directives_evaluate",
+        "format_hyphenated_typed_evaluate",
+        "fresh_evaluate",
+    )
+}
+
+
+def format_hyphenated_alignment_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        FORMAT_HYPHENATED_ALIGNMENT_TRANSITION,
+        FORMAT_HYPHENATED_TYPED_TRANSITION,
+        FORMAT_HYPHENATED_ALIGNMENT_SOURCE_CHANGES,
+    )
+
+
 def format_hyphenated_typed_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = format_hyphenated_alignment_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,

@@ -201,6 +201,10 @@ evaluate-real-v7-format-hyphenated-fields:
 evaluate-real-v7-format-hyphenated-typed-captures:
 	.venv/bin/python -m codeimpact.format_hyphenated_typed_evaluate
 
+.PHONY: evaluate-real-v7-format-hyphenated-alignment
+evaluate-real-v7-format-hyphenated-alignment:
+	.venv/bin/python -m codeimpact.format_hyphenated_alignment_evaluate
+
 .PHONY: evaluate-real-v7-suite
 evaluate-real-v7-suite:
 	.venv/bin/python -m codeimpact.v7_suite

@@ -1502,3 +1502,68 @@ def test_hyphenated_typed_captures_keep_independent_resolved_path(hyphenated_pai
     row = selected(hyphenated_pair)[sid]
     assert row.evidence_path == [sid, f"{PARSE_TESTS}::check_marker"]
     assert row.path_revision == "both"
+
+
+@pytest.mark.parametrize("sid", ALIGNED_CAPTURES + FIXED_POINT)
+def test_hyphenated_alignment_excludes_only_proved_routes(hyphenated_pair, sid):
+    previous = selected(hyphenated_pair, format_directives="hyphenated-typed-captures")
+    assert previous[sid].evidence_path == [sid, "parse.py::parse", "parse.py::<module>"]
+    assert previous[sid].score == 40
+    assert previous[sid].path_revision == "both"
+    current = selected(hyphenated_pair)
+    assert sid not in current
+    assert current[TYPE_MISMATCH] == previous[TYPE_MISMATCH]
+    for name in ADDED_HYPHENATED_TESTS:
+        changed = f"{PARSE_TESTS}::{name}"
+        assert current[changed] == previous[changed]
+        assert current[changed].evidence_path == [changed]
+
+
+@pytest.mark.parametrize(
+    ("name", "original", "edited"),
+    [
+        ("test_right", '"hello {:>}"', "provided_format"),
+        ("test_center", "{:^}", "{:*^}"),
+        ("test_left", '("hello",)', '("hello ",)'),
+        ("test_named_aligned_typed", "{number:^d} {things}", "{field-id:^d} {field_id}"),
+        ("test_named_aligned_typed", "{number:^d} {things}", "{number:^d} {number}"),
+        ("test_named_aligned_typed", '"hello      12      people"', '"hello      0xc      people"'),
+        ("test_sign", "{: .7f}", "{:%f}"),
+        ("test_precision", '"Pi/10 = -.31415"', "provided_text"),
+        ("test_precision", '"Pi/10 = -.31415")', '"Pi/10 = -.31415", extra_types=types)'),
+        ("test_precision", '"Pi/10 = -.31415"', '"Pi/10 = -3.1415e-1"'),
+        ("test_precision", "(-0.31415,)", "(0.31415,)"),
+    ],
+)
+def test_hyphenated_alignment_keeps_incomplete_calls(hyphenated_pair, name, original, edited):
+    replace_test_source(hyphenated_pair, name, original, edited)
+    sid = f"{PARSE_TESTS}::{name}"
+    row = selected(hyphenated_pair)[sid]
+    assert row.evidence_path == [sid, "parse.py::parse", "parse.py::<module>"]
+    assert row.path_revision == "both"
+
+
+@pytest.mark.parametrize("revision", ["base", "head"])
+def test_hyphenated_alignment_requires_initialization_in_each_revision(hyphenated_pair, revision):
+    getattr(hyphenated_pair, revision).files["parse.py"] += "\nfloat = other_converter\n"
+    assert set(ALIGNED_CAPTURES + FIXED_POINT) <= selected(hyphenated_pair).keys()
+
+
+def test_hyphenated_alignment_keeps_unproved_collection(hyphenated_pair):
+    added = ADDED_HYPHENATED_TESTS[0]
+    hyphenated_pair.head.files[PARSE_TESTS] = hyphenated_pair.head.files[PARSE_TESTS].replace(
+        f"def {added}():", f"def {added}(fixture):"
+    )
+    assert set(ALIGNED_CAPTURES + FIXED_POINT) <= selected(hyphenated_pair).keys()
+
+
+def test_hyphenated_alignment_keeps_independent_call(hyphenated_pair):
+    replace_test_source(
+        hyphenated_pair, "test_precision", "(-0.31415,)", "(-0.31415,)\n    check_marker()"
+    )
+    for i, snapshot in enumerate((hyphenated_pair.base, hyphenated_pair.head)):
+        snapshot.files[PARSE_TESTS] += f"\n\ndef check_marker():\n    return {i}\n"
+    sid = f"{PARSE_TESTS}::test_precision"
+    row = selected(hyphenated_pair)[sid]
+    assert row.evidence_path == [sid, f"{PARSE_TESTS}::check_marker"]
+    assert row.path_revision == "both"

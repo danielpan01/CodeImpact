@@ -30,6 +30,9 @@ from codeimpact import (
     format_fixed_point_evaluate as fixed_point,
 )
 from codeimpact import (
+    format_hyphenated_alignment_evaluate as hyphenated_alignment,
+)
+from codeimpact import (
     format_hyphenated_fields_evaluate as hyphenated_fields,
 )
 from codeimpact import (
@@ -185,6 +188,12 @@ SUCCESSORS = (
         hyphenated_typed,
         "hyphenated-typed-captures",
         preservation.FORMAT_HYPHENATED_TYPED_TRANSITION,
+        preservation.format_hyphenated_alignment_source_hash,
+    ),
+    Successor(
+        hyphenated_alignment,
+        "hyphenated-alignment",
+        preservation.FORMAT_HYPHENATED_ALIGNMENT_TRANSITION,
     ),
 )
 

@@ -762,7 +762,7 @@ def analyze(
     token_versioned_fstrings: bool = True,
     token_cli: bool = True,
     token_curly_escape: bool = True,
-    format_directives: FormatDirectiveMode = "hyphenated-typed-captures",
+    format_directives: FormatDirectiveMode = "hyphenated-alignment",
 ) -> Report:
     started = time.perf_counter()
     before = build_index(

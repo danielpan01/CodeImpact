@@ -514,6 +514,15 @@ backreference and registers a single conversion. Unsupported types, extra
 converters, unproved calls, and independent paths retain evidence.
 [Typed and repeated capture audit](REAL_EVALUATION_V7.md#parse-typed-captures-across-the-hyphenated-field-edit)
 
+For aligned fields and fixed-point numbers, the hyphenated-field proof
+uses the same bounded assertion checks as the fractional-seconds proof.
+It verifies up to three aligned calls or four fixed-point calls per test
+and compares the tokenizer splits for each format. Only whole verified
+bodies qualify. Each captured revision independently supplies the call
+binding, capture boundaries, conversion, and result. The production
+fingerprints and test-registration checks protect the other module paths.
+[Alignment and fixed-point results](REAL_EVALUATION_V7.md#parse-alignment-and-fixed-point-captures-across-the-hyphenated-field-edit)
+
 Arbitrary mutation, reflection, descriptors, implicit protocols, closure/data flow,
 fixture injection and runtime imports remain incomplete. This filter is not a
 proof that unselected tests are independent.
