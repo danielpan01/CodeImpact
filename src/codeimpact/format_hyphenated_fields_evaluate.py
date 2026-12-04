@@ -9,6 +9,7 @@ from codeimpact.fresh_evaluate import (
     FORMAT_HYPHENATED_FIELDS_SOURCE_CHANGES,
     FORMAT_HYPHENATED_FIELDS_TRANSITION,
     PROJECT,
+    format_hyphenated_typed_source_hash,
 )
 from codeimpact.real_evaluate import main as real_main
 from codeimpact.v7_evaluate import DIRECTORY
@@ -21,7 +22,9 @@ SOURCES = FORMAT_HYPHENATED_FIELDS_SOURCE_CHANGES | {
 
 
 def evaluate_format_hyphenated_fields(directory: Path) -> dict[str, Any]:
-    receipt = verified_receipt(NAME, FORMAT_HYPHENATED_FIELDS_TRANSITION, SOURCES)
+    receipt = verified_receipt(
+        NAME, FORMAT_HYPHENATED_FIELDS_TRANSITION, SOURCES, format_hyphenated_typed_source_hash
+    )
     return measure(
         directory, evaluate_format_untyped_flags(directory), receipt, "hyphenated-fields"
     )

@@ -505,6 +505,15 @@ change must be limited to additional plain, fixture-free test definitions.
 Unproved routes and independently supported evidence keep their fallback.
 [Hyphenated-field source audit and measured delta](REAL_EVALUATION_V7.md#parse-hyphenated-field-successor)
 
+The typed and repeated capture follow-up uses the same pinned library
+pair and collection check. It reuses the bounded decimal, word, and
+repeated-field assertion proofs, then compares the two tokenizer splits
+for every call in the verified test body. Plain identifiers retain their
+group names. A repeated field with the same type uses the first group's
+backreference and registers a single conversion. Unsupported types, extra
+converters, unproved calls, and independent paths retain evidence.
+[Typed and repeated capture audit](REAL_EVALUATION_V7.md#parse-typed-captures-across-the-hyphenated-field-edit)
+
 Arbitrary mutation, reflection, descriptors, implicit protocols, closure/data flow,
 fixture injection and runtime imports remain incomplete. This filter is not a
 proof that unselected tests are independent.

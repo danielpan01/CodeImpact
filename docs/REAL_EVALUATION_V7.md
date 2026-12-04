@@ -1018,9 +1018,69 @@ evidence. Frozen labels remain draft.
 [Successor receipt](../datasets/real-v7-successors/format-hyphenated-fields-v1.json) ·
 [Source transition](../benchmarks/format-hyphenated-fields-v1-preservation.json)
 
+## Parse typed captures across the hyphenated-field edit
+
+`make evaluate-real-v7-format-hyphenated-typed-captures` checks ten calls
+in eight unchanged tests in `parse_hyphenated_fields`. Each call binds
+to the public `parse` function with literal format and input and the
+default converter map. The two pinned library ASTs preserve the field
+handler, integer converter, eager match and result assembly. The
+test module still adds only two plain, fixture-free test definitions.
+
+Both tokenizers produce the splits below. Empty split segments are omitted.
+Call lines in `tests/test_parse.py` and spans agree in both revisions.
+Spans are zero-based, half-open character indices.
+
+| Removed test and call line | Format tokens | Input | Match and asserted result |
+| --- | --- | --- | --- |
+| `test_hexadecimal`, 62 | `"{:d}"` | `"abcdef"` | No match. The decimal group requires digits or a supported base prefix. Asserts `r is None`. |
+| `test_named_typed`, 187 | `"hello "`, `"{number:d}"`, `" "`, `"{things}"` | `"hello 12 people"` | Whole `[0, 15)` and groups `[6, 8)`, `[9, 15)`. Asserts `r.named == {"number": 12, "things": "people"}`. |
+| `test_named_typed`, 189 | `"hello "`, `"{number:w}"`, `" "`, `"{things}"` | `"hello 12 people"` | Same spans. Asserts `r.named == {"number": "12", "things": "people"}`. |
+| `test_typed`, 92 | `"hello "`, `"{:d}"`, `" "`, `"{:w}"` | `"hello 12 people"` | Whole `[0, 15)` and groups `[6, 8)`, `[9, 15)`. Asserts `r.fixed == (12, "people")`. |
+| `test_typed`, 94 | `"hello "`, `"{:w}"`, `" "`, `"{:w}"` | `"hello 12 people"` | Same spans. Asserts `r.fixed == ("12", "people")`. |
+| `test_typed_fail`, 139 | `"hello "`, `"{:d}"`, `" "`, `"{:w}"` | `"hello people 12"` | No match because `"people"` fails the first group. Asserts the direct call is `None`. |
+| `test_named_repeated`, 150 | `"{n}"`, `" "`, `"{n}"` | `"x x"` | Whole `[0, 3)` and group `n` at `[0, 1)`. Asserts `r.named == {"n": "x"}`. |
+| `test_named_repeated_fail_value`, 162 | `"{n}"`, `" "`, `"{n}"` | `"x y"` | The `n` backreference fails. Asserts `r is None`. |
+| `test_named_repeated_type`, 156 | `"{n:d}"`, `" "`, `"{n:d}"` | `"1 1"` | Whole `[0, 3)` and group `n` at `[0, 1)`. Asserts `r.named == {"n": 1}`. |
+| `test_named_repeated_type_fail_value`, 168 | `"{n:d}"`, `" "`, `"{n:d}"` | `"1 2"` | The `n` backreference fails before conversion. Asserts `r is None`. |
+
+The admitted names `number`, `things`, and `n` keep their original
+group names under both normalizations. A repeated same-type `n`
+resolves from the existing name map to `(?P=n)` before the new-name
+branch. The anchored match must finish before result assembly, so
+failed matches perform no integer conversion. A successful `:d`
+capture calls the unchanged converter once for its registered group.
+The audited `"12"` and `"1"` values have no sign or base prefix,
+so conversion uses base ten. Word and untyped groups preserve their
+matched strings. Standard-library checks on CPython 3.12.0 and 3.14.7
+reproduced the token splits, matches, capture spans, and asserted results
+in both snapshots using captured source as data.
+
+Each test in the table drops its score-40, both-revision fallback through
+`parse.py::parse` to `parse.py::<module>`. There are eight removals,
+zero additions, and zero reroutes. Both added tests retain direct
+after-revision evidence. `test_named_repeated_type_mismatch` retains
+its previous evidence. The graph, retained recommendations, and the
+five other cases match the predecessor.
+
+| Scope and profile | Selected | Draft TP / FP / FN / TN | Uncertain selected | Precision | Recall |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Hyphenated fields, predecessor | 88/97 | 2 / 86 / 0 / 9 | 0 | 2/88 (2.27%) | 2/2 (100%) |
+| Hyphenated fields, successor | 80/97 | 2 / 78 / 0 / 17 | 0 | 2/80 (2.50%) | 2/2 (100%) |
+| V7, predecessor | 365/519 | 22 / 329 / 0 / 154 | 14 | 22/351 (6.27%) | 22/22 (100%) |
+| V7, successor | 357/519 | 22 / 321 / 0 / 162 | 14 | 22/343 (6.41%) | 22/22 (100%) |
+
+Precision and recall use the same frozen draft labels and exclude
+uncertain definitions. The proof retains fallback for unsupported
+converters or numeric forms, mismatched repeat types, normalized-name
+collisions, unproved collection, computed arguments, different asserted
+outcomes, and independent paths.
+[Successor receipt](../datasets/real-v7-successors/format-hyphenated-typed-captures-v1.json) ·
+[Source transition](../benchmarks/format-hyphenated-typed-captures-v1-preservation.json)
+
 ## Batched offline replay
 
-Run `make evaluate-real-v7-suite` to verify the reference and all 16
+Run `make evaluate-real-v7-suite` to verify the reference and all 17
 successors. The suite checks that its profile sequence matches the receipt
 inventory, then runs the reference validator and each successor's existing
 receipt and measurement checks. Those measurements validate provenance,
@@ -1029,7 +1089,7 @@ supplies its verified report to the next profile's predecessor check.
 The reports exposed to the writer are copies, so modifying one cannot
 change the next predecessor.
 
-The suite prints each profile's metrics and writes all 17 report
+The suite prints each profile's metrics and writes all 18 report
 filenames in `reports/`. A failed check exits nonzero and stops before
 any dependent profile runs. Reports already verified in that invocation
 remain available. The original Make targets still support individual
@@ -1037,7 +1097,7 @@ replays. To write a suite run to a separate directory, use
 `.venv/bin/python -m codeimpact.v7_suite --output-dir reports/v7-repeat`.
 
 The original batching measurement produced the same 16 reports as
-the standalone run. The hyphenated-field successor adds a 17th
-profile with **365/519 selected**, 329 draft false positives, zero
-false negatives, and 14 uncertain selections.
+the standalone run. The two hyphenated-field successors bring the
+suite to 18 profiles. The latest selects **357/519**, with 321 draft
+false positives, zero false negatives, and 14 uncertain selections.
 [Timing and verification](VALIDATION.md#batched-v7-offline-gate)
