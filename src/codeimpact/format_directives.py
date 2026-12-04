@@ -37,6 +37,7 @@ FormatDirectiveMode = (
         "literal-escaping",
         "untyped-flags",
         "hyphenated-fields",
+        "hyphenated-typed-captures",
     ]
 )
 
@@ -54,6 +55,7 @@ HYPHENATED_LIBRARY_AST = (
 )
 FIELD_TOKENS_BEFORE = re.compile(r"({{|}}|{\w*(?:\.\w+|\[[^]]+])*(?::[^}]+)?})")
 FIELD_TOKENS_AFTER = re.compile(r"({{|}}|{[\w-]*(?:\.[\w-]+|\[[^]]+])*(?::[^}]+)?})")
+HYPHENATED_MODES = {"hyphenated-fields", "hyphenated-typed-captures"}
 FRACTION = re.compile(r"\[0-9\]\{[1-9](?:,[1-9])?\}")
 FORMAT = re.compile(r"\{([a-zA-Z_][a-zA-Z_0-9]{0,31}):%Y-%m-%d %H:%M:%S\}")
 UTC_FORMAT = re.compile(r"\{([a-zA-Z_][a-zA-Z_0-9]{0,31}):%Y-%m-%d %H:%M:%S %z\}")
@@ -1083,6 +1085,10 @@ def literal_untyped_flags(
     return shape(fn, verified)
 
 
+def same_field_tokens(fmt: str) -> bool:
+    return len(fmt) <= 256 and FIELD_TOKENS_BEFORE.split(fmt) == FIELD_TOKENS_AFTER.split(fmt)
+
+
 def literal_hyphenated_route(
     index: "Index",
     sid: str,
@@ -1090,7 +1096,23 @@ def literal_hyphenated_route(
     library: str,
     production: str,
     imports: dict[str, str],
+    *,
+    typed_captures: bool,
 ) -> bool:
+    if typed_captures and (
+        literal_capture_assertions(index, sid, fn, library, production, imports)
+        or literal_repeated_captures(index, sid, fn, library, production, imports)
+    ):
+        # The assertion proofs account for every statement and admit only
+        # distinct plain names or a backreference to the same name and type.
+        # Check both tokenizers for every call, including the second call
+        # in a test that asserts both the decimal and word results.
+        return all(
+            (parsed := literal_parse_call(index, sid, call, library, production)) is not None
+            and same_field_tokens(parsed[0])
+            for call in ast.walk(fn)
+            if isinstance(call, ast.Call)
+        )
     first = fn.body[0]
     if isinstance(first, ast.Assert) and isinstance(first.test, ast.Compare):
         call = first.test.left
@@ -1099,10 +1121,7 @@ def literal_hyphenated_route(
     else:
         return False
     parsed = literal_parse_call(index, sid, call, library, production)
-    if parsed is None:
-        return False
-    fmt, _ = parsed
-    if len(fmt) > 256 or FIELD_TOKENS_BEFORE.split(fmt) != FIELD_TOKENS_AFTER.split(fmt):
+    if parsed is None or not same_field_tokens(parsed[0]):
         return False
     # The plain proof admits only unique ASCII identifiers. Neither
     # normalization changes those names, and the collision branch is dead.
@@ -1129,7 +1148,7 @@ def closed_route(
     if not isinstance(fn, ast.FunctionDef) or resolver is None:
         return False
     path = index.nodes[sid].path
-    untyped_flags = mode in {"untyped-flags", "hyphenated-fields"}
+    untyped_flags = mode == "untyped-flags" or mode in HYPHENATED_MODES
     escaping = mode == "literal-escaping" or untyped_flags
     eager_search = mode == "eager-search" or escaping
     findall = mode == "findall" or eager_search
@@ -1152,7 +1171,15 @@ def closed_route(
     if imports.get(library) != library:
         return False
     if hyphenation:
-        return literal_hyphenated_route(index, sid, fn, library, production, imports)
+        return literal_hyphenated_route(
+            index,
+            sid,
+            fn,
+            library,
+            production,
+            imports,
+            typed_captures=mode == "hyphenated-typed-captures",
+        )
     if untyped_flags and literal_untyped_flags(index, sid, fn, library, production, imports):
         return True
     if escaping and literal_escaping(index, sid, fn, library, production, imports):
@@ -1235,7 +1262,7 @@ class FormatDirectiveFallback:
             fractional = a is not None and b is not None and a != b
             hyphenation = (
                 not fractional
-                and mode == "hyphenated-fields"
+                and mode in HYPHENATED_MODES
                 and library_fingerprint(old) == HYPHENATED_LIBRARY_AST[0]
                 and library_fingerprint(new) == HYPHENATED_LIBRARY_AST[1]
             )

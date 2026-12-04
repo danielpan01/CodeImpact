@@ -636,7 +636,13 @@ V7 selects **365/519**, with **329 draft false positives and zero false
 negatives**. Both added hyphenated-field tests retain direct evidence.
 [Hyphenated-field results](docs/REAL_EVALUATION_V7.md#parse-hyphenated-field-successor)
 
-`make evaluate-real-v7-suite` verifies all 17 v7 profiles in one offline
+`make evaluate-real-v7-format-hyphenated-typed-captures` extends the
+hyphenated-field proof to bounded decimal and word captures and repeated
+named fields. Eight more recommendations drop. V7 selects **357/519**,
+with **321 draft false positives and zero false negatives**.
+[Typed and repeated capture results](docs/REAL_EVALUATION_V7.md#parse-typed-captures-across-the-hyphenated-field-edit)
+
+`make evaluate-real-v7-suite` verifies all 18 v7 profiles in one offline
 run. It writes the same reports as the standalone targets and passes
 each verified report to its immediate successor. [Suite measurements and usage](docs/VALIDATION.md#batched-v7-offline-gate)
 

@@ -48,6 +48,7 @@ class Receipt(StrictModel):
         "format-literal-escaping-v1",
         "format-untyped-flags-v1",
         "format-hyphenated-fields-v1",
+        "format-hyphenated-typed-captures-v1",
     ]
     preservation_sha256: SHA256
     predecessor_report_sha256: SHA256

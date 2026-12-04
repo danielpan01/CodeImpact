@@ -33,6 +33,9 @@ from codeimpact import (
     format_hyphenated_fields_evaluate as hyphenated_fields,
 )
 from codeimpact import (
+    format_hyphenated_typed_evaluate as hyphenated_typed,
+)
+from codeimpact import (
     format_legacy_datetime_evaluate as legacy_datetime,
 )
 from codeimpact import (
@@ -173,7 +176,15 @@ SUCCESSORS = (
         preservation.format_hyphenated_fields_source_hash,
     ),
     Successor(
-        hyphenated_fields, "hyphenated-fields", preservation.FORMAT_HYPHENATED_FIELDS_TRANSITION
+        hyphenated_fields,
+        "hyphenated-fields",
+        preservation.FORMAT_HYPHENATED_FIELDS_TRANSITION,
+        preservation.format_hyphenated_typed_source_hash,
+    ),
+    Successor(
+        hyphenated_typed,
+        "hyphenated-typed-captures",
+        preservation.FORMAT_HYPHENATED_TYPED_TRANSITION,
     ),
 )
 

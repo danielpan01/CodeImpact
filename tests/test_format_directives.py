@@ -1426,3 +1426,79 @@ def test_hyphenated_fields_keep_directly_edited_capture(hyphenated_pair):
     assert row.evidence_path == [sid]
     assert row.path_revision == "both"
     assert row.score == 90
+
+
+@pytest.mark.parametrize("sid", TYPED_CAPTURES + REPEATED_CAPTURES)
+def test_hyphenated_typed_captures_exclude_proven_routes(hyphenated_pair, sid):
+    previous = selected(hyphenated_pair, format_directives="hyphenated-fields")
+    assert previous[sid].evidence_path == [sid, "parse.py::parse", "parse.py::<module>"]
+    assert previous[sid].score == 40
+    assert previous[sid].path_revision == "both"
+    current = selected(hyphenated_pair)
+    assert sid not in current
+    assert current[TYPE_MISMATCH] == previous[TYPE_MISMATCH]
+    for name in ADDED_HYPHENATED_TESTS:
+        changed_sid = f"{PARSE_TESTS}::{name}"
+        assert current[changed_sid] == previous[changed_sid]
+        assert current[changed_sid].evidence_path == [changed_sid]
+
+
+@pytest.mark.parametrize(
+    ("name", "original", "edited"),
+    [
+        ("test_hexadecimal", '"{:d}"', "provided_format"),
+        ("test_hexadecimal", '"abcdef")', '"abcdef", extra_types={"d": convert})'),
+        (
+            "test_typed",
+            '"hello 12 people")\n    assert r.fixed == ("12",',
+            'computed_text)\n    assert r.fixed == ("12",',
+        ),
+        ("test_typed", '== ("12", "people")', '== (12, "people")'),
+        ("test_typed", '"hello 12 people"', '"hello 0xC people"'),
+        ("test_typed_fail", '"hello people 12"', '"hello 12 people"'),
+        ("test_named_typed", '"hello {number:w} {things}"', '"hello {number-w:w} {things}"'),
+        ("test_named_typed", '"hello {number:w} {things}"', '"hello {number:w} {number.x}"'),
+        ("test_named_repeated_type", '"{n:d} {n:d}"', '"{n:d} {n:w}"'),
+        ("test_named_repeated_type", '== {"n": 1}', '== {"n": "1"}'),
+        ("test_named_repeated_type_fail_value", '"1 2"', '"1 1"'),
+        (
+            "test_named_repeated",
+            '"{n} {n}", "x x"',
+            '"{user_id} {user.id}", "x x"',
+        ),
+    ],
+)
+def test_hyphenated_typed_captures_keep_unproved_routes(hyphenated_pair, name, original, edited):
+    replace_test_source(hyphenated_pair, name, original, edited)
+    sid = f"{PARSE_TESTS}::{name}"
+    row = selected(hyphenated_pair)[sid]
+    assert row.evidence_path == [sid, "parse.py::parse", "parse.py::<module>"]
+    assert row.path_revision == "both"
+
+
+def test_hyphenated_typed_captures_keep_one_sided_converter(hyphenated_pair):
+    hyphenated_pair.head.files["parse.py"] += "\nint_convert = other_converter\n"
+    assert set(TYPED_CAPTURES + REPEATED_CAPTURES) <= selected(hyphenated_pair).keys()
+
+
+def test_hyphenated_typed_captures_keep_unproved_registration(hyphenated_pair):
+    name = ADDED_HYPHENATED_TESTS[0]
+    hyphenated_pair.head.files[PARSE_TESTS] = hyphenated_pair.head.files[PARSE_TESTS].replace(
+        f"def {name}():", f"def {name}(fixture):"
+    )
+    assert set(TYPED_CAPTURES + REPEATED_CAPTURES) <= selected(hyphenated_pair).keys()
+
+
+def test_hyphenated_typed_captures_keep_independent_resolved_path(hyphenated_pair):
+    replace_test_source(
+        hyphenated_pair,
+        "test_named_repeated_type",
+        'assert r.named == {"n": 1}',
+        'assert r.named == {"n": 1}\n    check_marker()',
+    )
+    for i, snapshot in enumerate((hyphenated_pair.base, hyphenated_pair.head)):
+        snapshot.files[PARSE_TESTS] += f"\n\ndef check_marker():\n    return {i}\n"
+    sid = f"{PARSE_TESTS}::test_named_repeated_type"
+    row = selected(hyphenated_pair)[sid]
+    assert row.evidence_path == [sid, f"{PARSE_TESTS}::check_marker"]
+    assert row.path_revision == "both"
