@@ -659,6 +659,19 @@ the candidate, merged main and a changed-module baseline all selected 9/9.
 run. It writes the same reports as the standalone targets and passes
 each verified report to its immediate successor. [Suite measurements and usage](docs/VALIDATION.md#batched-v7-offline-gate)
 
+
+## Fresh analyzer evaluation v8
+
+`make evaluate-real-v8` replays four frozen changes from iniconfig,
+classify-imports and Identify. It compares the 9064e24 baseline, merged 5d72878
+analyzer and one-hop changed-module baseline. The recorded results are 63 TP,
+59 FP, zero FN and four TN for both analyzer revisions, plus three uncertain
+selected definitions. The one-hop baseline has 63 TP, 56 FP, zero FN and seven
+TN, plus two uncertain selected definitions. The fresh labels remain drafts and
+independent review is pending. [V8 dataset and protocol](datasets/real-v8/PROTOCOL.md) ·
+[Results and largest error groups](docs/REAL_EVALUATION_V8.md)
+
+
 ## Quality checks
 
 ```sh
@@ -694,6 +707,7 @@ make evaluate-real-v5-warning-callback
 make evaluate-real-v6-suite
 make evaluate-real-v7-suite
 make evaluate-schema-validation
+make evaluate-real-v8
 make verify-pilot
 cd web
 npm run install:browsers

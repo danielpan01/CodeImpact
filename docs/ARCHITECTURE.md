@@ -2087,3 +2087,16 @@ comparison location on the second. Selection uses the existing per-revision
 keyed path check. Warning emission, message matching, reflected dispatch,
 and the result of the comparison are outside this proof.
 [Warning callback trace](REAL_EVALUATION_V5.md#keyed-callbacks-in-pytestwarns)
+
+
+## Fresh-repository evaluation v8
+
+The v8 offline gate compares two frozen analyzer configurations and a simple
+one-hop changed-module selection rule. It pins complete source snapshots,
+licenses, revisions, engine hashes, test discovery and source-drafted labels.
+Each recommendation path is validated before scoring. Case-qualified IDs keep
+shared names separate across repositories. Uncertain selected and unselected
+tests are reported outside classified precision and recall. The first report
+is a strict replay receipt, not an observed runtime test result. Independent
+source-label review is pending.
+[V8 protocol and measurements](REAL_EVALUATION_V8.md)

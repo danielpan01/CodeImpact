@@ -223,6 +223,10 @@ serve:
 verify-pilot:
 	.venv/bin/python scripts/verify_pilot.py
 
+.PHONY: evaluate-real-v8
+evaluate-real-v8:
+	.venv/bin/python -m scripts.evaluate_real_v8
+
 .PHONY: evaluate-schema-validation
 evaluate-schema-validation:
 	.venv/bin/python -m scripts.evaluate_schema_validation
