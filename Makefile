@@ -227,6 +227,10 @@ verify-pilot:
 evaluate-real-v8:
 	.venv/bin/python -m scripts.evaluate_real_v8
 
+.PHONY: evaluate-real-v8-filename-dispatch
+evaluate-real-v8-filename-dispatch:
+	.venv/bin/python -m scripts.evaluate_filename_dispatch
+
 .PHONY: evaluate-schema-validation
 evaluate-schema-validation:
 	.venv/bin/python -m scripts.evaluate_schema_validation

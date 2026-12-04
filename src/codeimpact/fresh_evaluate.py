@@ -996,7 +996,38 @@ GUARDED_WRITES_SOURCE_CHANGES = {
 }
 
 
+FILENAME_TRANSITION = Path("benchmarks/filename-dispatch-v1-preservation.json")
+FILENAME_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "api",
+        "cli",
+        "execution",
+        "format_directives_evaluate",
+        "fresh_evaluate",
+        "github",
+        "v7_evaluate",
+        "worker",
+    )
+}
+
+
+def filename_source_hash(project: Path, path: str, actual: str) -> str:
+    # This transition also covers verified Git ingestion and worker transport.
+    # Their last source pins predate the guarded-write analyzer receipt.
+    if path in FILENAME_SOURCE_CHANGES and (project / FILENAME_TRANSITION).is_file():
+        receipt, _ = read_metadata(project / FILENAME_TRANSITION)
+        if (
+            actual == receipt["current_sources_sha256"][path]
+            and file_hash(project / GUARDED_WRITES_TRANSITION) == receipt["previous_receipt_sha256"]
+        ):
+            return str(receipt["previous_sources_sha256"][path])
+    return actual
+
+
 def guarded_writes_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = filename_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,

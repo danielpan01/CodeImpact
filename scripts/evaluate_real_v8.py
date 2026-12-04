@@ -2,12 +2,12 @@
 
 import argparse
 import json
+import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from codeimpact.analyzer import analyze
 from codeimpact.corpus import CorpusCase
 from codeimpact.discovery import CURRENT_POLICY
 from codeimpact.evaluate import validate_report
@@ -57,7 +57,10 @@ def load_inputs(directory):
             f"{method} settings drift",
         )
     for path, sha in engines["merged"]["sources_sha256"].items():
-        require(file_hash(safe_file(ROOT, path)) == sha, f"Frozen engine drift: {path}")
+        # Execute the archived CodeImpact entry point. Every unchanged engine
+        # dependency still has to match its original working-tree hash.
+        source = "scripts/frozen_v8/analyzer.py" if path == "src/codeimpact/analyzer.py" else path
+        require(file_hash(safe_file(ROOT, source)) == sha, f"Frozen engine drift: {path}")
     selection = read(directory, "selection.json")
     rows = selection["cases"]
     require(len(rows) == 4 and len({r["id"] for r in rows}) == 4, "Expected four distinct cases")
@@ -177,7 +180,34 @@ def evidence(case: CorpusCase, report: Report) -> dict:
 
 
 def collect(directory=DIRECTORY, *, reverse=False):
+    # Verify the read-only archive and shared dependencies before starting it.
+    load_inputs(directory)
+    process = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "scripts.frozen_v8.measure",
+            str(directory.resolve()),
+            "reverse" if reverse else "forward",
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    require(process.returncode == 0, f"Frozen engine failed: {process.stderr.strip()}")
+    return json.loads(process.stdout)
+
+
+def collect_in_frozen_engine(directory, *, reverse):
     data, discovery, engines = load_inputs(directory)
+    from codeimpact import analyzer
+
+    require(
+        Path(analyzer.__file__).resolve() == ROOT / "scripts/frozen_v8/analyzer.py",
+        "Historical replay requires the archived analyzer",
+    )
+
     cases, evidence_by_case = {}, {}
     groups = {}
     for cid in sorted(data, reverse=reverse):
@@ -189,7 +219,7 @@ def collect(directory=DIRECTORY, *, reverse=False):
         selected = {"changed_module": one_hop(case.request, labels)}
         evidence_by_case[cid] = {}
         for method in PROFILES:
-            report = analyze(case.request, **engines[method]["settings"])
+            report = analyzer.analyze(case.request, **engines[method]["settings"])
             evidence_by_case[cid][method] = evidence(case, report)
             selected[method] = {r.symbol for r in report.recommendations}
         cases[cid] = {method: metrics(labels, selected[method]) for method in METHODS}

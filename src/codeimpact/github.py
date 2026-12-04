@@ -13,6 +13,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from codeimpact import __version__
+from codeimpact.import_provenance import VENDOR, VendorTrees, import_data_tree_id
 from codeimpact.models import (
     MAX_FILE_BYTES,
     MAX_TOTAL_BYTES,
@@ -103,6 +104,13 @@ class ImportedPR:
     request: AnalysisRequest
     source: GitHubSource
     warnings: list[str]
+    vendor_trees: VendorTrees = (None, None)
+
+
+def import_data_tree(tree: Tree) -> str | None:
+    if tree.truncated or not any(entry.path == VENDOR for entry in tree.tree):
+        return None
+    return import_data_tree_id((e.path, e.mode, e.sha) for e in tree.tree)
 
 
 def parse_pr_url(url: str) -> tuple[str, int]:
@@ -138,6 +146,7 @@ class GitHubReader:
         self.requests = 0
         self.network_bytes = 0
         self.blobs: dict[str, bytes] = {}
+        self.vendor_trees: dict[str, str | None] = {}
         self.slots = asyncio.Semaphore(CONCURRENCY)
 
     async def get(self, path: str, model: type[T], limit: int = MAX_RESPONSE_BYTES) -> T:
@@ -241,6 +250,7 @@ class GitHubReader:
                         analyzer_version=__version__,
                     ),
                     sorted(set(warnings)),
+                    (self.vendor_trees.get("base"), self.vendor_trees.get("head")),
                 )
         except (TimeoutError, httpx.TimeoutException) as exc:
             raise GitHubError(
@@ -272,6 +282,7 @@ class GitHubReader:
             raise GitHubError(
                 "too_large", "Repository exceeds the 20,000-entry file listing limit."
             )
+        self.vendor_trees[revision] = import_data_tree(tree)
         files: dict[str, TreeEntry] = {}
         seen: set[str] = set()
         skipped: dict[str, list[str]] = {

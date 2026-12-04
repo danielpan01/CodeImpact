@@ -105,7 +105,7 @@ def create_app(
     ) -> GitHubPRReport:
         try:
             imported = await reader.read(request.url)
-            report = (await runner.run(imported.request)).report
+            report = (await runner.run(imported.request, vendor_trees=imported.vendor_trees)).report
             report.warnings = sorted(set(report.warnings + imported.warnings))
             return GitHubPRReport(**dict(report), source=imported.source)
         except GitHubError as exc:

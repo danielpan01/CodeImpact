@@ -1,6 +1,6 @@
 # Build plan and portfolio strategy
 
-## Active roadmap — updated December 3, 2026
+## Active roadmap — updated December 4, 2026
 
 **Recommendation accuracy is the current priority.** Milestones 1–6 match their
 implemented technical scope, including local deployment preparation. Live hosting
@@ -31,11 +31,16 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
    The fresh slice showed the v7-derived rule did not change these cases.
    Labels remain drafts with independent review pending.
    [Frozen protocol, results and next accuracy step](REAL_EVALUATION_V8.md)
-3. **Next — verify Identify's filename-only CLI dispatch.** Start with its
-   two literal `--filename-only` tests. Check the selected callable and
-   initialization in both revisions, retain the executable shebang and
-   uncertain relative-path controls, and measure any improvement separately.
-   Classify-imports descriptor consumers are the next group to investigate.
+3. **Completed — Identify filename-only CLI dispatch.** The literal switch and
+   the verified import tree rule out the shebang fallback for two tests in
+   both revisions. Identify moves from 32/36 to 30/36 selected. V8 moves from
+   59 to 57 draft false positives, with all 63 affected and three uncertain
+   definitions retained. V8 now serves as regression data.
+   [Source audit and exact delta](REAL_EVALUATION_V8.md#identify-filename-only-cli-dispatch)
+4. **Next — audit Classify-imports descriptor consumers.** Start with
+   `test_import_import_repr` and the directly affected `test_import_import_key`.
+   Check whether the repr path can observe construction or use of the cached key
+   before changing its module fallback. Measure generalization on new changes.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned
