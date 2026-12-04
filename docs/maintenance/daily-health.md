@@ -1,6 +1,6 @@
 # CodeImpact daily maintenance report
 
-Checked on **2026-12-03** (America/New_York).
+Checked on **2026-12-04** (America/New_York).
 
 Generated automatically by the daily project health workflow. This is a maintenance observation, not a new research result or application test run.
 
@@ -29,6 +29,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | README.md: corpus/real/REVIEW.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/real-v6/REVIEW.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/real-v7/REVIEW.md | PASS | Local target exists; fragment not checked |
+| README.md: datasets/real-v8/PROTOCOL.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/ARCHITECTURE.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/ARCHITECTURE.md#bounded-constructor-and-factory-arguments | PASS | Local target exists; fragment not checked |
 | README.md: docs/ARCHITECTURE.md#bounded-function-local-imports | PASS | Local target exists; fragment not checked |
@@ -92,9 +93,17 @@ Generated automatically by the daily project health workflow. This is a maintena
 | README.md: docs/REAL_EVALUATION_V7.md#literal-parse-escaping-successor | PASS | Local target exists; fragment not checked |
 | README.md: docs/REAL_EVALUATION_V7.md#literal-parse-findall-successor | PASS | Local target exists; fragment not checked |
 | README.md: docs/REAL_EVALUATION_V7.md#literal-utc-datetime-successor | PASS | Local target exists; fragment not checked |
+| README.md: docs/REAL_EVALUATION_V7.md#parse-alignment-and-fixed-point-captures-across-the-hyphenated-field-edit | PASS | Local target exists; fragment not checked |
+| README.md: docs/REAL_EVALUATION_V7.md#parse-hyphenated-field-successor | PASS | Local target exists; fragment not checked |
+| README.md: docs/REAL_EVALUATION_V7.md#parse-typed-captures-across-the-hyphenated-field-edit | PASS | Local target exists; fragment not checked |
 | README.md: docs/REAL_EVALUATION_V7.md#plain-capture-successor | PASS | Local target exists; fragment not checked |
 | README.md: docs/REAL_EVALUATION_V7.md#repeated-named-capture-successor | PASS | Local target exists; fragment not checked |
+| README.md: docs/REAL_EVALUATION_V7.md#schema-guarded-dictionary-writes | PASS | Local target exists; fragment not checked |
 | README.md: docs/REAL_EVALUATION_V7.md#untyped-parse-capture-and-flag-successor | PASS | Local target exists; fragment not checked |
+| README.md: docs/REAL_EVALUATION_V8.md | PASS | Local target exists; fragment not checked |
+| README.md: docs/REAL_EVALUATION_V8.md#classify-imports-cached-descriptor-audit | PASS | Local target exists; fragment not checked |
+| README.md: docs/REAL_EVALUATION_V8.md#identify-filename-only-cli-dispatch | PASS | Local target exists; fragment not checked |
+| README.md: docs/REAL_EVALUATION_V9.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/REPOSITORY_REVIEW.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/SET_CLEANUP_REVIEW.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/SLUGIFY_FALLBACK_REVIEW.md | PASS | Local target exists; fragment not checked |
@@ -103,6 +112,8 @@ Generated automatically by the daily project health workflow. This is a maintena
 | README.md: docs/USAGE.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/V4_REVIEW_PILOT.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/VALIDATION.md | PASS | Local target exists; fragment not checked |
+| README.md: docs/VALIDATION.md#batched-v6-offline-gate | PASS | Local target exists; fragment not checked |
+| README.md: docs/VALIDATION.md#batched-v7-offline-gate | PASS | Local target exists; fragment not checked |
 | README.md: docs/VALIDATOR_EXPORT_REVIEW.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/media/milestone8a/after-desktop-dark-map.png | PASS | Local target exists; fragment not checked |
 | README.md: docs/media/milestone8a/after-desktop-dark-tests.png | PASS | Local target exists; fragment not checked |
@@ -165,9 +176,16 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V7.md#literal-parse-escaping-successor | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V7.md#literal-parse-findall-successor | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V7.md#literal-utc-datetime-successor | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: REAL_EVALUATION_V7.md#parse-alignment-and-fixed-point-captures-across-the-hyphenated-field-edit | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: REAL_EVALUATION_V7.md#parse-hyphenated-field-successor | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: REAL_EVALUATION_V7.md#parse-typed-captures-across-the-hyphenated-field-edit | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V7.md#plain-capture-successor | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V7.md#repeated-named-capture-successor | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: REAL_EVALUATION_V7.md#schema-guarded-dictionary-writes | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V7.md#untyped-parse-capture-and-flag-successor | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: REAL_EVALUATION_V8.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: REAL_EVALUATION_V8.md#classify-imports-cached-descriptor-audit | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: REAL_EVALUATION_V8.md#identify-filename-only-cli-dispatch | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: SET_CLEANUP_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: SLUGIFY_FALLBACK_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: TEST_DISCOVERY.md | PASS | Local target exists; fragment not checked |
@@ -230,6 +248,8 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../datasets/real-v6-successors/xml-text-formatting-v1.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-v7/analyzer.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-v7/first-run.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/schema-validation/first-result.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/schema-validation/labels.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../web/tests/quality/baselines/empty-phone-light.png | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../web/tests/quality/baselines/milestone7-empty-phone-light.png | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../web/tests/quality/baselines/milestone7-zero-discovery-desktop-dark.png | PASS | Local target exists; fragment not checked |
@@ -323,9 +343,17 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: REAL_EVALUATION_V7.md#literal-parse-escaping-successor | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V7.md#literal-parse-findall-successor | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V7.md#literal-utc-datetime-successor | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V7.md#parse-alignment-and-fixed-point-captures-across-the-hyphenated-field-edit | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V7.md#parse-hyphenated-field-successor | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V7.md#parse-typed-captures-across-the-hyphenated-field-edit | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V7.md#plain-capture-successor | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V7.md#repeated-named-capture-successor | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V7.md#schema-guarded-dictionary-writes | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V7.md#untyped-parse-capture-and-flag-successor | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V8.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V8.md#classify-imports-cached-descriptor-audit | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V8.md#identify-filename-only-cli-dispatch | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: REAL_EVALUATION_V9.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REPOSITORY_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: SET_CLEANUP_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: SLUGIFY_FALLBACK_REVIEW.md | PASS | Local target exists; fragment not checked |
@@ -379,12 +407,12 @@ Live PyPI metadata compared alongside the declared constraints. The reported lat
 | h11 | ==0.16.0 | 0.16.0 | >=3.8 |
 | httpcore | ==1.0.9 | 1.0.9 | >=3.8 |
 | httpx | ==0.28.1 | 0.29.0 | >=3.10 |
-| idna | ==3.20 | 3.20 | >=3.9 |
+| idna | ==3.20 | 3.21 | >=3.10 |
 | iniconfig | ==2.3.1 | 2.3.1 | >=3.10 |
 | librt | ==0.16.0 | 0.17.0 | >=3.10 |
 | mypy | ==1.20.2 | 2.4.1 | >=3.10 |
 | mypy_extensions | ==1.2.0 | 1.2.0 | >=3.10 |
-| opentelemetry-api | ==1.45.2 | 1.45.3 | >=3.10 |
+| opentelemetry-api | ==1.45.2 | 1.46.1 | >=3.10 |
 | packaging | ==26.3 | 26.4 | >=3.10 |
 | pathspec | ==1.1.1 | 1.1.1 | >=3.9 |
 | pluggy | ==1.7.0 | 1.7.0 | >=3.10 |
