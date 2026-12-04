@@ -39,6 +39,7 @@ FormatDirectiveMode = (
         "hyphenated-fields",
         "hyphenated-typed-captures",
         "hyphenated-alignment",
+        "guarded-writes",
     ]
 )
 

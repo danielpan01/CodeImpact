@@ -983,7 +983,32 @@ FORMAT_HYPHENATED_ALIGNMENT_SOURCE_CHANGES = {
 }
 
 
+GUARDED_WRITES_TRANSITION = Path("benchmarks/guarded-writes-v1-preservation.json")
+GUARDED_WRITES_SOURCE_CHANGES = {
+    f"src/codeimpact/{name}.py"
+    for name in (
+        "analyzer",
+        "format_directives",
+        "format_directives_evaluate",
+        "format_hyphenated_alignment_evaluate",
+        "fresh_evaluate",
+    )
+}
+
+
+def guarded_writes_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        GUARDED_WRITES_TRANSITION,
+        FORMAT_HYPHENATED_ALIGNMENT_TRANSITION,
+        GUARDED_WRITES_SOURCE_CHANGES,
+    )
+
+
 def format_hyphenated_alignment_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = guarded_writes_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,

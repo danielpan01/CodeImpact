@@ -523,6 +523,20 @@ binding, capture boundaries, conversion, and result. The production
 fingerprints and test-registration checks protect the other module paths.
 [Alignment and fixed-point results](REAL_EVALUATION_V7.md#parse-alignment-and-fixed-point-captures-across-the-hyphenated-field-edit)
 
+The guarded-write proof starts at a directly bound pytest parameter table.
+It follows each admitted row into a fresh constructor and its instance
+method. A proved-false field guard permits removal of one dictionary write
+from a comparison copy of the AST. The two remaining programs must match.
+A field-only constructor and record builder can supply the guard facts
+structurally. For recursive array rendering, an audited residual module AST
+also fixes constructor defaults, properties, dispatch, imports and local
+result construction. Collection and test-file edits are checked separately.
+Reflective access to shared state within a test module preserves fallback.
+Only aggregate seeds are filtered, per test and revision pair. The stored graph
+and independent evidence paths remain available to selection.
+[Source audit and scope](REAL_EVALUATION_V7.md#schema-guarded-dictionary-writes)
+
+
 Arbitrary mutation, reflection, descriptors, implicit protocols, closure/data flow,
 fixture injection and runtime imports remain incomplete. This filter is not a
 proof that unselected tests are independent.

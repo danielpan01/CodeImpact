@@ -50,6 +50,7 @@ class Receipt(StrictModel):
         "format-hyphenated-fields-v1",
         "format-hyphenated-typed-captures-v1",
         "format-hyphenated-alignment-v1",
+        "guarded-writes-v1",
     ]
     preservation_sha256: SHA256
     predecessor_report_sha256: SHA256
