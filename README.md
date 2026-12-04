@@ -678,6 +678,12 @@ TP, 57 FP, zero FN, six TN and three uncertain selections. Uploaded snapshots
 with the same missing import keep their conservative evidence.
 [Proof and replay](docs/REAL_EVALUATION_V8.md#identify-filename-only-cli-dispatch)
 
+The cached-descriptor audit retains Classify-imports' `repr` recommendation.
+The key getter is lazy, but the changed descriptor is installed when the test
+module imports the library. The analyzer now retains import evidence for a
+bounded fixture-setup dependency found in synthetic controls. All four v8 case
+reports match the Identify successor. [Audit and scope](docs/REAL_EVALUATION_V8.md#classify-imports-cached-descriptor-audit)
+
 
 ## Quality checks
 
@@ -716,6 +722,7 @@ make evaluate-real-v7-suite
 make evaluate-schema-validation
 make evaluate-real-v8
 make evaluate-real-v8-filename-dispatch
+make evaluate-real-v8-descriptor-fixtures
 make verify-pilot
 cd web
 npm run install:browsers

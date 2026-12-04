@@ -6274,3 +6274,28 @@ The metrics use frozen source-drafted labels. Independent review is pending.
 V8 now serves as regression data. Snapshot-only analysis retains both fallback
 paths when the vendor module is missing. The Git-backed proof verifies the
 excluded module by identity without expanding report or ingestion limits.
+
+## Classify-imports cached descriptor audit
+
+Starting from clean `main` at `f81d5aed69143d9db16aebabd262e16de13780c9`,
+both existing v8 gates reproduced their pinned output before edits. The
+candidate preserves all 45 Classify-imports recommendations, including the
+15 draft-affected tests, 29 draft false positives and the uncertain subprocess
+test. Classified precision remains 15/44 (34.09%) and recall 15/15. Across v8,
+precision remains 63/120 (52.50%), recall 63/63 and all three uncertain tests
+remain selected. The separate receipt verifies the complete report digests for
+all four cases. Labels remain source drafts pending independent review.
+[Trace, synthetic deltas and remaining errors](REAL_EVALUATION_V8.md#classify-imports-cached-descriptor-audit)
+
+| Check | Observed result |
+| --- | --- |
+| Source and environment | Verified the frozen test and both production snapshots. The Git blob identities for `setup.cfg`, `tox.ini` and the CI workflow matched in both revisions. The package and CI dropped Python 3.7 in the same edit that introduced the eager lookup of `functools.cached_property`. |
+| Red regressions | Merged main omitted `test_caption` with a fixture getter read, an opaque receiver factory and an opaque decorator. During refinement, a getter-independent literal rendering control caught over-selection. Additional controls caught an autouse getter read and a module passed to an opaque configurator. |
+| Focused tests | 91 passed across the descriptor, historical descriptor binding, filename dispatch, v8, and preservation tests. These include checks for retained stronger evidence and rejection of a changed predecessor. |
+| V6 and v7 | `make evaluate-real-v6-suite` verified 22 profiles. The final result was 150/399 selected (27 TP, 119 FP, 0 FN, 241 TN, four uncertain selected). `make evaluate-real-v7-suite` verified 20 profiles, ending at 349/519 selected (22 TP, 313 FP, 0 FN, 170 TN, 14 uncertain selected). Static parsing of Schema source produced the existing invalid-escape warnings. |
+| Pathvalidate | `make evaluate-schema-validation` reproduced two TP, six FP, zero FN, zero TN and one uncertain selection for each of the three methods. |
+| V8 replays | `make evaluate-real-v8`, `make evaluate-real-v8-filename-dispatch` and `make evaluate-real-v8-descriptor-fixtures` all passed. The historical Identify entry point is archived at its pinned SHA-256, `ca5802004db61ddc6f443d42ccfae92736bd843b33ba62bcc3ec8fa03c5b3a41`. |
+| V8 determinism | Hash seed 23 in forward order and seed 173 with reversed cases and snapshot files produced identical bytes. Report SHA-256s are `306ac039229e9fe848294cf21345badb852d0742dbe2695d84e346c4e9a42165` (frozen), `864a53534a81d128e6d5b4c88a38f8b93ebe5c80cf21ebab6d3fe27b61dff5f5` (Identify) and `cb11228da66c7473a8e81ea0ed151b2f59913c5f39f93b2d16f924c89f478190` (descriptor). The eight synthetic getter-body variants also matched across seeds and reversed file order on both engines, comparing all 16 complete report digests with only `stats.elapsed_ms` excluded. Reversing Pathvalidate reproduced its first result. |
+| Historical determinism | All 22 v6 and 20 v7 report files were byte-identical between seed 23 in forward order and seed 173 with reversed cases and snapshot files. |
+| Full merge gate | `make check` passed Ruff lint and formatting, strict mypy, pytest and the production web build. Pytest reported 3,132 passed, one Linux-only address-space test skipped on macOS, 89 warnings and 92% coverage in 21m 47s. There were 88 invalid-escape warnings from captured Schema test source and one Starlette TestClient deprecation. |
+| Frozen inputs | All 414 previously tracked files under `benchmarks/`, `corpus/` and `datasets/` matched the starting commit. The new measurement and preservation record have their own filenames. |

@@ -221,3 +221,118 @@ provenance and labels, verifies every recommendation and reconstructs each old
 stable report by restoring exactly the reported removals and derived counts.
 [Preservation record](../benchmarks/filename-dispatch-v1-preservation.json) ·
 [Validated results](VALIDATION.md#identify-filename-only-dispatch)
+
+## Classify-imports cached descriptor audit
+
+**Keep `tests/classify_imports_test.py::test_import_import_repr`.** The getter
+is bypassed during formatting, but defining the class depends on the edited
+decorator. The report correctly retains an independent import path. On the
+frozen draft labels the recommendation still counts as a false positive.
+[Frozen case and rationales](../datasets/real-v8/cases/classify_cached_key.json)
+
+| Stage | Base and head source trace |
+| --- | --- |
+| Collection and setup | The unchanged test module imports the library on lines 13–19. Parameter rows and the module-level `IMPORTS` tuple construct records. The three autouse fixtures check captured warnings after the test, remove an empty path entry, and clear classification/path caches. They do not clear the record factory's cache. The local `@pytest.fixture` at lines 291–293 yields `import_obj_from_str('import Foo as bar')` with no teardown code. |
+| Construction | The unbounded LRU factory returns a previously built record on a hit. On a miss, `ast.parse(..., mode='single')` produces an `ast.Import` containing one alias. The literal dispatch dictionary selects `Import`. Its constructor stores the node and sets `is_multiple` to false. The class has an instance dictionary and ordinary attribute lookup. |
+| Formatting | Lines 355–357 compare builtin `repr` with the expected string. `Import.__repr__` calls `str(self)`. `Import.__str__` checks `is_multiple`, reads `node.names[0]` and formats its name and alias as `Foo as bar`. It appends a newline. The outer `!r` quotes and escapes the resulting string, yielding the text `import_obj_from_str('import Foo as bar\n')`. A previously cached `key` cannot alter those reads. |
+| Getter consumers | `test_import_import_key` reads `key` directly. Equality on two `Import` records reads both keys. Set insertion calls `__hash__`, which hashes the key. The `sort_key` property unpacks the key, and the sorting loop uses `operator.attrgetter('sort_key')`. The corresponding `ImportFrom` methods also consume their key. These draft-affected controls all remain selected. |
+
+In both snapshots the fixture is the sole source occurrence of the exact
+`'import Foo as bar'` input. Repeated uses of that fixture can share the LRU
+entry. The captured tests do not assign to the record's `node` or
+`is_multiple`. Independently parsing the fixture's literal with the standard
+library produced one `ast.Import` with the alias pair `('Foo', 'bar')`.
+Formatting those two strings reproduced the assertion in each revision.
+
+The test file has the same SHA-256 in both snapshots. In production, the alias
+formatter is at base lines 192–196 and head 178–182, the `Import` class at
+204–245 and 190–231, and the factory at 315–318 and 301–304 including its
+decorator. The compared source was inspected as text and ASTs.
+[Test fixture and assertion](https://github.com/asottile/classify-imports/blob/681ddd5cc4bf8320ddf396a19632b7fdde3118d1/tests/classify_imports_test.py#L291-L357) ·
+[Base implementation](https://github.com/asottile/classify-imports/blob/a3bf54cdcfa302c928ae7b9f3e4efda45dc53e46/classify_imports.py#L192-L318) ·
+[Head implementation](https://github.com/asottile/classify-imports/blob/681ddd5cc4bf8320ddf396a19632b7fdde3118d1/classify_imports.py#L178-L328)
+
+**Registration is an import-time dependency.** The base creates a type
+variable and a local generic descriptor. Each decoration stores the wrapped
+function on a new descriptor. Instance lookup invokes its `__get__`, which
+computes the value and installs it in the instance dictionary. The head deletes
+the generic descriptor and evaluates `functools.cached_property` in both
+record class bodies. CPython 3.8.0 constructs the descriptor and its lock,
+then `__set_name__` binds its attribute name. The first uncached instance
+access calls the getter and writes its result. The descriptor exists before
+pytest can supply the fixture. Class-level access also differs. The base
+forwards a `None` receiver to the getter, which reads `self.node`, while the
+3.8 descriptor returns itself. The audited fixture and formatter perform no
+class-level lookup of `key`. [Production diff](https://github.com/asottile/classify-imports/commit/681ddd5cc4bf8320ddf396a19632b7fdde3118d1) ·
+[CPython 3.8.0 implementation](https://github.com/python/cpython/blob/v3.8.0/Lib/functools.py#L930-L975)
+
+The base declares Python ≥3.7 and lists py37 in both tox and CI. The head
+declares Python ≥3.8 and replaces the py37 CI jobs. Both tox files invoke
+pytest under coverage. The six configuration blobs matched the Git object
+identities in the frozen provenance. Stock CPython 3.7.17 lacks the attribute
+looked up by the head. Python 3.7 is a base-supported environment dropped by
+the head. The common 3.8+ rendering path does not establish import equivalence
+across that change. CodeImpact's snapshot request carries source files and a
+label, with no target interpreter. This is a source-based compatibility
+boundary. Both upstream revisions were inspected solely as data. [Base package metadata](https://github.com/asottile/classify-imports/blob/a3bf54cdcfa302c928ae7b9f3e4efda45dc53e46/setup.cfg#L21) ·
+[Head package metadata](https://github.com/asottile/classify-imports/blob/681ddd5cc4bf8320ddf396a19632b7fdde3118d1/setup.cfg#L21) ·
+[Base CI matrix](https://github.com/asottile/classify-imports/blob/a3bf54cdcfa302c928ae7b9f3e4efda45dc53e46/.github/workflows/main.yml) ·
+[Head CI matrix](https://github.com/asottile/classify-imports/blob/681ddd5cc4bf8320ddf396a19632b7fdde3118d1/.github/workflows/main.yml) ·
+[CPython 3.7.17 source](https://github.com/python/cpython/blob/v3.7.17/Lib/functools.py) ·
+[Pinned tree inventories](../datasets/real-v8/provenance/classify_cached_key.json)
+
+**Analyzer correction.** The ordinary aggregate fallback can follow `repr`
+and `str` while overlooking a local fixture that reads an edited getter
+before yielding. The existing fixture-injection resolver handles a
+same-directory conftest fixture without a yield. The earlier
+descriptor proof covers a receiver-only `__call__` signature edit.
+
+For a direct `repr(parameter)`, the new check looks for the matching local
+bare `@pytest.fixture` and a reference in that fixture to the owner of a
+changed, decorated, receiver-only method. An unresolved fixture setup,
+registration or rendering route can retain the existing test-to-module and
+import edges. Both hops and the owner reference must exist in one revision.
+The check runs after ordinary selection and only supplies missing
+recommendations. The fixture does not gain a fabricated call edge. A simple
+fixture yielding a plain record with literal rendering and an ordinary lazy
+getter keeps its existing getter-body-only result. Factories returning a
+record indirectly, plugin-provided fixtures and arbitrary descriptor
+dispatch remain outside this added check. [Implementation](../src/codeimpact/descriptor_fixtures.py) ·
+[Renamed source-only controls](../tests/test_cached_descriptor_boundary.py)
+
+Against the verified predecessor, seven synthetic variants gain the same
+single ID, `test_tickets.py::test_caption`. Each gains the score-35 path
+`test_caption → test_tickets.py::<module> → tickets.py::<module>` in both
+revisions. The variants cover a fixture assertion on the getter, an opaque
+receiver factory, an opaque decorator, an autouse fixture assertion, a
+reflective getter read, a rebound decorator, and a decorator module passed to
+an opaque configurator. The explicit indirect-read control was already
+selected. The synthetic fallback represents possible reachability in the
+opaque cases. These controls are recorded separately from the v8 metrics.
+
+| Frozen draft labels | Selected | TP | FP | FN | TN | Uncertain selected | Classified precision | Recall |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Classify-imports, before and after the audit | 45/45 | 15 | 29 | 0 | 0 | 1 | 34.09% | 15/15 |
+| V8, Identify successor and descriptor successor | 123/129 | 63 | 57 | 0 | 6 | 3 | 52.50% | 63/63 |
+
+Across the four cases, the exact added, removed and rerouted ID lists are all
+empty. The candidate keeps the score-40, both-revision path
+`test_import_import_repr → tests/classify_imports_test.py::<module> → classify_imports.py::<module>`.
+The key control's recorded intermediate node is `classify_imports.py::ImportKey`.
+The equality-casing, hashable and `test_separate_import_before_from`
+controls pass through `classify_imports.py::import_obj_from_str`.
+`test_import_import_sort_key` passes through the test module. Each ends at
+the production module with score 40 and both-revision evidence.
+All four stable report digests match, including the graph, scores, and source
+ranges on every retained path. The remaining 57 draft false positives comprise
+29 in Classify-imports, 24 in Identify and four in iniconfig. The subprocess
+test `test_spec_is_none` remains the uncertain Classify-imports selection.
+[Separate replay receipt](../datasets/real-v8-successors/descriptor-fixtures-v1.json) ·
+[Historical Identify receipt with exact IDs](../datasets/real-v8-successors/filename-dispatch-v1.json)
+
+On a fresh sample, freeze source labels and the declared interpreter ranges
+before analysis. Include getter-body-only edits with and without fixture
+reads, eager registration changes, and unchanged render-only controls. Compare
+both engines' selections on the same tests, count every newly missed or newly
+overselected definition, and keep uncertain outcomes separate. V8 informed
+this work and remains regression data. Independent label review is pending.

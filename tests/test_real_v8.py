@@ -114,3 +114,15 @@ def test_separate_filename_dispatch_receipt_rejects_drift(v8, tmp_path, monkeypa
     monkeypatch.setattr(successor, "RECEIPT", changed)
     with pytest.raises(ValueError, match="receipt drift"):
         successor.replay()
+
+
+def test_descriptor_audit_rejects_changed_predecessor(v8, tmp_path, monkeypatch):
+    audit = import_module("scripts.evaluate_descriptor_fixtures")
+
+    baseline = json.loads(audit.previous.RECEIPT.read_bytes())
+    baseline["cases"]["classify_cached_key"]["after_sha256"] = "0" * 64
+    damaged = tmp_path / "predecessor.json"
+    damaged.write_text(json.dumps(baseline))
+    monkeypatch.setattr(audit.previous, "RECEIPT", damaged)
+    with pytest.raises(ValueError, match="changed a frozen v8 outcome"):
+        audit.measure()

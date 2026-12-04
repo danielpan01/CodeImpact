@@ -3,8 +3,7 @@
 import argparse
 import json
 
-from codeimpact.analyzer import analyze
-from codeimpact.fresh_evaluate import FILENAME_TRANSITION, file_hash
+from codeimpact.fresh_evaluate import FILENAME_TRANSITION, descriptor_fixture_source_hash, file_hash
 from codeimpact.github import import_data_tree
 from codeimpact.models import Recommendation
 from codeimpact.real_evaluate import Provenance, require
@@ -16,14 +15,26 @@ RECEIPT = v8.ROOT / "datasets/real-v8-successors/filename-dispatch-v1.json"
 OUTPUT = v8.ROOT / "reports/real-v8-filename-dispatch-v1-evaluation.json"
 
 
-def measure(*, reverse=False):
+def measure(*, reverse=False, descriptor_fixtures=False):
     cases, _, engines = v8.load_inputs(v8.DIRECTORY)
     require(file_hash(v8.DIRECTORY / "first-result.json") == v8.FIRST, "V8 first result changed")
     previous = v8.read(v8.DIRECTORY, "first-result.json")
     transition = v8.ROOT / FILENAME_TRANSITION
     sources = json.loads(transition.read_bytes())["current_sources_sha256"]
     for path, digest in sources.items():
-        require(file_hash(v8.safe_file(v8.ROOT, path)) == digest, f"Candidate source drift: {path}")
+        actual = file_hash(v8.safe_file(v8.ROOT, path))
+        require(
+            descriptor_fixture_source_hash(v8.ROOT, path, actual) == digest,
+            f"Filename-dispatch source drift: {path}",
+        )
+    if descriptor_fixtures:
+        from codeimpact.analyzer import analyze
+    else:
+        archive = v8.safe_file(v8.ROOT, "scripts/frozen_v8/filename_analyzer.py")
+        require(
+            file_hash(archive) == sources["src/codeimpact/analyzer.py"], "Filename analyzer drift"
+        )
+        from scripts.frozen_v8.filename_analyzer import analyze
     all_labels, all_ids = {}, set()
     result = {}
     for cid in sorted(cases, reverse=reverse):
