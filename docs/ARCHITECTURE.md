@@ -2120,3 +2120,7 @@ file modes, content identities and collection configuration first. Snapshot
 uploads require visible inert source to establish the same fact. The public
 request, export and report schemas keep their existing formats.
 [Identify source audit and replay](REAL_EVALUATION_V8.md#identify-filename-only-cli-dispatch)
+
+### Cached-property registration and fixture setup
+
+The registration check compares parsed modules in both revisions. In a flat two-file snapshot it can exclude a production-module seed for an unchanged test whose fresh fixture receiver calls only constant-return peer methods. Both snapshots must already import the standard descriptor, and all class and test declarations must have supported shapes. Independently, an explicit instance getter read in a local fixture can preserve an existing import path for its consumer. The recommendation carries the graph’s conservative module and import witnesses. PyBotB crosses external initialization and transport boundaries and retains its original paths. [Proof boundaries and evidence](PYBOTB_REGISTRATION_REVIEW.md)

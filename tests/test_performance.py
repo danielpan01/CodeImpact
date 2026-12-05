@@ -1702,7 +1702,20 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         path: filename["current_sources_sha256"][path]
         for path in fixture_boundary["changed_historical_sources"]
     }
-    extensions = (*extensions, filename, fixture_boundary)
+    registration = json.loads(
+        (ROOT / "benchmarks/cached-registration-v1-preservation.json").read_bytes()
+    )
+    assert (
+        registration["previous_receipt_sha256"]
+        == hashlib.sha256(
+            (ROOT / "benchmarks/descriptor-fixtures-v1-preservation.json").read_bytes()
+        ).hexdigest()
+    )
+    assert registration["previous_sources_sha256"] == {
+        path: fixture_boundary["current_sources_sha256"][path]
+        for path in registration["changed_historical_sources"]
+    }
+    extensions = (*extensions, filename, fixture_boundary, registration)
     assert corpus == historical.union(*(r["added_corpus_sha256"] for r in extensions))
     assert CURRENT_SOURCES <= params["current_sources_sha256"].keys()
     assert set(current["current_sources_sha256"]) == {

@@ -49,11 +49,8 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
    All 16 draft false positives concern registrations. Nine Any-auth definitions
    remain uncertain due to model initialization. Getter-only recall has no
    labeled positive denominator. [V9 results and coverage](REAL_EVALUATION_V9.md)
-6. **Next — isolate PyBotB's registration fallback.** Begin with
-   `test_botb_api_misc` and verify fixture construction, both endpoint calls,
-   module initialization and the edited neighboring test independently. Keep the
-   directly affected read selected and test fixture-warmed reads on fresh source
-   before drawing a conclusion about their recall.
+6. **Completed — audit PyBotB registration and fixture reads.** The neighboring test edit alone selects only the direct reader. Production initialization and external transport keep all eleven module fallbacks. The bounded rule distinguishes closed peer calls from a getter read in fixture setup. All four v9 report digests reproduce the predecessor. [Audit and successor replay](PYBOTB_REGISTRATION_REVIEW.md)
+7. **Next — close the fixture-read coverage gap.** Search projects with local object factories and source-visible fixture setup for an unchanged consumer of an edited getter. Freeze any qualifying labels before comparing predictions. The first 360-change screen yielded two class-level patches and no instance read in setup.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

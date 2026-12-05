@@ -60,3 +60,15 @@ def test_wrong_recommendation_revision_fails(v9):
     item.path_revision = "after"
     with pytest.raises(ValueError, match="path revision"):
         v9.evidence(case, report)
+
+
+def test_registration_candidate_rejects_a_changed_retained_path(v9, tmp_path, monkeypatch):
+    successor = import_module("scripts.evaluate_cached_registration")
+    receipt = json.loads(successor.RECEIPT.read_bytes())
+    rows = receipt["cases"]["pybotb_registration"]["evidence"]["recommendations"]
+    next(r for r in rows if r["symbol"].endswith("::test_botb_api_misc"))["path_revision"] = "after"
+    altered = tmp_path / "receipt.json"
+    altered.write_text(json.dumps(receipt))
+    monkeypatch.setattr(successor, "RECEIPT", altered)
+    with pytest.raises(ValueError, match="successor receipt drift"):
+        successor.replay()

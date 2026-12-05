@@ -239,6 +239,10 @@ evaluate-real-v8-descriptor-fixtures:
 evaluate-real-v9:
 	.venv/bin/python -m scripts.evaluate_real_v9
 
+.PHONY: evaluate-real-v9-cached-registration
+evaluate-real-v9-cached-registration:
+	.venv/bin/python -m scripts.evaluate_cached_registration
+
 .PHONY: evaluate-schema-validation
 evaluate-schema-validation:
 	.venv/bin/python -m scripts.evaluate_schema_validation
