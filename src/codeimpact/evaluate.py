@@ -4,12 +4,13 @@ import argparse
 import hashlib
 import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel
 
-from codeimpact.analyzer import analyze, build_index
+from codeimpact.analyzer import Index, analyze, build_index
 from codeimpact.corpus import CorpusCase, discover_tests, load_corpus
 from codeimpact.discovery import CURRENT_POLICY, V2_POLICY, DiscoveryPolicy
 from codeimpact.equality import EqualityMode
@@ -134,6 +135,7 @@ def validate_report(
     fixtures: bool = True,
     runtime_imports: bool = True,
     equality: EqualityMode = True,
+    indexer: Callable[..., Index] = build_index,
 ) -> None:
     """Check path contracts independently of selection labels.
 
@@ -141,7 +143,7 @@ def validate_report(
     it does not certify that the index resolves Python semantics correctly. The
     authored labels, separate discovery and existing analyzer tests cover that gap.
     """
-    before = build_index(
+    before = indexer(
         request.base,
         policy=policy,
         reexports=reexports,
@@ -149,7 +151,7 @@ def validate_report(
         runtime_imports=runtime_imports,
         equality=equality,
     )
-    after = build_index(
+    after = indexer(
         request.head,
         policy=policy,
         reexports=reexports,

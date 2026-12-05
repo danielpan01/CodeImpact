@@ -60,7 +60,7 @@ Edges point **from dependent to dependency**:
 
 - `call`: a supported call resolves to a known symbol through a direct binding
   or a test-scoped comparison trace.
-- `fixture`: one required test parameter binds to a supported same-directory pytest fixture.
+- `fixture`: a supported test parameter or an explicit pytest mark requests a source-defined fixture.
 - `import`: a module, or a function with a supported direct local import, imports a known module.
 - `module`: a symbol depends conservatively on its own module's initialization.
 
@@ -94,6 +94,34 @@ A removed fixture can serve as the changed target with before-only evidence.
 Existing changed-test and resolved-call paths keep precedence. The resolved-path
 score formula is shared, with the fixture hop counted in distance. Fixture edges
 do not enter the existing selection traversals or their fan-in calculations.
+
+### Literal plugin fixture marks
+
+A synchronous, top-level discovered test can request setup with a direct
+`@pytest.mark.usefixtures("name")` or a bounded list of literal names. The
+resolver checks for a unique, unaliased pytest import at the mark and fixture
+declaration. It admits one literal plugin module in a list or tuple assigned to
+`pytest_plugins` in the outermost captured ancestor conftest. A sibling conftest
+cannot supply this proof. A package member such as `src/pdm/pytest.py` resolves
+by its qualified plugin name. A captured top-level pytest replacement, competing
+registration or local override prevents the plugin edge.
+
+The fixture may use a bounded, nonempty literal parameter table, including one
+held in a uniquely bound name. A second, direct parametrization mark must have
+a supported literal table and distinct parameter names. The resolver checks
+each fixture name independently for a parameter or nearer binding that could
+replace it. Unknown marks, class-level marks, dynamic registrations, collection
+hooks and unsupported namespace writes decline the proof. An opaque class
+decorator can install another fixture. The check admits a bare standard-library
+`@dataclass` on a plain class when the import is uniquely bound. It assumes
+ordinary pytest collection with the captured source roots. Installed plugins,
+custom import machinery and command-line overrides are outside the model.
+
+Each revision records its own typed fixture edge from the literal argument to
+the fixture declaration. The evidence text identifies the conftest registration
+and its line. A test can request setup without receiving the fixture's return
+value. Downstream getter reads, fixture-to-fixture injection and runtime outcomes
+need separate evidence. [Pytest fixture marks](https://docs.pytest.org/en/stable/how-to/fixtures.html#use-fixtures-in-classes-and-modules-with-usefixtures) · [Pytest plugin registration](https://docs.pytest.org/en/stable/how-to/writing_plugins.html#requiring-loading-plugins-in-a-test-module-or-conftest-file)
 
 ### Bounded module-level rebinding
 
