@@ -21,7 +21,10 @@ DIRECTORY = ROOT / "datasets/fixture-getter-validation"
 OUTPUT = ROOT / "reports/fixture-getter-validation-evaluation.json"
 FREEZE = "474aa6002a401ae18d918ac6ccaf90df3906b66a6d5b9f93378fbe565a255822"
 FIRST = "ae5ca1bd4268b563fde00fd86ae52db9229d2ed946b7e6ae3fe0e25aeadcf0b2"
-ARCHIVE = "scripts/frozen_v8/descriptor_analyzer.py"
+ARCHIVES = {
+    "previous": "scripts/frozen_v8/descriptor_analyzer.py",
+    "merged": "scripts/frozen_v8/registration_analyzer.py",
+}
 OUTCOMES = {"affected", "unaffected", "uncertain"}
 
 
@@ -72,9 +75,7 @@ def frozen_inputs(directory):
         require(file_hash(safe_file(directory, name)) == expected, f"Frozen input changed: {name}")
     for method, engine in freeze["engines"].items():
         for path, expected in engine["sources_sha256"].items():
-            actual = (
-                ARCHIVE if method == "previous" and path == "src/codeimpact/analyzer.py" else path
-            )
+            actual = ARCHIVES[method] if path == "src/codeimpact/analyzer.py" else path
             require(
                 file_hash(safe_file(ROOT, actual)) == expected, f"Engine drift: {method}/{path}"
             )
@@ -144,8 +145,7 @@ def summarize(definitions, selected):
 
 def measure(directory=DIRECTORY, *, reverse=False):
     request, inventory, definitions, freeze, trees = frozen_inputs(directory)
-    from codeimpact.analyzer import analyze as merged
-    from scripts.frozen_v8.descriptor_analyzer import analyze as previous
+    from scripts.frozen_v8 import descriptor_analyzer, registration_analyzer
 
     if reverse:
         for snapshot in (request.base, request.head):
@@ -153,9 +153,9 @@ def measure(directory=DIRECTORY, *, reverse=False):
     records = {}
     evidence = {}
     selected = {}
-    for method, analyze in (("previous", previous), ("merged", merged)):
-        report = analyze(request, **freeze["settings"], vendor_trees=trees)
-        validate_report(request, report, policy=CURRENT_POLICY)
+    for method, engine in (("previous", descriptor_analyzer), ("merged", registration_analyzer)):
+        report = engine.analyze(request, **freeze["settings"], vendor_trees=trees)
+        validate_report(request, report, policy=CURRENT_POLICY, indexer=engine.build_index)
         ids = {r.symbol for r in report.recommendations}
         require(ids <= set(inventory["head"]), "Recommendation outside discovery")
         digest = stable_digest(report)

@@ -33,6 +33,7 @@ from codeimpact.equality import EqualityMode, add_comparison_edges, add_keyed_ex
 from codeimpact.explicit_reexports import add_reexport_edges
 from codeimpact.filename_dispatch import PRODUCTION as FILENAME_MODULE
 from codeimpact.filename_dispatch import filename_exclusions
+from codeimpact.fixture_marks import add_fixture_edges
 from codeimpact.format_directives import FormatDirectiveFallback, FormatDirectiveMode
 from codeimpact.guarded_writes import guarded_write_exclusions
 from codeimpact.import_provenance import VendorTrees
@@ -56,7 +57,6 @@ from codeimpact.module_data import ModuleDataFallback
 from codeimpact.namespace_callback import add_namespace_callback_edges
 from codeimpact.parameter_rows import ParameterRows
 from codeimpact.partial_bindings import PartialBindings
-from codeimpact.pytest_fixtures import add_fixture_edges
 from codeimpact.pytest_registration import PytestRegistration
 from codeimpact.regex_initializer import RegexInitializerFallback
 from codeimpact.runtime_imports import add_runtime_import_edges

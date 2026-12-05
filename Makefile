@@ -247,6 +247,10 @@ evaluate-real-v9-cached-registration:
 evaluate-fixture-getter-validation:
 	.venv/bin/python -m scripts.evaluate_fixture_getters
 
+.PHONY: evaluate-fixture-marks
+evaluate-fixture-marks:
+	.venv/bin/python -m scripts.evaluate_fixture_marks
+
 .PHONY: evaluate-schema-validation
 evaluate-schema-validation:
 	.venv/bin/python -m scripts.evaluate_schema_validation

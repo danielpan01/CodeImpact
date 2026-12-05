@@ -1028,11 +1028,33 @@ CACHED_REGISTRATION_CHANGES = {
 }
 
 
+FIXTURE_MARKS_TRANSITION = Path("benchmarks/fixture-marks-v1-preservation.json")
+FIXTURE_MARKS_CHANGES = {
+    "src/codeimpact/analyzer.py",
+    "src/codeimpact/evaluate.py",
+    "src/codeimpact/fresh_evaluate.py",
+    "scripts/evaluate_cached_registration.py",
+}
+
+
+def fixture_marks_source_hash(project: Path, path: str, actual: str) -> str:
+    # The report validator's last pin predates the registration receipt.
+    if path in FIXTURE_MARKS_CHANGES and (project / FIXTURE_MARKS_TRANSITION).is_file():
+        receipt, _ = read_metadata(project / FIXTURE_MARKS_TRANSITION)
+        if (
+            actual == receipt["current_sources_sha256"][path]
+            and file_hash(project / CACHED_REGISTRATION_TRANSITION)
+            == receipt["previous_receipt_sha256"]
+        ):
+            return str(receipt["previous_sources_sha256"][path])
+    return actual
+
+
 def cached_registration_source_hash(project: Path, path: str, actual: str) -> str:
     return _previous_source_hash(
         project,
         path,
-        actual,
+        fixture_marks_source_hash(project, path, actual),
         CACHED_REGISTRATION_TRANSITION,
         DESCRIPTOR_FIXTURE_TRANSITION,
         CACHED_REGISTRATION_CHANGES,

@@ -33,4 +33,25 @@ The specialized cached-getter fallback looks for a same-module fixture, an undec
 
 Across the two analyzers there were zero added or removed IDs, recovered affected tests, newly missed tests, newly unnecessary recommendations or changed witnesses. All 14 whole-change misses and both unnecessary recommendations were already present before the correction. Whole-change labels have zero uncertain outcomes. Under the separate getter-specific labels both analyzers have 0 TP, 2 FP, 11 FN, 2 TN and three uncertain unselected. The one-hop counts under those labels are 0 TP, 0 FP, 11 FN, 4 TN and three uncertain unselected. The first receipt contains every full-head selection ID, the per-definition outcome lists and all typed evidence used by the slice. Replay validates every full-report recommendation before scoring the 18 labels. [First measured result](../datasets/fixture-getter-validation/first-result.json)
 
-Run `make evaluate-fixture-getter-validation` offline. The next accuracy step is to establish a fixture dependency from a literal `pytest.mark.usefixtures` name through a source-visible `pytest_plugins` registration. Begin with a renamed synthetic example, scoped fixture overrides and same-named plugins as controls. Keep the cached getter, external plugins and other independent routes conservative wherever their bindings remain unproved. Once used for development this slice should serve as regression data.
+Run `make evaluate-fixture-getter-validation` offline to reproduce this first measurement. It identified the missing dependency from a literal `pytest.mark.usefixtures` request to a fixture in a registered plugin.
+
+## Literal plugin fixture marks
+
+`make evaluate-fixture-marks` compares the candidate with the archived registration analyzer on the same complete snapshots and 18 draft labels. This slice now serves as regression data. The original `make evaluate-fixture-getter-validation` still checks the exact bytes of its two engines and reindexes each historical report with its own engine.
+
+In both PDM revisions, `tests/conftest.py:20` registers `pdm.pytest` in a literal list. The more local `tests/cli/conftest.py` defines other fixtures. Neither it nor the two test modules overrides `venv_backends`. The package module `src/pdm/pytest.py` imports pytest and declares the fixture at lines 631–637. Its parameter list at line 628 contains the two literal backend names. CodeImpact preserves one definition-level edge per test and fixture across both backend values.
+
+| Test module | Test | Mark line, base and head | Fixture target |
+| --- | --- | ---: | --- |
+| `tests/cli/test_venv.py` | `test_venv_activate` | 108 | `venv_backends` |
+| `tests/cli/test_venv.py` | `test_venv_activate_custom_prompt` | 128 | `venv_backends` |
+| `tests/cli/test_venv.py` | `test_venv_purge_interactive` | 206 | `venv_backends` |
+| `tests/test_project.py` | `test_create_venv_first_time` | 188 | `venv_backends` |
+| `tests/test_project.py` | `test_create_venv_in_project` | 201 | `venv_backends`, `local_finder` |
+| `tests/test_project.py` | `test_find_interpreters_from_venv` | 213 | `venv_backends` |
+
+The full graph gained **53 both-revision fixture edges from 52 tests**. Their targets are `working_set` (21), `local_finder` (19), `repository` (7) and `venv_backends` (6). The graph now has 1,769 nodes and 3,094 edges. The new receipt records each edge ID, both source ranges and its registration context. The candidate uses existing schema 2.1 for typed fixture evidence. The frozen PDM report uses 2.0. [Exact edge and recommendation delta](../datasets/fixture-getter-successors/fixture-marks-v1.json)
+
+**The candidate recovered zero recommendations.** All 211 full-head recommendations keep their IDs, scores and witnesses. The fixture accesses `project.project_config` on the object supplied by the `project` fixture. That attribute read has no resolved path to the edited getter. The marked subset stays at 0/6. On the 18 whole-change labels the candidate has 0 TP, 2 FP, 14 FN and 2 TN (precision 0/2, recall 0/14). The two publishing false positives keep their score-30 import paths. Getter-specific labels still have 11 missed affected tests and three unselected uncertain tests. Review status remains single-author draft.
+
+The marks establish setup requests under normal source-visible collection. Unsupported marks and registration shapes, capture gaps and external plugin behavior remain boundaries. An opaque class decorator can return a nearer fixture, so the resolver declines the plugin edge in that case. Both pinned PDM revisions use a direct standard-library `@dataclass` on plain classes in the participating modules. A renamed synthetic case separately demonstrates a complete marked-test → plugin-fixture → changed-function recommendation, including a registration present in only one revision. PDM’s missing fixture-to-getter path remains the next accuracy question.
