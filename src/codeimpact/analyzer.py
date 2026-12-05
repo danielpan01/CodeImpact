@@ -16,6 +16,7 @@ from typing import Literal
 
 from codeimpact.additive_exports import AdditiveExports
 from codeimpact.arguments import ArgumentFallback
+from codeimpact.cached_registration import fixture_getter_paths, registration_exclusions
 from codeimpact.call_arguments import CallArgumentFilter, CallBinding
 from codeimpact.comparison_helper import add_comparison_helper_edges
 from codeimpact.descriptor_binding import DescriptorFallback
@@ -872,6 +873,8 @@ def analyze(
         if registration is not None and (token_operations or regex_helpers)
         else None
     )
+    cached_registrations = registration_exclusions(before, after)
+    registration_modules = set(cached_registrations.values())
     changed_ids = set(changed)
     changed_modules = {nodes[sid].path for sid in changed if nodes[sid].kind == "module"}
     write_exclusions = (
@@ -982,6 +985,7 @@ def analyze(
                     and nodes[seed].path in registration.test_modules
                     or regex_fallback is not None
                     and nodes[seed].path in regex_fallback.production_paths
+                    or nodes[seed].path in registration_modules
                     or nodes[seed].path in write_paths
                     or directives is not None
                     and nodes[seed].path in directives.paths
@@ -995,6 +999,7 @@ def analyze(
                 and rows.allows(sid, path)
                 and not registration_excludes(sid, path)
                 and not operation_excludes(sid, path)
+                and cached_registrations.get(sid) != path
                 and path not in write_exclusions.get(sid, ())
                 and not directive_excludes(sid, path)
                 and (
@@ -1246,7 +1251,7 @@ def analyze(
     ):
         edges = merge_edges(before, after)
     # Keep every previously established path, including independent fallbacks.
-    for fixture_path in sorted(fixture_repr_paths(fallback)):
+    for fixture_path in sorted(fixture_repr_paths(fallback) | fixture_getter_paths(fallback)):
         paths.setdefault(fixture_path[0], list(fixture_path))
     recommendations = []
     for sid in sorted(paths):

@@ -24,6 +24,7 @@ OUTPUT = ROOT / "reports/real-v9-evaluation.json"
 FREEZE = "e6a0fa0908e30aa02dab7a8874880a12b9a863a69fce8ad30201e8d4bc01d041"
 FIRST = "aa5ffb6718bcf3cb8ba7cc0cac77f997a75d4e360ef43d8e43696127ff41cd27"
 ARCHIVE = "scripts/frozen_v8/filename_analyzer.py"
+DESCRIPTOR_ARCHIVE = "scripts/frozen_v8/descriptor_analyzer.py"
 METHODS = ("previous", "merged", "changed_module")
 
 
@@ -73,9 +74,9 @@ def frozen_inputs(directory: Path):
         require(file_hash(safe_file(directory, path)) == digest, f"Frozen input changed: {path}")
     for method, record in freeze["engines"].items():
         for path, digest in record["sources_sha256"].items():
-            actual = (
-                ARCHIVE if method == "previous" and path == "src/codeimpact/analyzer.py" else path
-            )
+            actual = path
+            if path == "src/codeimpact/analyzer.py":
+                actual = ARCHIVE if method == "previous" else DESCRIPTOR_ARCHIVE
             require(file_hash(safe_file(ROOT, actual)) == digest, f"Engine drift: {method}/{path}")
     require(
         file_hash(ROOT / "scripts/evaluate_schema_validation.py") == freeze["one_hop_sha256"],
@@ -162,7 +163,7 @@ def frozen_inputs(directory: Path):
 
 def measure(directory=DIRECTORY, *, reverse=False):
     data, settings = frozen_inputs(directory)
-    from codeimpact.analyzer import analyze as merged
+    from scripts.frozen_v8.descriptor_analyzer import analyze as merged
     from scripts.frozen_v8.filename_analyzer import analyze as previous
 
     result = {

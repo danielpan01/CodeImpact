@@ -1019,7 +1019,28 @@ FILENAME_SOURCE_CHANGES = {
 }
 
 
+CACHED_REGISTRATION_TRANSITION = Path("benchmarks/cached-registration-v1-preservation.json")
+CACHED_REGISTRATION_CHANGES = {
+    "src/codeimpact/analyzer.py",
+    "src/codeimpact/fresh_evaluate.py",
+    "scripts/evaluate_filename_dispatch.py",
+    "scripts/evaluate_descriptor_fixtures.py",
+}
+
+
+def cached_registration_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        CACHED_REGISTRATION_TRANSITION,
+        DESCRIPTOR_FIXTURE_TRANSITION,
+        CACHED_REGISTRATION_CHANGES,
+    )
+
+
 def descriptor_fixture_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = cached_registration_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,

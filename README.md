@@ -687,7 +687,7 @@ reports match the Identify successor. [Audit and scope](docs/REAL_EVALUATION_V8.
 
 ## Analyzer evaluation v9
 
-`make evaluate-real-v9` compares two frozen analyzers and one-hop changed-module selection on four fresh cached-descriptor changes. Both analyzers selected the same 26 of 65 definitions, including one draft-affected, 16 draft-unaffected and nine uncertain tests. The sole affected test was directly edited. The next accuracy target is PyBotB's eleven conservative module paths. [V9 results and coverage limits](docs/REAL_EVALUATION_V9.md)
+`make evaluate-real-v9` compares two frozen analyzers and one-hop changed-module selection on four fresh cached-descriptor changes. Both analyzers selected the same 26 of 65 definitions, including one draft-affected, 16 draft-unaffected and nine uncertain tests. The sole affected test was directly edited. The registration successor retains PyBotB's eleven module paths. Fixture construction and endpoint calls cross an unpinned transport boundary. A closed synthetic fixture distinguishes peer calls from reads of an edited getter. [V9 results and coverage limits](docs/REAL_EVALUATION_V9.md)
 
 ## Quality checks
 
@@ -728,6 +728,7 @@ make evaluate-real-v8
 make evaluate-real-v8-filename-dispatch
 make evaluate-real-v8-descriptor-fixtures
 make evaluate-real-v9
+make evaluate-real-v9-cached-registration
 make verify-pilot
 cd web
 npm run install:browsers

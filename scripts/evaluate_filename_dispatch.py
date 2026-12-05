@@ -28,7 +28,7 @@ def measure(*, reverse=False, descriptor_fixtures=False):
             f"Filename-dispatch source drift: {path}",
         )
     if descriptor_fixtures:
-        from codeimpact.analyzer import analyze
+        from scripts.frozen_v8.descriptor_analyzer import analyze
     else:
         archive = v8.safe_file(v8.ROOT, "scripts/frozen_v8/filename_analyzer.py")
         require(
