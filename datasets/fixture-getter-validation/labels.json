@@ -1,0 +1,293 @@
+{
+  "definitions": {
+    "tests/cli/test_publish.py::test_package_call_gpg_sign": {
+      "getter_reachability": "unaffected",
+      "group": "bypass",
+      "label": "unaffected",
+      "rationale": "Constructs PackageFile from the wheel and uses the module-wide mock_run_gpg fixture. The mock writes a fake signature. There is no Core, Project or configuration getter. Importing the publish command class does not register a command; the changed ignore-python option only stores its arguments at import.",
+      "spans": {
+        "base": [
+          51,
+          60
+        ],
+        "head": [
+          51,
+          60
+        ]
+      }
+    },
+    "tests/cli/test_publish.py::test_parse_metadata_with_non_ascii_chars": {
+      "getter_reachability": "unaffected",
+      "group": "bypass",
+      "label": "unaffected",
+      "rationale": "Reads distribution metadata through PackageFile and checks two Unicode strings. The module-wide signing mock does not create a Project or parse CLI options.",
+      "spans": {
+        "base": [
+          35,
+          41
+        ],
+        "head": [
+          35,
+          41
+        ]
+      }
+    },
+    "tests/cli/test_venv.py::test_conda_backend_create": {
+      "getter_reachability": "uncertain",
+      "group": "same_module",
+      "label": "affected",
+      "rationale": "The project fixture constructs Core, including changed command registration. The CondaBackend code is outside the supported snapshot under a venv directory. Its own getter use is uncertain.",
+      "spans": {
+        "base": [
+          256,
+          289
+        ],
+        "head": [
+          256,
+          289
+        ]
+      }
+    },
+    "tests/cli/test_venv.py::test_venv_activate": {
+      "getter_reachability": "affected",
+      "group": "marked_setup",
+      "label": "affected",
+      "rationale": "Selects a backend and verifies activation output after the fixture writes the backend and prompt into project_config.",
+      "spans": {
+        "base": [
+          109,
+          125
+        ],
+        "head": [
+          109,
+          125
+        ]
+      }
+    },
+    "tests/cli/test_venv.py::test_venv_activate_custom_prompt": {
+      "getter_reachability": "affected",
+      "group": "marked_setup",
+      "label": "affected",
+      "rationale": "Checks the mocked backend received the same prompt as the fixture persisted on the project.",
+      "spans": {
+        "base": [
+          129,
+          136
+        ],
+        "head": [
+          129,
+          136
+        ]
+      }
+    },
+    "tests/cli/test_venv.py::test_venv_activate_error": {
+      "getter_reachability": "affected",
+      "group": "same_module",
+      "label": "affected",
+      "rationale": "Writes project.project_config, then invokes the changed CLI dispatch to exercise activation errors.",
+      "spans": {
+        "base": [
+          147,
+          158
+        ],
+        "head": [
+          147,
+          158
+        ]
+      }
+    },
+    "tests/cli/test_venv.py::test_venv_activate_project_without_python": {
+      "getter_reachability": "uncertain",
+      "group": "same_module",
+      "label": "affected",
+      "rationale": "Clears the saved interpreter and invokes the changed CLI dispatch. The missing-interpreter branch of the excluded venv command provides no additional verified getter read.",
+      "spans": {
+        "base": [
+          139,
+          143
+        ],
+        "head": [
+          139,
+          143
+        ]
+      }
+    },
+    "tests/cli/test_venv.py::test_venv_auto_create": {
+      "getter_reachability": "affected",
+      "group": "same_module",
+      "label": "affected",
+      "rationale": "Writes python.use_venv via project.project_config before invoking install.",
+      "spans": {
+        "base": [
+          163,
+          175
+        ],
+        "head": [
+          163,
+          175
+        ]
+      }
+    },
+    "tests/cli/test_venv.py::test_venv_backend_create": {
+      "getter_reachability": "uncertain",
+      "group": "same_module",
+      "label": "affected",
+      "rationale": "The project fixture constructs Core and registers commands. The VenvBackend implementation is in an excluded venv directory, so a getter read within that backend remains uncertain.",
+      "spans": {
+        "base": [
+          238,
+          253
+        ],
+        "head": [
+          238,
+          253
+        ]
+      }
+    },
+    "tests/cli/test_venv.py::test_venv_create": {
+      "getter_reachability": "affected",
+      "group": "same_module",
+      "label": "affected",
+      "rationale": "Writes venv.in_project on project.project_config and exercises the changed CLI dispatcher.",
+      "spans": {
+        "base": [
+          32,
+          39
+        ],
+        "head": [
+          32,
+          39
+        ]
+      }
+    },
+    "tests/cli/test_venv.py::test_venv_create_in_project": {
+      "getter_reachability": "affected",
+      "group": "same_module",
+      "label": "affected",
+      "rationale": "Writes venv.in_project on the fresh project and checks the local directory through two CLI calls.",
+      "spans": {
+        "base": [
+          43,
+          50
+        ],
+        "head": [
+          43,
+          50
+        ]
+      }
+    },
+    "tests/cli/test_venv.py::test_venv_list": {
+      "getter_reachability": "affected",
+      "group": "same_module",
+      "label": "affected",
+      "rationale": "Updates project.project_config and calls the CLI to create and list environments.",
+      "spans": {
+        "base": [
+          67,
+          75
+        ],
+        "head": [
+          67,
+          75
+        ]
+      }
+    },
+    "tests/cli/test_venv.py::test_venv_purge_interactive": {
+      "getter_reachability": "affected",
+      "group": "marked_setup",
+      "label": "affected",
+      "rationale": "Configures and creates a virtual environment on the fixture-provided project, then checks the interactive purge.",
+      "spans": {
+        "base": [
+          208,
+          215
+        ],
+        "head": [
+          208,
+          215
+        ]
+      }
+    },
+    "tests/models/test_specifiers.py::test_impossible_pyspec": {
+      "getter_reachability": "unaffected",
+      "group": "bypass",
+      "label": "unaffected",
+      "rationale": "Exercises PySpecSet intersections, unions and copies in unchanged model code without constructing a Project or a command parser.",
+      "spans": {
+        "base": [
+          71,
+          79
+        ],
+        "head": [
+          71,
+          79
+        ]
+      }
+    },
+    "tests/models/test_versions.py::test_normalize_non_standard_version": {
+      "getter_reachability": "unaffected",
+      "group": "bypass",
+      "label": "unaffected",
+      "rationale": "Constructs Version from a literal and checks the normalized spelling. The unchanged model requires no Project, CLI or setup fixture.",
+      "spans": {
+        "base": [
+          21,
+          23
+        ],
+        "head": [
+          21,
+          23
+        ]
+      }
+    },
+    "tests/test_project.py::test_create_venv_first_time": {
+      "getter_reachability": "affected",
+      "group": "marked_setup",
+      "label": "affected",
+      "rationale": "Merges a location setting into the fixture-initialized project_config and checks where install created the environment.",
+      "spans": {
+        "base": [
+          189,
+          198
+        ],
+        "head": [
+          189,
+          198
+        ]
+      }
+    },
+    "tests/test_project.py::test_create_venv_in_project": {
+      "getter_reachability": "affected",
+      "group": "marked_setup",
+      "label": "affected",
+      "rationale": "Updates the same configuration and checks the in-project environment and pip selection.",
+      "spans": {
+        "base": [
+          203,
+          210
+        ],
+        "head": [
+          203,
+          210
+        ]
+      }
+    },
+    "tests/test_project.py::test_find_interpreters_from_venv": {
+      "getter_reachability": "affected",
+      "group": "marked_setup",
+      "label": "affected",
+      "rationale": "Updates the shared configuration and inspects the interpreter created under its selected backend.",
+      "spans": {
+        "base": [
+          214,
+          223
+        ],
+        "head": [
+          214,
+          223
+        ]
+      }
+    }
+  },
+  "review": "Single-author source drafts before measurement; independent review pending."
+}

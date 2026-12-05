@@ -1,6 +1,6 @@
 # Build plan and portfolio strategy
 
-## Active roadmap — updated December 4, 2026
+## Active roadmap — updated December 5, 2026
 
 **Recommendation accuracy is the current priority.** Milestones 1–6 match their
 implemented technical scope, including local deployment preparation. Live hosting
@@ -50,7 +50,8 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
    remain uncertain due to model initialization. Getter-only recall has no
    labeled positive denominator. [V9 results and coverage](REAL_EVALUATION_V9.md)
 6. **Completed — audit PyBotB registration and fixture reads.** The neighboring test edit alone selects only the direct reader. Production initialization and external transport keep all eleven module fallbacks. The bounded rule distinguishes closed peer calls from a getter read in fixture setup. All four v9 report digests reproduce the predecessor. [Audit and successor replay](PYBOTB_REGISTRATION_REVIEW.md)
-7. **Next — close the fixture-read coverage gap.** Search projects with local object factories and source-visible fixture setup for an unchanged consumer of an edited getter. Freeze any qualifying labels before comparing predictions. The first 360-change screen yielded two class-level patches and no instance read in setup.
+7. **Completed — fresh validation of a fixture setup read.** Six unchanged PDM tests request a fixture that reads the edited project configuration getter. Both frozen analyzers missed all six. On the full 18-definition slice each had 0 TP, 2 FP, 14 FN and 2 TN against the source drafts. Three getter-specific paths remain uncertain. Direct injection of a returned, getter-warmed object still lacks a fresh positive. [Search, source trace and measured results](FIXTURE_GETTER_VALIDATION.md)
+8. **Next — resolve literal pytest fixture marks through a source-visible plugin registration.** Trace a marked consumer through conftest to the fixture definition. Verify scope, overrides and competing bindings before using this dependency as evidence. Use the PDM slice as regression data when it informs implementation.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned
