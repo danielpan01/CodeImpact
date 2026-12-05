@@ -5702,6 +5702,8 @@ negatives, and all 14 uncertain selections.
 
 | Check | Observed result |
 | --- | --- |
+| Pinned evaluation gates | All 81 Make evaluation targets passed, including the 39 configured in CI, both batched suites, every standalone replay and the new receiver gate. |
+| Full merge gate | `make check` passed Ruff lint and formatting (231 files), strict mypy (123 source files), pytest and the TypeScript/Vite production build. Pytest reported 3,241 passed, one skipped, 89 warnings and 92% coverage in 3,781.09 seconds. The skip covers Linux-only address-space enforcement on macOS. Frozen Schema source generated 88 invalid-escape warnings. Starlette TestClient generated one deprecation warning. `git diff --check` passed. |
 | Focused regressions | 82 passed. Controls cover `%f`, unknown aliases and computed values, custom converters, malformed inputs, wrong capture indices and values, one-sided initializer changes, and independent test-module evidence. The 24 captured-source invalid-escape warnings still appear. |
 | `make check` | Ruff lint and formatting, mypy, and the production frontend build passed. Pytest reported 2,691 passed, one Linux-only `RLIMIT_AS` skip on macOS, and 91% coverage with `COVERAGE_CORE=sysmon`. The 25 warnings were 24 captured-source warnings and the existing Starlette TestClient deprecation. |
 | Standard-library checks | CPython 3.12.0 and 3.14.7 matched the seven legacy regex layouts, converter arguments, and trailing captures in each snapshot. The production parser and tests were inspected as data. |
@@ -6359,3 +6361,20 @@ The working tree started clean on merged `f7d63a4d2d1504e0341e832164959c02b7d373
 | Full merge gate | After the class decorator check was tightened, `make check` passed Ruff lint and formatting (227 files), strict mypy (122 source files), pytest and the TypeScript/Vite production build. Pytest reported **3,220 passed, one skipped, 89 warnings and 92% coverage** in 1,419.21 seconds. The skip is Linux-only address-space enforcement on macOS. There were 88 invalid-escape warnings from frozen Schema source and one Starlette TestClient deprecation. `git diff --check` passed. |
 
 The directly requested fixture is now visible in the graph. The missing dependency lies inside setup, where the receiver comes from a second fixture and the configuration is read through a cached descriptor. The validation uses source drafts with independent review pending. [Source lines, remaining misses and exact successor evidence](FIXTURE_GETTER_VALIDATION.md#literal-plugin-fixture-marks)
+
+## Fixture-supplied receivers and cached getter reads
+
+Reference `ff5baacdb7da40458d28438fc5c2a88411960854` reproduced both existing PDM receipts before implementation. The positive synthetic test and its two one-revision variants failed because the graph contained the marked fixture request but lacked the getter read. A separate failing control exposed a competing plugin module on pytest’s prepended import path. The final proof checks both the plugin and model import roots.
+
+| Measurement | Observed result |
+| --- | --- |
+| Synthetic control | Two both-revision graph edges added. `prepare → tin` records fixture injection at line 9. `prepare → Swatch.shade` records the cold read at line 10. One added recommendation, `test_canvas`, score 70. Zero removals or reroutes. |
+| Frozen PDM | Zero edge, score, evidence or recommendation changes. All six marked tests still lack a witness to the edited getter. The full stable report SHA-256 is `23d9befed527925612beca50dabdcd644c16c8de1cc8112f1eca1965a571eedf`. The 18 source-draft labels yield 0 TP, 2 FP, 14 FN and 2 TN. The three getter-specific uncertain tests remain unselected. |
+| Historical inputs | All 452 previously tracked files under `benchmarks/`, `corpus/` and `datasets/` match the starting commit. The archived fixture-mark analyzer matches its original source pin `24bf2233b7d7d3b29574c81134be55ef4d3b9e8bc48258ffd91c109f52264ec0`. |
+| Pinned evaluation gates | All 81 Make evaluation targets passed, including the 39 configured in CI, both batched suites, every standalone replay and the new receiver gate. |
+| Full merge gate | `make check` passed Ruff lint and formatting (231 files), strict mypy (123 source files), pytest and the TypeScript/Vite production build. Pytest reported 3,241 passed, one skipped, 89 warnings and 92% coverage in 3,781.09 seconds. The skip covers Linux-only address-space enforcement on macOS. Frozen Schema source generated 88 invalid-escape warnings. Starlette TestClient generated one deprecation warning. `git diff --check` passed. |
+| Focused regressions | 82 passed, including one-sided and disjoint revision evidence, provider shadowing, descriptor mutation, cold/warm receivers, direct test edits, receipt tampering and historical source preservation. |
+| Deterministic replay | Three receipts each reproduced byte-for-byte with hash seed 1 and forward order, then seed 73 and both input maps reversed. The new serialized receipt SHA-256 is `5bab8ebe91cccaa2a2491632e71d45d7a73db6a10598540da5c2348d21f7d443`. |
+| Live historical comparison | The current analyzer reproduced all four v8 descriptor and all four v9 registration full-report digests, excluding only `stats.elapsed_ms`. Each recommendation’s typed edges and revision ranges passed validation. |
+
+The PDM source trace distinguishes the default factory, the installed entry-point boundary and CLI registration. The separately pinned successor records exact predecessor and candidate graph digests, synthetic changes, both retained slice witnesses and every remaining missed ID. Independent label review remains pending. [Receiver audit](FIXTURE_GETTER_VALIDATION.md#fixture-supplied-receivers) · [Successor receipt](../datasets/fixture-getter-successors/fixture-receivers-v1.json)

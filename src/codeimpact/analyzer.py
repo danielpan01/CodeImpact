@@ -33,7 +33,7 @@ from codeimpact.equality import EqualityMode, add_comparison_edges, add_keyed_ex
 from codeimpact.explicit_reexports import add_reexport_edges
 from codeimpact.filename_dispatch import PRODUCTION as FILENAME_MODULE
 from codeimpact.filename_dispatch import filename_exclusions
-from codeimpact.fixture_marks import add_fixture_edges
+from codeimpact.fixture_receivers import index_fixture_reads
 from codeimpact.format_directives import FormatDirectiveFallback, FormatDirectiveMode
 from codeimpact.guarded_writes import guarded_write_exclusions
 from codeimpact.import_provenance import VendorTrees
@@ -562,7 +562,7 @@ def build_index(
     if reexports:
         add_reexport_edges(index)
     if fixtures:
-        add_fixture_edges(index)
+        index_fixture_reads(index)
     if equality:
         add_comparison_edges(index, mode=equality)
     if equality in (
@@ -1120,8 +1120,8 @@ def analyze(
                 paths[sid] = candidate
     call_paths = active_paths(True)
     fixture_paths: dict[str, list[str]] = {}
-    old_fixtures = add_fixture_edges(before) if fixtures else set()
-    new_fixtures = add_fixture_edges(after) if fixtures else set()
+    old_fixtures, old_reads = index_fixture_reads(before) if fixtures else (set(), {})
+    new_fixtures, new_reads = index_fixture_reads(after) if fixtures else (set(), {})
     # A new path must exist in one revision from injection through the call trail.
     # Keep the existing selection and ranking for paths that already have call evidence.
     fixture_seeds = [sid for sid in active if nodes[sid].kind != "module"]
@@ -1134,6 +1134,9 @@ def analyze(
         revision_calls = walk(fixture_seeds, True, revision=revision)
         for source, target, _ in sorted(injections):
             tail = revision_calls.get(target)
+            getter = (old_reads if revision == "before" else new_reads).get(target)
+            if tail is None and getter in fixture_seeds:
+                tail = [target, getter]
             if tail is None or source in call_paths or source in tail:
                 continue
             candidate = [source, *tail]

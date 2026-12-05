@@ -1,0 +1,18 @@
+{
+  "base": {
+    "files": {
+      "brushes.py": "import pytest\nfrom pigment import Swatch\n\n@pytest.fixture\ndef tin():\n    return Swatch()\n\n@pytest.fixture\ndef prepare(tin):\n    return tin.shade\n",
+      "pigment.py": "from functools import cached_property\nclass Swatch:\n    @cached_property\n    def shade(self):\n        return 1\n",
+      "tests/conftest.py": "pytest_plugins = ['brushes']\n",
+      "tests/test_palette.py": "import pytest\n@pytest.mark.usefixtures('prepare')\ndef test_canvas(): pass\n"
+    }
+  },
+  "head": {
+    "files": {
+      "brushes.py": "import pytest\nfrom pigment import Swatch\n\n@pytest.fixture\ndef tin():\n    return Swatch()\n\n@pytest.fixture\ndef prepare(tin):\n    return tin.shade\n",
+      "pigment.py": "from functools import cached_property\nclass Swatch:\n    @cached_property\n    def shade(self):\n        return 2\n",
+      "tests/conftest.py": "pytest_plugins = ['brushes']\n",
+      "tests/test_palette.py": "import pytest\n@pytest.mark.usefixtures('prepare')\ndef test_canvas(): pass\n"
+    }
+  }
+}

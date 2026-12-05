@@ -3,17 +3,32 @@
 import argparse
 import json
 
-from codeimpact.analyzer import analyze
 from codeimpact.evaluate import validate_report
-from codeimpact.fresh_evaluate import FIXTURE_MARKS_TRANSITION, file_hash
+from codeimpact.fresh_evaluate import (
+    FIXTURE_MARKS_TRANSITION,
+    file_hash,
+    fixture_receivers_source_hash,
+)
 from codeimpact.real_evaluate import require
 from scripts import evaluate_fixture_getters as frozen
 from scripts.evaluate_real_v8 import ROOT, read, safe_file
 from scripts.evaluate_schema_validation import stable_digest
-from scripts.frozen_v8 import registration_analyzer
+from scripts.frozen_v8 import fixture_marks_analyzer, registration_analyzer
 
 RECEIPT = ROOT / "datasets/fixture-getter-successors/fixture-marks-v1.json"
 OUTPUT = ROOT / "reports/fixture-marks-v1-evaluation.json"
+
+
+def verify_engine():
+    transition = ROOT / FIXTURE_MARKS_TRANSITION
+    for path, digest in json.loads(transition.read_bytes())["current_sources_sha256"].items():
+        if path == "src/codeimpact/analyzer.py":
+            actual = file_hash(ROOT / "scripts/frozen_v8/fixture_marks_analyzer.py")
+        else:
+            actual = fixture_receivers_source_hash(ROOT, path, file_hash(safe_file(ROOT, path)))
+        require(actual == digest, f"Fixture-mark source drift: {path}")
+
+    return transition
 
 
 def measure(*, reverse=False):
@@ -21,9 +36,7 @@ def measure(*, reverse=False):
     require(
         file_hash(frozen.DIRECTORY / "first-result.json") == frozen.FIRST, "PDM first result drift"
     )
-    transition = ROOT / FIXTURE_MARKS_TRANSITION
-    for path, digest in json.loads(transition.read_bytes())["current_sources_sha256"].items():
-        require(file_hash(safe_file(ROOT, path)) == digest, f"Fixture-mark source drift: {path}")
+    transition = verify_engine()
 
     if reverse:
         for side in (request.base, request.head):
@@ -34,8 +47,8 @@ def measure(*, reverse=False):
     prior = read(frozen.DIRECTORY, "first-result.json")["methods"]["merged"]
     require(stable_digest(previous) == prior["report_sha256"], "Predecessor report drift")
 
-    candidate = analyze(request, **settings, vendor_trees=trees)
-    validate_report(request, candidate)
+    candidate = fixture_marks_analyzer.analyze(request, **settings, vendor_trees=trees)
+    validate_report(request, candidate, indexer=fixture_marks_analyzer.build_index)
     old_edges = {e.id: e for e in previous.edges}
     current_edges = {e.id: e for e in candidate.edges}
     require(all(current_edges.get(eid) == e for eid, e in old_edges.items()), "Prior edge drift")

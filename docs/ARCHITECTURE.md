@@ -123,6 +123,12 @@ and its line. A test can request setup without receiving the fixture's return
 value. Downstream getter reads, fixture-to-fixture injection and runtime outcomes
 need separate evidence. [Pytest fixture marks](https://docs.pytest.org/en/stable/how-to/fixtures.html#use-fixtures-in-classes-and-modules-with-usefixtures) · [Pytest plugin registration](https://docs.pytest.org/en/stable/how-to/writing_plugins.html#requiring-loading-plugins-in-a-test-module-or-conftest-file)
 
+### Fixture-supplied cached-property receivers
+
+The receiver check starts from a verified fixture request in one snapshot. A bare function-scoped plugin fixture takes one required parameter from a second bare fixture in the same plugin. Its first and only statement reads an attribute of that parameter. The provider returns a direct zero-argument construction of a uniquely imported top-level class. The model module contains the standard cached-property import and a plain class with public literal-return methods, inherited allocation, and ordinary instance storage. The check audits all member decorators and the surrounding captured collection for competing providers, eager effects and additional setup. It admits inert package initializers, literal registration and tests with passive bodies. A previously touched receiver, a custom constructor or an opaque class factory leaves the getter unresolved.
+
+Under those conditions a parameter-site fixture edge records the provider, and a read-site call edge records the initial descriptor invocation. The marked test gains a recommendation for an edited getter only when the setup request and getter read coexist in one revision. Both the schema 2.1 evidence format and the existing scoring formula apply. [Source control and PDM limits](FIXTURE_GETTER_VALIDATION.md#fixture-supplied-receivers)
+
 ### Bounded module-level rebinding
 
 Module import aliases are audited before connecting calls. A precise imported target
