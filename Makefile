@@ -251,6 +251,10 @@ evaluate-fixture-getter-validation:
 evaluate-fixture-marks:
 	.venv/bin/python -m scripts.evaluate_fixture_marks
 
+.PHONY: evaluate-fixture-receivers
+evaluate-fixture-receivers:
+	.venv/bin/python -m scripts.evaluate_fixture_receivers
+
 .PHONY: evaluate-schema-validation
 evaluate-schema-validation:
 	.venv/bin/python -m scripts.evaluate_schema_validation

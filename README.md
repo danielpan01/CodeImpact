@@ -689,7 +689,7 @@ reports match the Identify successor. [Audit and scope](docs/REAL_EVALUATION_V8.
 
 `make evaluate-real-v9` compares two frozen analyzers and one-hop changed-module selection on four fresh cached-descriptor changes. Both analyzers selected the same 26 of 65 definitions, including one draft-affected, 16 draft-unaffected and nine uncertain tests. The sole affected test was directly edited. The registration successor retains PyBotB's eleven module paths. Fixture construction and endpoint calls cross an unpinned transport boundary. A closed synthetic fixture distinguishes peer calls from reads of an edited getter. [V9 results and coverage limits](docs/REAL_EVALUATION_V9.md)
 
-The PDM validation found six unchanged tests whose marked fixture reads an edited cached getter. CodeImpact now resolves all six marks through the captured pytest plugin registration. All six tests remain missed because the fixture-to-getter dependency is still unresolved. The offline successor records 53 new graph edges and the exact recommendations across 391 definitions. [Fixture-getter validation and successor](docs/FIXTURE_GETTER_VALIDATION.md#literal-plugin-fixture-marks)
+CodeImpact resolves all six PDM fixture marks. Their provider constructs projects through a factory that installed plugins can replace, so the six getter-dependent tests remain missed. A separate authored control proves a cold cached-property read when the provider directly returns a fresh instance of a known class. The receiver replay records both graph edges and the resulting recommendation separately from PDM’s unchanged 211/391 selections. [Source audit and measurements](docs/FIXTURE_GETTER_VALIDATION.md#fixture-supplied-receivers)
 
 ## Quality checks
 
@@ -733,6 +733,7 @@ make evaluate-real-v9
 make evaluate-real-v9-cached-registration
 make evaluate-fixture-getter-validation
 make evaluate-fixture-marks
+make evaluate-fixture-receivers
 make verify-pilot
 cd web
 npm run install:browsers

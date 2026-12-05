@@ -1037,7 +1037,27 @@ FIXTURE_MARKS_CHANGES = {
 }
 
 
+FIXTURE_RECEIVERS_TRANSITION = Path("benchmarks/fixture-receivers-v1-preservation.json")
+FIXTURE_RECEIVERS_CHANGES = {
+    "src/codeimpact/analyzer.py",
+    "src/codeimpact/fresh_evaluate.py",
+    "scripts/evaluate_fixture_marks.py",
+}
+
+
+def fixture_receivers_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        FIXTURE_RECEIVERS_TRANSITION,
+        FIXTURE_MARKS_TRANSITION,
+        FIXTURE_RECEIVERS_CHANGES,
+    )
+
+
 def fixture_marks_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = fixture_receivers_source_hash(project, path, actual)
     # The report validator's last pin predates the registration receipt.
     if path in FIXTURE_MARKS_CHANGES and (project / FIXTURE_MARKS_TRANSITION).is_file():
         receipt, _ = read_metadata(project / FIXTURE_MARKS_TRANSITION)
