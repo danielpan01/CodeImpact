@@ -41,3 +41,5 @@ Run `make evaluate-real-v9` offline. The gate verifies both engine source manife
 ## PyBotB registration successor
 
 `make evaluate-real-v9-cached-registration` verifies the candidate against all four original stable reports. PyBotB still selects 12/12, including the direct getter assertion and eleven module fallbacks. The neighboring edit alone explains one selection. The opaque transport and initialization prevent an exclusion for the miscellaneous test. All 26 v9 selections, scores and revision paths remain identical. The next measurement needs a fresh example of an unchanged test whose fixture reads the edited getter. A 360-change search yielded none. [Source audit, per-edit results and search](PYBOTB_REGISTRATION_REVIEW.md)
+
+A subsequent fixture-first validation found six PDM tests whose marked setup reads an edited cached getter. Both frozen analyzers missed all six. Its targeted 18-definition denominator and first report are separate from the original 65-definition v9 measurement. [Fresh fixture-getter results](FIXTURE_GETTER_VALIDATION.md)
