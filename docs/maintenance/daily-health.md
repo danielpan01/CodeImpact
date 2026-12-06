@@ -1,6 +1,6 @@
 # CodeImpact daily maintenance report
 
-Checked on **2026-12-05** (America/New_York).
+Checked on **2026-12-06** (America/New_York).
 
 Generated automatically by the daily project health workflow. This is a maintenance observation, not a new research result or application test run.
 
@@ -42,7 +42,9 @@ Generated automatically by the daily project health workflow. This is a maintena
 | README.md: docs/DESCRIPTOR_REFINEMENT_REVIEW.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/DEVELOPER_PILOT.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/EMPTY_STRING_GUARD_REVIEW.md | PASS | Local target exists; fragment not checked |
+| README.md: docs/FIXED_BUDGET_RANKING.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/FIXTURE_GETTER_VALIDATION.md#fixture-supplied-receivers | PASS | Local target exists; fragment not checked |
+| README.md: docs/FIXTURE_GETTER_VALIDATION.md#fresh-search-for-a-source-constructed-receiver | PASS | Local target exists; fragment not checked |
 | README.md: docs/FRONTEND_MILESTONE8A.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/FRONTEND_MILESTONE8B.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/FRONTEND_MILESTONE8C.md | PASS | Local target exists; fragment not checked |
@@ -53,6 +55,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | README.md: docs/MODULE_DATA_REVIEW.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/OYAML_DUMP_LOAD_AUDIT.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/PARAMETER_TABLE_REVIEW.md | PASS | Local target exists; fragment not checked |
+| README.md: docs/PDM_COMMAND_REGISTRATION.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/PERFORMANCE.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/REAL_EVALUATION.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/REAL_EVALUATION_V2.md | PASS | Local target exists; fragment not checked |
@@ -225,6 +228,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../corpus/real/README.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../corpus/selection-baseline-v1.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/fixture-getter-successors/fixture-receivers-v1.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/fixture-receiver-validation/search.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-v5/CANDIDATES.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-v5/baseline.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-v5/first-run.json | PASS | Local target exists; fragment not checked |
@@ -274,8 +278,10 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: DESCRIPTOR_REFINEMENT_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: DEVELOPER_PILOT.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: EMPTY_STRING_GUARD_REVIEW.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: FIXED_BUDGET_RANKING.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: FIXTURE_GETTER_VALIDATION.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: FIXTURE_GETTER_VALIDATION.md#fixture-supplied-receivers | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: FIXTURE_GETTER_VALIDATION.md#fresh-search-for-a-source-constructed-receiver | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: FIXTURE_GETTER_VALIDATION.md#literal-plugin-fixture-marks | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: FRONTEND_MILESTONE8A.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: FRONTEND_MILESTONE8B.md | PASS | Local target exists; fragment not checked |
@@ -288,6 +294,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: MODULE_DATA_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: OYAML_DUMP_LOAD_AUDIT.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: PARAMETER_TABLE_REVIEW.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: PDM_COMMAND_REGISTRATION.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: PERFORMANCE.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: PYBOTB_REGISTRATION_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION.md | PASS | Local target exists; fragment not checked |
@@ -432,7 +439,7 @@ Live PyPI metadata compared alongside the declared constraints. The reported lat
 | pytest | ==9.2.0 | 9.2.0 | >=3.10 |
 | ruff | ==0.17.4 | 0.17.6 | >=3.7 |
 | starlette | ==1.10.0 | 1.10.0 | >=3.11 |
-| types-psutil | ==7.2.2.20261111 | 7.2.2.20261122 | >=3.10 |
+| types-psutil | ==7.2.2.20261111 | 7.2.2.20261206 | >=3.10 |
 | typing-inspection | ==0.4.5 | 0.4.5 | >=3.10 |
 | typing_extensions | ==4.16.0 | 4.16.0 | >=3.9 |
 | uvicorn | ==0.54.0 | 0.55.0 | >=3.11 |
