@@ -6407,3 +6407,18 @@ At CodeImpact `a947ebc814e9b76c3b4584e1d4c8e9ad90da0bc7`, all three fixture gate
 | Fixture receivers | `make evaluate-fixture-receivers` passed. PDM retained 211/391 selections and its stable report digest. The historical synthetic case has two additional edges and one recovery. |
 | Determinism | Each of the three replay results serialized byte-for-byte to its respective receipt with hash seed 1 and forward file order, and again with seed 73 and reversed file order. The two cross-checks (seed 1 reversed and seed 73 forward) also passed for every receipt. |
 | Full merge gate | A fresh `make check` passed after a desktop restart interrupted the first run. Ruff lint and formatting passed (234 files), mypy passed (123 source files), and the TypeScript/Vite build passed. Pytest reported 3,251 passed, one platform skip, 89 warnings and 92% coverage in 3,731.87 seconds. The skip covers Linux address-space enforcement. Warnings comprised 88 invalid-escape warnings from frozen Schema source and one Starlette TestClient deprecation. |
+
+## Fixed-budget ranking benchmark v1
+
+The engine at `bcdb6f806cf4d36fed02989f134343e3865efba3` scored three previously unused repositories. The selection protocol, complete supported snapshots, draft labels, settings and engine hashes were frozen before the first recommendation run. Each of the 58 discovered head definitions has a source rationale. Five directly edited tests were selected and reported separately. The shared unchanged universe has 38 affected, 13 unaffected and two uncertain definitions. Independent review is pending. [Selection, measurements and coverage limits](FIXED_BUDGET_RANKING.md)
+
+| Check | Observed result |
+| --- | --- |
+| Focused regressions | 10 passed. Coverage includes stable-ID ties, short lists, uncertain picks, undefined ratios, mixed and single-revision evidence, fallback displacement, separate per-change budgets, source/edit validation, tampered inputs and unexpected ranking drift. |
+| New offline gate | `make evaluate-fixed-budget` passed. All 45 recommendation witnesses validated. At K=10, combined selected 19 affected and three unnecessary, missed 19 affected, and left eight slots unused. Resolved-only selected nine affected and one unnecessary. Conservative-only selected ten affected and five unnecessary. No uncertain test entered these budgets. |
+| Determinism | Seeds 1 and 73, each in forward and reversed case/file order, reproduced the first measurement byte-for-byte (SHA-256 `7058bb9430e1c721fbc924e2f617fc1c0d3039c9b148b856cb63ce919a82c7b3`). Full analyzer report digests exclude only the recorded elapsed time. |
+| Authored evaluation | `make evaluate` passed all 25 cases with 25 TP, 0 FP, 0 FN, 32 TN and two unclassified selections. |
+| Fixture getter validation | `make evaluate-fixture-getter-validation` passed. Both pinned PDM engines reproduced 0 TP, 2 FP, 14 FN and 2 TN. |
+| Fixture marks | `make evaluate-fixture-marks` passed. Its historical 53 typed fixture edges produced zero recommendation changes. |
+| Fixture receivers | `make evaluate-fixture-receivers` passed. PDM reproduced zero edge and recommendation changes; the authored control reproduced two added edges and one recommendation. |
+| Full merge gate | `make check` passed Ruff lint and formatting (236 files), mypy (123 source files), pytest, TypeScript and the Vite build. Pytest reported 3,261 passed, one Linux-only address-space skip, 89 warnings and 92% coverage in 3,556.17 seconds. The warnings comprised 88 invalid escapes in frozen Schema source and one Starlette TestClient deprecation. |

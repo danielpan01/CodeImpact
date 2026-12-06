@@ -1,0 +1,368 @@
+{
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/seed_isort_config_test.py::test_exclude",
+        "tests/seed_isort_config_test.py::test_integration_editorconfig",
+        "tests/seed_isort_config_test.py::test_integration_extra_file",
+        "tests/seed_isort_config_test.py::test_integration_git_literal_pathspecs_1",
+        "tests/seed_isort_config_test.py::test_integration_git_noglob_pathspecs",
+        "tests/seed_isort_config_test.py::test_integration_isort_cfg",
+        "tests/seed_isort_config_test.py::test_integration_known_packages",
+        "tests/seed_isort_config_test.py::test_integration_known_packages_pyproject_toml",
+        "tests/seed_isort_config_test.py::test_integration_multiple_config_files_exist",
+        "tests/seed_isort_config_test.py::test_integration_no_section",
+        "tests/seed_isort_config_test.py::test_integration_non_isort_cfg",
+        "tests/seed_isort_config_test.py::test_integration_pyproject_toml",
+        "tests/seed_isort_config_test.py::test_integration_settings_path",
+        "tests/seed_isort_config_test.py::test_integration_src_layout",
+        "tests/seed_isort_config_test.py::test_known_other_re",
+        "tests/seed_isort_config_test.py::test_known_third_party_re",
+        "tests/seed_isort_config_test.py::test_list_third_party_imports",
+        "tests/seed_isort_config_test.py::test_missing_git_from_path",
+        "tests/seed_isort_config_test.py::test_newlines_preserved",
+        "tests/seed_isort_config_test.py::test_output_file_changed",
+        "tests/seed_isort_config_test.py::test_removing_file_after_git_add",
+        "tests/seed_isort_config_test.py::test_returns_zero_no_changes",
+        "tests/seed_isort_config_test.py::test_returns_zero_no_changes_pyproject_toml",
+        "tests/seed_isort_config_test.py::test_third_party_imports_not_top_level",
+        "tests/seed_isort_config_test.py::test_third_party_imports_pkg"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 25,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/seed_isort_config_test.py::test_exclude",
+        "tests/seed_isort_config_test.py::test_indentation_preserved",
+        "tests/seed_isort_config_test.py::test_integration_editorconfig",
+        "tests/seed_isort_config_test.py::test_integration_extra_file",
+        "tests/seed_isort_config_test.py::test_integration_git_literal_pathspecs_1",
+        "tests/seed_isort_config_test.py::test_integration_git_noglob_pathspecs",
+        "tests/seed_isort_config_test.py::test_integration_isort_cfg",
+        "tests/seed_isort_config_test.py::test_integration_known_packages",
+        "tests/seed_isort_config_test.py::test_integration_known_packages_pyproject_toml",
+        "tests/seed_isort_config_test.py::test_integration_multiple_config_files_exist",
+        "tests/seed_isort_config_test.py::test_integration_no_section",
+        "tests/seed_isort_config_test.py::test_integration_non_isort_cfg",
+        "tests/seed_isort_config_test.py::test_integration_pyproject_toml",
+        "tests/seed_isort_config_test.py::test_integration_settings_path",
+        "tests/seed_isort_config_test.py::test_integration_src_layout",
+        "tests/seed_isort_config_test.py::test_known_other_re",
+        "tests/seed_isort_config_test.py::test_known_third_party_re",
+        "tests/seed_isort_config_test.py::test_list_third_party_imports",
+        "tests/seed_isort_config_test.py::test_missing_git_from_path",
+        "tests/seed_isort_config_test.py::test_newlines_preserved",
+        "tests/seed_isort_config_test.py::test_output_file_changed",
+        "tests/seed_isort_config_test.py::test_removing_file_after_git_add",
+        "tests/seed_isort_config_test.py::test_returns_zero_no_changes",
+        "tests/seed_isort_config_test.py::test_returns_zero_no_changes_pyproject_toml",
+        "tests/seed_isort_config_test.py::test_third_party_imports_not_top_level",
+        "tests/seed_isort_config_test.py::test_third_party_imports_pkg"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 26,
+      "unparseable_files": []
+    }
+  },
+  "id": "isort_indentation",
+  "inputs": {
+    "base": {
+      "files": {
+        "seed_isort_config.py": "import argparse\nimport ast\nimport os.path\nimport re\nimport subprocess\nfrom typing import Optional\nfrom typing import Sequence\nfrom typing import Set\n\nfrom aspy.refactor_imports.classify import classify_import\nfrom aspy.refactor_imports.classify import ImportType\n\n\nENV_BLACKLIST = frozenset((\n    'GIT_LITERAL_PATHSPECS', 'GIT_GLOB_PATHSPECS', 'GIT_NOGLOB_PATHSPECS',\n))\nSUPPORTED_CONF_FILES = (\n    '.editorconfig', '.isort.cfg', 'setup.cfg', 'tox.ini', 'pyproject.toml',\n)\nTHIRD_PARTY_RE = re.compile(\n    r'^known_third_party([ \\t]*)=([ \\t]*)(?:.*?)?(\\r?)$', re.M,\n)\nKNOWN_OTHER_RE = re.compile(\n    r'^known_((?!third_party)\\w+)[ \\t]*=[ \\t]*(.*)$', re.M,\n)\n\n\nclass Visitor(ast.NodeVisitor):\n    def __init__(self, appdirs: Sequence[str] = ('.',)) -> None:\n        self.appdirs = appdirs\n        self.third_party: Set[str] = set()\n\n    def _maybe_append_name(self, name: str) -> None:\n        name, _, _ = name.partition('.')\n        imp_type = classify_import(name, self.appdirs)\n        if imp_type == ImportType.THIRD_PARTY:\n            self.third_party.add(name)\n\n    def visit_Import(self, node: ast.Import) -> None:\n        if node.col_offset == 0:\n            for name in node.names:\n                self._maybe_append_name(name.name)\n\n    def visit_ImportFrom(self, node: ast.ImportFrom) -> None:\n        if node.col_offset == 0:\n            if not node.level:\n                assert node.module is not None  # true for node.level == 0\n                self._maybe_append_name(node.module)\n\n\ndef third_party_imports(\n        filenames: Sequence[str],\n        appdirs: Sequence[str] = ('.',),\n) -> Set[str]:\n    visitor = Visitor(appdirs)\n    for filename in filenames:\n        if not os.path.exists(filename):\n            continue\n        with open(filename, 'rb') as f:\n            visitor.visit(ast.parse(f.read(), filename=filename))\n    return visitor.third_party\n\n\ndef ini_load(imports: str) -> Sequence[str]:\n    return imports.strip().split(',')\n\n\ndef ini_dump(imports: Sequence[str]) -> str:\n    return ','.join(imports)\n\n\ndef toml_load(imports: str) -> Sequence[str]:\n    return ast.literal_eval(imports)\n\n\ndef toml_dump(imports: Sequence[str]) -> str:\n    return '[{}]'.format(', '.join(f'\"{i}\"' for i in imports))\n\n\ndef main(argv: Optional[Sequence[str]] = None) -> int:\n    parser = argparse.ArgumentParser()\n    parser.add_argument('--extra', action='append', default=[])\n    parser.add_argument('--exclude', default='^$')\n    parser.add_argument(\n        '--application-directories', default='.',\n        help=(\n            'Colon separated directories that are considered top-level '\n            'application directories.  Defaults to `%(default)s`'\n        ),\n    )\n    parser.add_argument(\n        '--settings-path', default='.',\n        help=(\n            'Directory containing isort config file. '\n            'Defaults to `%(default)s`'\n        ),\n    )\n    args = parser.parse_args(argv)\n\n    cmd = ('git', 'ls-files', '--', '*.py')\n    env = {k: v for k, v in os.environ.items() if k not in ENV_BLACKLIST}\n    try:\n        out = subprocess.check_output(cmd, env=env).decode('UTF-8')\n    except OSError:\n        raise OSError('Cannot find git. Make sure it is in your PATH')\n    filenames = out.splitlines() + args.extra\n\n    exclude = re.compile(args.exclude)\n    filenames = [f for f in filenames if not exclude.search(f)]\n\n    appdirs = args.application_directories.split(':')\n    third_party = third_party_imports(filenames, appdirs)\n\n    for filename in SUPPORTED_CONF_FILES:\n        filename = os.path.join(args.settings_path, filename)\n        if not os.path.exists(filename):\n            continue\n\n        if filename.endswith('.toml'):\n            load = toml_load\n            dump = toml_dump\n        else:\n            load = ini_load\n            dump = ini_dump\n\n        with open(filename, encoding='UTF-8', newline='') as f:\n            contents = f.read()\n\n        for match in KNOWN_OTHER_RE.finditer(contents):\n            third_party -= set(load(match.group(2)))\n\n        if THIRD_PARTY_RE.search(contents):\n            third_party_s = dump(sorted(third_party))\n            replacement = fr'known_third_party\\1=\\2{third_party_s}\\3'\n            new_contents = THIRD_PARTY_RE.sub(replacement, contents)\n            if new_contents == contents:\n                return 0\n            else:\n                with open(filename, 'w', encoding='UTF-8', newline='') as f:\n                    f.write(new_contents)\n                print(f'{filename} updated.')\n                return 1\n    else:\n        filename = os.path.join(args.settings_path, '.isort.cfg')\n        third_party_s = ','.join(sorted(third_party))\n        if os.path.exists(filename):\n            prefix = 'Updating'\n            mode = 'a'\n            contents = f'known_third_party = {third_party_s}\\n'\n        else:\n            prefix = 'Creating'\n            mode = 'w'\n            contents = f'[settings]\\nknown_third_party = {third_party_s}\\n'\n\n        print(\n            f'{prefix} an .isort.cfg with a known_third_party setting. '\n            f'Feel free to move the setting to a different config file in '\n            f'one of {\", \".join(SUPPORTED_CONF_FILES)}.\\n\\n'\n            f'This setting should be committed.',\n        )\n\n        try:\n            os.makedirs(args.settings_path)\n        except OSError:\n            if not os.path.isdir(args.settings_path):\n                raise\n\n        with open(filename, mode, encoding='UTF-8') as isort_cfg:\n            isort_cfg.write(contents)\n        return 1\n\n\nif __name__ == '__main__':\n    exit(main())\n",
+        "setup.py": "from setuptools import setup\nsetup()\n",
+        "tests/__init__.py": "",
+        "tests/seed_isort_config_test.py": "import os\nimport subprocess\nfrom unittest import mock\n\nimport pytest\n\nfrom seed_isort_config import KNOWN_OTHER_RE\nfrom seed_isort_config import main\nfrom seed_isort_config import third_party_imports\nfrom seed_isort_config import THIRD_PARTY_RE\n\n\n@pytest.mark.parametrize(\n    ('s', 'expected_groups'),\n    (\n        ('[isort]\\nknown_third_party=\\n', ('', '', '')),\n        ('[isort]\\nknown_third_party = foo\\n', (' ', ' ', '')),\n        ('[isort]\\nknown_third_party\\t=\\tfoo\\n', ('\\t', '\\t', '')),\n        ('[isort]\\nknown_third_party =\\nknown_wat=wat\\n', (' ', '', '')),\n        ('[isort]\\r\\nknown_third_party=\\r\\n', ('', '', '\\r')),\n        ('[isort]\\r\\nknown_third_party = foo\\r\\n', (' ', ' ', '\\r')),\n        ('[isort]\\r\\nknown_third_party\\t=\\tfoo\\r\\n', ('\\t', '\\t', '\\r')),\n        (\n            '[isort]\\r\\nknown_third_party =\\r\\nknown_wat=wat\\r\\n',\n            (' ', '', '\\r'),\n        ),\n    ),\n)\ndef test_known_third_party_re(s, expected_groups):\n    match = THIRD_PARTY_RE.search(s)\n    assert match\n    assert match.groups() == expected_groups\n\n\n@pytest.mark.parametrize(\n    ('s', 'expected_groups'),\n    (\n        ('[isort]\\nknown_other=\\n', ('other', '')),\n        ('[isort]\\nknown_other = foo\\n', ('other', 'foo')),\n        ('[isort]\\nknown_other\\t=\\tfoo\\n', ('other', 'foo')),\n        ('[isort]\\nknown_other =\\nknown_third_party=wat\\n', ('other', '')),\n    ),\n)\ndef test_known_other_re(s, expected_groups):\n    match = KNOWN_OTHER_RE.search(s)\n    assert match\n    assert match.groups() == expected_groups\n\n\ndef test_list_third_party_imports(tmpdir):\n    with tmpdir.as_cwd():\n        tmpdir.join('f.py').write('import cfgv\\n')\n        tmpdir.join('g.py').write('import os, pre_commit, f\\n')\n        tmpdir.join('h.py').write('from tokenize_rt import ESCAPED_NL\\n')\n        assert third_party_imports(()) == set()\n        assert third_party_imports(('f.py',)) == {'cfgv'}\n        assert third_party_imports(('f.py', 'g.py')) == {'pre_commit', 'cfgv'}\n        assert third_party_imports(('h.py',)) == {'tokenize_rt'}\n\n\ndef test_third_party_imports_pkg(tmpdir):\n    with tmpdir.as_cwd():\n        pkgdir = tmpdir.join('pkg').ensure_dir()\n        pkgdir.join('__init__.py').ensure()\n        pkgdir.join('i.py').write('x = 1\\n')\n        pkgdir.join('j.py').write('from .i import x\\n')\n        assert third_party_imports(('pkg/i.py', 'pkg/j.py')) == set()\n\n\ndef test_third_party_imports_not_top_level(tmpdir):\n    with tmpdir.as_cwd():\n        tmpdir.join('f.py').write(\n            'import cfgv\\n'\n            'try:\\n'\n            '    from x import y\\n'\n            'except ImportError:\\n'\n            '    from z import y\\n'\n            'try:\\n'\n            '    import x\\n'\n            'except ImportError:\\n'\n            '    import y\\n',\n        )\n        assert third_party_imports(('f.py',)) == {'cfgv'}\n\n\ndef _make_git():\n    subprocess.check_call(('git', 'init', '.'))\n    subprocess.check_call(('git', 'add', '.'))\n\n\ndef test_integration_isort_cfg(tmpdir):\n    with tmpdir.as_cwd():\n        tmpdir.join('.isort.cfg').write('[settings]\\nknown_third_party=\\n')\n        tmpdir.join('f.py').write('import pre_commit\\nimport cfgv\\n')\n        tmpdir.join('g.py').write('import f\\nimport os\\n')\n        _make_git()\n\n        assert main(()) == 1\n\n        expected = '[settings]\\nknown_third_party=cfgv,pre_commit\\n'\n        assert tmpdir.join('.isort.cfg').read() == expected\n\n\ndef test_integration_known_packages(tmpdir):\n    with tmpdir.as_cwd():\n        cfg = tmpdir.join('.isort.cfg')\n        cfg.write('[settings]\\nknown_django=django\\nknown_third_party=\\n')\n        tmpdir.join('f.py').write('import pre_commit\\nimport cfgv\\n')\n        tmpdir.join('g.py').write('import f\\nimport os\\nimport django\\n')\n        _make_git()\n\n        assert main(()) == 1\n\n        expected = (\n            '[settings]\\n'\n            'known_django=django\\n'\n            'known_third_party=cfgv,pre_commit\\n'\n        )\n        assert cfg.read() == expected\n\n\ndef test_integration_known_packages_pyproject_toml(tmpdir):\n    with tmpdir.as_cwd():\n        cfg = tmpdir.join('pyproject.toml')\n        cfg.write(\n            '[tool.isort]\\nknown_django=[\"django\"]\\nknown_third_party=[]\\n',\n        )\n        tmpdir.join('f.py').write('import pre_commit\\nimport cfgv\\n')\n        tmpdir.join('g.py').write('import f\\nimport os\\nimport django\\n')\n        _make_git()\n\n        assert main(()) == 1\n\n        expected = (\n            '[tool.isort]\\n'\n            'known_django=[\"django\"]\\n'\n            'known_third_party=[\"cfgv\", \"pre_commit\"]\\n'\n        )\n        assert cfg.read() == expected\n\n\ndef test_integration_editorconfig(tmpdir):\n    with tmpdir.as_cwd():\n        tmpdir.join('.editorconfig').write('[*.py]\\nknown_third_party=cfgv\\n')\n        tmpdir.join('f.py').write('import pre_commit\\nimport cfgv\\n')\n        _make_git()\n\n        assert main(()) == 1\n\n        expected = '[*.py]\\nknown_third_party=cfgv,pre_commit\\n'\n        assert tmpdir.join('.editorconfig').read() == expected\n\n\n@pytest.mark.parametrize('filename', ('setup.cfg', 'tox.ini'))\ndef test_integration_non_isort_cfg(filename, tmpdir):\n    with tmpdir.as_cwd():\n        tmpdir.join(filename).write('[isort]\\nknown_third_party = cfgv\\n')\n        tmpdir.join('f.py').write('import pre_commit\\nimport cfgv\\n')\n        _make_git()\n\n        assert main(()) == 1\n\n        expected = '[isort]\\nknown_third_party = cfgv,pre_commit\\n'\n        assert tmpdir.join(filename).read() == expected\n\n\ndef test_integration_pyproject_toml(tmpdir):\n    with tmpdir.as_cwd():\n        cfg = tmpdir.join('pyproject.toml')\n        cfg.write('[tool.isort]\\nknown_third_party = [\"cfgv\"]\\n')\n        tmpdir.join('f.py').write('import pre_commit\\nimport cfgv\\n')\n        _make_git()\n\n        assert main(()) == 1\n\n        expected = '[tool.isort]\\nknown_third_party = [\"cfgv\", \"pre_commit\"]\\n'\n        assert cfg.read() == expected\n\n\ndef test_integration_multiple_config_files_exist(tmpdir):\n    with tmpdir.as_cwd():\n        tmpdir.join('setup.cfg').write('[bdist_wheel]\\nuniversal = 1\\n')\n        tmpdir.join('tox.ini').write('[isort]\\nknown_third_party=\\n')\n        tmpdir.join('f.py').write('import cfgv')\n        _make_git()\n\n        assert main(()) == 1\n\n        expected = '[isort]\\nknown_third_party=cfgv\\n'\n        assert tmpdir.join('tox.ini').read() == expected\n\n\ndef test_integration_extra_file(tmpdir):\n    with tmpdir.as_cwd():\n        tmpdir.join('.isort.cfg').write('[settings]\\nknown_third_party=\\n')\n        tmpdir.join('exe').write('import cfgv\\n')\n        tmpdir.join('f.py').write('import pre_commit\\n')\n        _make_git()\n\n        assert main(()) == 1\n\n        expected = '[settings]\\nknown_third_party=pre_commit\\n'\n        assert tmpdir.join('.isort.cfg').read() == expected\n\n        assert main(('--extra', 'exe'))\n\n        expected = '[settings]\\nknown_third_party=cfgv,pre_commit\\n'\n        assert tmpdir.join('.isort.cfg').read() == expected\n\n\n@pytest.mark.parametrize(\n    ('initial_filesystem', 'expected_filesystem'),\n    (\n        (\n            (),\n            (('.isort.cfg', '[settings]\\nknown_third_party = cfgv\\n'),),\n        ),\n        (\n            (('.isort.cfg', '[settings]\\ncombine_as_imports = true\\n'),),\n            (\n                (\n                    '.isort.cfg',\n                    '[settings]\\n'\n                    'combine_as_imports = true\\n'\n                    'known_third_party = cfgv\\n',\n                ),\n            ),\n        ),\n        (\n            (('setup.cfg', '[bdist_wheel]\\nuniversal = True\\n'),),\n            (('.isort.cfg', '[settings]\\nknown_third_party = cfgv\\n'),),\n        ),\n    ),\n)\ndef test_integration_no_section(\n        tmpdir,\n        initial_filesystem,\n        expected_filesystem,\n):\n    with tmpdir.as_cwd():\n        tmpdir.join('f.py').write('import cfgv')\n        for filename, initial in initial_filesystem:\n            tmpdir.join(filename).write(initial)\n        _make_git()\n\n        assert main(()) == 1\n\n        for filename, expected in expected_filesystem:\n            assert tmpdir.join(filename).read() == expected\n\n\ndef test_integration_src_layout(tmpdir):\n    with tmpdir.as_cwd():\n        src = tmpdir.join('src').ensure_dir()\n        src.join('f.py').write('import cfgv')\n        src.join('g.py').write('import f')\n        _make_git()\n\n        assert main(('--application-directories', 'src')) == 1\n\n        expected = '[settings]\\nknown_third_party = cfgv\\n'\n        assert tmpdir.join('.isort.cfg').read() == expected\n\n\ndef test_integration_settings_path(tmpdir):\n    with tmpdir.as_cwd():\n        src = tmpdir.join('src').ensure_dir()\n        src.join('f.py').write('import cfgv')\n        _make_git()\n\n        assert main(('--settings-path', 'cfg')) == 1\n\n        expected = '[settings]\\nknown_third_party = cfgv\\n'\n        assert tmpdir.join('cfg/.isort.cfg').read() == expected\n        assert not tmpdir.join('.isort.cfg').exists()\n\n\ndef test_integration_git_literal_pathspecs_1(tmpdir):\n    \"\"\"an emacs plugin, magit calls pre-commit in this way, see #5\"\"\"\n    with mock.patch.dict(os.environ, {'GIT_LITERAL_PATHSPECS': '1'}):\n        test_integration_isort_cfg(tmpdir)\n\n\ndef test_integration_git_noglob_pathspecs(tmpdir):\n    \"\"\"see #47\"\"\"\n    with mock.patch.dict(os.environ, {'GIT_NOGLOB_PATHSPECS': '1'}):\n        test_integration_isort_cfg(tmpdir)\n\n\ndef test_exclude(tmpdir):\n    with tmpdir.as_cwd():\n        tmpdir.join('f.py').write('import cfgv\\n')\n        tmpdir.join('g.py').write('syntax error')\n        _make_git()\n\n        assert main(('--exclude', '^g.py$')) == 1\n\n        expected = '[settings]\\nknown_third_party = cfgv\\n'\n        assert tmpdir.join('.isort.cfg').read() == expected\n\n\ndef test_returns_zero_no_changes(tmpdir):\n    with tmpdir.as_cwd():\n        cfg = tmpdir.join('.isort.cfg')\n        cfg.write('[settings]\\nknown_third_party=cfgv\\n')\n        tmpdir.join('f.py').write('import cfgv\\n')\n        _make_git()\n\n        assert main(()) == 0\n\n        assert cfg.read() == '[settings]\\nknown_third_party=cfgv\\n'\n\n\ndef test_returns_zero_no_changes_pyproject_toml(tmpdir):\n    with tmpdir.as_cwd():\n        cfg = tmpdir.join('pyproject.toml')\n        cfg.write('[settings]\\nknown_third_party=[\"cfgv\"]\\n')\n        tmpdir.join('f.py').write('import cfgv\\n')\n        _make_git()\n\n        assert main(()) == 0\n\n        assert cfg.read() == '[settings]\\nknown_third_party=[\"cfgv\"]\\n'\n\n\ndef test_removing_file_after_git_add(tmpdir):\n    \"\"\"regression test for issue #37\"\"\"\n    with tmpdir.as_cwd():\n        tmpdir.join('.isort.cfg').write('[settings]\\nknown_third_party=\\n')\n        tmpdir.join('f.py').write('import pre_commit\\n')\n        tmpdir.join('g.py').write('import cfgv\\n')\n        _make_git()\n\n        tmpdir.join('g.py').remove()\n\n        assert main(()) == 1\n\n        expected = '[settings]\\nknown_third_party=pre_commit\\n'\n        assert tmpdir.join('.isort.cfg').read() == expected\n\n\ndef test_missing_git_from_path(tmpdir):\n    \"\"\"expect user-friendly error message for a missing git\"\"\"\n    with mock.patch.object(subprocess, 'check_output', side_effect=OSError):\n        with tmpdir.as_cwd():\n            _make_git()\n            with pytest.raises(OSError) as excinfo:\n                main(())\n            msg, = excinfo.value.args\n            assert msg == 'Cannot find git. Make sure it is in your PATH'\n\n\ndef test_newlines_preserved(tmpdir):\n    with tmpdir.as_cwd():\n        cfg = tmpdir.join('.isort.cfg')\n        cfg.write_binary(b'[settings]\\nknown_third_party=\\r\\n')\n        tmpdir.join('g.py').write('import cfgv\\n')\n        _make_git()\n\n        assert main(()) == 1\n\n        expected = b'[settings]\\nknown_third_party=cfgv\\r\\n'\n        assert cfg.read_binary() == expected\n\n\ndef test_output_file_changed(tmpdir, capsys):\n    with tmpdir.as_cwd():\n        cfg = tmpdir.join('.isort.cfg')\n        cfg.write_binary(b'[settings]\\nknown_third_party=\\r\\n')\n        tmpdir.join('g.py').write('import cfgv\\n')\n        _make_git()\n\n        assert main(()) == 1\n\n        assert './.isort.cfg updated.\\n' == capsys.readouterr().out\n\n        expected = b'[settings]\\nknown_third_party=cfgv\\r\\n'\n        assert cfg.read_binary() == expected\n"
+      }
+    },
+    "head": {
+      "files": {
+        "seed_isort_config.py": "import argparse\nimport ast\nimport os.path\nimport re\nimport subprocess\nfrom typing import Optional\nfrom typing import Sequence\nfrom typing import Set\n\nfrom aspy.refactor_imports.classify import classify_import\nfrom aspy.refactor_imports.classify import ImportType\n\n\nENV_BLACKLIST = frozenset((\n    'GIT_LITERAL_PATHSPECS', 'GIT_GLOB_PATHSPECS', 'GIT_NOGLOB_PATHSPECS',\n))\nSUPPORTED_CONF_FILES = (\n    '.editorconfig', '.isort.cfg', 'setup.cfg', 'tox.ini', 'pyproject.toml',\n)\nTHIRD_PARTY_RE = re.compile(\n    r'^([ \\t]*)known_third_party([ \\t]*)=([ \\t]*)(?:.*?)?(\\r?)$', re.M,\n)\nKNOWN_OTHER_RE = re.compile(\n    r'^[ \\t]*known_((?!third_party)\\w+)[ \\t]*=[ \\t]*(.*)$', re.M,\n)\n\n\nclass Visitor(ast.NodeVisitor):\n    def __init__(self, appdirs: Sequence[str] = ('.',)) -> None:\n        self.appdirs = appdirs\n        self.third_party: Set[str] = set()\n\n    def _maybe_append_name(self, name: str) -> None:\n        name, _, _ = name.partition('.')\n        imp_type = classify_import(name, self.appdirs)\n        if imp_type == ImportType.THIRD_PARTY:\n            self.third_party.add(name)\n\n    def visit_Import(self, node: ast.Import) -> None:\n        if node.col_offset == 0:\n            for name in node.names:\n                self._maybe_append_name(name.name)\n\n    def visit_ImportFrom(self, node: ast.ImportFrom) -> None:\n        if node.col_offset == 0:\n            if not node.level:\n                assert node.module is not None  # true for node.level == 0\n                self._maybe_append_name(node.module)\n\n\ndef third_party_imports(\n        filenames: Sequence[str],\n        appdirs: Sequence[str] = ('.',),\n) -> Set[str]:\n    visitor = Visitor(appdirs)\n    for filename in filenames:\n        if not os.path.exists(filename):\n            continue\n        with open(filename, 'rb') as f:\n            visitor.visit(ast.parse(f.read(), filename=filename))\n    return visitor.third_party\n\n\ndef ini_load(imports: str) -> Sequence[str]:\n    return imports.strip().split(',')\n\n\ndef ini_dump(imports: Sequence[str]) -> str:\n    return ','.join(imports)\n\n\ndef toml_load(imports: str) -> Sequence[str]:\n    return ast.literal_eval(imports)\n\n\ndef toml_dump(imports: Sequence[str]) -> str:\n    return '[{}]'.format(', '.join(f'\"{i}\"' for i in imports))\n\n\ndef main(argv: Optional[Sequence[str]] = None) -> int:\n    parser = argparse.ArgumentParser()\n    parser.add_argument('--extra', action='append', default=[])\n    parser.add_argument('--exclude', default='^$')\n    parser.add_argument(\n        '--application-directories', default='.',\n        help=(\n            'Colon separated directories that are considered top-level '\n            'application directories.  Defaults to `%(default)s`'\n        ),\n    )\n    parser.add_argument(\n        '--settings-path', default='.',\n        help=(\n            'Directory containing isort config file. '\n            'Defaults to `%(default)s`'\n        ),\n    )\n    args = parser.parse_args(argv)\n\n    cmd = ('git', 'ls-files', '--', '*.py')\n    env = {k: v for k, v in os.environ.items() if k not in ENV_BLACKLIST}\n    try:\n        out = subprocess.check_output(cmd, env=env).decode('UTF-8')\n    except OSError:\n        raise OSError('Cannot find git. Make sure it is in your PATH')\n    filenames = out.splitlines() + args.extra\n\n    exclude = re.compile(args.exclude)\n    filenames = [f for f in filenames if not exclude.search(f)]\n\n    appdirs = args.application_directories.split(':')\n    third_party = third_party_imports(filenames, appdirs)\n\n    for filename in SUPPORTED_CONF_FILES:\n        filename = os.path.join(args.settings_path, filename)\n        if not os.path.exists(filename):\n            continue\n\n        if filename.endswith('.toml'):\n            load = toml_load\n            dump = toml_dump\n        else:\n            load = ini_load\n            dump = ini_dump\n\n        with open(filename, encoding='UTF-8', newline='') as f:\n            contents = f.read()\n\n        for match in KNOWN_OTHER_RE.finditer(contents):\n            third_party -= set(load(match.group(2)))\n\n        if THIRD_PARTY_RE.search(contents):\n            third_party_s = dump(sorted(third_party))\n            replacement = fr'\\1known_third_party\\2=\\3{third_party_s}\\4'\n            new_contents = THIRD_PARTY_RE.sub(replacement, contents)\n            if new_contents == contents:\n                return 0\n            else:\n                with open(filename, 'w', encoding='UTF-8', newline='') as f:\n                    f.write(new_contents)\n                print(f'{filename} updated.')\n                return 1\n    else:\n        filename = os.path.join(args.settings_path, '.isort.cfg')\n        third_party_s = ','.join(sorted(third_party))\n        if os.path.exists(filename):\n            prefix = 'Updating'\n            mode = 'a'\n            contents = f'known_third_party = {third_party_s}\\n'\n        else:\n            prefix = 'Creating'\n            mode = 'w'\n            contents = f'[settings]\\nknown_third_party = {third_party_s}\\n'\n\n        print(\n            f'{prefix} an .isort.cfg with a known_third_party setting. '\n            f'Feel free to move the setting to a different config file in '\n            f'one of {\", \".join(SUPPORTED_CONF_FILES)}.\\n\\n'\n            f'This setting should be committed.',\n        )\n\n        try:\n            os.makedirs(args.settings_path)\n        except OSError:\n            if not os.path.isdir(args.settings_path):\n                raise\n\n        with open(filename, mode, encoding='UTF-8') as isort_cfg:\n            isort_cfg.write(contents)\n        return 1\n\n\nif __name__ == '__main__':\n    exit(main())\n",
+        "setup.py": "from setuptools import setup\nsetup()\n",
+        "tests/__init__.py": "",
+        "tests/seed_isort_config_test.py": "import os\nimport subprocess\nfrom unittest import mock\n\nimport pytest\n\nfrom seed_isort_config import KNOWN_OTHER_RE\nfrom seed_isort_config import main\nfrom seed_isort_config import third_party_imports\nfrom seed_isort_config import THIRD_PARTY_RE\n\n\n@pytest.mark.parametrize(\n    ('s', 'expected_groups'),\n    (\n        ('[isort]\\nknown_third_party=\\n', ('', '', '', '')),\n        ('[isort]\\nknown_third_party = foo\\n', ('', ' ', ' ', '')),\n        ('[isort]\\nknown_third_party\\t=\\tfoo\\n', ('', '\\t', '\\t', '')),\n        ('[isort]\\nknown_third_party =\\nknown_wat=wat\\n', ('', ' ', '', '')),\n        ('[isort]\\r\\nknown_third_party=\\r\\n', ('', '', '', '\\r')),\n        ('[isort]\\r\\nknown_third_party = foo\\r\\n', ('', ' ', ' ', '\\r')),\n        ('[isort]\\r\\nknown_third_party\\t=\\tfoo\\r\\n', ('', '\\t', '\\t', '\\r')),\n        (\n            '[isort]\\r\\nknown_third_party =\\r\\nknown_wat=wat\\r\\n',\n            ('', ' ', '', '\\r'),\n        ),\n        (\n            '[tool.isort]\\r\\n    known_third_party =\\r\\nknown_wat=wat\\r\\n',\n            ('    ', ' ', '', '\\r'),\n        ),\n        (\n            '[tool.isort]\\r\\n\\tknown_third_party =\\r\\nknown_wat=wat\\r\\n',\n            ('\\t', ' ', '', '\\r'),\n        ),\n    ),\n)\ndef test_known_third_party_re(s, expected_groups):\n    match = THIRD_PARTY_RE.search(s)\n    assert match\n    assert match.groups() == expected_groups\n\n\n@pytest.mark.parametrize(\n    ('s', 'expected_groups'),\n    (\n        ('[isort]\\nknown_other=\\n', ('other', '')),\n        ('[isort]\\nknown_other = foo\\n', ('other', 'foo')),\n        ('[isort]\\nknown_other\\t=\\tfoo\\n', ('other', 'foo')),\n        ('[isort]\\nknown_other =\\nknown_third_party=wat\\n', ('other', '')),\n        ('[tool.isort]\\n    known_other=\\n', ('other', '')),\n        ('[tool.isort]\\n\\tknown_other=\\n', ('other', '')),\n    ),\n)\ndef test_known_other_re(s, expected_groups):\n    match = KNOWN_OTHER_RE.search(s)\n    assert match\n    assert match.groups() == expected_groups\n\n\ndef test_list_third_party_imports(tmpdir):\n    with tmpdir.as_cwd():\n        tmpdir.join('f.py').write('import cfgv\\n')\n        tmpdir.join('g.py').write('import os, pre_commit, f\\n')\n        tmpdir.join('h.py').write('from tokenize_rt import ESCAPED_NL\\n')\n        assert third_party_imports(()) == set()\n        assert third_party_imports(('f.py',)) == {'cfgv'}\n        assert third_party_imports(('f.py', 'g.py')) == {'pre_commit', 'cfgv'}\n        assert third_party_imports(('h.py',)) == {'tokenize_rt'}\n\n\ndef test_third_party_imports_pkg(tmpdir):\n    with tmpdir.as_cwd():\n        pkgdir = tmpdir.join('pkg').ensure_dir()\n        pkgdir.join('__init__.py').ensure()\n        pkgdir.join('i.py').write('x = 1\\n')\n        pkgdir.join('j.py').write('from .i import x\\n')\n        assert third_party_imports(('pkg/i.py', 'pkg/j.py')) == set()\n\n\ndef test_third_party_imports_not_top_level(tmpdir):\n    with tmpdir.as_cwd():\n        tmpdir.join('f.py').write(\n            'import cfgv\\n'\n            'try:\\n'\n            '    from x import y\\n'\n            'except ImportError:\\n'\n            '    from z import y\\n'\n            'try:\\n'\n            '    import x\\n'\n            'except ImportError:\\n'\n            '    import y\\n',\n        )\n        assert third_party_imports(('f.py',)) == {'cfgv'}\n\n\ndef _make_git():\n    subprocess.check_call(('git', 'init', '.'))\n    subprocess.check_call(('git', 'add', '.'))\n\n\ndef test_integration_isort_cfg(tmpdir):\n    with tmpdir.as_cwd():\n        tmpdir.join('.isort.cfg').write('[settings]\\nknown_third_party=\\n')\n        tmpdir.join('f.py').write('import pre_commit\\nimport cfgv\\n')\n        tmpdir.join('g.py').write('import f\\nimport os\\n')\n        _make_git()\n\n        assert main(()) == 1\n\n        expected = '[settings]\\nknown_third_party=cfgv,pre_commit\\n'\n        assert tmpdir.join('.isort.cfg').read() == expected\n\n\ndef test_integration_known_packages(tmpdir):\n    with tmpdir.as_cwd():\n        cfg = tmpdir.join('.isort.cfg')\n        cfg.write('[settings]\\nknown_django=django\\nknown_third_party=\\n')\n        tmpdir.join('f.py').write('import pre_commit\\nimport cfgv\\n')\n        tmpdir.join('g.py').write('import f\\nimport os\\nimport django\\n')\n        _make_git()\n\n        assert main(()) == 1\n\n        expected = (\n            '[settings]\\n'\n            'known_django=django\\n'\n            'known_third_party=cfgv,pre_commit\\n'\n        )\n        assert cfg.read() == expected\n\n\ndef test_integration_known_packages_pyproject_toml(tmpdir):\n    with tmpdir.as_cwd():\n        cfg = tmpdir.join('pyproject.toml')\n        cfg.write(\n            '[tool.isort]\\nknown_django=[\"django\"]\\nknown_third_party=[]\\n',\n        )\n        tmpdir.join('f.py').write('import pre_commit\\nimport cfgv\\n')\n        tmpdir.join('g.py').write('import f\\nimport os\\nimport django\\n')\n        _make_git()\n\n        assert main(()) == 1\n\n        expected = (\n            '[tool.isort]\\n'\n            'known_django=[\"django\"]\\n'\n            'known_third_party=[\"cfgv\", \"pre_commit\"]\\n'\n        )\n        assert cfg.read() == expected\n\n\ndef test_integration_editorconfig(tmpdir):\n    with tmpdir.as_cwd():\n        tmpdir.join('.editorconfig').write('[*.py]\\nknown_third_party=cfgv\\n')\n        tmpdir.join('f.py').write('import pre_commit\\nimport cfgv\\n')\n        _make_git()\n\n        assert main(()) == 1\n\n        expected = '[*.py]\\nknown_third_party=cfgv,pre_commit\\n'\n        assert tmpdir.join('.editorconfig').read() == expected\n\n\n@pytest.mark.parametrize('filename', ('setup.cfg', 'tox.ini'))\ndef test_integration_non_isort_cfg(filename, tmpdir):\n    with tmpdir.as_cwd():\n        tmpdir.join(filename).write('[isort]\\nknown_third_party = cfgv\\n')\n        tmpdir.join('f.py').write('import pre_commit\\nimport cfgv\\n')\n        _make_git()\n\n        assert main(()) == 1\n\n        expected = '[isort]\\nknown_third_party = cfgv,pre_commit\\n'\n        assert tmpdir.join(filename).read() == expected\n\n\ndef test_integration_pyproject_toml(tmpdir):\n    with tmpdir.as_cwd():\n        cfg = tmpdir.join('pyproject.toml')\n        cfg.write('[tool.isort]\\nknown_third_party = [\"cfgv\"]\\n')\n        tmpdir.join('f.py').write('import pre_commit\\nimport cfgv\\n')\n        _make_git()\n\n        assert main(()) == 1\n\n        expected = '[tool.isort]\\nknown_third_party = [\"cfgv\", \"pre_commit\"]\\n'\n        assert cfg.read() == expected\n\n\ndef test_integration_multiple_config_files_exist(tmpdir):\n    with tmpdir.as_cwd():\n        tmpdir.join('setup.cfg').write('[bdist_wheel]\\nuniversal = 1\\n')\n        tmpdir.join('tox.ini').write('[isort]\\nknown_third_party=\\n')\n        tmpdir.join('f.py').write('import cfgv')\n        _make_git()\n\n        assert main(()) == 1\n\n        expected = '[isort]\\nknown_third_party=cfgv\\n'\n        assert tmpdir.join('tox.ini').read() == expected\n\n\ndef test_integration_extra_file(tmpdir):\n    with tmpdir.as_cwd():\n        tmpdir.join('.isort.cfg').write('[settings]\\nknown_third_party=\\n')\n        tmpdir.join('exe').write('import cfgv\\n')\n        tmpdir.join('f.py').write('import pre_commit\\n')\n        _make_git()\n\n        assert main(()) == 1\n\n        expected = '[settings]\\nknown_third_party=pre_commit\\n'\n        assert tmpdir.join('.isort.cfg').read() == expected\n\n        assert main(('--extra', 'exe'))\n\n        expected = '[settings]\\nknown_third_party=cfgv,pre_commit\\n'\n        assert tmpdir.join('.isort.cfg').read() == expected\n\n\n@pytest.mark.parametrize(\n    ('initial_filesystem', 'expected_filesystem'),\n    (\n        (\n            (),\n            (('.isort.cfg', '[settings]\\nknown_third_party = cfgv\\n'),),\n        ),\n        (\n            (('.isort.cfg', '[settings]\\ncombine_as_imports = true\\n'),),\n            (\n                (\n                    '.isort.cfg',\n                    '[settings]\\n'\n                    'combine_as_imports = true\\n'\n                    'known_third_party = cfgv\\n',\n                ),\n            ),\n        ),\n        (\n            (('setup.cfg', '[bdist_wheel]\\nuniversal = True\\n'),),\n            (('.isort.cfg', '[settings]\\nknown_third_party = cfgv\\n'),),\n        ),\n    ),\n)\ndef test_integration_no_section(\n        tmpdir,\n        initial_filesystem,\n        expected_filesystem,\n):\n    with tmpdir.as_cwd():\n        tmpdir.join('f.py').write('import cfgv')\n        for filename, initial in initial_filesystem:\n            tmpdir.join(filename).write(initial)\n        _make_git()\n\n        assert main(()) == 1\n\n        for filename, expected in expected_filesystem:\n            assert tmpdir.join(filename).read() == expected\n\n\ndef test_integration_src_layout(tmpdir):\n    with tmpdir.as_cwd():\n        src = tmpdir.join('src').ensure_dir()\n        src.join('f.py').write('import cfgv')\n        src.join('g.py').write('import f')\n        _make_git()\n\n        assert main(('--application-directories', 'src')) == 1\n\n        expected = '[settings]\\nknown_third_party = cfgv\\n'\n        assert tmpdir.join('.isort.cfg').read() == expected\n\n\ndef test_integration_settings_path(tmpdir):\n    with tmpdir.as_cwd():\n        src = tmpdir.join('src').ensure_dir()\n        src.join('f.py').write('import cfgv')\n        _make_git()\n\n        assert main(('--settings-path', 'cfg')) == 1\n\n        expected = '[settings]\\nknown_third_party = cfgv\\n'\n        assert tmpdir.join('cfg/.isort.cfg').read() == expected\n        assert not tmpdir.join('.isort.cfg').exists()\n\n\ndef test_integration_git_literal_pathspecs_1(tmpdir):\n    \"\"\"an emacs plugin, magit calls pre-commit in this way, see #5\"\"\"\n    with mock.patch.dict(os.environ, {'GIT_LITERAL_PATHSPECS': '1'}):\n        test_integration_isort_cfg(tmpdir)\n\n\ndef test_integration_git_noglob_pathspecs(tmpdir):\n    \"\"\"see #47\"\"\"\n    with mock.patch.dict(os.environ, {'GIT_NOGLOB_PATHSPECS': '1'}):\n        test_integration_isort_cfg(tmpdir)\n\n\ndef test_exclude(tmpdir):\n    with tmpdir.as_cwd():\n        tmpdir.join('f.py').write('import cfgv\\n')\n        tmpdir.join('g.py').write('syntax error')\n        _make_git()\n\n        assert main(('--exclude', '^g.py$')) == 1\n\n        expected = '[settings]\\nknown_third_party = cfgv\\n'\n        assert tmpdir.join('.isort.cfg').read() == expected\n\n\ndef test_returns_zero_no_changes(tmpdir):\n    with tmpdir.as_cwd():\n        cfg = tmpdir.join('.isort.cfg')\n        cfg.write('[settings]\\nknown_third_party=cfgv\\n')\n        tmpdir.join('f.py').write('import cfgv\\n')\n        _make_git()\n\n        assert main(()) == 0\n\n        assert cfg.read() == '[settings]\\nknown_third_party=cfgv\\n'\n\n\ndef test_returns_zero_no_changes_pyproject_toml(tmpdir):\n    with tmpdir.as_cwd():\n        cfg = tmpdir.join('pyproject.toml')\n        cfg.write('[settings]\\nknown_third_party=[\"cfgv\"]\\n')\n        tmpdir.join('f.py').write('import cfgv\\n')\n        _make_git()\n\n        assert main(()) == 0\n\n        assert cfg.read() == '[settings]\\nknown_third_party=[\"cfgv\"]\\n'\n\n\ndef test_removing_file_after_git_add(tmpdir):\n    \"\"\"regression test for issue #37\"\"\"\n    with tmpdir.as_cwd():\n        tmpdir.join('.isort.cfg').write('[settings]\\nknown_third_party=\\n')\n        tmpdir.join('f.py').write('import pre_commit\\n')\n        tmpdir.join('g.py').write('import cfgv\\n')\n        _make_git()\n\n        tmpdir.join('g.py').remove()\n\n        assert main(()) == 1\n\n        expected = '[settings]\\nknown_third_party=pre_commit\\n'\n        assert tmpdir.join('.isort.cfg').read() == expected\n\n\ndef test_missing_git_from_path(tmpdir):\n    \"\"\"expect user-friendly error message for a missing git\"\"\"\n    with mock.patch.object(subprocess, 'check_output', side_effect=OSError):\n        with tmpdir.as_cwd():\n            _make_git()\n            with pytest.raises(OSError) as excinfo:\n                main(())\n            msg, = excinfo.value.args\n            assert msg == 'Cannot find git. Make sure it is in your PATH'\n\n\ndef test_newlines_preserved(tmpdir):\n    with tmpdir.as_cwd():\n        cfg = tmpdir.join('.isort.cfg')\n        cfg.write_binary(b'[settings]\\nknown_third_party=\\r\\n')\n        tmpdir.join('g.py').write('import cfgv\\n')\n        _make_git()\n\n        assert main(()) == 1\n\n        expected = b'[settings]\\nknown_third_party=cfgv\\r\\n'\n        assert cfg.read_binary() == expected\n\n\ndef test_output_file_changed(tmpdir, capsys):\n    with tmpdir.as_cwd():\n        cfg = tmpdir.join('.isort.cfg')\n        cfg.write_binary(b'[settings]\\nknown_third_party=\\r\\n')\n        tmpdir.join('g.py').write('import cfgv\\n')\n        _make_git()\n\n        assert main(()) == 1\n\n        assert './.isort.cfg updated.\\n' == capsys.readouterr().out\n\n        expected = b'[settings]\\nknown_third_party=cfgv\\r\\n'\n        assert cfg.read_binary() == expected\n\n\ndef test_indentation_preserved(tmpdir):\n    with tmpdir.as_cwd():\n        cfg = tmpdir.join('pyproject.toml')\n        cfg.write_binary(b'[tool.isort]\\n\\tknown_third_party=\\r\\n')\n        tmpdir.join('g.py').write('import cfgv\\n')\n        _make_git()\n\n        assert main(()) == 1\n\n        expected = b'[tool.isort]\\n\\tknown_third_party=[\"cfgv\"]\\r\\n'\n        assert cfg.read_binary() == expected\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "asottile/seed-isort-config",
+  "review_data": {
+    "base": {},
+    "head": {}
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBkZGVmY2FjZDhkMDI5MDc3ODdlMTZhODQ1NGYzZGYyYWY5MTk0MmI2CnBhcmVudCAyNjhlNzNkZTQ4NWVlMjhjMjhlYWNlMThiOTAyZjBkNDIxMjc1ZWFmCnBhcmVudCAzMWZkYzNmMzJmMGM5M2I3MDZkYTk5ZDg5OWU3MGUxZmU5MzhlNTFjCmF1dGhvciBBbnRob255IFNvdHRpbGUgPGFzb3R0aWxlQHVtaWNoLmVkdT4gMTU5MDg2NDExOSAtMDcwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE1OTA4NjQxMTkgLTA3MDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzQmNCQUFCQ0FBUUJRSmUwcWozQ1JCSzdoajRPdjNySXdBQWRISUlBQm5qOWdkeUcwYjV5UDEya0dYcmVoOHAKIHJwcUpTMFF1UFBtb2R0Vm5pTFJ4bjVXem1GOXRuK0NocDdCU0g5MVgxWlgxdlNqMGcwOVQvRVRHSFFQVTFOSWUKIFNrT2NRcGs4cVh3Z0ZyZW5OcSs2MGRPTGZCR1F1VzVBak16cjZaY1IvM0o1UjRtSHVyRkZ1NDFOa0U5UnJFOEUKIGRsZDI0dUFpTlNxNTFSa21ScFNUeHI5Um9tb3JDdEQ4aitJeTJTczBZeVZQaisxS2t5Z3J6emluUHllenFXWjMKIHd4bDc5WVlpUjN2aHJiZCtSQVh4ZmhnRTcxcXI3OVREZHFyRTF6dUhGWXZ4NlFiSWxJZ052a0pWcjVTUXZVWUQKIGwwZ09wNWVPTjVkUkJ0azNSc1RLVGNqQVpHVCt3elExc3BDeHNKcUc3UE02OWV0Z2xJM3cycUFRK1dlN0x5az0KID1vOXhNCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKTWVyZ2UgcHVsbCByZXF1ZXN0ICM2NSBmcm9tIENpZWxxdWFuL2ZpeC0jMjUvdXBkYXRlLW5vdGUtb24tY2hhbmdlCgpmaXgtIzI1L3VwZGF0ZS1ub3RlLW9uLWNoYW5nZQ==",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #65 from Cielquan/fix-#25/update-note-on-change\n\nfix-#25/update-note-on-change",
+          "parents": [
+            {
+              "sha": "268e73de485ee28c28eace18b902f0d421275eaf"
+            },
+            {
+              "sha": "31fdc3f32f0c93b706da99d899e70e1fe938e51c"
+            }
+          ],
+          "sha": "8e958de97ef37a46a00940790a8c979e0d7122ad",
+          "tree": {
+            "sha": "ddefcacd8d02907787e16a8454f3df2af91942b6"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "01fc3f8031a672b3f5d7d8ac262e432f3ea812809f5697d6bc5b270bf6446561",
+          "spdx": "MIT",
+          "text": "Copyright (c) 2018 Anthony Sottile\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "seed_isort_config.py": "f01ff1ac79e7b2d076b5fe56984c0b9f0e537d27c35a1a08026742727f74cf79",
+          "setup.py": "76189f7511a9eb8dab0ccaf022097f598fa32c3026ce2c2174ea7e7c3fccc71e",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/seed_isort_config_test.py": "cb43b33c6bd97d3100b0c5f074e090d5d1a6e99f27209585cd869a9feb5f6e96"
+        },
+        "tree": {
+          "sha": "ddefcacd8d02907787e16a8454f3df2af91942b6",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "48b4d10cf7bde88f31bea4b88a1e93b4b7b63b8f",
+              "size": 54,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "5b12d6a8792a0345ae6f8e509d1b05b2bcd15e3e",
+              "size": 1152,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-hooks.yaml",
+              "sha": "713dce13706698b8b5a2fb46d7507137edfef282",
+              "size": 279,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "b7af5ef213084fe100c5bb755659ef68c14dae5b",
+              "size": 1059,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "6fa795498f3e0e1ef6c61830dfec89bd89ce5e12",
+              "size": 2820,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "azure-pipelines.yml",
+              "sha": "26a5e5a105ad44327fe14589ab9f9d8c56ddcc2c",
+              "size": 408,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-dev.txt",
+              "sha": "0c5a37eb0adeb312718e533d0a4fbcbea6880056",
+              "size": 28,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "seed_isort_config.py",
+              "sha": "20bc8fa9af373b99b163405ee4c87bec02c02e01",
+              "size": 5566,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "ce33ada3fdb54adf4981db1ae1b4fbd02e7bb0dc",
+              "size": 1268,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "8bf1ba938af9b4993f625db4fc6e708be9f3f3b7",
+              "size": 37,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "be74f6b2780396f377c651dfe8b1a630018a3d37",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/seed_isort_config_test.py",
+              "sha": "8bec6965433945aadfe4a4d6b7443905396bdb12",
+              "size": 12120,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "3420602e34612d42465489970e4b05456876b07d",
+              "size": 347,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA4OTA3NjY2NGNmYjAxNTkyZjU0M2I3ZWZjODE1NWU2ZDFkZTgxOTgyCnBhcmVudCA4ZTk1OGRlOTdlZjM3YTQ2YTAwOTQwNzkwYThjOTc5ZTBkNzEyMmFkCnBhcmVudCA1MDFkZGExN2ExNGE0ZDRmZDQ2ODc1YWJiNjAxM2YwNjRkMzIwMmY0CmF1dGhvciBBbnRob255IFNvdHRpbGUgPGFzb3R0aWxlQHVtaWNoLmVkdT4gMTU5MTQ3NTM1NiAtMDcwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE1OTE0NzUzNTYgLTA3MDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzQmNCQUFCQ0FBUUJRSmUyL3ljQ1JCSzdoajRPdjNySXdBQWRISUlBR2w5ekFYbytpSG5sNXVXdXJjVlFWdkcKIHBNRVRPbDBGNmxwelQyMG5pY0txQklnaWJsdEc2dHZHTTAraWtEY2JMSlF1RXB3YTFMaytBaFZQUElZYlU1emMKIEdXa0VpS2dPbEZKUW5XdzNDUFNKSzdkWW5xb2RlcFJGQnZnQm4vZW4wVWU0SlNnai81Y0JSMHZlS1F0djRadFQKIFQyamVXaE45Ym03SlI3ckZENmMzZ0Q5OU50d0p3SzJtSEtOL3hsazdmakpwMldHSmh2VDVrc0NXK0tmRVpLV3IKIDdKbUpzSHBWQktQdy8rTVZTdkpkaUhCVzYzR3dZREJJVUhjenFGRjV4dlA2R2ZjZ0RlVFRiWVU5OGpCOWRJMVYKIGFTUEJ6MGVyUmZPVWhYUW1IVnVDK1JNWTdNNUhmZjlGREZOUFk0MEtHVnR5OHdmUU9iSGJtZTFyMkRrT3RROD0KID1ORzlnCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKTWVyZ2UgcHVsbCByZXF1ZXN0ICM2MyBmcm9tIENpZWxxdWFuL2ZpeC9hbGxvdy10b21sLWluZGVudGF0aW9uCgpGaXgvYWxsb3cgdG9tbCBpbmRlbnRhdGlvbg==",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #63 from Cielquan/fix/allow-toml-indentation\n\nFix/allow toml indentation",
+          "parents": [
+            {
+              "sha": "8e958de97ef37a46a00940790a8c979e0d7122ad"
+            },
+            {
+              "sha": "501dda17a14a4d4fd46875abb6013f064d3202f4"
+            }
+          ],
+          "sha": "c3dda8d6f319156aa507e8db4466637ee1e0b144",
+          "tree": {
+            "sha": "89076664cfb01592f543b7efc8155e6d1de81982"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "01fc3f8031a672b3f5d7d8ac262e432f3ea812809f5697d6bc5b270bf6446561",
+          "spdx": "MIT",
+          "text": "Copyright (c) 2018 Anthony Sottile\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "seed_isort_config.py": "ca917d061f189e7fa0a692479edcd3b97493ed0d26f0a663e44b2a1ff44d6ff4",
+          "setup.py": "76189f7511a9eb8dab0ccaf022097f598fa32c3026ce2c2174ea7e7c3fccc71e",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/seed_isort_config_test.py": "985adeb4535d46799735b356c366ce092eb4ab90babcdf6743ee9a6b950009e6"
+        },
+        "tree": {
+          "sha": "89076664cfb01592f543b7efc8155e6d1de81982",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "48b4d10cf7bde88f31bea4b88a1e93b4b7b63b8f",
+              "size": 54,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "5b12d6a8792a0345ae6f8e509d1b05b2bcd15e3e",
+              "size": 1152,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-hooks.yaml",
+              "sha": "713dce13706698b8b5a2fb46d7507137edfef282",
+              "size": 279,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "b7af5ef213084fe100c5bb755659ef68c14dae5b",
+              "size": 1059,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "6fa795498f3e0e1ef6c61830dfec89bd89ce5e12",
+              "size": 2820,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "azure-pipelines.yml",
+              "sha": "26a5e5a105ad44327fe14589ab9f9d8c56ddcc2c",
+              "size": 408,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-dev.txt",
+              "sha": "0c5a37eb0adeb312718e533d0a4fbcbea6880056",
+              "size": 28,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "seed_isort_config.py",
+              "sha": "8e03b98d8de607e30ad49624ad8751cf29a01c78",
+              "size": 5582,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "ce33ada3fdb54adf4981db1ae1b4fbd02e7bb0dc",
+              "size": 1268,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "8bf1ba938af9b4993f625db4fc6e708be9f3f3b7",
+              "size": 37,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "37a53476112cbbafa5e8022aec69f246f8fc18b1",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/seed_isort_config_test.py",
+              "sha": "612532fa143a6ffaa9ffd0f8f41bf7b34d5958c4",
+              "size": 12932,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "3420602e34612d42465489970e4b05456876b07d",
+              "size": 347,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  }
+}
