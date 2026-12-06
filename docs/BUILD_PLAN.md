@@ -1,6 +1,6 @@
 # Build plan and portfolio strategy
 
-## Active roadmap — updated December 5, 2026
+## Active roadmap — updated December 6, 2026
 
 **Recommendation accuracy is the current priority.** Milestones 1–6 match their
 implemented technical scope, including local deployment preparation. Live hosting
@@ -56,7 +56,8 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
 10. **Completed — search for fresh source-constructed fixture receivers.** Across 32 pinned trees from 16 unused repositories, no eligible change supplied an unchanged marked consumer, a proved cold getter read and a bypass control. The only fixture attribute spelling match was Hatch’s standard-library `os.sep`. Fresh getter-specific recall remains unmeasured. [Protocol, exclusions and data](FIXTURE_GETTER_VALIDATION.md#fresh-search-for-a-source-constructed-receiver)
 11. **Completed — audit PDM command registration.** The captured add command inherits the edited classmethod. Both test modules import an excluded command package during collection, and a session fixture constructs an earlier Core that loads installed plugins. Neither revision proves the command binding at the fixture's lookup. Zero CLI recoveries; six marked getter misses remain. [Pinned trace and per-test outcomes](PDM_COMMAND_REGISTRATION.md)
 12. **Completed — measure accuracy at fixed test budgets.** Three previously unused repositories supplied 53 unchanged definitions, including 38 draft-affected and two uncertain. At ten slots per change, combined selected 19 affected in 22 picks; resolved-only selected nine in ten. Conservative paths added ten affected and two unnecessary picks without displacing a resolved pick. Fixture-only reachability remains a coverage gap. [First measurement and limits](FIXED_BUDGET_RANKING.md)
-13. **Next — audit one missed backend hook across the child-process boundary.** Start with pyproject-hooks’ unchanged fallback tests. Trace the default runner to the captured child dispatcher, preserve the mocked-runner bypass and require a complete same-revision witness. Keep future fixture-only validation on a fresh sample.
+13. **Completed — audit the pyproject-hooks wheel requirements fallback.** Both revisions bind the default runner and literal hook. The external environment context and installed script resource lack a source-to-launch identity. The unchanged fallback test remains a draft miss and the nonforwarding mock retains its independent test-module witness. All four budget rankings reproduce the original measurement. [Source trace, bypass and remaining evidence](FIXED_BUDGET_RANKING.md#child-process-audit-of-the-wheel-requirements-fallback)
+14. **Next — validate a process-boundary witness on source-backed inputs.** Seek a missed unchanged test with source-visible setup, a child script identified relative to a captured module, explicit argv, and a nonforwarding bypass control. Keep fixture-only recall as a separate fresh-sample question.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned
