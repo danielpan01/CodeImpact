@@ -6422,3 +6422,17 @@ The engine at `bcdb6f806cf4d36fed02989f134343e3865efba3` scored three previously
 | Fixture marks | `make evaluate-fixture-marks` passed. Its historical 53 typed fixture edges produced zero recommendation changes. |
 | Fixture receivers | `make evaluate-fixture-receivers` passed. PDM reproduced zero edge and recommendation changes; the authored control reproduced two added edges and one recommendation. |
 | Full merge gate | `make check` passed Ruff lint and formatting (236 files), mypy (123 source files), pytest, TypeScript and the Vite build. Pytest reported 3,261 passed, one Linux-only address-space skip, 89 warnings and 92% coverage in 3,556.17 seconds. The warnings comprised 88 invalid escapes in frozen Schema source and one Starlette TestClient deprecation. |
+
+## Pyproject-hooks child-process audit — December 6, 2026
+
+Started on clean merged main at `28230ca1d60701b64d65b8178f8c19271c8fed62` and ran the original fixed-budget gate before the audit. Both captured revisions identify the default runner, logical resource and literal hook. The external context entry and installed resource identity leave the link from the test to the changed child `main` unproved. The nonforwarding mock keeps its score-50 test-module evidence. No analyzer or ranking change was warranted. Source labels remain drafts. [Revision ranges, mock control and exact case results](FIXED_BUDGET_RANKING.md#child-process-audit-of-the-wheel-requirements-fallback)
+
+| Check | Observed result |
+| --- | --- |
+| Focused | All 16 tests passed across `tests/test_backend_hook_boundary.py` and `tests/test_fixed_budget.py`. The new cases check both captured dispatchers and four synthetic runner/script/hook boundaries with an independently resolved same-revision positive control. |
+| `make evaluate` | All authored discrepancies matched. 25 TP, 0 FP, 0 FN, 32 TN, two unclassified selections. |
+| `make evaluate-fixture-getter-validation` | Both analyzer profiles reproduced 0 TP, 2 FP, 14 FN, 2 TN. The one-hop baseline reproduced 0 TP, 0 FP, 14 FN, 4 TN. |
+| `make evaluate-fixture-marks` | 53 historical fixture edges, zero recommendation delta. |
+| `make evaluate-fixture-receivers` | Zero PDM edge or recommendation delta. The authored receiver control reproduced two additional edges and one recommendation. |
+| `make evaluate-fixed-budget` and determinism | Passed. Seeds 1 and 73 in forward and reversed input order each reproduced the entire first-result file byte-for-byte, SHA-256 `7058bb9430e1c721fbc924e2f617fc1c0d3039c9b148b856cb63ce919a82c7b3`. Pooled combined recall at 1, 3, 5 and 10 picks per change remains 2/38, 6/38, 10/38 and 19/38. No IDs, evidence or scores moved. |
+| `make check` | Passed on macOS with Python 3.12.0. Ruff, formatting, strict mypy and the TypeScript/Vite build passed. Pytest recorded 3,267 passes, one skip, 89 warnings and 92% coverage in 3,596.78 seconds. The warnings came from captured Schema source escapes and Starlette's HTTPX test client. The final focused regressions and their formatting and lint checks also passed independently. |
