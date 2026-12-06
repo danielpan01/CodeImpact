@@ -6378,3 +6378,18 @@ Reference `ff5baacdb7da40458d28438fc5c2a88411960854` reproduced both existing PD
 | Live historical comparison | The current analyzer reproduced all four v8 descriptor and all four v9 registration full-report digests, excluding only `stats.elapsed_ms`. Each recommendation’s typed edges and revision ranges passed validation. |
 
 The PDM source trace distinguishes the default factory, the installed entry-point boundary and CLI registration. The separately pinned successor records exact predecessor and candidate graph digests, synthetic changes, both retained slice witnesses and every remaining missed ID. Independent label review remains pending. [Receiver audit](FIXTURE_GETTER_VALIDATION.md#fixture-supplied-receivers) · [Successor receipt](../datasets/fixture-getter-successors/fixture-receivers-v1.json)
+
+## Fresh validation search for fixture-supplied receivers
+
+The search started from clean merged main at `63025d96f363117729d49c73f2f6b7c20e07cc2d`. The original PDM, fixture-mark and receiver gates passed before source inspection. The protocol fixed 16 projects, two cutoff dates, site ordering, getter-history bounds, a bypass requirement and labeling rules. The analyzer and scoring stayed frozen.
+
+| Check | Observed result |
+| --- | --- |
+| Fresh source screen | 32 pinned trees, 2,441 Python file occurrences, 406 fixture definitions, 172 cached getter definitions, 40 explicit mark call sites. Zero parameter/alias getter candidates. The broader check found one unrelated `os.sep` spelling match. Zero eligible changes. |
+| First-parent history | Hatch’s getter file had 55 visited first-parent commits. Its earliest appearance added the file. There was no body-change pair with the retained cached descriptor. |
+| Determinism | Two independent scans at seeds 1 and 73 matched every pinned tree record, including license and source hashes. The second run reversed repository, cutoff and file order. |
+| Full merge gate | `make check` passed Ruff lint and formatting (233 files), strict mypy (123 source files), pytest, TypeScript and the Vite production build. Pytest reported 3,246 passed, one skipped, 89 warnings and 92% coverage in 3,842.69 seconds. The Linux-only address-space test skips on macOS. There were 88 invalid-escape warnings from frozen Schema source and one Starlette TestClient deprecation. |
+| Focused regressions | 86 passed. Search-specific checks cover fixture aliases, receiver identity versus spelling, real first-parent selection, docstring-only edits, corrupt and missing blobs, parse limits and the empty denominator. |
+| Historical fixture gates | `make evaluate-fixture-getter-validation`, `make evaluate-fixture-marks` and `make evaluate-fixture-receivers` passed. All three serialized outputs matched their existing receipts byte-for-byte at seed 1 and at seed 73 with reversed snapshot maps. PDM still misses all six marked consumers. The one score-70 synthetic recommendation remains in the authored stratum. |
+
+The fresh sample has no scored tests or frozen labels. Precision, recall, false positives, uncertainty and same-revision path comparisons for the two engines and one hop are unmeasured. The source screen had one author and no independent review. [Source findings and next accuracy step](FIXTURE_GETTER_VALIDATION.md#fresh-search-for-a-source-constructed-receiver) · [Per-repository pins and exclusions](../datasets/fixture-receiver-validation/search.json)
