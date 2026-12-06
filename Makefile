@@ -258,3 +258,7 @@ evaluate-fixture-receivers:
 .PHONY: evaluate-schema-validation
 evaluate-schema-validation:
 	.venv/bin/python -m scripts.evaluate_schema_validation
+
+.PHONY: evaluate-fixed-budget
+evaluate-fixed-budget:
+	.venv/bin/python -m scripts.evaluate_fixed_budget

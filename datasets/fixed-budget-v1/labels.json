@@ -1,0 +1,875 @@
+{
+  "cases": {
+    "cli_binary_input": {
+      "tests/test_strip_tags.py::test_not_ut8_encoding": {
+        "direct_edit": true,
+        "label": "affected",
+        "rationale": "New direct UTF-16 file regression invokes the edited binary input option and checks decoded text.",
+        "spans": {
+          "base": null,
+          "head": [
+            84,
+            91
+          ]
+        }
+      },
+      "tests/test_strip_tags.py::test_strip_cli": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "The True row writes a file and supplies -i; both text and binary input paths feed the public CLI. The definition exercises the changed Click file option.",
+        "spans": {
+          "base": [
+            15,
+            32
+          ],
+          "head": [
+            15,
+            32
+          ]
+        }
+      },
+      "tests/test_strip_tags.py::test_strip_lib": {
+        "direct_edit": false,
+        "label": "unaffected",
+        "rationale": "Calls the library with an input string from YAML, bypassing Click option construction and file opening.",
+        "spans": {
+          "base": [
+            35,
+            81
+          ],
+          "head": [
+            35,
+            81
+          ]
+        }
+      }
+    },
+    "hook_search_path": {
+      "tests/test_call_hooks.py::test__supported_features": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "The real default runner dispatches hooks._supported_features in the child. Its backend import searches the edited sys.path before returning the tested hook result or error. The sample supplies its backend via PYTHONPATH.",
+        "spans": {
+          "base": [
+            218,
+            230
+          ],
+          "head": [
+            216,
+            228
+          ]
+        }
+      },
+      "tests/test_call_hooks.py::test_build_editable": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "The real default runner dispatches hooks.build_editable in the child. Its backend import searches the edited sys.path before returning the tested hook result or error. The sample supplies its backend via PYTHONPATH.",
+        "spans": {
+          "base": [
+            96,
+            107
+          ],
+          "head": [
+            97,
+            108
+          ]
+        }
+      },
+      "tests/test_call_hooks.py::test_build_sdist": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "The real default runner dispatches hooks.build_sdist in the child. Its backend import searches the edited sys.path before returning the tested hook result or error. The sample supplies its backend via PYTHONPATH.",
+        "spans": {
+          "base": [
+            124,
+            139
+          ],
+          "head": [
+            125,
+            140
+          ]
+        }
+      },
+      "tests/test_call_hooks.py::test_build_sdist_unsupported": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "The real default runner dispatches hooks.build_sdist in the child. Its backend import searches the edited sys.path before returning the tested hook result or error. The sample supplies its backend via PYTHONPATH.",
+        "spans": {
+          "base": [
+            142,
+            147
+          ],
+          "head": [
+            143,
+            148
+          ]
+        }
+      },
+      "tests/test_call_hooks.py::test_build_wheel": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "The real default runner dispatches hooks.build_wheel in the child. Its backend import searches the edited sys.path before returning the tested hook result or error. The sample supplies its backend via PYTHONPATH.",
+        "spans": {
+          "base": [
+            82,
+            93
+          ],
+          "head": [
+            83,
+            94
+          ]
+        }
+      },
+      "tests/test_call_hooks.py::test_build_wheel_relpath": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "The real default runner dispatches hooks.build_wheel in the child. Its backend import searches the edited sys.path before returning the tested hook result or error. The sample supplies its backend via PYTHONPATH.",
+        "spans": {
+          "base": [
+            110,
+            121
+          ],
+          "head": [
+            111,
+            122
+          ]
+        }
+      },
+      "tests/test_call_hooks.py::test_custom_python_executable": {
+        "direct_edit": false,
+        "label": "unaffected",
+        "rationale": "An autospecced runner records argv without launching the hook. Missing output.json triggers the expected FileNotFoundError.",
+        "spans": {
+          "base": [
+            174,
+            185
+          ],
+          "head": [
+            175,
+            186
+          ]
+        }
+      },
+      "tests/test_call_hooks.py::test_get_requires_for_build_editable": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "The real default runner dispatches hooks.get_requires_for_build_editable in the child. Its backend import searches the edited sys.path before returning the tested hook result or error. The sample supplies its backend via PYTHONPATH.",
+        "spans": {
+          "base": [
+            50,
+            54
+          ],
+          "head": [
+            51,
+            55
+          ]
+        }
+      },
+      "tests/test_call_hooks.py::test_get_requires_for_build_sdist": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "The real default runner dispatches hooks.get_requires_for_build_sdist in the child. Its backend import searches the edited sys.path before returning the tested hook result or error. The sample supplies its backend via PYTHONPATH.",
+        "spans": {
+          "base": [
+            57,
+            61
+          ],
+          "head": [
+            58,
+            62
+          ]
+        }
+      },
+      "tests/test_call_hooks.py::test_get_requires_for_build_wheel": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "The real default runner dispatches hooks.get_requires_for_build_wheel in the child. Its backend import searches the edited sys.path before returning the tested hook result or error. The sample supplies its backend via PYTHONPATH.",
+        "spans": {
+          "base": [
+            43,
+            47
+          ],
+          "head": [
+            44,
+            48
+          ]
+        }
+      },
+      "tests/test_call_hooks.py::test_missing_backend_gives_exception": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "Clears PYTHONPATH and asks the real child to import buildsys. Its asserted lookup failure consumes the edited search list.",
+        "spans": {
+          "base": [
+            34,
+            40
+          ],
+          "head": [
+            35,
+            41
+          ]
+        }
+      },
+      "tests/test_call_hooks.py::test_path_pollution": {
+        "direct_edit": true,
+        "label": "affected",
+        "rationale": "Directly edited test reads the backend sys.path written by the changed sample setup and asserts the dispatcher directory has been removed.",
+        "spans": {
+          "base": [
+            188,
+            206
+          ],
+          "head": [
+            189,
+            204
+          ]
+        }
+      },
+      "tests/test_call_hooks.py::test_prepare_metadata_for_build_editable": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "The real default runner dispatches hooks.prepare_metadata_for_build_editable in the child. Its backend import searches the edited sys.path before returning the tested hook result or error. The sample supplies its backend via PYTHONPATH.",
+        "spans": {
+          "base": [
+            73,
+            79
+          ],
+          "head": [
+            74,
+            80
+          ]
+        }
+      },
+      "tests/test_call_hooks.py::test_prepare_metadata_for_build_wheel": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "The real default runner dispatches hooks.prepare_metadata_for_build_wheel in the child. Its backend import searches the edited sys.path before returning the tested hook result or error. The sample supplies its backend via PYTHONPATH.",
+        "spans": {
+          "base": [
+            64,
+            70
+          ],
+          "head": [
+            65,
+            71
+          ]
+        }
+      },
+      "tests/test_call_hooks.py::test_runner_replaced_on_exception": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "Both wrapping mocks actually forward to default_subprocess_runner; the test requires successful wheel-requirement hook dispatch before and after restoring the runner.",
+        "spans": {
+          "base": [
+            150,
+            171
+          ],
+          "head": [
+            151,
+            172
+          ]
+        }
+      },
+      "tests/test_call_hooks.py::test_setup_py": {
+        "direct_edit": false,
+        "label": "uncertain",
+        "rationale": "The child enters the edited startup route. Whether the asserted wheel requirement depends on normal path lookup by the external setuptools backend is unresolved for the installed version.",
+        "spans": {
+          "base": [
+            209,
+            215
+          ],
+          "head": [
+            207,
+            213
+          ]
+        }
+      },
+      "tests/test_hook_fallbacks.py::test_get_requires_for_build_editable": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "The real default runner dispatches hooks.get_requires_for_build_editable in the child. Its backend import searches the edited sys.path before returning the tested hook result or error. The sample supplies its backend via PYTHONPATH.",
+        "spans": {
+          "base": [
+            29,
+            33
+          ],
+          "head": [
+            29,
+            33
+          ]
+        }
+      },
+      "tests/test_hook_fallbacks.py::test_get_requires_for_build_sdist": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "The real default runner dispatches hooks.get_requires_for_build_sdist in the child. Its backend import searches the edited sys.path before returning the tested hook result or error. The sample supplies its backend via PYTHONPATH.",
+        "spans": {
+          "base": [
+            36,
+            40
+          ],
+          "head": [
+            36,
+            40
+          ]
+        }
+      },
+      "tests/test_hook_fallbacks.py::test_get_requires_for_build_wheel": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "The real default runner dispatches hooks.get_requires_for_build_wheel in the child. Its backend import searches the edited sys.path before returning the tested hook result or error. The sample supplies its backend via PYTHONPATH.",
+        "spans": {
+          "base": [
+            22,
+            26
+          ],
+          "head": [
+            22,
+            26
+          ]
+        }
+      },
+      "tests/test_hook_fallbacks.py::test_prepare_metadata_for_build_editable": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "The real default runner dispatches hooks.prepare_metadata_for_build_editable in the child. Its backend import searches the edited sys.path before returning the tested hook result or error. The sample supplies its backend via PYTHONPATH.",
+        "spans": {
+          "base": [
+            52,
+            58
+          ],
+          "head": [
+            52,
+            58
+          ]
+        }
+      },
+      "tests/test_hook_fallbacks.py::test_prepare_metadata_for_build_editable_missing_build_editable": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "The real default runner dispatches hooks.prepare_metadata_for_build_editable in the child. Its backend import searches the edited sys.path before returning the tested hook result or error. The sample supplies its backend via PYTHONPATH.",
+        "spans": {
+          "base": [
+            61,
+            71
+          ],
+          "head": [
+            61,
+            71
+          ]
+        }
+      },
+      "tests/test_hook_fallbacks.py::test_prepare_metadata_for_build_editable_no_fallback": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "The real default runner dispatches hooks.prepare_metadata_for_build_editable in the child. Its backend import searches the edited sys.path before returning the tested hook result or error. The sample supplies its backend via PYTHONPATH.",
+        "spans": {
+          "base": [
+            89,
+            101
+          ],
+          "head": [
+            89,
+            101
+          ]
+        }
+      },
+      "tests/test_hook_fallbacks.py::test_prepare_metadata_for_build_wheel": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "The real default runner dispatches hooks.prepare_metadata_for_build_wheel in the child. Its backend import searches the edited sys.path before returning the tested hook result or error. The sample supplies its backend via PYTHONPATH.",
+        "spans": {
+          "base": [
+            43,
+            49
+          ],
+          "head": [
+            43,
+            49
+          ]
+        }
+      },
+      "tests/test_hook_fallbacks.py::test_prepare_metadata_for_build_wheel_no_fallback": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "The real default runner dispatches hooks.prepare_metadata_for_build_wheel in the child. Its backend import searches the edited sys.path before returning the tested hook result or error. The sample supplies its backend via PYTHONPATH.",
+        "spans": {
+          "base": [
+            74,
+            86
+          ],
+          "head": [
+            74,
+            86
+          ]
+        }
+      },
+      "tests/test_inplace_hooks.py::test_backend_out_of_tree": {
+        "direct_edit": false,
+        "label": "unaffected",
+        "rationale": "Rejects invalid paths in caller construction, before dispatch.",
+        "spans": {
+          "base": [
+            40,
+            52
+          ],
+          "head": [
+            40,
+            52
+          ]
+        }
+      },
+      "tests/test_inplace_hooks.py::test_backend_path_within_tree": {
+        "direct_edit": false,
+        "label": "unaffected",
+        "rationale": "Only constructs the caller and checks acceptable backend directories. No child hook process starts.",
+        "spans": {
+          "base": [
+            29,
+            37
+          ],
+          "head": [
+            29,
+            37
+          ]
+        }
+      },
+      "tests/test_inplace_hooks.py::test_intree_backend": {
+        "direct_edit": false,
+        "label": "unaffected",
+        "rationale": "The prepended _BackendPathFinder selects the in-tree backend from explicit backend-path entries, and the sample hook returns its own constant. Both rows bypass default sys.path for the asserted backend identity.",
+        "spans": {
+          "base": [
+            55,
+            60
+          ],
+          "head": [
+            55,
+            60
+          ]
+        }
+      },
+      "tests/test_inplace_hooks.py::test_intree_backend_loaded_from_correct_backend_path": {
+        "direct_edit": false,
+        "label": "uncertain",
+        "rationale": "A generated sitecustomize installs a competing finder before child main. The in-tree finder has explicit paths, but the actual import state with the external interpreter/site initialization is not pinned.",
+        "spans": {
+          "base": [
+            72,
+            89
+          ],
+          "head": [
+            72,
+            89
+          ]
+        }
+      },
+      "tests/test_inplace_hooks.py::test_intree_backend_not_in_path": {
+        "direct_edit": false,
+        "label": "unaffected",
+        "rationale": "The in-tree finder searches its explicit list and raises BackendUnavailable for the missing backend parent; its error does not consume the changed sys.path list.",
+        "spans": {
+          "base": [
+            63,
+            69
+          ],
+          "head": [
+            63,
+            69
+          ]
+        }
+      }
+    },
+    "isort_indentation": {
+      "tests/seed_isort_config_test.py::test_exclude": {
+        "direct_edit": false,
+        "label": "unaffected",
+        "rationale": "Excludes a malformed Python file and creates a new config in an empty settings directory. No existing file is matched.",
+        "spans": {
+          "base": [
+            290,
+            299
+          ],
+          "head": [
+            300,
+            309
+          ]
+        }
+      },
+      "tests/seed_isort_config_test.py::test_indentation_preserved": {
+        "direct_edit": true,
+        "label": "affected",
+        "rationale": "New test writes an indented setting and checks the rewritten tabs and CRLF.",
+        "spans": {
+          "base": null,
+          "head": [
+            391,
+            401
+          ]
+        }
+      },
+      "tests/seed_isort_config_test.py::test_integration_editorconfig": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "Runs main against existing .editorconfig settings and checks the resulting contents or return status. Detection and substitution consume the edited captures.",
+        "spans": {
+          "base": [
+            142,
+            151
+          ],
+          "head": [
+            152,
+            161
+          ]
+        }
+      },
+      "tests/seed_isort_config_test.py::test_integration_extra_file": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "Runs main against existing .isort.cfg settings and checks the resulting contents or return status. Detection and substitution consume the edited captures.",
+        "spans": {
+          "base": [
+            193,
+            208
+          ],
+          "head": [
+            203,
+            218
+          ]
+        }
+      },
+      "tests/seed_isort_config_test.py::test_integration_git_literal_pathspecs_1": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "Calls test_integration_isort_cfg with an environment override; its existing file is rewritten using the edited groups.",
+        "spans": {
+          "base": [
+            278,
+            281
+          ],
+          "head": [
+            288,
+            291
+          ]
+        }
+      },
+      "tests/seed_isort_config_test.py::test_integration_git_noglob_pathspecs": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "Calls test_integration_isort_cfg under GIT_NOGLOB_PATHSPECS, including its known_third_party rewrite.",
+        "spans": {
+          "base": [
+            284,
+            287
+          ],
+          "head": [
+            294,
+            297
+          ]
+        }
+      },
+      "tests/seed_isort_config_test.py::test_integration_isort_cfg": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "Runs main against existing .isort.cfg settings and checks the resulting contents or return status. Detection and substitution consume the edited captures.",
+        "spans": {
+          "base": [
+            91,
+            101
+          ],
+          "head": [
+            101,
+            111
+          ]
+        }
+      },
+      "tests/seed_isort_config_test.py::test_integration_known_packages": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "Runs main against existing .isort.cfg settings and checks the resulting contents or return status. Detection and substitution consume the edited captures.",
+        "spans": {
+          "base": [
+            104,
+            119
+          ],
+          "head": [
+            114,
+            129
+          ]
+        }
+      },
+      "tests/seed_isort_config_test.py::test_integration_known_packages_pyproject_toml": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "Runs main against existing pyproject.toml settings and checks the resulting contents or return status. Detection and substitution consume the edited captures.",
+        "spans": {
+          "base": [
+            122,
+            139
+          ],
+          "head": [
+            132,
+            149
+          ]
+        }
+      },
+      "tests/seed_isort_config_test.py::test_integration_multiple_config_files_exist": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "Runs main against existing tox.ini settings and checks the resulting contents or return status. Detection and substitution consume the edited captures.",
+        "spans": {
+          "base": [
+            180,
+            190
+          ],
+          "head": [
+            190,
+            200
+          ]
+        }
+      },
+      "tests/seed_isort_config_test.py::test_integration_no_section": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "The rows with existing .isort.cfg or setup.cfg search for settings with the edited patterns. Their miss determines append/create behavior.",
+        "spans": {
+          "base": [
+            211,
+            249
+          ],
+          "head": [
+            221,
+            259
+          ]
+        }
+      },
+      "tests/seed_isort_config_test.py::test_integration_non_isort_cfg": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "Runs main against existing tox.ini settings and checks the resulting contents or return status. Detection and substitution consume the edited captures.",
+        "spans": {
+          "base": [
+            154,
+            164
+          ],
+          "head": [
+            164,
+            174
+          ]
+        }
+      },
+      "tests/seed_isort_config_test.py::test_integration_pyproject_toml": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "Runs main against existing pyproject.toml settings and checks the resulting contents or return status. Detection and substitution consume the edited captures.",
+        "spans": {
+          "base": [
+            167,
+            177
+          ],
+          "head": [
+            177,
+            187
+          ]
+        }
+      },
+      "tests/seed_isort_config_test.py::test_integration_settings_path": {
+        "direct_edit": false,
+        "label": "unaffected",
+        "rationale": "The isolated cfg directory has no settings file; main creates one via the constant fallback and never applies either edited regex.",
+        "spans": {
+          "base": [
+            265,
+            275
+          ],
+          "head": [
+            275,
+            285
+          ]
+        }
+      },
+      "tests/seed_isort_config_test.py::test_integration_src_layout": {
+        "direct_edit": false,
+        "label": "unaffected",
+        "rationale": "Only src Python files exist; main creates a new config without searching or substituting existing text.",
+        "spans": {
+          "base": [
+            252,
+            262
+          ],
+          "head": [
+            262,
+            272
+          ]
+        }
+      },
+      "tests/seed_isort_config_test.py::test_known_other_re": {
+        "direct_edit": true,
+        "label": "affected",
+        "rationale": "Directly inspects captures of the changed known-other expression, including new indented rows.",
+        "spans": {
+          "base": [
+            35,
+            47
+          ],
+          "head": [
+            43,
+            57
+          ]
+        }
+      },
+      "tests/seed_isort_config_test.py::test_known_third_party_re": {
+        "direct_edit": true,
+        "label": "affected",
+        "rationale": "The edited group tuple and extra rows assert the new indentation capture.",
+        "spans": {
+          "base": [
+            13,
+            32
+          ],
+          "head": [
+            13,
+            40
+          ]
+        }
+      },
+      "tests/seed_isort_config_test.py::test_list_third_party_imports": {
+        "direct_edit": false,
+        "label": "unaffected",
+        "rationale": "Exercises filename scanning and import classification without calling main or examining settings.",
+        "spans": {
+          "base": [
+            50,
+            58
+          ],
+          "head": [
+            60,
+            68
+          ]
+        }
+      },
+      "tests/seed_isort_config_test.py::test_missing_git_from_path": {
+        "direct_edit": false,
+        "label": "unaffected",
+        "rationale": "Mocked git ls-files raises before main reaches the config file loop.",
+        "spans": {
+          "base": [
+            342,
+            350
+          ],
+          "head": [
+            352,
+            360
+          ]
+        }
+      },
+      "tests/seed_isort_config_test.py::test_newlines_preserved": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "Runs main against existing .isort.cfg settings and checks the resulting contents or return status. Detection and substitution consume the edited captures.",
+        "spans": {
+          "base": [
+            353,
+            363
+          ],
+          "head": [
+            363,
+            373
+          ]
+        }
+      },
+      "tests/seed_isort_config_test.py::test_output_file_changed": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "Runs main against existing .isort.cfg settings and checks the resulting contents or return status. Detection and substitution consume the edited captures.",
+        "spans": {
+          "base": [
+            366,
+            378
+          ],
+          "head": [
+            376,
+            388
+          ]
+        }
+      },
+      "tests/seed_isort_config_test.py::test_removing_file_after_git_add": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "Runs main against existing .isort.cfg settings and checks the resulting contents or return status. Detection and substitution consume the edited captures.",
+        "spans": {
+          "base": [
+            326,
+            339
+          ],
+          "head": [
+            336,
+            349
+          ]
+        }
+      },
+      "tests/seed_isort_config_test.py::test_returns_zero_no_changes": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "Runs main against existing .isort.cfg settings and checks the resulting contents or return status. Detection and substitution consume the edited captures.",
+        "spans": {
+          "base": [
+            302,
+            311
+          ],
+          "head": [
+            312,
+            321
+          ]
+        }
+      },
+      "tests/seed_isort_config_test.py::test_returns_zero_no_changes_pyproject_toml": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "Runs main against existing pyproject.toml settings and checks the resulting contents or return status. Detection and substitution consume the edited captures.",
+        "spans": {
+          "base": [
+            314,
+            323
+          ],
+          "head": [
+            324,
+            333
+          ]
+        }
+      },
+      "tests/seed_isort_config_test.py::test_third_party_imports_not_top_level": {
+        "direct_edit": false,
+        "label": "unaffected",
+        "rationale": "Checks column-zero AST import filtering without reading configuration.",
+        "spans": {
+          "base": [
+            70,
+            83
+          ],
+          "head": [
+            80,
+            93
+          ]
+        }
+      },
+      "tests/seed_isort_config_test.py::test_third_party_imports_pkg": {
+        "direct_edit": false,
+        "label": "unaffected",
+        "rationale": "Relative package import classification bypasses configuration matching.",
+        "spans": {
+          "base": [
+            61,
+            67
+          ],
+          "head": [
+            71,
+            77
+          ]
+        }
+      }
+    }
+  },
+  "review": "Codex source drafts before measurement; independent review pending."
+}

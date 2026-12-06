@@ -1,0 +1,370 @@
+{
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_strip_tags.py::test_strip_cli",
+        "tests/test_strip_tags.py::test_strip_lib"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 2,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_strip_tags.py::test_not_ut8_encoding",
+        "tests/test_strip_tags.py::test_strip_cli",
+        "tests/test_strip_tags.py::test_strip_lib"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 3,
+      "unparseable_files": []
+    }
+  },
+  "id": "cli_binary_input",
+  "inputs": {
+    "base": {
+      "files": {
+        "setup.py": "from setuptools import setup\nimport os\n\nVERSION = \"0.5\"\n\n\ndef get_long_description():\n    with open(\n        os.path.join(os.path.dirname(os.path.abspath(__file__)), \"README.md\"),\n        encoding=\"utf8\",\n    ) as fp:\n        return fp.read()\n\n\nsetup(\n    name=\"strip-tags\",\n    description=\"Strip tags from HTML, optionally from areas identified by CSS selectors\",\n    long_description=get_long_description(),\n    long_description_content_type=\"text/markdown\",\n    author=\"Simon Willison\",\n    url=\"https://github.com/simonw/strip-tags\",\n    project_urls={\n        \"Issues\": \"https://github.com/simonw/strip-tags/issues\",\n        \"CI\": \"https://github.com/simonw/strip-tags/actions\",\n        \"Changelog\": \"https://github.com/simonw/strip-tags/releases\",\n    },\n    license=\"Apache License, Version 2.0\",\n    version=VERSION,\n    packages=[\"strip_tags\"],\n    entry_points=\"\"\"\n        [console_scripts]\n        strip-tags=strip_tags.cli:cli\n    \"\"\",\n    install_requires=[\"click\", \"beautifulsoup4\", \"html5lib\"],\n    extras_require={\"test\": [\"pytest\", \"PyYAML\", \"cogapp\"]},\n    python_requires=\">=3.7\",\n)\n",
+        "strip_tags/__init__.py": "from .lib import strip_tags\n\n__all__ = [\"strip_tags\"]\n",
+        "strip_tags/__main__.py": "from .cli import cli\n\nif __name__ == \"__main__\":\n    cli()\n",
+        "strip_tags/cli.py": "import click\n\nfrom strip_tags import strip_tags\n\n\n@click.command()\n@click.version_option()\n@click.argument(\"selectors\", nargs=-1)\n@click.option(\n    \"removes\",\n    \"-r\",\n    \"--remove\",\n    multiple=True,\n    help=\"Remove content in these selectors\",\n)\n@click.option(\"-i\", \"--input\", type=click.File(\"r\"), default=\"-\", help=\"Input file\")\n@click.option(\"-m\", \"--minify\", is_flag=True, help=\"Minify whitespace\")\n@click.option(\"keep_tags\", \"-t\", \"--keep-tag\", multiple=True, help=\"Keep these <tags>\")\n@click.option(\"--all-attrs\", is_flag=True, help=\"Include all attributes on kept tags\")\n@click.option(\"--first\", is_flag=True, help=\"First element matching the selectors\")\ndef cli(selectors, removes, input, minify, keep_tags, all_attrs, first):\n    \"\"\"\n    Strip tags from HTML, optionally from areas identified by CSS selectors\n\n    Example usage:\n\n        cat input.html | strip-tags > output.txt\n\n    To run against just specific areas identified by CSS selectors:\n\n        cat input.html | strip-tags .entry .footer > output.txt\n    \"\"\"\n    final = strip_tags(\n        input,\n        selectors,\n        removes=removes,\n        minify=minify,\n        first=first,\n        keep_tags=keep_tags,\n        all_attrs=all_attrs,\n    )\n    click.echo(final)\n",
+        "strip_tags/lib.py": "import re\nfrom typing import Iterable, Optional\n\nfrom bs4 import BeautifulSoup, Comment, NavigableString\n\n# Elements that should be followed by a newline, derived from\n# https://www.w3.org/TR/2011/WD-html5-20110405/rendering.html#display-types\nNEWLINE_ELEMENTS = (\n    # display: block; default in the spec\n    \"address\",\n    \"article\",\n    \"aside\",\n    \"blockquote\",\n    \"body\",\n    \"center\",\n    \"dd\",\n    \"dir\",\n    \"div\",\n    \"dl\",\n    \"dt\",\n    \"figure\",\n    \"figcaption\",\n    \"footer\",\n    \"form\",\n    \"h1\",\n    \"h2\",\n    \"h3\",\n    \"h4\",\n    \"h5\",\n    \"h6\",\n    \"header\",\n    \"hgroup\",\n    \"hr\",\n    \"html\",\n    \"legend\",\n    \"listing\",\n    \"menu\",\n    \"nav\",\n    \"ol\",\n    \"p\",\n    \"plaintext\",\n    \"pre\",\n    \"section\",\n    \"summary\",\n    \"ul\",\n    \"xmp\",\n    # And <li> too, which default to display: list-item; in the spec:\n    \"li\",\n)\n\nDISPLAY_NONE_SELECTORS = [\n    \"[hidden]\",\n    \"area\",\n    \"base\",\n    \"basefont\",\n    \"command\",\n    \"datalist\",\n    \"head\",\n    \"input[type=hidden]\",\n    \"link\",\n    \"menu[type=context]\",\n    \"meta\",\n    \"noembed\",\n    \"noframes\",\n    \"param\",\n    \"rp\",\n    \"script\",\n    \"source\",\n    \"style\",\n    \"track\",\n    \"title\",\n]\n\nSELF_CLOSING_TAGS = {\n    \"area\",\n    \"base\",\n    \"br\",\n    \"col\",\n    \"command\",\n    \"embed\",\n    \"hr\",\n    \"img\",\n    \"input\",\n    \"keygen\",\n    \"link\",\n    \"meta\",\n    \"param\",\n    \"source\",\n    \"track\",\n    \"wbr\",\n}\n\nBUNDLES = {\n    \"hs\": (\"h1\", \"h2\", \"h3\", \"h4\", \"h5\", \"h6\"),\n    \"metadata\": (\"title\", \"meta\"),\n    \"structure\": (\"header\", \"nav\", \"main\", \"article\", \"section\", \"aside\", \"footer\"),\n    \"tables\": (\n        \"table\",\n        \"tr\",\n        \"td\",\n        \"th\",\n        \"thead\",\n        \"tbody\",\n        \"tfoot\",\n        \"caption\",\n        \"colgroup\",\n        \"col\",\n    ),\n    \"lists\": (\"ul\", \"ol\", \"li\", \"dl\", \"dd\", \"dt\"),\n}\n\nATTRS_TO_KEEP = {\n    \"a\": {\"href\"},\n    \"img\": {\"alt\"},\n    \"meta\": {\"name\", \"value\"},\n}\n\n\ndef strip_tags(\n    input: str,\n    selectors: Optional[Iterable[str]] = None,\n    *,\n    removes: Optional[Iterable[str]] = None,\n    minify: bool = False,\n    first: bool = False,\n    keep_tags: Optional[Iterable[str]] = None,\n    all_attrs: bool = False,\n) -> str:\n    soup = BeautifulSoup(input, \"html5lib\", multi_valued_attributes=False)\n    if not selectors:\n        selectors = [\"body\"]\n    output = []\n\n    if removes:\n        for remove in removes:\n            for tag in soup.select(remove):\n                tag.decompose()\n\n    keep_tags = keep_tags or []\n\n    if keep_tags:\n        # Expand any bundles\n        expanded_keep_tags = []\n        for tag in keep_tags:\n            if tag in BUNDLES:\n                expanded_keep_tags.extend(BUNDLES[tag])\n            else:\n                expanded_keep_tags.append(tag)\n        keep_tags = expanded_keep_tags\n\n    # Remove elements with display: none\n    for none_selector in DISPLAY_NONE_SELECTORS:\n        if none_selector not in keep_tags:\n            for tag in soup.select(none_selector):\n                tag.decompose()\n\n    # Replace each image with its alt text\n    if \"img\" not in keep_tags:\n        for img in soup.select(\"img[alt]\"):\n            img.replace_with(img[\"alt\"])\n\n    # Extract text from selected elements\n    break_out = False\n    for selector in selectors:\n        for element in soup.select(selector):\n            # Output just the text content of this element\n            output.append(process_node(element, minify, keep_tags, all_attrs))\n            if element.name in NEWLINE_ELEMENTS:\n                output.append(\"\\n\")\n            # If the element has a tail, output that too\n            if element.tail:\n                output.append(element.tail)\n            if first:\n                break_out = True\n                break\n        if break_out:\n            break\n\n    return \"\".join(output).strip()\n\n\ndef process_node(node, minify, keep_tags, all_attrs=False):\n    # Recursively process a tag or NavigableString\n    if isinstance(node, Comment):\n        return \"\"\n    if isinstance(node, NavigableString):\n        if minify:\n            minified = _whitespace_re.sub(repl, node)\n            if minified == \"\\n\":\n                minified = \" \"\n            return minified\n        else:\n            return node\n    elif node.name == \"pre\":\n        s = str(node.text)\n        if \"pre\" in keep_tags:\n            return tag_with_attributes(node, s, all_attrs)\n        else:\n            return s\n    else:\n        bits = [\n            process_node(child, minify, keep_tags, all_attrs) for child in node.contents\n        ]\n        s = \"\".join(bits)\n        if node.name in keep_tags:\n            s = tag_with_attributes(node, s, all_attrs)\n        return s\n\n\n_whitespace_re = re.compile(r\"\\s+\")\n\n\ndef repl(m):\n    newline_count = m.group(0).count(\"\\n\")\n    if newline_count >= 2:\n        return \"\\n\\n\"\n    elif newline_count == 1:\n        return \"\\n\"\n    else:\n        return \" \"\n\n\ndef tag_with_attributes(node, content, all_attrs=False):\n    # Returns e.g. <article id=\"foo\" class=\"bar\"> with subset of attributes\n    to_keep = {\"id\", \"class\"}\n    to_keep.update(ATTRS_TO_KEEP.get(node.name) or [])\n    bits = [f\"<{node.name}\"]\n    for key, value in dict(node.attrs).items():\n        if all_attrs or (key in to_keep):\n            bits.append(f'{key}=\"{value}\"')\n    output = \" \".join(bits) + \">\" + content\n    if node.name not in SELF_CLOSING_TAGS:\n        output += f\"</{node.name}>\"\n    return output\n",
+        "tests/test_strip_tags.py": "import pytest\nfrom click.testing import CliRunner\nimport pathlib\nfrom strip_tags import strip_tags\nfrom strip_tags.cli import cli\nimport yaml\n\n# load from tests.yaml\nTEST_PARAMETERS = [\n    (d[\"input\"], d[\"args\"], d[\"expected\"].strip())\n    for d in yaml.safe_load((pathlib.Path(__file__).parent / \"tests.yaml\").read_text())\n]\n\n\n@pytest.mark.parametrize(\"input,args,expected\", TEST_PARAMETERS)\n@pytest.mark.parametrize(\"use_i_option\", (False, True))\ndef test_strip_cli(input, args, expected, use_i_option):\n    runner = CliRunner()\n    with runner.isolated_filesystem():\n        # Copy to avoid modifying for later tests\n        args = args[:]\n        kwargs = {}\n        if use_i_option:\n            # Create temp file\n            with open(\"input.html\", \"w\") as fp:\n                fp.write(input)\n                args.extend([\"-i\", \"input.html\"])\n        else:\n            kwargs[\"input\"] = input\n        result = runner.invoke(cli, args, **kwargs)\n    assert result.exit_code == 0\n    assert result.output == expected + \"\\n\"\n\n\n@pytest.mark.parametrize(\"input,args,expected\", TEST_PARAMETERS)\ndef test_strip_lib(input, args, expected):\n    # Turn args into function arguments\n    selectors = []\n    removes = []\n    first = False\n    minify = False\n    all_attrs = False\n    keep_tags = []\n    args_len = len(args)\n    i = 0\n    while i < args_len:\n        # This is so we can grab the pair of \"-t\", \"x\" if needed:\n        arg = args[i]\n        if arg in {\"-m\", \"--minify\"}:\n            minify = True\n        elif arg == \"--first\":\n            first = True\n        elif arg == \"--all-attrs\":\n            all_attrs = True\n        elif arg == \"-t\":\n            # Skip next token\n            i += 1\n            if i < args_len:\n                keep_tags.append(args[i])\n            else:\n                raise ValueError('Expected an argument after \"-t\"')\n        elif arg == \"-r\":\n            i += 1\n            if i < args_len:\n                removes.append(args[i])\n            else:\n                raise ValueError('Expected an argument after \"-t\"')\n        else:\n            selectors.append(arg)\n        i += 1\n\n    result = strip_tags(\n        input,\n        selectors,\n        removes=removes,\n        minify=minify,\n        first=first,\n        keep_tags=keep_tags,\n        all_attrs=all_attrs,\n    )\n    assert result == expected\n"
+      }
+    },
+    "head": {
+      "files": {
+        "setup.py": "from setuptools import setup\nimport os\n\nVERSION = \"0.5\"\n\n\ndef get_long_description():\n    with open(\n        os.path.join(os.path.dirname(os.path.abspath(__file__)), \"README.md\"),\n        encoding=\"utf8\",\n    ) as fp:\n        return fp.read()\n\n\nsetup(\n    name=\"strip-tags\",\n    description=\"Strip tags from HTML, optionally from areas identified by CSS selectors\",\n    long_description=get_long_description(),\n    long_description_content_type=\"text/markdown\",\n    author=\"Simon Willison\",\n    url=\"https://github.com/simonw/strip-tags\",\n    project_urls={\n        \"Issues\": \"https://github.com/simonw/strip-tags/issues\",\n        \"CI\": \"https://github.com/simonw/strip-tags/actions\",\n        \"Changelog\": \"https://github.com/simonw/strip-tags/releases\",\n    },\n    license=\"Apache License, Version 2.0\",\n    version=VERSION,\n    packages=[\"strip_tags\"],\n    entry_points=\"\"\"\n        [console_scripts]\n        strip-tags=strip_tags.cli:cli\n    \"\"\",\n    install_requires=[\"click\", \"beautifulsoup4\", \"html5lib\"],\n    extras_require={\"test\": [\"pytest\", \"PyYAML\", \"cogapp\"]},\n    python_requires=\">=3.7\",\n)\n",
+        "strip_tags/__init__.py": "from .lib import strip_tags\n\n__all__ = [\"strip_tags\"]\n",
+        "strip_tags/__main__.py": "from .cli import cli\n\nif __name__ == \"__main__\":\n    cli()\n",
+        "strip_tags/cli.py": "import click\n\nfrom strip_tags import strip_tags\n\n\n@click.command()\n@click.version_option()\n@click.argument(\"selectors\", nargs=-1)\n@click.option(\n    \"removes\",\n    \"-r\",\n    \"--remove\",\n    multiple=True,\n    help=\"Remove content in these selectors\",\n)\n@click.option(\"-i\", \"--input\", type=click.File(\"rb\"), default=\"-\", help=\"Input file\")\n@click.option(\"-m\", \"--minify\", is_flag=True, help=\"Minify whitespace\")\n@click.option(\"keep_tags\", \"-t\", \"--keep-tag\", multiple=True, help=\"Keep these <tags>\")\n@click.option(\"--all-attrs\", is_flag=True, help=\"Include all attributes on kept tags\")\n@click.option(\"--first\", is_flag=True, help=\"First element matching the selectors\")\ndef cli(selectors, removes, input, minify, keep_tags, all_attrs, first):\n    \"\"\"\n    Strip tags from HTML, optionally from areas identified by CSS selectors\n\n    Example usage:\n\n        cat input.html | strip-tags > output.txt\n\n    To run against just specific areas identified by CSS selectors:\n\n        cat input.html | strip-tags .entry .footer > output.txt\n    \"\"\"\n    final = strip_tags(\n        input,\n        selectors,\n        removes=removes,\n        minify=minify,\n        first=first,\n        keep_tags=keep_tags,\n        all_attrs=all_attrs,\n    )\n    click.echo(final)\n",
+        "strip_tags/lib.py": "import re\nfrom typing import Iterable, Optional\n\nfrom bs4 import BeautifulSoup, Comment, NavigableString\n\n# Elements that should be followed by a newline, derived from\n# https://www.w3.org/TR/2011/WD-html5-20110405/rendering.html#display-types\nNEWLINE_ELEMENTS = (\n    # display: block; default in the spec\n    \"address\",\n    \"article\",\n    \"aside\",\n    \"blockquote\",\n    \"body\",\n    \"center\",\n    \"dd\",\n    \"dir\",\n    \"div\",\n    \"dl\",\n    \"dt\",\n    \"figure\",\n    \"figcaption\",\n    \"footer\",\n    \"form\",\n    \"h1\",\n    \"h2\",\n    \"h3\",\n    \"h4\",\n    \"h5\",\n    \"h6\",\n    \"header\",\n    \"hgroup\",\n    \"hr\",\n    \"html\",\n    \"legend\",\n    \"listing\",\n    \"menu\",\n    \"nav\",\n    \"ol\",\n    \"p\",\n    \"plaintext\",\n    \"pre\",\n    \"section\",\n    \"summary\",\n    \"ul\",\n    \"xmp\",\n    # And <li> too, which default to display: list-item; in the spec:\n    \"li\",\n)\n\nDISPLAY_NONE_SELECTORS = [\n    \"[hidden]\",\n    \"area\",\n    \"base\",\n    \"basefont\",\n    \"command\",\n    \"datalist\",\n    \"head\",\n    \"input[type=hidden]\",\n    \"link\",\n    \"menu[type=context]\",\n    \"meta\",\n    \"noembed\",\n    \"noframes\",\n    \"param\",\n    \"rp\",\n    \"script\",\n    \"source\",\n    \"style\",\n    \"track\",\n    \"title\",\n]\n\nSELF_CLOSING_TAGS = {\n    \"area\",\n    \"base\",\n    \"br\",\n    \"col\",\n    \"command\",\n    \"embed\",\n    \"hr\",\n    \"img\",\n    \"input\",\n    \"keygen\",\n    \"link\",\n    \"meta\",\n    \"param\",\n    \"source\",\n    \"track\",\n    \"wbr\",\n}\n\nBUNDLES = {\n    \"hs\": (\"h1\", \"h2\", \"h3\", \"h4\", \"h5\", \"h6\"),\n    \"metadata\": (\"title\", \"meta\"),\n    \"structure\": (\"header\", \"nav\", \"main\", \"article\", \"section\", \"aside\", \"footer\"),\n    \"tables\": (\n        \"table\",\n        \"tr\",\n        \"td\",\n        \"th\",\n        \"thead\",\n        \"tbody\",\n        \"tfoot\",\n        \"caption\",\n        \"colgroup\",\n        \"col\",\n    ),\n    \"lists\": (\"ul\", \"ol\", \"li\", \"dl\", \"dd\", \"dt\"),\n}\n\nATTRS_TO_KEEP = {\n    \"a\": {\"href\"},\n    \"img\": {\"alt\"},\n    \"meta\": {\"name\", \"value\"},\n}\n\n\ndef strip_tags(\n    input: str,\n    selectors: Optional[Iterable[str]] = None,\n    *,\n    removes: Optional[Iterable[str]] = None,\n    minify: bool = False,\n    first: bool = False,\n    keep_tags: Optional[Iterable[str]] = None,\n    all_attrs: bool = False,\n) -> str:\n    soup = BeautifulSoup(input, \"html5lib\", multi_valued_attributes=False)\n    if not selectors:\n        selectors = [\"body\"]\n    output = []\n\n    if removes:\n        for remove in removes:\n            for tag in soup.select(remove):\n                tag.decompose()\n\n    keep_tags = keep_tags or []\n\n    if keep_tags:\n        # Expand any bundles\n        expanded_keep_tags = []\n        for tag in keep_tags:\n            if tag in BUNDLES:\n                expanded_keep_tags.extend(BUNDLES[tag])\n            else:\n                expanded_keep_tags.append(tag)\n        keep_tags = expanded_keep_tags\n\n    # Remove elements with display: none\n    for none_selector in DISPLAY_NONE_SELECTORS:\n        if none_selector not in keep_tags:\n            for tag in soup.select(none_selector):\n                tag.decompose()\n\n    # Replace each image with its alt text\n    if \"img\" not in keep_tags:\n        for img in soup.select(\"img[alt]\"):\n            img.replace_with(img[\"alt\"])\n\n    # Extract text from selected elements\n    break_out = False\n    for selector in selectors:\n        for element in soup.select(selector):\n            # Output just the text content of this element\n            output.append(process_node(element, minify, keep_tags, all_attrs))\n            if element.name in NEWLINE_ELEMENTS:\n                output.append(\"\\n\")\n            # If the element has a tail, output that too\n            if element.tail:\n                output.append(element.tail)\n            if first:\n                break_out = True\n                break\n        if break_out:\n            break\n\n    return \"\".join(output).strip()\n\n\ndef process_node(node, minify, keep_tags, all_attrs=False):\n    # Recursively process a tag or NavigableString\n    if isinstance(node, Comment):\n        return \"\"\n    if isinstance(node, NavigableString):\n        if minify:\n            minified = _whitespace_re.sub(repl, node)\n            if minified == \"\\n\":\n                minified = \" \"\n            return minified\n        else:\n            return node\n    elif node.name == \"pre\":\n        s = str(node.text)\n        if \"pre\" in keep_tags:\n            return tag_with_attributes(node, s, all_attrs)\n        else:\n            return s\n    else:\n        bits = [\n            process_node(child, minify, keep_tags, all_attrs) for child in node.contents\n        ]\n        s = \"\".join(bits)\n        if node.name in keep_tags:\n            s = tag_with_attributes(node, s, all_attrs)\n        return s\n\n\n_whitespace_re = re.compile(r\"\\s+\")\n\n\ndef repl(m):\n    newline_count = m.group(0).count(\"\\n\")\n    if newline_count >= 2:\n        return \"\\n\\n\"\n    elif newline_count == 1:\n        return \"\\n\"\n    else:\n        return \" \"\n\n\ndef tag_with_attributes(node, content, all_attrs=False):\n    # Returns e.g. <article id=\"foo\" class=\"bar\"> with subset of attributes\n    to_keep = {\"id\", \"class\"}\n    to_keep.update(ATTRS_TO_KEEP.get(node.name) or [])\n    bits = [f\"<{node.name}\"]\n    for key, value in dict(node.attrs).items():\n        if all_attrs or (key in to_keep):\n            bits.append(f'{key}=\"{value}\"')\n    output = \" \".join(bits) + \">\" + content\n    if node.name not in SELF_CLOSING_TAGS:\n        output += f\"</{node.name}>\"\n    return output\n",
+        "tests/test_strip_tags.py": "import pytest\nfrom click.testing import CliRunner\nimport pathlib\nfrom strip_tags import strip_tags\nfrom strip_tags.cli import cli\nimport yaml\n\n# load from tests.yaml\nTEST_PARAMETERS = [\n    (d[\"input\"], d[\"args\"], d[\"expected\"].strip())\n    for d in yaml.safe_load((pathlib.Path(__file__).parent / \"tests.yaml\").read_text())\n]\n\n\n@pytest.mark.parametrize(\"input,args,expected\", TEST_PARAMETERS)\n@pytest.mark.parametrize(\"use_i_option\", (False, True))\ndef test_strip_cli(input, args, expected, use_i_option):\n    runner = CliRunner()\n    with runner.isolated_filesystem():\n        # Copy to avoid modifying for later tests\n        args = args[:]\n        kwargs = {}\n        if use_i_option:\n            # Create temp file\n            with open(\"input.html\", \"w\") as fp:\n                fp.write(input)\n                args.extend([\"-i\", \"input.html\"])\n        else:\n            kwargs[\"input\"] = input\n        result = runner.invoke(cli, args, **kwargs)\n    assert result.exit_code == 0\n    assert result.output == expected + \"\\n\"\n\n\n@pytest.mark.parametrize(\"input,args,expected\", TEST_PARAMETERS)\ndef test_strip_lib(input, args, expected):\n    # Turn args into function arguments\n    selectors = []\n    removes = []\n    first = False\n    minify = False\n    all_attrs = False\n    keep_tags = []\n    args_len = len(args)\n    i = 0\n    while i < args_len:\n        # This is so we can grab the pair of \"-t\", \"x\" if needed:\n        arg = args[i]\n        if arg in {\"-m\", \"--minify\"}:\n            minify = True\n        elif arg == \"--first\":\n            first = True\n        elif arg == \"--all-attrs\":\n            all_attrs = True\n        elif arg == \"-t\":\n            # Skip next token\n            i += 1\n            if i < args_len:\n                keep_tags.append(args[i])\n            else:\n                raise ValueError('Expected an argument after \"-t\"')\n        elif arg == \"-r\":\n            i += 1\n            if i < args_len:\n                removes.append(args[i])\n            else:\n                raise ValueError('Expected an argument after \"-t\"')\n        else:\n            selectors.append(arg)\n        i += 1\n\n    result = strip_tags(\n        input,\n        selectors,\n        removes=removes,\n        minify=minify,\n        first=first,\n        keep_tags=keep_tags,\n        all_attrs=all_attrs,\n    )\n    assert result == expected\n\n\ndef test_not_ut8_encoding():\n    runner = CliRunner()\n    with runner.isolated_filesystem():\n        with open(\"input.html\", \"wb\") as fp:\n            fp.write(\"<h1>hello</h1>\".encode(\"utf-16\"))\n        result = runner.invoke(cli, [\"-i\", \"input.html\"])\n    assert result.exit_code == 0\n    assert result.output == \"hello\\n\"\n"
+      }
+    }
+  },
+  "license": "Apache-2.0",
+  "repository": "simonw/strip-tags",
+  "review_data": {
+    "base": {
+      "tests/tests.yaml": "- input: |\n    <p>Hello <b>world</b></p>\n  args: []\n  expected: |\n    Hello world\n- input: |\n    <p>Hello <b>world</b></p>\n  args: [\"p\"]\n  expected: |\n    Hello world\n- input: |\n    <p>Hello <b>world</b></p>\n  args: [\"b\"]\n  expected: |\n    world\n- input: |\n    <div><span>span</span><b>b</b><i>i</i>\n  args: [\"span\", \"i\"]\n  expected: |\n    spani\n- input: |\n    <div><h1>H1</h1><p>Para</p><pre>pre</pre>\n  args: [\"h1\", \"pre\"]\n  expected: |\n    H1\n    pre\n- input: |\n    Hello\n    This\n    Is\n    Newlines\n  args: [\"--minify\"]\n  expected: |\n    Hello\n    This\n    Is\n    Newlines\n- input: |\n    Hello\n    This\n\n\n    Is\n    Newlines\n  args: [\"-m\"]\n  expected: |\n    Hello\n    This\n    \n    Is\n    Newlines\n- input: |\n    Hello\n    This\n    \t\t \t\n    \n    Is\n    Newlines\n  args: [\"--minify\"]\n  expected: |\n    Hello\n    This\n    \n    Is\n    Newlines\n- input: |\n    Hello  this \t has   \t spaces\n  args: [\"--minify\"]\n  expected: |\n    Hello this has spaces\n- input: |\n    <script>alert('hello');</script><style>body { color: red; }</style>Hello\n  args: []\n  expected: |\n    Hello\n- input: |\n    <img src=\"foo.jpg\" alt=\"Foo\"><img src=\"bar.jpg\" alt=\"Bar\">\n  args: []\n  expected: |\n    FooBar\n- input: |\n    <pre>this\n      has\n        spaces</pre>\n  args: [\"--minify\"]\n  expected: |\n    this\n      has\n        spaces\n- input: |\n    Ignore start<p>First paragraph</p><p>Second paragraph</p>Ignore end\n  args: [\"p\", \"--first\"]\n  expected: |\n    First paragraph\n- input: |\n    Outside of section\n    <section>\n    Keep these:\n    <h1>an h1</h1>\n    <h2 class=\"c\" id=\"i\" onclick=\"f\">h2 with class and id</h2>\n    <p>This p will have its tag ignored</p>\n    </section>\n    Outside again\n  args: [\"section\", \"-t\", \"hs\", \"-m\"]\n  expected: |\n    Keep these:\n    <h1>an h1</h1> <h2 class=\"c\" id=\"i\">h2 with class and id</h2> This p will have its tag ignored\n- input: |\n    <h2 class=\"c\" id=\"i\" onclick=\"f\">h2 with class and id</h2><p>Done</p>\n  args: [\"-t\", \"h2\", \"-m\", \"--all-attrs\"]\n  expected: |\n    <h2 class=\"c\" id=\"i\" onclick=\"f\">h2 with class and id</h2>Done\n- input: |\n    <pre class=\"foop\" onclick=\"bar\">This\n    is    code</pre>\n  args: [\"-t\", \"pre\", \"-m\"]\n  expected: |\n    <pre class=\"foop\">This\n    is    code</pre>\n- input: |\n    Link: <a href=\"url\" class=\"c\" onclick=\"strip\">URL</a>\n    Image: <img alt=\"ALT\">\n    Meta: <meta name=\"metaname\" value=\"metavalue\" blah=\"blah\">\n    <p>No p tag</p>\n  args: [\"-t\", \"a\", \"-t\", \"img\", \"-t\", \"meta\", \"--minify\"]\n  expected: |\n    Link: <a href=\"url\" class=\"c\">URL</a>\n    Image: <img alt=\"ALT\">\n    Meta: <meta name=\"metaname\" value=\"metavalue\"> No p tag\n- input: |\n    <nav>\n    <ul>\n    <li><a href=\"/for\">Uses</a></li>\n    <li><a href=\"/examples\">Examples</a></li>\n    <li><a href=\"/plugins\">Plugins</a></li>\n    </ul>\n    </nav>\n  args: [\"-t\", \"structure\", \"-m\"]\n  expected: |\n    <nav>  Uses Examples Plugins  </nav>\n- input: |\n    <nav>\n    <ul>\n    <li><a href=\"/for\">Uses</a></li>\n    <li><a href=\"/examples\">Examples</a></li>\n    <li><a href=\"/plugins\">Plugins</a></li>\n    </ul>\n    </nav>\n  args: [\"-t\", \"lists\", \"-m\"]\n  expected: |\n    <ul> <li>Uses</li> <li>Examples</li> <li>Plugins</li> </ul>\n- input: |\n    <h1>Here comes a table</h1>\n    <table>\n    <thead><tr><th>One</th><th>Two</th></tr></thead>\n    <tbody>\n    <tr><td>1</td><td>2</td></tr>\n    </tbody>\n    </table>\n    <p>Done</p>\n  args: [\"-t\", \"tables\", \"-m\"]\n  expected: >\n    Here comes a table <table>\n    <thead><tr><th>One</th><th>Two</th></tr></thead>\n    <tbody> <tr><td>1</td><td>2</td></tr> </tbody>\n    </table> Done\n- input: |\n    Outside of section\n    <section>\n    Keep these:\n    <h1>an h1</h1>\n    <h2 class=\"c\" id=\"i\" onclick=\"f\">h2 with class and id</h2>\n    <p>This p will have its tag ignored</p>\n    </section>\n    Outside again\n  args: [\"-r\", \"section\", \"-m\"]\n  expected: |\n    Outside of section\n\n    Outside again\n- input: |\n    This text has comments\n    <!-- a comment -->\n    And a multi-line comment:\n    <!--\n    This has\n    multiple lines\n    -->\n    Done.\n  args: []\n  expected: |\n    This text has comments\n\n    And a multi-line comment:\n\n    Done.\n"
+    },
+    "head": {
+      "tests/tests.yaml": "- input: |\n    <p>Hello <b>world</b></p>\n  args: []\n  expected: |\n    Hello world\n- input: |\n    <p>Hello <b>world</b></p>\n  args: [\"p\"]\n  expected: |\n    Hello world\n- input: |\n    <p>Hello <b>world</b></p>\n  args: [\"b\"]\n  expected: |\n    world\n- input: |\n    <div><span>span</span><b>b</b><i>i</i>\n  args: [\"span\", \"i\"]\n  expected: |\n    spani\n- input: |\n    <div><h1>H1</h1><p>Para</p><pre>pre</pre>\n  args: [\"h1\", \"pre\"]\n  expected: |\n    H1\n    pre\n- input: |\n    Hello\n    This\n    Is\n    Newlines\n  args: [\"--minify\"]\n  expected: |\n    Hello\n    This\n    Is\n    Newlines\n- input: |\n    Hello\n    This\n\n\n    Is\n    Newlines\n  args: [\"-m\"]\n  expected: |\n    Hello\n    This\n    \n    Is\n    Newlines\n- input: |\n    Hello\n    This\n    \t\t \t\n    \n    Is\n    Newlines\n  args: [\"--minify\"]\n  expected: |\n    Hello\n    This\n    \n    Is\n    Newlines\n- input: |\n    Hello  this \t has   \t spaces\n  args: [\"--minify\"]\n  expected: |\n    Hello this has spaces\n- input: |\n    <script>alert('hello');</script><style>body { color: red; }</style>Hello\n  args: []\n  expected: |\n    Hello\n- input: |\n    <img src=\"foo.jpg\" alt=\"Foo\"><img src=\"bar.jpg\" alt=\"Bar\">\n  args: []\n  expected: |\n    FooBar\n- input: |\n    <pre>this\n      has\n        spaces</pre>\n  args: [\"--minify\"]\n  expected: |\n    this\n      has\n        spaces\n- input: |\n    Ignore start<p>First paragraph</p><p>Second paragraph</p>Ignore end\n  args: [\"p\", \"--first\"]\n  expected: |\n    First paragraph\n- input: |\n    Outside of section\n    <section>\n    Keep these:\n    <h1>an h1</h1>\n    <h2 class=\"c\" id=\"i\" onclick=\"f\">h2 with class and id</h2>\n    <p>This p will have its tag ignored</p>\n    </section>\n    Outside again\n  args: [\"section\", \"-t\", \"hs\", \"-m\"]\n  expected: |\n    Keep these:\n    <h1>an h1</h1> <h2 class=\"c\" id=\"i\">h2 with class and id</h2> This p will have its tag ignored\n- input: |\n    <h2 class=\"c\" id=\"i\" onclick=\"f\">h2 with class and id</h2><p>Done</p>\n  args: [\"-t\", \"h2\", \"-m\", \"--all-attrs\"]\n  expected: |\n    <h2 class=\"c\" id=\"i\" onclick=\"f\">h2 with class and id</h2>Done\n- input: |\n    <pre class=\"foop\" onclick=\"bar\">This\n    is    code</pre>\n  args: [\"-t\", \"pre\", \"-m\"]\n  expected: |\n    <pre class=\"foop\">This\n    is    code</pre>\n- input: |\n    Link: <a href=\"url\" class=\"c\" onclick=\"strip\">URL</a>\n    Image: <img alt=\"ALT\">\n    Meta: <meta name=\"metaname\" value=\"metavalue\" blah=\"blah\">\n    <p>No p tag</p>\n  args: [\"-t\", \"a\", \"-t\", \"img\", \"-t\", \"meta\", \"--minify\"]\n  expected: |\n    Link: <a href=\"url\" class=\"c\">URL</a>\n    Image: <img alt=\"ALT\">\n    Meta: <meta name=\"metaname\" value=\"metavalue\"> No p tag\n- input: |\n    <nav>\n    <ul>\n    <li><a href=\"/for\">Uses</a></li>\n    <li><a href=\"/examples\">Examples</a></li>\n    <li><a href=\"/plugins\">Plugins</a></li>\n    </ul>\n    </nav>\n  args: [\"-t\", \"structure\", \"-m\"]\n  expected: |\n    <nav>  Uses Examples Plugins  </nav>\n- input: |\n    <nav>\n    <ul>\n    <li><a href=\"/for\">Uses</a></li>\n    <li><a href=\"/examples\">Examples</a></li>\n    <li><a href=\"/plugins\">Plugins</a></li>\n    </ul>\n    </nav>\n  args: [\"-t\", \"lists\", \"-m\"]\n  expected: |\n    <ul> <li>Uses</li> <li>Examples</li> <li>Plugins</li> </ul>\n- input: |\n    <h1>Here comes a table</h1>\n    <table>\n    <thead><tr><th>One</th><th>Two</th></tr></thead>\n    <tbody>\n    <tr><td>1</td><td>2</td></tr>\n    </tbody>\n    </table>\n    <p>Done</p>\n  args: [\"-t\", \"tables\", \"-m\"]\n  expected: >\n    Here comes a table <table>\n    <thead><tr><th>One</th><th>Two</th></tr></thead>\n    <tbody> <tr><td>1</td><td>2</td></tr> </tbody>\n    </table> Done\n- input: |\n    Outside of section\n    <section>\n    Keep these:\n    <h1>an h1</h1>\n    <h2 class=\"c\" id=\"i\" onclick=\"f\">h2 with class and id</h2>\n    <p>This p will have its tag ignored</p>\n    </section>\n    Outside again\n  args: [\"-r\", \"section\", \"-m\"]\n  expected: |\n    Outside of section\n\n    Outside again\n- input: |\n    This text has comments\n    <!-- a comment -->\n    And a multi-line comment:\n    <!--\n    This has\n    multiple lines\n    -->\n    Done.\n  args: []\n  expected: |\n    This text has comments\n\n    And a multi-line comment:\n\n    Done.\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA3ODcyOGM0ZDZhMDY0YzhjMmRhYTg4YTM5MzVjYjIxMzhjOGUyNWZhCnBhcmVudCAwOTk5NjgxMWZhMjE1NTNkZTgyNDc0M2QzMWQ1ZWRhNDkzOTRlNTk5CmF1dGhvciBTaW1vbiBXaWxsaXNvbiA8c3dpbGxpc29uQGdtYWlsLmNvbT4gMTY4Nzg5NzU1MyAtMDcwMApjb21taXR0ZXIgU2ltb24gV2lsbGlzb24gPHN3aWxsaXNvbkBnbWFpbC5jb20+IDE2ODc4OTc1NTMgLTA3MDAKClJlbGVhc2UgMC41CgpSZWZzICMxOCwgIzI0LCAjMjUsICMyNgo=",
+      "receipt": {
+        "commit": {
+          "message": "Release 0.5\n\nRefs #18, #24, #25, #26\n",
+          "parents": [
+            {
+              "sha": "09996811fa21553de824743d31d5eda49394e599"
+            }
+          ],
+          "sha": "479d73ac354904c01e75725f16ae712b81a7a96b",
+          "tree": {
+            "sha": "78728c4d6a064c8c2daa88a3935cb2138c8e25fa"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "spdx": "Apache-2.0",
+          "text": "                                 Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets \"[]\"\n      replaced with your own identifying information. (Don't include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same \"printed page\" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright [yyyy] [name of copyright owner]\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n"
+        },
+        "source_sha256": {
+          "setup.py": "e3b7fd1d161e99bbfa766bf9395ded8e19c24265c10794886b333025c370c2e4",
+          "strip_tags/__init__.py": "4328e92c7443b984c8a29e354b21d0499d94beef6b1e061aa1e30a299f9673cd",
+          "strip_tags/__main__.py": "f210ed5a568564adb82a17cdabf64a82d5ea607b034037adba4382325b1b5b44",
+          "strip_tags/cli.py": "11c1156315bb9e6d4029287d92a5fc771586571291ab4bccd96fb7ebe4d62774",
+          "strip_tags/lib.py": "0d93fc2e4601e4fb6b09bf573971e66d57f87d4a618135f6ba77386c8572ba84",
+          "tests/test_strip_tags.py": "1d8bf65f947c4e3acac6d9d0b248cbd33af832d1389bd96f68fef9fbc8a97916"
+        },
+        "tree": {
+          "sha": "78728c4d6a064c8c2daa88a3935cb2138c8e25fa",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".coverage",
+              "sha": "40fd13d18b512b626c1eeb645de7fec05fdec4b4",
+              "size": 53248,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "24ca8845a2452be62f4c1a1af01f61c29f38e0b3",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "988f9e7978b911e6481312b39362cd843c07b953",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish.yml",
+              "sha": "2495cbc3b5f21bcb2752eb5b3a6e786f26be2965",
+              "size": 1151,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test.yml",
+              "sha": "5e37509d5e8f90dcdfb8a59eaf4d82bd08ad684e",
+              "size": 706,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "53605b7a5ec51bc95dca4fb43fdb350bf9362435",
+              "size": 86,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+              "size": 11357,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "56b7a19da451cbc08968218d56ab7e2d47d2cd6e",
+              "size": 6209,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "3218f8d696011e4fa6aba15b4b2bff0e97f6dbd9",
+              "size": 1103,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "strip_tags",
+              "sha": "9ef5947b9580057e50d058dc4bb015f729bc783e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "strip_tags/__init__.py",
+              "sha": "bd61e6f70cc08185f2f7dd13deaa9c6949e1872a",
+              "size": 54,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "strip_tags/__main__.py",
+              "sha": "98dcca0c2836ae53d67260be8a5431b855e461bb",
+              "size": 59,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "strip_tags/cli.py",
+              "sha": "a44f19ba6d058a7d3860947659fd5488e86b333e",
+              "size": 1251,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "strip_tags/lib.py",
+              "sha": "6c7275068c0eafd36084dd1d2ed763287634079f",
+              "size": 5398,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "88e7b2adca941dd1d91695a461e2d7f86cf43df7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_strip_tags.py",
+              "sha": "cc4cdcdecd916393573dde3f3215c11dabf49352",
+              "size": 2342,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/tests.yaml",
+              "sha": "ea764185a2d8697d24c56c7d226106df9acd252b",
+              "size": 4095,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA5YzczNWNhMzdkOWIwNjhkM2Q0NjVjZTNkMmEwZjVkNWMwZGYwMDhhCnBhcmVudCA0NzlkNzNhYzM1NDkwNGMwMWU3NTcyNWYxNmFlNzEyYjgxYTdhOTZiCmF1dGhvciBrbWFkIDwzNDMzMDMyK2ttYWRAdXNlcnMubm9yZXBseS5naXRodWIuY29tPiAxNjg4OTM5Mzk2IC0wNDAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTY4ODkzOTM5NiAtMDcwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogd3NCY0JBQUJDQUFRQlFKa3F5dUVDUkJLN2hqNE92M3JJd0FBd2VjSUFHU3FhemR6RkxDU1N2NmZHamdrV0VKVgogZ0NlcTJUMmI0TUQwT0RJMWpzbEprYjFGd1BrLzFsc0x1QjkveUVhd1d6V2pHL2IyK2pvcVlydzdGM0Z4cjBWNAogRHc3QlZueGZKSHlZWm00YjRTdFhteEFmUm1FRDdRVnlUeUdFSFBGYjZWNHBDSG5EWW1qNXovamdnRVBVcWE3bgogWVUrNWlkRHFkV0FvaWNvY0NEU3BoQzh4c0xSZVJhSUZRNUhGYTBJaTRWWmNQaE55NmxXeXltYWZoeU9WL2dhVQogVmpSOFVQN2FOVjJieDA4T2NIRnlUOFhKWWJXQTdMOFozQ0xvKzVTbTVVM0k0SHFBN2c2bHVJRXdkUDVlRkFpcgogd1lQK203YWdFMXJPaGJZTFpMMCtRV05Tbmw0alNmbUVoNU04dmVDRFltUENZWCtvUDdFTzM2aVRYWGR0b1BFPQogPWRlTkEKIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQogCgpDaGFuZ2UgZmlsZSByZWFkIG1vZGUgdG8gJ3JiJyB0byBhdm9pZCBlbmNvZGluZyBlcnJvcnMuICgjMjgpCgpDbG9zZXMgIzcNCg0KQ28tYXV0aG9yZWQtYnk6IFNpbW9uIFdpbGxpc29uIDxzd2lsbGlzb25AZ21haWwuY29tPg==",
+      "receipt": {
+        "commit": {
+          "message": "Change file read mode to 'rb' to avoid encoding errors. (#28)\n\nCloses #7\r\n\r\nCo-authored-by: Simon Willison <swillison@gmail.com>",
+          "parents": [
+            {
+              "sha": "479d73ac354904c01e75725f16ae712b81a7a96b"
+            }
+          ],
+          "sha": "85e2f16d503574e963be38f3609d42bada4aeafc",
+          "tree": {
+            "sha": "9c735ca37d9b068d3d465ce3d2a0f5d5c0df008a"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "spdx": "Apache-2.0",
+          "text": "                                 Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets \"[]\"\n      replaced with your own identifying information. (Don't include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same \"printed page\" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright [yyyy] [name of copyright owner]\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n"
+        },
+        "source_sha256": {
+          "setup.py": "e3b7fd1d161e99bbfa766bf9395ded8e19c24265c10794886b333025c370c2e4",
+          "strip_tags/__init__.py": "4328e92c7443b984c8a29e354b21d0499d94beef6b1e061aa1e30a299f9673cd",
+          "strip_tags/__main__.py": "f210ed5a568564adb82a17cdabf64a82d5ea607b034037adba4382325b1b5b44",
+          "strip_tags/cli.py": "d56e308d3866abb9db7b5038d2e0904d9364a780d67959bf68e2904bd74b42c6",
+          "strip_tags/lib.py": "0d93fc2e4601e4fb6b09bf573971e66d57f87d4a618135f6ba77386c8572ba84",
+          "tests/test_strip_tags.py": "1f969d8be9126d098d67d2d7ce18c091e77a89d7512021a8997e75bb6288c338"
+        },
+        "tree": {
+          "sha": "9c735ca37d9b068d3d465ce3d2a0f5d5c0df008a",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".coverage",
+              "sha": "40fd13d18b512b626c1eeb645de7fec05fdec4b4",
+              "size": 53248,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "24ca8845a2452be62f4c1a1af01f61c29f38e0b3",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "988f9e7978b911e6481312b39362cd843c07b953",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish.yml",
+              "sha": "2495cbc3b5f21bcb2752eb5b3a6e786f26be2965",
+              "size": 1151,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test.yml",
+              "sha": "5e37509d5e8f90dcdfb8a59eaf4d82bd08ad684e",
+              "size": 706,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "53605b7a5ec51bc95dca4fb43fdb350bf9362435",
+              "size": 86,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+              "size": 11357,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "56b7a19da451cbc08968218d56ab7e2d47d2cd6e",
+              "size": 6209,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "3218f8d696011e4fa6aba15b4b2bff0e97f6dbd9",
+              "size": 1103,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "strip_tags",
+              "sha": "5fd255453b452577b4c43738da49476507515c9a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "strip_tags/__init__.py",
+              "sha": "bd61e6f70cc08185f2f7dd13deaa9c6949e1872a",
+              "size": 54,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "strip_tags/__main__.py",
+              "sha": "98dcca0c2836ae53d67260be8a5431b855e461bb",
+              "size": 59,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "strip_tags/cli.py",
+              "sha": "4387a5fa52d17ae6e4ed63362b216d16cd71ac35",
+              "size": 1252,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "strip_tags/lib.py",
+              "sha": "6c7275068c0eafd36084dd1d2ed763287634079f",
+              "size": 5398,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "e55afeed2b7e0dfbf13a6182aa1bf4859cb6ec2e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_strip_tags.py",
+              "sha": "a04abdb55047b65bb5e1a6cd124e3726988b22d9",
+              "size": 2667,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/tests.yaml",
+              "sha": "ea764185a2d8697d24c56c7d226106df9acd252b",
+              "size": 4095,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  }
+}
