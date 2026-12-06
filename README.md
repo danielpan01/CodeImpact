@@ -693,6 +693,8 @@ CodeImpact resolves all six PDM fixture marks. Their provider constructs project
 
 A fixture-first search across 16 unused repositories and two cutoff trees per repository yielded no qualifying getter-body edit with a cold fixture-supplied receiver and an unchanged marked consumer. Fresh getter-specific recall remains unmeasured. [Search evidence and coverage limits](docs/FIXTURE_GETTER_VALIDATION.md#fresh-search-for-a-source-constructed-receiver)
 
+The companion PDM CLI audit traced a captured command to the edited registration method. Earlier fixture setup and imports leave the runtime command binding unresolved in both revisions. The next benchmark will compare resolved and conservative recommendations at fixed test budgets. [Source trace and proposed benchmark](docs/PDM_COMMAND_REGISTRATION.md)
+
 ## Quality checks
 
 ```sh

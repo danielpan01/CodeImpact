@@ -6393,3 +6393,17 @@ The search started from clean merged main at `63025d96f363117729d49c73f2f6b7c20e
 | Historical fixture gates | `make evaluate-fixture-getter-validation`, `make evaluate-fixture-marks` and `make evaluate-fixture-receivers` passed. All three serialized outputs matched their existing receipts byte-for-byte at seed 1 and at seed 73 with reversed snapshot maps. PDM still misses all six marked consumers. The one score-70 synthetic recommendation remains in the authored stratum. |
 
 The fresh sample has no scored tests or frozen labels. Precision, recall, false positives, uncertainty and same-revision path comparisons for the two engines and one hop are unmeasured. The source screen had one author and no independent review. [Source findings and next accuracy step](FIXTURE_GETTER_VALIDATION.md#fresh-search-for-a-source-constructed-receiver) · [Per-repository pins and exclusions](../datasets/fixture-receiver-validation/search.json)
+
+## PDM command-registration audit
+
+At CodeImpact `a947ebc814e9b76c3b4584e1d4c8e9ad90da0bc7`, all three fixture gates reproduced their frozen outcomes. The six marked tests still lack getter witnesses. The companion CLI audit proved zero new paths to the edited registration method. The whole-change slice remains at 0 TP, 2 FP, 14 FN and 2 TN, with no uncertain labels. The getter-only endpoint has 11 FN and three unselected uncertain labels. Historical measurements and source labels remain intact. [Per-test IDs, conditional dispatch and exclusions](PDM_COMMAND_REGISTRATION.md)
+
+| Check | Observed result |
+| --- | --- |
+| Focused tests | 92 passed in 35.72 seconds across the PDM audit, fixture validation, mark and receiver tests. Five audit regressions cover both captured revisions and the synthetic dispatch controls. |
+| Authored evaluation | `make evaluate` reproduced 25 cases, 25 TP, 0 FP, 0 FN, 32 TN and two unclassified selections. |
+| Fixture getter validation | `make evaluate-fixture-getter-validation` passed. Both pinned engines retained their two draft false positives. One hop selected zero of the 18 labeled tests. |
+| Fixture marks | `make evaluate-fixture-marks` passed. The historical 53 typed edges changed zero recommendations. |
+| Fixture receivers | `make evaluate-fixture-receivers` passed. PDM retained 211/391 selections and its stable report digest. The historical synthetic case has two additional edges and one recovery. |
+| Determinism | Each of the three replay results serialized byte-for-byte to its respective receipt with hash seed 1 and forward file order, and again with seed 73 and reversed file order. The two cross-checks (seed 1 reversed and seed 73 forward) also passed for every receipt. |
+| Full merge gate | A fresh `make check` passed after a desktop restart interrupted the first run. Ruff lint and formatting passed (234 files), mypy passed (123 source files), and the TypeScript/Vite build passed. Pytest reported 3,251 passed, one platform skip, 89 warnings and 92% coverage in 3,731.87 seconds. The skip covers Linux address-space enforcement. Warnings comprised 88 invalid-escape warnings from frozen Schema source and one Starlette TestClient deprecation. |
