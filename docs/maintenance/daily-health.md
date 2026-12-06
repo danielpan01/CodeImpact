@@ -1,6 +1,6 @@
 # CodeImpact daily maintenance report
 
-Checked on **2026-12-04** (America/New_York).
+Checked on **2026-12-05** (America/New_York).
 
 Generated automatically by the daily project health workflow. This is a maintenance observation, not a new research result or application test run.
 
@@ -42,6 +42,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | README.md: docs/DESCRIPTOR_REFINEMENT_REVIEW.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/DEVELOPER_PILOT.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/EMPTY_STRING_GUARD_REVIEW.md | PASS | Local target exists; fragment not checked |
+| README.md: docs/FIXTURE_GETTER_VALIDATION.md#fixture-supplied-receivers | PASS | Local target exists; fragment not checked |
 | README.md: docs/FRONTEND_MILESTONE8A.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/FRONTEND_MILESTONE8B.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/FRONTEND_MILESTONE8C.md | PASS | Local target exists; fragment not checked |
@@ -132,12 +133,14 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: DEPLOYMENT.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: DESCRIPTOR_REFINEMENT_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: EMPTY_STRING_GUARD_REVIEW.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: FIXTURE_GETTER_VALIDATION.md#fixture-supplied-receivers | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: FRONTEND_MILESTONE8B.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: LFU_CALLBACK_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: MAPPING_FALLBACK_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: MODULE_DATA_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: PARAMETER_TABLE_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: PERFORMANCE.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: PYBOTB_REGISTRATION_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: REAL_EVALUATION.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V2.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: REAL_EVALUATION_V3.md | PASS | Local target exists; fragment not checked |
@@ -221,6 +224,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../corpus/real-v4/PROTOCOL.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../corpus/real/README.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../corpus/selection-baseline-v1.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/fixture-getter-successors/fixture-receivers-v1.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-v5/CANDIDATES.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-v5/baseline.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-v5/first-run.json | PASS | Local target exists; fragment not checked |
@@ -248,6 +252,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../datasets/real-v6-successors/xml-text-formatting-v1.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-v7/analyzer.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-v7/first-run.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/real-v9-successors/cached-registration-v1.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/schema-validation/first-result.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/schema-validation/labels.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../web/tests/quality/baselines/empty-phone-light.png | PASS | Local target exists; fragment not checked |
@@ -269,6 +274,9 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: DESCRIPTOR_REFINEMENT_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: DEVELOPER_PILOT.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: EMPTY_STRING_GUARD_REVIEW.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: FIXTURE_GETTER_VALIDATION.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: FIXTURE_GETTER_VALIDATION.md#fixture-supplied-receivers | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: FIXTURE_GETTER_VALIDATION.md#literal-plugin-fixture-marks | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: FRONTEND_MILESTONE8A.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: FRONTEND_MILESTONE8B.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: FRONTEND_MILESTONE8C.md | PASS | Local target exists; fragment not checked |
@@ -281,6 +289,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: OYAML_DUMP_LOAD_AUDIT.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: PARAMETER_TABLE_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: PERFORMANCE.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: PYBOTB_REGISTRATION_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V2.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: REAL_EVALUATION_V3.md | PASS | Local target exists; fragment not checked |
@@ -403,7 +412,7 @@ Live PyPI metadata compared alongside the declared constraints. The reported lat
 | certifi | ==2026.10.23 | 2026.11.20 | >=3.7 |
 | click | ==8.5.0 | 8.5.1 | >=3.10 |
 | coverage | ==7.17.2 | 7.18.0 | >=3.11 |
-| fastapi | ==0.162.0 | 0.165.1 | >=3.11 |
+| fastapi | ==0.162.0 | 0.165.2 | >=3.11 |
 | h11 | ==0.16.0 | 0.16.0 | >=3.8 |
 | httpcore | ==1.0.9 | 1.0.9 | >=3.8 |
 | httpx | ==0.28.1 | 0.29.0 | >=3.10 |
