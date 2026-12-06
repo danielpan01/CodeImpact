@@ -691,6 +691,8 @@ reports match the Identify successor. [Audit and scope](docs/REAL_EVALUATION_V8.
 
 CodeImpact resolves all six PDM fixture marks. Their provider constructs projects through a factory that installed plugins can replace, so the six getter-dependent tests remain missed. A separate authored control proves a cold cached-property read when the provider directly returns a fresh instance of a known class. The receiver replay records both graph edges and the resulting recommendation separately from PDM’s unchanged 211/391 selections. [Source audit and measurements](docs/FIXTURE_GETTER_VALIDATION.md#fixture-supplied-receivers)
 
+A fixture-first search across 16 unused repositories and two cutoff trees per repository yielded no qualifying getter-body edit with a cold fixture-supplied receiver and an unchanged marked consumer. Fresh getter-specific recall remains unmeasured. [Search evidence and coverage limits](docs/FIXTURE_GETTER_VALIDATION.md#fresh-search-for-a-source-constructed-receiver)
+
 ## Quality checks
 
 ```sh
