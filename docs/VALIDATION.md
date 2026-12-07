@@ -6436,3 +6436,18 @@ Started on clean merged main at `28230ca1d60701b64d65b8178f8c19271c8fed62` and r
 | `make evaluate-fixture-receivers` | Zero PDM edge or recommendation delta. The authored receiver control reproduced two additional edges and one recommendation. |
 | `make evaluate-fixed-budget` and determinism | Passed. Seeds 1 and 73 in forward and reversed input order each reproduced the entire first-result file byte-for-byte, SHA-256 `7058bb9430e1c721fbc924e2f617fc1c0d3039c9b148b856cb63ce919a82c7b3`. Pooled combined recall at 1, 3, 5 and 10 picks per change remains 2/38, 6/38, 10/38 and 19/38. No IDs, evidence or scores moved. |
 | `make check` | Passed on macOS with Python 3.12.0. Ruff, formatting, strict mypy and the TypeScript/Vite build passed. Pytest recorded 3,267 passes, one skip, 89 warnings and 92% coverage in 3,596.78 seconds. The warnings came from captured Schema source escapes and Starlette's HTTPX test client. The final focused regressions and their formatting and lint checks also passed independently. |
+
+## Fresh subprocess search — December 6, 2026
+
+Started on clean merged main at `870e59e1f0b319d387e5101882b33b1b6c03e215`. The original fixed-budget gate ran first. Codex screened eight repositories, then four separately predeclared reserve repositories. Across four 120-pair histories, 181 pairs changed traced files. At 132 heads the discovery count exceeded the predeclared 150-label budget; 49 others contained duplicate IDs. The other 299 pairs had no edit in the traced files. The 12 pinned cutoffs and 39 source ranges are in the search ledger. No candidate ranking was inspected. No case was admitted, so there are no new draft labels, independent reviews or accuracy denominators. [Search findings and two-revision launch trace](SUBPROCESS_VALIDATION.md)
+
+| Check | Observed result |
+| --- | --- |
+| Focused tests | 19 passed across `test_subprocess_search.py`, `test_backend_hook_boundary.py` and `test_fixed_budget.py`. The search regressions cover the 150/151 boundary, duplicate IDs, ordering, absent measurement and tampered source or ledger. |
+| Offline source replay | All 12 root trees, 39 cited ranges and 480 revision-pair decisions verified against local bare Git objects. Seeds 1 and 73 with forward and reversed file/blob order reproduced the ledger; the four verifier summaries were byte-identical. |
+| `make evaluate-fixed-budget` | The original three-repository report reproduced byte-for-byte in all four seed/order runs, SHA-256 `7058bb9430e1c721fbc924e2f617fc1c0d3039c9b148b856cb63ce919a82c7b3`. Combined recall at 1/3/5/10 remained 2/38, 6/38, 10/38 and 19/38. These are historical scores. |
+| `make evaluate` | All authored discrepancies matched, with 25 TP, 0 FP, 0 FN, 32 TN and two unclassified selections. |
+| `make evaluate-fixture-getter-validation` | The two analyzer profiles reproduced 0 TP, 2 FP, 14 FN, 2 TN. The one-hop baseline reproduced 0 TP, 0 FP, 14 FN, 4 TN. |
+| `make evaluate-fixture-marks` | Reproduced 53 fixture edges and zero recommendation delta. |
+| `make evaluate-fixture-receivers` | Zero PDM edge or recommendation delta; the authored control reproduced two extra edges and one recommendation. |
+| `make check` | Final full run passed on macOS, Python 3.12.0. Ruff checked 239 formatted files, strict mypy passed for 123 source files, and the TypeScript/Vite build passed. Pytest recorded 3,270 passes, one Linux-only skip, 89 warnings and 92% coverage in 3,681.61 seconds. The first run collected the synthetic test before its ledger-pin update and failed that test. The focused rerun and the full rerun used matching final files. |

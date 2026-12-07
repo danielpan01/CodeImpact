@@ -1,0 +1,3 @@
+# Second search, declared before reserve source inspection
+
+The initial eight-repository search found subprocess argv anchored to module files in two lint tools, but both exceeded the 150-definition review budget. Other candidates used in-process entry points, module lookup or shell completion. Preserve those exclusions. To test the same hypothesis in smaller standalone CLIs, inspect four different previously unmeasured repositories in this order: **myint/unify**, **PyCQA/docformatter**, **rstcheck/rstcheck**, **jendrikseipp/vulture**. Use the same cutoff, 120-commit budget, label limit, eligibility and stopping rule as the first search. No recommendations from any candidate have been inspected. Stop after the first qualifying change or these four repositories.
