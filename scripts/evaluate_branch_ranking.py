@@ -4,9 +4,11 @@ import argparse
 import ast
 import json
 
-from codeimpact.analyzer import analyze
+from codeimpact import analyzer
 from codeimpact.mapping_write import branches
 from scripts import evaluate_fixed_budget as budget
+from scripts.frozen_v8 import fixture_receivers_analyzer, settings_budget_analyzer
+from scripts.frozen_v8.settings_budget_analyzer import analyze
 
 DIRECTORY = budget.ROOT / "datasets/branch-ranking-v1"
 FREEZE = "498555b13d3f9c513acab6a1f548e6998a1065bd66591e4fd5a42b5f380b0a2b"
@@ -21,6 +23,8 @@ def inputs(directory):
         (budget.ROOT, freeze["engine_sha256"]),
     ):
         for name, digest in hashes.items():
+            if root == budget.ROOT and name == "src/codeimpact/analyzer.py":
+                name = "scripts/frozen_v8/settings_budget_analyzer.py"
             budget.require(
                 budget.file_hash(budget.safe_file(root, name)) == digest, f"Drift: {name}"
             )
@@ -32,7 +36,11 @@ def inputs(directory):
 
 def evidence(request, engine, settings, trees):
     report = engine(request, **settings, vendor_trees=trees)
-    budget.validate_report(request, report)
+    indexer = {
+        analyze: settings_budget_analyzer.build_index,
+        budget.analyze: fixture_receivers_analyzer.build_index,
+    }.get(engine, analyzer.build_index)
+    budget.validate_report(request, report, indexer=indexer)
     edges = {edge.id: edge for edge in report.edges}
     rows = {
         rec.symbol: {"kind": budget.witness_kind(rec, edges), **rec.model_dump(mode="json")}
@@ -46,7 +54,7 @@ def evidence(request, engine, settings, trees):
     }
 
 
-def measure(directory=DIRECTORY, *, reverse=False):
+def measure(directory=DIRECTORY, *, reverse=False, merged_engine=analyze):
     request, trees, records, settings = inputs(directory)
     if reverse:
         for snapshot in (request.base, request.head):
@@ -64,7 +72,7 @@ def measure(directory=DIRECTORY, *, reverse=False):
         shapes[side] = branches(init) is not None
     labels = {sid: r["label"] for sid, r in records.items() if not r["direct_edit"]}
     results = {"freeze_sha256": FREEZE, "mapping_write_shape": shapes, "engines": {}}
-    for name, engine in (("predecessor", budget.analyze), ("merged", analyze)):
+    for name, engine in (("predecessor", budget.analyze), ("merged", merged_engine)):
         full = evidence(request, engine, settings, trees)
         ranked = {sid: row for sid, row in full["witnesses"].items() if sid in labels}
         full["budgets"] = budget.rank_case(labels, ranked)

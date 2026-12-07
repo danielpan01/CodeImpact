@@ -1053,7 +1053,19 @@ SETTINGS_BUDGET_CHANGES = {
 }
 
 
+STREAM_BUDGET_TRANSITION = Path("benchmarks/fixture-stream-budget-v1-preservation.json")
+STREAM_BUDGET_CHANGES = {"src/codeimpact/analyzer.py", "src/codeimpact/fresh_evaluate.py"}
+
+
 def settings_budget_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = _previous_source_hash(
+        project,
+        path,
+        actual,
+        STREAM_BUDGET_TRANSITION,
+        SETTINGS_BUDGET_TRANSITION,
+        STREAM_BUDGET_CHANGES,
+    )
     return _previous_source_hash(
         project,
         path,

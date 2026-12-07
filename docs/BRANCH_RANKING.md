@@ -74,3 +74,27 @@ The supplied string identifies the **intended** target, but the constructor's gl
 - **Full pair.** Picks and misses are identical for both engines. With one slot, rank 1 is picked and ranks 2–12 are missed. With three, ranks 1–3 are picked and 4–12 are missed. With five, ranks 1–5 are picked and 6–12 are missed. With ten, ranks 1–10 are picked and 11–12 are missed. All 12 unchanged witnesses end at the test module with score 50 and revision `both`; the test-only edit independently reproduces each. The directly edited quote test keeps score 90 outside the budgets. There are no uncertain selections or displacements. [Exact IDs, scores and revision evidence](../datasets/branch-ranking-v1/first-result.json)
 
 A fresh positive benchmark should supply the replacement through a source-owned provider whose entry and restoration are captured, or pin the actual test environment and include the relevant patch implementation. It should exercise both a quote-producing and a bypassing input through the same constructor before testing a new resolver.
+
+## Authored direct stream-to-constructor benchmark
+
+`make evaluate-fixture-stream-budget` compares the engine archived at `2b571d89ff84f1b503de710bb29e69b71086191c` with the fixture-stream successor. All four tests, their local fixtures, and their labels were frozen before measuring the original ranking. The paired sources differ on one line in the constructor’s matching-quote arm. This is an authored reachability benchmark. The labels express source dependencies and the sources are analyzed as data. [Frozen pair](../datasets/fixture-stream-budget-v1/snapshot.json) · [Four labels and rationales](../datasets/fixture-stream-budget-v1/labels.json)
+
+| Unchanged definition in `test_records.py` | Source at the branch | Label | Predecessor → successor |
+| --- | --- | --- | --- |
+| `test_quoted` | The fixture calls `Record(StringIO('""tea""'))`. Reading the fresh stream yields two quotes at each end. Stripping the delimiter gives `tea`; slicing a single pair gives `"tea"`. | Affected | Missed → first pick, score 70 |
+| `test_empty` | The zero-length string fails the length check before indexing. | Unaffected | Unselected in both |
+| `test_plain` | The endpoints of `tea` fail the quote check. | Unaffected | Unselected in both |
+| `test_variable` | A pytest verbosity option chooses between quoted and unquoted values. The pair supplies no option value. | Uncertain | Unselected in both |
+
+In each revision the witness starts at `test_records.py:34`. The typed fixture edge identifies the declaration at lines 6–8. The constructor invocation at line 8 supplies a call edge to `records.py:2–6`. Line 5 checks the quote pair and line 6 performs the edited assignment. Both revisions independently support the whole path. The successor adds these two edges and keeps all 15 existing edges, including the original fixture-to-class call. [Original picks and graph](../datasets/fixture-stream-budget-v1/first-result.json) · [Successor picks and graph](../datasets/fixture-stream-budget-v1/successor.json)
+
+| Slots | Original picks / affected misses | Successor picks / affected misses | Unused slots, original → successor |
+| ---: | --- | --- | --- |
+| 1 | None / `test_quoted` | `test_quoted` / none | 1 → 0 |
+| 3 | None / `test_quoted` | `test_quoted` / none | 3 → 2 |
+| 5 | None / `test_quoted` | `test_quoted` / none | 5 → 4 |
+| 10 | None / `test_quoted` | `test_quoted` / none | 10 → 9 |
+
+The combined and resolved-only lists have identical outcomes. Recall rises from 0/1 to 1/1 at every budget. Original precision is undefined with zero picks; successor precision is 1/1. The conservative-only lists stay empty for both engines. No test was displaced.
+
+**Real-repository control.** The successor also replays python-decouple with the working engine and compares the complete result with its frozen counterpart, including the graph digest, witnesses, rankings, and both isolated edits. There are zero real recoveries or displacements. The production-only projection still selects nothing. The full pair still selects 12 unchanged tests at score 50 and the directly edited test at score 90. The companion test-only edit independently supplies every retained witness. A source-visible binding to a fresh stream was available only in the authored case.
