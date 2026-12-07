@@ -270,3 +270,7 @@ evaluate-fixed-budget-isort-audit:
 .PHONY: evaluate-settings-budget
 evaluate-settings-budget:
 	.venv/bin/python -m scripts.evaluate_settings_budget
+
+.PHONY: evaluate-branch-ranking
+evaluate-branch-ranking:
+	.venv/bin/python -m scripts.evaluate_branch_ranking
