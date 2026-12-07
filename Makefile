@@ -266,3 +266,7 @@ evaluate-fixed-budget:
 .PHONY: evaluate-fixed-budget-isort-audit
 evaluate-fixed-budget-isort-audit:
 	.venv/bin/python -m scripts.evaluate_isort_audit
+
+.PHONY: evaluate-settings-budget
+evaluate-settings-budget:
+	.venv/bin/python -m scripts.evaluate_settings_budget

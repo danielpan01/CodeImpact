@@ -7,7 +7,6 @@ import json
 from collections import defaultdict
 from typing import Literal
 
-from codeimpact.analyzer import analyze
 from codeimpact.discovery import CURRENT_POLICY
 from codeimpact.evaluate import validate_report
 from codeimpact.fresh_evaluate import file_hash
@@ -18,6 +17,7 @@ from codeimpact.v4_evaluate import source_inventory
 from codeimpact.v7_evaluate import analysis_settings
 from scripts.evaluate_real_v8 import ROOT, ratio, read, safe_file
 from scripts.evaluate_schema_validation import stable_digest
+from scripts.frozen_v8.fixture_receivers_analyzer import analyze
 from scripts.review_real_v4 import definition_lines
 
 DIRECTORY = ROOT / "datasets/fixed-budget-v1"
@@ -177,7 +177,7 @@ def aggregate(cases):
     return result
 
 
-def measure(directory=DIRECTORY, *, reverse=False):
+def measure(directory=DIRECTORY, *, reverse=False, engine=analyze):
     require(file_hash(safe_file(directory, "freeze.json")) == FREEZE, "Input freeze drift")
     freeze = read(directory, "freeze.json")
     for root, manifest in (
@@ -185,7 +185,12 @@ def measure(directory=DIRECTORY, *, reverse=False):
         (ROOT, freeze["engine_sha256"]),
     ):
         for path, digest in manifest.items():
-            require(file_hash(safe_file(root, path)) == digest, f"Frozen file drift: {path}")
+            source = (
+                "scripts/frozen_v8/fixture_receivers_analyzer.py"
+                if root == ROOT and path == "src/codeimpact/analyzer.py"
+                else path
+            )
+            require(file_hash(safe_file(root, source)) == digest, f"Frozen file drift: {path}")
     settings = freeze["settings"]
     require(
         settings == analysis_settings(format_directives="guarded-writes")
@@ -203,7 +208,7 @@ def measure(directory=DIRECTORY, *, reverse=False):
         if reverse:
             for snapshot in (request.base, request.head):
                 snapshot.files = dict(reversed(list(snapshot.files.items())))
-        report = analyze(request, **settings, vendor_trees=trees)
+        report = engine(request, **settings, vendor_trees=trees)
         validate_report(request, report)
         edges = {e.id: e for e in report.edges}
         rows = {

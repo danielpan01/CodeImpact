@@ -3,16 +3,19 @@
 import argparse
 import json
 
-from codeimpact import analyzer
 from codeimpact.evaluate import validate_report
-from codeimpact.fresh_evaluate import FIXTURE_RECEIVERS_TRANSITION, file_hash
+from codeimpact.fresh_evaluate import (
+    FIXTURE_RECEIVERS_TRANSITION,
+    file_hash,
+    settings_budget_source_hash,
+)
 from codeimpact.models import AnalysisRequest
 from codeimpact.real_evaluate import require
 from scripts import evaluate_fixture_getters as frozen
 from scripts import evaluate_fixture_marks as marks
 from scripts.evaluate_real_v8 import ROOT, safe_file
 from scripts.evaluate_schema_validation import stable_digest
-from scripts.frozen_v8 import fixture_marks_analyzer
+from scripts.frozen_v8 import fixture_marks_analyzer, fixture_receivers_analyzer
 
 RECEIPT = ROOT / "datasets/fixture-getter-successors/fixture-receivers-v1.json"
 OUTPUT = ROOT / "reports/fixture-receivers-v1-evaluation.json"
@@ -39,7 +42,7 @@ def compare(request, *, reverse, settings, trees=None):
         for side in (request.base, request.head):
             side.files = dict(reversed(list(side.files.items())))
     reports = []
-    for engine in (fixture_marks_analyzer, analyzer):
+    for engine in (fixture_marks_analyzer, fixture_receivers_analyzer):
         report = engine.analyze(request, **settings, vendor_trees=trees)
         validate_report(request, report, indexer=engine.build_index)
         reports.append(report)
@@ -64,9 +67,12 @@ def measure(*, reverse=False):
     )
     transition = ROOT / FIXTURE_RECEIVERS_TRANSITION
     for path, expected in json.loads(transition.read_bytes())["current_sources_sha256"].items():
-        require(
-            file_hash(safe_file(ROOT, path)) == expected, f"Fixture receiver source drift: {path}"
+        actual = (
+            file_hash(ROOT / "scripts/frozen_v8/fixture_receivers_analyzer.py")
+            if path == "src/codeimpact/analyzer.py"
+            else settings_budget_source_hash(ROOT, path, file_hash(safe_file(ROOT, path)))
         )
+        require(actual == expected, f"Fixture receiver source drift: {path}")
     request, _, labels, freeze, trees = frozen.frozen_inputs(frozen.DIRECTORY)
     report, pdm = compare(request, reverse=reverse, settings=freeze["settings"], trees=trees)
     require(

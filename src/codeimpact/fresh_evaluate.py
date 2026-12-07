@@ -1045,7 +1045,27 @@ FIXTURE_RECEIVERS_CHANGES = {
 }
 
 
+SETTINGS_BUDGET_TRANSITION = Path("benchmarks/settings-budget-v1-preservation.json")
+SETTINGS_BUDGET_CHANGES = {
+    "src/codeimpact/analyzer.py",
+    "src/codeimpact/fresh_evaluate.py",
+    "scripts/evaluate_fixture_receivers.py",
+}
+
+
+def settings_budget_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        SETTINGS_BUDGET_TRANSITION,
+        FIXTURE_RECEIVERS_TRANSITION,
+        SETTINGS_BUDGET_CHANGES,
+    )
+
+
 def fixture_receivers_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = settings_budget_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,

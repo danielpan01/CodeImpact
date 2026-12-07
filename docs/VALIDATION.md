@@ -6467,3 +6467,19 @@ The audit started on clean merged main at `fc0aa8e001cece6619f397750c8e49fd355f5
 | `make evaluate-fixed-budget-isort-audit` | Both tests reproduced the resolved call at 90 for the rewrite alone, the production-module witness at 40 for the initializers alone and the test-module witness at 50 for the test-file changes alone. Report SHA-256 `1a8dcdc8a1ddd7d7a2242d939d3f137a32e22b8a145bd411ea39c861a2f832eb`. |
 | Determinism | Hash seeds 1 and 73, each with forward and reversed input order, produced byte-identical historical and audit reports. |
 | `make check` | Passed. Ruff lint and formatting (241 files), strict mypy (123 source files), pytest and the TypeScript/Vite build passed. Pytest recorded 3,273 passed, one Linux-only skip, 89 warnings and 92% coverage in 3,652.01 seconds. The warnings came from captured Schema escape sequences and the Starlette HTTPX test client. |
+
+## Controlled fixed-budget settings store
+
+Started on clean merged main at `aef41f9216b983752548964e3d77315d696829fb`. Both historical budget replays passed before editing. The source and two draft labels were frozen before measurement, and the original picks were recorded before changing the analyzer. Three regressions initially failed for the bypass and the two independent module witnesses. The successor retains all six authored graph edges and the existing-file test's score-82 witness in both revisions. Its first pick recovers the sole authored positive. The three real-repository reports preserve every original ranking and stable digest. [Exact picks and misses](FIXED_BUDGET_RANKING.md#controlled-settings-file-creation-and-rewrite)
+
+| Check | Observed result |
+| --- | --- |
+| Focused source, ranking, audit and preservation tests | 27 passed. Controls include renamed modules and keys, unknown or mutated state, repeated calls, setup hooks, an intervening callee side effect, a one-revision guard change and independently edited modules. |
+| `make evaluate` | 25 TP, 0 FP, 0 FN, 32 TN and two unclassified selections. |
+| `make evaluate-fixture-getter-validation` | Both analyzer profiles reproduced 0 TP, 2 FP, 14 FN and 2 TN. The changed-module baseline reproduced 0 TP, 0 FP, 14 FN and 4 TN. |
+| `make evaluate-fixture-marks` | 53 fixture edges and zero recommendation delta. |
+| `make evaluate-fixture-receivers` | Zero PDM edge or recommendation delta. The authored receiver control reproduced two additional edges and one recommendation. |
+| Historical budget replays | Both passed. Original benchmark SHA-256 `7058bb9430e1c721fbc924e2f617fc1c0d3039c9b148b856cb63ce919a82c7b3`; isort audit `1a8dcdc8a1ddd7d7a2242d939d3f137a32e22b8a145bd411ea39c861a2f832eb`. |
+| `make evaluate-settings-budget` | Reproduced the frozen predecessor and the separately pinned successor. One unnecessary authored selection was removed. At K=3/5/10 the sole affected ID stays selected. |
+| Determinism | Seeds 1 and 73 with forward and reversed snapshot order produced byte-identical output for all three budget replays. The authored comparison report SHA-256 is `8321e464b1d42d40dc6cc028cb033344aa00b8c23ad24010397c1804ac67e48e`. |
+| `make check` | Passed. Ruff lint and formatting (245 files), strict mypy (124 source files), and the TypeScript/Vite build passed. Pytest recorded 3,286 passes, one Linux-only skip, 89 warnings and 92% coverage in 3,639.14 seconds. Warnings came from captured Schema string escapes and the Starlette HTTPX test client. |
