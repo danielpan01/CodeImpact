@@ -274,3 +274,7 @@ evaluate-settings-budget:
 .PHONY: evaluate-branch-ranking
 evaluate-branch-ranking:
 	.venv/bin/python -m scripts.evaluate_branch_ranking
+
+.PHONY: evaluate-fixture-stream-budget
+evaluate-fixture-stream-budget:
+	.venv/bin/python -m scripts.evaluate_fixture_stream_budget

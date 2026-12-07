@@ -1,0 +1,15 @@
+{
+  "base": {
+    "files": {
+      "records.py": "class Record:\n    def __init__(self, stream):\n        value = stream.read()\n        self.value = value\n        if len(value) >= 2 and value[0] == value[-1] == '\"':\n            self.value = value.strip('\"')\n",
+      "test_records.py": "import pytest\nfrom io import StringIO\nfrom records import Record\n\n\n@pytest.fixture\ndef quoted():\n    return Record(StringIO('\"\"tea\"\"'))\n\n\n@pytest.fixture\ndef empty():\n    return Record(StringIO(''))\n\n\n@pytest.fixture\ndef plain():\n    return Record(StringIO('tea'))\n\n\n@pytest.fixture\ndef variable(request):\n    return Record(StringIO('\"tea\"' if request.config.getoption('verbose') else 'tea'))\n\n\ndef test_empty(empty):\n    assert empty.value == ''\n\n\ndef test_plain(plain):\n    assert plain.value == 'tea'\n\n\ndef test_quoted(quoted):\n    assert quoted.value == '\"tea\"'\n\n\ndef test_variable(variable):\n    assert variable.value\n"
+    }
+  },
+  "head": {
+    "files": {
+      "records.py": "class Record:\n    def __init__(self, stream):\n        value = stream.read()\n        self.value = value\n        if len(value) >= 2 and value[0] == value[-1] == '\"':\n            self.value = value[1:-1]\n",
+      "test_records.py": "import pytest\nfrom io import StringIO\nfrom records import Record\n\n\n@pytest.fixture\ndef quoted():\n    return Record(StringIO('\"\"tea\"\"'))\n\n\n@pytest.fixture\ndef empty():\n    return Record(StringIO(''))\n\n\n@pytest.fixture\ndef plain():\n    return Record(StringIO('tea'))\n\n\n@pytest.fixture\ndef variable(request):\n    return Record(StringIO('\"tea\"' if request.config.getoption('verbose') else 'tea'))\n\n\ndef test_empty(empty):\n    assert empty.value == ''\n\n\ndef test_plain(plain):\n    assert plain.value == 'tea'\n\n\ndef test_quoted(quoted):\n    assert quoted.value == '\"tea\"'\n\n\ndef test_variable(variable):\n    assert variable.value\n"
+    }
+  },
+  "label": "Authored stream passed to constructor"
+}

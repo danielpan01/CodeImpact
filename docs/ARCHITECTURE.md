@@ -95,6 +95,12 @@ Existing changed-test and resolved-call paths keep precedence. The resolved-path
 score formula is shared, with the fixture hop counted in distance. Fixture edges
 do not enter the existing selection traversals or their fan-in calculations.
 
+### Module-local fixture with a direct text stream
+
+A separate bounded proof recognizes a flat two-module snapshot with ordinary pytest collection, a direct `from io import StringIO`, and an explicit import of the source-defined class. The test requests one uniquely declared local fixture and reads its ordinary instance field. The fixture returns the class instantiated with a fresh stream containing a string literal. The class has no bases, decorators, custom metaclass or other methods. Its initializer reads the stream once, stores the text and checks its length and matching quote delimiters before writing the field. The supported edit switches between stripping the delimiter and slicing one pair. Both initializer shapes are verified; a revision contributes a witness only if its own fixture binding and value reach the edited arm.
+
+The index retains the existing class call and records the typed injection and specific constructor call for the proved input. Selection checks the initializer as the changed endpoint and preserves independent paths and changed-test precedence. Report schema 2.1 and the existing fixture-hop score apply. Tests with empty or unquoted inputs do not acquire this witness. A sibling fixture may choose between literal strings using pytest’s verbosity option, whose outcome stays unknown. Patches, hooks, competing bindings, additional setup, dynamic constructors and unsupported input or parser shapes fall outside the proof. [Source pair and ranking measurements](BRANCH_RANKING.md#authored-direct-stream-to-constructor-benchmark)
+
 ### Literal plugin fixture marks
 
 A synchronous, top-level discovered test can request setup with a direct

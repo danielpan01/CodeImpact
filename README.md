@@ -746,6 +746,7 @@ make evaluate-fixed-budget
 make evaluate-fixed-budget-isort-audit
 make evaluate-settings-budget
 make evaluate-branch-ranking
+make evaluate-fixture-stream-budget
 make verify-pilot
 cd web
 npm run install:browsers
@@ -757,6 +758,8 @@ npm run quality:container -- a11y
 ```
 
 The fresh python-decouple benchmark compares branch-sensitive rankings at 1, 3, 5 and 10 slots and isolates production and test edits. [Results and source evidence](docs/BRANCH_RANKING.md)
+
+The authored direct-stream benchmark recovers the sole quoted-input test at the first slot. The real python-decouple production-only projection still has zero selections. [Fixture evidence and picks at every budget](docs/BRANCH_RANKING.md#authored-direct-stream-to-constructor-benchmark)
 
 [GitHub Actions](https://github.com/danielpan01/CodeImpact/actions/workflows/ci.yml) is configured to run Python linting and formatting, strict type checks, application tests, the frontend production build, all offline evaluations, and desktop/mobile browser tests. Firefox and WebKit release checks accompany the complete Chromium suite. Milestone 6 adds local production-server verification and built-UI access checks. Milestone 8C adds a separate pinned Linux ARM64 job with a bounded matrix of reviewed screenshot comparisons and rendered WCAG A/AA scans. [Canonical setup, baseline review and failure artifacts](docs/FRONTEND_MILESTONE8C.md) include the Colima context commands for this Mac and optional native previews. The [validation record](docs/VALIDATION.md) distinguishes observed local results from remote CI runs. Check Actions for the exact commit being reviewed.
 

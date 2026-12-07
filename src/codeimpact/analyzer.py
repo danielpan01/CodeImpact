@@ -34,6 +34,7 @@ from codeimpact.explicit_reexports import add_reexport_edges
 from codeimpact.filename_dispatch import PRODUCTION as FILENAME_MODULE
 from codeimpact.filename_dispatch import filename_exclusions
 from codeimpact.fixture_receivers import index_fixture_reads
+from codeimpact.fixture_streams import index_stream_fixtures, quote_arm_changed
 from codeimpact.format_directives import FormatDirectiveFallback, FormatDirectiveMode
 from codeimpact.guarded_writes import guarded_write_exclusions
 from codeimpact.import_provenance import VendorTrees
@@ -564,6 +565,7 @@ def build_index(
         add_reexport_edges(index)
     if fixtures:
         index_fixture_reads(index)
+        index_stream_fixtures(index)
     if equality:
         add_comparison_edges(index, mode=equality)
     if equality in (
@@ -1154,6 +1156,22 @@ def analyze(
             current = fixture_paths.get(source)
             if current is None or (len(candidate), candidate) < (len(current), current):
                 fixture_paths[source] = candidate
+    # These witnesses depend on the actual stream supplied by this local provider.
+    # A class node can share the edit fingerprint; keep the proved initializer endpoint.
+    if fixtures:
+        stream_edits: dict[str, bool] = {}
+        for idx, requests in ((before, old_fixtures), (after, new_fixtures)):
+            for source, path in index_stream_fixtures(idx).items():
+                requests.add((source, path[1], "fixture"))
+                target = path[-1]
+                if target not in stream_edits:
+                    stream_edits[target] = target in fixture_seeds and quote_arm_changed(
+                        before, after, target
+                    )
+                if stream_edits[target] and source not in call_paths:
+                    current = fixture_paths.get(source)
+                    if current is None or (len(path), path) < (len(current), current):
+                        fixture_paths[source] = path
     added_calls: dict[str, str] = {}
     added_incoming: dict[str, set[str]] = defaultdict(set)
     active_targets = set(active)
