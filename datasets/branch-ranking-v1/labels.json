@@ -1,0 +1,696 @@
+{
+  "criterion": "A required setup or test body that reaches the edited operation is affected, even when the resulting assertion value stays the same. Module-scoped setup is attributed to each requester.",
+  "records": {
+    "tests/test_autoconfig.py::test_autoconfig_empty_repository": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The same custom-path loads KEY=CUSTOMPATH before the missing-key lookup. RepositoryEnv subclasses RepositoryEmpty.",
+      "spans": {
+        "base": [
+          72,
+          79
+        ],
+        "head": [
+          72,
+          79
+        ]
+      }
+    },
+    "tests/test_autoconfig.py::test_autoconfig_env": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Module-anchored project directory searches its parent and finds .env containing only KEY=ENV.",
+      "spans": {
+        "base": [
+          8,
+          12
+        ],
+        "head": [
+          8,
+          12
+        ]
+      }
+    },
+    "tests/test_autoconfig.py::test_autoconfig_env_default_encoding": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The selected .env is opened with a double supplying empty input, so there are no quote-processing iterations.",
+      "spans": {
+        "base": [
+          91,
+          99
+        ],
+        "head": [
+          91,
+          99
+        ]
+      }
+    },
+    "tests/test_autoconfig.py::test_autoconfig_exception": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The patched isfile raises; _load catches the error and uses RepositoryEmpty.",
+      "spans": {
+        "base": [
+          50,
+          55
+        ],
+        "head": [
+          50,
+          55
+        ]
+      }
+    },
+    "tests/test_autoconfig.py::test_autoconfig_ini": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The captured project/settings.ini selects RepositoryIni.",
+      "spans": {
+        "base": [
+          15,
+          19
+        ],
+        "head": [
+          15,
+          19
+        ]
+      }
+    },
+    "tests/test_autoconfig.py::test_autoconfig_ini_default_encoding": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The module-anchored INI file selects RepositoryIni and uses an empty read double.",
+      "spans": {
+        "base": [
+          81,
+          89
+        ],
+        "head": [
+          81,
+          89
+        ]
+      }
+    },
+    "tests/test_autoconfig.py::test_autoconfig_ini_in_subdir": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The explicit chdir sets the origin for the relative caller path; the parent has settings.ini, selected by RepositoryIni.",
+      "spans": {
+        "base": [
+          22,
+          38
+        ],
+        "head": [
+          22,
+          38
+        ]
+      }
+    },
+    "tests/test_autoconfig.py::test_autoconfig_is_not_a_file": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The patched isfile always returns False, selecting RepositoryEmpty.",
+      "spans": {
+        "base": [
+          58,
+          63
+        ],
+        "head": [
+          58,
+          63
+        ]
+      }
+    },
+    "tests/test_autoconfig.py::test_autoconfig_none": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The patched isfile always returns False, selecting RepositoryEmpty.",
+      "spans": {
+        "base": [
+          41,
+          47
+        ],
+        "head": [
+          41,
+          47
+        ]
+      }
+    },
+    "tests/test_autoconfig.py::test_autoconfig_search_path": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Explicit module-anchored custom-path selects .env containing only KEY=CUSTOMPATH.",
+      "spans": {
+        "base": [
+          66,
+          69
+        ],
+        "head": [
+          66,
+          69
+        ]
+      }
+    },
+    "tests/test_env.py::test_env_bool_false": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Requests module-scoped config. Its required setup parses the entire literal ENVFILE, including both matched quote pairs on lines 36\u201337, before Config.get selects a key.",
+      "spans": {
+        "base": [
+          77,
+          84
+        ],
+        "head": [
+          81,
+          88
+        ]
+      }
+    },
+    "tests/test_env.py::test_env_bool_true": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Requests module-scoped config. Its required setup parses the entire literal ENVFILE, including both matched quote pairs on lines 36\u201337, before Config.get selects a key.",
+      "spans": {
+        "base": [
+          69,
+          75
+        ],
+        "head": [
+          73,
+          79
+        ]
+      }
+    },
+    "tests/test_env.py::test_env_comment": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Requests module-scoped config. Its required setup parses the entire literal ENVFILE, including both matched quote pairs on lines 36\u201337, before Config.get selects a key.",
+      "spans": {
+        "base": [
+          56,
+          58
+        ],
+        "head": [
+          60,
+          62
+        ]
+      }
+    },
+    "tests/test_env.py::test_env_default_none": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Requests module-scoped config. Its required setup parses the entire literal ENVFILE, including both matched quote pairs on lines 36\u201337, before Config.get selects a key.",
+      "spans": {
+        "base": [
+          104,
+          105
+        ],
+        "head": [
+          108,
+          109
+        ]
+      }
+    },
+    "tests/test_env.py::test_env_empty": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Requests module-scoped config. Its required setup parses the entire literal ENVFILE, including both matched quote pairs on lines 36\u201337, before Config.get selects a key.",
+      "spans": {
+        "base": [
+          108,
+          110
+        ],
+        "head": [
+          112,
+          114
+        ]
+      }
+    },
+    "tests/test_env.py::test_env_empty_string_means_false": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Requests module-scoped config. Its required setup parses the entire literal ENVFILE, including both matched quote pairs on lines 36\u201337, before Config.get selects a key.",
+      "spans": {
+        "base": [
+          119,
+          120
+        ],
+        "head": [
+          123,
+          124
+        ]
+      }
+    },
+    "tests/test_env.py::test_env_no_interpolation": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Requests module-scoped config. Its required setup parses the entire literal ENVFILE, including both matched quote pairs on lines 36\u201337, before Config.get selects a key.",
+      "spans": {
+        "base": [
+          65,
+          66
+        ],
+        "head": [
+          69,
+          70
+        ]
+      }
+    },
+    "tests/test_env.py::test_env_os_environ": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Requests module-scoped config. Its required setup parses the entire literal ENVFILE, including both matched quote pairs on lines 36\u201337, before Config.get selects a key.",
+      "spans": {
+        "base": [
+          87,
+          90
+        ],
+        "head": [
+          91,
+          94
+        ]
+      }
+    },
+    "tests/test_env.py::test_env_percent_not_escaped": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Requests module-scoped config. Its required setup parses the entire literal ENVFILE, including both matched quote pairs on lines 36\u201337, before Config.get selects a key.",
+      "spans": {
+        "base": [
+          61,
+          62
+        ],
+        "head": [
+          65,
+          66
+        ]
+      }
+    },
+    "tests/test_env.py::test_env_support_space": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Requests module-scoped config. Its required setup parses the entire literal ENVFILE, including both matched quote pairs on lines 36\u201337, before Config.get selects a key. The assertions specifically inspect both branch-produced space-prefixed strings.",
+      "spans": {
+        "base": [
+          113,
+          116
+        ],
+        "head": [
+          117,
+          120
+        ]
+      }
+    },
+    "tests/test_env.py::test_env_undefined": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Requests module-scoped config. Its required setup parses the entire literal ENVFILE, including both matched quote pairs on lines 36\u201337, before Config.get selects a key.",
+      "spans": {
+        "base": [
+          99,
+          101
+        ],
+        "head": [
+          103,
+          105
+        ]
+      }
+    },
+    "tests/test_env.py::test_env_undefined_but_present_in_os_environ": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Requests module-scoped config. Its required setup parses the entire literal ENVFILE, including both matched quote pairs on lines 36\u201337, before Config.get selects a key.",
+      "spans": {
+        "base": [
+          93,
+          96
+        ],
+        "head": [
+          97,
+          100
+        ]
+      }
+    },
+    "tests/test_env.py::test_env_with_quote": {
+      "direct_edit": true,
+      "label": "affected",
+      "rationale": "Requests module-scoped config. Its required setup parses the entire literal ENVFILE, including both matched quote pairs on lines 36\u201337, before Config.get selects a key. The added assertions check nested quotes preserved by slicing.",
+      "spans": {
+        "base": [
+          122,
+          130
+        ],
+        "head": [
+          126,
+          138
+        ]
+      }
+    },
+    "tests/test_helper_choices.py::test_cast_to_int_with_booth_flat_list_and_django_like_choices": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Exercises the standalone Choices converter without constructing an environment repository.",
+      "spans": {
+        "base": [
+          88,
+          103
+        ],
+        "head": [
+          88,
+          103
+        ]
+      }
+    },
+    "tests/test_helper_choices.py::test_cast_to_int_with_django_like_choices": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Exercises the standalone Choices converter without constructing an environment repository.",
+      "spans": {
+        "base": [
+          60,
+          68
+        ],
+        "head": [
+          60,
+          68
+        ]
+      }
+    },
+    "tests/test_helper_choices.py::test_cast_to_int_with_flat_list": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Exercises the standalone Choices converter without constructing an environment repository.",
+      "spans": {
+        "base": [
+          38,
+          46
+        ],
+        "head": [
+          38,
+          46
+        ]
+      }
+    },
+    "tests/test_helper_choices.py::test_default_cast_with_booth_flat_list_and_django_like_choices": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Exercises the standalone Choices converter without constructing an environment repository.",
+      "spans": {
+        "base": [
+          71,
+          85
+        ],
+        "head": [
+          71,
+          85
+        ]
+      }
+    },
+    "tests/test_helper_choices.py::test_default_cast_with_flat_list": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Exercises the standalone Choices converter without constructing an environment repository.",
+      "spans": {
+        "base": [
+          27,
+          35
+        ],
+        "head": [
+          27,
+          35
+        ]
+      }
+    },
+    "tests/test_helper_choices.py::test_default_with_django_like_choices": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Exercises the standalone Choices converter without constructing an environment repository.",
+      "spans": {
+        "base": [
+          49,
+          57
+        ],
+        "head": [
+          49,
+          57
+        ]
+      }
+    },
+    "tests/test_helper_csv.py::test_csv": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Exercises the standalone Csv converter without constructing an environment repository.",
+      "spans": {
+        "base": [
+          5,
+          19
+        ],
+        "head": [
+          5,
+          19
+        ]
+      }
+    },
+    "tests/test_helper_csv.py::test_csv_quoted_parse": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Exercises the standalone Csv converter without constructing an environment repository.",
+      "spans": {
+        "base": [
+          22,
+          31
+        ],
+        "head": [
+          22,
+          31
+        ]
+      }
+    },
+    "tests/test_ini.py::test_ini_bool_false": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The config fixture constructs RepositoryIni on the captured INI stream; it never constructs RepositoryEnv.",
+      "spans": {
+        "base": [
+          68,
+          75
+        ],
+        "head": [
+          68,
+          75
+        ]
+      }
+    },
+    "tests/test_ini.py::test_ini_bool_true": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The config fixture constructs RepositoryIni on the captured INI stream; it never constructs RepositoryEnv.",
+      "spans": {
+        "base": [
+          59,
+          65
+        ],
+        "head": [
+          59,
+          65
+        ]
+      }
+    },
+    "tests/test_ini.py::test_ini_comment": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The config fixture constructs RepositoryIni on the captured INI stream; it never constructs RepositoryEnv.",
+      "spans": {
+        "base": [
+          46,
+          48
+        ],
+        "head": [
+          46,
+          48
+        ]
+      }
+    },
+    "tests/test_ini.py::test_ini_default": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The config fixture constructs RepositoryIni on the captured INI stream; it never constructs RepositoryEnv.",
+      "spans": {
+        "base": [
+          92,
+          94
+        ],
+        "head": [
+          92,
+          94
+        ]
+      }
+    },
+    "tests/test_ini.py::test_ini_default_bool": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The config fixture constructs RepositoryIni on the captured INI stream; it never constructs RepositoryEnv.",
+      "spans": {
+        "base": [
+          87,
+          89
+        ],
+        "head": [
+          87,
+          89
+        ]
+      }
+    },
+    "tests/test_ini.py::test_ini_default_invalid_bool": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The config fixture constructs RepositoryIni on the captured INI stream; it never constructs RepositoryEnv.",
+      "spans": {
+        "base": [
+          97,
+          99
+        ],
+        "head": [
+          97,
+          99
+        ]
+      }
+    },
+    "tests/test_ini.py::test_ini_default_none": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The config fixture constructs RepositoryIni on the captured INI stream; it never constructs RepositoryEnv.",
+      "spans": {
+        "base": [
+          83,
+          84
+        ],
+        "head": [
+          83,
+          84
+        ]
+      }
+    },
+    "tests/test_ini.py::test_ini_empty": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The config fixture constructs RepositoryIni on the captured INI stream; it never constructs RepositoryEnv.",
+      "spans": {
+        "base": [
+          102,
+          103
+        ],
+        "head": [
+          102,
+          103
+        ]
+      }
+    },
+    "tests/test_ini.py::test_ini_empty_string_means_false": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The config fixture constructs RepositoryIni on the captured INI stream; it never constructs RepositoryEnv.",
+      "spans": {
+        "base": [
+          122,
+          123
+        ],
+        "head": [
+          122,
+          123
+        ]
+      }
+    },
+    "tests/test_ini.py::test_ini_interpolation": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The config fixture constructs RepositoryIni on the captured INI stream; it never constructs RepositoryEnv.",
+      "spans": {
+        "base": [
+          55,
+          56
+        ],
+        "head": [
+          55,
+          56
+        ]
+      }
+    },
+    "tests/test_ini.py::test_ini_os_environ": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The config fixture constructs RepositoryIni on the captured INI stream; it never constructs RepositoryEnv.",
+      "spans": {
+        "base": [
+          110,
+          113
+        ],
+        "head": [
+          110,
+          113
+        ]
+      }
+    },
+    "tests/test_ini.py::test_ini_percent_escape": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The config fixture constructs RepositoryIni on the captured INI stream; it never constructs RepositoryEnv.",
+      "spans": {
+        "base": [
+          51,
+          52
+        ],
+        "head": [
+          51,
+          52
+        ]
+      }
+    },
+    "tests/test_ini.py::test_ini_support_space": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The config fixture constructs RepositoryIni on the captured INI stream; it never constructs RepositoryEnv.",
+      "spans": {
+        "base": [
+          106,
+          107
+        ],
+        "head": [
+          106,
+          107
+        ]
+      }
+    },
+    "tests/test_ini.py::test_ini_undefined_but_present_in_os_environ": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The config fixture constructs RepositoryIni on the captured INI stream; it never constructs RepositoryEnv.",
+      "spans": {
+        "base": [
+          116,
+          119
+        ],
+        "head": [
+          116,
+          119
+        ]
+      }
+    },
+    "tests/test_ini.py::test_init_undefined": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The config fixture constructs RepositoryIni on the captured INI stream; it never constructs RepositoryEnv.",
+      "spans": {
+        "base": [
+          78,
+          80
+        ],
+        "head": [
+          78,
+          80
+        ]
+      }
+    }
+  },
+  "review": "Source-drafted before ranking. Independent review pending."
+}
