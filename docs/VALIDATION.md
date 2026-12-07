@@ -6451,3 +6451,19 @@ Started on clean merged main at `870e59e1f0b319d387e5101882b33b1b6c03e215`. The 
 | `make evaluate-fixture-marks` | Reproduced 53 fixture edges and zero recommendation delta. |
 | `make evaluate-fixture-receivers` | Zero PDM edge or recommendation delta; the authored control reproduced two extra edges and one recommendation. |
 | `make check` | Final full run passed on macOS, Python 3.12.0. Ruff checked 239 formatted files, strict mypy passed for 123 source files, and the TypeScript/Vite build passed. Pytest recorded 3,270 passes, one Linux-only skip, 89 warnings and 92% coverage in 3,681.61 seconds. The first run collected the synthetic test before its ledger-pin update and failed that test. The focused rerun and the full rerun used matching final files. |
+
+## Seed-isort-config fixed-budget audit
+
+The audit started on clean merged main at `fc0aa8e001cece6619f397750c8e49fd355f51d2` and reproduced the original benchmark before isolating the edits. The conditional new-file route is clear in both revisions. The filesystem state after external calls remains unproved. The first pick stays `test_exclude` at 90, and the existing-settings control stays fourth at 90. All 36 case/budget/ranking cells retain their exact picks and missed IDs. The two alternative module witnesses are preserved. Source labels remain drafts pending independent review. [Source ranges, controls and budget-by-budget results](ISORT_BUDGET_AUDIT.md)
+
+| Check | Observed result |
+| --- | --- |
+| Focused source and ranking regressions | 13 passed. Both temporary-directory setups, both external Git calls, the intervening classifier and the three isolated evidence paths were checked against the pinned sources. |
+| `make evaluate` | 25 TP, 0 FP, 0 FN, 32 TN and two unclassified picks. All recorded discrepancies matched. |
+| `make evaluate-fixture-getter-validation` | Both analyzer profiles reproduced 0 TP, 2 FP, 14 FN and 2 TN. The changed-module baseline reproduced 0 TP, 0 FP, 14 FN and 4 TN. |
+| `make evaluate-fixture-marks` | 53 fixture edges and zero recommendation changes. |
+| `make evaluate-fixture-receivers` | Zero PDM edge or recommendation changes. The authored control gained two edges and one recommendation as pinned. |
+| `make evaluate-fixed-budget` | All three case reports, labels, historical witnesses and rankings reproduced. File SHA-256 `7058bb9430e1c721fbc924e2f617fc1c0d3039c9b148b856cb63ce919a82c7b3`. |
+| `make evaluate-fixed-budget-isort-audit` | Both tests reproduced the resolved call at 90 for the rewrite alone, the production-module witness at 40 for the initializers alone and the test-module witness at 50 for the test-file changes alone. Report SHA-256 `1a8dcdc8a1ddd7d7a2242d939d3f137a32e22b8a145bd411ea39c861a2f832eb`. |
+| Determinism | Hash seeds 1 and 73, each with forward and reversed input order, produced byte-identical historical and audit reports. |
+| `make check` | Passed. Ruff lint and formatting (241 files), strict mypy (123 source files), pytest and the TypeScript/Vite build passed. Pytest recorded 3,273 passed, one Linux-only skip, 89 warnings and 92% coverage in 3,652.01 seconds. The warnings came from captured Schema escape sequences and the Starlette HTTPX test client. |
