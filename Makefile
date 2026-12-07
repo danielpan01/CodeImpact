@@ -262,3 +262,7 @@ evaluate-schema-validation:
 .PHONY: evaluate-fixed-budget
 evaluate-fixed-budget:
 	.venv/bin/python -m scripts.evaluate_fixed_budget
+
+.PHONY: evaluate-fixed-budget-isort-audit
+evaluate-fixed-budget-isort-audit:
+	.venv/bin/python -m scripts.evaluate_isort_audit
