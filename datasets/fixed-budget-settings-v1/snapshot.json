@@ -1,0 +1,15 @@
+{
+  "base": {
+    "files": {
+      "settings.py": "def write_settings(files):\n    if \"settings.ini\" in files:\n        files[\"settings.ini\"] = \"mode=old\"\n    else:\n        files[\"settings.ini\"] = \"mode=default\"\n",
+      "test_settings.py": "from settings import write_settings\n\n\ndef test_create():\n    files = {}\n    write_settings(files)\n    assert files[\"settings.ini\"] == \"mode=default\"\n\n\ndef test_rewrite():\n    files = {\"settings.ini\": \"mode=custom\"}\n    write_settings(files)\n    assert files[\"settings.ini\"] == \"mode=old\"\n"
+    }
+  },
+  "head": {
+    "files": {
+      "settings.py": "def write_settings(files):\n    if \"settings.ini\" in files:\n        files[\"settings.ini\"] = \"mode=new\"\n    else:\n        files[\"settings.ini\"] = \"mode=default\"\n",
+      "test_settings.py": "from settings import write_settings\n\n\ndef test_create():\n    files = {}\n    write_settings(files)\n    assert files[\"settings.ini\"] == \"mode=default\"\n\n\ndef test_rewrite():\n    files = {\"settings.ini\": \"mode=custom\"}\n    write_settings(files)\n    assert files[\"settings.ini\"] == \"mode=old\"\n"
+    }
+  },
+  "label": "controlled-settings"
+}

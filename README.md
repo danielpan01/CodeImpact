@@ -697,6 +697,8 @@ The companion PDM CLI audit traced a captured command to the edited registration
 
 At ten slots per change across three fresh repositories, the combined ranking found 19 of 38 draft-affected unchanged definitions in 22 picks. Resolved-only found nine in ten picks. The offline report preserves every pick, miss and revision witness at four budgets. [Fixed-budget results and reproduction](docs/FIXED_BUDGET_RANKING.md)
 
+In a separate two-test authored case, a fresh dictionary models file presence at the settings lookup. The rewrite test takes the first slot, and both calls remain in the graph. [Controlled settings replay and exact picks](docs/FIXED_BUDGET_RANKING.md#controlled-settings-file-creation-and-rewrite)
+
 ## Quality checks
 
 ```sh
@@ -741,6 +743,8 @@ make evaluate-fixture-getter-validation
 make evaluate-fixture-marks
 make evaluate-fixture-receivers
 make evaluate-fixed-budget
+make evaluate-fixed-budget-isort-audit
+make evaluate-settings-budget
 make verify-pilot
 cd web
 npm run install:browsers

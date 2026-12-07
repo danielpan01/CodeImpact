@@ -37,6 +37,7 @@ from codeimpact.fixture_receivers import index_fixture_reads
 from codeimpact.format_directives import FormatDirectiveFallback, FormatDirectiveMode
 from codeimpact.guarded_writes import guarded_write_exclusions
 from codeimpact.import_provenance import VendorTrees
+from codeimpact.mapping_write import mapping_write_bypasses
 from codeimpact.middle_tokens import MiddleTokenFilter
 from codeimpact.models import (
     AnalysisRequest,
@@ -807,6 +808,10 @@ def analyze(
 
     # A second traversal over call edges supplies stronger evidence when available.
     active = propagation_changes(before, after, changed)
+    mapping_bypasses = mapping_write_bypasses(before, after, active)
+    mapping_aggregates = {
+        f"{nodes[target].path}::<module>": tests for target, tests in mapping_bypasses.items()
+    }
     arguments = ArgumentFallback(before, after, {nodes[sid].path for sid in active})
     active = [sid for sid in active if sid not in arguments.passive_import_modules]
     aggregate = [sid for sid in changed if nodes[sid].kind == "module" and sid not in active]
@@ -1013,7 +1018,9 @@ def analyze(
         filtered_seeds = {
             seed
             for seed in seeds
-            if module_filter(seed) or (middle is not None and seed in middle.routes)
+            if seed in mapping_bypasses
+            or module_filter(seed)
+            or (middle is not None and seed in middle.routes)
         }
         excluded = {
             sid
@@ -1021,7 +1028,8 @@ def analyze(
             if nodes[sid].kind == "test"
             and path[-1] in filtered_seeds
             and (
-                not module_allows(sid, path[-1])
+                sid in mapping_bypasses.get(path[-1], ())
+                or not module_allows(sid, path[-1])
                 or (len(path) > 1 and middle_excludes(sid, path[1], path[-1]))
             )
         }
@@ -1042,8 +1050,10 @@ def analyze(
             candidates = walk([seed], calls_only, body_path=body_path, middle_seed=seed)
             for sid in sorted(excluded & candidates.keys()):
                 candidate, current = candidates[sid], result.get(sid)
-                if module_allows(sid, seed) and (
-                    current is None or (len(candidate), candidate) < (len(current), current)
+                if (
+                    sid not in mapping_bypasses.get(seed, ())
+                    and module_allows(sid, seed)
+                    and (current is None or (len(candidate), candidate) < (len(current), current))
                 ):
                     result[sid] = candidate
         return result
@@ -1100,7 +1110,8 @@ def analyze(
                 (
                     sid not in changed
                     and (
-                        (sid in filename_only and nodes[module].path == FILENAME_MODULE)
+                        sid in mapping_aggregates.get(module, ())
+                        or (sid in filename_only and nodes[module].path == FILENAME_MODULE)
                         or call_arguments.excludes_declaration_fallback(sid, nodes[module].path)
                         or registration_excludes(sid, nodes[module].path)
                         or operation_excludes(sid, nodes[module].path)
