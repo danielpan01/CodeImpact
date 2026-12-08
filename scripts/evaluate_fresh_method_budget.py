@@ -3,9 +3,10 @@
 import argparse
 import json
 
-from codeimpact import analyzer
+from codeimpact.fresh_evaluate import fresh_method_source_hash
 from scripts import evaluate_fixed_budget as budget
 from scripts.frozen_v8 import fixture_stream_analyzer
+from scripts.frozen_v8 import fresh_method_analyzer as analyzer
 
 DATA = budget.ROOT / "datasets/fresh-method-budget-v1"
 FREEZE = "7cfa9ee36dcd7aef51c1f9245f0d936e1510741f635cd04ff4473ec34d2b2be7"
@@ -61,7 +62,11 @@ def replay(*, reverse=False):
     )
     for name, digest in json.loads(receipt.read_bytes())["current_sources_sha256"].items():
         budget.require(
-            budget.file_hash(budget.safe_file(budget.ROOT, name)) == digest, f"Engine drift: {name}"
+            fresh_method_source_hash(
+                budget.ROOT, name, budget.file_hash(budget.safe_file(budget.ROOT, name))
+            )
+            == digest,
+            f"Engine drift: {name}",
         )
     results = {}
     for name, engine, digest in (

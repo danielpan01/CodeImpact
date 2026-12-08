@@ -290,3 +290,7 @@ evaluate-fresh-method-budget:
 .PHONY: evaluate-real-fresh-method
 evaluate-real-fresh-method:
 	.venv/bin/python -m scripts.evaluate_real_fresh_method
+
+.PHONY: evaluate-consumed-generator
+evaluate-consumed-generator:
+	.venv/bin/python -m scripts.evaluate_consumed_generator

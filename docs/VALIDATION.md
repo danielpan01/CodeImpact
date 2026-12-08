@@ -6604,3 +6604,18 @@ are outside discovery. Independent review is pending.
 | Full merge gate | The first run was interrupted during pytest. A fresh `make check` completed successfully, including Ruff lint and formatting (264 files), strict mypy (126 source files), pytest and the TypeScript/Vite production build. Pytest reported 3,341 passed, one skipped, 89 warnings and 92% statement coverage in 3,574.84 seconds. |
 
 [Protocol, source trace and exact picks and misses](../datasets/real-fresh-method-v1/README.md) · [Typed paths and scores](../datasets/real-fresh-method-v1/first-result.json)
+
+## Bracex consumed generator (December 8, 2026)
+
+Reference main was `44e5756e580502625899ea6b03a0c8be2a585014`. Both archived engines reproduced the original Bracex first measurement before the active analyzer changed. Its SHA-256 remains `d009b2d85f5798734892a6a56187fbae30a4d9dd6b0acd7b7c46033ab1273b2a`.
+
+| Check | Observed result |
+| --- | --- |
+| Regression sequence | Three positive or revision-specific assertions exposed the missing edge before implementation. Twelve conservative controls passed at that point. The final focused tests reported 49 passed. |
+| Successor | Both revisions support the call at line 56. One graph edge was added. The consuming test rose from score 40 at rank 13 to score 71 at rank 1. All 12 other selected tests kept their evidence and scores. All four bypasses remained unselected. |
+| Budget replay | One draft-affected test displaced another at each of K=1, 3, 5 and 10. Each list still picked K affected tests and missed 13−K. Full selection remained 13 TP, four TN, zero FP/FN and zero uncertain against the original draft labels. Independent review remains pending. |
+| Offline checks | `make evaluate` reproduced 25 TP, 32 TN and two unclassified selections, with zero FP/FN. All three fixture gates, all eight preceding ranking gates and `make evaluate-consumed-generator` passed. The candidate replay also verified all seven literal-parser projections, including python-bibtexparser. |
+| Determinism | Two hash seeds crossed with ordinary and reversed source-map order yielded identical successor receipts, SHA-256 `fbc57c25c0ad88466ac613e1c3761eaa7604d2f7cbccc0cc69030ed93baf4c7c`. |
+| Full merge gate | `make check` passed. Ruff checked formatting for 268 files, strict mypy checked 127 source files, and the TypeScript/Vite production build passed. Pytest reported 3,363 passed, one Linux-only resource-limit test skipped on macOS, 89 warnings and 92% statement coverage in 3,638.67 seconds. |
+
+[Source audit and exact budget picks and misses](CONSUMED_GENERATOR.md) · [Successor evidence](../datasets/consumed-generator-v1/successor.json)

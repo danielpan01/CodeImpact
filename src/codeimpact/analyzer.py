@@ -19,6 +19,7 @@ from codeimpact.arguments import ArgumentFallback
 from codeimpact.cached_registration import fixture_getter_paths, registration_exclusions
 from codeimpact.call_arguments import CallArgumentFilter, CallBinding
 from codeimpact.comparison_helper import add_comparison_helper_edges
+from codeimpact.consumed_generators import consumed_paths, guarded_edit
 from codeimpact.descriptor_binding import DescriptorFallback
 from codeimpact.descriptor_fixtures import fixture_repr_paths
 from codeimpact.discovery import (
@@ -565,6 +566,7 @@ def build_index(
             )
     if fresh_methods:
         index_fresh_methods(index)
+        consumed_paths(index)
     if reexports:
         add_reexport_edges(index)
     if fixtures:
@@ -1215,8 +1217,16 @@ def analyze(
                 paths.setdefault(source, [source, target])
     for source, path in fixture_paths.items():
         paths.setdefault(source, path)
-    extrema_paths: dict[str, list[str]] = {}
-    extrema_incoming: dict[str, set[str]] = defaultdict(set)
+    context_paths: dict[str, list[str]] = {}
+    context_incoming: dict[str, set[str]] = defaultdict(set)
+    old_consumed, new_consumed = consumed_paths(before), consumed_paths(after)
+    guarded_targets = {
+        target
+        for _, _, target in old_consumed | new_consumed
+        if target in active_targets and guarded_edit(before, after, target)
+    }
+    before_trails = {trail for trail in old_consumed if trail[-1] in guarded_targets}
+    after_trails = {trail for trail in new_consumed if trail[-1] in guarded_targets}
     if equality in (
         True,
         "comparison-helper",
@@ -1227,31 +1237,31 @@ def analyze(
         "keyed-parameters",
         "keyed-extrema",
     ):
-        before_extrema = add_keyed_extrema_edges(before, literal_tables=equality != "keyed-extrema")
-        after_extrema = add_keyed_extrema_edges(after, literal_tables=equality != "keyed-extrema")
+        before_trails |= add_keyed_extrema_edges(before, literal_tables=equality != "keyed-extrema")
+        after_trails |= add_keyed_extrema_edges(after, literal_tables=equality != "keyed-extrema")
         if equality is True:
-            before_extrema |= add_warning_callback_edges(before)
-            after_extrema |= add_warning_callback_edges(after)
-        for trail in sorted(before_extrema | after_extrema):
-            source, helper, target = trail
-            extrema_incoming[target].add(helper)
-            if (
-                target in active_targets
-                and source not in call_paths
-                and source not in fixture_paths
-                and source not in added_calls
+            before_trails |= add_warning_callback_edges(before)
+            after_trails |= add_warning_callback_edges(after)
+    for trail in sorted(before_trails | after_trails):
+        source, helper, target = trail
+        context_incoming[target].add(helper)
+        if (
+            target in active_targets
+            and source not in call_paths
+            and source not in fixture_paths
+            and source not in added_calls
+        ):
+            # An ordinary caller edge and a helper edge proved for another
+            # test can appear together in a revision without this proof.
+            hops = ((source, helper, "call"), (helper, target, "call"))
+            if any(
+                trail not in proved and all(hop in index.edges for hop in hops)
+                for index, proved in ((before, before_trails), (after, after_trails))
             ):
-                # An ordinary caller edge and a helper edge proved for another
-                # test can appear together in a revision without this proof.
-                hops = ((source, helper, "call"), (helper, target, "call"))
-                if any(
-                    trail not in proved and all(hop in index.edges for hop in hops)
-                    for index, proved in ((before, before_extrema), (after, after_extrema))
-                ):
-                    continue
-                candidate = [source, helper, target]
-                extrema_paths.setdefault(source, candidate)
-                paths.setdefault(source, candidate)
+                continue
+            candidate = [source, helper, target]
+            context_paths.setdefault(source, candidate)
+            paths.setdefault(source, candidate)
     comparison_helpers = set()
     helper_calls: dict[str, str] = {}
     helper_incoming: dict[str, set[str]] = defaultdict(set)
@@ -1274,7 +1284,7 @@ def analyze(
                 and source not in call_paths
                 and source not in fixture_paths
                 and source not in added_calls
-                and source not in extrema_paths
+                and source not in context_paths
             ):
                 helper_calls.setdefault(source, target)
                 helper_incoming[target].add(source)
@@ -1297,9 +1307,11 @@ def analyze(
         or new_fixtures
         or comparisons
         or added_incoming
-        or extrema_incoming
+        or context_incoming
         or comparison_helpers
         or fresh_incoming
+        or old_consumed
+        or new_consumed
     ):
         edges = merge_edges(before, after)
     # Keep every previously established path, including independent fallbacks.
@@ -1312,9 +1324,9 @@ def analyze(
         helper_target = helper_calls.get(sid)
         proof = added_calls.get(sid) or helper_target
         injection = fixture_paths.get(sid)
-        extremum = extrema_paths.get(sid)
+        context_path = context_paths.get(sid)
         fresh = fresh_paths.get(sid)
-        resolved = call_paths.get(sid) or injection or extremum or fresh
+        resolved = call_paths.get(sid) or injection or context_path or fresh
         precise = proof is not None or resolved is not None
         path = [sid, proof] if proof else resolved or paths[sid]
         distance = len(path) - 1
@@ -1323,8 +1335,8 @@ def analyze(
             incoming = incoming | helper_incoming[helper_target]
         elif proof:
             incoming = incoming | added_incoming[proof]
-        elif extremum:
-            incoming = incoming | extrema_incoming[path[-1]]
+        elif context_path:
+            incoming = incoming | context_incoming[path[-1]]
         if fresh and path == fresh:
             incoming = incoming | fresh_incoming[path[-1]]
         fan_in = len(incoming)
@@ -1342,7 +1354,7 @@ def analyze(
             used_edges.extend(
                 edges[(a, b, "call")] for a, b in zip(path[1:], path[2:], strict=False)
             )
-        elif extremum or (fresh and path == fresh):
+        elif context_path or (fresh and path == fresh):
             used_edges = [edges[(a, b, "call")] for a, b in zip(path, path[1:], strict=False)]
         else:
             original = [typed_pairs[(a, b)][0] for a, b in zip(path, path[1:], strict=False)]

@@ -1061,7 +1061,17 @@ FRESH_METHOD_TRANSITION = Path("benchmarks/fresh-method-budget-v1-preservation.j
 FRESH_METHOD_CHANGES = STREAM_BUDGET_CHANGES | {"scripts/evaluate_branch_ranking.py"}
 
 
+GENERATOR_TRANSITION = Path("benchmarks/consumed-generator-v1-preservation.json")
+
+
+def fresh_method_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project, path, actual, GENERATOR_TRANSITION, FRESH_METHOD_TRANSITION, FRESH_METHOD_CHANGES
+    )
+
+
 def fixture_stream_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = fresh_method_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,
