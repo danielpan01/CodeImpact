@@ -1766,6 +1766,17 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         path: settings_budget["current_sources_sha256"][path]
         for path in streams["changed_historical_sources"]
     }
+    fresh = json.loads((ROOT / "benchmarks/fresh-method-budget-v1-preservation.json").read_bytes())
+    assert (
+        fresh["previous_receipt_sha256"]
+        == hashlib.sha256(
+            (ROOT / "benchmarks/fixture-stream-budget-v1-preservation.json").read_bytes()
+        ).hexdigest()
+    )
+    assert fresh["previous_sources_sha256"] == {
+        path: streams["current_sources_sha256"][path]
+        for path in fresh["changed_historical_sources"]
+    }
     extensions = (
         *extensions,
         filename,
@@ -1775,6 +1786,7 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         receivers,
         settings_budget,
         streams,
+        fresh,
     )
     assert corpus == historical.union(*(r["added_corpus_sha256"] for r in extensions))
     assert CURRENT_SOURCES <= params["current_sources_sha256"].keys()

@@ -6561,3 +6561,24 @@ Started on clean merged main at `44343949bf109914e87662e835054cb7a1b7eb86`. The 
 | Authored, fixture and ranking gates | `make evaluate` passed with 25 TP, 32 TN and two unclassified selections. The getter-validation, fixture-marks and fixture-receivers gates and all six ranking replays passed. The literal-parser report SHA-256 remains `d755f0e66ef3ee5a4b9b9a30a0f050011d69e9fccccfc25fca6cd72b0bf4675f`. |
 | Determinism | All nine fixture and ranking replays returned identical canonical results in the four combinations of hash seeds 11 and 73 and forward/reversed snapshot-file order. |
 | Full merge gate | `make check` passed Ruff lint and formatting (257 files), strict mypy (125 source files), pytest and the TypeScript/Vite production build. Pytest reported 3,326 passed, one Linux-only address-space skip, 89 warnings and 92% statement coverage in 3,654.32 seconds. The warnings comprised 88 captured-source invalid escapes and one Starlette test-client deprecation. |
+
+## Authored immediate method calls — December 7–8, 2026
+
+Started from clean merged main at `7096f71172d5c6957ab5095e5407bd3c4ef15aa4`.
+The initial `make evaluate-literal-parser-ranking` reproduced SHA-256
+`d755f0e66ef3ee5a4b9b9a30a0f050011d69e9fccccfc25fca6cd72b0bf4675f`.
+The authored inputs, draft labels and all predecessor picks were frozen before
+implementation. The positive regression failed on the absent method edge.
+All four ambiguity controls passed on the predecessor. No upstream code was
+executed and there was no independent label review.
+
+| Check | Observed result |
+| --- | --- |
+| Focused regressions | 23 passed, covering fresh and ambiguous receivers, independent and revision-specific evidence, python-bibtexparser, literal parser rankings and the historical hash chain. |
+| Authored measurement | Only the plain pair changes. The positive gains one call edge and a both-revision resolved witness. Its score goes from 36 to 71. Combined picks and misses match at K=1, 3, 5 and 10. Across five pairs each budget selects one affected, two unaffected and two uncertain tests. The resolved-only list gains the affected test at all four budgets. |
+| Real regression | The candidate reproduces all seven frozen python-bibtexparser and iniconfig projections, including graph digests, scores, picks, misses and paths. |
+| Offline gates | `make evaluate`, all three fixture gates, all six previous ranking gates, and `make evaluate-fresh-method-budget` passed. The frozen predecessor and pinned candidate each reproduced their own measurement. |
+| Determinism | Seeds 11 and 81, each with forward and reversed input maps, reproduce the archived and successor measurements. The nine historical fixture and ranking replays also matched across all four combinations. All four emitted fresh-method reports have SHA-256 `6603c70fb1e4db772b7a822fe2cfaf3d476c2f4a6ad7b44cc5c1a46dce49ebce`. Stable analyzer digests omit only elapsed time. |
+| Full merge gate | `make check` passed Ruff lint and formatting (261 files), strict mypy (126 source files), pytest and the TypeScript/Vite production build. Pytest reported 3,337 passed, one Linux-only address-space skip, 89 warnings and 92% coverage in 3,616.24 seconds. The warnings comprised 88 captured Schema invalid-escape warnings and one Starlette test-client deprecation. |
+
+[Exact picks and source ranges](LITERAL_PARSER_RANKING.md#authored-immediate-receiver-benchmark) · [Historical source preservation](../benchmarks/fresh-method-budget-v1-preservation.json)

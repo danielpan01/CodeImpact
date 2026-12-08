@@ -36,6 +36,7 @@ from codeimpact.filename_dispatch import filename_exclusions
 from codeimpact.fixture_receivers import index_fixture_reads
 from codeimpact.fixture_streams import index_stream_fixtures, quote_arm_changed
 from codeimpact.format_directives import FormatDirectiveFallback, FormatDirectiveMode
+from codeimpact.fresh_methods import index_fresh_methods
 from codeimpact.guarded_writes import guarded_write_exclusions
 from codeimpact.import_provenance import VendorTrees
 from codeimpact.mapping_write import mapping_write_bypasses
@@ -360,6 +361,7 @@ def build_index(
     fixtures: bool = True,
     runtime_imports: bool = True,
     equality: EqualityMode = True,
+    fresh_methods: bool = True,
 ) -> Index:
     index = Index()
     trees: dict[str, ast.Module] = {}
@@ -561,6 +563,8 @@ def build_index(
                 ],
                 runtime_calls,
             )
+    if fresh_methods:
+        index_fresh_methods(index)
     if reexports:
         add_reexport_edges(index)
     if fixtures:
@@ -782,6 +786,7 @@ def analyze(
         fixtures=False,
         runtime_imports=runtime_imports,
         equality=False,
+        fresh_methods=False,
     )
     after = build_index(
         request.head,
@@ -790,6 +795,7 @@ def analyze(
         fixtures=False,
         runtime_imports=runtime_imports,
         equality=False,
+        fresh_methods=False,
     )
     nodes = before.nodes | after.nodes
     edges = merge_edges(before, after)
@@ -1273,6 +1279,19 @@ def analyze(
                 helper_calls.setdefault(source, target)
                 helper_incoming[target].add(source)
                 paths.setdefault(source, [source, target])
+    # A new helper edge can strengthen an existing fallback. Require both hops
+    # in the same source index and give previously resolved witnesses precedence.
+    fresh_paths: dict[str, list[str]] = {}
+    fresh_incoming: dict[str, set[str]] = defaultdict(set)
+    for index in (before, after):
+        for helper, target in sorted(index_fresh_methods(index)):
+            fresh_incoming[target].add(helper)
+            if target in active_targets:
+                for source, callee, kind in sorted(index.edges):
+                    if callee == helper and kind == "call" and index.nodes[source].kind == "test":
+                        candidate = [source, helper, target]
+                        fresh_paths.setdefault(source, candidate)
+                        paths.setdefault(source, candidate)
     if (
         old_fixtures
         or new_fixtures
@@ -1280,6 +1299,7 @@ def analyze(
         or added_incoming
         or extrema_incoming
         or comparison_helpers
+        or fresh_incoming
     ):
         edges = merge_edges(before, after)
     # Keep every previously established path, including independent fallbacks.
@@ -1293,7 +1313,8 @@ def analyze(
         proof = added_calls.get(sid) or helper_target
         injection = fixture_paths.get(sid)
         extremum = extrema_paths.get(sid)
-        resolved = call_paths.get(sid) or injection or extremum
+        fresh = fresh_paths.get(sid)
+        resolved = call_paths.get(sid) or injection or extremum or fresh
         precise = proof is not None or resolved is not None
         path = [sid, proof] if proof else resolved or paths[sid]
         distance = len(path) - 1
@@ -1304,6 +1325,8 @@ def analyze(
             incoming = incoming | added_incoming[proof]
         elif extremum:
             incoming = incoming | extrema_incoming[path[-1]]
+        if fresh and path == fresh:
+            incoming = incoming | fresh_incoming[path[-1]]
         fan_in = len(incoming)
         score = min(100, max(1, (90 if precise else 50) - 10 * distance + min(10, fan_in)))
         reason = "Resolved call path" if precise else "Conservative module/import dependency"
@@ -1319,7 +1342,7 @@ def analyze(
             used_edges.extend(
                 edges[(a, b, "call")] for a, b in zip(path[1:], path[2:], strict=False)
             )
-        elif extremum:
+        elif extremum or (fresh and path == fresh):
             used_edges = [edges[(a, b, "call")] for a, b in zip(path, path[1:], strict=False)]
         else:
             original = [typed_pairs[(a, b)][0] for a, b in zip(path, path[1:], strict=False)]

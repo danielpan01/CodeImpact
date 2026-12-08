@@ -30,6 +30,7 @@ A change to `discount(total)` can affect an unchanged API test through `test_cre
 | **Scoped fallback selection** | Separates body edits from initialization changes; uses bounded possible references to avoid unrelated class/module recommendations without inventing resolved calls. |
 | **Module-level partial calls** | Resolves bounded `functools.partial` bindings to unambiguous functions, with alias, re-export and lexical-scope guards. |
 | **Argument-sensitive call paths** | Filters existing resolved paths when bounded argument guards establish a bypass or early exit; preserves other fallback evidence. |
+| **Immediate calls on fresh receivers** | Resolves the outer method call when a local constructor binds an exact class and its fresh instance has an unshadowed, source-defined method. [Authored benchmark and scope](docs/LITERAL_PARSER_RANKING.md#authored-immediate-receiver-benchmark) |
 | **Constructor and factory arguments** | Tracks bounded default overrides, partial factories, forwarded options and early exits; uncertain cases retain recommendations. |
 | **Bounded test discovery** | Recognizes `test_` definitions and direct mixed-case methods of statically identified `unittest.TestCase` classes in `test.py`, `test_*.py` and `*_test.py`. |
 | **Explainable test priorities** | Uses cycle-safe reverse traversal and deterministic heuristic scores, with a typed evidence path for each recommendation. |
@@ -748,6 +749,7 @@ make evaluate-settings-budget
 make evaluate-branch-ranking
 make evaluate-fixture-stream-budget
 make evaluate-literal-parser-ranking
+make evaluate-fresh-method-budget
 make verify-pilot
 cd web
 npm run install:browsers

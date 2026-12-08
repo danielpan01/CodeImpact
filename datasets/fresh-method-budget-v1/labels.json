@@ -1,0 +1,52 @@
+{
+  "ambiguous": {
+    "test_reader.py::test_bypass": {
+      "label": "unaffected",
+      "rationale": "Calls the unchanged constant-return marker; its source contains no call to scan."
+    },
+    "test_reader.py::test_read": {
+      "label": "uncertain",
+      "rationale": "An external option can bind Reader to Alternative before the helper is called."
+    }
+  },
+  "instance_shadow": {
+    "test_reader.py::test_bypass": {
+      "label": "unaffected",
+      "rationale": "Calls the unchanged constant-return marker; its source contains no call to scan."
+    },
+    "test_reader.py::test_read": {
+      "label": "unaffected",
+      "rationale": "Initialization installs the fallback bound method in the instance dictionary under scan."
+    }
+  },
+  "opaque": {
+    "test_reader.py::test_bypass": {
+      "label": "unaffected",
+      "rationale": "Calls the unchanged constant-return marker; its source contains no call to scan."
+    },
+    "test_reader.py::test_read": {
+      "label": "uncertain",
+      "rationale": "The external import runs during module initialization; its effects on the later binding are uncaptured."
+    }
+  },
+  "plain": {
+    "test_reader.py::test_bypass": {
+      "label": "unaffected",
+      "rationale": "Calls the unchanged constant-return marker; its source contains no call to scan."
+    },
+    "test_reader.py::test_read": {
+      "label": "affected",
+      "rationale": "The helper constructs the local Reader with literal text and immediately calls the edited scan."
+    }
+  },
+  "replacement": {
+    "test_reader.py::test_bypass": {
+      "label": "unaffected",
+      "rationale": "Calls the unchanged constant-return marker; its source contains no call to scan."
+    },
+    "test_reader.py::test_read": {
+      "label": "unaffected",
+      "rationale": "Reader.__new__ returns an Alternative with its own scan. Reader.__init__ does not initialize that object."
+    }
+  }
+}

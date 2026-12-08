@@ -54,3 +54,53 @@ For the isolated regex change, the exact picks at 1, 3, 5 and 10 slots are the c
 `test_entry` remains seventh on both isolated production edits, with the production-module witness, and second on the full and companion edits, with score 49 and the test-module witness. The model-only `test_entry_equality` stays unselected. Under the raw-entry projection, the three string-only false positives retain ranks 10, 28 and 29 for `test_handles_duplicate_strings`, `test_parse_empty_string` and `test_parse_string_key_val` respectively. The historical iniconfig companion projection still puts `test_tokenize` 23rd at score 50 and misses it at every requested budget.
 
 A useful next accuracy case would have a local class or a passively initialized package, a source-visible constructor and an explicit method-shadow bypass. That would isolate receiver lookup from dependency initialization before revisiting this repository.
+
+## Authored immediate-receiver benchmark
+
+Run `make evaluate-fresh-method-budget` to replay five independent base/head pairs.
+Each pair edits only the return expression of `reader.py::Reader.scan`. The two
+test definitions are identical across all ten snapshots. The labels and the
+predecessor's picks were frozen on `7096f71172d5c6957ab5095e5407bd3c4ef15aa4`
+before the resolver was edited. These are authored source-reachability labels.
+Independent review is pending. [Inputs and labels](../datasets/fresh-method-budget-v1/freeze.json)
+
+In the positive, `test_reader.py:9` calls `read` and
+`reader.py:10` evaluates `Reader("record").scan()`. The class uses ordinary
+construction. Its initializer writes the string to the fresh object's `text`
+field. Its instance dictionary has no `scan` entry and class lookup finds the
+plain function at lines 5–6. These facts hold in each revision. The new call
+edge records line 10 and target lines 5–6 on both sides. The original
+constructor edge still points from line 10 to the class at lines 1–6.
+All earlier graph edges and source locations survived. The recommendation
+previously ended at `reader.py::<module>`. It now reaches the edited method.
+[Predecessor evidence](../datasets/fresh-method-budget-v1/first-result.json) · [Successor evidence](../datasets/fresh-method-budget-v1/successor.json)
+
+The combined ranking in **each** pair picks exactly `test_reader.py::test_read`
+at K=1, 3, 5 and 10. That leaves 0, 2, 4 and 9 slots unused respectively.
+`test_reader.py::test_bypass` only calls the unchanged marker and is always
+unselected. No combined list misses an affected ID or displaces a pick.
+
+| Authored pair | Draft label for the pick | Predecessor → successor score | Evidence at all four budgets |
+| --- | --- | --- | --- |
+| Plain class | Affected | 36 → 71 | The resolved-only list gains the pick and recovers its sole miss. The conservative-only list loses the pick and now misses that same ID. |
+| Instance shadow | Unaffected | 37 → 37 | The constructor installs another bound method under `scan`. The pick keeps its module fallback. |
+| Replacement construction | Unaffected | 39 → 39 | `__new__` returns an alternative receiver. The pick keeps its module fallback. |
+| Ambiguous binding | Uncertain | 38 → 38 | An external flag chooses the class. The pick keeps its module fallback. |
+| Opaque initialization | Uncertain | 36 → 36 | The uncaptured import executes during initialization. The pick keeps its module fallback. |
+
+For the last four rows the resolved-only list is empty and the conservative-only
+list contains the combined pick. Each has zero draft-affected definitions, so
+its recall denominator is zero. Across the five independent pairs combined
+precision is 1/3 on classified picks, recall is 1/1, and two picks are uncertain
+at every budget, for both engines. The four control reports, including their
+graph digests, are byte-equivalent after the existing elapsed-time exclusion.
+
+The successor gate also compares all seven real parser projections with the
+original literal-parser result, including full report digests, typed witnesses,
+scores, picks, misses and unused slots. No real pick or path changes.
+Python-bibtexparser's isolated block-start `test_entry` remains seventh with
+score 40. Its eager package initialization reaches uncaptured
+`pylatexenc` before the class binding can be established. The next useful
+measurement is a fresh real change with source-visible construction and
+initialization, and at least two tests competing for the first slot.
+[Real evidence and exact budgets](../datasets/literal-parser-ranking-v1/BUDGETS.md)
