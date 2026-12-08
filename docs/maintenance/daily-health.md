@@ -1,6 +1,6 @@
 # CodeImpact daily maintenance report
 
-Checked on **2026-12-07** (America/New_York).
+Checked on **2026-12-08** (America/New_York).
 
 Generated automatically by the daily project health workflow. This is a maintenance observation, not a new research result or application test run.
 
@@ -54,6 +54,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | README.md: docs/FRONTEND_ROADMAP.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/FRONTEND_ROADMAP.md#visual-direction | PASS | Local target exists; fragment not checked |
 | README.md: docs/LFU_CALLBACK_REVIEW.md | PASS | Local target exists; fragment not checked |
+| README.md: docs/LITERAL_PARSER_RANKING.md#authored-immediate-receiver-benchmark | PASS | Local target exists; fragment not checked |
 | README.md: docs/MAPPING_FALLBACK_REVIEW.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/MODULE_DATA_REVIEW.md | PASS | Local target exists; fragment not checked |
 | README.md: docs/OYAML_DUMP_LOAD_AUDIT.md | PASS | Local target exists; fragment not checked |
@@ -143,6 +144,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: FIXTURE_GETTER_VALIDATION.md#fixture-supplied-receivers | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: FRONTEND_MILESTONE8B.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: LFU_CALLBACK_REVIEW.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: LITERAL_PARSER_RANKING.md#authored-immediate-receiver-benchmark | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: MAPPING_FALLBACK_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: MODULE_DATA_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: PARAMETER_TABLE_REVIEW.md | PASS | Local target exists; fragment not checked |
@@ -205,6 +207,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../benchmarks/dotenv-usecwd-v1-preservation.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../benchmarks/empty-string-guard-v1-preservation.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../benchmarks/finite-string-guards-v1-preservation.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../benchmarks/fresh-method-budget-v1-preservation.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../benchmarks/milestone6.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../benchmarks/preservation.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../benchmarks/pytest-fixtures-v1-preservation.json | PASS | Local target exists; fragment not checked |
@@ -303,6 +306,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ISORT_BUDGET_AUDIT.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: LFU_CALLBACK_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: LITERAL_PARSER_RANKING.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: LITERAL_PARSER_RANKING.md#authored-immediate-receiver-benchmark | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: LITERAL_PARSER_RANKING.md#fresh-receiver-audit | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: MAPPING_FALLBACK_REVIEW.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: MODULE_DATA_REVIEW.md | PASS | Local target exists; fragment not checked |
