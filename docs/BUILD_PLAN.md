@@ -1,6 +1,6 @@
 # Build plan and portfolio strategy
 
-## Active roadmap — updated December 7, 2026
+## Active roadmap — updated December 8, 2026
 
 **Recommendation accuracy is the current priority.** Milestones 1–6 match their
 implemented technical scope, including local deployment preparation. Live hosting
@@ -66,6 +66,7 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
 20. **Completed — search for a real fixture supplying an in-memory parser stream.** Five fresh repositories and 391 first-parent pairs yielded no qualifying change. The 72 iniconfig pairs are historical v8 controls. Generalization of the authored gain remains unmeasured. Next, benchmark literal text supplied by local fixtures or parameter tables. Python-bibtexparser supplies a real literal-text constructor and splitter edit. Iniconfig supplies an existing delimiter-change control with an unchanged empty-input bypass. Isolate the companion row addition. [Source evidence and search ledger](../datasets/real-fixture-stream-v1/README.md)
 21. **Completed — rank literal parser-input changes on real source.** Both python-bibtexparser production edits select the same 30 unchanged tests. Three string-only tests bypass the raw-entry slice. The historical iniconfig row consumer ranks 23rd and misses every measured budget. Next, measure whether tracing a fresh constructor result through the local helper supplies a resolved production witness. [Seven projections, source traces and exact budgets](LITERAL_PARSER_RANKING.md)
 22. **Completed — audit immediate dispatch on the freshly constructed Splitter.** Both snapshots establish the helper and constructor syntax. Package initialization eagerly loads an uncaptured `pylatexenc>=2.10` implementation before the test binds the class. The isolated regex replay retains `test_entry` seventh with score 40. Seek a passive import chain and a constructor-shadow control for the next receiver benchmark. [Source trace, separate entry dispatch and exact picks](LITERAL_PARSER_RANKING.md#fresh-receiver-audit)
+23. **Measured immediate method dispatch on a fresh local receiver.** The authored positive gains a both-revision call path to the edited method and moves from score 36 to 71. It was already first at all four budgets. All four controls and all seven real parser projections reproduce their prior results. Next, seek a real change with passive initialization and competing tests to measure whether this evidence changes a budget pick. [Proof, exact picks and misses](LITERAL_PARSER_RANKING.md#authored-immediate-receiver-benchmark)
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

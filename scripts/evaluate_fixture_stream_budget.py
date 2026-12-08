@@ -3,9 +3,10 @@
 import argparse
 import json
 
-from codeimpact import analyzer
+from codeimpact.fresh_evaluate import fixture_stream_source_hash
 from scripts import evaluate_branch_ranking as branch
 from scripts import evaluate_fixed_budget as budget
+from scripts.frozen_v8 import fixture_stream_analyzer as analyzer
 from scripts.frozen_v8 import settings_budget_analyzer
 
 DIRECTORY = budget.ROOT / "datasets/fixture-stream-budget-v1"
@@ -49,9 +50,17 @@ def replay(*, reverse=False):
     )
     for path, expected in json.loads(receipt.read_bytes())["current_sources_sha256"].items():
         budget.require(
-            budget.file_hash(budget.safe_file(budget.ROOT, path)) == expected,
+            fixture_stream_source_hash(
+                budget.ROOT, path, budget.file_hash(budget.safe_file(budget.ROOT, path))
+            )
+            == expected,
             f"Stream engine drift: {path}",
         )
+    budget.require(
+        budget.file_hash(budget.ROOT / "scripts/frozen_v8/fixture_stream_analyzer.py")
+        == json.loads(receipt.read_bytes())["current_sources_sha256"]["src/codeimpact/analyzer.py"],
+        "Archived successor drift",
+    )
     predecessor = budget.read(DIRECTORY, "freeze.json")["engine_sha256"]
     budget.require(
         budget.file_hash(budget.ROOT / "scripts/frozen_v8/settings_budget_analyzer.py")

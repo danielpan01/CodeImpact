@@ -1,0 +1,72 @@
+{
+  "ambiguous": {
+    "base": {
+      "files": {
+        "reader.py": "from environment import prefer_alternative\n\n\nclass Alternative:\n    def scan(self):\n        return \"alternative\"\n\n\nclass Reader:\n    def __init__(self, text):\n        self.text = text\n\n    def scan(self):\n        return self.text\n\n\nif prefer_alternative:\n    Reader = Alternative\n\n\ndef read():\n    return Reader(\"record\").scan()\n\n\ndef marker():\n    return \"ready\"\n",
+        "test_reader.py": "from reader import marker, read\n\n\ndef test_bypass():\n    assert marker() == \"ready\"\n\n\ndef test_read():\n    assert read() == \"record\"\n"
+      }
+    },
+    "head": {
+      "files": {
+        "reader.py": "from environment import prefer_alternative\n\n\nclass Alternative:\n    def scan(self):\n        return \"alternative\"\n\n\nclass Reader:\n    def __init__(self, text):\n        self.text = text\n\n    def scan(self):\n        return \"parsed\"\n\n\nif prefer_alternative:\n    Reader = Alternative\n\n\ndef read():\n    return Reader(\"record\").scan()\n\n\ndef marker():\n    return \"ready\"\n",
+        "test_reader.py": "from reader import marker, read\n\n\ndef test_bypass():\n    assert marker() == \"ready\"\n\n\ndef test_read():\n    assert read() == \"record\"\n"
+      }
+    }
+  },
+  "instance_shadow": {
+    "base": {
+      "files": {
+        "reader.py": "class Reader:\n    def __init__(self, text):\n        self.text = text\n        self.scan = self.fallback\n\n    def fallback(self):\n        return \"alternative\"\n\n    def scan(self):\n        return self.text\n\n\ndef read():\n    return Reader(\"record\").scan()\n\n\ndef marker():\n    return \"ready\"\n",
+        "test_reader.py": "from reader import marker, read\n\n\ndef test_bypass():\n    assert marker() == \"ready\"\n\n\ndef test_read():\n    assert read() == \"record\"\n"
+      }
+    },
+    "head": {
+      "files": {
+        "reader.py": "class Reader:\n    def __init__(self, text):\n        self.text = text\n        self.scan = self.fallback\n\n    def fallback(self):\n        return \"alternative\"\n\n    def scan(self):\n        return \"parsed\"\n\n\ndef read():\n    return Reader(\"record\").scan()\n\n\ndef marker():\n    return \"ready\"\n",
+        "test_reader.py": "from reader import marker, read\n\n\ndef test_bypass():\n    assert marker() == \"ready\"\n\n\ndef test_read():\n    assert read() == \"record\"\n"
+      }
+    }
+  },
+  "opaque": {
+    "base": {
+      "files": {
+        "reader.py": "import outside_setup\n\n\nclass Reader:\n    def __init__(self, text):\n        self.text = text\n\n    def scan(self):\n        return self.text\n\n\ndef read():\n    return Reader(\"record\").scan()\n\n\ndef marker():\n    return \"ready\"\n",
+        "test_reader.py": "from reader import marker, read\n\n\ndef test_bypass():\n    assert marker() == \"ready\"\n\n\ndef test_read():\n    assert read() == \"record\"\n"
+      }
+    },
+    "head": {
+      "files": {
+        "reader.py": "import outside_setup\n\n\nclass Reader:\n    def __init__(self, text):\n        self.text = text\n\n    def scan(self):\n        return \"parsed\"\n\n\ndef read():\n    return Reader(\"record\").scan()\n\n\ndef marker():\n    return \"ready\"\n",
+        "test_reader.py": "from reader import marker, read\n\n\ndef test_bypass():\n    assert marker() == \"ready\"\n\n\ndef test_read():\n    assert read() == \"record\"\n"
+      }
+    }
+  },
+  "plain": {
+    "base": {
+      "files": {
+        "reader.py": "class Reader:\n    def __init__(self, text):\n        self.text = text\n\n    def scan(self):\n        return self.text\n\n\ndef read():\n    return Reader(\"record\").scan()\n\n\ndef marker():\n    return \"ready\"\n",
+        "test_reader.py": "from reader import marker, read\n\n\ndef test_bypass():\n    assert marker() == \"ready\"\n\n\ndef test_read():\n    assert read() == \"record\"\n"
+      }
+    },
+    "head": {
+      "files": {
+        "reader.py": "class Reader:\n    def __init__(self, text):\n        self.text = text\n\n    def scan(self):\n        return \"parsed\"\n\n\ndef read():\n    return Reader(\"record\").scan()\n\n\ndef marker():\n    return \"ready\"\n",
+        "test_reader.py": "from reader import marker, read\n\n\ndef test_bypass():\n    assert marker() == \"ready\"\n\n\ndef test_read():\n    assert read() == \"record\"\n"
+      }
+    }
+  },
+  "replacement": {
+    "base": {
+      "files": {
+        "reader.py": "class Alternative:\n    def scan(self):\n        return \"alternative\"\n\n\nclass Reader:\n    def __new__(cls, text):\n        return Alternative()\n\n    def __init__(self, text):\n        self.text = text\n\n    def scan(self):\n        return self.text\n\n\ndef read():\n    return Reader(\"record\").scan()\n\n\ndef marker():\n    return \"ready\"\n",
+        "test_reader.py": "from reader import marker, read\n\n\ndef test_bypass():\n    assert marker() == \"ready\"\n\n\ndef test_read():\n    assert read() == \"record\"\n"
+      }
+    },
+    "head": {
+      "files": {
+        "reader.py": "class Alternative:\n    def scan(self):\n        return \"alternative\"\n\n\nclass Reader:\n    def __new__(cls, text):\n        return Alternative()\n\n    def __init__(self, text):\n        self.text = text\n\n    def scan(self):\n        return \"parsed\"\n\n\ndef read():\n    return Reader(\"record\").scan()\n\n\ndef marker():\n    return \"ready\"\n",
+        "test_reader.py": "from reader import marker, read\n\n\ndef test_bypass():\n    assert marker() == \"ready\"\n\n\ndef test_read():\n    assert read() == \"record\"\n"
+      }
+    }
+  }
+}

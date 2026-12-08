@@ -7,7 +7,11 @@ import json
 from codeimpact import analyzer
 from codeimpact.mapping_write import branches
 from scripts import evaluate_fixed_budget as budget
-from scripts.frozen_v8 import fixture_receivers_analyzer, settings_budget_analyzer
+from scripts.frozen_v8 import (
+    fixture_receivers_analyzer,
+    fixture_stream_analyzer,
+    settings_budget_analyzer,
+)
 from scripts.frozen_v8.settings_budget_analyzer import analyze
 
 DIRECTORY = budget.ROOT / "datasets/branch-ranking-v1"
@@ -38,6 +42,7 @@ def evidence(request, engine, settings, trees):
     report = engine(request, **settings, vendor_trees=trees)
     indexer = {
         analyze: settings_budget_analyzer.build_index,
+        fixture_stream_analyzer.analyze: fixture_stream_analyzer.build_index,
         budget.analyze: fixture_receivers_analyzer.build_index,
     }.get(engine, analyzer.build_index)
     budget.validate_report(request, report, indexer=indexer)

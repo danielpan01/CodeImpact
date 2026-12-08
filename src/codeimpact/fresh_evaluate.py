@@ -1057,7 +1057,23 @@ STREAM_BUDGET_TRANSITION = Path("benchmarks/fixture-stream-budget-v1-preservatio
 STREAM_BUDGET_CHANGES = {"src/codeimpact/analyzer.py", "src/codeimpact/fresh_evaluate.py"}
 
 
+FRESH_METHOD_TRANSITION = Path("benchmarks/fresh-method-budget-v1-preservation.json")
+FRESH_METHOD_CHANGES = STREAM_BUDGET_CHANGES | {"scripts/evaluate_branch_ranking.py"}
+
+
+def fixture_stream_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        FRESH_METHOD_TRANSITION,
+        STREAM_BUDGET_TRANSITION,
+        FRESH_METHOD_CHANGES,
+    )
+
+
 def settings_budget_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = fixture_stream_source_hash(project, path, actual)
     actual = _previous_source_hash(
         project,
         path,

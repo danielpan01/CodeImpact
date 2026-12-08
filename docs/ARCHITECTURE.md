@@ -2164,3 +2164,20 @@ request, export and report schemas keep their existing formats.
 ### Cached-property registration and fixture setup
 
 The registration check compares parsed modules in both revisions. In a flat two-file snapshot it can exclude a production-module seed for an unchanged test whose fresh fixture receiver calls only constant-return peer methods. Both snapshots must already import the standard descriptor, and all class and test declarations must have supported shapes. Independently, an explicit instance getter read in a local fixture can preserve an existing import path for its consumer. The recommendation carries the graph’s conservative module and import witnesses. PyBotB crosses external initialization and transport boundaries and retains its original paths. [Proof boundaries and evidence](PYBOTB_REGISTRATION_REVIEW.md)
+
+### Method calls on fresh receivers
+
+A revision can add a call edge for a top-level zero-argument helper returning
+`LocalClass("literal").method()`. The constructor must resolve to the unique
+local class. The class has an ordinary initializer storing its string argument
+in a public instance field and a separate plain method returning that field
+or a string literal. The proof checks the absence of bases, metaclass options,
+decorators, replacement construction and instance shadowing. It audits up to
+eight flat, parseable source modules for passive declarations and explicit
+imports of the owner's functions. Opaque initialization, arbitrary method
+bodies and package imports fall outside this proof.
+
+The constructor and method have separate graph edges at the expression.
+Selection requires the test-to-helper and helper-to-method calls together in
+one revision. An existing resolved witness keeps precedence. A newly resolved
+path uses the existing distance and fan-in score. [Evidence, ambiguities and budget results](LITERAL_PARSER_RANKING.md#authored-immediate-receiver-benchmark)

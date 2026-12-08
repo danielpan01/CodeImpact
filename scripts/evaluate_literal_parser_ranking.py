@@ -4,9 +4,10 @@ import argparse
 import base64
 import json
 
-from codeimpact import analyzer
+from codeimpact.fresh_evaluate import fixture_stream_source_hash
 from scripts import evaluate_branch_ranking as branch
 from scripts import evaluate_fixed_budget as budget
+from scripts.frozen_v8 import fixture_stream_analyzer
 
 DATA = budget.ROOT / "datasets/literal-parser-ranking-v1"
 FREEZE = "f47f5b4dc0116dada192e3f6a17a9a311e12eb01b335eba001abe1f8c508834b"
@@ -18,9 +19,16 @@ def verified_freeze(directory):
     freeze = budget.read(directory, "freeze.json")
     for root, hashes in ((directory, freeze["inputs"]), (budget.ROOT, freeze["engine_sha256"])):
         for path, expected in hashes.items():
-            budget.require(
-                budget.file_hash(budget.safe_file(root, path)) == expected, f"Drift: {path}"
-            )
+            actual = budget.file_hash(budget.safe_file(root, path))
+            if root == budget.ROOT:
+                actual = fixture_stream_source_hash(root, path, actual)
+                if path == "src/codeimpact/analyzer.py":
+                    budget.require(
+                        budget.file_hash(root / "scripts/frozen_v8/fixture_stream_analyzer.py")
+                        == expected,
+                        "Archived analyzer drift",
+                    )
+            budget.require(actual == expected, f"Drift: {path}")
     return freeze
 
 
@@ -82,7 +90,7 @@ def labels_for(records, spec):
     return labels
 
 
-def measure(directory=DATA, *, reverse=False):
+def measure(directory=DATA, *, reverse=False, engine=fixture_stream_analyzer.analyze):
     freeze = verified_freeze(directory)
     result = {"freeze_sha256": FREEZE, "cases": {}}
     for key, spec in budget.read(directory, "operations.json").items():
@@ -102,7 +110,7 @@ def measure(directory=DATA, *, reverse=False):
             for snapshot in (request.base, request.head):
                 snapshot.files = dict(reversed(snapshot.files.items()))
         for name, projected in projections(request, spec):
-            evidence = branch.evidence(projected, analyzer.analyze, freeze["settings"], trees)
+            evidence = branch.evidence(projected, engine, freeze["settings"], trees)
             witnesses = evidence["witnesses"]
             ranked = {sid: row for sid, row in witnesses.items() if sid in labels[name]}
             scopes[name] = evidence | {
