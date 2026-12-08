@@ -6582,3 +6582,25 @@ executed and there was no independent label review.
 | Full merge gate | `make check` passed Ruff lint and formatting (261 files), strict mypy (126 source files), pytest and the TypeScript/Vite production build. Pytest reported 3,337 passed, one Linux-only address-space skip, 89 warnings and 92% coverage in 3,616.24 seconds. The warnings comprised 88 captured Schema invalid-escape warnings and one Starlette test-client deprecation. |
 
 [Exact picks and source ranges](LITERAL_PARSER_RANKING.md#authored-immediate-receiver-benchmark) · [Historical source preservation](../benchmarks/fresh-method-budget-v1-preservation.json)
+
+## Fresh immediate-receiver rankings on Bracex — December 8, 2026
+
+The initial `make evaluate-fresh-method-budget` passed on clean merged main at
+`0fe27652cbd2035844b28485f4fcf50a2c7e13ba`. The comparison used the archived
+predecessor from `7096f71172d5c6957ab5095e5407bd3c4ef15aa4` and the merged
+analyzer. Pair 32 in the first repository qualified. The complete six-file
+snapshots, MIT license, source spans, labels, settings and engine identities
+were frozen before measurement. All 17 discovered definitions are unchanged;
+13 are draft affected, four are draft unaffected, zero are uncertain and zero
+are outside discovery. Independent review is pending.
+
+| Check | Observed result |
+| --- | --- |
+| New offline gate | `make evaluate-real-fresh-method` reproduces first-result SHA-256 `d009b2d85f5798734892a6a56187fbae30a4d9dd6b0acd7b7c46033ab1273b2a`. The stable report, exact recommendations, scores, paths and budget lists agree between engines. |
+| Budget results | Both engines pick `tests/test_brace.py::TestBraces.test_bash_cases` first. At K=1/3/5/10 they pick 1/3/5/10 affected and miss 12/10/8/3, with no unnecessary or uncertain picks. All 13 selections retain conservative evidence in both revisions. Every resolved-only list is empty. |
+| Focused checks | 26 tests passed. They cover selection order, source isolation, complete labels and snapshot validation, receipt tampering, budget picks, historical python-bibtexparser controls and the authored receiver behavior. |
+| Other offline gates | `make evaluate` reproduced 25 TP, 32 TN, zero FP/FN and two unclassified selections. All three existing fixture and seven previous ranking gates passed. The historical literal-parser first-report SHA-256 remains `d755f0e66ef3ee5a4b9b9a30a0f050011d69e9fccccfc25fca6cd72b0bf4675f`. |
+| Determinism | Seeds 11 and 73 with ordinary and reversed snapshot maps each reproduced the complete first measurement. Reversing the source-search input order also reproduced all 32 Git-pair records. Stable analyzer report digests exclude only elapsed time. |
+| Full merge gate | The first run was interrupted during pytest. A fresh `make check` completed successfully, including Ruff lint and formatting (264 files), strict mypy (126 source files), pytest and the TypeScript/Vite production build. Pytest reported 3,341 passed, one skipped, 89 warnings and 92% statement coverage in 3,574.84 seconds. |
+
+[Protocol, source trace and exact picks and misses](../datasets/real-fresh-method-v1/README.md) · [Typed paths and scores](../datasets/real-fresh-method-v1/first-result.json)

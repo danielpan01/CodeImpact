@@ -750,6 +750,7 @@ make evaluate-branch-ranking
 make evaluate-fixture-stream-budget
 make evaluate-literal-parser-ranking
 make evaluate-fresh-method-budget
+make evaluate-real-fresh-method
 make verify-pilot
 cd web
 npm run install:browsers
