@@ -6549,3 +6549,15 @@ Started on clean merged main `eb8541b38f0ee14711ee3c189c48e7c42cc30835`. Draft l
 | Authored and historical gates | `make evaluate` passed. All three fixture gates and all five existing ranking gates passed. The fixed-budget, isort, settings, branch and stream reports reproduced SHA-256 prefixes `7058bb9430e1`, `1a8dcdc8a1dd`, `8321e464b1d4`, `09722c5534bf` and `419771bf24e5`. |
 | Determinism | Seeds 11 and 73 with both forward and reversed snapshot maps each reproduced the complete first result. Stable analyzer report digests omit only elapsed time. |
 | Full merge gate | `make check` passed Ruff lint and formatting (256 files), strict mypy (125 source files), pytest and the TypeScript/Vite production build. Pytest reported 3,320 passed, one Linux-only address-space skip, 89 warnings and 92% statement coverage in 3,651.00 seconds. Warnings comprised 88 invalid escapes in captured Schema source and one Starlette test-client deprecation. |
+
+## Python-bibtexparser fresh receiver audit — December 7, 2026
+
+Started on clean merged main at `44343949bf109914e87662e835054cb7a1b7eb86`. The initial `make evaluate-literal-parser-ranking` reproduced the frozen first result. Both snapshots support the calls to the local helper and the class. The eager middleware import traverses uncaptured `pylatexenc` code before the test binds its receiver class. The original engine, scores, labels and receipt apply. [Audit, exact picks and downstream controls](LITERAL_PARSER_RANKING.md#fresh-receiver-audit)
+
+| Check | Observed result |
+| --- | --- |
+| Focused tests | 11 passed, covering both source revisions, exact positive helper and constructor edges, conditional class rebinding, replacement construction, instance shadowing, the model bypass, string-only controls and the historical companion projection. |
+| Ranked evidence | The test's isolated block-start path still ends at the production module at score 40, rank 7. The full path ends at the test module at score 49, rank 2. No stronger witness, added or displaced pick, or score change at 1, 3, 5 or 10 slots. |
+| Authored, fixture and ranking gates | `make evaluate` passed with 25 TP, 32 TN and two unclassified selections. The getter-validation, fixture-marks and fixture-receivers gates and all six ranking replays passed. The literal-parser report SHA-256 remains `d755f0e66ef3ee5a4b9b9a30a0f050011d69e9fccccfc25fca6cd72b0bf4675f`. |
+| Determinism | All nine fixture and ranking replays returned identical canonical results in the four combinations of hash seeds 11 and 73 and forward/reversed snapshot-file order. |
+| Full merge gate | `make check` passed Ruff lint and formatting (257 files), strict mypy (125 source files), pytest and the TypeScript/Vite production build. Pytest reported 3,326 passed, one Linux-only address-space skip, 89 warnings and 92% statement coverage in 3,654.32 seconds. The warnings comprised 88 captured-source invalid escapes and one Starlette test-client deprecation. |
