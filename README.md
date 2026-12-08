@@ -747,6 +747,7 @@ make evaluate-fixed-budget-isort-audit
 make evaluate-settings-budget
 make evaluate-branch-ranking
 make evaluate-fixture-stream-budget
+make evaluate-literal-parser-ranking
 make verify-pilot
 cd web
 npm run install:browsers

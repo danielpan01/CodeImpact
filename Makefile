@@ -278,3 +278,7 @@ evaluate-branch-ranking:
 .PHONY: evaluate-fixture-stream-budget
 evaluate-fixture-stream-budget:
 	.venv/bin/python -m scripts.evaluate_fixture_stream_budget
+
+.PHONY: evaluate-literal-parser-ranking
+evaluate-literal-parser-ranking:
+	.venv/bin/python -m scripts.evaluate_literal_parser_ranking
