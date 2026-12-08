@@ -2181,3 +2181,15 @@ The constructor and method have separate graph edges at the expression.
 Selection requires the test-to-helper and helper-to-method calls together in
 one revision. An existing resolved witness keeps precedence. A newly resolved
 path uses the existing distance and fan-in score. [Evidence, ambiguities and budget results](LITERAL_PARSER_RANKING.md#authored-immediate-receiver-benchmark)
+
+
+### Consumed generator methods
+
+A generator call creates an iterator. Reaching its body requires a consumer.
+For the audited range-expansion helper the analyzer checks a direct list
+consumer on a literal nonempty input, the enclosing enumerate loop, the
+ordinary receiver constructor, and the changed iteration guard. It derives a
+test/helper/method path within each revision. The common helper edge can be
+shared, but promotion requires a witness for the particular test. The graph
+retains the original constructor and module edges and uses the existing call
+evidence, source ranges and distance/fan-in score. [Supported inputs, initialization and revision boundaries](CONSUMED_GENERATOR.md)

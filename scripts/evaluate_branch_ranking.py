@@ -10,6 +10,7 @@ from scripts import evaluate_fixed_budget as budget
 from scripts.frozen_v8 import (
     fixture_receivers_analyzer,
     fixture_stream_analyzer,
+    fresh_method_analyzer,
     settings_budget_analyzer,
 )
 from scripts.frozen_v8.settings_budget_analyzer import analyze
@@ -38,10 +39,11 @@ def inputs(directory):
     return request, trees, labels, freeze["settings"]
 
 
-def evidence(request, engine, settings, trees):
+def evidence(request, engine, settings, trees, *, indexer=None):
     report = engine(request, **settings, vendor_trees=trees)
-    indexer = {
+    indexer = indexer or {
         analyze: settings_budget_analyzer.build_index,
+        fresh_method_analyzer.analyze: fresh_method_analyzer.build_index,
         fixture_stream_analyzer.analyze: fixture_stream_analyzer.build_index,
         budget.analyze: fixture_receivers_analyzer.build_index,
     }.get(engine, analyzer.build_index)

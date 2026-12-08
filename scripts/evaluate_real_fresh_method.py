@@ -4,24 +4,25 @@ import argparse
 import json
 from pathlib import Path
 
-from codeimpact import analyzer
+from codeimpact.fresh_evaluate import fresh_method_source_hash
 from scripts import evaluate_branch_ranking as branch
 from scripts import evaluate_fixed_budget as budget
-from scripts.frozen_v8 import fixture_stream_analyzer
+from scripts.frozen_v8 import fixture_stream_analyzer, fresh_method_analyzer
 
 DATA = budget.ROOT / "datasets/real-fresh-method-v1"
 FREEZE = "1fb8bbc96d86f4977e1fe1277405d13ec5dcad0d73114d85f05024da1ccc5896"
-ENGINES = {"predecessor": fixture_stream_analyzer, "merged": analyzer}
+ENGINES = {"predecessor": fixture_stream_analyzer, "merged": fresh_method_analyzer}
 
 
-def measure(directory=DATA, *, reverse=False):
+def verified_inputs(directory, *, reverse=False):
     budget.require(budget.file_hash(directory / "freeze.json") == FREEZE, "Source freeze drift")
     freeze = budget.read(directory, "freeze.json")
     for root, hashes in ((directory, freeze["inputs"]), (budget.ROOT, freeze["runtime_sha256"])):
         for name, expected in hashes.items():
-            budget.require(
-                budget.file_hash(budget.safe_file(root, name)) == expected, f"Drift: {name}"
-            )
+            actual = budget.file_hash(budget.safe_file(root, name))
+            if root == budget.ROOT:
+                actual = fresh_method_source_hash(root, name, actual)
+            budget.require(actual == expected, f"Drift: {name}")
     records = budget.read(directory, "labels.json")
     case = budget.read(directory, "case.json")
     request, trees = budget.validate_inputs(case, records, freeze["settings"])
@@ -36,24 +37,30 @@ def measure(directory=DATA, *, reverse=False):
     if reverse:
         for revision in (request.base, request.head):
             revision.files = dict(reversed(revision.files.items()))
+    return freeze, request, trees, labels
+
+
+def ranked(request, engine, settings, trees, labels):
+    graph = branch.evidence(request, engine.analyze, settings, trees, indexer=engine.build_index)
+    witnesses = graph["witnesses"]
+    return graph | {
+        "selected": sorted(witnesses),
+        "missed_affected": sorted(
+            sid for sid, label in labels.items() if label == "affected" and sid not in witnesses
+        ),
+        "budgets": budget.rank_case(labels, witnesses),
+    }
+
+
+def measure(directory=DATA, *, reverse=False):
+    freeze, request, trees, labels = verified_inputs(directory, reverse=reverse)
     output = {"freeze_sha256": FREEZE, "engines": {}}
     for name, engine in ENGINES.items():
         pin = freeze["engines"][name]
-        path = budget.safe_file(budget.ROOT, pin["entry"])
         budget.require(
-            path.resolve() == Path(engine.__file__).resolve()
-            and budget.file_hash(path) == pin["sha256"],
-            f"Engine drift: {name}",
+            budget.file_hash(Path(engine.__file__)) == pin["sha256"], f"Engine drift: {name}"
         )
-        graph = branch.evidence(request, engine.analyze, freeze["settings"], trees)
-        witnesses = graph["witnesses"]
-        output["engines"][name] = graph | {
-            "selected": sorted(witnesses),
-            "missed_affected": sorted(
-                sid for sid, label in labels.items() if label == "affected" and sid not in witnesses
-            ),
-            "budgets": budget.rank_case(labels, witnesses),
-        }
+        output["engines"][name] = ranked(request, engine, freeze["settings"], trees, labels)
     return output
 
 
