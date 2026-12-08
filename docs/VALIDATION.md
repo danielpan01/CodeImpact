@@ -6536,3 +6536,16 @@ The checkout matched merged main `fe41ed575b40658564ebb97a3e0b6579d7aa26ea`. The
 | Historical determinism | The three fixture and five ranking gates reproduced identical canonical result objects in all four combinations of hash seeds 11 and 73 and forward/reversed snapshot-file order. |
 | Fresh search determinism | The local bare-mirror replay reconstructed all 463 pairs, including the 72 historical controls, for each seed and input order. Every full-file and cited-range hash matched. All four summaries had SHA-256 `c45e310cd044598c851f323f7faf0e35821ed41367751ce9d65071d9c9d2af89`. |
 | Full merge gate | `make check` passed Ruff lint and formatting (254 files), strict mypy (125 source files), pytest and the TypeScript/Vite production build. Pytest reported 3,315 passed, one Linux-only address-space skip, 89 warnings and 92% statement coverage in 3,720.42 seconds. The warnings comprised 88 captured-source invalid escapes and one Starlette test-client deprecation. |
+
+## Literal parser-input ranking — December 7, 2026
+
+Started on clean merged main `eb8541b38f0ee14711ee3c189c48e7c42cc30835`. Draft labels, projection boundaries, raw Git inputs and engine hashes were frozen before the first analysis. Independent review is pending. Complete MIT-licensed captures account for 87 → 88 discovered python-bibtexparser definitions and 23 → 23 in the historical iniconfig control. Both full changes, all three production operations and both companion-only edits replay offline. [Source review](LITERAL_PARSER_RANKING.md) · [Exact picks, misses and uncertainty](../datasets/literal-parser-ranking-v1/BUDGETS.md)
+
+| Check | Observed result |
+| --- | --- |
+| New gate | `make evaluate-literal-parser-ranking` passed. The first result SHA-256 is `d755f0e66ef3ee5a4b9b9a30a0f050011d69e9fccccfc25fca6cd72b0bf4675f`. Each retained path was checked against the indexes for its projected base and head. |
+| Budget outcomes | Python-bibtexparser K=10 classified precision was 10/10 on the full pair and regex projection, 9/10 on the raw-entry projection and 0/7 on the companion projection. The companion has no unchanged affected definition. For iniconfig at K=10 the full, delimiter and companion picks recovered 3/12, 5/12 and 0/1 affected definitions respectively. |
+| Focused regressions | Five passed, covering the source-backed positive and bypass, isolated edit reconstruction, exact evidence, empty recall denominator, tampered pins and missing controls. |
+| Authored and historical gates | `make evaluate` passed. All three fixture gates and all five existing ranking gates passed. The fixed-budget, isort, settings, branch and stream reports reproduced SHA-256 prefixes `7058bb9430e1`, `1a8dcdc8a1dd`, `8321e464b1d4`, `09722c5534bf` and `419771bf24e5`. |
+| Determinism | Seeds 11 and 73 with both forward and reversed snapshot maps each reproduced the complete first result. Stable analyzer report digests omit only elapsed time. |
+| Full merge gate | `make check` passed Ruff lint and formatting (256 files), strict mypy (125 source files), pytest and the TypeScript/Vite production build. Pytest reported 3,320 passed, one Linux-only address-space skip, 89 warnings and 92% statement coverage in 3,651.00 seconds. Warnings comprised 88 invalid escapes in captured Schema source and one Starlette test-client deprecation. |

@@ -1,0 +1,325 @@
+{
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "test_iniconfig.py::test_ParseError",
+        "test_iniconfig.py::test_api_import",
+        "test_iniconfig.py::test_config_contains",
+        "test_iniconfig.py::test_config_iter",
+        "test_iniconfig.py::test_continuation_cant_be_after_section",
+        "test_iniconfig.py::test_continuation_needs_perceeding_token",
+        "test_iniconfig.py::test_error_on_weird_lines",
+        "test_iniconfig.py::test_example_pypirc",
+        "test_iniconfig.py::test_iniconfig_duplicate_key_fails",
+        "test_iniconfig.py::test_iniconfig_from_file",
+        "test_iniconfig.py::test_iniconfig_get_convert",
+        "test_iniconfig.py::test_iniconfig_get_missing",
+        "test_iniconfig.py::test_iniconfig_lineof",
+        "test_iniconfig.py::test_iniconfig_section_first",
+        "test_iniconfig.py::test_iniconig_section_duplicate_fails",
+        "test_iniconfig.py::test_iter_file_order",
+        "test_iniconfig.py::test_missing_section",
+        "test_iniconfig.py::test_parse_empty",
+        "test_iniconfig.py::test_section_cant_be_empty",
+        "test_iniconfig.py::test_section_get",
+        "test_iniconfig.py::test_section_getitem",
+        "test_iniconfig.py::test_section_iter",
+        "test_iniconfig.py::test_tokenize"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 23,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "test_iniconfig.py::test_ParseError",
+        "test_iniconfig.py::test_api_import",
+        "test_iniconfig.py::test_config_contains",
+        "test_iniconfig.py::test_config_iter",
+        "test_iniconfig.py::test_continuation_cant_be_after_section",
+        "test_iniconfig.py::test_continuation_needs_perceeding_token",
+        "test_iniconfig.py::test_error_on_weird_lines",
+        "test_iniconfig.py::test_example_pypirc",
+        "test_iniconfig.py::test_iniconfig_duplicate_key_fails",
+        "test_iniconfig.py::test_iniconfig_from_file",
+        "test_iniconfig.py::test_iniconfig_get_convert",
+        "test_iniconfig.py::test_iniconfig_get_missing",
+        "test_iniconfig.py::test_iniconfig_lineof",
+        "test_iniconfig.py::test_iniconfig_section_first",
+        "test_iniconfig.py::test_iniconig_section_duplicate_fails",
+        "test_iniconfig.py::test_iter_file_order",
+        "test_iniconfig.py::test_missing_section",
+        "test_iniconfig.py::test_parse_empty",
+        "test_iniconfig.py::test_section_cant_be_empty",
+        "test_iniconfig.py::test_section_get",
+        "test_iniconfig.py::test_section_getitem",
+        "test_iniconfig.py::test_section_iter",
+        "test_iniconfig.py::test_tokenize"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 23,
+      "unparseable_files": []
+    }
+  },
+  "id": "iniconfig",
+  "inputs": {
+    "base": {
+      "files": {
+        "conftest.py": "\noption_doctestglob = \"README.txt\"\n",
+        "iniconfig.py": "\"\"\" brain-dead simple parser for ini-style files.\n(C) Ronny Pfannschmidt, Holger Krekel -- MIT licensed\n\"\"\"\n__version__ = \"0.2.dev0\"\n\n__all__ = ['IniConfig', 'ParseError']\n\nclass ParseError(Exception):\n    def __init__(self, path, lineno, msg):\n        Exception.__init__(self, path, lineno, msg)\n        self.path = path\n        self.lineno = lineno\n        self.msg = msg\n\n    def __str__(self):\n        return \"%s:%s: %s\" %(self.path, self.lineno+1, self.msg)\n\nclass SectionWrapper(object):\n    def __init__(self, config, name):\n        self.config = config\n        self.name = name\n\n    def get(self, key, default=None, convert=str):\n        return self.config.get(self.name, key, convert=convert, default=default)\n\n    def __getitem__(self, key):\n        return self.config.sections[self.name][key]\n\n    def __iter__(self):\n        section = self.config.sections.get(self.name, [])\n        def lineof(key):\n            return self.config.lineof(self.name, key)\n        for name in sorted(section, key=lineof):\n            yield name\n\n    def items(self):\n        for name in self:\n            yield name, self[name]\n\n\nclass IniConfig(object):\n    def __init__(self, path, data=None):\n        self.path = str(path) # convenience\n        if data is None:\n            f = open(self.path)\n            data = f.read()\n            f.close()\n        tokens = self._parse(data)\n        \n        self._sources = {}\n        self.sections = {}\n\n        for lineno, section, name, value in tokens:\n            if section is None:\n                self._raise(lineno, 'no section header defined')\n            self._sources[section, name] = lineno\n            if name is None:\n                if section in self.sections:\n                    self._raise(lineno, 'duplicate section %r'%(section, ))\n                self.sections[section] = {}\n            else:\n                if name in self.sections[section]:\n                    self._raise(lineno, 'duplicate name %r'%(name, ))\n                self.sections[section][name] = value\n\n    def _raise(self, lineno, msg):\n        raise ParseError(self.path, lineno, msg)\n\n    def _parse(self, data):\n        result = []\n        section = None\n        for lineno, line in enumerate(data.splitlines(True)):\n            name, data = self._parseline(line, lineno)\n            # new value\n            if name is not None and data is not None:\n                result.append((lineno, section, name, data))\n            # new section\n            elif name is not None and data is None:\n                if not name:\n                    self._raise(lineno, 'empty section name')\n                section = name\n                result.append((lineno, section, None, None))\n            # continuation\n            elif name is None and data is not None:\n                if not result:\n                    self._raise(lineno, 'unexpected value continuation')\n                last = result.pop()\n                last_name, last_data = last[-2:]\n                if last_name is None:\n                    self._raise(lineno, 'unexpected value continuation')\n\n                if last_data:\n                    data = '%s\\n%s' % (last_data, data)\n                result.append(last[:-1] + (data,))\n        return result\n\n    def _parseline(self, line, lineno):\n        # comments\n        line = line.split('#')[0].rstrip()\n        # blank lines\n        if not line:\n            return None, None\n        # section\n        if line[0] == '[' and line[-1] == ']':\n            return line[1:-1], None\n        # value\n        elif not line[0].isspace():\n            i = line.find(\": \")\n            if i != -1:\n                name, value = line.split(\": \", 1)\n            else:\n                try:\n                    name, value = line.split('=', 1)\n                except ValueError:\n                    self._raise(lineno, 'unexpected line: %s')\n            return name.strip(), value.strip()\n        # continuation\n        else:\n            return None, line.strip()\n\n    def lineof(self, section, name=None):\n        lineno = self._sources.get((section, name))\n        if lineno is not None:\n            return lineno + 1\n\n    def get(self, section, name, default=None, convert=str):\n        try:\n            return convert(self.sections[section][name])\n        except KeyError:\n            return default\n\n    def __getitem__(self, name):\n        if name not in self.sections:\n            raise KeyError(name)\n        return SectionWrapper(self, name)\n\n    def __iter__(self):\n        for name in sorted(self.sections, key=self.lineof):\n            yield SectionWrapper(self, name)\n\n    def __contains__(self, arg):\n        return arg in self.sections\n",
+        "setup.py": "\"\"\"\niniconfig: brain-dead simple config-ini parsing.\n\ncompatible CPython 2.3 through to CPython 3.2, Jython, PyPy\n\n(c) 2010 Ronny Pfannschmidt, Holger Krekel\n\"\"\"\n\nimport os, sys\n\ntry:\n    from setuptools import setup\nexcept ImportError:\n    from distutils.core import setup\n\nfrom iniconfig import __version__\n\ndef main():\n    setup(\n        name='iniconfig',\n        py_modules=['iniconfig'],\n        description=\n        'iniconfig: brain-dead simple config-ini parsing',\n        long_description = open('README.txt').read(),\n        version= __version__,\n        url='http://bitbucket.org/RonnyPfannschmidt/iniconfig',\n        license='MIT License',\n        platforms=['unix', 'linux', 'osx', 'cygwin', 'win32'],\n        author='Ronny Pfannschmidt, Holger Krekel',\n        author_email='Ronny.Pfannschmidt@gmx.de, holger.krekel@gmail.com',\n        classifiers=[\n            'Development Status :: 4 - Beta',\n            'Intended Audience :: Developers',\n            'License :: OSI Approved :: MIT License',\n            'Operating System :: POSIX',\n            'Operating System :: Microsoft :: Windows',\n            'Operating System :: MacOS :: MacOS X',\n            'Topic :: Software Development :: Libraries',\n            'Topic :: Utilities',\n            'Programming Language :: Python',\n            'Programming Language :: Python :: 3'],\n    )\n\nif __name__ == '__main__':\n    main()\n",
+        "test_iniconfig.py": "import py\nfrom iniconfig import IniConfig, ParseError, __all__ as ALL\nfrom textwrap import dedent\n\ndef pytest_generate_tests(metafunc):\n    if 'input' in metafunc.funcargnames:\n        for name, (input, expected) in check_tokens.items():\n            metafunc.addcall(id=name, funcargs={\n                'input': input,\n                'expected': expected,\n            })\n    elif hasattr(metafunc.function, 'multi'):\n        kwargs = metafunc.function.multi.kwargs\n        names, values = zip(*kwargs.items())\n        values = cartesian_product(*values)\n        for p in values:\n            metafunc.addcall(funcargs=dict(zip(names, p)))\n\ndef cartesian_product(L,*lists):\n    # copied from http://bit.ly/cyIXjn\n    if not lists:\n        for x in L:\n            yield (x,)\n    else:\n        for x in L:\n            for y in cartesian_product(lists[0],*lists[1:]):\n                yield (x,)+y\n\ncheck_tokens = {\n    'section': (\n        '[section]',\n        [(0, 'section', None, None)]\n    ),\n    'value': (\n        'value = 1',\n        [(0, None, 'value', '1')]\n    ),\n    'value in section': (\n        '[section]\\nvalue=1',\n        [(0, 'section', None, None), (1, 'section', 'value', '1')]\n    ),\n    'value with continuation': (\n        'names =\\n Alice\\n Bob',\n        [(0, None, 'names', 'Alice\\nBob')]\n    ),\n    'value with aligned continuation': (\n        'names = Alice\\n'\n        '        Bob',\n        [(0, None, 'names', 'Alice\\nBob')]\n    ),\n    'blank line':(\n        '[section]\\n\\nvalue=1',\n        [(0, 'section', None, None), (2, 'section', 'value', '1')]\n    ),\n    'comment': (\n        '# comment',\n        []\n    ),\n    'comment on value': (\n        'value = 1 # comment',\n        [(0, None, 'value', '1')]\n    ),\n\n    'comment on section': (\n        '[section] #comment',\n        [(0, 'section', None, None)]\n    ),\n    'pseudo section syntax in value': (\n        'name = value []',\n        [(0, None, 'name', 'value []')]\n    ),\n    'assignment in value': (\n        'value = x = 3',\n        [(0, None, 'value', 'x = 3')]\n    ),\n    'use of colon for name-values': (\n        'name: y=5',\n        [(0, None, 'name', 'y=5')]\n    ),\n    'use of colon without space': (\n        'value:xyz=5',\n        [(0, None, 'value:xyz', '5')]\n    ),\n\n}\n   \ndef parse(input):\n    # only for testing purposes - _parse() does not use state except path\n    ini = object.__new__(IniConfig)\n    ini.path = \"sample\"\n    return ini._parse(input)\n\ndef parse_a_error(input):\n    return py.test.raises(ParseError, parse, input)\n\ndef test_tokenize(input, expected):\n    parsed = parse(input)\n    assert parsed == expected\n\ndef test_parse_empty():\n    parsed = parse(\"\")\n    assert not parsed\n    ini = IniConfig(\"sample\", \"\")\n    assert not ini.sections\n\ndef test_ParseError():\n    e = ParseError(\"filename\", 0, \"hello\")\n    assert str(e) == \"filename:1: hello\"\n\ndef test_continuation_needs_perceeding_token():\n    excinfo = parse_a_error(' Foo')\n    assert excinfo.value.lineno == 0\n\ndef test_continuation_cant_be_after_section():\n    excinfo = parse_a_error('[section]\\n Foo')\n    assert excinfo.value.lineno == 1\n\ndef test_section_cant_be_empty():\n    excinfo = parse_a_error('[]')\n\n@py.test.mark.multi(line=[\n    '!!',\n    ])\ndef test_error_on_weird_lines(line):\n    parse_a_error(line)\n\ndef test_iniconfig_from_file(tmpdir):\n    path = tmpdir/'test.txt'\n    path.write('[metadata]\\nname=1')\n\n    config = IniConfig(path=path)\n    assert list(config.sections) == ['metadata']\n    config = IniConfig(path, \"[diff]\")\n    assert list(config.sections) == ['diff']\n    py.test.raises(TypeError, \"IniConfig(data=path.read())\")\n\ndef test_iniconfig_section_first(tmpdir):\n    excinfo = py.test.raises(ParseError, \"\"\"\n        IniConfig(\"x\", data='name=1')\n    \"\"\")\n    assert excinfo.value.msg == \"no section header defined\"\n\ndef test_iniconig_section_duplicate_fails():\n    excinfo = py.test.raises(ParseError, r\"\"\"\n        IniConfig(\"x\", data='[section]\\n[section]')\n    \"\"\")\n    assert 'duplicate section' in str(excinfo.value)\n\ndef test_iniconfig_duplicate_key_fails():\n    excinfo = py.test.raises(ParseError, r\"\"\"\n        IniConfig(\"x\", data='[section]\\nname = Alice\\nname = bob')\n    \"\"\")\n\n    assert 'duplicate name' in str(excinfo.value)\n\ndef test_iniconfig_lineof():\n    config = IniConfig(\"x.ini\", data=\n        '[section]\\n'\n        'value = 1\\n'\n        '[section2]\\n'\n        '# comment\\n'\n        'value =2'\n    )\n\n    assert config.lineof('missing') is None\n    assert config.lineof('section') == 1\n    assert config.lineof('section2') == 3\n    assert config.lineof('section', 'value') == 2\n    assert config.lineof('section2','value') == 5\n\ndef test_iniconfig_get_convert():\n    config= IniConfig(\"x\", data='[section]\\nint = 1\\nfloat = 1.1')\n    assert config.get('section', 'int') == '1'\n    assert config.get('section', 'int', convert=int) == 1\n\ndef test_iniconfig_get_missing():\n    config= IniConfig(\"x\", data='[section]\\nint = 1\\nfloat = 1.1')\n    assert config.get('section', 'missing', default=1) == 1\n    assert config.get('section', 'missing') is None\n\ndef test_section_get():\n    config = IniConfig(\"x\", data='[section]\\nvalue=1')\n    section = config['section']\n    assert section.get('value', convert=int) == 1\n    assert section.get('value', 1) == \"1\"\n    assert section.get('missing', 2) == 2\n\ndef test_missing_section():\n    config = IniConfig(\"x\", data='[section]\\nvalue=1')\n    py.test.raises(KeyError,'config[\"other\"]')\n\ndef test_section_getitem():\n    config = IniConfig(\"x\", data='[section]\\nvalue=1')\n    assert config['section']['value'] == '1'\n    assert config['section']['value'] == '1'\n\ndef test_section_iter():\n    config = IniConfig(\"x\", data='[section]\\nvalue=1')\n    names = list(config['section'])\n    assert names == ['value']\n    items = list(config['section'].items())\n    assert items==[('value', '1')]\n\ndef test_config_iter():\n    config = IniConfig(\"x.ini\", data=dedent('''\n          [section1]\n          value=1\n          [section2]\n          value=2\n    '''))\n    l = list(config)\n    assert len(l) == 2\n    assert l[0].name == 'section1'\n    assert l[0]['value'] == '1'\n    assert l[1].name == 'section2'\n    assert l[1]['value'] == '2'\n\ndef test_config_contains():\n    config = IniConfig(\"x.ini\", data=dedent('''\n          [section1]\n          value=1\n          [section2]\n          value=2\n    '''))\n    assert 'xyz' not in config\n    assert 'section1' in config\n    assert 'section2' in config\n\ndef test_iter_file_order():\n    config = IniConfig(\"x.ini\", data=\"\"\"\n[section2] #cpython dict ordered before section\nvalue = 1\nvalue2 = 2 # dict ordered before value\n[section]\na = 1\nb = 2\n\"\"\")\n    l = list(config)\n    secnames = [x.name for x in l]\n    assert secnames == ['section2', 'section']\n    assert list(config['section2']) == ['value', 'value2']\n    assert list(config['section']) == ['a', 'b']\n\ndef test_example_pypirc():\n    config = IniConfig(\"pypirc\", data=dedent('''\n        [distutils]\n        index-servers =\n            pypi\n            other\n\n        [pypi]\n        repository: <repository-url>\n        username: <username>\n        password: <password>\n\n        [other]\n        repository: http://example.com/pypi\n        username: <username>\n        password: <password>\n    '''))\n    distutils, pypi, other = list(config)\n    assert distutils[\"index-servers\"] == \"pypi\\nother\"\n    assert pypi['repository'] == '<repository-url>'\n    assert pypi['username'] == '<username>'\n    assert pypi['password'] == '<password>'\n    assert ['repository', 'username', 'password'] == list(other)\n\n\ndef test_api_import():\n    assert ALL == ['IniConfig', 'ParseError']\n"
+      }
+    },
+    "head": {
+      "files": {
+        "conftest.py": "\noption_doctestglob = \"README.txt\"\n",
+        "iniconfig.py": "\"\"\" brain-dead simple parser for ini-style files.\n(C) Ronny Pfannschmidt, Holger Krekel -- MIT licensed\n\"\"\"\n__version__ = \"0.2.dev0\"\n\n__all__ = ['IniConfig', 'ParseError']\n\nclass ParseError(Exception):\n    def __init__(self, path, lineno, msg):\n        Exception.__init__(self, path, lineno, msg)\n        self.path = path\n        self.lineno = lineno\n        self.msg = msg\n\n    def __str__(self):\n        return \"%s:%s: %s\" %(self.path, self.lineno+1, self.msg)\n\nclass SectionWrapper(object):\n    def __init__(self, config, name):\n        self.config = config\n        self.name = name\n\n    def get(self, key, default=None, convert=str):\n        return self.config.get(self.name, key, convert=convert, default=default)\n\n    def __getitem__(self, key):\n        return self.config.sections[self.name][key]\n\n    def __iter__(self):\n        section = self.config.sections.get(self.name, [])\n        def lineof(key):\n            return self.config.lineof(self.name, key)\n        for name in sorted(section, key=lineof):\n            yield name\n\n    def items(self):\n        for name in self:\n            yield name, self[name]\n\n\nclass IniConfig(object):\n    def __init__(self, path, data=None):\n        self.path = str(path) # convenience\n        if data is None:\n            f = open(self.path)\n            data = f.read()\n            f.close()\n        tokens = self._parse(data)\n        \n        self._sources = {}\n        self.sections = {}\n\n        for lineno, section, name, value in tokens:\n            if section is None:\n                self._raise(lineno, 'no section header defined')\n            self._sources[section, name] = lineno\n            if name is None:\n                if section in self.sections:\n                    self._raise(lineno, 'duplicate section %r'%(section, ))\n                self.sections[section] = {}\n            else:\n                if name in self.sections[section]:\n                    self._raise(lineno, 'duplicate name %r'%(name, ))\n                self.sections[section][name] = value\n\n    def _raise(self, lineno, msg):\n        raise ParseError(self.path, lineno, msg)\n\n    def _parse(self, data):\n        result = []\n        section = None\n        for lineno, line in enumerate(data.splitlines(True)):\n            name, data = self._parseline(line, lineno)\n            # new value\n            if name is not None and data is not None:\n                result.append((lineno, section, name, data))\n            # new section\n            elif name is not None and data is None:\n                if not name:\n                    self._raise(lineno, 'empty section name')\n                section = name\n                result.append((lineno, section, None, None))\n            # continuation\n            elif name is None and data is not None:\n                if not result:\n                    self._raise(lineno, 'unexpected value continuation')\n                last = result.pop()\n                last_name, last_data = last[-2:]\n                if last_name is None:\n                    self._raise(lineno, 'unexpected value continuation')\n\n                if last_data:\n                    data = '%s\\n%s' % (last_data, data)\n                result.append(last[:-1] + (data,))\n        return result\n\n    def _parseline(self, line, lineno):\n        # comments\n        line = line.split('#')[0].rstrip()\n        # blank lines\n        if not line:\n            return None, None\n        # section\n        if line[0] == '[' and line[-1] == ']':\n            return line[1:-1], None\n        # value\n        elif not line[0].isspace():\n            try:\n                name, value = line.split('=', 1)\n                if \": \" in name:\n                    raise ValueError()\n            except ValueError:\n                try:\n                    name, value = line.split(\": \", 1)\n                except ValueError:\n                    self._raise(lineno, 'unexpected line: %s')\n            return name.strip(), value.strip()\n        # continuation\n        else:\n            return None, line.strip()\n\n    def lineof(self, section, name=None):\n        lineno = self._sources.get((section, name))\n        if lineno is not None:\n            return lineno + 1\n\n    def get(self, section, name, default=None, convert=str):\n        try:\n            return convert(self.sections[section][name])\n        except KeyError:\n            return default\n\n    def __getitem__(self, name):\n        if name not in self.sections:\n            raise KeyError(name)\n        return SectionWrapper(self, name)\n\n    def __iter__(self):\n        for name in sorted(self.sections, key=self.lineof):\n            yield SectionWrapper(self, name)\n\n    def __contains__(self, arg):\n        return arg in self.sections\n",
+        "setup.py": "\"\"\"\niniconfig: brain-dead simple config-ini parsing.\n\ncompatible CPython 2.3 through to CPython 3.2, Jython, PyPy\n\n(c) 2010 Ronny Pfannschmidt, Holger Krekel\n\"\"\"\n\nimport os, sys\n\ntry:\n    from setuptools import setup\nexcept ImportError:\n    from distutils.core import setup\n\nfrom iniconfig import __version__\n\ndef main():\n    setup(\n        name='iniconfig',\n        py_modules=['iniconfig'],\n        description=\n        'iniconfig: brain-dead simple config-ini parsing',\n        long_description = open('README.txt').read(),\n        version= __version__,\n        url='http://bitbucket.org/RonnyPfannschmidt/iniconfig',\n        license='MIT License',\n        platforms=['unix', 'linux', 'osx', 'cygwin', 'win32'],\n        author='Ronny Pfannschmidt, Holger Krekel',\n        author_email='Ronny.Pfannschmidt@gmx.de, holger.krekel@gmail.com',\n        classifiers=[\n            'Development Status :: 4 - Beta',\n            'Intended Audience :: Developers',\n            'License :: OSI Approved :: MIT License',\n            'Operating System :: POSIX',\n            'Operating System :: Microsoft :: Windows',\n            'Operating System :: MacOS :: MacOS X',\n            'Topic :: Software Development :: Libraries',\n            'Topic :: Utilities',\n            'Programming Language :: Python',\n            'Programming Language :: Python :: 3'],\n    )\n\nif __name__ == '__main__':\n    main()\n",
+        "test_iniconfig.py": "import py\nfrom iniconfig import IniConfig, ParseError, __all__ as ALL\nfrom textwrap import dedent\n\ndef pytest_generate_tests(metafunc):\n    if 'input' in metafunc.funcargnames:\n        for name, (input, expected) in check_tokens.items():\n            metafunc.addcall(id=name, funcargs={\n                'input': input,\n                'expected': expected,\n            })\n    elif hasattr(metafunc.function, 'multi'):\n        kwargs = metafunc.function.multi.kwargs\n        names, values = zip(*kwargs.items())\n        values = cartesian_product(*values)\n        for p in values:\n            metafunc.addcall(funcargs=dict(zip(names, p)))\n\ndef cartesian_product(L,*lists):\n    # copied from http://bit.ly/cyIXjn\n    if not lists:\n        for x in L:\n            yield (x,)\n    else:\n        for x in L:\n            for y in cartesian_product(lists[0],*lists[1:]):\n                yield (x,)+y\n\ncheck_tokens = {\n    'section': (\n        '[section]',\n        [(0, 'section', None, None)]\n    ),\n    'value': (\n        'value = 1',\n        [(0, None, 'value', '1')]\n    ),\n    'value in section': (\n        '[section]\\nvalue=1',\n        [(0, 'section', None, None), (1, 'section', 'value', '1')]\n    ),\n    'value with continuation': (\n        'names =\\n Alice\\n Bob',\n        [(0, None, 'names', 'Alice\\nBob')]\n    ),\n    'value with aligned continuation': (\n        'names = Alice\\n'\n        '        Bob',\n        [(0, None, 'names', 'Alice\\nBob')]\n    ),\n    'blank line':(\n        '[section]\\n\\nvalue=1',\n        [(0, 'section', None, None), (2, 'section', 'value', '1')]\n    ),\n    'comment': (\n        '# comment',\n        []\n    ),\n    'comment on value': (\n        'value = 1 # comment',\n        [(0, None, 'value', '1')]\n    ),\n\n    'comment on section': (\n        '[section] #comment',\n        [(0, 'section', None, None)]\n    ),\n    'pseudo section syntax in value': (\n        'name = value []',\n        [(0, None, 'name', 'value []')]\n    ),\n    'assignment in value': (\n        'value = x = 3',\n        [(0, None, 'value', 'x = 3')]\n    ),\n    'use of colon for name-values': (\n        'name: y=5',\n        [(0, None, 'name', 'y=5')]\n    ),\n    'use of colon without space': (\n        'value:xyz=5',\n        [(0, None, 'value:xyz', '5')]\n    ),\n    'equality gets precedence': (\n        'value=xyz:5',\n        [(0, None, 'value', 'xyz:5')]\n    ),\n\n}\n   \ndef parse(input):\n    # only for testing purposes - _parse() does not use state except path\n    ini = object.__new__(IniConfig)\n    ini.path = \"sample\"\n    return ini._parse(input)\n\ndef parse_a_error(input):\n    return py.test.raises(ParseError, parse, input)\n\ndef test_tokenize(input, expected):\n    parsed = parse(input)\n    assert parsed == expected\n\ndef test_parse_empty():\n    parsed = parse(\"\")\n    assert not parsed\n    ini = IniConfig(\"sample\", \"\")\n    assert not ini.sections\n\ndef test_ParseError():\n    e = ParseError(\"filename\", 0, \"hello\")\n    assert str(e) == \"filename:1: hello\"\n\ndef test_continuation_needs_perceeding_token():\n    excinfo = parse_a_error(' Foo')\n    assert excinfo.value.lineno == 0\n\ndef test_continuation_cant_be_after_section():\n    excinfo = parse_a_error('[section]\\n Foo')\n    assert excinfo.value.lineno == 1\n\ndef test_section_cant_be_empty():\n    excinfo = parse_a_error('[]')\n\n@py.test.mark.multi(line=[\n    '!!',\n    ])\ndef test_error_on_weird_lines(line):\n    parse_a_error(line)\n\ndef test_iniconfig_from_file(tmpdir):\n    path = tmpdir/'test.txt'\n    path.write('[metadata]\\nname=1')\n\n    config = IniConfig(path=path)\n    assert list(config.sections) == ['metadata']\n    config = IniConfig(path, \"[diff]\")\n    assert list(config.sections) == ['diff']\n    py.test.raises(TypeError, \"IniConfig(data=path.read())\")\n\ndef test_iniconfig_section_first(tmpdir):\n    excinfo = py.test.raises(ParseError, \"\"\"\n        IniConfig(\"x\", data='name=1')\n    \"\"\")\n    assert excinfo.value.msg == \"no section header defined\"\n\ndef test_iniconig_section_duplicate_fails():\n    excinfo = py.test.raises(ParseError, r\"\"\"\n        IniConfig(\"x\", data='[section]\\n[section]')\n    \"\"\")\n    assert 'duplicate section' in str(excinfo.value)\n\ndef test_iniconfig_duplicate_key_fails():\n    excinfo = py.test.raises(ParseError, r\"\"\"\n        IniConfig(\"x\", data='[section]\\nname = Alice\\nname = bob')\n    \"\"\")\n\n    assert 'duplicate name' in str(excinfo.value)\n\ndef test_iniconfig_lineof():\n    config = IniConfig(\"x.ini\", data=\n        '[section]\\n'\n        'value = 1\\n'\n        '[section2]\\n'\n        '# comment\\n'\n        'value =2'\n    )\n\n    assert config.lineof('missing') is None\n    assert config.lineof('section') == 1\n    assert config.lineof('section2') == 3\n    assert config.lineof('section', 'value') == 2\n    assert config.lineof('section2','value') == 5\n\ndef test_iniconfig_get_convert():\n    config= IniConfig(\"x\", data='[section]\\nint = 1\\nfloat = 1.1')\n    assert config.get('section', 'int') == '1'\n    assert config.get('section', 'int', convert=int) == 1\n\ndef test_iniconfig_get_missing():\n    config= IniConfig(\"x\", data='[section]\\nint = 1\\nfloat = 1.1')\n    assert config.get('section', 'missing', default=1) == 1\n    assert config.get('section', 'missing') is None\n\ndef test_section_get():\n    config = IniConfig(\"x\", data='[section]\\nvalue=1')\n    section = config['section']\n    assert section.get('value', convert=int) == 1\n    assert section.get('value', 1) == \"1\"\n    assert section.get('missing', 2) == 2\n\ndef test_missing_section():\n    config = IniConfig(\"x\", data='[section]\\nvalue=1')\n    py.test.raises(KeyError,'config[\"other\"]')\n\ndef test_section_getitem():\n    config = IniConfig(\"x\", data='[section]\\nvalue=1')\n    assert config['section']['value'] == '1'\n    assert config['section']['value'] == '1'\n\ndef test_section_iter():\n    config = IniConfig(\"x\", data='[section]\\nvalue=1')\n    names = list(config['section'])\n    assert names == ['value']\n    items = list(config['section'].items())\n    assert items==[('value', '1')]\n\ndef test_config_iter():\n    config = IniConfig(\"x.ini\", data=dedent('''\n          [section1]\n          value=1\n          [section2]\n          value=2\n    '''))\n    l = list(config)\n    assert len(l) == 2\n    assert l[0].name == 'section1'\n    assert l[0]['value'] == '1'\n    assert l[1].name == 'section2'\n    assert l[1]['value'] == '2'\n\ndef test_config_contains():\n    config = IniConfig(\"x.ini\", data=dedent('''\n          [section1]\n          value=1\n          [section2]\n          value=2\n    '''))\n    assert 'xyz' not in config\n    assert 'section1' in config\n    assert 'section2' in config\n\ndef test_iter_file_order():\n    config = IniConfig(\"x.ini\", data=\"\"\"\n[section2] #cpython dict ordered before section\nvalue = 1\nvalue2 = 2 # dict ordered before value\n[section]\na = 1\nb = 2\n\"\"\")\n    l = list(config)\n    secnames = [x.name for x in l]\n    assert secnames == ['section2', 'section']\n    assert list(config['section2']) == ['value', 'value2']\n    assert list(config['section']) == ['a', 'b']\n\ndef test_example_pypirc():\n    config = IniConfig(\"pypirc\", data=dedent('''\n        [distutils]\n        index-servers =\n            pypi\n            other\n\n        [pypi]\n        repository: <repository-url>\n        username: <username>\n        password: <password>\n\n        [other]\n        repository: http://example.com/pypi\n        username: <username>\n        password: <password>\n    '''))\n    distutils, pypi, other = list(config)\n    assert distutils[\"index-servers\"] == \"pypi\\nother\"\n    assert pypi['repository'] == '<repository-url>'\n    assert pypi['username'] == '<username>'\n    assert pypi['password'] == '<password>'\n    assert ['repository', 'username', 'password'] == list(other)\n\n\ndef test_api_import():\n    assert ALL == ['IniConfig', 'ParseError']\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "pytest-dev/iniconfig",
+  "review_blobs": {
+    "base": {},
+    "head": {}
+  },
+  "review_data": {
+    "base": {
+      "example.ini": "\n# content of example.ini\n[section1] # comment\nname1=value1  # comment\nname1b=value1,value2  # comment\n\n[section2]\nname2=\n    line1\n    line2\n",
+      "tox.ini": "[tox]\nenvlist=py27,py32,py24,py25,py26,py31\n\n[tox:hudson]\nsdistsrc={distshare}/toxini-*\n\n[testenv]\ncommands=\n  py.test --junitxml={envlogdir}/junit-{envname}.xml []\ndeps=\n    {distshare}/py-*\n\n"
+    },
+    "head": {
+      "example.ini": "\n# content of example.ini\n[section1] # comment\nname1=value1  # comment\nname1b=value1,value2  # comment\n\n[section2]\nname2=\n    line1\n    line2\n",
+      "tox.ini": "[tox]\nenvlist=py27,py32,py24,py25,py26,py31\n\n[tox:hudson]\nsdistsrc={distshare}/toxini-*\n\n[testenv]\ncommands=\n  py.test --junitxml={envlogdir}/junit-{envname}.xml []\ndeps=\n    {distshare}/py-*\n\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA4MDFhZTQ2ZjJlZmM0OGM4N2U3OGFiMWY2MGE0YTM3M2QwZWJhNGE4CnBhcmVudCBkNmEyMzc0ZTdhMmUxY2VhMzMwNTcxZDJiN2YzYjBjZGFkYmYxNDQ0CmF1dGhvciBob2xnZXIga3Jla2VsIDxob2xnZXJAbWVybGludXguZXU+IDEyODcxNTQ5OTggKzAyMDAKY29tbWl0dGVyIGhvbGdlciBrcmVrZWwgPGhvbGdlckBtZXJsaW51eC5ldT4gMTI4NzE1NDk5OCArMDIwMAoKZGVmaW5lIGFuZCB0ZXN0IF9fYWxsX18K",
+      "receipt": {
+        "commit": {
+          "message": "define and test __all__\n",
+          "parents": [
+            {
+              "sha": "d6a2374e7a2e1cea330571d2b7f3b0cdadbf1444"
+            }
+          ],
+          "sha": "6ee30dc8261abe1efae3a453501d3e9d82681c82",
+          "tree": {
+            "sha": "801ae46f2efc48c87e78ab1f60a4a373d0eba4a8"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "2af680c39ef493fb82830356d1d3df1acb5a06033cba2dec7a19e21caa77a866",
+          "spdx": "MIT",
+          "text": "\n  Permission is hereby granted, free of charge, to any person obtaining a copy\n  of this software and associated documentation files (the \"Software\"), to deal\n  in the Software without restriction, including without limitation the rights\n  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell\n  copies of the Software, and to permit persons to whom the Software is\n  furnished to do so, subject to the following conditions:\n     \n  The above copyright notice and this permission notice shall be included in all\n  copies or substantial portions of the Software.\n \n  THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\n  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\n  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\n  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\n  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\n  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\n  SOFTWARE.\n\n"
+        },
+        "source_sha256": {
+          "conftest.py": "4423a0117db4bd399ea1027c7d31cc5d92369fcdc493d6084812a8a61ccd63e6",
+          "iniconfig.py": "ce2941202d267d9840bf6c77d5730339e1bb775932751afba59a5c6064275e74",
+          "setup.py": "488c593b042ae1594178cc57941d106309e182fc09537b820f08704348d29e2d",
+          "test_iniconfig.py": "67a770aa3f09b29e0b30bb319a36de717f4bb87768374cb8c988d657184b3711"
+        },
+        "tree": {
+          "sha": "801ae46f2efc48c87e78ab1f60a4a373d0eba4a8",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".hgignore",
+              "sha": "e8e91abab1e89fd2e0bc01536f4c76e60998da61",
+              "size": 189,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG",
+              "sha": "4088dda8b257cb2a33f6fb95a7d53f4cb8bebe02",
+              "size": 330,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "31ecdfb1dbc54fb41999867884dad52a07eac2ca",
+              "size": 1061,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "849ccdb88087d771a62e87da5a0540958f1db10e",
+              "size": 52,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.txt",
+              "sha": "ca78977cde62d746dbedc6c85416028d0867b412",
+              "size": 1524,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "conftest.py",
+              "sha": "d265a29f86519cde836bbc5c9f56a21de2fc3321",
+              "size": 35,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "example.ini",
+              "sha": "65481d2074ae33c12980ea72ca7eec7e07487be1",
+              "size": 142,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "iniconfig.py",
+              "sha": "90c81a57de07ead07ce15599190e32cf4e03b9f0",
+              "size": 4671,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "020de446e8f7f7a9b4e8a0f7c338975ce14ffd55",
+              "size": 1395,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test_iniconfig.py",
+              "sha": "b90c76cad6e14c6e1c055a03daf8b442616c6dd2",
+              "size": 7617,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "5416ca7436da203721fa0903997040510578248d",
+              "size": 193,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBmNGY2OTkxMzZlNjhhOGFkYjFjNjQ1ZDllNDQ3MmY5MGVkNzFlMzM1CnBhcmVudCA2ZWUzMGRjODI2MWFiZTFlZmFlM2E0NTM1MDFkM2U5ZDgyNjgxYzgyCmF1dGhvciBob2xnZXIga3Jla2VsIDxob2xnZXJAbWVybGludXguZXU+IDEyODc2NjgyODkgKzAyMDAKY29tbWl0dGVyIGhvbGdlciBrcmVrZWwgPGhvbGdlckBtZXJsaW51eC5ldT4gMTI4NzY2ODI4OSArMDIwMAoKZ2l2ZSAiPSIgcHJlY2VkZW5jZSBvdmVyICI6ICIK",
+      "receipt": {
+        "commit": {
+          "message": "give \"=\" precedence over \": \"\n",
+          "parents": [
+            {
+              "sha": "6ee30dc8261abe1efae3a453501d3e9d82681c82"
+            }
+          ],
+          "sha": "625bed8e3bfb8187054ec8e8adca3e426bcc9162",
+          "tree": {
+            "sha": "f4f699136e68a8adb1c645d9e4472f90ed71e335"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "2af680c39ef493fb82830356d1d3df1acb5a06033cba2dec7a19e21caa77a866",
+          "spdx": "MIT",
+          "text": "\n  Permission is hereby granted, free of charge, to any person obtaining a copy\n  of this software and associated documentation files (the \"Software\"), to deal\n  in the Software without restriction, including without limitation the rights\n  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell\n  copies of the Software, and to permit persons to whom the Software is\n  furnished to do so, subject to the following conditions:\n     \n  The above copyright notice and this permission notice shall be included in all\n  copies or substantial portions of the Software.\n \n  THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\n  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\n  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\n  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\n  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\n  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\n  SOFTWARE.\n\n"
+        },
+        "source_sha256": {
+          "conftest.py": "4423a0117db4bd399ea1027c7d31cc5d92369fcdc493d6084812a8a61ccd63e6",
+          "iniconfig.py": "81baf9537dd69a714ac0e40324bd94bede01d9e26c3489e304c423488d38c546",
+          "setup.py": "488c593b042ae1594178cc57941d106309e182fc09537b820f08704348d29e2d",
+          "test_iniconfig.py": "8c223b36e61fb8ef4c19a0333548f3f34719c434b72b576b68be50a2b99447b7"
+        },
+        "tree": {
+          "sha": "f4f699136e68a8adb1c645d9e4472f90ed71e335",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".hgignore",
+              "sha": "e8e91abab1e89fd2e0bc01536f4c76e60998da61",
+              "size": 189,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG",
+              "sha": "4088dda8b257cb2a33f6fb95a7d53f4cb8bebe02",
+              "size": 330,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "31ecdfb1dbc54fb41999867884dad52a07eac2ca",
+              "size": 1061,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "849ccdb88087d771a62e87da5a0540958f1db10e",
+              "size": 52,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.txt",
+              "sha": "ca78977cde62d746dbedc6c85416028d0867b412",
+              "size": 1524,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "conftest.py",
+              "sha": "d265a29f86519cde836bbc5c9f56a21de2fc3321",
+              "size": 35,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "example.ini",
+              "sha": "65481d2074ae33c12980ea72ca7eec7e07487be1",
+              "size": 142,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "iniconfig.py",
+              "sha": "a94bd629e22d2c3a11cbc6414ca5f20962510da3",
+              "size": 4717,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "020de446e8f7f7a9b4e8a0f7c338975ce14ffd55",
+              "size": 1395,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test_iniconfig.py",
+              "sha": "0542efef0020015422606dfa753a30c236022ecb",
+              "size": 7719,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "5416ca7436da203721fa0903997040510578248d",
+              "size": 193,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  }
+}
