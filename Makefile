@@ -286,3 +286,7 @@ evaluate-literal-parser-ranking:
 .PHONY: evaluate-fresh-method-budget
 evaluate-fresh-method-budget:
 	.venv/bin/python -m scripts.evaluate_fresh_method_budget
+
+.PHONY: evaluate-real-fresh-method
+evaluate-real-fresh-method:
+	.venv/bin/python -m scripts.evaluate_real_fresh_method

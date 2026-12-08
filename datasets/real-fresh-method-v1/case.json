@@ -1,0 +1,873 @@
+{
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_brace.py::TestBraces.test_bash_cases",
+        "tests/test_brace.py::TestBraces.test_dollar_expand",
+        "tests/test_brace.py::TestBraces.test_empty_expand",
+        "tests/test_brace.py::TestBraces.test_internal_errors",
+        "tests/test_brace.py::TestBraces.test_negative_incr_expand",
+        "tests/test_brace.py::TestBraces.test_nested_expand",
+        "tests/test_brace.py::TestBraces.test_order_expand",
+        "tests/test_brace.py::TestBraces.test_pad_expand",
+        "tests/test_brace.py::TestBraces.test_sequence_expand",
+        "tests/test_brace.py::TestExpansionLimit.test_expansion_limt_expand",
+        "tests/test_brace.py::TestExpansionLimit.test_expansion_limt_iexpand",
+        "tests/test_brace.py::TestExpansionLimit.test_expansion_no_limit_expand",
+        "tests/test_brace.py::TestExpansionLimit.test_expansion_no_limit_iexpand",
+        "tests/test_versions.py::TestVersion.test_asserts",
+        "tests/test_versions.py::TestVersion.test_version_comparison",
+        "tests/test_versions.py::TestVersion.test_version_output",
+        "tests/test_versions.py::TestVersion.test_version_parsing"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 17,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_brace.py::TestBraces.test_bash_cases",
+        "tests/test_brace.py::TestBraces.test_dollar_expand",
+        "tests/test_brace.py::TestBraces.test_empty_expand",
+        "tests/test_brace.py::TestBraces.test_internal_errors",
+        "tests/test_brace.py::TestBraces.test_negative_incr_expand",
+        "tests/test_brace.py::TestBraces.test_nested_expand",
+        "tests/test_brace.py::TestBraces.test_order_expand",
+        "tests/test_brace.py::TestBraces.test_pad_expand",
+        "tests/test_brace.py::TestBraces.test_sequence_expand",
+        "tests/test_brace.py::TestExpansionLimit.test_expansion_limt_expand",
+        "tests/test_brace.py::TestExpansionLimit.test_expansion_limt_iexpand",
+        "tests/test_brace.py::TestExpansionLimit.test_expansion_no_limit_expand",
+        "tests/test_brace.py::TestExpansionLimit.test_expansion_no_limit_iexpand",
+        "tests/test_versions.py::TestVersion.test_asserts",
+        "tests/test_versions.py::TestVersion.test_version_comparison",
+        "tests/test_versions.py::TestVersion.test_version_output",
+        "tests/test_versions.py::TestVersion.test_version_parsing"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 17,
+      "unparseable_files": []
+    }
+  },
+  "id": "bracex_expand",
+  "inputs": {
+    "base": {
+      "files": {
+        "bracex/__init__.py": "\"\"\"\nA Bash like brace expander.\n\nLicensed under MIT\nCopyright (c) 2018 - 2020 Isaac Muse <isaacmuse@gmail.com>\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated\ndocumentation files (the \"Software\"), to deal in the Software without restriction, including without limitation\nthe rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software,\nand to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions\nof the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED\nTO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL\nTHE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF\nCONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS\nIN THE SOFTWARE.\n\"\"\"\nimport itertools\nimport re\nfrom .__meta__ import __version_info__, __version__  # noqa: F401\n\n__all__ = ('expand', 'iexpand')\n\n_alpha = [chr(x) if x != 0x5c else '' for x in range(ord('A'), ord('z') + 1)]\n_nalpha = list(reversed(_alpha))\n\nRE_INT_ITER = re.compile(r'(-?\\d+)\\.{2}(-?\\d+)(?:\\.{2}(-?\\d+))?(?=\\})')\nRE_CHR_ITER = re.compile(r'([A-Za-z])\\.{2}([A-Za-z])(?:\\.{2}(-?\\d+))?(?=\\})')\n\nDEFAULT_LIMIT = 1000\n\n\nclass ExpansionLimitException(Exception):\n    \"\"\"Brace expansion limit exception.\"\"\"\n\n\ndef expand(string, keep_escapes=False, limit=DEFAULT_LIMIT):\n    \"\"\"Expand braces.\"\"\"\n\n    return list(iexpand(string, keep_escapes, limit))\n\n\ndef iexpand(string, keep_escapes=False, limit=DEFAULT_LIMIT):\n    \"\"\"Expand braces and return an iterator.\"\"\"\n\n    if isinstance(string, bytes):\n        is_bytes = True\n        string = string.decode('latin-1')\n\n    else:\n        is_bytes = False\n\n    for count, entry in enumerate(ExpandBrace(keep_escapes).expand(string), 1):\n        if 0 < limit < count:\n            raise ExpansionLimitException('Brace expansion has exceeded the limit of {:d}'.format(1))\n        yield entry.encode('latin-1') if is_bytes else entry\n\n\nclass StringIter(object):\n    \"\"\"Preprocess replace tokens.\"\"\"\n\n    def __init__(self, string):\n        \"\"\"Initialize.\"\"\"\n\n        self._string = string\n        self._index = 0\n\n    def __iter__(self):\n        \"\"\"Iterate.\"\"\"\n\n        return self\n\n    def __next__(self):\n        \"\"\"Python 3 iterator compatible next.\"\"\"\n\n        return self.iternext()\n\n    def match(self, pattern):\n        \"\"\"Perform regex match at index.\"\"\"\n\n        m = pattern.match(self._string, self._index)\n        if m:\n            self._index = m.end()\n        return m\n\n    @property\n    def index(self):\n        \"\"\"Get current index.\"\"\"\n\n        return self._index\n\n    def previous(self):  # pragma: no cover\n        \"\"\"Get previous char.\"\"\"\n\n        return self._string[self._index - 1]\n\n    def advance(self, count):\n        \"\"\"Advanced the index.\"\"\"\n\n        self._index += count\n\n    def rewind(self, count):\n        \"\"\"Rewind index.\"\"\"\n\n        if count > self._index:  # pragma: no cover\n            raise ValueError(\"Can't rewind past beginning!\")\n\n        self._index -= count\n\n    def iternext(self):\n        \"\"\"Iterate through characters of the string.\"\"\"\n\n        try:\n            char = self._string[self._index]\n            self._index += 1\n        except IndexError:  # pragma: no cover\n            raise StopIteration\n\n        return char\n\n\nclass ExpandBrace(object):\n    \"\"\"Expand braces like in Bash.\"\"\"\n\n    def __init__(self, keep_escapes=False):\n        \"\"\"Initialize.\"\"\"\n\n        self.detph = 0\n        self.expanding = False\n        self.keep_escapes = keep_escapes\n\n    def set_expanding(self):\n        \"\"\"Set that we are expanding a sequence, and return whether a release is required by the caller.\"\"\"\n\n        status = not self.expanding\n        if status:\n            self.expanding = True\n        return status\n\n    def is_expanding(self):\n        \"\"\"Get status of whether we are expanding.\"\"\"\n\n        return self.expanding\n\n    def release_expanding(self, release):\n        \"\"\"Release the expand status.\"\"\"\n\n        if release:\n            self.expanding = False\n\n    def get_escape(self, c, i):\n        \"\"\"Get an escape.\"\"\"\n\n        try:\n            escaped = next(i)\n        except StopIteration:\n            escaped = ''\n        return c + escaped if self.keep_escapes else escaped\n\n    def squash(self, a, b):\n        \"\"\"\n        Returns a generator that squashes two iterables into one.\n\n        ```\n        ['this', 'that'], [[' and', ' or']] => ['this and', 'this or', 'that and', 'that or']\n        ```\n        \"\"\"\n\n        return ((''.join(x) if isinstance(x, tuple) else x) for x in itertools.product(a, b))\n\n    def get_literals(self, c, i, depth):\n        \"\"\"\n        Get a string literal.\n\n        Gather all the literal chars up to opening curly or closing brace.\n        Also gather chars between braces and commas within a group (is_expanding).\n        \"\"\"\n\n        result = ['']\n        is_dollar = False\n\n        try:\n            while c:\n                ignore_brace = is_dollar\n                is_dollar = False\n\n                if c == '$':\n                    is_dollar = True\n\n                elif c == '\\\\':\n                    c = [self.get_escape(c, i)]\n\n                elif not ignore_brace and c == '{':\n                    # Try and get the group\n                    index = i.index\n                    try:\n                        seq = self.get_sequence(next(i), i, depth + 1)\n                        if seq:\n                            c = seq\n                    except StopIteration:\n                        # Searched to end of string\n                        # and still didn't find it.\n                        i.rewind(i.index - index)\n\n                elif self.is_expanding() and c in (',', '}'):\n                    # We are Expanding within a group and found a group delimiter\n                    # Return what we gathered before the group delimiters.\n                    i.rewind(1)\n                    return (x for x in result)\n\n                # Squash the current set of literals.\n                result = self.squash(result, [c] if isinstance(c, str) else c)\n\n                c = next(i)\n        except StopIteration:\n            if self.is_expanding():\n                return None\n\n        return (x for x in result)\n\n    def combine(self, a, b):\n        \"\"\"A generator that combines two iterables.\"\"\"\n\n        for l in (a, b):\n            for x in l:\n                yield x\n\n    def get_sequence(self, c, i, depth):\n        \"\"\"\n        Get the sequence.\n\n        Get sequence between `{}`, such as: `{a,b}`, `{1..2[..inc]}`, etc.\n        It will basically crawl to the end or find a valid series.\n        \"\"\"\n\n        result = []\n        release = self.set_expanding()\n        has_comma = False  # Used to indicate validity of group (`{1..2}` are an exception).\n        is_empty = True  # Tracks whether the current slot is empty `{slot,slot,slot}`.\n\n        # Detect numerical and alphabetic series: `{1..2}` etc.\n        i.rewind(1)\n        item = self.get_range(i)\n        i.advance(1)\n        if item is not None:\n            self.release_expanding(release)\n            return (x for x in item)\n\n        try:\n            while c:\n                # Bash has some special top level logic. if `}` follows `{` but hasn't matched\n                # a group yet, keep going except when the first 2 bytes are `{}` which gets\n                # completely ignored.\n                keep_looking = depth == 1 and not has_comma  # and i.index not in self.skip_index\n                if (c == '}' and (not keep_looking or i.index == 2)):\n                    # If there is no comma, we know the sequence is bogus.\n                    if is_empty:\n                        result = (x for x in self.combine(result, ['']))\n                    if not has_comma:\n                        result = ('{' + literal + '}' for literal in result)\n                    self.release_expanding(release)\n                    return (x for x in result)\n\n                elif c == ',':\n                    # Must be the first element in the list.\n                    has_comma = True\n                    if is_empty:\n                        result = (x for x in self.combine(result, ['']))\n                    else:\n                        is_empty = True\n\n                else:\n                    if c == '}':\n                        # Top level: If we didn't find a comma, we haven't\n                        # completed the top level group. Request more and\n                        # append to what we already have for the first slot.\n                        if not result:\n                            result = (x for x in self.combine(result, [c]))\n                        else:\n                            result = self.squash(result, [c])\n                        value = self.get_literals(next(i), i, depth)\n                        if value is not None:\n                            result = self.squash(result, value)\n                            is_empty = False\n                    else:\n                        # Lower level: Try to find group, but give up if cannot acquire.\n                        value = self.get_literals(c, i, depth)\n                        if value is not None:\n                            result = (x for x in self.combine(result, value))\n                            is_empty = False\n\n                c = next(i)\n        except StopIteration:\n            self.release_expanding(release)\n            raise\n\n    def get_range(self, i):\n        \"\"\"\n        Check and retrieve range if value is a valid range.\n\n        Here we are looking to see if the value is series or range.\n        We look for `{1..2[..inc]}` or `{a..z[..inc]}` (negative numbers are fine).\n        \"\"\"\n\n        try:\n            m = i.match(RE_INT_ITER)\n            if m:\n                return self.get_int_range(*m.groups())\n\n            m = i.match(RE_CHR_ITER)\n            if m:\n                return self.get_char_range(*m.groups())\n        except Exception:  # pragma: no cover\n            # TODO: We really should never fail here,\n            # but if we do, assume the sequence range\n            # was invalid. This catch can probably\n            # be removed in the future with more testing.\n            pass\n\n        return None\n\n    def format_value(self, value, padding):\n        \"\"\"Get padding adjusting for negative values.\"\"\"\n\n        if padding:\n            return \"{:0{pad}d}\".format(value, pad=padding)\n\n        else:\n            return str(value)\n\n    def get_int_range(self, start, end, increment=None):\n        \"\"\"Get an integer range between start and end and increments of increment.\"\"\"\n\n        first, last = int(start), int(end)\n        increment = int(increment) if increment is not None else 1\n        max_length = max(len(start), len(end))\n\n        # Zero doesn't make sense as an incrementer\n        # but like bash, just assume one\n        if increment == 0:\n            increment = 1\n\n        if start[0] == '-':\n            start = start[1:]\n\n        if end[0] == '-':\n            end = end[1:]\n\n        if (len(start) > 1 and start[0] == '0') or (len(end) > 1 and end[0] == '0'):\n            padding = max_length\n\n        else:\n            padding = 0\n\n        if first < last:\n            r = range(first, last + 1, -increment if increment < 0 else increment)\n\n        else:\n            r = range(first, last - 1, increment if increment < 0 else -increment)\n\n        return (self.format_value(value, padding) for value in r)\n\n    def get_char_range(self, start, end, increment=None):\n        \"\"\"Get a range of alphabetic characters.\"\"\"\n\n        increment = int(increment) if increment else 1\n        if increment < 0:\n            increment = -increment\n\n        # Zero doesn't make sense as an incrementer\n        # but like bash, just assume one\n        if increment == 0:\n            increment = 1\n\n        inverse = start > end\n        alpha = _nalpha if inverse else _alpha\n\n        start = alpha.index(start)\n        end = alpha.index(end)\n\n        if start < end:\n            return (c for c in alpha[start:end + 1:increment])\n\n        else:\n            return (c for c in alpha[end:start + 1:increment])\n\n    def expand(self, string):\n        \"\"\"Expand.\"\"\"\n\n        self.expanding = False\n        empties = []\n        found_literal = False\n        if string:\n            i = iter(StringIter(string))\n            for x in self.get_literals(next(i), i, 0):\n                # We don't want to return trailing empty strings.\n                # Store empty strings and output only when followed by a literal.\n                if not x:\n                    empties.append(x)\n                    continue\n                found_literal = True\n                while empties:\n                    yield empties.pop(0)\n                yield x\n        empties = []\n\n        # We found no literals so return an empty string\n        if not found_literal:\n            yield \"\"\n",
+        "bracex/__meta__.py": "\"\"\"Meta related things.\"\"\"\nfrom __future__ import unicode_literals\nfrom collections import namedtuple\nimport re\n\nRE_VER = re.compile(\n    r'''(?x)\n    (?P<major>\\d+)(?:\\.(?P<minor>\\d+))?(?:\\.(?P<micro>\\d+))?\n    (?:(?P<type>a|b|rc)(?P<pre>\\d+))?\n    (?:\\.post(?P<post>\\d+))?\n    (?:\\.dev(?P<dev>\\d+))?\n    '''\n)\n\nREL_MAP = {\n    \".dev\": \"\",\n    \".dev-alpha\": \"a\",\n    \".dev-beta\": \"b\",\n    \".dev-candidate\": \"rc\",\n    \"alpha\": \"a\",\n    \"beta\": \"b\",\n    \"candidate\": \"rc\",\n    \"final\": \"\"\n}\n\nDEV_STATUS = {\n    \".dev\": \"2 - Pre-Alpha\",\n    \".dev-alpha\": \"2 - Pre-Alpha\",\n    \".dev-beta\": \"2 - Pre-Alpha\",\n    \".dev-candidate\": \"2 - Pre-Alpha\",\n    \"alpha\": \"3 - Alpha\",\n    \"beta\": \"4 - Beta\",\n    \"candidate\": \"4 - Beta\",\n    \"final\": \"5 - Production/Stable\"\n}\n\nPRE_REL_MAP = {\"a\": 'alpha', \"b\": 'beta', \"rc\": 'candidate'}\n\n\nclass Version(namedtuple(\"Version\", [\"major\", \"minor\", \"micro\", \"release\", \"pre\", \"post\", \"dev\"])):\n    \"\"\"\n    Get the version (PEP 440).\n\n    A biased approach to the PEP 440 semantic version.\n\n    Provides a tuple structure which is sorted for comparisons `v1 > v2` etc.\n      (major, minor, micro, release type, pre-release build, post-release build, development release build)\n    Release types are named in is such a way they are comparable with ease.\n    Accessors to check if a development, pre-release, or post-release build. Also provides accessor to get\n    development status for setup files.\n\n    How it works (currently):\n\n    - You must specify a release type as either `final`, `alpha`, `beta`, or `candidate`.\n    - To define a development release, you can use either `.dev`, `.dev-alpha`, `.dev-beta`, or `.dev-candidate`.\n      The dot is used to ensure all development specifiers are sorted before `alpha`.\n      You can specify a `dev` number for development builds, but do not have to as implicit development releases\n      are allowed.\n    - You must specify a `pre` value greater than zero if using a prerelease as this project (not PEP 440) does not\n      allow implicit prereleases.\n    - You can optionally set `post` to a value greater than zero to make the build a post release. While post releases\n      are technically allowed in prereleases, it is strongly discouraged, so we are rejecting them. It should be\n      noted that we do not allow `post0` even though PEP 440 does not restrict this. This project specifically\n      does not allow implicit post releases.\n    - It should be noted that we do not support epochs `1!` or local versions `+some-custom.version-1`.\n\n    Acceptable version releases:\n\n    ```\n    Version(1, 0, 0, \"final\")                    1.0\n    Version(1, 2, 0, \"final\")                    1.2\n    Version(1, 2, 3, \"final\")                    1.2.3\n    Version(1, 2, 0, \".dev-alpha\", pre=4)        1.2a4\n    Version(1, 2, 0, \".dev-beta\", pre=4)         1.2b4\n    Version(1, 2, 0, \".dev-candidate\", pre=4)    1.2rc4\n    Version(1, 2, 0, \"final\", post=1)            1.2.post1\n    Version(1, 2, 3, \".dev\")                     1.2.3.dev0\n    Version(1, 2, 3, \".dev\", dev=1)              1.2.3.dev1\n    ```\n\n    \"\"\"\n\n    def __new__(cls, major, minor, micro, release=\"final\", pre=0, post=0, dev=0):\n        \"\"\"Validate version info.\"\"\"\n\n        # Ensure all parts are positive integers.\n        for value in (major, minor, micro, pre, post):\n            if not (isinstance(value, int) and value >= 0):\n                raise ValueError(\"All version parts except 'release' should be integers.\")\n\n        if release not in REL_MAP:\n            raise ValueError(\"'{}' is not a valid release type.\".format(release))\n\n        # Ensure valid pre-release (we do not allow implicit pre-releases).\n        if \".dev-candidate\" < release < \"final\":\n            if pre == 0:\n                raise ValueError(\"Implicit pre-releases not allowed.\")\n            elif dev:\n                raise ValueError(\"Version is not a development release.\")\n            elif post:\n                raise ValueError(\"Post-releases are not allowed with pre-releases.\")\n\n        # Ensure valid development or development/pre release\n        elif release < \"alpha\":\n            if release > \".dev\" and pre == 0:\n                raise ValueError(\"Implicit pre-release not allowed.\")\n            elif post:\n                raise ValueError(\"Post-releases are not allowed with pre-releases.\")\n\n        # Ensure a valid normal release\n        else:\n            if pre:\n                raise ValueError(\"Version is not a pre-release.\")\n            elif dev:\n                raise ValueError(\"Version is not a development release.\")\n\n        return super(Version, cls).__new__(cls, major, minor, micro, release, pre, post, dev)\n\n    def _is_pre(self):\n        \"\"\"Is prerelease.\"\"\"\n\n        return self.pre > 0\n\n    def _is_dev(self):\n        \"\"\"Is development.\"\"\"\n\n        return bool(self.release < \"alpha\")\n\n    def _is_post(self):\n        \"\"\"Is post.\"\"\"\n\n        return self.post > 0\n\n    def _get_dev_status(self):  # pragma: no cover\n        \"\"\"Get development status string.\"\"\"\n\n        return DEV_STATUS[self.release]\n\n    def _get_canonical(self):\n        \"\"\"Get the canonical output string.\"\"\"\n\n        # Assemble major, minor, micro version and append `pre`, `post`, or `dev` if needed..\n        if self.micro == 0:\n            ver = \"{}.{}\".format(self.major, self.minor)\n        else:\n            ver = \"{}.{}.{}\".format(self.major, self.minor, self.micro)\n        if self._is_pre():\n            ver += '{}{}'.format(REL_MAP[self.release], self.pre)\n        if self._is_post():\n            ver += \".post{}\".format(self.post)\n        if self._is_dev():\n            ver += \".dev{}\".format(self.dev)\n\n        return ver\n\n\ndef parse_version(ver, pre=False):\n    \"\"\"Parse version into a comparable Version tuple.\"\"\"\n\n    m = RE_VER.match(ver)\n\n    # Handle major, minor, micro\n    major = int(m.group('major'))\n    minor = int(m.group('minor')) if m.group('minor') else 0\n    micro = int(m.group('micro')) if m.group('micro') else 0\n\n    # Handle pre releases\n    if m.group('type'):\n        release = PRE_REL_MAP[m.group('type')]\n        pre = int(m.group('pre'))\n    else:\n        release = \"final\"\n        pre = 0\n\n    # Handle development releases\n    dev = m.group('dev') if m.group('dev') else 0\n    if m.group('dev'):\n        dev = int(m.group('dev'))\n        release = '.dev-' + release if pre else '.dev'\n    else:\n        dev = 0\n\n    # Handle post\n    post = int(m.group('post')) if m.group('post') else 0\n\n    return Version(major, minor, micro, release, pre, post, dev)\n\n\n__version_info__ = Version(2, 0, 1, \"final\")\n__version__ = __version_info__._get_canonical()\n",
+        "setup.py": "#!/usr/bin/env python\n# -*- coding: utf-8 -*-\n\"\"\"Setup package.\"\"\"\nfrom setuptools import setup, find_packages\nimport os\nimport importlib\n\n\ndef get_version():\n    \"\"\"Get version and version_info without importing the entire module.\"\"\"\n\n    path = os.path.join(os.path.dirname(__file__), 'bracex', '__meta__.py')\n    spec = importlib.util.spec_from_file_location(\"__meta__\", path)\n    module = importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(module)\n    vi = module.__version_info__\n    return vi._get_canonical(), vi._get_dev_status()\n\n\ndef get_requirements(req):\n    \"\"\"Load list of dependencies.\"\"\"\n\n    install_requires = []\n    with open(req) as f:\n        for line in f:\n            if not line.startswith(\"#\"):\n                install_requires.append(line.strip())\n    return install_requires\n\n\ndef get_description():\n    \"\"\"Get long description.\"\"\"\n\n    with open(\"README.md\", 'r') as f:\n        desc = f.read()\n    return desc\n\n\nVER, DEVSTATUS = get_version()\n\nsetup(\n    name='bracex',\n    python_requires=\">=3.6\",\n    version=VER,\n    keywords='bash brace expand',\n    description='Bash style brace expander.',\n    long_description=get_description(),\n    long_description_content_type='text/markdown',\n    author='Isaac Muse',\n    author_email='Isaac.Muse@gmail.com',\n    url='https://github.com/facelessuser/bracex',\n    packages=find_packages(exclude=['tests', 'tools']),\n    install_requires=get_requirements(\"requirements/project.txt\"),\n    license='MIT License',\n    classifiers=[\n        'Development Status :: %s' % DEVSTATUS,\n        'Environment :: Console',\n        'Intended Audience :: Developers',\n        'License :: OSI Approved :: MIT License',\n        'Operating System :: OS Independent',\n        'Programming Language :: Python :: 3',\n        'Programming Language :: Python :: 3.6',\n        'Programming Language :: Python :: 3.7',\n        'Programming Language :: Python :: 3.8',\n        'Programming Language :: Python :: 3.9',\n        'Topic :: Software Development :: Libraries :: Python Modules'\n    ]\n)\n",
+        "tests/__init__.py": "\"\"\"Unit test module.\"\"\"\n",
+        "tests/test_brace.py": "\"\"\"Test braces.\n\nLooking for brace test cases, I stumbled on https://github.com/juliangruber/brace-expansion.\nThe project contained great tests that mirror Bash 4.3's behavior.  And while this library\nwas written independently, we used their test sweet to bring this up to Bash 4.3 standard.\n\"\"\"\nimport unittest\nimport pytest\nimport bracex\nimport ast\nimport re\n\nRE_REMOVE = re.compile(r'^\\[|\\]$')\nBRE_REMOVE = re.compile(br'^\\[|\\]$')\n\n\ndef get_bash_cases():\n    \"\"\"Setup module.\"\"\"\n\n    re_split = re.compile(r'><><><><')\n\n    with open('tests/brace-results.txt', 'r') as r:\n        # Split by test cases\n        results = re_split.split(r.read())\n        results.pop()\n        # Split by line within test case\n        wanted = [x.split('\\n') for x in results]\n\n    with open('tests/brace-cases.txt', 'r') as r:\n        # Split by line ignoring commented lines.\n        # We may have blank lines that get included,\n        # But the test will compare those too, so it\n        # isn't a problem.\n        cases = [x.strip() for x in r.read().split('\\n') if not x.startswith('#')]\n        cases.pop()\n\n    bash_cases = []\n    while cases:\n        bash_cases.append((cases.pop(0), wanted.pop(0)))\n    return bash_cases\n\n\nclass TestBraces:\n    \"\"\"Test globbing.\"\"\"\n\n    dollar_cases = [\n        ['${1..3}', ['${1..3}']],\n        ['${a,b}${c,d}', ['${a,b}${c,d}']],\n        ['x${a,b}x${c,d}x', ['x${a,b}x${c,d}x']]\n    ]\n\n    empty_cases = [\n        ['-v{,,,,}', ['-v', '-v', '-v', '-v', '-v']],\n        ['{,,}', ['']],\n        ['', ['']]\n    ]\n\n    negative_incr_cases = [\n        ['{3..1}', ['3', '2', '1']],\n        ['{10..8}', ['10', '9', '8']],\n        ['{10..08}', ['10', '09', '08']],\n        ['{c..a}', ['c', 'b', 'a']],\n        ['{4..0..2}', ['4', '2', '0']],\n        ['{4..0..-2}', ['4', '2', '0']],\n        ['{e..a..2}', ['e', 'c', 'a']]\n    ]\n\n    nested_cases = [\n        ['{a,b{1..3},c}', ['a', 'b1', 'b2', 'b3', 'c']],\n        ['{{A..Z},{a..z}}', list('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz')],\n        ['ppp{,config,oe{,conf}}', ['ppp', 'pppconfig', 'pppoe', 'pppoeconf']]\n    ]\n\n    order_cases = [\n        ['a{d,c,b}e', ['ade', 'ace', 'abe']]\n    ]\n\n    pad_cases = [\n        ['{09..11}', ['09', '10', '11']],\n        ['{9..11}', ['9', '10', '11']]\n    ]\n\n    sequence_cases = [\n        ['a{1..2}b{2..3}c', ['a1b2c', 'a1b3c', 'a2b2c', 'a2b3c']],\n        ['{1..2}{2..3}', ['12', '13', '22', '23']],\n        ['{0..8..2}', ['0', '2', '4', '6', '8']],\n        ['{1..8..2}', ['1', '3', '5', '7']],\n        ['{3..-2}', ['3', '2', '1', '0', '-1', '-2']],\n        ['1{a..b}2{b..c}3', ['1a2b3', '1a2c3', '1b2b3', '1b2c3']],\n        ['{a..b}{b..c}', ['ab', 'ac', 'bb', 'bc']],\n        ['{a..k..2}', ['a', 'c', 'e', 'g', 'i', 'k']],\n        ['{b..k..2}', ['b', 'd', 'f', 'h', 'j']]\n    ]\n\n    error_cases = [\n        # This would fail in bash, but we won't fail because we aren't Bash\n        ['{a,b,c}\\\\', ['a', 'b', 'c']]\n    ]\n\n    @staticmethod\n    def eval_str_esc(string):\n        r\"\"\"Evaluate buffer as a string buffer counting things like \\\\ as \\.\"\"\"\n\n        return ast.literal_eval('\"%s\"' % string.strip().replace('\"', '\\\\\"'))\n\n    @staticmethod\n    def assert_equal(a, b):\n        \"\"\"Assert equal.\"\"\"\n\n        assert a == b, \"Comparison between objects yielded False.\"\n\n    @classmethod\n    def eval_brace_cases(cls, case):\n        \"\"\"Evaluate the brace cases.\"\"\"\n\n        print(\"PATTERN: \", case[0])\n        expanded_pattern = []\n        try:\n            expanded_pattern.extend(\n                list(bracex.iexpand(case[0]))\n            )\n        except Exception:\n            expanded_pattern.append(case[0])\n        result = expanded_pattern\n        goal = case[1]\n        print('TEST: ', result, '<=^=>', goal, '\\n')\n        cls.assert_equal(result, goal)\n\n    @pytest.mark.parametrize(\"case\", error_cases)\n    def test_internal_errors(self, case):\n        \"\"\"Test trailing escape.\"\"\"\n\n        self.eval_brace_cases(case)\n\n    @pytest.mark.parametrize(\"case\", dollar_cases)\n    def test_dollar_expand(self, case):\n        \"\"\"Test that dollar expansions don't expand.\"\"\"\n\n        self.eval_brace_cases(case)\n\n    @pytest.mark.parametrize(\"case\", empty_cases)\n    def test_empty_expand(self, case):\n        \"\"\"Test empty expansion.\"\"\"\n\n        self.eval_brace_cases(case)\n\n    @pytest.mark.parametrize(\"case\", negative_incr_cases)\n    def test_negative_incr_expand(self, case):\n        \"\"\"Test negative increment expansion.\"\"\"\n\n        self.eval_brace_cases(case)\n\n    @pytest.mark.parametrize(\"case\", nested_cases)\n    def test_nested_expand(self, case):\n        \"\"\"Test nested expansion.\"\"\"\n\n        self.eval_brace_cases(case)\n\n    @pytest.mark.parametrize(\"case\", order_cases)\n    def test_order_expand(self, case):\n        \"\"\"Test ordered expansion.\"\"\"\n\n        self.eval_brace_cases(case)\n\n    @pytest.mark.parametrize(\"case\", pad_cases)\n    def test_pad_expand(self, case):\n        \"\"\"Test padded expansion.\"\"\"\n\n        self.eval_brace_cases(case)\n\n    @pytest.mark.parametrize(\"case\", sequence_cases)\n    def test_sequence_expand(self, case):\n        \"\"\"Test sequence expansion.\"\"\"\n\n        self.eval_brace_cases(case)\n\n    @pytest.mark.parametrize(\"case\", get_bash_cases())\n    def test_bash_cases(self, case):\n        \"\"\"Test bash cases.\"\"\"\n\n        test_case = self.eval_str_esc(case[0])\n        entry = case[1]\n\n        print('TEST: ', test_case)\n        self.assert_equal(test_case, entry[0])\n        expansions = bracex.expand(test_case)\n        if not (len(expansions) == 1 and not expansions[0]):\n            index = 1\n            for a in expansions:\n                b = RE_REMOVE.sub('', entry[index])\n                print('    ', a, '<==>', b)\n                self.assert_equal(a, b)\n                index += 1\n\n        # Bytes\n        test_case = test_case.encode('utf-8')\n        self.assert_equal(test_case, entry[0].encode('utf-8'))\n        expansions = bracex.expand(test_case)\n        if not (len(expansions) == 1 and not expansions[0]):\n            index = 1\n            for a in expansions:\n                b = BRE_REMOVE.sub(b'', entry[index].encode('utf-8'))\n                print('    ', a, '<==>', b)\n                self.assert_equal(a, b)\n                index += 1\n\n\nclass TestExpansionLimit(unittest.TestCase):\n    \"\"\"Test brace expansion limit.\"\"\"\n\n    def test_expansion_limt_expand(self):\n        \"\"\"Test expansion limit with `expand`.\"\"\"\n\n        with self.assertRaises(bracex.ExpansionLimitException):\n            bracex.expand('{1..11}', limit=10)\n\n    def test_expansion_limt_iexpand(self):\n        \"\"\"Test expansion limit with `iexpand`.\"\"\"\n\n        with self.assertRaises(bracex.ExpansionLimitException):\n            list(bracex.iexpand('{1..11}', limit=10))\n\n    def test_expansion_no_limit_expand(self):\n        \"\"\"Test expansion with no limit with `expand`.\"\"\"\n\n        self.assertEqual(len(bracex.expand('{1..11}', limit=0)), 11)\n\n    def test_expansion_no_limit_iexpand(self):\n        \"\"\"Test expansion with no limit with `iexpand`.\"\"\"\n\n        self.assertEqual(len(list(bracex.iexpand('{1..11}', limit=0))), 11)\n",
+        "tests/test_versions.py": "\"\"\"Version tests.\"\"\"\nfrom __future__ import unicode_literals\nimport unittest\nfrom bracex.__meta__ import Version, parse_version\n\n\nclass TestVersion(unittest.TestCase):\n    \"\"\"Test versions.\"\"\"\n\n    def test_version_output(self):\n        \"\"\"Test that versions generate proper strings.\"\"\"\n\n        assert Version(1, 0, 0, \"final\")._get_canonical() == \"1.0\"\n        assert Version(1, 2, 0, \"final\")._get_canonical() == \"1.2\"\n        assert Version(1, 2, 3, \"final\")._get_canonical() == \"1.2.3\"\n        assert Version(1, 2, 0, \"alpha\", pre=4)._get_canonical() == \"1.2a4\"\n        assert Version(1, 2, 0, \"beta\", pre=4)._get_canonical() == \"1.2b4\"\n        assert Version(1, 2, 0, \"candidate\", pre=4)._get_canonical() == \"1.2rc4\"\n        assert Version(1, 2, 0, \"final\", post=1)._get_canonical() == \"1.2.post1\"\n        assert Version(1, 2, 3, \".dev-alpha\", pre=1)._get_canonical() == \"1.2.3a1.dev0\"\n        assert Version(1, 2, 3, \".dev\")._get_canonical() == \"1.2.3.dev0\"\n        assert Version(1, 2, 3, \".dev\", dev=1)._get_canonical() == \"1.2.3.dev1\"\n\n    def test_version_comparison(self):\n        \"\"\"Test that versions compare proper.\"\"\"\n\n        assert Version(1, 0, 0, \"final\") < Version(1, 2, 0, \"final\")\n        assert Version(1, 2, 0, \"alpha\", pre=4) < Version(1, 2, 0, \"final\")\n        assert Version(1, 2, 0, \"final\") < Version(1, 2, 0, \"final\", post=1)\n        assert Version(1, 2, 3, \".dev-beta\", pre=2) < Version(1, 2, 3, \"beta\", pre=2)\n        assert Version(1, 2, 3, \".dev\") < Version(1, 2, 3, \".dev-beta\", pre=2)\n        assert Version(1, 2, 3, \".dev\") < Version(1, 2, 3, \".dev\", dev=1)\n\n    def test_version_parsing(self):\n        \"\"\"Test version parsing.\"\"\"\n\n        assert parse_version(\n            Version(1, 0, 0, \"final\")._get_canonical()\n        ) == Version(1, 0, 0, \"final\")\n        assert parse_version(\n            Version(1, 2, 0, \"final\")._get_canonical()\n        ) == Version(1, 2, 0, \"final\")\n        assert parse_version(\n            Version(1, 2, 3, \"final\")._get_canonical()\n        ) == Version(1, 2, 3, \"final\")\n        assert parse_version(\n            Version(1, 2, 0, \"alpha\", pre=4)._get_canonical()\n        ) == Version(1, 2, 0, \"alpha\", pre=4)\n        assert parse_version(\n            Version(1, 2, 0, \"beta\", pre=4)._get_canonical()\n        ) == Version(1, 2, 0, \"beta\", pre=4)\n        assert parse_version(\n            Version(1, 2, 0, \"candidate\", pre=4)._get_canonical()\n        ) == Version(1, 2, 0, \"candidate\", pre=4)\n        assert parse_version(\n            Version(1, 2, 0, \"final\", post=1)._get_canonical()\n        ) == Version(1, 2, 0, \"final\", post=1)\n        assert parse_version(\n            Version(1, 2, 3, \".dev-alpha\", pre=1)._get_canonical()\n        ) == Version(1, 2, 3, \".dev-alpha\", pre=1)\n        assert parse_version(\n            Version(1, 2, 3, \".dev\")._get_canonical()\n        ) == Version(1, 2, 3, \".dev\")\n        assert parse_version(\n            Version(1, 2, 3, \".dev\", dev=1)._get_canonical()\n        ) == Version(1, 2, 3, \".dev\", dev=1)\n\n    def test_asserts(self):\n        \"\"\"Test asserts.\"\"\"\n\n        with self.assertRaises(ValueError):\n            Version(\"1\", \"2\", \"3\")\n        with self.assertRaises(ValueError):\n            Version(1, 2, 3, 1)\n        with self.assertRaises(ValueError):\n            Version(\"1\", \"2\", \"3\")\n        with self.assertRaises(ValueError):\n            Version(1, 2, 3, \"bad\")\n        with self.assertRaises(ValueError):\n            Version(1, 2, 3, \"alpha\")\n        with self.assertRaises(ValueError):\n            Version(1, 2, 3, \"alpha\", pre=1, dev=1)\n        with self.assertRaises(ValueError):\n            Version(1, 2, 3, \"alpha\", pre=1, post=1)\n        with self.assertRaises(ValueError):\n            Version(1, 2, 3, \".dev-alpha\")\n        with self.assertRaises(ValueError):\n            Version(1, 2, 3, \".dev-alpha\", pre=1, post=1)\n        with self.assertRaises(ValueError):\n            Version(1, 2, 3, pre=1)\n        with self.assertRaises(ValueError):\n            Version(1, 2, 3, dev=1)\n"
+      }
+    },
+    "head": {
+      "files": {
+        "bracex/__init__.py": "\"\"\"\nA Bash like brace expander.\n\nLicensed under MIT\nCopyright (c) 2018 - 2020 Isaac Muse <isaacmuse@gmail.com>\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated\ndocumentation files (the \"Software\"), to deal in the Software without restriction, including without limitation\nthe rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software,\nand to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions\nof the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED\nTO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL\nTHE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF\nCONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS\nIN THE SOFTWARE.\n\"\"\"\nimport itertools\nimport re\nfrom .__meta__ import __version_info__, __version__  # noqa: F401\n\n__all__ = ('expand', 'iexpand')\n\n_alpha = [chr(x) if x != 0x5c else '' for x in range(ord('A'), ord('z') + 1)]\n_nalpha = list(reversed(_alpha))\n\nRE_INT_ITER = re.compile(r'(-?\\d+)\\.{2}(-?\\d+)(?:\\.{2}(-?\\d+))?(?=\\})')\nRE_CHR_ITER = re.compile(r'([A-Za-z])\\.{2}([A-Za-z])(?:\\.{2}(-?\\d+))?(?=\\})')\n\nDEFAULT_LIMIT = 1000\n\n\nclass ExpansionLimitException(Exception):\n    \"\"\"Brace expansion limit exception.\"\"\"\n\n\ndef expand(string, keep_escapes=False, limit=DEFAULT_LIMIT):\n    \"\"\"Expand braces.\"\"\"\n\n    return list(iexpand(string, keep_escapes, limit))\n\n\ndef iexpand(string, keep_escapes=False, limit=DEFAULT_LIMIT):\n    \"\"\"Expand braces and return an iterator.\"\"\"\n\n    if isinstance(string, bytes):\n        is_bytes = True\n        string = string.decode('latin-1')\n\n    else:\n        is_bytes = False\n\n    for count, entry in enumerate(ExpandBrace(keep_escapes).expand(string), 1):\n        if 0 < limit < count:\n            raise ExpansionLimitException('Brace expansion has exceeded the limit of {:d}'.format(1))\n        yield entry.encode('latin-1') if is_bytes else entry\n\n\nclass StringIter(object):\n    \"\"\"Preprocess replace tokens.\"\"\"\n\n    def __init__(self, string):\n        \"\"\"Initialize.\"\"\"\n\n        self._string = string\n        self._index = 0\n\n    def __iter__(self):\n        \"\"\"Iterate.\"\"\"\n\n        return self\n\n    def __next__(self):\n        \"\"\"Python 3 iterator compatible next.\"\"\"\n\n        return self.iternext()\n\n    def match(self, pattern):\n        \"\"\"Perform regex match at index.\"\"\"\n\n        m = pattern.match(self._string, self._index)\n        if m:\n            self._index = m.end()\n        return m\n\n    @property\n    def index(self):\n        \"\"\"Get current index.\"\"\"\n\n        return self._index\n\n    def previous(self):  # pragma: no cover\n        \"\"\"Get previous char.\"\"\"\n\n        return self._string[self._index - 1]\n\n    def advance(self, count):\n        \"\"\"Advanced the index.\"\"\"\n\n        self._index += count\n\n    def rewind(self, count):\n        \"\"\"Rewind index.\"\"\"\n\n        if count > self._index:  # pragma: no cover\n            raise ValueError(\"Can't rewind past beginning!\")\n\n        self._index -= count\n\n    def iternext(self):\n        \"\"\"Iterate through characters of the string.\"\"\"\n\n        try:\n            char = self._string[self._index]\n            self._index += 1\n        except IndexError:  # pragma: no cover\n            raise StopIteration\n\n        return char\n\n\nclass ExpandBrace(object):\n    \"\"\"Expand braces like in Bash.\"\"\"\n\n    def __init__(self, keep_escapes=False):\n        \"\"\"Initialize.\"\"\"\n\n        self.detph = 0\n        self.expanding = False\n        self.keep_escapes = keep_escapes\n\n    def set_expanding(self):\n        \"\"\"Set that we are expanding a sequence, and return whether a release is required by the caller.\"\"\"\n\n        status = not self.expanding\n        if status:\n            self.expanding = True\n        return status\n\n    def is_expanding(self):\n        \"\"\"Get status of whether we are expanding.\"\"\"\n\n        return self.expanding\n\n    def release_expanding(self, release):\n        \"\"\"Release the expand status.\"\"\"\n\n        if release:\n            self.expanding = False\n\n    def get_escape(self, c, i):\n        \"\"\"Get an escape.\"\"\"\n\n        try:\n            escaped = next(i)\n        except StopIteration:\n            escaped = ''\n        return c + escaped if self.keep_escapes else escaped\n\n    def squash(self, a, b):\n        \"\"\"\n        Returns a generator that squashes two iterables into one.\n\n        ```\n        ['this', 'that'], [[' and', ' or']] => ['this and', 'this or', 'that and', 'that or']\n        ```\n        \"\"\"\n\n        return ((''.join(x) if isinstance(x, tuple) else x) for x in itertools.product(a, b))\n\n    def get_literals(self, c, i, depth):\n        \"\"\"\n        Get a string literal.\n\n        Gather all the literal chars up to opening curly or closing brace.\n        Also gather chars between braces and commas within a group (is_expanding).\n        \"\"\"\n\n        result = ['']\n        is_dollar = False\n\n        try:\n            while c:\n                ignore_brace = is_dollar\n                is_dollar = False\n\n                if c == '$':\n                    is_dollar = True\n\n                elif c == '\\\\':\n                    c = [self.get_escape(c, i)]\n\n                elif not ignore_brace and c == '{':\n                    # Try and get the group\n                    index = i.index\n                    try:\n                        seq = self.get_sequence(next(i), i, depth + 1)\n                        if seq:\n                            c = seq\n                    except StopIteration:\n                        # Searched to end of string\n                        # and still didn't find it.\n                        i.rewind(i.index - index)\n\n                elif self.is_expanding() and c in (',', '}'):\n                    # We are Expanding within a group and found a group delimiter\n                    # Return what we gathered before the group delimiters.\n                    i.rewind(1)\n                    return (x for x in result)\n\n                # Squash the current set of literals.\n                result = self.squash(result, [c] if isinstance(c, str) else c)\n\n                c = next(i)\n        except StopIteration:\n            if self.is_expanding():\n                return None\n\n        return (x for x in result)\n\n    def combine(self, a, b):\n        \"\"\"A generator that combines two iterables.\"\"\"\n\n        for l in (a, b):\n            for x in l:\n                yield x\n\n    def get_sequence(self, c, i, depth):\n        \"\"\"\n        Get the sequence.\n\n        Get sequence between `{}`, such as: `{a,b}`, `{1..2[..inc]}`, etc.\n        It will basically crawl to the end or find a valid series.\n        \"\"\"\n\n        result = []\n        release = self.set_expanding()\n        has_comma = False  # Used to indicate validity of group (`{1..2}` are an exception).\n        is_empty = True  # Tracks whether the current slot is empty `{slot,slot,slot}`.\n\n        # Detect numerical and alphabetic series: `{1..2}` etc.\n        i.rewind(1)\n        item = self.get_range(i)\n        i.advance(1)\n        if item is not None:\n            self.release_expanding(release)\n            return (x for x in item)\n\n        try:\n            while c:\n                # Bash has some special top level logic. if `}` follows `{` but hasn't matched\n                # a group yet, keep going except when the first 2 bytes are `{}` which gets\n                # completely ignored.\n                keep_looking = depth == 1 and not has_comma  # and i.index not in self.skip_index\n                if (c == '}' and (not keep_looking or i.index == 2)):\n                    # If there is no comma, we know the sequence is bogus.\n                    if is_empty:\n                        result = (x for x in self.combine(result, ['']))\n                    if not has_comma:\n                        result = ('{' + literal + '}' for literal in result)\n                    self.release_expanding(release)\n                    return (x for x in result)\n\n                elif c == ',':\n                    # Must be the first element in the list.\n                    has_comma = True\n                    if is_empty:\n                        result = (x for x in self.combine(result, ['']))\n                    else:\n                        is_empty = True\n\n                else:\n                    if c == '}':\n                        # Top level: If we didn't find a comma, we haven't\n                        # completed the top level group. Request more and\n                        # append to what we already have for the first slot.\n                        if not result:\n                            result = (x for x in self.combine(result, [c]))\n                        else:\n                            result = self.squash(result, [c])\n                        value = self.get_literals(next(i), i, depth)\n                        if value is not None:\n                            result = self.squash(result, value)\n                            is_empty = False\n                    else:\n                        # Lower level: Try to find group, but give up if cannot acquire.\n                        value = self.get_literals(c, i, depth)\n                        if value is not None:\n                            result = (x for x in self.combine(result, value))\n                            is_empty = False\n\n                c = next(i)\n        except StopIteration:\n            self.release_expanding(release)\n            raise\n\n    def get_range(self, i):\n        \"\"\"\n        Check and retrieve range if value is a valid range.\n\n        Here we are looking to see if the value is series or range.\n        We look for `{1..2[..inc]}` or `{a..z[..inc]}` (negative numbers are fine).\n        \"\"\"\n\n        try:\n            m = i.match(RE_INT_ITER)\n            if m:\n                return self.get_int_range(*m.groups())\n\n            m = i.match(RE_CHR_ITER)\n            if m:\n                return self.get_char_range(*m.groups())\n        except Exception:  # pragma: no cover\n            # TODO: We really should never fail here,\n            # but if we do, assume the sequence range\n            # was invalid. This catch can probably\n            # be removed in the future with more testing.\n            pass\n\n        return None\n\n    def format_value(self, value, padding):\n        \"\"\"Get padding adjusting for negative values.\"\"\"\n\n        if padding:\n            return \"{:0{pad}d}\".format(value, pad=padding)\n\n        else:\n            return str(value)\n\n    def get_int_range(self, start, end, increment=None):\n        \"\"\"Get an integer range between start and end and increments of increment.\"\"\"\n\n        first, last = int(start), int(end)\n        increment = int(increment) if increment is not None else 1\n        max_length = max(len(start), len(end))\n\n        # Zero doesn't make sense as an incrementer\n        # but like bash, just assume one\n        if increment == 0:\n            increment = 1\n\n        if start[0] == '-':\n            start = start[1:]\n\n        if end[0] == '-':\n            end = end[1:]\n\n        if (len(start) > 1 and start[0] == '0') or (len(end) > 1 and end[0] == '0'):\n            padding = max_length\n\n        else:\n            padding = 0\n\n        if first < last:\n            r = range(first, last + 1, -increment if increment < 0 else increment)\n\n        else:\n            r = range(first, last - 1, increment if increment < 0 else -increment)\n\n        return (self.format_value(value, padding) for value in r)\n\n    def get_char_range(self, start, end, increment=None):\n        \"\"\"Get a range of alphabetic characters.\"\"\"\n\n        increment = int(increment) if increment else 1\n        if increment < 0:\n            increment = -increment\n\n        # Zero doesn't make sense as an incrementer\n        # but like bash, just assume one\n        if increment == 0:\n            increment = 1\n\n        inverse = start > end\n        alpha = _nalpha if inverse else _alpha\n\n        start = alpha.index(start)\n        end = alpha.index(end)\n\n        if start < end:\n            return (c for c in alpha[start:end + 1:increment])\n\n        else:\n            return (c for c in alpha[end:start + 1:increment])\n\n    def expand(self, string):\n        \"\"\"Expand.\"\"\"\n\n        self.expanding = False\n        empties = []\n        found_literal = False\n        if string:\n            i = iter(StringIter(string))\n            value = self.get_literals(next(i), i, 0)\n            if value is not None:\n                for x in value:\n                    # We don't want to return trailing empty strings.\n                    # Store empty strings and output only when followed by a literal.\n                    if not x:\n                        empties.append(x)\n                        continue\n                    found_literal = True\n                    while empties:\n                        yield empties.pop(0)\n                    yield x\n        empties = []\n\n        # We found no literals so return an empty string\n        if not found_literal:\n            yield \"\"\n",
+        "bracex/__meta__.py": "\"\"\"Meta related things.\"\"\"\nfrom __future__ import unicode_literals\nfrom collections import namedtuple\nimport re\n\nRE_VER = re.compile(\n    r'''(?x)\n    (?P<major>\\d+)(?:\\.(?P<minor>\\d+))?(?:\\.(?P<micro>\\d+))?\n    (?:(?P<type>a|b|rc)(?P<pre>\\d+))?\n    (?:\\.post(?P<post>\\d+))?\n    (?:\\.dev(?P<dev>\\d+))?\n    '''\n)\n\nREL_MAP = {\n    \".dev\": \"\",\n    \".dev-alpha\": \"a\",\n    \".dev-beta\": \"b\",\n    \".dev-candidate\": \"rc\",\n    \"alpha\": \"a\",\n    \"beta\": \"b\",\n    \"candidate\": \"rc\",\n    \"final\": \"\"\n}\n\nDEV_STATUS = {\n    \".dev\": \"2 - Pre-Alpha\",\n    \".dev-alpha\": \"2 - Pre-Alpha\",\n    \".dev-beta\": \"2 - Pre-Alpha\",\n    \".dev-candidate\": \"2 - Pre-Alpha\",\n    \"alpha\": \"3 - Alpha\",\n    \"beta\": \"4 - Beta\",\n    \"candidate\": \"4 - Beta\",\n    \"final\": \"5 - Production/Stable\"\n}\n\nPRE_REL_MAP = {\"a\": 'alpha', \"b\": 'beta', \"rc\": 'candidate'}\n\n\nclass Version(namedtuple(\"Version\", [\"major\", \"minor\", \"micro\", \"release\", \"pre\", \"post\", \"dev\"])):\n    \"\"\"\n    Get the version (PEP 440).\n\n    A biased approach to the PEP 440 semantic version.\n\n    Provides a tuple structure which is sorted for comparisons `v1 > v2` etc.\n      (major, minor, micro, release type, pre-release build, post-release build, development release build)\n    Release types are named in is such a way they are comparable with ease.\n    Accessors to check if a development, pre-release, or post-release build. Also provides accessor to get\n    development status for setup files.\n\n    How it works (currently):\n\n    - You must specify a release type as either `final`, `alpha`, `beta`, or `candidate`.\n    - To define a development release, you can use either `.dev`, `.dev-alpha`, `.dev-beta`, or `.dev-candidate`.\n      The dot is used to ensure all development specifiers are sorted before `alpha`.\n      You can specify a `dev` number for development builds, but do not have to as implicit development releases\n      are allowed.\n    - You must specify a `pre` value greater than zero if using a prerelease as this project (not PEP 440) does not\n      allow implicit prereleases.\n    - You can optionally set `post` to a value greater than zero to make the build a post release. While post releases\n      are technically allowed in prereleases, it is strongly discouraged, so we are rejecting them. It should be\n      noted that we do not allow `post0` even though PEP 440 does not restrict this. This project specifically\n      does not allow implicit post releases.\n    - It should be noted that we do not support epochs `1!` or local versions `+some-custom.version-1`.\n\n    Acceptable version releases:\n\n    ```\n    Version(1, 0, 0, \"final\")                    1.0\n    Version(1, 2, 0, \"final\")                    1.2\n    Version(1, 2, 3, \"final\")                    1.2.3\n    Version(1, 2, 0, \".dev-alpha\", pre=4)        1.2a4\n    Version(1, 2, 0, \".dev-beta\", pre=4)         1.2b4\n    Version(1, 2, 0, \".dev-candidate\", pre=4)    1.2rc4\n    Version(1, 2, 0, \"final\", post=1)            1.2.post1\n    Version(1, 2, 3, \".dev\")                     1.2.3.dev0\n    Version(1, 2, 3, \".dev\", dev=1)              1.2.3.dev1\n    ```\n\n    \"\"\"\n\n    def __new__(cls, major, minor, micro, release=\"final\", pre=0, post=0, dev=0):\n        \"\"\"Validate version info.\"\"\"\n\n        # Ensure all parts are positive integers.\n        for value in (major, minor, micro, pre, post):\n            if not (isinstance(value, int) and value >= 0):\n                raise ValueError(\"All version parts except 'release' should be integers.\")\n\n        if release not in REL_MAP:\n            raise ValueError(\"'{}' is not a valid release type.\".format(release))\n\n        # Ensure valid pre-release (we do not allow implicit pre-releases).\n        if \".dev-candidate\" < release < \"final\":\n            if pre == 0:\n                raise ValueError(\"Implicit pre-releases not allowed.\")\n            elif dev:\n                raise ValueError(\"Version is not a development release.\")\n            elif post:\n                raise ValueError(\"Post-releases are not allowed with pre-releases.\")\n\n        # Ensure valid development or development/pre release\n        elif release < \"alpha\":\n            if release > \".dev\" and pre == 0:\n                raise ValueError(\"Implicit pre-release not allowed.\")\n            elif post:\n                raise ValueError(\"Post-releases are not allowed with pre-releases.\")\n\n        # Ensure a valid normal release\n        else:\n            if pre:\n                raise ValueError(\"Version is not a pre-release.\")\n            elif dev:\n                raise ValueError(\"Version is not a development release.\")\n\n        return super(Version, cls).__new__(cls, major, minor, micro, release, pre, post, dev)\n\n    def _is_pre(self):\n        \"\"\"Is prerelease.\"\"\"\n\n        return self.pre > 0\n\n    def _is_dev(self):\n        \"\"\"Is development.\"\"\"\n\n        return bool(self.release < \"alpha\")\n\n    def _is_post(self):\n        \"\"\"Is post.\"\"\"\n\n        return self.post > 0\n\n    def _get_dev_status(self):  # pragma: no cover\n        \"\"\"Get development status string.\"\"\"\n\n        return DEV_STATUS[self.release]\n\n    def _get_canonical(self):\n        \"\"\"Get the canonical output string.\"\"\"\n\n        # Assemble major, minor, micro version and append `pre`, `post`, or `dev` if needed..\n        if self.micro == 0:\n            ver = \"{}.{}\".format(self.major, self.minor)\n        else:\n            ver = \"{}.{}.{}\".format(self.major, self.minor, self.micro)\n        if self._is_pre():\n            ver += '{}{}'.format(REL_MAP[self.release], self.pre)\n        if self._is_post():\n            ver += \".post{}\".format(self.post)\n        if self._is_dev():\n            ver += \".dev{}\".format(self.dev)\n\n        return ver\n\n\ndef parse_version(ver, pre=False):\n    \"\"\"Parse version into a comparable Version tuple.\"\"\"\n\n    m = RE_VER.match(ver)\n\n    # Handle major, minor, micro\n    major = int(m.group('major'))\n    minor = int(m.group('minor')) if m.group('minor') else 0\n    micro = int(m.group('micro')) if m.group('micro') else 0\n\n    # Handle pre releases\n    if m.group('type'):\n        release = PRE_REL_MAP[m.group('type')]\n        pre = int(m.group('pre'))\n    else:\n        release = \"final\"\n        pre = 0\n\n    # Handle development releases\n    dev = m.group('dev') if m.group('dev') else 0\n    if m.group('dev'):\n        dev = int(m.group('dev'))\n        release = '.dev-' + release if pre else '.dev'\n    else:\n        dev = 0\n\n    # Handle post\n    post = int(m.group('post')) if m.group('post') else 0\n\n    return Version(major, minor, micro, release, pre, post, dev)\n\n\n__version_info__ = Version(2, 0, 1, \"final\")\n__version__ = __version_info__._get_canonical()\n",
+        "setup.py": "#!/usr/bin/env python\n# -*- coding: utf-8 -*-\n\"\"\"Setup package.\"\"\"\nfrom setuptools import setup, find_packages\nimport os\nimport importlib\n\n\ndef get_version():\n    \"\"\"Get version and version_info without importing the entire module.\"\"\"\n\n    path = os.path.join(os.path.dirname(__file__), 'bracex', '__meta__.py')\n    spec = importlib.util.spec_from_file_location(\"__meta__\", path)\n    module = importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(module)\n    vi = module.__version_info__\n    return vi._get_canonical(), vi._get_dev_status()\n\n\ndef get_requirements(req):\n    \"\"\"Load list of dependencies.\"\"\"\n\n    install_requires = []\n    with open(req) as f:\n        for line in f:\n            if not line.startswith(\"#\"):\n                install_requires.append(line.strip())\n    return install_requires\n\n\ndef get_description():\n    \"\"\"Get long description.\"\"\"\n\n    with open(\"README.md\", 'r') as f:\n        desc = f.read()\n    return desc\n\n\nVER, DEVSTATUS = get_version()\n\nsetup(\n    name='bracex',\n    python_requires=\">=3.6\",\n    version=VER,\n    keywords='bash brace expand',\n    description='Bash style brace expander.',\n    long_description=get_description(),\n    long_description_content_type='text/markdown',\n    author='Isaac Muse',\n    author_email='Isaac.Muse@gmail.com',\n    url='https://github.com/facelessuser/bracex',\n    packages=find_packages(exclude=['tests', 'tools']),\n    install_requires=get_requirements(\"requirements/project.txt\"),\n    license='MIT License',\n    classifiers=[\n        'Development Status :: %s' % DEVSTATUS,\n        'Environment :: Console',\n        'Intended Audience :: Developers',\n        'License :: OSI Approved :: MIT License',\n        'Operating System :: OS Independent',\n        'Programming Language :: Python :: 3',\n        'Programming Language :: Python :: 3.6',\n        'Programming Language :: Python :: 3.7',\n        'Programming Language :: Python :: 3.8',\n        'Programming Language :: Python :: 3.9',\n        'Topic :: Software Development :: Libraries :: Python Modules'\n    ]\n)\n",
+        "tests/__init__.py": "\"\"\"Unit test module.\"\"\"\n",
+        "tests/test_brace.py": "\"\"\"Test braces.\n\nLooking for brace test cases, I stumbled on https://github.com/juliangruber/brace-expansion.\nThe project contained great tests that mirror Bash 4.3's behavior.  And while this library\nwas written independently, we used their test sweet to bring this up to Bash 4.3 standard.\n\"\"\"\nimport unittest\nimport pytest\nimport bracex\nimport ast\nimport re\n\nRE_REMOVE = re.compile(r'^\\[|\\]$')\nBRE_REMOVE = re.compile(br'^\\[|\\]$')\n\n\ndef get_bash_cases():\n    \"\"\"Setup module.\"\"\"\n\n    re_split = re.compile(r'><><><><')\n\n    with open('tests/brace-results.txt', 'r') as r:\n        # Split by test cases\n        results = re_split.split(r.read())\n        results.pop()\n        # Split by line within test case\n        wanted = [x.split('\\n') for x in results]\n\n    with open('tests/brace-cases.txt', 'r') as r:\n        # Split by line ignoring commented lines.\n        # We may have blank lines that get included,\n        # But the test will compare those too, so it\n        # isn't a problem.\n        cases = [x.strip() for x in r.read().split('\\n') if not x.startswith('#')]\n        cases.pop()\n\n    bash_cases = []\n    while cases:\n        bash_cases.append((cases.pop(0), wanted.pop(0)))\n    return bash_cases\n\n\nclass TestBraces:\n    \"\"\"Test globbing.\"\"\"\n\n    dollar_cases = [\n        ['${1..3}', ['${1..3}']],\n        ['${a,b}${c,d}', ['${a,b}${c,d}']],\n        ['x${a,b}x${c,d}x', ['x${a,b}x${c,d}x']]\n    ]\n\n    empty_cases = [\n        ['-v{,,,,}', ['-v', '-v', '-v', '-v', '-v']],\n        ['{,,}', ['']],\n        ['', ['']]\n    ]\n\n    negative_incr_cases = [\n        ['{3..1}', ['3', '2', '1']],\n        ['{10..8}', ['10', '9', '8']],\n        ['{10..08}', ['10', '09', '08']],\n        ['{c..a}', ['c', 'b', 'a']],\n        ['{4..0..2}', ['4', '2', '0']],\n        ['{4..0..-2}', ['4', '2', '0']],\n        ['{e..a..2}', ['e', 'c', 'a']]\n    ]\n\n    nested_cases = [\n        ['{a,b{1..3},c}', ['a', 'b1', 'b2', 'b3', 'c']],\n        ['{{A..Z},{a..z}}', list('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz')],\n        ['ppp{,config,oe{,conf}}', ['ppp', 'pppconfig', 'pppoe', 'pppoeconf']]\n    ]\n\n    order_cases = [\n        ['a{d,c,b}e', ['ade', 'ace', 'abe']]\n    ]\n\n    pad_cases = [\n        ['{09..11}', ['09', '10', '11']],\n        ['{9..11}', ['9', '10', '11']]\n    ]\n\n    sequence_cases = [\n        ['a{1..2}b{2..3}c', ['a1b2c', 'a1b3c', 'a2b2c', 'a2b3c']],\n        ['{1..2}{2..3}', ['12', '13', '22', '23']],\n        ['{0..8..2}', ['0', '2', '4', '6', '8']],\n        ['{1..8..2}', ['1', '3', '5', '7']],\n        ['{3..-2}', ['3', '2', '1', '0', '-1', '-2']],\n        ['1{a..b}2{b..c}3', ['1a2b3', '1a2c3', '1b2b3', '1b2c3']],\n        ['{a..b}{b..c}', ['ab', 'ac', 'bb', 'bc']],\n        ['{a..k..2}', ['a', 'c', 'e', 'g', 'i', 'k']],\n        ['{b..k..2}', ['b', 'd', 'f', 'h', 'j']]\n    ]\n\n    error_cases = [\n        # This would fail in bash, but we won't fail because we aren't Bash\n        ['{a,b,c}\\\\', ['a', 'b', 'c']]\n    ]\n\n    @staticmethod\n    def eval_str_esc(string):\n        r\"\"\"Evaluate buffer as a string buffer counting things like \\\\ as \\.\"\"\"\n\n        return ast.literal_eval('\"%s\"' % string.strip().replace('\"', '\\\\\"'))\n\n    @staticmethod\n    def assert_equal(a, b):\n        \"\"\"Assert equal.\"\"\"\n\n        assert a == b, \"Comparison between objects yielded False.\"\n\n    @classmethod\n    def eval_brace_cases(cls, case):\n        \"\"\"Evaluate the brace cases.\"\"\"\n\n        print(\"PATTERN: \", case[0])\n        expanded_pattern = []\n        try:\n            expanded_pattern.extend(\n                list(bracex.iexpand(case[0]))\n            )\n        except Exception:\n            expanded_pattern.append(case[0])\n        result = expanded_pattern\n        goal = case[1]\n        print('TEST: ', result, '<=^=>', goal, '\\n')\n        cls.assert_equal(result, goal)\n\n    @pytest.mark.parametrize(\"case\", error_cases)\n    def test_internal_errors(self, case):\n        \"\"\"Test trailing escape.\"\"\"\n\n        self.eval_brace_cases(case)\n\n    @pytest.mark.parametrize(\"case\", dollar_cases)\n    def test_dollar_expand(self, case):\n        \"\"\"Test that dollar expansions don't expand.\"\"\"\n\n        self.eval_brace_cases(case)\n\n    @pytest.mark.parametrize(\"case\", empty_cases)\n    def test_empty_expand(self, case):\n        \"\"\"Test empty expansion.\"\"\"\n\n        self.eval_brace_cases(case)\n\n    @pytest.mark.parametrize(\"case\", negative_incr_cases)\n    def test_negative_incr_expand(self, case):\n        \"\"\"Test negative increment expansion.\"\"\"\n\n        self.eval_brace_cases(case)\n\n    @pytest.mark.parametrize(\"case\", nested_cases)\n    def test_nested_expand(self, case):\n        \"\"\"Test nested expansion.\"\"\"\n\n        self.eval_brace_cases(case)\n\n    @pytest.mark.parametrize(\"case\", order_cases)\n    def test_order_expand(self, case):\n        \"\"\"Test ordered expansion.\"\"\"\n\n        self.eval_brace_cases(case)\n\n    @pytest.mark.parametrize(\"case\", pad_cases)\n    def test_pad_expand(self, case):\n        \"\"\"Test padded expansion.\"\"\"\n\n        self.eval_brace_cases(case)\n\n    @pytest.mark.parametrize(\"case\", sequence_cases)\n    def test_sequence_expand(self, case):\n        \"\"\"Test sequence expansion.\"\"\"\n\n        self.eval_brace_cases(case)\n\n    @pytest.mark.parametrize(\"case\", get_bash_cases())\n    def test_bash_cases(self, case):\n        \"\"\"Test bash cases.\"\"\"\n\n        test_case = self.eval_str_esc(case[0])\n        entry = case[1]\n\n        print('TEST: ', test_case)\n        self.assert_equal(test_case, entry[0])\n        expansions = bracex.expand(test_case)\n        if not (len(expansions) == 1 and not expansions[0]):\n            index = 1\n            for a in expansions:\n                b = RE_REMOVE.sub('', entry[index])\n                print('    ', a, '<==>', b)\n                self.assert_equal(a, b)\n                index += 1\n\n        # Bytes\n        test_case = test_case.encode('utf-8')\n        self.assert_equal(test_case, entry[0].encode('utf-8'))\n        expansions = bracex.expand(test_case)\n        if not (len(expansions) == 1 and not expansions[0]):\n            index = 1\n            for a in expansions:\n                b = BRE_REMOVE.sub(b'', entry[index].encode('utf-8'))\n                print('    ', a, '<==>', b)\n                self.assert_equal(a, b)\n                index += 1\n\n\nclass TestExpansionLimit(unittest.TestCase):\n    \"\"\"Test brace expansion limit.\"\"\"\n\n    def test_expansion_limt_expand(self):\n        \"\"\"Test expansion limit with `expand`.\"\"\"\n\n        with self.assertRaises(bracex.ExpansionLimitException):\n            bracex.expand('{1..11}', limit=10)\n\n    def test_expansion_limt_iexpand(self):\n        \"\"\"Test expansion limit with `iexpand`.\"\"\"\n\n        with self.assertRaises(bracex.ExpansionLimitException):\n            list(bracex.iexpand('{1..11}', limit=10))\n\n    def test_expansion_no_limit_expand(self):\n        \"\"\"Test expansion with no limit with `expand`.\"\"\"\n\n        self.assertEqual(len(bracex.expand('{1..11}', limit=0)), 11)\n\n    def test_expansion_no_limit_iexpand(self):\n        \"\"\"Test expansion with no limit with `iexpand`.\"\"\"\n\n        self.assertEqual(len(list(bracex.iexpand('{1..11}', limit=0))), 11)\n",
+        "tests/test_versions.py": "\"\"\"Version tests.\"\"\"\nfrom __future__ import unicode_literals\nimport unittest\nfrom bracex.__meta__ import Version, parse_version\n\n\nclass TestVersion(unittest.TestCase):\n    \"\"\"Test versions.\"\"\"\n\n    def test_version_output(self):\n        \"\"\"Test that versions generate proper strings.\"\"\"\n\n        assert Version(1, 0, 0, \"final\")._get_canonical() == \"1.0\"\n        assert Version(1, 2, 0, \"final\")._get_canonical() == \"1.2\"\n        assert Version(1, 2, 3, \"final\")._get_canonical() == \"1.2.3\"\n        assert Version(1, 2, 0, \"alpha\", pre=4)._get_canonical() == \"1.2a4\"\n        assert Version(1, 2, 0, \"beta\", pre=4)._get_canonical() == \"1.2b4\"\n        assert Version(1, 2, 0, \"candidate\", pre=4)._get_canonical() == \"1.2rc4\"\n        assert Version(1, 2, 0, \"final\", post=1)._get_canonical() == \"1.2.post1\"\n        assert Version(1, 2, 3, \".dev-alpha\", pre=1)._get_canonical() == \"1.2.3a1.dev0\"\n        assert Version(1, 2, 3, \".dev\")._get_canonical() == \"1.2.3.dev0\"\n        assert Version(1, 2, 3, \".dev\", dev=1)._get_canonical() == \"1.2.3.dev1\"\n\n    def test_version_comparison(self):\n        \"\"\"Test that versions compare proper.\"\"\"\n\n        assert Version(1, 0, 0, \"final\") < Version(1, 2, 0, \"final\")\n        assert Version(1, 2, 0, \"alpha\", pre=4) < Version(1, 2, 0, \"final\")\n        assert Version(1, 2, 0, \"final\") < Version(1, 2, 0, \"final\", post=1)\n        assert Version(1, 2, 3, \".dev-beta\", pre=2) < Version(1, 2, 3, \"beta\", pre=2)\n        assert Version(1, 2, 3, \".dev\") < Version(1, 2, 3, \".dev-beta\", pre=2)\n        assert Version(1, 2, 3, \".dev\") < Version(1, 2, 3, \".dev\", dev=1)\n\n    def test_version_parsing(self):\n        \"\"\"Test version parsing.\"\"\"\n\n        assert parse_version(\n            Version(1, 0, 0, \"final\")._get_canonical()\n        ) == Version(1, 0, 0, \"final\")\n        assert parse_version(\n            Version(1, 2, 0, \"final\")._get_canonical()\n        ) == Version(1, 2, 0, \"final\")\n        assert parse_version(\n            Version(1, 2, 3, \"final\")._get_canonical()\n        ) == Version(1, 2, 3, \"final\")\n        assert parse_version(\n            Version(1, 2, 0, \"alpha\", pre=4)._get_canonical()\n        ) == Version(1, 2, 0, \"alpha\", pre=4)\n        assert parse_version(\n            Version(1, 2, 0, \"beta\", pre=4)._get_canonical()\n        ) == Version(1, 2, 0, \"beta\", pre=4)\n        assert parse_version(\n            Version(1, 2, 0, \"candidate\", pre=4)._get_canonical()\n        ) == Version(1, 2, 0, \"candidate\", pre=4)\n        assert parse_version(\n            Version(1, 2, 0, \"final\", post=1)._get_canonical()\n        ) == Version(1, 2, 0, \"final\", post=1)\n        assert parse_version(\n            Version(1, 2, 3, \".dev-alpha\", pre=1)._get_canonical()\n        ) == Version(1, 2, 3, \".dev-alpha\", pre=1)\n        assert parse_version(\n            Version(1, 2, 3, \".dev\")._get_canonical()\n        ) == Version(1, 2, 3, \".dev\")\n        assert parse_version(\n            Version(1, 2, 3, \".dev\", dev=1)._get_canonical()\n        ) == Version(1, 2, 3, \".dev\", dev=1)\n\n    def test_asserts(self):\n        \"\"\"Test asserts.\"\"\"\n\n        with self.assertRaises(ValueError):\n            Version(\"1\", \"2\", \"3\")\n        with self.assertRaises(ValueError):\n            Version(1, 2, 3, 1)\n        with self.assertRaises(ValueError):\n            Version(\"1\", \"2\", \"3\")\n        with self.assertRaises(ValueError):\n            Version(1, 2, 3, \"bad\")\n        with self.assertRaises(ValueError):\n            Version(1, 2, 3, \"alpha\")\n        with self.assertRaises(ValueError):\n            Version(1, 2, 3, \"alpha\", pre=1, dev=1)\n        with self.assertRaises(ValueError):\n            Version(1, 2, 3, \"alpha\", pre=1, post=1)\n        with self.assertRaises(ValueError):\n            Version(1, 2, 3, \".dev-alpha\")\n        with self.assertRaises(ValueError):\n            Version(1, 2, 3, \".dev-alpha\", pre=1, post=1)\n        with self.assertRaises(ValueError):\n            Version(1, 2, 3, pre=1)\n        with self.assertRaises(ValueError):\n            Version(1, 2, 3, dev=1)\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "facelessuser/bracex",
+  "review_data": {
+    "base": {
+      ".github/workflows/build.yml": "name: pull request\n\non:\n  push:\n    branches:\n      - 'master'\n    tags:\n    - '**'\n  pull_request:\n    branches:\n    - '**'\n\njobs:\n  tests:\n    strategy:\n      fail-fast: false\n      max-parallel: 4\n      matrix:\n        platform: [ubuntu-latest, windows-latest]\n        python-version: [3.6, 3.7, 3.8, 3.9]\n        include:\n          - python-version: 3.6\n            tox-env: py36\n          - python-version: 3.7\n            tox-env: py37\n          - python-version: 3.8\n            tox-env: py38\n          - python-version: 3.9\n            tox-env: py39\n    env:\n      TOXENV: ${{ matrix.tox-env }}\n\n    runs-on: ${{ matrix.platform }}\n\n    steps:\n    - uses: actions/checkout@v2\n    - name: Set up Python ${{ matrix.python-version }}\n      if: \"!endsWith(matrix.python-version, '-dev')\"\n      uses: actions/setup-python@v1\n      with:\n        python-version: ${{ matrix.python-version }}\n    - name: Set up development Python ${{ matrix.python-version }}\n      if: endsWith(matrix.python-version, '-dev')\n      uses: deadsnakes/action@v1.0.0\n      with:\n        python-version: ${{ matrix.python-version }}\n    - name: Install dependencies\n      run: |\n        python -m pip install --upgrade pip setuptools tox coverage codecov\n    - name: Test\n      run: |\n        python -m tox\n    - name: Upload Results\n      if: success()\n      uses: codecov/codecov-action@v1\n      with:\n        file: ./coverage.xml\n        flags: unittests\n        name: ${{ matrix.platform }}-${{ matrix.tox-env }}\n        fail_ci_if_error: false\n\n  lint:\n    strategy:\n      max-parallel: 4\n      matrix:\n        python-version: [3.9]\n\n    env:\n      TOXENV: lint\n\n    runs-on: ubuntu-latest\n\n    steps:\n    - uses: actions/checkout@v2\n    - name: Set up Python ${{ matrix.python-version }}\n      uses: actions/setup-python@v1\n      with:\n        python-version: ${{ matrix.python-version }}\n    - name: Install dependencies\n      run: |\n        python -m pip install --upgrade pip setuptools tox\n    - name: Lint\n      run: |\n        python -m tox\n\n  documents:\n    strategy:\n      max-parallel: 4\n      matrix:\n        python-version: [3.9]\n\n    env:\n      TOXENV: documents\n\n    runs-on: ubuntu-latest\n\n    steps:\n    - uses: actions/checkout@v2\n    - name: Set up Python ${{ matrix.python-version }}\n      uses: actions/setup-python@v1\n      with:\n        python-version: ${{ matrix.python-version }}\n    - name: Install dependencies\n      run: |\n        python -m pip install --upgrade pip setuptools tox\n    - name: Install Aspell\n      run: |\n        sudo apt-get install aspell aspell-en\n    - name: Build documents\n      run: |\n        python -m tox\n",
+      "requirements/project.txt": "",
+      "requirements/test.txt": "pytest\npytest-cov\ncoverage\n",
+      "setup.cfg": "[metadata]\nlicense_file = LICENSE.md\n",
+      "tests/brace-cases.txt": "# Cases lifted from: https://github.com/juliangruber/brace-expansion\n# skip quotes for now\n# \"{x,x}\"\n# {\"x,x\"}\n# {x\",\"x}\n# '{a,b}{{a,b},a,b}'\nA{b,{d,e},{f,g}}Z\nPRE-{a,b}{{a,b},a,b}-POST\n\\\\{a,b}{{a,b},a,b}\n{{a,b}\n{a,b}}\n{,}\na{,}\n{,}b\na{,}b\na{b}c\na{1..5}b\na{01..5}b\na{-01..5}b\na{-01..5..3}b\na{001..9}b\na{b,c{d,e},{f,g}h}x{y,z\na{b,c{d,e},{f,g}h}x{y,z\\\\}\na{b,c{d,e},{f,g}h}x{y,z}\na{b{c{d,e}f{x,y{{g}h\na{b{c{d,e}f{x,y{}g}h\na{b{c{d,e}f{x,y}}g}h\na{b{c{d,e}f}g}h\na{{x,y},z}b\nf{x,y{g,z}}h\nf{x,y{{g,z}}h\nf{x,y{{g,z}}h}\nf{x,y{{g}h\nf{x,y{{g}}h\nf{x,y{}g}h\nz{a,b{,c}d\nz{a,b},c}d\n{-01..5}\n{-05..100..5}\n{-05..100}\n{0..5..2}\n{0001..05..2}\n{0001..-5..2}\n{0001..-5..-2}\n{0001..5..-2}\n{01..5}\n{1..05}\n{1..05..3}\n{05..100}\n{0a..0z}\n{a,b\\\\}c,d}\n{a,b{c,d}\n{a,b}c,d}\n{a..F}\n{A..f}\n{a..Z}\n{A..z}\n{z..A}\n{Z..a}\n{a..F..2}\n{A..f..02}\n{a..Z..5}\nd{a..Z..5}b\n{A..z..10}\n{z..A..-2}\n{Z..a..20}\n{a{,b}\n{a},b}\n{x,y{,}g}\n{x,y{}g}\n{{a,b}\n{{a,b},c}\n{{a,b}c}\n{{a,b},}\nX{{a,b},}X\n{{a,b},}c\n{{a,b}.}\n{{a,b}}\nX{a..#}X\n# this next one is an empty string\n\n{-10..00}\n# Need to escape slashes in here for reasons i guess.\n{a,\\\\\\\\{a,b}c}\n{a,\\\\{a,b}c}\na,\\\\{b,c}\n{-10.\\\\.00}\n#### bash tests/braces.tests\n# Note that some tests are edited out because some features of\n# bash are intentionally not supported in this brace expander.\nff{c,b,a}\nf{d,e,f}g\n{l,n,m}xyz\n{abc\\\\,def}\n{abc}\n{x\\\\,y,\\\\{abc\\\\},trie}\n# not impementing back-ticks obviously\n# XXXX\\\\{`echo a b c | tr ' ' ','`\\\\}\n{}\n# We only ever have to worry about parsing a single argument,\n# not a command line, so spaces have a different meaning than bash.\n# { }\n}\n{\nabcd{efgh\n# spaces\n# foo {1,2} bar\n# not impementing back-ticks obviously\n# `zecho foo {1,2} bar`\n# $(zecho foo {1,2} bar)\n# ${var} is not a variable here, like it is in bash. omit.\n# foo{bar,${var}.}\n# foo{bar,${var}}\n# isaacs: skip quotes for now\n# \"${var}\"{x,y}\n# $var{x,y}\n# ${var}{x,y}\n# new sequence brace operators\n{1..10}\n# this doesn't work yet\n{0..10,braces}\n# but this does\n{{0..10},braces}\nx{{0..10},braces}y\n{3..3}\nx{3..3}y\n{10..1}\n{10..1}y\nx{10..1}y\n{a..f}\n{f..a}\n{a..A}\n{A..a}\n{f..f}\n# mixes are incorrectly-formed brace expansions\n{1..f}\n{f..1}\n# spaces\n# 0{1..9} {10..20}\n# do negative numbers work?\n{-1..-10}\n{-20..0}\n# weirdly-formed brace expansions -- fixed in post-bash-3.1\na-{b{d,e}}-c\na-{bdef-{g,i}-c\n# isaacs: skip quotes for now\n# {\"klklkl\"}{1,2,3}\n# isaacs: this is a valid test, though\n{klklkl}{1,2,3}\n# {\"x,x\"}\n{1..10..2}\n{-1..-10..2}\n{-1..-10..-2}\n{10..1..-2}\n{10..1..2}\n{1..20..2}\n{1..20..20}\n{100..0..5}\n{100..0..-5}\n{a..z}\n{a..z..2}\n{z..a..-2}\n# make sure brace expansion handles ints > 2**31 - 1 using intmax_t\n{2147483645..2147483649}\n# unwanted zero-padding -- fixed post-bash-4.0\n{10..0..2}\n{10..0..-2}\n{-50..-0..5}\n# bad\n{1..10.f}\n{1..ff}\n{1..10..ff}\n{1.20..2}\n{1..20..f2}\n{1..20..2f}\n{1..2f..2}\n{1..ff..2}\n{1..ff}\n{1..f}\n{1..0f}\n{1..10f}\n{1..10.f}\n{},b}.h\ny{},a}x\n{}{},a}b\n{{},a}}b\n{}{{},a}}b\n{}a,b}c\n# Zero is an acceptable incrementer, just assume 1\n{1..10..0}\n{1..10..-0}\n{a..d..0}\n{a..d..-0}\n",
+      "tests/brace-results.txt": "A{b,{d,e},{f,g}}Z\n[AbZ]\n[AdZ]\n[AeZ]\n[AfZ]\n[AgZ]><><><><PRE-{a,b}{{a,b},a,b}-POST\n[PRE-aa-POST]\n[PRE-ab-POST]\n[PRE-aa-POST]\n[PRE-ab-POST]\n[PRE-ba-POST]\n[PRE-bb-POST]\n[PRE-ba-POST]\n[PRE-bb-POST]><><><><\\{a,b}{{a,b},a,b}\n[{a,b}a]\n[{a,b}b]\n[{a,b}a]\n[{a,b}b]><><><><{{a,b}\n[{a]\n[{b]><><><><{a,b}}\n[a}]\n[b}]><><><><{,}\n><><><><a{,}\n[a]\n[a]><><><><{,}b\n[b]\n[b]><><><><a{,}b\n[ab]\n[ab]><><><><a{b}c\n[a{b}c]><><><><a{1..5}b\n[a1b]\n[a2b]\n[a3b]\n[a4b]\n[a5b]><><><><a{01..5}b\n[a01b]\n[a02b]\n[a03b]\n[a04b]\n[a05b]><><><><a{-01..5}b\n[a-01b]\n[a000b]\n[a001b]\n[a002b]\n[a003b]\n[a004b]\n[a005b]><><><><a{-01..5..3}b\n[a-01b]\n[a002b]\n[a005b]><><><><a{001..9}b\n[a001b]\n[a002b]\n[a003b]\n[a004b]\n[a005b]\n[a006b]\n[a007b]\n[a008b]\n[a009b]><><><><a{b,c{d,e},{f,g}h}x{y,z\n[abx{y,z]\n[acdx{y,z]\n[acex{y,z]\n[afhx{y,z]\n[aghx{y,z]><><><><a{b,c{d,e},{f,g}h}x{y,z\\}\n[abx{y,z}]\n[acdx{y,z}]\n[acex{y,z}]\n[afhx{y,z}]\n[aghx{y,z}]><><><><a{b,c{d,e},{f,g}h}x{y,z}\n[abxy]\n[abxz]\n[acdxy]\n[acdxz]\n[acexy]\n[acexz]\n[afhxy]\n[afhxz]\n[aghxy]\n[aghxz]><><><><a{b{c{d,e}f{x,y{{g}h\n[a{b{cdf{x,y{{g}h]\n[a{b{cef{x,y{{g}h]><><><><a{b{c{d,e}f{x,y{}g}h\n[a{b{cdfxh]\n[a{b{cdfy{}gh]\n[a{b{cefxh]\n[a{b{cefy{}gh]><><><><a{b{c{d,e}f{x,y}}g}h\n[a{b{cdfx}g}h]\n[a{b{cdfy}g}h]\n[a{b{cefx}g}h]\n[a{b{cefy}g}h]><><><><a{b{c{d,e}f}g}h\n[a{b{cdf}g}h]\n[a{b{cef}g}h]><><><><a{{x,y},z}b\n[axb]\n[ayb]\n[azb]><><><><f{x,y{g,z}}h\n[fxh]\n[fygh]\n[fyzh]><><><><f{x,y{{g,z}}h\n[f{x,y{g}h]\n[f{x,y{z}h]><><><><f{x,y{{g,z}}h}\n[fx]\n[fy{g}h]\n[fy{z}h]><><><><f{x,y{{g}h\n[f{x,y{{g}h]><><><><f{x,y{{g}}h\n[f{x,y{{g}}h]><><><><f{x,y{}g}h\n[fxh]\n[fy{}gh]><><><><z{a,b{,c}d\n[z{a,bd]\n[z{a,bcd]><><><><z{a,b},c}d\n[za,c}d]\n[zb,c}d]><><><><{-01..5}\n[-01]\n[000]\n[001]\n[002]\n[003]\n[004]\n[005]><><><><{-05..100..5}\n[-05]\n[000]\n[005]\n[010]\n[015]\n[020]\n[025]\n[030]\n[035]\n[040]\n[045]\n[050]\n[055]\n[060]\n[065]\n[070]\n[075]\n[080]\n[085]\n[090]\n[095]\n[100]><><><><{-05..100}\n[-05]\n[-04]\n[-03]\n[-02]\n[-01]\n[000]\n[001]\n[002]\n[003]\n[004]\n[005]\n[006]\n[007]\n[008]\n[009]\n[010]\n[011]\n[012]\n[013]\n[014]\n[015]\n[016]\n[017]\n[018]\n[019]\n[020]\n[021]\n[022]\n[023]\n[024]\n[025]\n[026]\n[027]\n[028]\n[029]\n[030]\n[031]\n[032]\n[033]\n[034]\n[035]\n[036]\n[037]\n[038]\n[039]\n[040]\n[041]\n[042]\n[043]\n[044]\n[045]\n[046]\n[047]\n[048]\n[049]\n[050]\n[051]\n[052]\n[053]\n[054]\n[055]\n[056]\n[057]\n[058]\n[059]\n[060]\n[061]\n[062]\n[063]\n[064]\n[065]\n[066]\n[067]\n[068]\n[069]\n[070]\n[071]\n[072]\n[073]\n[074]\n[075]\n[076]\n[077]\n[078]\n[079]\n[080]\n[081]\n[082]\n[083]\n[084]\n[085]\n[086]\n[087]\n[088]\n[089]\n[090]\n[091]\n[092]\n[093]\n[094]\n[095]\n[096]\n[097]\n[098]\n[099]\n[100]><><><><{0..5..2}\n[0]\n[2]\n[4]><><><><{0001..05..2}\n[0001]\n[0003]\n[0005]><><><><{0001..-5..2}\n[0001]\n[-001]\n[-003]\n[-005]><><><><{0001..-5..-2}\n[0001]\n[-001]\n[-003]\n[-005]><><><><{0001..5..-2}\n[0001]\n[0003]\n[0005]><><><><{01..5}\n[01]\n[02]\n[03]\n[04]\n[05]><><><><{1..05}\n[01]\n[02]\n[03]\n[04]\n[05]><><><><{1..05..3}\n[01]\n[04]><><><><{05..100}\n[005]\n[006]\n[007]\n[008]\n[009]\n[010]\n[011]\n[012]\n[013]\n[014]\n[015]\n[016]\n[017]\n[018]\n[019]\n[020]\n[021]\n[022]\n[023]\n[024]\n[025]\n[026]\n[027]\n[028]\n[029]\n[030]\n[031]\n[032]\n[033]\n[034]\n[035]\n[036]\n[037]\n[038]\n[039]\n[040]\n[041]\n[042]\n[043]\n[044]\n[045]\n[046]\n[047]\n[048]\n[049]\n[050]\n[051]\n[052]\n[053]\n[054]\n[055]\n[056]\n[057]\n[058]\n[059]\n[060]\n[061]\n[062]\n[063]\n[064]\n[065]\n[066]\n[067]\n[068]\n[069]\n[070]\n[071]\n[072]\n[073]\n[074]\n[075]\n[076]\n[077]\n[078]\n[079]\n[080]\n[081]\n[082]\n[083]\n[084]\n[085]\n[086]\n[087]\n[088]\n[089]\n[090]\n[091]\n[092]\n[093]\n[094]\n[095]\n[096]\n[097]\n[098]\n[099]\n[100]><><><><{0a..0z}\n[{0a..0z}]><><><><{a,b\\}c,d}\n[a]\n[b}c]\n[d]><><><><{a,b{c,d}\n[{a,bc]\n[{a,bd]><><><><{a,b}c,d}\n[ac,d}]\n[bc,d}]><><><><{a..F}\n[a]\n[`]\n[_]\n[^]\n[]]\n[]\n[[]\n[Z]\n[Y]\n[X]\n[W]\n[V]\n[U]\n[T]\n[S]\n[R]\n[Q]\n[P]\n[O]\n[N]\n[M]\n[L]\n[K]\n[J]\n[I]\n[H]\n[G]\n[F]><><><><{A..f}\n[A]\n[B]\n[C]\n[D]\n[E]\n[F]\n[G]\n[H]\n[I]\n[J]\n[K]\n[L]\n[M]\n[N]\n[O]\n[P]\n[Q]\n[R]\n[S]\n[T]\n[U]\n[V]\n[W]\n[X]\n[Y]\n[Z]\n[[]\n[]\n[]]\n[^]\n[_]\n[`]\n[a]\n[b]\n[c]\n[d]\n[e]\n[f]><><><><{a..Z}\n[a]\n[`]\n[_]\n[^]\n[]]\n[]\n[[]\n[Z]><><><><{A..z}\n[A]\n[B]\n[C]\n[D]\n[E]\n[F]\n[G]\n[H]\n[I]\n[J]\n[K]\n[L]\n[M]\n[N]\n[O]\n[P]\n[Q]\n[R]\n[S]\n[T]\n[U]\n[V]\n[W]\n[X]\n[Y]\n[Z]\n[[]\n[]\n[]]\n[^]\n[_]\n[`]\n[a]\n[b]\n[c]\n[d]\n[e]\n[f]\n[g]\n[h]\n[i]\n[j]\n[k]\n[l]\n[m]\n[n]\n[o]\n[p]\n[q]\n[r]\n[s]\n[t]\n[u]\n[v]\n[w]\n[x]\n[y]\n[z]><><><><{z..A}\n[z]\n[y]\n[x]\n[w]\n[v]\n[u]\n[t]\n[s]\n[r]\n[q]\n[p]\n[o]\n[n]\n[m]\n[l]\n[k]\n[j]\n[i]\n[h]\n[g]\n[f]\n[e]\n[d]\n[c]\n[b]\n[a]\n[`]\n[_]\n[^]\n[]]\n[]\n[[]\n[Z]\n[Y]\n[X]\n[W]\n[V]\n[U]\n[T]\n[S]\n[R]\n[Q]\n[P]\n[O]\n[N]\n[M]\n[L]\n[K]\n[J]\n[I]\n[H]\n[G]\n[F]\n[E]\n[D]\n[C]\n[B]\n[A]><><><><{Z..a}\n[Z]\n[[]\n[]\n[]]\n[^]\n[_]\n[`]\n[a]><><><><{a..F..2}\n[a]\n[_]\n[]]\n[[]\n[Y]\n[W]\n[U]\n[S]\n[Q]\n[O]\n[M]\n[K]\n[I]\n[G]><><><><{A..f..02}\n[A]\n[C]\n[E]\n[G]\n[I]\n[K]\n[M]\n[O]\n[Q]\n[S]\n[U]\n[W]\n[Y]\n[[]\n[]]\n[_]\n[a]\n[c]\n[e]><><><><{a..Z..5}\n[a]\n[]><><><><d{a..Z..5}b\n[dab]\n[db]><><><><{A..z..10}\n[A]\n[K]\n[U]\n[_]\n[i]\n[s]><><><><{z..A..-2}\n[z]\n[x]\n[v]\n[t]\n[r]\n[p]\n[n]\n[l]\n[j]\n[h]\n[f]\n[d]\n[b]\n[`]\n[^]\n[]\n[Z]\n[X]\n[V]\n[T]\n[R]\n[P]\n[N]\n[L]\n[J]\n[H]\n[F]\n[D]\n[B]><><><><{Z..a..20}\n[Z]><><><><{a{,b}\n[{a]\n[{ab]><><><><{a},b}\n[a}]\n[b]><><><><{x,y{,}g}\n[x]\n[yg]\n[yg]><><><><{x,y{}g}\n[x]\n[y{}g]><><><><{{a,b}\n[{a]\n[{b]><><><><{{a,b},c}\n[a]\n[b]\n[c]><><><><{{a,b}c}\n[{ac}]\n[{bc}]><><><><{{a,b},}\n[a]\n[b]><><><><X{{a,b},}X\n[XaX]\n[XbX]\n[XX]><><><><{{a,b},}c\n[ac]\n[bc]\n[c]><><><><{{a,b}.}\n[{a.}]\n[{b.}]><><><><{{a,b}}\n[{a}]\n[{b}]><><><><X{a..#}X\n[X{a..#}X]><><><><\n><><><><{-10..00}\n[-10]\n[-09]\n[-08]\n[-07]\n[-06]\n[-05]\n[-04]\n[-03]\n[-02]\n[-01]\n[000]><><><><{a,\\\\{a,b}c}\n[a]\n[\\ac]\n[\\bc]><><><><{a,\\{a,b}c}\n[ac}]\n[{ac}]\n[bc}]><><><><a,\\{b,c}\n[a,{b,c}]><><><><{-10.\\.00}\n[{-10..00}]><><><><ff{c,b,a}\n[ffc]\n[ffb]\n[ffa]><><><><f{d,e,f}g\n[fdg]\n[feg]\n[ffg]><><><><{l,n,m}xyz\n[lxyz]\n[nxyz]\n[mxyz]><><><><{abc\\,def}\n[{abc,def}]><><><><{abc}\n[{abc}]><><><><{x\\,y,\\{abc\\},trie}\n[x,y]\n[{abc}]\n[trie]><><><><{}\n[{}]><><><><}\n[}]><><><><{\n[{]><><><><abcd{efgh\n[abcd{efgh]><><><><{1..10}\n[1]\n[2]\n[3]\n[4]\n[5]\n[6]\n[7]\n[8]\n[9]\n[10]><><><><{0..10,braces}\n[0..10]\n[braces]><><><><{{0..10},braces}\n[0]\n[1]\n[2]\n[3]\n[4]\n[5]\n[6]\n[7]\n[8]\n[9]\n[10]\n[braces]><><><><x{{0..10},braces}y\n[x0y]\n[x1y]\n[x2y]\n[x3y]\n[x4y]\n[x5y]\n[x6y]\n[x7y]\n[x8y]\n[x9y]\n[x10y]\n[xbracesy]><><><><{3..3}\n[3]><><><><x{3..3}y\n[x3y]><><><><{10..1}\n[10]\n[9]\n[8]\n[7]\n[6]\n[5]\n[4]\n[3]\n[2]\n[1]><><><><{10..1}y\n[10y]\n[9y]\n[8y]\n[7y]\n[6y]\n[5y]\n[4y]\n[3y]\n[2y]\n[1y]><><><><x{10..1}y\n[x10y]\n[x9y]\n[x8y]\n[x7y]\n[x6y]\n[x5y]\n[x4y]\n[x3y]\n[x2y]\n[x1y]><><><><{a..f}\n[a]\n[b]\n[c]\n[d]\n[e]\n[f]><><><><{f..a}\n[f]\n[e]\n[d]\n[c]\n[b]\n[a]><><><><{a..A}\n[a]\n[`]\n[_]\n[^]\n[]]\n[]\n[[]\n[Z]\n[Y]\n[X]\n[W]\n[V]\n[U]\n[T]\n[S]\n[R]\n[Q]\n[P]\n[O]\n[N]\n[M]\n[L]\n[K]\n[J]\n[I]\n[H]\n[G]\n[F]\n[E]\n[D]\n[C]\n[B]\n[A]><><><><{A..a}\n[A]\n[B]\n[C]\n[D]\n[E]\n[F]\n[G]\n[H]\n[I]\n[J]\n[K]\n[L]\n[M]\n[N]\n[O]\n[P]\n[Q]\n[R]\n[S]\n[T]\n[U]\n[V]\n[W]\n[X]\n[Y]\n[Z]\n[[]\n[]\n[]]\n[^]\n[_]\n[`]\n[a]><><><><{f..f}\n[f]><><><><{1..f}\n[{1..f}]><><><><{f..1}\n[{f..1}]><><><><{-1..-10}\n[-1]\n[-2]\n[-3]\n[-4]\n[-5]\n[-6]\n[-7]\n[-8]\n[-9]\n[-10]><><><><{-20..0}\n[-20]\n[-19]\n[-18]\n[-17]\n[-16]\n[-15]\n[-14]\n[-13]\n[-12]\n[-11]\n[-10]\n[-9]\n[-8]\n[-7]\n[-6]\n[-5]\n[-4]\n[-3]\n[-2]\n[-1]\n[0]><><><><a-{b{d,e}}-c\n[a-{bd}-c]\n[a-{be}-c]><><><><a-{bdef-{g,i}-c\n[a-{bdef-g-c]\n[a-{bdef-i-c]><><><><{klklkl}{1,2,3}\n[{klklkl}1]\n[{klklkl}2]\n[{klklkl}3]><><><><{1..10..2}\n[1]\n[3]\n[5]\n[7]\n[9]><><><><{-1..-10..2}\n[-1]\n[-3]\n[-5]\n[-7]\n[-9]><><><><{-1..-10..-2}\n[-1]\n[-3]\n[-5]\n[-7]\n[-9]><><><><{10..1..-2}\n[10]\n[8]\n[6]\n[4]\n[2]><><><><{10..1..2}\n[10]\n[8]\n[6]\n[4]\n[2]><><><><{1..20..2}\n[1]\n[3]\n[5]\n[7]\n[9]\n[11]\n[13]\n[15]\n[17]\n[19]><><><><{1..20..20}\n[1]><><><><{100..0..5}\n[100]\n[95]\n[90]\n[85]\n[80]\n[75]\n[70]\n[65]\n[60]\n[55]\n[50]\n[45]\n[40]\n[35]\n[30]\n[25]\n[20]\n[15]\n[10]\n[5]\n[0]><><><><{100..0..-5}\n[100]\n[95]\n[90]\n[85]\n[80]\n[75]\n[70]\n[65]\n[60]\n[55]\n[50]\n[45]\n[40]\n[35]\n[30]\n[25]\n[20]\n[15]\n[10]\n[5]\n[0]><><><><{a..z}\n[a]\n[b]\n[c]\n[d]\n[e]\n[f]\n[g]\n[h]\n[i]\n[j]\n[k]\n[l]\n[m]\n[n]\n[o]\n[p]\n[q]\n[r]\n[s]\n[t]\n[u]\n[v]\n[w]\n[x]\n[y]\n[z]><><><><{a..z..2}\n[a]\n[c]\n[e]\n[g]\n[i]\n[k]\n[m]\n[o]\n[q]\n[s]\n[u]\n[w]\n[y]><><><><{z..a..-2}\n[z]\n[x]\n[v]\n[t]\n[r]\n[p]\n[n]\n[l]\n[j]\n[h]\n[f]\n[d]\n[b]><><><><{2147483645..2147483649}\n[2147483645]\n[2147483646]\n[2147483647]\n[2147483648]\n[2147483649]><><><><{10..0..2}\n[10]\n[8]\n[6]\n[4]\n[2]\n[0]><><><><{10..0..-2}\n[10]\n[8]\n[6]\n[4]\n[2]\n[0]><><><><{-50..-0..5}\n[-50]\n[-45]\n[-40]\n[-35]\n[-30]\n[-25]\n[-20]\n[-15]\n[-10]\n[-5]\n[0]><><><><{1..10.f}\n[{1..10.f}]><><><><{1..ff}\n[{1..ff}]><><><><{1..10..ff}\n[{1..10..ff}]><><><><{1.20..2}\n[{1.20..2}]><><><><{1..20..f2}\n[{1..20..f2}]><><><><{1..20..2f}\n[{1..20..2f}]><><><><{1..2f..2}\n[{1..2f..2}]><><><><{1..ff..2}\n[{1..ff..2}]><><><><{1..ff}\n[{1..ff}]><><><><{1..f}\n[{1..f}]><><><><{1..0f}\n[{1..0f}]><><><><{1..10f}\n[{1..10f}]><><><><{1..10.f}\n[{1..10.f}]><><><><{},b}.h\n[{},b}.h]><><><><y{},a}x\n[y}x]\n[yax]><><><><{}{},a}b\n[{}}b]\n[{}ab]><><><><{{},a}}b\n[{}}b]\n[a}b]><><><><{}{{},a}}b\n[{}{}}b]\n[{}a}b]><><><><{}a,b}c\n[{}a,b}c]><><><><{1..10..0}\n[1]\n[2]\n[3]\n[4]\n[5]\n[6]\n[7]\n[8]\n[9]\n[10]><><><><{1..10..-0}\n[1]\n[2]\n[3]\n[4]\n[5]\n[6]\n[7]\n[8]\n[9]\n[10]><><><><{a..d..0}\n[a]\n[b]\n[c]\n[d]><><><><{a..d..-0}\n[a]\n[b]\n[c]\n[d]><><><><",
+      "tox.ini": "[tox]\nskipsdist=true\nenvlist=\n    py36,py37,py38,py39,\n    lint\n\n[testenv]\npassenv= *\ndeps=\n    -rrequirements/project.txt\n    -rrequirements/test.txt\ncommands=\n    {envbindir}/py.test --cov bracex --cov-append tests\n    {envbindir}/coverage html -d {envtmpdir}/coverage\n    {envbindir}/coverage xml\n    {envbindir}/coverage report --show-missing\n\n[testenv:lint]\npassenv= *\ndeps=\n    -rrequirements/lint.txt\ncommands=\n    {envbindir}/flake8 .\n\n[testenv:documents]\npassenv= *\ndeps=\n    -rrequirements/docs.txt\ncommands=\n    mkdocs build --clean --verbose --strict\n    pyspelling\n\n[flake8]\nexclude=build/*,.tox/*,bracex/pep562.py\nmax-line-length=120\nignore=D202,D203,D401,N802,N801,N803,N806,E741\n"
+    },
+    "head": {
+      ".github/workflows/build.yml": "name: pull request\n\non:\n  push:\n    branches:\n      - 'master'\n    tags:\n    - '**'\n  pull_request:\n    branches:\n    - '**'\n\njobs:\n  tests:\n    strategy:\n      fail-fast: false\n      max-parallel: 4\n      matrix:\n        platform: [ubuntu-latest, windows-latest]\n        python-version: [3.6, 3.7, 3.8, 3.9]\n        include:\n          - python-version: 3.6\n            tox-env: py36\n          - python-version: 3.7\n            tox-env: py37\n          - python-version: 3.8\n            tox-env: py38\n          - python-version: 3.9\n            tox-env: py39\n    env:\n      TOXENV: ${{ matrix.tox-env }}\n\n    runs-on: ${{ matrix.platform }}\n\n    steps:\n    - uses: actions/checkout@v2\n    - name: Set up Python ${{ matrix.python-version }}\n      if: \"!endsWith(matrix.python-version, '-dev')\"\n      uses: actions/setup-python@v1\n      with:\n        python-version: ${{ matrix.python-version }}\n    - name: Set up development Python ${{ matrix.python-version }}\n      if: endsWith(matrix.python-version, '-dev')\n      uses: deadsnakes/action@v1.0.0\n      with:\n        python-version: ${{ matrix.python-version }}\n    - name: Install dependencies\n      run: |\n        python -m pip install --upgrade pip setuptools tox coverage codecov\n    - name: Test\n      run: |\n        python -m tox\n    - name: Upload Results\n      if: success()\n      uses: codecov/codecov-action@v1\n      with:\n        file: ./coverage.xml\n        flags: unittests\n        name: ${{ matrix.platform }}-${{ matrix.tox-env }}\n        fail_ci_if_error: false\n\n  lint:\n    strategy:\n      max-parallel: 4\n      matrix:\n        python-version: [3.9]\n\n    env:\n      TOXENV: lint\n\n    runs-on: ubuntu-latest\n\n    steps:\n    - uses: actions/checkout@v2\n    - name: Set up Python ${{ matrix.python-version }}\n      uses: actions/setup-python@v1\n      with:\n        python-version: ${{ matrix.python-version }}\n    - name: Install dependencies\n      run: |\n        python -m pip install --upgrade pip setuptools tox\n    - name: Lint\n      run: |\n        python -m tox\n\n  documents:\n    strategy:\n      max-parallel: 4\n      matrix:\n        python-version: [3.9]\n\n    env:\n      TOXENV: documents\n\n    runs-on: ubuntu-latest\n\n    steps:\n    - uses: actions/checkout@v2\n    - name: Set up Python ${{ matrix.python-version }}\n      uses: actions/setup-python@v1\n      with:\n        python-version: ${{ matrix.python-version }}\n    - name: Install dependencies\n      run: |\n        python -m pip install --upgrade pip setuptools tox\n    - name: Install Aspell\n      run: |\n        sudo apt-get install aspell aspell-en\n    - name: Build documents\n      run: |\n        python -m tox\n",
+      "requirements/project.txt": "",
+      "requirements/test.txt": "pytest\npytest-cov\ncoverage\n",
+      "setup.cfg": "[metadata]\nlicense_file = LICENSE.md\n",
+      "tests/brace-cases.txt": "# Cases lifted from: https://github.com/juliangruber/brace-expansion\n# skip quotes for now\n# \"{x,x}\"\n# {\"x,x\"}\n# {x\",\"x}\n# '{a,b}{{a,b},a,b}'\nA{b,{d,e},{f,g}}Z\nPRE-{a,b}{{a,b},a,b}-POST\n\\\\{a,b}{{a,b},a,b}\n{{a,b}\n{a,b}}\n{,}\na{,}\n{,}b\na{,}b\na{b}c\na{1..5}b\na{01..5}b\na{-01..5}b\na{-01..5..3}b\na{001..9}b\na{b,c{d,e},{f,g}h}x{y,z\na{b,c{d,e},{f,g}h}x{y,z\\\\}\na{b,c{d,e},{f,g}h}x{y,z}\na{b{c{d,e}f{x,y{{g}h\na{b{c{d,e}f{x,y{}g}h\na{b{c{d,e}f{x,y}}g}h\na{b{c{d,e}f}g}h\na{{x,y},z}b\nf{x,y{g,z}}h\nf{x,y{{g,z}}h\nf{x,y{{g,z}}h}\nf{x,y{{g}h\nf{x,y{{g}}h\nf{x,y{}g}h\nz{a,b{,c}d\nz{a,b},c}d\n{-01..5}\n{-05..100..5}\n{-05..100}\n{0..5..2}\n{0001..05..2}\n{0001..-5..2}\n{0001..-5..-2}\n{0001..5..-2}\n{01..5}\n{1..05}\n{1..05..3}\n{05..100}\n{0a..0z}\n{a,b\\\\}c,d}\n{a,b{c,d}\n{a,b}c,d}\n{a..F}\n{A..f}\n{a..Z}\n{A..z}\n{z..A}\n{Z..a}\n{a..F..2}\n{A..f..02}\n{a..Z..5}\nd{a..Z..5}b\n{A..z..10}\n{z..A..-2}\n{Z..a..20}\n{a{,b}\n{a},b}\n{x,y{,}g}\n{x,y{}g}\n{{a,b}\n{{a,b},c}\n{{a,b}c}\n{{a,b},}\nX{{a,b},}X\n{{a,b},}c\n{{a,b}.}\n{{a,b}}\nX{a..#}X\n# this next one is an empty string\n\n{-10..00}\n# Need to escape slashes in here for reasons i guess.\n{a,\\\\\\\\{a,b}c}\n{a,\\\\{a,b}c}\na,\\\\{b,c}\n{-10.\\\\.00}\n#### bash tests/braces.tests\n# Note that some tests are edited out because some features of\n# bash are intentionally not supported in this brace expander.\nff{c,b,a}\nf{d,e,f}g\n{l,n,m}xyz\n{abc\\\\,def}\n{abc}\n{x\\\\,y,\\\\{abc\\\\},trie}\n# not impementing back-ticks obviously\n# XXXX\\\\{`echo a b c | tr ' ' ','`\\\\}\n{}\n# We only ever have to worry about parsing a single argument,\n# not a command line, so spaces have a different meaning than bash.\n# { }\n}\n{\nabcd{efgh\n# spaces\n# foo {1,2} bar\n# not impementing back-ticks obviously\n# `zecho foo {1,2} bar`\n# $(zecho foo {1,2} bar)\n# ${var} is not a variable here, like it is in bash. omit.\n# foo{bar,${var}.}\n# foo{bar,${var}}\n# isaacs: skip quotes for now\n# \"${var}\"{x,y}\n# $var{x,y}\n# ${var}{x,y}\n# new sequence brace operators\n{1..10}\n# this doesn't work yet\n{0..10,braces}\n# but this does\n{{0..10},braces}\nx{{0..10},braces}y\n{3..3}\nx{3..3}y\n{10..1}\n{10..1}y\nx{10..1}y\n{a..f}\n{f..a}\n{a..A}\n{A..a}\n{f..f}\n# mixes are incorrectly-formed brace expansions\n{1..f}\n{f..1}\n# spaces\n# 0{1..9} {10..20}\n# do negative numbers work?\n{-1..-10}\n{-20..0}\n# weirdly-formed brace expansions -- fixed in post-bash-3.1\na-{b{d,e}}-c\na-{bdef-{g,i}-c\n# isaacs: skip quotes for now\n# {\"klklkl\"}{1,2,3}\n# isaacs: this is a valid test, though\n{klklkl}{1,2,3}\n# {\"x,x\"}\n{1..10..2}\n{-1..-10..2}\n{-1..-10..-2}\n{10..1..-2}\n{10..1..2}\n{1..20..2}\n{1..20..20}\n{100..0..5}\n{100..0..-5}\n{a..z}\n{a..z..2}\n{z..a..-2}\n# make sure brace expansion handles ints > 2**31 - 1 using intmax_t\n{2147483645..2147483649}\n# unwanted zero-padding -- fixed post-bash-4.0\n{10..0..2}\n{10..0..-2}\n{-50..-0..5}\n# bad\n{1..10.f}\n{1..ff}\n{1..10..ff}\n{1.20..2}\n{1..20..f2}\n{1..20..2f}\n{1..2f..2}\n{1..ff..2}\n{1..ff}\n{1..f}\n{1..0f}\n{1..10f}\n{1..10.f}\n{},b}.h\ny{},a}x\n{}{},a}b\n{{},a}}b\n{}{{},a}}b\n{}a,b}c\n# Zero is an acceptable incrementer, just assume 1\n{1..10..0}\n{1..10..-0}\n{a..d..0}\n{a..d..-0}\n",
+      "tests/brace-results.txt": "A{b,{d,e},{f,g}}Z\n[AbZ]\n[AdZ]\n[AeZ]\n[AfZ]\n[AgZ]><><><><PRE-{a,b}{{a,b},a,b}-POST\n[PRE-aa-POST]\n[PRE-ab-POST]\n[PRE-aa-POST]\n[PRE-ab-POST]\n[PRE-ba-POST]\n[PRE-bb-POST]\n[PRE-ba-POST]\n[PRE-bb-POST]><><><><\\{a,b}{{a,b},a,b}\n[{a,b}a]\n[{a,b}b]\n[{a,b}a]\n[{a,b}b]><><><><{{a,b}\n[{a]\n[{b]><><><><{a,b}}\n[a}]\n[b}]><><><><{,}\n><><><><a{,}\n[a]\n[a]><><><><{,}b\n[b]\n[b]><><><><a{,}b\n[ab]\n[ab]><><><><a{b}c\n[a{b}c]><><><><a{1..5}b\n[a1b]\n[a2b]\n[a3b]\n[a4b]\n[a5b]><><><><a{01..5}b\n[a01b]\n[a02b]\n[a03b]\n[a04b]\n[a05b]><><><><a{-01..5}b\n[a-01b]\n[a000b]\n[a001b]\n[a002b]\n[a003b]\n[a004b]\n[a005b]><><><><a{-01..5..3}b\n[a-01b]\n[a002b]\n[a005b]><><><><a{001..9}b\n[a001b]\n[a002b]\n[a003b]\n[a004b]\n[a005b]\n[a006b]\n[a007b]\n[a008b]\n[a009b]><><><><a{b,c{d,e},{f,g}h}x{y,z\n[abx{y,z]\n[acdx{y,z]\n[acex{y,z]\n[afhx{y,z]\n[aghx{y,z]><><><><a{b,c{d,e},{f,g}h}x{y,z\\}\n[abx{y,z}]\n[acdx{y,z}]\n[acex{y,z}]\n[afhx{y,z}]\n[aghx{y,z}]><><><><a{b,c{d,e},{f,g}h}x{y,z}\n[abxy]\n[abxz]\n[acdxy]\n[acdxz]\n[acexy]\n[acexz]\n[afhxy]\n[afhxz]\n[aghxy]\n[aghxz]><><><><a{b{c{d,e}f{x,y{{g}h\n[a{b{cdf{x,y{{g}h]\n[a{b{cef{x,y{{g}h]><><><><a{b{c{d,e}f{x,y{}g}h\n[a{b{cdfxh]\n[a{b{cdfy{}gh]\n[a{b{cefxh]\n[a{b{cefy{}gh]><><><><a{b{c{d,e}f{x,y}}g}h\n[a{b{cdfx}g}h]\n[a{b{cdfy}g}h]\n[a{b{cefx}g}h]\n[a{b{cefy}g}h]><><><><a{b{c{d,e}f}g}h\n[a{b{cdf}g}h]\n[a{b{cef}g}h]><><><><a{{x,y},z}b\n[axb]\n[ayb]\n[azb]><><><><f{x,y{g,z}}h\n[fxh]\n[fygh]\n[fyzh]><><><><f{x,y{{g,z}}h\n[f{x,y{g}h]\n[f{x,y{z}h]><><><><f{x,y{{g,z}}h}\n[fx]\n[fy{g}h]\n[fy{z}h]><><><><f{x,y{{g}h\n[f{x,y{{g}h]><><><><f{x,y{{g}}h\n[f{x,y{{g}}h]><><><><f{x,y{}g}h\n[fxh]\n[fy{}gh]><><><><z{a,b{,c}d\n[z{a,bd]\n[z{a,bcd]><><><><z{a,b},c}d\n[za,c}d]\n[zb,c}d]><><><><{-01..5}\n[-01]\n[000]\n[001]\n[002]\n[003]\n[004]\n[005]><><><><{-05..100..5}\n[-05]\n[000]\n[005]\n[010]\n[015]\n[020]\n[025]\n[030]\n[035]\n[040]\n[045]\n[050]\n[055]\n[060]\n[065]\n[070]\n[075]\n[080]\n[085]\n[090]\n[095]\n[100]><><><><{-05..100}\n[-05]\n[-04]\n[-03]\n[-02]\n[-01]\n[000]\n[001]\n[002]\n[003]\n[004]\n[005]\n[006]\n[007]\n[008]\n[009]\n[010]\n[011]\n[012]\n[013]\n[014]\n[015]\n[016]\n[017]\n[018]\n[019]\n[020]\n[021]\n[022]\n[023]\n[024]\n[025]\n[026]\n[027]\n[028]\n[029]\n[030]\n[031]\n[032]\n[033]\n[034]\n[035]\n[036]\n[037]\n[038]\n[039]\n[040]\n[041]\n[042]\n[043]\n[044]\n[045]\n[046]\n[047]\n[048]\n[049]\n[050]\n[051]\n[052]\n[053]\n[054]\n[055]\n[056]\n[057]\n[058]\n[059]\n[060]\n[061]\n[062]\n[063]\n[064]\n[065]\n[066]\n[067]\n[068]\n[069]\n[070]\n[071]\n[072]\n[073]\n[074]\n[075]\n[076]\n[077]\n[078]\n[079]\n[080]\n[081]\n[082]\n[083]\n[084]\n[085]\n[086]\n[087]\n[088]\n[089]\n[090]\n[091]\n[092]\n[093]\n[094]\n[095]\n[096]\n[097]\n[098]\n[099]\n[100]><><><><{0..5..2}\n[0]\n[2]\n[4]><><><><{0001..05..2}\n[0001]\n[0003]\n[0005]><><><><{0001..-5..2}\n[0001]\n[-001]\n[-003]\n[-005]><><><><{0001..-5..-2}\n[0001]\n[-001]\n[-003]\n[-005]><><><><{0001..5..-2}\n[0001]\n[0003]\n[0005]><><><><{01..5}\n[01]\n[02]\n[03]\n[04]\n[05]><><><><{1..05}\n[01]\n[02]\n[03]\n[04]\n[05]><><><><{1..05..3}\n[01]\n[04]><><><><{05..100}\n[005]\n[006]\n[007]\n[008]\n[009]\n[010]\n[011]\n[012]\n[013]\n[014]\n[015]\n[016]\n[017]\n[018]\n[019]\n[020]\n[021]\n[022]\n[023]\n[024]\n[025]\n[026]\n[027]\n[028]\n[029]\n[030]\n[031]\n[032]\n[033]\n[034]\n[035]\n[036]\n[037]\n[038]\n[039]\n[040]\n[041]\n[042]\n[043]\n[044]\n[045]\n[046]\n[047]\n[048]\n[049]\n[050]\n[051]\n[052]\n[053]\n[054]\n[055]\n[056]\n[057]\n[058]\n[059]\n[060]\n[061]\n[062]\n[063]\n[064]\n[065]\n[066]\n[067]\n[068]\n[069]\n[070]\n[071]\n[072]\n[073]\n[074]\n[075]\n[076]\n[077]\n[078]\n[079]\n[080]\n[081]\n[082]\n[083]\n[084]\n[085]\n[086]\n[087]\n[088]\n[089]\n[090]\n[091]\n[092]\n[093]\n[094]\n[095]\n[096]\n[097]\n[098]\n[099]\n[100]><><><><{0a..0z}\n[{0a..0z}]><><><><{a,b\\}c,d}\n[a]\n[b}c]\n[d]><><><><{a,b{c,d}\n[{a,bc]\n[{a,bd]><><><><{a,b}c,d}\n[ac,d}]\n[bc,d}]><><><><{a..F}\n[a]\n[`]\n[_]\n[^]\n[]]\n[]\n[[]\n[Z]\n[Y]\n[X]\n[W]\n[V]\n[U]\n[T]\n[S]\n[R]\n[Q]\n[P]\n[O]\n[N]\n[M]\n[L]\n[K]\n[J]\n[I]\n[H]\n[G]\n[F]><><><><{A..f}\n[A]\n[B]\n[C]\n[D]\n[E]\n[F]\n[G]\n[H]\n[I]\n[J]\n[K]\n[L]\n[M]\n[N]\n[O]\n[P]\n[Q]\n[R]\n[S]\n[T]\n[U]\n[V]\n[W]\n[X]\n[Y]\n[Z]\n[[]\n[]\n[]]\n[^]\n[_]\n[`]\n[a]\n[b]\n[c]\n[d]\n[e]\n[f]><><><><{a..Z}\n[a]\n[`]\n[_]\n[^]\n[]]\n[]\n[[]\n[Z]><><><><{A..z}\n[A]\n[B]\n[C]\n[D]\n[E]\n[F]\n[G]\n[H]\n[I]\n[J]\n[K]\n[L]\n[M]\n[N]\n[O]\n[P]\n[Q]\n[R]\n[S]\n[T]\n[U]\n[V]\n[W]\n[X]\n[Y]\n[Z]\n[[]\n[]\n[]]\n[^]\n[_]\n[`]\n[a]\n[b]\n[c]\n[d]\n[e]\n[f]\n[g]\n[h]\n[i]\n[j]\n[k]\n[l]\n[m]\n[n]\n[o]\n[p]\n[q]\n[r]\n[s]\n[t]\n[u]\n[v]\n[w]\n[x]\n[y]\n[z]><><><><{z..A}\n[z]\n[y]\n[x]\n[w]\n[v]\n[u]\n[t]\n[s]\n[r]\n[q]\n[p]\n[o]\n[n]\n[m]\n[l]\n[k]\n[j]\n[i]\n[h]\n[g]\n[f]\n[e]\n[d]\n[c]\n[b]\n[a]\n[`]\n[_]\n[^]\n[]]\n[]\n[[]\n[Z]\n[Y]\n[X]\n[W]\n[V]\n[U]\n[T]\n[S]\n[R]\n[Q]\n[P]\n[O]\n[N]\n[M]\n[L]\n[K]\n[J]\n[I]\n[H]\n[G]\n[F]\n[E]\n[D]\n[C]\n[B]\n[A]><><><><{Z..a}\n[Z]\n[[]\n[]\n[]]\n[^]\n[_]\n[`]\n[a]><><><><{a..F..2}\n[a]\n[_]\n[]]\n[[]\n[Y]\n[W]\n[U]\n[S]\n[Q]\n[O]\n[M]\n[K]\n[I]\n[G]><><><><{A..f..02}\n[A]\n[C]\n[E]\n[G]\n[I]\n[K]\n[M]\n[O]\n[Q]\n[S]\n[U]\n[W]\n[Y]\n[[]\n[]]\n[_]\n[a]\n[c]\n[e]><><><><{a..Z..5}\n[a]\n[]><><><><d{a..Z..5}b\n[dab]\n[db]><><><><{A..z..10}\n[A]\n[K]\n[U]\n[_]\n[i]\n[s]><><><><{z..A..-2}\n[z]\n[x]\n[v]\n[t]\n[r]\n[p]\n[n]\n[l]\n[j]\n[h]\n[f]\n[d]\n[b]\n[`]\n[^]\n[]\n[Z]\n[X]\n[V]\n[T]\n[R]\n[P]\n[N]\n[L]\n[J]\n[H]\n[F]\n[D]\n[B]><><><><{Z..a..20}\n[Z]><><><><{a{,b}\n[{a]\n[{ab]><><><><{a},b}\n[a}]\n[b]><><><><{x,y{,}g}\n[x]\n[yg]\n[yg]><><><><{x,y{}g}\n[x]\n[y{}g]><><><><{{a,b}\n[{a]\n[{b]><><><><{{a,b},c}\n[a]\n[b]\n[c]><><><><{{a,b}c}\n[{ac}]\n[{bc}]><><><><{{a,b},}\n[a]\n[b]><><><><X{{a,b},}X\n[XaX]\n[XbX]\n[XX]><><><><{{a,b},}c\n[ac]\n[bc]\n[c]><><><><{{a,b}.}\n[{a.}]\n[{b.}]><><><><{{a,b}}\n[{a}]\n[{b}]><><><><X{a..#}X\n[X{a..#}X]><><><><\n><><><><{-10..00}\n[-10]\n[-09]\n[-08]\n[-07]\n[-06]\n[-05]\n[-04]\n[-03]\n[-02]\n[-01]\n[000]><><><><{a,\\\\{a,b}c}\n[a]\n[\\ac]\n[\\bc]><><><><{a,\\{a,b}c}\n[ac}]\n[{ac}]\n[bc}]><><><><a,\\{b,c}\n[a,{b,c}]><><><><{-10.\\.00}\n[{-10..00}]><><><><ff{c,b,a}\n[ffc]\n[ffb]\n[ffa]><><><><f{d,e,f}g\n[fdg]\n[feg]\n[ffg]><><><><{l,n,m}xyz\n[lxyz]\n[nxyz]\n[mxyz]><><><><{abc\\,def}\n[{abc,def}]><><><><{abc}\n[{abc}]><><><><{x\\,y,\\{abc\\},trie}\n[x,y]\n[{abc}]\n[trie]><><><><{}\n[{}]><><><><}\n[}]><><><><{\n[{]><><><><abcd{efgh\n[abcd{efgh]><><><><{1..10}\n[1]\n[2]\n[3]\n[4]\n[5]\n[6]\n[7]\n[8]\n[9]\n[10]><><><><{0..10,braces}\n[0..10]\n[braces]><><><><{{0..10},braces}\n[0]\n[1]\n[2]\n[3]\n[4]\n[5]\n[6]\n[7]\n[8]\n[9]\n[10]\n[braces]><><><><x{{0..10},braces}y\n[x0y]\n[x1y]\n[x2y]\n[x3y]\n[x4y]\n[x5y]\n[x6y]\n[x7y]\n[x8y]\n[x9y]\n[x10y]\n[xbracesy]><><><><{3..3}\n[3]><><><><x{3..3}y\n[x3y]><><><><{10..1}\n[10]\n[9]\n[8]\n[7]\n[6]\n[5]\n[4]\n[3]\n[2]\n[1]><><><><{10..1}y\n[10y]\n[9y]\n[8y]\n[7y]\n[6y]\n[5y]\n[4y]\n[3y]\n[2y]\n[1y]><><><><x{10..1}y\n[x10y]\n[x9y]\n[x8y]\n[x7y]\n[x6y]\n[x5y]\n[x4y]\n[x3y]\n[x2y]\n[x1y]><><><><{a..f}\n[a]\n[b]\n[c]\n[d]\n[e]\n[f]><><><><{f..a}\n[f]\n[e]\n[d]\n[c]\n[b]\n[a]><><><><{a..A}\n[a]\n[`]\n[_]\n[^]\n[]]\n[]\n[[]\n[Z]\n[Y]\n[X]\n[W]\n[V]\n[U]\n[T]\n[S]\n[R]\n[Q]\n[P]\n[O]\n[N]\n[M]\n[L]\n[K]\n[J]\n[I]\n[H]\n[G]\n[F]\n[E]\n[D]\n[C]\n[B]\n[A]><><><><{A..a}\n[A]\n[B]\n[C]\n[D]\n[E]\n[F]\n[G]\n[H]\n[I]\n[J]\n[K]\n[L]\n[M]\n[N]\n[O]\n[P]\n[Q]\n[R]\n[S]\n[T]\n[U]\n[V]\n[W]\n[X]\n[Y]\n[Z]\n[[]\n[]\n[]]\n[^]\n[_]\n[`]\n[a]><><><><{f..f}\n[f]><><><><{1..f}\n[{1..f}]><><><><{f..1}\n[{f..1}]><><><><{-1..-10}\n[-1]\n[-2]\n[-3]\n[-4]\n[-5]\n[-6]\n[-7]\n[-8]\n[-9]\n[-10]><><><><{-20..0}\n[-20]\n[-19]\n[-18]\n[-17]\n[-16]\n[-15]\n[-14]\n[-13]\n[-12]\n[-11]\n[-10]\n[-9]\n[-8]\n[-7]\n[-6]\n[-5]\n[-4]\n[-3]\n[-2]\n[-1]\n[0]><><><><a-{b{d,e}}-c\n[a-{bd}-c]\n[a-{be}-c]><><><><a-{bdef-{g,i}-c\n[a-{bdef-g-c]\n[a-{bdef-i-c]><><><><{klklkl}{1,2,3}\n[{klklkl}1]\n[{klklkl}2]\n[{klklkl}3]><><><><{1..10..2}\n[1]\n[3]\n[5]\n[7]\n[9]><><><><{-1..-10..2}\n[-1]\n[-3]\n[-5]\n[-7]\n[-9]><><><><{-1..-10..-2}\n[-1]\n[-3]\n[-5]\n[-7]\n[-9]><><><><{10..1..-2}\n[10]\n[8]\n[6]\n[4]\n[2]><><><><{10..1..2}\n[10]\n[8]\n[6]\n[4]\n[2]><><><><{1..20..2}\n[1]\n[3]\n[5]\n[7]\n[9]\n[11]\n[13]\n[15]\n[17]\n[19]><><><><{1..20..20}\n[1]><><><><{100..0..5}\n[100]\n[95]\n[90]\n[85]\n[80]\n[75]\n[70]\n[65]\n[60]\n[55]\n[50]\n[45]\n[40]\n[35]\n[30]\n[25]\n[20]\n[15]\n[10]\n[5]\n[0]><><><><{100..0..-5}\n[100]\n[95]\n[90]\n[85]\n[80]\n[75]\n[70]\n[65]\n[60]\n[55]\n[50]\n[45]\n[40]\n[35]\n[30]\n[25]\n[20]\n[15]\n[10]\n[5]\n[0]><><><><{a..z}\n[a]\n[b]\n[c]\n[d]\n[e]\n[f]\n[g]\n[h]\n[i]\n[j]\n[k]\n[l]\n[m]\n[n]\n[o]\n[p]\n[q]\n[r]\n[s]\n[t]\n[u]\n[v]\n[w]\n[x]\n[y]\n[z]><><><><{a..z..2}\n[a]\n[c]\n[e]\n[g]\n[i]\n[k]\n[m]\n[o]\n[q]\n[s]\n[u]\n[w]\n[y]><><><><{z..a..-2}\n[z]\n[x]\n[v]\n[t]\n[r]\n[p]\n[n]\n[l]\n[j]\n[h]\n[f]\n[d]\n[b]><><><><{2147483645..2147483649}\n[2147483645]\n[2147483646]\n[2147483647]\n[2147483648]\n[2147483649]><><><><{10..0..2}\n[10]\n[8]\n[6]\n[4]\n[2]\n[0]><><><><{10..0..-2}\n[10]\n[8]\n[6]\n[4]\n[2]\n[0]><><><><{-50..-0..5}\n[-50]\n[-45]\n[-40]\n[-35]\n[-30]\n[-25]\n[-20]\n[-15]\n[-10]\n[-5]\n[0]><><><><{1..10.f}\n[{1..10.f}]><><><><{1..ff}\n[{1..ff}]><><><><{1..10..ff}\n[{1..10..ff}]><><><><{1.20..2}\n[{1.20..2}]><><><><{1..20..f2}\n[{1..20..f2}]><><><><{1..20..2f}\n[{1..20..2f}]><><><><{1..2f..2}\n[{1..2f..2}]><><><><{1..ff..2}\n[{1..ff..2}]><><><><{1..ff}\n[{1..ff}]><><><><{1..f}\n[{1..f}]><><><><{1..0f}\n[{1..0f}]><><><><{1..10f}\n[{1..10f}]><><><><{1..10.f}\n[{1..10.f}]><><><><{},b}.h\n[{},b}.h]><><><><y{},a}x\n[y}x]\n[yax]><><><><{}{},a}b\n[{}}b]\n[{}ab]><><><><{{},a}}b\n[{}}b]\n[a}b]><><><><{}{{},a}}b\n[{}{}}b]\n[{}a}b]><><><><{}a,b}c\n[{}a,b}c]><><><><{1..10..0}\n[1]\n[2]\n[3]\n[4]\n[5]\n[6]\n[7]\n[8]\n[9]\n[10]><><><><{1..10..-0}\n[1]\n[2]\n[3]\n[4]\n[5]\n[6]\n[7]\n[8]\n[9]\n[10]><><><><{a..d..0}\n[a]\n[b]\n[c]\n[d]><><><><{a..d..-0}\n[a]\n[b]\n[c]\n[d]><><><><",
+      "tox.ini": "[tox]\nskipsdist=true\nenvlist=\n    py36,py37,py38,py39,\n    lint\n\n[testenv]\npassenv= *\ndeps=\n    -rrequirements/project.txt\n    -rrequirements/test.txt\ncommands=\n    {envbindir}/py.test --cov bracex --cov-append tests\n    {envbindir}/coverage html -d {envtmpdir}/coverage\n    {envbindir}/coverage xml\n    {envbindir}/coverage report --show-missing\n\n[testenv:lint]\npassenv= *\ndeps=\n    -rrequirements/lint.txt\ncommands=\n    {envbindir}/flake8 .\n\n[testenv:documents]\npassenv= *\ndeps=\n    -rrequirements/docs.txt\ncommands=\n    mkdocs build --clean --verbose --strict\n    pyspelling\n\n[flake8]\nexclude=build/*,.tox/*,bracex/pep562.py\nmax-line-length=120\nignore=D202,D203,D401,N802,N801,N803,N806,E741\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBkOTBlODQ2ZjljOTQ5NTEzZjc4OTA4NGM0ZDc4MzExOGUyMGEyOGIyCnBhcmVudCBmYzJjODNkM2EwOTcxYWE2YmRmNzFjYWIwNzIyMmFjNjJhY2M2NzAwCmF1dGhvciBmYWNlbGVzc3VzZXIgPGZhY2VsZXNzLnNob3BAZ21haWwuY29tPiAxNjEwMjk1MTU5IC0wNzAwCmNvbW1pdHRlciBmYWNlbGVzc3VzZXIgPGZhY2VsZXNzLnNob3BAZ21haWwuY29tPiAxNjEwMjk1MTU5IC0wNzAwCgpVcGRhdGUgbWFuaWZlc3QK",
+      "receipt": {
+        "commit": {
+          "message": "Update manifest\n",
+          "parents": [
+            {
+              "sha": "fc2c83d3a0971aa6bdf71cab07222ac62acc6700"
+            }
+          ],
+          "sha": "9619f81493ed234bd7cb5971caa6faf695c6d7a4",
+          "tree": {
+            "sha": "d90e846f9c949513f789084c4d783118e20a28b2"
+          }
+        },
+        "license": {
+          "path": "LICENSE.md",
+          "sha256": "2deddc58e4488251f7ee8ed5b24dd9bbda31e68f3dbbd6e8a1b9cae0e4f1fb8e",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2018 - 2021 facelessuser\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "bracex/__init__.py": "33207ba1b5fc7970bd2e219ccbe2484bbd0b5710cc95fef0290a7b49e920a197",
+          "bracex/__meta__.py": "a33725ec33f239bb9108bc7d65c978c6c03557439a314f36057f0af7527aea59",
+          "setup.py": "26e73389e158379deeb69ca90064d3de288b9a98fa818b4389452e159158f2a5",
+          "tests/__init__.py": "ba6a4b150a54ed291e6ef4cd9f648a8345546aec6c4f91de0ac8ff820d2bbdcf",
+          "tests/test_brace.py": "ff1c2afb05f42258db74a1aa435d23196cd9bb85d1f5c16b0ca4f47bfd3b260c",
+          "tests/test_versions.py": "a5b047554421648c0f4e75fb157bd348587f7833a345a85b4ed86371d912068d"
+        },
+        "tree": {
+          "sha": "d90e846f9c949513f789084c4d783118e20a28b2",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".codecov.yml",
+              "sha": "caaaa7176e51fe1365f323e7dbbac7ff96178b77",
+              "size": 53,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "66593532115285c1010c82508978146bbbc61682",
+              "size": 70,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "a6162bef9f5b6882c4f2b6fd646e1580f90ec42c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/FUNDING.yml",
+              "sha": "75dcf798e37426bb1ee88674503cd72d99e6b5b9",
+              "size": 70,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/labels.yml",
+              "sha": "b93486e9115a04dcded34c70a1fe8bd96ab60c4c",
+              "size": 403,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "4e1d39b29f56695b16ec41c81579c8eaa92122f0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/build.yml",
+              "sha": "9b1e83d61a88ea5363d335fa6d90d6405a9c84e6",
+              "size": 2641,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/deploy.yml",
+              "sha": "f9f4d9f4ce57a124b9a986fb0be8374d849c4f7a",
+              "size": 1510,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "95fd3be84732ebc794bfcf9858409d5e5096fafe",
+              "size": 1183,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pyspelling.yml",
+              "sha": "5da5e70d60e836115630c816903a9386c1e9ba68",
+              "size": 2281,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE.md",
+              "sha": "4e67398b88141dc4e09ac21235b79041d0a6f96c",
+              "size": 1076,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "e7b7c321b41fd6b08584c75e51c4d4599e8f8d38",
+              "size": 452,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "0f42bbf4d62d92b180f92bcc0e90173966794cce",
+              "size": 3453,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "bracex",
+              "sha": "4f4e30501d82bf5795e9e8b4782077d86cdf68a5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "bracex/__init__.py",
+              "sha": "0cc1b3b1ba89ccd8b5c84f4f99a5d0492aa7c84e",
+              "size": 13232,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "bracex/__meta__.py",
+              "sha": "ca71e6d8c07da0bed39385ba7efec5333100f612",
+              "size": 6621,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "2c1b4b869912e84324fd189e5a9ad98501843d4a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/src",
+              "sha": "d168d2c2555b7db3ce972a4e658f0f64a6a99055",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/src/dictionary",
+              "sha": "47901a2fa77f53f97f1ce6e4fe235080054bbb36",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/src/dictionary/en-custom.txt",
+              "sha": "8106e3142bb507f842c0a206b3c0238629027a07",
+              "size": 272,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/src/markdown",
+              "sha": "f62556cb221786eb46d9cec64e123617ac138741",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/src/markdown/_snippets",
+              "sha": "5bc8ce4ad0c8ba3b4f78c2a3ba78432feeaed643",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/src/markdown/_snippets/abbr.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/src/markdown/_snippets/links.txt",
+              "sha": "c00e0b10e0e4015021e203286a09f50797b67db9",
+              "size": 46,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/src/markdown/_snippets/refs.txt",
+              "sha": "1715a5c149c03db361aa76b1bd94abbbe367a231",
+              "size": 33,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/src/markdown/about",
+              "sha": "e5dcd44116a01c4c86d038d6d7c3805249328a9b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/src/markdown/about/changelog.md",
+              "sha": "68d554de0e3badd41cdbe93616285c21149da853",
+              "size": 920,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/src/markdown/about/contributing.md",
+              "sha": "a026c5b38479939d503afa839095be0e8faf71db",
+              "size": 2572,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/src/markdown/about/development.md",
+              "sha": "de3a07b4a321bd87caebcae0f9c6f4050357ab81",
+              "size": 5355,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/src/markdown/about/license.md",
+              "sha": "da1c24f6e716d1d780d7cdb9a32802d95859c774",
+              "size": 1107,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/src/markdown/index.md",
+              "sha": "ce0358b488a560ad104854aa64afda1fe94c5d25",
+              "size": 2733,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/theme",
+              "sha": "0c9f6f17a504f96dcef1c4b17053d6bbc3b18673",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/theme/announce.html",
+              "sha": "2bc6d0d95c198fea1fadbccef9f1ebf62c2660cf",
+              "size": 632,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mkdocs.yml",
+              "sha": "81b7dd2795b2243e621f5b8e53c51c3c04fb57b1",
+              "size": 2588,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "285367ae35a32029efb31917ec1c923539726beb",
+              "size": 105,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "requirements",
+              "sha": "a40157a78ed6a890b4db47ef597bfd55c018e7e9",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/docs.txt",
+              "sha": "bdfca734f2a85f933c0751c06b41e4c969b341ea",
+              "size": 113,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/lint.txt",
+              "sha": "1f0f7a4704212dbf549ff47513e8b5b9fee8a0e6",
+              "size": 68,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/project.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/test.txt",
+              "sha": "755c43c771ca6569f968a4c78c66331e92ca2496",
+              "size": 27,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "21934a22d09338b3130dd0a3f60dda809c23dc9f",
+              "size": 37,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "32434707875abfd6f94da4acf0f3de0301af9994",
+              "size": 2057,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "ff14ea425222f2c717bc0f899eb28b2092a71741",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "fa3d5ca42bc4744c0c5485f666ce2237735bd720",
+              "size": 24,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/brace-cases.txt",
+              "sha": "141ee71719ce2a98f78e7a793c40ecbf3aeffd6e",
+              "size": 3009,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/brace-results.txt",
+              "sha": "ef2382adfb08d2f690c1f0a64b9da1f5ec4cedd8",
+              "size": 8771,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "tests/generate.sh",
+              "sha": "54fdae523f67189986d5eee9e47e9712e369aa64",
+              "size": 525,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_brace.py",
+              "sha": "437789be2a769c0f7c63d11ac0a32c1cb2f22fcc",
+              "size": 7093,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_versions.py",
+              "sha": "4beecfb2256bf9050148cc1fa3ff74bdf6187638",
+              "size": 4004,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "a70f6a091b967043e2dfaa8e8ed63fea8ae27181",
+              "size": 695,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBiNDkxODBjZTEwMDFlNTg3MDdmNTQ2ZTU2MDU0Y2FlODFiM2NlOTBiCnBhcmVudCA5NjE5ZjgxNDkzZWQyMzRiZDdjYjU5NzFjYWE2ZmFmNjk1YzZkN2E0CmF1dGhvciBmYWNlbGVzc3VzZXIgPGZhY2VsZXNzLnNob3BAZ21haWwuY29tPiAxNjEyNjI1MDY3IC0wNzAwCmNvbW1pdHRlciBmYWNlbGVzc3VzZXIgPGZhY2VsZXNzLnNob3BAZ21haWwuY29tPiAxNjEyNjI1NDQxIC0wNzAwCgpjb25zaXN0ZW50IGhhbmRsaW5nIG9mIGdldF9saXRlcmFscwoKTm90IHRlY2huaWNhbGx5IGEgYnVnIGFzIHRoZSBzcGVjaWZpYyBjYWxsIGZyb20gdGhlIG1haW4gbG9vcCB3aWxsIG5ldmVyCnJldHVybiBOb25lLCBidXQgd2Ugc2hvdWxkIGhhbmRsZSB0aGluZ3MgaW4gYSBjb25zaXN0ZW50IHdheSBpbiBjYXNlIHRoZQpsb2dpYyBpbiBnZXRfbGl0ZXJhbHMgZXZlciBjaGFuZ2VzIGFuZCBvbmUgZGF5IGNhbiByZXR1cm4gTm9uZSBpbiB0aGlzCnNwZWNpZmljIGNhc2UuCg==",
+      "receipt": {
+        "commit": {
+          "message": "consistent handling of get_literals\n\nNot technically a bug as the specific call from the main loop will never\nreturn None, but we should handle things in a consistent way in case the\nlogic in get_literals ever changes and one day can return None in this\nspecific case.\n",
+          "parents": [
+            {
+              "sha": "9619f81493ed234bd7cb5971caa6faf695c6d7a4"
+            }
+          ],
+          "sha": "b11a36d94ef94e77846f3bbb5bc2602073047f91",
+          "tree": {
+            "sha": "b49180ce1001e58707f546e56054cae81b3ce90b"
+          }
+        },
+        "license": {
+          "path": "LICENSE.md",
+          "sha256": "2deddc58e4488251f7ee8ed5b24dd9bbda31e68f3dbbd6e8a1b9cae0e4f1fb8e",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2018 - 2021 facelessuser\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "bracex/__init__.py": "e09931c98ad8835ae080fc2f073bddc934a3268787bb66561eafbc01c994d6b8",
+          "bracex/__meta__.py": "a33725ec33f239bb9108bc7d65c978c6c03557439a314f36057f0af7527aea59",
+          "setup.py": "26e73389e158379deeb69ca90064d3de288b9a98fa818b4389452e159158f2a5",
+          "tests/__init__.py": "ba6a4b150a54ed291e6ef4cd9f648a8345546aec6c4f91de0ac8ff820d2bbdcf",
+          "tests/test_brace.py": "ff1c2afb05f42258db74a1aa435d23196cd9bb85d1f5c16b0ca4f47bfd3b260c",
+          "tests/test_versions.py": "a5b047554421648c0f4e75fb157bd348587f7833a345a85b4ed86371d912068d"
+        },
+        "tree": {
+          "sha": "b49180ce1001e58707f546e56054cae81b3ce90b",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".codecov.yml",
+              "sha": "caaaa7176e51fe1365f323e7dbbac7ff96178b77",
+              "size": 53,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "66593532115285c1010c82508978146bbbc61682",
+              "size": 70,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "a6162bef9f5b6882c4f2b6fd646e1580f90ec42c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/FUNDING.yml",
+              "sha": "75dcf798e37426bb1ee88674503cd72d99e6b5b9",
+              "size": 70,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/labels.yml",
+              "sha": "b93486e9115a04dcded34c70a1fe8bd96ab60c4c",
+              "size": 403,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "4e1d39b29f56695b16ec41c81579c8eaa92122f0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/build.yml",
+              "sha": "9b1e83d61a88ea5363d335fa6d90d6405a9c84e6",
+              "size": 2641,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/deploy.yml",
+              "sha": "f9f4d9f4ce57a124b9a986fb0be8374d849c4f7a",
+              "size": 1510,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "95fd3be84732ebc794bfcf9858409d5e5096fafe",
+              "size": 1183,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pyspelling.yml",
+              "sha": "5da5e70d60e836115630c816903a9386c1e9ba68",
+              "size": 2281,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE.md",
+              "sha": "4e67398b88141dc4e09ac21235b79041d0a6f96c",
+              "size": 1076,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "e7b7c321b41fd6b08584c75e51c4d4599e8f8d38",
+              "size": 452,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "0f42bbf4d62d92b180f92bcc0e90173966794cce",
+              "size": 3453,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "bracex",
+              "sha": "d82c88503f9fafbc1213e75a44bd78fd1160f6ac",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "bracex/__init__.py",
+              "sha": "d30f69e60015e072455343fb2046c7d5212c8afd",
+              "size": 13332,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "bracex/__meta__.py",
+              "sha": "ca71e6d8c07da0bed39385ba7efec5333100f612",
+              "size": 6621,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "2c1b4b869912e84324fd189e5a9ad98501843d4a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/src",
+              "sha": "d168d2c2555b7db3ce972a4e658f0f64a6a99055",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/src/dictionary",
+              "sha": "47901a2fa77f53f97f1ce6e4fe235080054bbb36",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/src/dictionary/en-custom.txt",
+              "sha": "8106e3142bb507f842c0a206b3c0238629027a07",
+              "size": 272,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/src/markdown",
+              "sha": "f62556cb221786eb46d9cec64e123617ac138741",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/src/markdown/_snippets",
+              "sha": "5bc8ce4ad0c8ba3b4f78c2a3ba78432feeaed643",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/src/markdown/_snippets/abbr.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/src/markdown/_snippets/links.txt",
+              "sha": "c00e0b10e0e4015021e203286a09f50797b67db9",
+              "size": 46,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/src/markdown/_snippets/refs.txt",
+              "sha": "1715a5c149c03db361aa76b1bd94abbbe367a231",
+              "size": 33,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/src/markdown/about",
+              "sha": "e5dcd44116a01c4c86d038d6d7c3805249328a9b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/src/markdown/about/changelog.md",
+              "sha": "68d554de0e3badd41cdbe93616285c21149da853",
+              "size": 920,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/src/markdown/about/contributing.md",
+              "sha": "a026c5b38479939d503afa839095be0e8faf71db",
+              "size": 2572,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/src/markdown/about/development.md",
+              "sha": "de3a07b4a321bd87caebcae0f9c6f4050357ab81",
+              "size": 5355,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/src/markdown/about/license.md",
+              "sha": "da1c24f6e716d1d780d7cdb9a32802d95859c774",
+              "size": 1107,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/src/markdown/index.md",
+              "sha": "ce0358b488a560ad104854aa64afda1fe94c5d25",
+              "size": 2733,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/theme",
+              "sha": "0c9f6f17a504f96dcef1c4b17053d6bbc3b18673",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/theme/announce.html",
+              "sha": "2bc6d0d95c198fea1fadbccef9f1ebf62c2660cf",
+              "size": 632,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mkdocs.yml",
+              "sha": "81b7dd2795b2243e621f5b8e53c51c3c04fb57b1",
+              "size": 2588,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "285367ae35a32029efb31917ec1c923539726beb",
+              "size": 105,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "requirements",
+              "sha": "a40157a78ed6a890b4db47ef597bfd55c018e7e9",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/docs.txt",
+              "sha": "bdfca734f2a85f933c0751c06b41e4c969b341ea",
+              "size": 113,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/lint.txt",
+              "sha": "1f0f7a4704212dbf549ff47513e8b5b9fee8a0e6",
+              "size": 68,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/project.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/test.txt",
+              "sha": "755c43c771ca6569f968a4c78c66331e92ca2496",
+              "size": 27,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "21934a22d09338b3130dd0a3f60dda809c23dc9f",
+              "size": 37,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "32434707875abfd6f94da4acf0f3de0301af9994",
+              "size": 2057,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "ff14ea425222f2c717bc0f899eb28b2092a71741",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "fa3d5ca42bc4744c0c5485f666ce2237735bd720",
+              "size": 24,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/brace-cases.txt",
+              "sha": "141ee71719ce2a98f78e7a793c40ecbf3aeffd6e",
+              "size": 3009,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/brace-results.txt",
+              "sha": "ef2382adfb08d2f690c1f0a64b9da1f5ec4cedd8",
+              "size": 8771,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "tests/generate.sh",
+              "sha": "54fdae523f67189986d5eee9e47e9712e369aa64",
+              "size": 525,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_brace.py",
+              "sha": "437789be2a769c0f7c63d11ac0a32c1cb2f22fcc",
+              "size": 7093,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_versions.py",
+              "sha": "4beecfb2256bf9050148cc1fa3ff74bdf6187638",
+              "size": 4004,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "a70f6a091b967043e2dfaa8e8ed63fea8ae27181",
+              "size": 695,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  }
+}
