@@ -6619,3 +6619,23 @@ Reference main was `44e5756e580502625899ea6b03a0c8be2a585014`. Both archived eng
 | Full merge gate | `make check` passed. Ruff checked formatting for 268 files, strict mypy checked 127 source files, and the TypeScript/Vite production build passed. Pytest reported 3,363 passed, one Linux-only resource-limit test skipped on macOS, 89 warnings and 92% statement coverage in 3,638.67 seconds. |
 
 [Source audit and exact budget picks and misses](CONSUMED_GENERATOR.md) · [Successor evidence](../datasets/consumed-generator-v1/successor.json)
+
+## Fresh consumed-generator ranking search (December 8, 2026)
+
+The search began on clean merged main `88b322487cced479ee9c5ae5a12504368367aa59`.
+The Bracex replay reproduced the archived result at `44e5756e` and the merged
+analyzer’s rank-1 consumer. Its original first-result SHA-256 remained
+`d009b2d85f5798734892a6a56187fbae30a4d9dd6b0acd7b7c46033ab1273b2a` and
+the consumed-generator successor remained
+`fbc57c25c0ad88466ac613e1c3761eaa7604d2f7cbccc0cc69030ed93baf4c7c`.
+
+| Check | Observed result |
+| --- | --- |
+| Fresh search | Four repositories, 100 pairs each. Of 400 pairs, 177 had no supported production change, 208 had no established body edit to an existing generator, and 15 combined such an edit with other production changes. Zero pairs qualified. |
+| Source review | Both sqlparse trees show the unchanged stream test advancing the splitter. The change also edits the lexer's rules. All three adjacent stream tests consume their results. The complete supported snapshots had 272 and 273 discovered definitions against a review budget of 150. |
+| Measurement | No candidate reached label freeze or analyzer measurement. Fresh picks, misses, typed ranking evidence, precision and recall at K=1, 3, 5 and 10 are unmeasured. One source audit was performed with no independent review. |
+| Determinism | Seed 11 with ordinary tree order and seed 73 with reversed order reproduced every pair and both sqlparse source receipts. The complete frozen ledger SHA-256 is `c4ad326980a000a18d19c5167ac4d3d4ef52b3ce53ee7c12e737a5fdc85a9441`. |
+| Focused and offline checks | All 30 focused tests passed, including four new search controls. The authored evaluation reproduced 25 TP, 32 TN, zero FP/FN and two unclassified selections. All three fixture gates and all nine existing ranking gates passed. |
+| Full merge check | Ruff lint and formatting passed (270 files), strict mypy passed (127 source files), and the TypeScript/Vite production build passed. Pytest reported 3,367 passed, one Linux-only skip, 89 warnings and 92% coverage in 3,667.86 seconds. |
+
+[Predeclared search and closest source trace](../datasets/real-consumed-generator-v1/README.md)
