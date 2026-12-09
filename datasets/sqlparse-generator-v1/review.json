@@ -1,0 +1,99 @@
+{
+  "criterion": "An unchanged test is affected if its normal operations reach an edited decision or consult the edited lexer rule, including a failed match. Ordinary package import alone is insufficient. Full is the union of the applicable operations. A directly added test is affected where present. Labels describe source dependencies, not observed test failures.",
+  "records": {
+    "tests/test_split.py::test_split_encoding_parsestream": {
+      "companion_only": "unaffected",
+      "lexer_only": "affected",
+      "rationale": "The fresh StringIO is consumed by list. The SELECT token reaches the splitter decision and the ordered lexer rule search including the added GO rule. The added sibling test registers separately.",
+      "spans": {
+        "base": [
+          129,
+          132
+        ],
+        "head": [
+          129,
+          132
+        ]
+      },
+      "splitter_only": "affected"
+    },
+    "tests/test_split.py::test_split_go": {
+      "companion_only": "affected",
+      "lexer_only": "affected",
+      "rationale": "Head-only parameterized definition, directly added by the companion edit. Its three examples consume the splitter through split and include GO and GO 2.",
+      "spans": {
+        "base": null,
+        "head": [
+          198,
+          205
+        ]
+      },
+      "splitter_only": "affected"
+    },
+    "tests/test_split.py::test_split_stream": {
+      "companion_only": "unaffected",
+      "lexer_only": "affected",
+      "rationale": "The fresh StringIO is consumed by list. The SELECT token reaches the splitter decision and the ordered lexer rule search including the added GO rule. The added sibling test registers separately.",
+      "spans": {
+        "base": [
+          122,
+          126
+        ],
+        "head": [
+          122,
+          126
+        ]
+      },
+      "splitter_only": "affected"
+    },
+    "tests/test_split.py::test_split_unicode_parsestream": {
+      "companion_only": "unaffected",
+      "lexer_only": "affected",
+      "rationale": "The fresh StringIO is consumed by list. The SELECT token reaches the splitter decision and the ordered lexer rule search including the added GO rule. The added sibling test registers separately.",
+      "spans": {
+        "base": [
+          135,
+          138
+        ],
+        "head": [
+          135,
+          138
+        ]
+      },
+      "splitter_only": "affected"
+    },
+    "tests/test_tokenize.py::test_token_flatten": {
+      "companion_only": "unaffected",
+      "lexer_only": "unaffected",
+      "rationale": "The test constructs a Token directly and consumes its single-token flatten method. It neither requests the default lexer nor constructs a statement splitter.",
+      "spans": {
+        "base": [
+          82,
+          87
+        ],
+        "head": [
+          82,
+          87
+        ]
+      },
+      "splitter_only": "unaffected"
+    },
+    "tests/test_tokenize.py::test_tokenize_simple": {
+      "companion_only": "unaffected",
+      "lexer_only": "affected",
+      "rationale": "list advances the lexer on select. Rule search passes the added GO position on the way to the general keyword match. No filter stack or splitter is created.",
+      "spans": {
+        "base": [
+          11,
+          19
+        ],
+        "head": [
+          11,
+          19
+        ]
+      },
+      "splitter_only": "unaffected"
+    }
+  },
+  "status": "source-author draft; independent review pending"
+}

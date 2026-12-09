@@ -1,0 +1,21 @@
+{
+  "inputs": {
+    "base": {
+      "files": {
+        "reader.py": "class Reader:\n    def items(self):\n        yield 1\n",
+        "tests/test_reader.py": "from reader import Reader\n\ndef test_consume():\n    assert list(Reader().items()) == [1]\n\ndef test_close():\n    iterator = Reader().items()\n    iterator.close()\n"
+      }
+    },
+    "head": {
+      "files": {
+        "reader.py": "class Reader:\n    def items(self):\n        yield 2\n",
+        "tests/test_reader.py": "from reader import Reader\n\ndef test_consume():\n    assert list(Reader().items()) == [1]\n\ndef test_close():\n    iterator = Reader().items()\n    iterator.close()\n"
+      }
+    }
+  },
+  "labels": {
+    "tests/test_reader.py::test_close": "unaffected",
+    "tests/test_reader.py::test_consume": "affected"
+  },
+  "rationale": "The edit changes the yielded constant. list requests a value. close on a newly created suspended generator does not start its body. The class inherits ordinary object construction and has no finalizer."
+}

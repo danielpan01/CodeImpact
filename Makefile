@@ -294,3 +294,7 @@ evaluate-real-fresh-method:
 .PHONY: evaluate-consumed-generator
 evaluate-consumed-generator:
 	.venv/bin/python -m scripts.evaluate_consumed_generator
+
+.PHONY: evaluate-sqlparse-generator
+evaluate-sqlparse-generator:
+	.venv/bin/python -m scripts.evaluate_sqlparse_generator
