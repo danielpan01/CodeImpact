@@ -6639,3 +6639,18 @@ the consumed-generator successor remained
 | Full merge check | Ruff lint and formatting passed (270 files), strict mypy passed (127 source files), and the TypeScript/Vite production build passed. Pytest reported 3,367 passed, one Linux-only skip, 89 warnings and 92% coverage in 3,667.86 seconds. |
 
 [Predeclared search and closest source trace](../datasets/real-consumed-generator-v1/README.md)
+
+## Controlled sqlparse generator evaluation (December 8, 2026)
+
+Starting main was `d0f5e4f97ee4d6765792e94c4939ae86ccd91a08`. The existing Bracex gate reproduced the score-71, rank-1 consumer before capture. The evaluation freezes that main revision's analyzer sources and settings. Both supported Python snapshots, raw Git commit objects, recursive tree records and license were checked against the previous sqlparse search pins.
+
+| Check | Observed result |
+| --- | --- |
+| Source-only review | Five unchanged tests and one new test labeled before analysis. The other 267 definitions stay unreviewed. All labels are author drafts, with independent review pending. |
+| Real change and projections | Full selected 273/273, splitter only 257/272, lexer only 272/272, companion only 24/273. The stream test ranked 21, 238, 268 and 21 respectively. Its first missing resolved method link is from parsestream to FilterStack.run in both revisions. |
+| Budget and control results | The splitter-only whole-head top ten contain no reviewed test. Restricting ranking to reviewed unchanged tests puts all three affected tests in the first three. The separate authored control gives both tests score 33 with both-revision module/import paths. The unstarted generator takes K=1 and the consumer enters at K=3. |
+| Offline gate and determinism | `make evaluate-sqlparse-generator` passed. Seeds 11 and 73 crossed with normal and reversed snapshot mappings reproduced the first measurement SHA-256 `26be596569fb8278ea327de4c4210a6f5c47a2d283d429a9dd24a9ed33255a3e`. |
+| Focused tests | 31 passed in 13.22 seconds, including checks for complete provenance, isolated projections, partial-label metrics, typed evidence and receipt drift. |
+| Full merge check | Ruff lint and formatting, strict mypy, and the TypeScript/Vite production build passed. Pytest reported 3,372 passed, one Linux-only skip, 89 warnings and 92% statement coverage in 3,626.82 seconds. |
+
+[Controlled evaluation and source audit](../datasets/sqlparse-generator-v1/README.md) · [Exact budget picks and misses](../datasets/sqlparse-generator-v1/BUDGETS.md)
