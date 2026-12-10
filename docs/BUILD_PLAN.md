@@ -1,6 +1,6 @@
 # Build plan and portfolio strategy
 
-## Active roadmap — updated December 8, 2026
+## Active roadmap — updated December 9, 2026
 
 **Recommendation accuracy is the current priority.** Milestones 1–6 match their
 implemented technical scope, including local deployment preparation. Live hosting
@@ -71,6 +71,7 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
 25. **Resolved a consumed fresh generator in the Bracex regression case.** The direct nonempty `iexpand` consumer rises from rank 13 to 1, replacing an affected pick at each budget. The four bypasses stay unselected and the other 12 recommendations retain their original paths. Next, measure a separate real generator-body edit with a consumed positive and an eligible, unconsumed competitor before claiming a ranking gain beyond this case. [Source proof and exact budget delta](CONSUMED_GENERATOR.md)
 26. **Searched for an independent consumed-generator ranking case.** Across 400 first-parent pairs in four repositories, all 15 existing generator-body edits included companion production changes. In sqlparse an unchanged test creates and consumes the inner splitter, while its type-only assertion observes the outer iterator. Fresh precision and recall remain unmeasured. A future search can start from unchanged lazy-API tests that explicitly close or discard an unstarted iterator, then trace the generator history. [Protocol, ledger and source trace](../datasets/real-consumed-generator-v1/README.md)
 27. **Measured the sqlparse generator path in controlled projections.** The splitter-only stream test ranks 238/257 through conservative package evidence. The upstream full pair ranks it 21/273 through its test module. The authored close-before-advance bypass takes K=1. Next, prove the local receiver at `parsestream → FilterStack.run` through the explicit class re-export and checked intervening method, with execution evidence specific to an advancing consumer. The inner splitter method still needs its own proof. [Source trace and reviewed budget results](../datasets/sqlparse-generator-v1/README.md)
+28. **Resolved sqlparse’s returned outer generator.** Three unchanged stream tests advance the same-revision `FilterStack.run` returned at line 42. The new edge changes zero real picks at K=1, 3, 5 or 10 across the four scopes. In the new authored outer-yield pair the consumer moves from rank 2 to rank 1, while the close-only caller keeps its conservative witness. Next, audit the fresh `StatementSplitter().process(stream)` at line 34 and the consuming loop at line 37 before using it as a path to the edited splitter condition. [Evidence, budget outcomes and remaining gap](../datasets/outer-generator-v1/README.md)
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

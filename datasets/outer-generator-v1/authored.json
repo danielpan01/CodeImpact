@@ -1,0 +1,25 @@
+{
+  "inputs": {
+    "base": {
+      "files": {
+        "flow/__init__.py": "from flow import engine\n\ndef read(text):\n    stack = engine.Layers()\n    stack.enable()\n    return stack.rows(text)\n",
+        "flow/engine/__init__.py": "from flow.engine.steps import Layers\n",
+        "flow/engine/steps.py": "class Layers:\n    def __init__(self):\n        self.enabled = False\n\n    def enable(self):\n        self.enabled = True\n\n    def rows(self, text):\n        yield 1\n",
+        "test_rows.py": "import flow\n\ndef test_close():\n    rows = flow.read(\"x\")\n    rows.close()\n\ndef test_consume():\n    rows = flow.read(\"x\")\n    assert list(rows) == [1]\n"
+      }
+    },
+    "head": {
+      "files": {
+        "flow/__init__.py": "from flow import engine\n\ndef read(text):\n    stack = engine.Layers()\n    stack.enable()\n    return stack.rows(text)\n",
+        "flow/engine/__init__.py": "from flow.engine.steps import Layers\n",
+        "flow/engine/steps.py": "class Layers:\n    def __init__(self):\n        self.enabled = False\n\n    def enable(self):\n        self.enabled = True\n\n    def rows(self, text):\n        yield 2\n",
+        "test_rows.py": "import flow\n\ndef test_close():\n    rows = flow.read(\"x\")\n    rows.close()\n\ndef test_consume():\n    rows = flow.read(\"x\")\n    assert list(rows) == [1]\n"
+      }
+    }
+  },
+  "labels": {
+    "test_rows.py::test_close": "unaffected",
+    "test_rows.py::test_consume": "affected"
+  },
+  "rationale": "Both tests obtain the outer generator after the flag store. list advances to the edited literal yield. Closing an unstarted generator leaves its body untouched. Source-authored draft labels."
+}

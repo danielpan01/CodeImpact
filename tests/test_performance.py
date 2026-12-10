@@ -1790,6 +1790,17 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         path: fresh["current_sources_sha256"][path]
         for path in generator["changed_historical_sources"]
     }
+    outer = json.loads((ROOT / "benchmarks/outer-generator-v1-preservation.json").read_bytes())
+    assert (
+        outer["previous_receipt_sha256"]
+        == hashlib.sha256(
+            (ROOT / "benchmarks/consumed-generator-v1-preservation.json").read_bytes()
+        ).hexdigest()
+    )
+    assert outer["previous_sources_sha256"] == {
+        path: generator["current_sources_sha256"][path]
+        for path in outer["changed_historical_sources"]
+    }
     extensions = (
         *extensions,
         filename,
@@ -1801,6 +1812,7 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         streams,
         fresh,
         generator,
+        outer,
     )
     assert corpus == historical.union(*(r["added_corpus_sha256"] for r in extensions))
     assert CURRENT_SOURCES <= params["current_sources_sha256"].keys()

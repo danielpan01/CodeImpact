@@ -59,6 +59,7 @@ from codeimpact.models import (
 )
 from codeimpact.module_data import ModuleDataFallback
 from codeimpact.namespace_callback import add_namespace_callback_edges
+from codeimpact.outer_generator import outer_paths, reached_edit
 from codeimpact.parameter_rows import ParameterRows
 from codeimpact.partial_bindings import PartialBindings
 from codeimpact.pytest_registration import PytestRegistration
@@ -567,6 +568,7 @@ def build_index(
     if fresh_methods:
         index_fresh_methods(index)
         consumed_paths(index)
+        outer_paths(index)
     if reexports:
         add_reexport_edges(index)
     if fixtures:
@@ -1219,14 +1221,24 @@ def analyze(
         paths.setdefault(source, path)
     context_paths: dict[str, list[str]] = {}
     context_incoming: dict[str, set[str]] = defaultdict(set)
+    outer_before, outer_after = outer_paths(before), outer_paths(after)
+    reached_outer = {
+        target
+        for _, _, target in outer_before | outer_after
+        if target in active_targets and reached_edit(before, after, target)
+    }
     old_consumed, new_consumed = consumed_paths(before), consumed_paths(after)
     guarded_targets = {
         target
         for _, _, target in old_consumed | new_consumed
         if target in active_targets and guarded_edit(before, after, target)
     }
-    before_trails = {trail for trail in old_consumed if trail[-1] in guarded_targets}
-    after_trails = {trail for trail in new_consumed if trail[-1] in guarded_targets}
+    before_trails = {trail for trail in old_consumed if trail[-1] in guarded_targets} | {
+        t for t in outer_before if t[-1] in reached_outer
+    }
+    after_trails = {trail for trail in new_consumed if trail[-1] in guarded_targets} | {
+        t for t in outer_after if t[-1] in reached_outer
+    }
     if equality in (
         True,
         "comparison-helper",
@@ -1310,6 +1322,8 @@ def analyze(
         or context_incoming
         or comparison_helpers
         or fresh_incoming
+        or outer_before
+        or outer_after
         or old_consumed
         or new_consumed
     ):

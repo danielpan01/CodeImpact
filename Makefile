@@ -298,3 +298,7 @@ evaluate-consumed-generator:
 .PHONY: evaluate-sqlparse-generator
 evaluate-sqlparse-generator:
 	.venv/bin/python -m scripts.evaluate_sqlparse_generator
+
+.PHONY: evaluate-outer-generator
+evaluate-outer-generator:
+	.venv/bin/python -m scripts.evaluate_outer_generator
