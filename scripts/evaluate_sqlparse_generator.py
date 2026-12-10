@@ -5,9 +5,10 @@ import ast
 import base64
 import json
 
-from codeimpact.analyzer import analyze
+from codeimpact.fresh_evaluate import consumed_generator_source_hash
 from codeimpact.models import AnalysisRequest
 from scripts import evaluate_fixed_budget as budget
+from scripts.frozen_v8 import consumed_generator_analyzer as frozen
 
 DATA = budget.ROOT / "datasets/sqlparse-generator-v1"
 SEARCH = budget.ROOT / "datasets/real-consumed-generator-v1/search.json"
@@ -82,9 +83,9 @@ def budget_picks(rows, labels):
     return results
 
 
-def measure_pair(request, settings, labels, unchanged, *, authored=False):
-    report = analyze(request, **settings)
-    budget.validate_report(request, report)
+def measure_pair(request, settings, labels, unchanged, *, authored=False, engine=frozen):
+    report = engine.analyze(request, **settings)
+    budget.validate_report(request, report, indexer=engine.build_index)
     edges = {edge.id: edge for edge in report.edges}
     witnesses = {
         rec.symbol: {"kind": budget.witness_kind(rec, edges), **rec.model_dump(mode="json")}
@@ -114,7 +115,7 @@ def measure_pair(request, settings, labels, unchanged, *, authored=False):
     }
 
 
-def measure(directory=DATA, *, reverse=False):
+def measure(directory=DATA, *, reverse=False, engine=frozen):
     budget.require(budget.file_hash(directory / "freeze.json") == FREEZE, "Freeze drift")
     freeze = budget.read(directory, "freeze.json")
     for root, hashes in (
@@ -122,7 +123,15 @@ def measure(directory=DATA, *, reverse=False):
         (budget.ROOT, freeze["engine_sha256"]),
     ):
         for path, sha in hashes.items():
-            budget.require(budget.file_hash(budget.safe_file(root, path)) == sha, f"Drift: {path}")
+            actual = budget.file_hash(budget.safe_file(root, path))
+            if root == budget.ROOT:
+                actual = consumed_generator_source_hash(root, path, actual)
+            budget.require(actual == sha, f"Drift: {path}")
+    budget.require(
+        budget.file_hash(budget.ROOT / "scripts/frozen_v8/consumed_generator_analyzer.py")
+        == freeze["engine_sha256"]["src/codeimpact/analyzer.py"],
+        "Archived analyzer drift",
+    )
     budget.require(budget.file_hash(SEARCH) == freeze["search_sha256"], "Source audit drift")
     audit = next(
         r["source_audit"]
@@ -165,10 +174,15 @@ def measure(directory=DATA, *, reverse=False):
             else:
                 labels[sid] = row[scope]
         result["upstream_and_projections"][scope] = measure_pair(
-            pair, freeze["settings"], labels, unchanged
+            pair, freeze["settings"], labels, unchanged, engine=engine
         )
     result["authored"] = measure_pair(
-        control, freeze["settings"], authored["labels"], set(authored["labels"]), authored=True
+        control,
+        freeze["settings"],
+        authored["labels"],
+        set(authored["labels"]),
+        authored=True,
+        engine=engine,
     )
     return result
 

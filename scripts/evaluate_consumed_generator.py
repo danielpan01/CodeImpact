@@ -3,10 +3,11 @@
 import argparse
 import json
 
-from codeimpact import analyzer
+from codeimpact.fresh_evaluate import consumed_generator_source_hash
 from scripts import evaluate_fixed_budget as budget
 from scripts import evaluate_literal_parser_ranking as literal
 from scripts import evaluate_real_fresh_method as original
+from scripts.frozen_v8 import consumed_generator_analyzer as analyzer
 
 DATA = budget.ROOT / "datasets/consumed-generator-v1"
 PRESERVATION = budget.ROOT / "benchmarks/consumed-generator-v1-preservation.json"
@@ -17,8 +18,19 @@ def measure(*, reverse=False):
     budget.require(budget.file_hash(PRESERVATION) == ENGINE_PIN, "Generator engine receipt drift")
     for name, sha in json.loads(PRESERVATION.read_bytes())["current_sources_sha256"].items():
         budget.require(
-            budget.file_hash(budget.safe_file(budget.ROOT, name)) == sha, f"Drift: {name}"
+            consumed_generator_source_hash(
+                budget.ROOT, name, budget.file_hash(budget.safe_file(budget.ROOT, name))
+            )
+            == sha,
+            f"Drift: {name}",
         )
+    budget.require(
+        budget.file_hash(budget.ROOT / "scripts/frozen_v8/consumed_generator_analyzer.py")
+        == json.loads(PRESERVATION.read_bytes())["current_sources_sha256"][
+            "src/codeimpact/analyzer.py"
+        ],
+        "Archived generator analyzer drift",
+    )
     old = original.replay(reverse=reverse)["engines"]["merged"]
     freeze, request, trees, labels = original.verified_inputs(original.DATA, reverse=reverse)
     new = original.ranked(request, analyzer, freeze["settings"], trees, labels)

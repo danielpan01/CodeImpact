@@ -2193,3 +2193,7 @@ test/helper/method path within each revision. The common helper edge can be
 shared, but promotion requires a witness for the particular test. The graph
 retains the original constructor and module edges and uses the existing call
 evidence, source ranges and distance/fan-in score. [Supported inputs, initialization and revision boundaries](CONSUMED_GENERATOR.md)
+
+A second bounded rule follows a wrapper that constructs a fresh local instance through an explicit package re-export, sets a Boolean flag with a source-defined method, and returns a generator method on that same instance. The initializer and setter must preserve method lookup. The small structural case requires a passive package and a literal first yield. For the larger sqlparse package the rule pins the surrounding initialization and stream body to audited syntax. It validates each wrapper, receiver, call site and list consumer in its own revision.
+
+The graph edge at the return expression describes generator creation. Promotion to resolved execution evidence additionally requires that this test advances the iterator and reaches the edited yield. A close-only caller keeps its independent module evidence. An inner iterator created while the outer one runs requires its own proof. The original sqlparse benchmark uses an archived analyzer, and the successor pins the new graph, unchanged real budget picks, and separate authored ranking. [Source ranges, controls and replay commands](../datasets/outer-generator-v1/README.md)

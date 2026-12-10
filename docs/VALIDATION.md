@@ -6654,3 +6654,19 @@ Starting main was `d0f5e4f97ee4d6765792e94c4939ae86ccd91a08`. The existing Brace
 | Full merge check | Ruff lint and formatting, strict mypy, and the TypeScript/Vite production build passed. Pytest reported 3,372 passed, one Linux-only skip, 89 warnings and 92% statement coverage in 3,626.82 seconds. |
 
 [Controlled evaluation and source audit](../datasets/sqlparse-generator-v1/README.md) · [Exact budget picks and misses](../datasets/sqlparse-generator-v1/BUDGETS.md)
+
+## sqlparse outer generator (December 9, 2026)
+
+The starting commit was `5b502fcc7535b76a65d0daf023c796cf237d422f`. Before the analyzer change, `make evaluate-sqlparse-generator` reproduced the original first result. The new regressions failed on the real line-42 edge, the authored advancing caller and the one-revision export. Seven conservative controls already passed. The new authored baseline gave the close-only test the first slot.
+
+| Check | Observed result |
+| --- | --- |
+| Captured graph | Each real comparison gained exactly one both-revision call edge, `parsestream → FilterStack.run` at `sqlparse/__init__.py:42`. The full and companion projections went from 994 to 995 edges, the splitter and lexer projections from 992 to 993. No previous edge was removed or changed. |
+| Execution and remaining gap | Three unchanged stream tests advance their returned generator at lines 126, 131 and 137. The edge to the inner `StatementSplitter.process` is absent in both revisions. The splitter-only stream test keeps its score of 17 and rank of 238/257. |
+| Budget comparison | All real selections, ranking scores, recommendation paths and picks at K=1, 3, 5 and 10 match the first result. All ten splitter-only whole-head picks are unreviewed. The separate authored consumer moves from score 15 to 71 and takes K=1. At K=3, 5 and 10 both tests fit, with one, three and eight unused slots. The close-only test retains its score-15 fallback. The historical authored pair still has two score-33 fallbacks. |
+| Determinism and preservation | Seeds 11 and 73 crossed with normal and reversed snapshot order reproduced identical successor bytes, SHA-256 `4fed6325503bab8caaa5194db37d3566515ddd3b4a9e31120a62b831d3afc199`. The archived analyzer reproduced the historical sqlparse receipt `26be596569fb8278ea327de4c4210a6f5c47a2d283d429a9dd24a9ed33255a3e`. |
+| Focused tests and pilot | 44 focused regressions passed. The local pilot verified readiness, the built UI, public demo, protected analysis, exact frozen-input report and absence of report storage. |
+| Offline gates | All 49 predecessor evaluation commands passed, including the v6 suite (22 profiles), v7 suite (20 profiles), fixture and ranking gates, and both fixed-budget audits. The new `make evaluate-outer-generator` also passed. |
+| Full merge gate | `make check` passed Ruff lint and formatting, strict mypy, 3,388 Python tests, and the TypeScript/Vite production build. Pytest took 3,766.50 seconds with 92% statement coverage, one Linux-specific skip on macOS and 89 warnings from Starlette and captured Schema source. |
+
+Metrics use the frozen source-draft review subset. The 267 unreviewed definitions in each real scope are counted separately. Independent review is pending. [Source trace, budget tables and successor](../datasets/outer-generator-v1/README.md)

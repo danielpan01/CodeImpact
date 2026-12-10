@@ -1064,7 +1064,22 @@ FRESH_METHOD_CHANGES = STREAM_BUDGET_CHANGES | {"scripts/evaluate_branch_ranking
 GENERATOR_TRANSITION = Path("benchmarks/consumed-generator-v1-preservation.json")
 
 
+OUTER_GENERATOR_TRANSITION = Path("benchmarks/outer-generator-v1-preservation.json")
+
+
+def consumed_generator_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        OUTER_GENERATOR_TRANSITION,
+        GENERATOR_TRANSITION,
+        {"src/codeimpact/analyzer.py", "src/codeimpact/fresh_evaluate.py"},
+    )
+
+
 def fresh_method_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = consumed_generator_source_hash(project, path, actual)
     return _previous_source_hash(
         project, path, actual, GENERATOR_TRANSITION, FRESH_METHOD_TRANSITION, FRESH_METHOD_CHANGES
     )
