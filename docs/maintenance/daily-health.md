@@ -1,6 +1,6 @@
 # CodeImpact daily maintenance report
 
-Checked on **2026-12-10** (America/New_York).
+Checked on **2026-12-11** (America/New_York).
 
 Generated automatically by the daily project health workflow. This is a maintenance observation, not a new research result or application test run.
 
@@ -452,11 +452,11 @@ Live PyPI metadata compared alongside the declared constraints. The reported lat
 | certifi | ==2026.10.23 | 2026.11.20 | >=3.7 |
 | click | ==8.5.0 | 8.5.1 | >=3.10 |
 | coverage | ==7.17.2 | 7.18.0 | >=3.11 |
-| fastapi | ==0.162.0 | 0.166.0 | >=3.11 |
+| fastapi | ==0.162.0 | 0.167.0 | >=3.11 |
 | h11 | ==0.16.0 | 0.16.0 | >=3.8 |
 | httpcore | ==1.0.9 | 1.0.9 | >=3.8 |
 | httpx | ==0.28.1 | 0.29.0 | >=3.10 |
-| idna | ==3.20 | 3.21 | >=3.10 |
+| idna | ==3.20 | 3.22 | >=3.10 |
 | iniconfig | ==2.3.1 | 2.3.1 | >=3.10 |
 | librt | ==0.16.0 | 0.17.0 | >=3.10 |
 | mypy | ==1.20.2 | 2.4.1 | >=3.10 |
@@ -470,7 +470,7 @@ Live PyPI metadata compared alongside the declared constraints. The reported lat
 | pydantic_core | ==2.50.4 | 2.50.5 | >=3.10 |
 | pytest-cov | ==7.1.0 | 7.1.0 | >=3.9 |
 | pytest | ==9.2.0 | 9.2.0 | >=3.10 |
-| ruff | ==0.17.4 | 0.17.6 | >=3.7 |
+| ruff | ==0.17.4 | 0.17.7 | >=3.7 |
 | starlette | ==1.10.0 | 1.10.0 | >=3.11 |
 | types-psutil | ==7.2.2.20261111 | 7.2.2.20261206 | >=3.10 |
 | typing-inspection | ==0.4.5 | 0.4.5 | >=3.10 |
