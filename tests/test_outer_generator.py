@@ -28,9 +28,14 @@ def link(report, source=ENTRY, target=METHOD):
     )
 
 
-def test_sqlparse_outer_return_site_in_each_revision():
-    report = analyze(request("sqlparse-generator-v1/case.json"))
-    validate_report(request("sqlparse-generator-v1/case.json"), report)
+def test_archived_sqlparse_outer_return_site_in_each_revision(monkeypatch):
+    from importlib import import_module
+
+    monkeypatch.syspath_prepend(str(DATA.parent))
+    frozen = import_module("scripts.frozen_v8.outer_generator_analyzer")
+    req = request("sqlparse-generator-v1/case.json")
+    report = frozen.analyze(req)
+    validate_report(req, report, indexer=frozen.build_index)
     run = "sqlparse/engine/filter_stack.py::FilterStack.run"
     edge = link(report, "sqlparse/__init__.py::parsestream", run)
     assert edge is not None

@@ -302,3 +302,7 @@ evaluate-sqlparse-generator:
 .PHONY: evaluate-outer-generator
 evaluate-outer-generator:
 	.venv/bin/python -m scripts.evaluate_outer_generator
+
+.PHONY: evaluate-inner-generator
+evaluate-inner-generator:
+	.venv/bin/python -m scripts.evaluate_inner_generator

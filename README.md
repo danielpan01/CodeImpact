@@ -32,7 +32,7 @@ A change to `discount(total)` can affect an unchanged API test through `test_cre
 | **Argument-sensitive call paths** | Filters existing resolved paths when bounded argument guards establish a bypass or early exit; preserves other fallback evidence. |
 | **Immediate calls on fresh receivers** | Resolves the outer method call when a local constructor binds an exact class and its fresh instance has an unshadowed, source-defined method. [Authored benchmark and scope](docs/LITERAL_PARSER_RANKING.md#authored-immediate-receiver-benchmark) |
 | **Consumed generator methods** | Traces an audited literal range through a list consumer and an enumerate loop to the freshly constructed receiver’s edited generator method. [Proof and budget picks](docs/CONSUMED_GENERATOR.md) · [Fresh four-repository search](datasets/real-consumed-generator-v1/README.md) · [Controlled sqlparse evaluation](datasets/sqlparse-generator-v1/README.md) |
-| **Returned generators** | Resolves the outer `parsestream → FilterStack.run` call in both sqlparse revisions. All real budget picks stay the same. When the outer yield changes in a controlled pair, the advancing test takes the first slot and the close-only test retains fallback. [Source trace, exact budgets and remaining splitter gap](datasets/outer-generator-v1/README.md) |
+| **Returned generators** | Follows three sqlparse stream tests through `parsestream` and `FilterStack.run` to the edited `StatementSplitter.process` condition. Those tests now take the first three slots on the splitter-only edit. [Source trace and budget results](datasets/inner-generator-v1/README.md) · [Outer-generator control](datasets/outer-generator-v1/README.md) |
 | **Constructor and factory arguments** | Tracks bounded default overrides, partial factories, forwarded options and early exits; uncertain cases retain recommendations. |
 | **Bounded test discovery** | Recognizes `test_` definitions and direct mixed-case methods of statically identified `unittest.TestCase` classes in `test.py`, `test_*.py` and `*_test.py`. |
 | **Explainable test priorities** | Uses cycle-safe reverse traversal and deterministic heuristic scores, with a typed evidence path for each recommendation. |
@@ -756,6 +756,7 @@ make evaluate-real-fresh-method
 make evaluate-consumed-generator
 make evaluate-sqlparse-generator
 make evaluate-outer-generator
+make evaluate-inner-generator
 make verify-pilot
 cd web
 npm run install:browsers
