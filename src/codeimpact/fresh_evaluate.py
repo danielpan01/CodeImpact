@@ -1065,9 +1065,26 @@ GENERATOR_TRANSITION = Path("benchmarks/consumed-generator-v1-preservation.json"
 
 
 OUTER_GENERATOR_TRANSITION = Path("benchmarks/outer-generator-v1-preservation.json")
+INNER_GENERATOR_TRANSITION = Path("benchmarks/inner-generator-v1-preservation.json")
+
+
+def outer_generator_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        INNER_GENERATOR_TRANSITION,
+        OUTER_GENERATOR_TRANSITION,
+        {
+            "src/codeimpact/analyzer.py",
+            "src/codeimpact/fresh_evaluate.py",
+            "src/codeimpact/outer_generator.py",
+        },
+    )
 
 
 def consumed_generator_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = outer_generator_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,

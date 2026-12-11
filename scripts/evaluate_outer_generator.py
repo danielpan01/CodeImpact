@@ -1,12 +1,14 @@
 """Replay the outer generator successor against the archived, controlled first result."""
 
 import argparse
+import hashlib
 import json
 
-from codeimpact import analyzer
 from codeimpact.equality import body
-from codeimpact.outer_generator import _test, outer_paths
+from codeimpact.fresh_evaluate import outer_generator_source_hash
 from scripts import evaluate_sqlparse_generator as baseline
+from scripts.frozen_v8 import outer_generator_analyzer as analyzer
+from scripts.frozen_v8.outer_generator import _test, outer_paths
 
 budget = baseline.budget
 DATA = budget.ROOT / "datasets/outer-generator-v1"
@@ -60,9 +62,25 @@ def trace(snapshot):
 
 def measure(*, reverse=False):
     budget.require(budget.file_hash(TRANSITION) == ENGINE, "Outer engine receipt drift")
-    for path, sha in json.loads(TRANSITION.read_bytes())["current_sources_sha256"].items():
+    sources = json.loads(TRANSITION.read_bytes())["current_sources_sha256"]
+    # The archived analyzer redirects exactly one import to the pinned helper.
+    archive = budget.ROOT / "scripts/frozen_v8"
+    raw = (archive / "outer_generator_analyzer.py").read_bytes()
+    redirect = b"from scripts.frozen_v8.outer_generator import outer_paths, reached_edit\n"
+    original_import = b"from codeimpact.outer_generator import outer_paths, reached_edit\n"
+    next_import = b"from codeimpact.parameter_rows import ParameterRows\n"
+    restored = raw.replace(redirect, b"").replace(next_import, original_import + next_import)
+    budget.require(
+        raw.count(redirect) == 1
+        and hashlib.sha256(restored).hexdigest() == sources["src/codeimpact/analyzer.py"]
+        and budget.file_hash(archive / "outer_generator.py")
+        == sources["src/codeimpact/outer_generator.py"],
+        "Archived outer generator engine drift",
+    )
+    for path, sha in sources.items():
+        current = budget.file_hash(budget.safe_file(budget.ROOT, path))
         budget.require(
-            budget.file_hash(budget.safe_file(budget.ROOT, path)) == sha, f"Engine drift: {path}"
+            outer_generator_source_hash(budget.ROOT, path, current) == sha, f"Engine drift: {path}"
         )
     budget.require(
         budget.file_hash(DATA / "authored.json") == AUTHORED_INPUT, "Authored input drift"

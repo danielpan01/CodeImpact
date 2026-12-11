@@ -6670,3 +6670,20 @@ The starting commit was `5b502fcc7535b76a65d0daf023c796cf237d422f`. Before the a
 | Full merge gate | `make check` passed Ruff lint and formatting, strict mypy, 3,388 Python tests, and the TypeScript/Vite production build. Pytest took 3,766.50 seconds with 92% statement coverage, one Linux-specific skip on macOS and 89 warnings from Starlette and captured Schema source. |
 
 Metrics use the frozen source-draft review subset. The 267 unreviewed definitions in each real scope are counted separately. Independent review is pending. [Source trace, budget tables and successor](../datasets/outer-generator-v1/README.md)
+
+## Consumed sqlparse splitter (December 9–11, 2026)
+
+Starting main was `355931ac10b43a84de940db7eb854e433f7bb104`. Both predecessor commands passed before the analyzer edit. The initial focused run reproduced three failures for the full caller path and the base-only and head-only paths. Strengthening the controls exposed two failures where a single caller disabled its advancing neighbors and a third where a short-circuited punctuation edit gained unwarranted evidence. The method-replacement control now modifies only the constructor's first reset and checks that the altered source parses.
+
+| Check | Observed result |
+| --- | --- |
+| Source and graph comparison | Both revisions bind the fresh splitter at line 34, advance it at 37 and receive a first `Keyword.DML` token with value `SELECT`. The test reaches the condition at base 102 and head 106–107. Exactly one call edge was added in each real scope. Full and companion graphs went from 995 to 996 edges, splitter and lexer from 993 to 994. All pre-existing edges and nodes matched. |
+| Selections and evidence | Zero test IDs added or removed. Exactly the encoding, stream and Unicode stream tests gained a score-61 resolved path in the full and splitter-only scopes. All three previously scored 50 and 17 respectively. They occupy whole-head positions 2–4 and 1–3 respectively. The lexer-only and companion-only recommendations retained their exact witnesses. |
+| Whole-head K=10 | Full change picked 4/5 reviewed affected and six unreviewed. Splitter-only picked 3/3 and seven unreviewed. Lexer-only picked 0/4 and ten unreviewed. Companion-only picked 1/1 and nine unreviewed. Each scope has 267 unreviewed definitions. Independent review of the frozen source drafts remains pending. |
+| Authored controls | The original close-only test still wins a score-33 tie. The outer-yield consumer still scores 71 and takes the first slot ahead of the score-15 close-only test. Both authored stable reports matched their predecessor bytes. |
+| Focused verification | 59 tests passed in 151.53 seconds. Controls cover before-only and after-only witnesses, an outer close, an empty input alongside advancing peers, an unadvanced inner iterator, ambiguous binding, a replacement stream, direct test edits, short-circuiting and historical receipt integrity. The local pilot passed. |
+| Determinism | Hash seeds 11 and 73, each with normal and reversed file order, reproduced successor SHA-256 `6329c17903ecf0d154b6805a79e565d795d450b5c548bf82bd57ebc9bef1d867`. The original and outer-generator replays reproduced their frozen results. |
+| Offline gates | All 93 Makefile evaluation targets passed individually, including `evaluate-inner-generator`, its two predecessors, all standalone historical profiles, the v6 suite (22 profiles) and the v7 suite (20 profiles). |
+| Full merge gate | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite production build. Pytest reported 3,403 passed and 92% statement coverage in 4,087.05 seconds. The Linux-only `RLIMIT_AS` test skipped on macOS. The 89 warnings comprised one Starlette TestClient deprecation and 88 invalid-escape warnings from captured Schema source. |
+
+[Source trace and replay instructions](../datasets/inner-generator-v1/README.md) · [Exact picks, misses, uncertainty and separate reviewed budgets](../datasets/inner-generator-v1/BUDGETS.md)

@@ -40,6 +40,7 @@ from codeimpact.format_directives import FormatDirectiveFallback, FormatDirectiv
 from codeimpact.fresh_methods import index_fresh_methods
 from codeimpact.guarded_writes import guarded_write_exclusions
 from codeimpact.import_provenance import VendorTrees
+from codeimpact.inner_generator import decision_changed, inner_paths
 from codeimpact.mapping_write import mapping_write_bypasses
 from codeimpact.middle_tokens import MiddleTokenFilter
 from codeimpact.models import (
@@ -568,7 +569,7 @@ def build_index(
     if fresh_methods:
         index_fresh_methods(index)
         consumed_paths(index)
-        outer_paths(index)
+        inner_paths(index, outer_paths(index))
     if reexports:
         add_reexport_edges(index)
     if fixtures:
@@ -1254,9 +1255,23 @@ def analyze(
         if equality is True:
             before_trails |= add_warning_callback_edges(before)
             after_trails |= add_warning_callback_edges(after)
-    for trail in sorted(before_trails | after_trails):
-        source, helper, target = trail
-        context_incoming[target].add(helper)
+    inner_before, inner_after = inner_paths(before, outer_before), inner_paths(after, outer_after)
+    decisions = {
+        target
+        for target in {trail[-1] for trail in inner_before.keys() | inner_after.keys()}
+        if target in active_targets and decision_changed(before, after, target)
+    }
+    before_context: set[tuple[str, ...]] = {
+        *before_trails,
+        *(t for t in inner_before if t[-1] in decisions),
+    }
+    after_context: set[tuple[str, ...]] = {
+        *after_trails,
+        *(t for t in inner_after if t[-1] in decisions),
+    }
+    for trail in sorted(before_context | after_context):
+        source, target = trail[0], trail[-1]
+        context_incoming[target].add(trail[-2])
         if (
             target in active_targets
             and source not in call_paths
@@ -1265,13 +1280,15 @@ def analyze(
         ):
             # An ordinary caller edge and a helper edge proved for another
             # test can appear together in a revision without this proof.
-            hops = ((source, helper, "call"), (helper, target, "call"))
             if any(
-                trail not in proved and all(hop in index.edges for hop in hops)
-                for index, proved in ((before, before_trails), (after, after_trails))
+                trail not in proved
+                and all(
+                    (a, b, "call") in index.edges for a, b in zip(trail, trail[1:], strict=False)
+                )
+                for index, proved in ((before, before_context), (after, after_context))
             ):
                 continue
-            candidate = [source, helper, target]
+            candidate = list(trail)
             context_paths.setdefault(source, candidate)
             paths.setdefault(source, candidate)
     comparison_helpers = set()

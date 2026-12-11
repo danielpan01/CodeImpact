@@ -27,7 +27,12 @@ EQUIVALENT_CONTEXT = {
     "0bfa4729ab8348b64872323594a15176c1e05cb6d0e36b0ffe510c65eacb9999": (
         "82d937ba4e669fcb3e785c48ef0d94ece874bf4ce1e195a4b20edea0d58c09ee"
     ),
-    "6c32a592a7f3cf53490eae58593945eba725b95007d42aca9ffb74ceeb59d089": (
+    # Both registration shapes with the independently checked stream inputs
+    # and terminal actions factored out of the shared environment.
+    "0f2533d24e7888dae155eb3fdaebae99676f96276f307d15259c37554f45daa1": (
+        "d2752b7bad61e57be3f39e1c358983bfe033b3bc12951250e41b799709aeeb6f"
+    ),
+    "0ac57330433b623e0b4e23324fd2a940fd88a85558c3f8ec891c1f72448b8187": (
         "d2752b7bad61e57be3f39e1c358983bfe033b3bc12951250e41b799709aeeb6f"
     ),
 }
@@ -37,6 +42,7 @@ STREAM_BODY = "9eba3ba89cde9440f3d6a2ec684eff81906bf8fd0b12ee586551ffb59a7e4d4e"
 
 def _audited(
     index: "Index",
+    caller_path: str,
     public: str,
     origin: str,
     wrapper: ast.FunctionDef,
@@ -48,7 +54,9 @@ def _audited(
     masked = {public: {wrapper.lineno}, origin: {toggle.lineno, method.lineno}}
     parts = []
     for path, tree in index.partials.trees.items():
-        if path in masked:
+        if path == caller_path:
+            tree = _stream_context(tree)
+        elif path in masked:
             tree = copy.deepcopy(tree)
             for node in ast.walk(tree):
                 if isinstance(node, ast.FunctionDef) and node.lineno in masked[path]:
@@ -57,6 +65,26 @@ def _audited(
         parts.append((path, EQUIVALENT_CONTEXT.get(fingerprint, fingerprint)))
     encoded = json.dumps(sorted(parts), separators=(",", ":")).encode()
     return hashlib.sha256(encoded).hexdigest() == IMPORT_CONTEXT
+
+
+def _stream_context(tree: ast.Module) -> ast.Module:
+    """Audit test registration independently of each caller's literal and advance."""
+    context = copy.deepcopy(tree)
+    for node in context.body:
+        if not isinstance(node, ast.FunctionDef) or not _test(node):
+            continue
+        statements = body(node)
+        if len(statements) < 3 or not isinstance(statements[0], ast.Assign):
+            continue
+        value = _single(statements[0].value, "StringIO")
+        if not isinstance(value, ast.Constant) or not isinstance(value.value, str):
+            continue
+        value.value = ""
+        # _test accepts only a list consumer or a close on the checked local
+        # after the type assertion. Keep the entire direct-list form intact.
+        if len(statements) == 4:
+            node.body[-1] = ast.Pass()
+    return context
 
 
 def _single(node: ast.AST, name: str) -> ast.expr | None:
@@ -267,7 +295,7 @@ def outer_paths(index: "Index") -> set[tuple[str, str, str]]:
         or any(s.parse_status != "parsed" for s in index.sources.values())
     ):
         return trails
-    audit = cache(lambda p, o, w, t, m: _audited(index, p, o, w, t, m))
+    audit = cache(lambda path, p, o, w, t, m: _audited(index, path, p, o, w, t, m))
     for call, binding in index.call_bindings.items():
         test, entry = binding.source, binding.target
         if (
@@ -356,7 +384,7 @@ def outer_paths(index: "Index") -> set[tuple[str, str, str]]:
             or not isinstance(toggle, ast.FunctionDef)
         ):
             continue
-        audited = audit(public, origin, wrapper, toggle, method)
+        audited = audit(testpath, public, origin, wrapper, toggle, method)
         if len(method.args.args) != 1 + len(args) or not _construction(
             cls, method, toggle, audited
         ):
