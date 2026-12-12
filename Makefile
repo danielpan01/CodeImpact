@@ -306,3 +306,7 @@ evaluate-outer-generator:
 .PHONY: evaluate-inner-generator
 evaluate-inner-generator:
 	.venv/bin/python -m scripts.evaluate_inner_generator
+
+.PHONY: evaluate-lexer-rule
+evaluate-lexer-rule:
+	.venv/bin/python -m scripts.evaluate_lexer_rule
