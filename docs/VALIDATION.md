@@ -6687,3 +6687,21 @@ Starting main was `355931ac10b43a84de940db7eb854e433f7bb104`. Both predecessor c
 | Full merge gate | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite production build. Pytest reported 3,403 passed and 92% statement coverage in 4,087.05 seconds. The Linux-only `RLIMIT_AS` test skipped on macOS. The 89 warnings comprised one Starlette TestClient deprecation and 88 invalid-escape warnings from captured Schema source. |
 
 [Source trace and replay instructions](../datasets/inner-generator-v1/README.md) · [Exact picks, misses, uncertainty and separate reviewed budgets](../datasets/inner-generator-v1/BUDGETS.md)
+
+## First advance through the sqlparse lexer rule table (December 11, 2026)
+
+Starting main was `58e166428677ded708421f7d3c0c5085a5b97b52`. Before edits, `make evaluate-inner-generator` reproduced the frozen predecessor. The lexer-only top ten had zero reviewed picks. The first regression run failed five cases covering the four consumers, the positive and negative GO outcomes, the reversed comparison and the full change. Ten conservative controls passed.
+
+| Check | Observed result |
+| --- | --- |
+| Source trace | The four reviewed consumers reach position zero. The first 39 rules reject their initial word. Only the head attempts `SQL_REGEX[39]` at `keywords.py:81`, and it rejects all four inputs. The GO-with-digits control matches. Earlier wildcard and CREATE matches, unstarted iterators and uncertain bindings supply no attempt evidence. Captured code and regexes were inspected as data. |
+| Preservation | The new graph has four additional after-only module dependencies in each comparison containing the rule. Full went from 996 to 1,000 edges and lexer-only from 994 to 998. Every prior edge, node and selected ID matched. The splitter-only and companion-only stable reports matched their predecessor digests. Both authored controls reproduced their original results separately. |
+| Lexer-only | Three stream consumers rose from ranks 261, 268 and 271 to ranks 1–3. `test_tokenize_simple` rose from 72 to 4. All four now score 46. Reviewed affected recall at K=1, 3, 5 and 10 was 1/4, 3/4, 4/4 and 4/4 with 0, 0, 1 and 6 unreviewed picks. |
+| Other budgets | On the full pair only `test_tokenize_simple` changed evidence, moving from score 22 at rank 96 to score 46 at rank 25. All full, splitter-only and companion-only whole-head picks stayed unchanged at every budget. At K=10 they covered 4/5, 3/3 and 1/1 reviewed affected tests, with 6, 7 and 9 unreviewed picks respectively. |
+| Scope | An independent calculation from the two engine outputs checked all 32 budget rows against the receipt and tables. The 267 unreviewed definitions per scope contribute no accuracy labels. The reviewed labels remain author drafts. No independent label review took place. |
+| Focused verification | 57 tests passed in 233.05 seconds, including lexer-rule controls, the three predecessor suites and the historical preservation test. The local pilot passed. |
+| Determinism | Seeds 11 and 73 crossed with normal and reversed file order reproduced successor SHA-256 `083f109429b60796ac109295436aa824d712451a07433172b2ef29cdc8b9d673`. The archived inner-generator engine is byte-identical to the analyzer at `58e1664`. All four sqlparse reports matched their own pinned bytes. |
+| Offline gates | All 94 evaluation targets passed, including `make evaluate-lexer-rule`, all historical standalone targets, the 22-profile v6 suite and the 20-profile v7 suite. |
+| Full merge gate | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite production build. Pytest reported 3,423 passed with 92% statement coverage in 4,285.02 seconds. The Linux-only `RLIMIT_AS` test skipped on macOS. Warnings comprised one Starlette TestClient deprecation and 88 invalid escapes in the captured Schema source. |
+
+[Source audit and remaining limits](../datasets/lexer-rule-v1/README.md) · [Exact picks and misses at all four budgets](../datasets/lexer-rule-v1/BUDGETS.md)

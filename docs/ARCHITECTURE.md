@@ -62,7 +62,7 @@ Edges point **from dependent to dependency**:
   or a test-scoped comparison trace.
 - `fixture`: a supported test parameter or an explicit pytest mark requests a source-defined fixture.
 - `import`: a module, or a function with a supported direct local import, imports a known module.
-- `module`: a symbol depends conservatively on its own module's initialization.
+- `module`: a symbol depends conservatively on its own module's initialization or has a bounded, test-specific dependency on an initialized rule table in another module.
 
 No runtime import takes place. Selected `import`, `from ... import`, aliases,
 relative imports and a conventional leading `src/` directory are supported.
@@ -2199,3 +2199,9 @@ A second bounded rule follows a wrapper that constructs a fresh local instance t
 The graph edge at the return expression describes generator creation. Promotion to resolved execution evidence additionally requires that this test advances the iterator and reaches the edited yield. A close-only caller keeps its independent module evidence. An inner iterator created while the outer one runs requires its own proof. The original sqlparse benchmark uses an archived analyzer, and the successor pins the new graph, unchanged real budget picks, and separate authored ranking. [Source ranges, controls and replay commands](../datasets/outer-generator-v1/README.md)
 
 For the reviewed sqlparse stream route, the analyzer extends an advancing caller’s path by one hop. It verifies the fresh splitter constructor binding, the method called on that receiver, the original lexer stream argument and the loop over the returned iterator. The bounded input supplies a first `SELECT` word. Its source-defined keyword classification and reset splitter state reach the edited decision before the first yield. The graph records the call at line 34 and identifies the advance at 37. The analyzer checks the input and consumption for each test independently of shared registration. Promotion requires the complete path in the same revision and an edit confined to adding or removing the keyword alternative. The first token reaches that alternative but skips the semicolon value comparison. The existing distance and fan-in formula scores the three-hop path. [Audited bindings and measurement](../datasets/inner-generator-v1/README.md)
+
+### First advance through an ordered lexer table
+
+The sqlparse proof takes either a directly consumed literal or a fresh stream whose advance was already established through the splitter. It checks the audited initialization, rule order and first input prefix in that revision. Only a proved attempt gets a test-specific `module` edge to the declaration module. The evidence locates the consumer and names the generator, scan site, rule location and match outcome. The edge summarizes use of initialized data. The graph still contains the ordinary calls and imports. The target range stays the full changed module as required by saved reports.
+
+These dependencies are added after traversal so an unrelated caller cannot inherit the attempt. Only a longer fallback to the same module can be shortened, and only for the exact insertion or removal of the audited row. The module score uses the existing conservative formula, with the new consumers counted as incoming only for those paths. Direct edits and resolved splitter witnesses retain precedence. [Rule order, controls and replay](../datasets/lexer-rule-v1/README.md)

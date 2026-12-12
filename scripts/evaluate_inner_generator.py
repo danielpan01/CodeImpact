@@ -4,10 +4,11 @@ import argparse
 import json
 from dataclasses import asdict
 
-from codeimpact import analyzer
+from codeimpact.fresh_evaluate import inner_generator_source_hash
 from codeimpact.inner_generator import inner_paths
 from codeimpact.outer_generator import outer_paths
 from scripts import evaluate_outer_generator as outer
+from scripts.frozen_v8 import inner_generator_analyzer as analyzer
 
 original = outer.baseline
 budget = outer.budget
@@ -33,9 +34,15 @@ def ranks(row, streams):
 def measure(*, reverse=False):
     budget.require(budget.file_hash(TRANSITION) == ENGINE, "Inner engine receipt drift")
     current = json.loads(TRANSITION.read_bytes())["current_sources_sha256"]
+    budget.require(
+        budget.file_hash(budget.ROOT / "scripts/frozen_v8/inner_generator_analyzer.py")
+        == current["src/codeimpact/analyzer.py"],
+        "Archived inner generator analyzer drift",
+    )
     for path, sha in current.items():
+        actual = budget.file_hash(budget.safe_file(budget.ROOT, path))
         budget.require(
-            budget.file_hash(budget.safe_file(budget.ROOT, path)) == sha, f"Engine drift: {path}"
+            inner_generator_source_hash(budget.ROOT, path, actual) == sha, f"Engine drift: {path}"
         )
     predecessor = outer.replay(reverse=reverse)
     old = original.measure(reverse=reverse, engine=outer.analyzer)

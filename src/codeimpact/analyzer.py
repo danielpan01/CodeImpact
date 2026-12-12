@@ -41,6 +41,7 @@ from codeimpact.fresh_methods import index_fresh_methods
 from codeimpact.guarded_writes import guarded_write_exclusions
 from codeimpact.import_provenance import VendorTrees
 from codeimpact.inner_generator import decision_changed, inner_paths
+from codeimpact.lexer_rule import isolated_rule_edit, rule_dependencies
 from codeimpact.mapping_write import mapping_write_bypasses
 from codeimpact.middle_tokens import MiddleTokenFilter
 from codeimpact.models import (
@@ -569,7 +570,7 @@ def build_index(
     if fresh_methods:
         index_fresh_methods(index)
         consumed_paths(index)
-        inner_paths(index, outer_paths(index))
+        rule_dependencies(index, inner_paths(index, outer_paths(index)))
     if reexports:
         add_reexport_edges(index)
     if fixtures:
@@ -1256,6 +1257,13 @@ def analyze(
             before_trails |= add_warning_callback_edges(before)
             after_trails |= add_warning_callback_edges(after)
     inner_before, inner_after = inner_paths(before, outer_before), inner_paths(after, outer_after)
+    # A particular consumer can depend on a module's rule table without
+    # making that dependency available to every caller of the lexer.
+    attempts = rule_dependencies(before, inner_before) | rule_dependencies(after, inner_after)
+    rule_incoming: dict[str, set[str]] = defaultdict(set)
+    for target in set(attempts.values()) & active_targets:
+        if isolated_rule_edit(before, after, target):
+            rule_incoming[target] = {sid for sid, end in attempts.items() if end == target}
     decisions = {
         target
         for target in {trail[-1] for trail in inner_before.keys() | inner_after.keys()}
@@ -1343,6 +1351,7 @@ def analyze(
         or outer_after
         or old_consumed
         or new_consumed
+        or attempts
     ):
         edges = merge_edges(before, after)
     # Keep every previously established path, including independent fallbacks.
@@ -1360,9 +1369,16 @@ def analyze(
         resolved = call_paths.get(sid) or injection or context_path or fresh
         precise = proof is not None or resolved is not None
         path = [sid, proof] if proof else resolved or paths[sid]
+        # Shorten only a fallback to this very module. Preserve all resolved
+        # witnesses, direct edits, and evidence ending at independent changes.
+        rule = not precise and len(path) > 2 and sid in rule_incoming.get(path[-1], ())
+        if rule:
+            path = [sid, path[-1]]
         distance = len(path) - 1
         incoming = reverse[path[-1]]
-        if helper_target:
+        if rule:
+            incoming = incoming | rule_incoming[path[-1]]
+        elif helper_target:
             incoming = incoming | helper_incoming[helper_target]
         elif proof:
             incoming = incoming | added_incoming[proof]
@@ -1377,7 +1393,9 @@ def analyze(
             reason = "Test itself changed"
         # Edges are sorted by (source, target, kind), preferring call on a tied pair.
         # Retain scoring and typed-edge preference while identifying each exact hop.
-        if proof:
+        if rule:
+            used_edges = [edges[(sid, path[-1], "module")]]
+        elif proof:
             used_edges = [edges[(sid, proof, "call")]]
         elif injection:
             reason = "Resolved fixture dependency"
