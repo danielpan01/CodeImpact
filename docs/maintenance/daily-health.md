@@ -1,6 +1,6 @@
 # CodeImpact daily maintenance report
 
-Checked on **2026-12-11** (America/New_York).
+Checked on **2026-12-12** (America/New_York).
 
 Generated automatically by the daily project health workflow. This is a maintenance observation, not a new research result or application test run.
 
@@ -27,6 +27,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | README.md: corpus/real-v2/baselines/test-discovery-v1.json | PASS | Local target exists; fragment not checked |
 | README.md: corpus/real/README.md | PASS | Local target exists; fragment not checked |
 | README.md: corpus/real/REVIEW.md | PASS | Local target exists; fragment not checked |
+| README.md: datasets/inner-generator-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/outer-generator-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/real-consumed-generator-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/real-v6/REVIEW.md | PASS | Local target exists; fragment not checked |
@@ -140,6 +141,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | CONTRIBUTING.md: docs/USAGE.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../corpus/real-v4/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../corpus/real/README.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/inner-generator-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/outer-generator-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: BRANCH_RANKING.md#authored-direct-stream-to-constructor-benchmark | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: CONSUMED_GENERATOR.md | PASS | Local target exists; fragment not checked |
@@ -243,6 +245,8 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../datasets/consumed-generator-v1/successor.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/fixture-getter-successors/fixture-receivers-v1.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/fixture-receiver-validation/search.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/inner-generator-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/inner-generator-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/literal-parser-ranking-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/outer-generator-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-consumed-generator-v1/README.md | PASS | Local target exists; fragment not checked |
@@ -452,7 +456,7 @@ Live PyPI metadata compared alongside the declared constraints. The reported lat
 | certifi | ==2026.10.23 | 2026.11.20 | >=3.7 |
 | click | ==8.5.0 | 8.5.1 | >=3.10 |
 | coverage | ==7.17.2 | 7.18.0 | >=3.11 |
-| fastapi | ==0.162.0 | 0.167.0 | >=3.11 |
+| fastapi | ==0.162.0 | 0.168.0 | >=3.11 |
 | h11 | ==0.16.0 | 0.16.0 | >=3.8 |
 | httpcore | ==1.0.9 | 1.0.9 | >=3.8 |
 | httpx | ==0.28.1 | 0.29.0 | >=3.10 |
