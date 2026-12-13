@@ -322,3 +322,7 @@ evaluate-eager-sql:
 .PHONY: evaluate-joined-sql
 evaluate-joined-sql:
 	.venv/bin/python -m scripts.evaluate_joined_sql
+
+.PHONY: evaluate-heldout-ranking
+evaluate-heldout-ranking:
+	.venv/bin/python -m scripts.evaluate_heldout_ranking

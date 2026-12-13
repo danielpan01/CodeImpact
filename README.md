@@ -37,6 +37,7 @@ A change to `discount(total)` can affect an unchanged API test through `test_cre
 | **Isolated pytest registration** | On sqlparse’s test-only change, only the added test remains selected. On the full change, `test_tokenize_simple` moves from rank 25 to 5, while reviewed recall at ten slots falls from 7/18 to 5/18 on the expanded draft labels. [Evidence and trade-offs](datasets/split-registration-v1/README.md) · [Exact budget picks](datasets/split-registration-v1/BUDGETS.md) |
 | **Eager sqlparse calls** | On the same full change, tracing the first advance inside `parse` and `split` raises reviewed recall at ten slots from 5/18 to 8/18. The other two picks remain unreviewed. On the lexer edit alone those two take the first two slots. [Source trace and limits](datasets/eager-sql-v1/README.md) · [All four projections](datasets/eager-sql-v1/BUDGETS.md) |
 | **Joined literal input** | Two local strings joined immediately before parsing lift `test_split_semicolon` from rank 268 to 14 on the full change. The lexer-only tenth slot swaps two draft-affected tests. Both engines cover 8/18 at ten slots on the original full review and 10/20 after the two additional source drafts. [Evidence and separate review](datasets/joined-sql-v1/README.md) · [Exact picks and misses](datasets/joined-sql-v1/BUDGETS.md) |
+| **Held-out ranking** | On a fresh shortuuid change, both frozen engines give all 19 tests the same conservative score. The two draft-affected tests rank 6 and 16. [Source audit and exact picks](datasets/heldout-ranking-v1/README.md) |
 | **Constructor and factory arguments** | Tracks bounded default overrides, partial factories, forwarded options and early exits; uncertain cases retain recommendations. |
 | **Bounded test discovery** | Recognizes `test_` definitions and direct mixed-case methods of statically identified `unittest.TestCase` classes in `test.py`, `test_*.py` and `*_test.py`. |
 | **Explainable test priorities** | Uses cycle-safe reverse traversal and deterministic heuristic scores, with a typed evidence path for each recommendation. |
@@ -765,6 +766,7 @@ make evaluate-lexer-rule
 make evaluate-split-registration
 make evaluate-eager-sql
 make evaluate-joined-sql
+make evaluate-heldout-ranking
 make verify-pilot
 cd web
 npm run install:browsers
