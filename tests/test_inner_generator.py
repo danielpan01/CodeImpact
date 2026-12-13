@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
-from test_eager_sql import ALL_EAGER
+from test_eager_sql import CURRENT_EAGER
 
 from codeimpact.analyzer import analyze
 from codeimpact.evaluate import validate_report
@@ -57,7 +57,7 @@ def test_both_revisions_advance_the_splitter_for_each_reviewed_stream():
             for item in side
         ] == [(STACK, 34, 34, SPLITTER, 79, end)]
     rows = {r.symbol: r for r in report.recommendations if r.evidence_path[-1] == PROCESS}
-    assert set(rows) == CONSUMERS | ALL_EAGER.keys()
+    assert set(rows) == CONSUMERS | CURRENT_EAGER.keys()
     for sid in CONSUMERS:
         row = rows[sid]
         assert row.evidence_path == [sid, ENTRY, RUN, PROCESS]

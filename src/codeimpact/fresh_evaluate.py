@@ -1069,9 +1069,22 @@ INNER_GENERATOR_TRANSITION = Path("benchmarks/inner-generator-v1-preservation.js
 LEXER_RULE_TRANSITION = Path("benchmarks/lexer-rule-v1-preservation.json")
 SPLIT_REGISTRATION_TRANSITION = Path("benchmarks/split-registration-v1-preservation.json")
 EAGER_SQL_TRANSITION = Path("benchmarks/eager-sql-v1-preservation.json")
+JOINED_SQL_TRANSITION = Path("benchmarks/joined-sql-v1-preservation.json")
+
+
+def eager_sql_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        JOINED_SQL_TRANSITION,
+        EAGER_SQL_TRANSITION,
+        {"src/codeimpact/eager_sql.py", "src/codeimpact/fresh_evaluate.py"},
+    )
 
 
 def split_registration_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = eager_sql_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,

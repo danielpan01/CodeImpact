@@ -1,0 +1,217 @@
+{
+  "assumptions": "Both tests import the captured package and have no fixture or decorator. The shared lexer starts with default syntax. Separate keyword and regex tests restore the defaults at lines 536 and 575 on normal completion. External plugins and leaked state after failures are outside this review. Null uncertainty means no unresolved link under these assumptions.",
+  "criterion": "Affected means reaching an edited decision under ordinary isolated setup, even when the rule rejects the word. No runtime failures are inferred.",
+  "independent_review": "pending",
+  "ranges": {
+    "sqlparse/__init__.py": {
+      "both": [
+        [
+          23,
+          42
+        ]
+      ]
+    },
+    "sqlparse/engine/filter_stack.py": {
+      "both": [
+        [
+          16,
+          42
+        ]
+      ]
+    },
+    "sqlparse/engine/statement_splitter.py": {
+      "base": [
+        [
+          102,
+          103
+        ]
+      ],
+      "both": [
+        [
+          14,
+          25
+        ],
+        [
+          27,
+          77
+        ],
+        [
+          79,
+          99
+        ]
+      ],
+      "head": [
+        [
+          106,
+          108
+        ]
+      ]
+    },
+    "sqlparse/keywords.py": {
+      "base": [
+        [
+          16,
+          89
+        ],
+        [
+          675,
+          675
+        ]
+      ],
+      "head": [
+        [
+          16,
+          90
+        ],
+        [
+          676,
+          676
+        ]
+      ]
+    },
+    "sqlparse/lexer.py": {
+      "both": [
+        [
+          47,
+          81
+        ],
+        [
+          88,
+          99
+        ],
+        [
+          114,
+          144
+        ],
+        [
+          149,
+          155
+        ]
+      ]
+    },
+    "tests/conftest.py": {
+      "both": [
+        [
+          8,
+          47
+        ]
+      ]
+    },
+    "tests/test_parse.py": {
+      "both": [
+        [
+          6,
+          8
+        ],
+        [
+          525,
+          536
+        ],
+        [
+          554,
+          575
+        ]
+      ]
+    },
+    "tests/test_regressions.py": {
+      "both": [
+        [
+          5,
+          6
+        ]
+      ]
+    },
+    "tests/test_split.py": {
+      "both": [
+        [
+          8,
+          17
+        ]
+      ],
+      "head": [
+        [
+          198,
+          205
+        ]
+      ]
+    }
+  },
+  "rationale": {
+    "companion_only": "The fresh parametrized definition registers three literal rows in a different module. Neither test references its name. No shared automatic fixture, hook or changed import affects setup.",
+    "lexer_only": "Both parse calls consume parsestream via tuple. The original text reaches the lexer. The first select is followed by a space and either a star or quote. Earlier rules fail. Only the new table tries GO at line 81 and rejects it. Both versions reach the word rule and classify SELECT as Keyword.DML.",
+    "splitter_only": "A fresh stack advances the new splitter before grouping. The first DML token leaves level zero and is not punctuation. The head checks identity with Keyword and stops before comparing GO. The base lacks this alternative.",
+    "upstream_full": "The same unconditional call reaches both edited decisions before assertions in each test. The added test introduces no intervening setup."
+  },
+  "records": {
+    "tests/test_parse.py::test_parse_tokenize": {
+      "call_spans": {
+        "base": [
+          13,
+          13
+        ],
+        "head": [
+          13,
+          13
+        ]
+      },
+      "companion_only": "unaffected",
+      "lexer_only": "affected",
+      "literal": "select * from foo;",
+      "spans": {
+        "base": [
+          11,
+          15
+        ],
+        "head": [
+          11,
+          15
+        ]
+      },
+      "splitter_only": "affected",
+      "summary": "Line 12 assigns one SELECT statement. The first statement is parsed before the length and text checks.",
+      "uncertainty": {
+        "companion_only": null,
+        "lexer_only": null,
+        "splitter_only": null,
+        "upstream_full": null
+      },
+      "upstream_full": "affected"
+    },
+    "tests/test_regressions.py::test_issue13": {
+      "call_spans": {
+        "base": [
+          22,
+          24
+        ],
+        "head": [
+          22,
+          24
+        ]
+      },
+      "companion_only": "unaffected",
+      "lexer_only": "affected",
+      "literal": "select 'one';\nselect 'two\\'';\nselect 'three';",
+      "spans": {
+        "base": [
+          21,
+          26
+        ],
+        "head": [
+          21,
+          26
+        ]
+      },
+      "splitter_only": "affected",
+      "summary": "The adjacent literals form one three-statement string. The escaped quote in the second statement follows the first SELECT. The first advance precedes the count and second-statement checks.",
+      "uncertainty": {
+        "companion_only": null,
+        "lexer_only": null,
+        "splitter_only": null,
+        "upstream_full": null
+      },
+      "upstream_full": "affected"
+    }
+  },
+  "selection": "Two previously unreviewed tests identified by the eager lexer-only ranking. The predecessor picks were known. No candidate ranking was used to label them.",
+  "status": "source drafts"
+}
