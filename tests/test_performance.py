@@ -1825,6 +1825,20 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         lexer["current_sources_sha256"]["scripts/frozen_v8/inner_generator_analyzer.py"]
         == inner["current_sources_sha256"]["src/codeimpact/analyzer.py"]
     )
+    split = json.loads((ROOT / "benchmarks/split-registration-v1-preservation.json").read_bytes())
+    assert (
+        split["previous_receipt_sha256"]
+        == hashlib.sha256(
+            (ROOT / "benchmarks/lexer-rule-v1-preservation.json").read_bytes()
+        ).hexdigest()
+    )
+    assert split["previous_sources_sha256"] == {
+        path: lexer["current_sources_sha256"][path] for path in split["changed_historical_sources"]
+    }
+    assert (
+        split["current_sources_sha256"]["scripts/frozen_v8/lexer_rule_analyzer.py"]
+        == lexer["current_sources_sha256"]["src/codeimpact/analyzer.py"]
+    )
     extensions = (
         *extensions,
         filename,
@@ -1839,6 +1853,7 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         outer,
         inner,
         lexer,
+        split,
     )
     assert corpus == historical.union(*(r["added_corpus_sha256"] for r in extensions))
     assert CURRENT_SOURCES <= params["current_sources_sha256"].keys()

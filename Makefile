@@ -310,3 +310,7 @@ evaluate-inner-generator:
 .PHONY: evaluate-lexer-rule
 evaluate-lexer-rule:
 	.venv/bin/python -m scripts.evaluate_lexer_rule
+
+.PHONY: evaluate-split-registration
+evaluate-split-registration:
+	.venv/bin/python -m scripts.evaluate_split_registration

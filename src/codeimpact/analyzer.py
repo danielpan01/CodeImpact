@@ -68,6 +68,7 @@ from codeimpact.pytest_registration import PytestRegistration
 from codeimpact.regex_initializer import RegexInitializerFallback
 from codeimpact.runtime_imports import add_runtime_import_edges
 from codeimpact.selection import AggregateFallback, propagation_changes
+from codeimpact.split_registration import isolated_addition
 from codeimpact.token_cli import closed_cli_test
 from codeimpact.token_curly_escape import closed_curly_escape
 from codeimpact.token_operations import TokenizerOperationsFallback
@@ -896,6 +897,11 @@ def analyze(
     registration_modules = set(cached_registrations.values())
     changed_ids = set(changed)
     changed_modules = {nodes[sid].path for sid in changed if nodes[sid].kind == "module"}
+    isolated_registrations = {
+        path
+        for path in changed_modules
+        if pytest_registration and isolated_addition(before, after, path)
+    }
     write_exclusions = (
         guarded_write_exclusions(before, after, changed_modules)
         if format_directives == "guarded-writes"
@@ -924,8 +930,9 @@ def analyze(
         )
 
     def registration_excludes(sid: str, path: str) -> bool:
-        return (
-            registration is not None and sid not in changed_ids and registration.excludes(sid, path)
+        return sid not in changed_ids and (
+            (path in isolated_registrations and nodes[sid].path == path)
+            or (registration is not None and registration.excludes(sid, path))
         )
 
     def middle_excludes(sid: str, target: str, seed: str) -> bool:
@@ -1005,6 +1012,7 @@ def analyze(
                     or regex_fallback is not None
                     and nodes[seed].path in regex_fallback.production_paths
                     or nodes[seed].path in registration_modules
+                    or nodes[seed].path in isolated_registrations
                     or nodes[seed].path in write_paths
                     or directives is not None
                     and nodes[seed].path in directives.paths

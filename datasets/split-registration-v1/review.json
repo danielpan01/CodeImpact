@@ -1,0 +1,628 @@
+{
+  "collection": "All 20 definitions and their marks and arguments are unchanged. The only suffix at head lines 198–205 is a fresh parametrized function with three direct literal rows and no fixture argument. No setup, hook, fixture or module-wide mark changes. Each companion label is unaffected under ordinary captured pytest collection.",
+  "criterion": "Use the original reviewed reachability criterion. A failed rule attempt counts. An uncertain label records an unproved production route. Full takes the union, with affected ahead of uncertain. Never treat a missing fixture payload as an empty file.",
+  "fixture_scope": "The unchanged tests/conftest.py defines filepath and load_file. Their closures join the filename, decode UTF-8, and strip the result. Each listed blob ID is the same in both tree receipts, but the Python-only capture omits its payload. This affects production certainty only.",
+  "independent_review": "pending",
+  "ranges": {
+    "sqlparse/__init__.py": {
+      "both": [
+        [
+          23,
+          42
+        ],
+        [
+          62,
+          72
+        ]
+      ]
+    },
+    "sqlparse/engine/filter_stack.py": {
+      "both": [
+        [
+          16,
+          47
+        ]
+      ]
+    },
+    "sqlparse/engine/statement_splitter.py": {
+      "base": [
+        [
+          102,
+          103
+        ]
+      ],
+      "both": [
+        [
+          14,
+          77
+        ],
+        [
+          79,
+          99
+        ]
+      ],
+      "head": [
+        [
+          106,
+          108
+        ]
+      ]
+    },
+    "sqlparse/keywords.py": {
+      "base": [
+        [
+          16,
+          93
+        ],
+        [
+          216,
+          216
+        ],
+        [
+          554,
+          554
+        ],
+        [
+          675,
+          675
+        ],
+        [
+          682,
+          682
+        ]
+      ],
+      "head": [
+        [
+          16,
+          94
+        ],
+        [
+          81,
+          81
+        ],
+        [
+          217,
+          217
+        ],
+        [
+          555,
+          555
+        ],
+        [
+          676,
+          676
+        ],
+        [
+          683,
+          683
+        ]
+      ]
+    },
+    "sqlparse/lexer.py": {
+      "both": [
+        [
+          47,
+          81
+        ],
+        [
+          88,
+          99
+        ],
+        [
+          114,
+          146
+        ],
+        [
+          149,
+          155
+        ]
+      ]
+    },
+    "tests/conftest.py": {
+      "both": [
+        [
+          8,
+          9
+        ],
+        [
+          12,
+          23
+        ],
+        [
+          26,
+          39
+        ],
+        [
+          42,
+          47
+        ]
+      ]
+    },
+    "tests/test_split.py": {
+      "base": [
+        [
+          3,
+          196
+        ]
+      ],
+      "head": [
+        [
+          3,
+          196
+        ],
+        [
+          198,
+          205
+        ]
+      ]
+    }
+  },
+  "records": {
+    "tests/test_split.py::test_split_backslash": {
+      "calls": [
+        21
+      ],
+      "companion_only": "unaffected",
+      "entry": "parse",
+      "fixture_blobs": {},
+      "lexer_only": "affected",
+      "rationale": "The escaped quotes occur after the initial select word. parse consumes that word before the quoted suffix.",
+      "spans": {
+        "base": [
+          20,
+          22
+        ],
+        "head": [
+          20,
+          22
+        ]
+      },
+      "splitter_only": "affected",
+      "upstream_full": "affected"
+    },
+    "tests/test_split.py::test_split_begintag": {
+      "calls": [
+        55
+      ],
+      "companion_only": "unaffected",
+      "entry": "parse",
+      "fixture_blobs": {
+        "tests/files/begintag.sql": "699b3659631264867cadb15a3a4c92bbc7306973"
+      },
+      "lexer_only": "uncertain",
+      "rationale": "parse receives the stripped contents of begintag.sql. The SQL body is missing.",
+      "spans": {
+        "base": [
+          53,
+          57
+        ],
+        "head": [
+          53,
+          57
+        ]
+      },
+      "splitter_only": "uncertain",
+      "upstream_full": "uncertain"
+    },
+    "tests/test_split.py::test_split_begintag_2": {
+      "calls": [
+        62
+      ],
+      "companion_only": "unaffected",
+      "entry": "parse",
+      "fixture_blobs": {
+        "tests/files/begintag_2.sql": "0de26d666d2d8a403b6ed5030cbf148f47593713"
+      },
+      "lexer_only": "uncertain",
+      "rationale": "parse receives the stripped contents of begintag_2.sql. Its size alone cannot establish a token.",
+      "spans": {
+        "base": [
+          60,
+          64
+        ],
+        "head": [
+          60,
+          64
+        ]
+      },
+      "splitter_only": "uncertain",
+      "upstream_full": "uncertain"
+    },
+    "tests/test_split.py::test_split_casewhen": {
+      "calls": [
+        96
+      ],
+      "companion_only": "unaffected",
+      "entry": "split",
+      "fixture_blobs": {},
+      "lexer_only": "affected",
+      "rationale": "split consumes SELECT before the later CASE expression. The CASE-specific rule cannot consume SELECT.",
+      "spans": {
+        "base": [
+          93,
+          97
+        ],
+        "head": [
+          93,
+          97
+        ]
+      },
+      "splitter_only": "affected",
+      "upstream_full": "affected"
+    },
+    "tests/test_split.py::test_split_casewhen_procedure": {
+      "calls": [
+        102
+      ],
+      "companion_only": "unaffected",
+      "entry": "split",
+      "fixture_blobs": {
+        "tests/files/casewhen_procedure.sql": "e590d49b8bb11a3b2e5e66fb9240900ed1d66055"
+      },
+      "lexer_only": "uncertain",
+      "rationale": "The argument to split is the result of load_file on casewhen_procedure.sql. Its contents are missing.",
+      "spans": {
+        "base": [
+          100,
+          103
+        ],
+        "head": [
+          100,
+          103
+        ]
+      },
+      "splitter_only": "uncertain",
+      "upstream_full": "uncertain"
+    },
+    "tests/test_split.py::test_split_comment_end_of_line": {
+      "calls": [
+        86
+      ],
+      "companion_only": "unaffected",
+      "entry": "parse",
+      "fixture_blobs": {},
+      "lexer_only": "affected",
+      "rationale": "The first select in the concatenated input is consumed before the line-end comment.",
+      "spans": {
+        "base": [
+          83,
+          90
+        ],
+        "head": [
+          83,
+          90
+        ]
+      },
+      "splitter_only": "affected",
+      "upstream_full": "affected"
+    },
+    "tests/test_split.py::test_split_comment_with_umlaut": {
+      "calls": [
+        78
+      ],
+      "companion_only": "unaffected",
+      "entry": "parse",
+      "fixture_blobs": {},
+      "lexer_only": "affected",
+      "rationale": "Literal concatenation starts with select before a space and star. The non-ASCII comment follows the first statement.",
+      "spans": {
+        "base": [
+          74,
+          80
+        ],
+        "head": [
+          74,
+          80
+        ]
+      },
+      "splitter_only": "affected",
+      "upstream_full": "affected"
+    },
+    "tests/test_split.py::test_split_create_function": {
+      "calls": [
+        32
+      ],
+      "companion_only": "unaffected",
+      "entry": "parse",
+      "fixture_blobs": {
+        "tests/files/function.sql": "d19227f0f3186b3f8f79ca53f5c16547275fe9a7",
+        "tests/files/function_psql.sql": "e485f7a121e43c99c9c646103e88bfce9f92a245",
+        "tests/files/function_psql2.sql": "b5d494cc484b2222e9da2583605cc25b4af82a77",
+        "tests/files/function_psql3.sql": "b25d81892e69e60d4345a5e94112df600da8d28e",
+        "tests/files/function_psql4.sql": "02900a6f262d46945f5a0765823e31e330e6019d"
+      },
+      "lexer_only": "uncertain",
+      "rationale": "All five fn rows use load_file before parse. None of the five SQL bodies is in the Python capture.",
+      "spans": {
+        "base": [
+          25,
+          34
+        ],
+        "head": [
+          25,
+          34
+        ]
+      },
+      "splitter_only": "uncertain",
+      "upstream_full": "uncertain"
+    },
+    "tests/test_split.py::test_split_cursor_declare": {
+      "calls": [
+        109
+      ],
+      "companion_only": "unaffected",
+      "entry": "split",
+      "fixture_blobs": {},
+      "lexer_only": "affected",
+      "rationale": "DECLARE reaches the word rule as Keyword. No CREATE is active, so the first token reaches the decision and is distinct from GO.",
+      "spans": {
+        "base": [
+          106,
+          110
+        ],
+        "head": [
+          106,
+          110
+        ]
+      },
+      "splitter_only": "affected",
+      "upstream_full": "affected"
+    },
+    "tests/test_split.py::test_split_dashcomments": {
+      "calls": [
+        39
+      ],
+      "companion_only": "unaffected",
+      "entry": "parse",
+      "fixture_blobs": {
+        "tests/files/dashcomment.sql": "0d5ac62c66b4e5cb9ef3e3e6dca64a94c674b548"
+      },
+      "lexer_only": "uncertain",
+      "rationale": "load_file returns stripped dashcomment.sql to parse. The first token and even non-emptiness are unknown.",
+      "spans": {
+        "base": [
+          37,
+          41
+        ],
+        "head": [
+          37,
+          41
+        ]
+      },
+      "splitter_only": "uncertain",
+      "upstream_full": "uncertain"
+    },
+    "tests/test_split.py::test_split_dashcomments_eol": {
+      "calls": [
+        49
+      ],
+      "companion_only": "unaffected",
+      "entry": "parse",
+      "fixture_blobs": {},
+      "lexer_only": "affected",
+      "rationale": "All four rows begin with select foo. The comment and the different line endings come later.",
+      "spans": {
+        "base": [
+          44,
+          50
+        ],
+        "head": [
+          44,
+          50
+        ]
+      },
+      "splitter_only": "affected",
+      "upstream_full": "affected"
+    },
+    "tests/test_split.py::test_split_dropif": {
+      "calls": [
+        69
+      ],
+      "companion_only": "unaffected",
+      "entry": "parse",
+      "fixture_blobs": {},
+      "lexer_only": "affected",
+      "rationale": "DROP starts the literal. It reaches the word rule as Keyword.DDL without the CREATE prefix. Split level stays zero.",
+      "spans": {
+        "base": [
+          67,
+          71
+        ],
+        "head": [
+          67,
+          71
+        ]
+      },
+      "splitter_only": "affected",
+      "upstream_full": "affected"
+    },
+    "tests/test_split.py::test_split_if_function": {
+      "calls": [
+        118
+      ],
+      "companion_only": "unaffected",
+      "entry": "split",
+      "fixture_blobs": {},
+      "lexer_only": "affected",
+      "rationale": "CREATE is consumed by earlier rule 34. It sets the create flag but leaves level zero and reaches the splitter decision. After one space TEMPORARY at position 7 reaches the GO check in the lexer.",
+      "spans": {
+        "base": [
+          113,
+          119
+        ],
+        "head": [
+          113,
+          119
+        ]
+      },
+      "splitter_only": "affected",
+      "upstream_full": "affected"
+    },
+    "tests/test_split.py::test_split_ignores_empty_newlines": {
+      "calls": [
+        149
+      ],
+      "companion_only": "unaffected",
+      "entry": "split",
+      "fixture_blobs": {},
+      "lexer_only": "affected",
+      "rationale": "The initial select precedes the newlines, and split consumes it.",
+      "spans": {
+        "base": [
+          148,
+          152
+        ],
+        "head": [
+          148,
+          152
+        ]
+      },
+      "splitter_only": "affected",
+      "upstream_full": "affected"
+    },
+    "tests/test_split.py::test_split_mysql_handler_for": {
+      "calls": [
+        167
+      ],
+      "companion_only": "unaffected",
+      "entry": "split",
+      "fixture_blobs": {
+        "tests/files/mysql_handler.sql": "702374ef71b339ca51ef82f62e58667b68ffef5f"
+      },
+      "lexer_only": "uncertain",
+      "rationale": "split consumes load_file output for mysql_handler.sql. No SQL content is captured.",
+      "spans": {
+        "base": [
+          165,
+          168
+        ],
+        "head": [
+          165,
+          168
+        ]
+      },
+      "splitter_only": "uncertain",
+      "upstream_full": "uncertain"
+    },
+    "tests/test_split.py::test_split_quotes_with_new_line": {
+      "calls": [
+        156,
+        160
+      ],
+      "companion_only": "unaffected",
+      "entry": "split",
+      "fixture_blobs": {},
+      "lexer_only": "affected",
+      "rationale": "Both literals start with select before a quoted value. The first call suffices even if the later assertion blocks the second call.",
+      "spans": {
+        "base": [
+          155,
+          162
+        ],
+        "head": [
+          155,
+          162
+        ]
+      },
+      "splitter_only": "affected",
+      "upstream_full": "affected"
+    },
+    "tests/test_split.py::test_split_semicolon": {
+      "calls": [
+        14
+      ],
+      "companion_only": "unaffected",
+      "entry": "parse",
+      "fixture_blobs": {},
+      "lexer_only": "affected",
+      "rationale": "Joining the two literals begins with select before a space and star. parse eagerly consumes the first word.",
+      "spans": {
+        "base": [
+          11,
+          17
+        ],
+        "head": [
+          11,
+          17
+        ]
+      },
+      "splitter_only": "affected",
+      "upstream_full": "affected"
+    },
+    "tests/test_split.py::test_split_simple": {
+      "calls": [
+        142
+      ],
+      "companion_only": "unaffected",
+      "entry": "split",
+      "fixture_blobs": {},
+      "lexer_only": "affected",
+      "rationale": "The first select in the two-statement literal reaches both sites before the first semicolon.",
+      "spans": {
+        "base": [
+          141,
+          145
+        ],
+        "head": [
+          141,
+          145
+        ]
+      },
+      "splitter_only": "affected",
+      "upstream_full": "affected"
+    },
+    "tests/test_split.py::test_split_strip_semicolon": {
+      "calls": [
+        185
+      ],
+      "companion_only": "unaffected",
+      "entry": "split",
+      "fixture_blobs": {},
+      "lexer_only": "affected",
+      "rationale": "All five literal rows reach select. Row four consumes two spaces first. The strip filter runs only after the splitter yields. The existing sql and expected columns are scoped to this definition.",
+      "spans": {
+        "base": [
+          171,
+          188
+        ],
+        "head": [
+          171,
+          188
+        ]
+      },
+      "splitter_only": "affected",
+      "upstream_full": "affected"
+    },
+    "tests/test_split.py::test_split_strip_semicolon_procedure": {
+      "calls": [
+        192
+      ],
+      "companion_only": "unaffected",
+      "entry": "split",
+      "fixture_blobs": {
+        "tests/files/mysql_handler.sql": "702374ef71b339ca51ef82f62e58667b68ffef5f"
+      },
+      "lexer_only": "uncertain",
+      "rationale": "The strip filter is downstream of process. The mysql_handler.sql input remains unknown before split.",
+      "spans": {
+        "base": [
+          191,
+          196
+        ],
+        "head": [
+          191,
+          196
+        ]
+      },
+      "splitter_only": "uncertain",
+      "upstream_full": "uncertain"
+    }
+  },
+  "routes": {
+    "lexer": "The first ordinary word select, DROP or DECLARE reaches and rejects the head-only GO pattern before generic word lookup. For CREATE see the TEMPORARY trace.",
+    "parse": "tuple consumes parsestream after grouping is enabled",
+    "split": "list comprehension advances run. Optional semicolon stripping occurs after the splitter",
+    "splitter": "A fresh splitter receives the first token before any statement yield. The first non-punctuation token reaches the changed alternative after the false punctuation test. Whitespace can also reach the decision."
+  },
+  "status": "source drafts"
+}

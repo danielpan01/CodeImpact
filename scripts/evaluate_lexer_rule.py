@@ -3,8 +3,9 @@
 import argparse
 import json
 
-from codeimpact import analyzer
+from codeimpact.fresh_evaluate import lexer_rule_source_hash
 from scripts import evaluate_inner_generator as previous
+from scripts.frozen_v8 import lexer_rule_analyzer as analyzer
 
 original = previous.original
 budget = previous.budget
@@ -17,9 +18,16 @@ TABLE = "sqlparse/keywords.py::<module>"
 
 def measure(*, reverse=False):
     budget.require(budget.file_hash(TRANSITION) == ENGINE, "Lexer rule engine receipt drift")
-    for path, sha in json.loads(TRANSITION.read_bytes())["current_sources_sha256"].items():
+    current = json.loads(TRANSITION.read_bytes())["current_sources_sha256"]
+    budget.require(
+        budget.file_hash(budget.ROOT / "scripts/frozen_v8/lexer_rule_analyzer.py")
+        == current["src/codeimpact/analyzer.py"],
+        "Archived lexer rule analyzer drift",
+    )
+    for path, sha in current.items():
+        actual = budget.file_hash(budget.safe_file(budget.ROOT, path))
         budget.require(
-            budget.file_hash(budget.safe_file(budget.ROOT, path)) == sha, f"Engine drift: {path}"
+            lexer_rule_source_hash(budget.ROOT, path, actual) == sha, f"Engine drift: {path}"
         )
     predecessor = previous.replay(reverse=reverse)
     old = original.measure(reverse=reverse, engine=previous.analyzer)
