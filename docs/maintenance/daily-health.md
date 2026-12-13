@@ -1,6 +1,6 @@
 # CodeImpact daily maintenance report
 
-Checked on **2026-12-12** (America/New_York).
+Checked on **2026-12-13** (America/New_York).
 
 Generated automatically by the daily project health workflow. This is a maintenance observation, not a new research result or application test run.
 
@@ -28,6 +28,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | README.md: corpus/real/README.md | PASS | Local target exists; fragment not checked |
 | README.md: corpus/real/REVIEW.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/inner-generator-v1/README.md | PASS | Local target exists; fragment not checked |
+| README.md: datasets/lexer-rule-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/outer-generator-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/real-consumed-generator-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/real-v6/REVIEW.md | PASS | Local target exists; fragment not checked |
@@ -142,6 +143,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: ../corpus/real-v4/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../corpus/real/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/inner-generator-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/lexer-rule-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/outer-generator-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: BRANCH_RANKING.md#authored-direct-stream-to-constructor-benchmark | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: CONSUMED_GENERATOR.md | PASS | Local target exists; fragment not checked |
@@ -247,6 +249,8 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../datasets/fixture-receiver-validation/search.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/inner-generator-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/inner-generator-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/lexer-rule-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/lexer-rule-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/literal-parser-ranking-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/outer-generator-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-consumed-generator-v1/README.md | PASS | Local target exists; fragment not checked |
