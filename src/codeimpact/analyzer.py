@@ -30,6 +30,7 @@ from codeimpact.discovery import (
     shadows_unittest,
 )
 from codeimpact.dispatch_fallback import DispatchFallback
+from codeimpact.eager_sql import eager_paths
 from codeimpact.equality import EqualityMode, add_comparison_edges, add_keyed_extrema_edges
 from codeimpact.explicit_reexports import add_reexport_edges
 from codeimpact.filename_dispatch import PRODUCTION as FILENAME_MODULE
@@ -571,7 +572,8 @@ def build_index(
     if fresh_methods:
         index_fresh_methods(index)
         consumed_paths(index)
-        rule_dependencies(index, inner_paths(index, outer_paths(index)))
+        streams = inner_paths(index, outer_paths(index))
+        eager_paths(index, streams, rule_dependencies(index, streams))
     if reexports:
         add_reexport_edges(index)
     if fixtures:
@@ -1267,7 +1269,11 @@ def analyze(
     inner_before, inner_after = inner_paths(before, outer_before), inner_paths(after, outer_after)
     # A particular consumer can depend on a module's rule table without
     # making that dependency available to every caller of the lexer.
-    attempts = rule_dependencies(before, inner_before) | rule_dependencies(after, inner_after)
+    old_attempts = rule_dependencies(before, inner_before)
+    new_attempts = rule_dependencies(after, inner_after)
+    eager_before = eager_paths(before, inner_before, old_attempts)
+    eager_after = eager_paths(after, inner_after, new_attempts)
+    attempts = old_attempts | new_attempts
     rule_incoming: dict[str, set[str]] = defaultdict(set)
     for target in set(attempts.values()) & active_targets:
         if isolated_rule_edit(before, after, target):
@@ -1280,10 +1286,12 @@ def analyze(
     before_context: set[tuple[str, ...]] = {
         *before_trails,
         *(t for t in inner_before if t[-1] in decisions),
+        *(t for t in eager_before if t[-1] in decisions),
     }
     after_context: set[tuple[str, ...]] = {
         *after_trails,
         *(t for t in inner_after if t[-1] in decisions),
+        *(t for t in eager_after if t[-1] in decisions),
     }
     for trail in sorted(before_context | after_context):
         source, target = trail[0], trail[-1]
