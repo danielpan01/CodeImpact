@@ -6759,3 +6759,22 @@ Started on clean merged `main` at `adea6c7612c2e49afff4d89a0d588d72102103f0`. Be
 | Full merge gate | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite production build. Pytest reported 3,515 passed in 6,238.47 seconds with 92% statement coverage. The Linux-only `RLIMIT_AS` test skipped on macOS. The 89 warnings comprised 88 invalid escapes in captured Schema source and one Starlette TestClient deprecation. |
 
 [Source trace and limits](../datasets/joined-sql-v1/README.md) · [Exact picks, misses and unreviewed picks](../datasets/joined-sql-v1/BUDGETS.md) · [Pinned successor](../datasets/joined-sql-v1/successor.json)
+
+## Held-out ranking on shortuuid (December 13, 2026)
+
+Started from clean merged `main` at `e41ea561e084726339e0a35dbe3eacf48d2924ed`.
+Before edits, `make evaluate-joined-sql` matched the historical receipt byte for
+byte (SHA-256 `2a5843bc87b2b3fdfc38f771cf9a03f8f1d5d1d992bc946f82f3960e5aea2508`).
+The analyzer and score stayed frozen.
+
+| Check | Observed result |
+| --- | --- |
+| Selection and provenance | The first qualifying shortuuid change was pair 8 of a maximum 60 per repository. Search stopped before hpack. Verified the eight first-parent pairs and all 19 blobs per revision against the Git objects. Each side includes five supported Python files and the BSD-3-Clause license. No upstream code was executed. |
+| Review | Before either measurement, froze the source spans, rationales, settings, engine hashes, capture and search ledger under SHA-256 `0c6f96d3fc7ee4ad19aacd2e5784d22b80e6bb0f5ec70403c52d2377e4849f77`. All 19 definitions were discovered and unchanged, with 2 affected and 17 unaffected source drafts. Zero uncertain, unreviewed or outside-discovery definitions. Independent review is pending. |
+| Comparison | Both `44e5756` and `e41ea56` selected all 19, with 2 TP, 17 FP, 0 FN and 0 TN. The production-only and full inputs produce identical rankings and graphs (49 nodes, 67 edges). The five companion changes are outside the Python snapshot. All 19 paths are conservative in both revisions. Twelve use a constructor call and module edge, seven use module and import edges. |
+| Budgets | All scores tie at 40. The first pick, `ClassShortUUIDTest.test_alphabet`, bypasses the edit. The two affected `test_random` methods rank 6 (local instance) and 16 (bound alias). At K=1, 3 and 5 precision and recall are zero. At ten, precision is 1/10 and recall 1/2. No uncertain or unreviewed picks. A separate calculation checked the eight combined budget rows and all 19 documented paths against the receipt. |
+| Focused checks | Nine tests passed, including drift, incomplete source and label coverage, invalid ranges and one-sided evidence corruption. `make evaluate-heldout-ranking` passed. The gate is configured in CI. |
+| Determinism | Hash seeds 11 and 73 crossed with normal and reversed file order reproduced first-result SHA-256 `1430a22d91cdbf50ae194595c5441109d4a9269dc3bb8d128993e0aa259f791b`. Both engine reports and both projections have stable SHA-256 `b15affb48d679fcac9b651005b285030988861649cd08f921cea665b69c878b2`, excluding only `stats.elapsed_ms`. |
+| Full merge gate | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite production build. Pytest reported 3,524 passed in 4,705.22 seconds with 92% statement coverage. The Linux-only `RLIMIT_AS` check skipped on macOS. The 89 warnings were 88 invalid escapes in captured Schema source and one Starlette TestClient deprecation. |
+
+[Source audit, exact picks and misses](../datasets/heldout-ranking-v1/README.md) · [First measurement](../datasets/heldout-ranking-v1/first-result.json)

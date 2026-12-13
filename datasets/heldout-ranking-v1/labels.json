@@ -1,0 +1,593 @@
+{
+  "assumptions": "Operation reachability under normal captured package resolution and standard imports on a shared supported runtime (e.g. CPython 3.9). Tests have no custom setup. Line 19 changes the search path only after the explicit imports. Initialization binds methods without invoking random. The import swap supports the edited method. No claims about installation, entropy, test order or observed failures.",
+  "independent_review": "pending",
+  "ranges": {
+    "aliases": {
+      "base": [
+        132,
+        138
+      ],
+      "head": [
+        131,
+        137
+      ],
+      "path": "shortuuid/main.py"
+    },
+    "alphabet": {
+      "base": [
+        110,
+        123
+      ],
+      "head": [
+        109,
+        122
+      ],
+      "path": "shortuuid/main.py"
+    },
+    "cli": {
+      "base": [
+        6,
+        46
+      ],
+      "head": [
+        6,
+        46
+      ],
+      "path": "shortuuid/cli.py"
+    },
+    "constructor": {
+      "base": [
+        42,
+        47
+      ],
+      "head": [
+        42,
+        47
+      ],
+      "path": "shortuuid/main.py"
+    },
+    "decoder": {
+      "base": [
+        66,
+        81
+      ],
+      "head": [
+        66,
+        81
+      ],
+      "path": "shortuuid/main.py"
+    },
+    "dependencies": {
+      "base": [
+        2,
+        7
+      ],
+      "head": [
+        2,
+        7
+      ],
+      "path": "shortuuid/main.py"
+    },
+    "digits": {
+      "base": [
+        10,
+        26
+      ],
+      "head": [
+        10,
+        26
+      ],
+      "path": "shortuuid/main.py"
+    },
+    "encoded_length": {
+      "base": [
+        125,
+        128
+      ],
+      "head": [
+        124,
+        127
+      ],
+      "path": "shortuuid/main.py"
+    },
+    "encoder": {
+      "base": [
+        54,
+        64
+      ],
+      "head": [
+        54,
+        64
+      ],
+      "path": "shortuuid/main.py"
+    },
+    "exports": {
+      "base": [
+        1,
+        7
+      ],
+      "head": [
+        1,
+        7
+      ],
+      "path": "shortuuid/__init__.py"
+    },
+    "imports": {
+      "base": [
+        10,
+        19
+      ],
+      "head": [
+        10,
+        19
+      ],
+      "path": "shortuuid/test_shortuuid.py"
+    },
+    "integer": {
+      "base": [
+        29,
+        39
+      ],
+      "head": [
+        29,
+        39
+      ],
+      "path": "shortuuid/main.py"
+    },
+    "length": {
+      "base": [
+        49,
+        52
+      ],
+      "head": [
+        49,
+        52
+      ],
+      "path": "shortuuid/main.py"
+    },
+    "random": {
+      "base": [
+        102,
+        108
+      ],
+      "head": [
+        102,
+        107
+      ],
+      "path": "shortuuid/main.py"
+    },
+    "uuid": {
+      "base": [
+        83,
+        100
+      ],
+      "head": [
+        83,
+        100
+      ],
+      "path": "shortuuid/main.py"
+    }
+  },
+  "records": {
+    "shortuuid/test_shortuuid.py::ClassShortUUIDTest.test_alphabet": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Two local alphabets, setter errors and UUID conversions use only alphabet state, uuid4 and the two codecs.",
+      "spans": {
+        "base": [
+          95,
+          116
+        ],
+        "head": [
+          95,
+          116
+        ]
+      },
+      "trace": [
+        "constructor",
+        "alphabet",
+        "uuid",
+        "encoder",
+        "decoder",
+        "digits",
+        "integer"
+      ]
+    },
+    "shortuuid/test_shortuuid.py::ClassShortUUIDTest.test_decoding": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The instance decodes a fixed string through string_to_int.",
+      "spans": {
+        "base": [
+          82,
+          85
+        ],
+        "head": [
+          82,
+          85
+        ]
+      },
+      "trace": [
+        "constructor",
+        "decoder",
+        "integer"
+      ]
+    },
+    "shortuuid/test_shortuuid.py::ClassShortUUIDTest.test_encoded_length": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Only the stored alphabet size and byte count feed the logarithm on each instance.",
+      "spans": {
+        "base": [
+          118,
+          134
+        ],
+        "head": [
+          118,
+          134
+        ]
+      },
+      "trace": [
+        "constructor",
+        "alphabet",
+        "encoded_length"
+      ]
+    },
+    "shortuuid/test_shortuuid.py::ClassShortUUIDTest.test_encoding": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The instance encodes a constant UUID by digit conversion and padding.",
+      "spans": {
+        "base": [
+          77,
+          80
+        ],
+        "head": [
+          77,
+          80
+        ]
+      },
+      "trace": [
+        "constructor",
+        "encoder",
+        "digits",
+        "length"
+      ]
+    },
+    "shortuuid/test_shortuuid.py::ClassShortUUIDTest.test_generation": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "On a fresh instance all four calls reach uuid4 or uuid5 and then encoding, irrespective of the namespace.",
+      "spans": {
+        "base": [
+          70,
+          75
+        ],
+        "head": [
+          70,
+          75
+        ]
+      },
+      "trace": [
+        "constructor",
+        "uuid",
+        "length",
+        "encoder",
+        "digits"
+      ]
+    },
+    "shortuuid/test_shortuuid.py::ClassShortUUIDTest.test_random": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "The freshly constructed su retains the class method. Both the default-length loop and the lengths 1 through 99 request characters from the edited operation at line 107.",
+      "spans": {
+        "base": [
+          87,
+          93
+        ],
+        "head": [
+          87,
+          93
+        ]
+      },
+      "trace": [
+        "constructor",
+        "alphabet",
+        "length",
+        "random"
+      ]
+    },
+    "shortuuid/test_shortuuid.py::CliTest.test_decode_command": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The literal decode subcommand dispatches to decode_cli with legacy false. Only print is patched.",
+      "spans": {
+        "base": [
+          215,
+          220
+        ],
+        "head": [
+          215,
+          220
+        ]
+      },
+      "trace": [
+        "cli",
+        "aliases",
+        "decoder",
+        "integer"
+      ]
+    },
+    "shortuuid/test_shortuuid.py::CliTest.test_encode_command": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The literal encode subcommand parses a UUID and dispatches to encode_cli. The patch only observes print.",
+      "spans": {
+        "base": [
+          208,
+          213
+        ],
+        "head": [
+          208,
+          213
+        ]
+      },
+      "trace": [
+        "cli",
+        "aliases",
+        "encoder",
+        "digits"
+      ]
+    },
+    "shortuuid/test_shortuuid.py::CliTest.test_shortuuid_command_produces_uuid": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Only CLI print is patched. Empty argv selects the default uuid alias, which uses uuid4 and encode.",
+      "spans": {
+        "base": [
+          199,
+          206
+        ],
+        "head": [
+          199,
+          206
+        ]
+      },
+      "trace": [
+        "cli",
+        "aliases",
+        "uuid",
+        "encoder",
+        "digits"
+      ]
+    },
+    "shortuuid/test_shortuuid.py::DecodingEdgeCasesTest.test_decode_dict": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "All five non-string arguments take the decoder type-error path raising ValueError.",
+      "spans": {
+        "base": [
+          189,
+          195
+        ],
+        "head": [
+          189,
+          195
+        ]
+      },
+      "trace": [
+        "constructor",
+        "decoder"
+      ]
+    },
+    "shortuuid/test_shortuuid.py::EncodingEdgeCasesTest.test_decode_dict": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The encode and decode type checks reject each invalid input before digit conversion.",
+      "spans": {
+        "base": [
+          179,
+          185
+        ],
+        "head": [
+          179,
+          185
+        ]
+      },
+      "trace": [
+        "constructor",
+        "encoder",
+        "decoder"
+      ]
+    },
+    "shortuuid/test_shortuuid.py::LegacyShortUUIDTest.test_alphabet": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Changes and restores the global alphabet. Both successful and rejected setters, uuid4, uuid, round trips and invalid construction avoid the edited method.",
+      "spans": {
+        "base": [
+          37,
+          61
+        ],
+        "head": [
+          37,
+          61
+        ]
+      },
+      "trace": [
+        "aliases",
+        "alphabet",
+        "uuid",
+        "encoder",
+        "decoder",
+        "digits",
+        "integer",
+        "constructor"
+      ]
+    },
+    "shortuuid/test_shortuuid.py::LegacyShortUUIDTest.test_decoding": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The decode alias interprets fixed digits and constructs a UUID from the resulting integer.",
+      "spans": {
+        "base": [
+          33,
+          35
+        ],
+        "head": [
+          33,
+          35
+        ]
+      },
+      "trace": [
+        "aliases",
+        "decoder",
+        "integer"
+      ]
+    },
+    "shortuuid/test_shortuuid.py::LegacyShortUUIDTest.test_encoding": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The encode alias pads the fixed UUID via int_to_string without generating randomness.",
+      "spans": {
+        "base": [
+          29,
+          31
+        ],
+        "head": [
+          29,
+          31
+        ]
+      },
+      "trace": [
+        "aliases",
+        "encoder",
+        "length",
+        "digits"
+      ]
+    },
+    "shortuuid/test_shortuuid.py::LegacyShortUUIDTest.test_generation": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The bound uuid alias calls uuid4 for None or uuid5 for URL and DNS names, then encode. None of the four calls uses ShortUUID.random.",
+      "spans": {
+        "base": [
+          23,
+          27
+        ],
+        "head": [
+          23,
+          27
+        ]
+      },
+      "trace": [
+        "aliases",
+        "uuid",
+        "length",
+        "encoder",
+        "digits"
+      ]
+    },
+    "shortuuid/test_shortuuid.py::LegacyShortUUIDTest.test_random": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "The imported random is bound to the global ShortUUID instance. The default length and explicit lengths 1 through 99 enter the changed generation operation at line 107.",
+      "spans": {
+        "base": [
+          63,
+          66
+        ],
+        "head": [
+          63,
+          66
+        ]
+      },
+      "trace": [
+        "aliases",
+        "length",
+        "random"
+      ]
+    },
+    "shortuuid/test_shortuuid.py::ShortUUIDPaddingTest.test_consistency": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Repeated standard uuid4 inputs are encoded, counted by length and decoded. No iteration calls the edited generator.",
+      "spans": {
+        "base": [
+          159,
+          175
+        ],
+        "head": [
+          159,
+          175
+        ]
+      },
+      "trace": [
+        "constructor",
+        "encoder",
+        "length",
+        "digits",
+        "decoder",
+        "integer"
+      ]
+    },
+    "shortuuid/test_shortuuid.py::ShortUUIDPaddingTest.test_decoding": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Round trips a standard uuid4 and the zero UUID using the two codecs.",
+      "spans": {
+        "base": [
+          148,
+          157
+        ],
+        "head": [
+          148,
+          157
+        ]
+      },
+      "trace": [
+        "constructor",
+        "encoder",
+        "length",
+        "digits",
+        "decoder",
+        "integer"
+      ]
+    },
+    "shortuuid/test_shortuuid.py::ShortUUIDPaddingTest.test_padding": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Compares padded encodings of a standard uuid4 and UUID(int=0). Neither is generated by ShortUUID.random.",
+      "spans": {
+        "base": [
+          138,
+          146
+        ],
+        "head": [
+          138,
+          146
+        ]
+      },
+      "trace": [
+        "constructor",
+        "encoder",
+        "length",
+        "digits"
+      ]
+    }
+  },
+  "scopes": [
+    "full",
+    "production_only"
+  ],
+  "shared_trace": [
+    "imports",
+    "exports",
+    "dependencies",
+    "constructor",
+    "alphabet",
+    "aliases"
+  ],
+  "status": "source drafts",
+  "unreviewed": []
+}

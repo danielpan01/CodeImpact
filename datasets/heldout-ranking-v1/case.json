@@ -1,0 +1,494 @@
+{
+  "change_url": "https://github.com/skorokithakis/shortuuid/commit/5dda33eb1839c491c3f36ce70329527b32e1e9a3",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "shortuuid/test_shortuuid.py::ClassShortUUIDTest.test_alphabet",
+        "shortuuid/test_shortuuid.py::ClassShortUUIDTest.test_decoding",
+        "shortuuid/test_shortuuid.py::ClassShortUUIDTest.test_encoded_length",
+        "shortuuid/test_shortuuid.py::ClassShortUUIDTest.test_encoding",
+        "shortuuid/test_shortuuid.py::ClassShortUUIDTest.test_generation",
+        "shortuuid/test_shortuuid.py::ClassShortUUIDTest.test_random",
+        "shortuuid/test_shortuuid.py::CliTest.test_decode_command",
+        "shortuuid/test_shortuuid.py::CliTest.test_encode_command",
+        "shortuuid/test_shortuuid.py::CliTest.test_shortuuid_command_produces_uuid",
+        "shortuuid/test_shortuuid.py::DecodingEdgeCasesTest.test_decode_dict",
+        "shortuuid/test_shortuuid.py::EncodingEdgeCasesTest.test_decode_dict",
+        "shortuuid/test_shortuuid.py::LegacyShortUUIDTest.test_alphabet",
+        "shortuuid/test_shortuuid.py::LegacyShortUUIDTest.test_decoding",
+        "shortuuid/test_shortuuid.py::LegacyShortUUIDTest.test_encoding",
+        "shortuuid/test_shortuuid.py::LegacyShortUUIDTest.test_generation",
+        "shortuuid/test_shortuuid.py::LegacyShortUUIDTest.test_random",
+        "shortuuid/test_shortuuid.py::ShortUUIDPaddingTest.test_consistency",
+        "shortuuid/test_shortuuid.py::ShortUUIDPaddingTest.test_decoding",
+        "shortuuid/test_shortuuid.py::ShortUUIDPaddingTest.test_padding"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 19,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "shortuuid/test_shortuuid.py::ClassShortUUIDTest.test_alphabet",
+        "shortuuid/test_shortuuid.py::ClassShortUUIDTest.test_decoding",
+        "shortuuid/test_shortuuid.py::ClassShortUUIDTest.test_encoded_length",
+        "shortuuid/test_shortuuid.py::ClassShortUUIDTest.test_encoding",
+        "shortuuid/test_shortuuid.py::ClassShortUUIDTest.test_generation",
+        "shortuuid/test_shortuuid.py::ClassShortUUIDTest.test_random",
+        "shortuuid/test_shortuuid.py::CliTest.test_decode_command",
+        "shortuuid/test_shortuuid.py::CliTest.test_encode_command",
+        "shortuuid/test_shortuuid.py::CliTest.test_shortuuid_command_produces_uuid",
+        "shortuuid/test_shortuuid.py::DecodingEdgeCasesTest.test_decode_dict",
+        "shortuuid/test_shortuuid.py::EncodingEdgeCasesTest.test_decode_dict",
+        "shortuuid/test_shortuuid.py::LegacyShortUUIDTest.test_alphabet",
+        "shortuuid/test_shortuuid.py::LegacyShortUUIDTest.test_decoding",
+        "shortuuid/test_shortuuid.py::LegacyShortUUIDTest.test_encoding",
+        "shortuuid/test_shortuuid.py::LegacyShortUUIDTest.test_generation",
+        "shortuuid/test_shortuuid.py::LegacyShortUUIDTest.test_random",
+        "shortuuid/test_shortuuid.py::ShortUUIDPaddingTest.test_consistency",
+        "shortuuid/test_shortuuid.py::ShortUUIDPaddingTest.test_decoding",
+        "shortuuid/test_shortuuid.py::ShortUUIDPaddingTest.test_padding"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 19,
+      "unparseable_files": []
+    }
+  },
+  "id": "shortuuid_random",
+  "inputs": {
+    "base": {
+      "files": {
+        "shortuuid/__init__.py": "from shortuuid.main import decode\nfrom shortuuid.main import encode\nfrom shortuuid.main import get_alphabet\nfrom shortuuid.main import random\nfrom shortuuid.main import set_alphabet\nfrom shortuuid.main import ShortUUID\nfrom shortuuid.main import uuid\n\n__version__ = \"1.0.11\"\n__all__ = [\n    \"decode\",\n    \"encode\",\n    \"get_alphabet\",\n    \"random\",\n    \"set_alphabet\",\n    \"ShortUUID\",\n    \"uuid\",\n]\n",
+        "shortuuid/cli.py": "import argparse\nimport sys\nfrom typing import Any\nfrom uuid import UUID\n\nfrom .main import decode\nfrom .main import encode\nfrom .main import uuid\n\n\ndef encode_cli(args: argparse.Namespace):\n    print(encode(args.uuid))\n\n\ndef decode_cli(args: argparse.Namespace):\n    print(str(decode(args.shortuuid, legacy=args.legacy)))\n\n\ndef cli(*args: Any) -> None:\n    parser = argparse.ArgumentParser(\n        description=\"Generate, encode and decode shortuuids\",\n        epilog=\"top-level command generates a random shortuuid\",\n    )\n\n    subparsers = parser.add_subparsers(help=\"sub-command help\")\n\n    encode_parser = subparsers.add_parser(\n        \"encode\", help=\"Encode a UUID into a short UUID\", description=encode.__doc__\n    )\n    encode_parser.add_argument(\"uuid\", type=UUID, help=\"UUID to be encoded\")\n    encode_parser.set_defaults(func=encode_cli)\n\n    decode_parser = subparsers.add_parser(\n        \"decode\", help=\"Decode a short UUID into a UUID\", description=decode.__doc__\n    )\n    decode_parser.add_argument(\"shortuuid\", type=str, help=\"Short UUID to be decoded\")\n    decode_parser.add_argument(\"--legacy\", action=\"store_true\")\n    decode_parser.set_defaults(func=decode_cli)\n\n    passed_args = parser.parse_args(*args)\n\n    if hasattr(passed_args, \"func\"):\n        passed_args.func(passed_args)\n    else:\n        # Maintain legacy behaviour\n        print(uuid())\n\n\nif __name__ == \"__main__\":\n    cli(sys.argv[1:])\n",
+        "shortuuid/django_fields.py": "from typing import Any\nfrom typing import Dict\nfrom typing import Tuple\n\nfrom django.db import models\nfrom django.utils.translation import gettext_lazy as _\n\nfrom . import ShortUUID\n\n\nclass ShortUUIDField(models.CharField):\n    description = _(\"A short UUID field.\")\n\n    def __init__(self, *args: Any, **kwargs: Any) -> None:\n        self.length: int = kwargs.pop(\"length\", 22)  # type: ignore\n        self.prefix: str = kwargs.pop(\"prefix\", \"\")  # type: ignore\n\n        if \"max_length\" not in kwargs:\n            # If `max_length` was not specified, set it here.\n            kwargs[\"max_length\"] = self.length + len(self.prefix)  # type: ignore\n\n        self.alphabet: str = kwargs.pop(\"alphabet\", None)  # type: ignore\n        kwargs[\"default\"] = self._generate_uuid  # type: ignore\n\n        super().__init__(*args, **kwargs)\n\n    def _generate_uuid(self) -> str:\n        \"\"\"Generate a short random string.\"\"\"\n        return self.prefix + ShortUUID(alphabet=self.alphabet).random(\n            length=self.length\n        )\n\n    def deconstruct(self) -> Tuple[str, str, Tuple, Dict[str, Any]]:\n        name, path, args, kwargs = super().deconstruct()\n        kwargs[\"alphabet\"] = self.alphabet\n        kwargs[\"length\"] = self.length\n        kwargs[\"prefix\"] = self.prefix\n        kwargs.pop(\"default\", None)\n        return name, path, args, kwargs\n",
+        "shortuuid/main.py": "\"\"\"Concise UUID generation.\"\"\"\nimport binascii\nimport math\nimport os\nimport uuid as _uu\nfrom typing import List\nfrom typing import Optional\n\n\ndef int_to_string(\n    number: int, alphabet: List[str], padding: Optional[int] = None\n) -> str:\n    \"\"\"\n    Convert a number to a string, using the given alphabet.\n\n    The output has the most significant digit first.\n    \"\"\"\n    output = \"\"\n    alpha_len = len(alphabet)\n    while number:\n        number, digit = divmod(number, alpha_len)\n        output += alphabet[digit]\n    if padding:\n        remainder = max(padding - len(output), 0)\n        output = output + alphabet[0] * remainder\n    return output[::-1]\n\n\ndef string_to_int(string: str, alphabet: List[str]) -> int:\n    \"\"\"\n    Convert a string to a number, using the given alphabet.\n\n    The input is assumed to have the most significant digit first.\n    \"\"\"\n    number = 0\n    alpha_len = len(alphabet)\n    for char in string:\n        number = number * alpha_len + alphabet.index(char)\n    return number\n\n\nclass ShortUUID(object):\n    def __init__(self, alphabet: Optional[str] = None) -> None:\n        if alphabet is None:\n            alphabet = \"23456789ABCDEFGHJKLMNPQRSTUVWXYZ\" \"abcdefghijkmnopqrstuvwxyz\"\n\n        self.set_alphabet(alphabet)\n\n    @property\n    def _length(self) -> int:\n        \"\"\"Return the necessary length to fit the entire UUID given the current alphabet.\"\"\"\n        return int(math.ceil(math.log(2**128, self._alpha_len)))\n\n    def encode(self, uuid: _uu.UUID, pad_length: Optional[int] = None) -> str:\n        \"\"\"\n        Encode a UUID into a string (LSB first) according to the alphabet.\n\n        If leftmost (MSB) bits are 0, the string might be shorter.\n        \"\"\"\n        if not isinstance(uuid, _uu.UUID):\n            raise ValueError(\"Input `uuid` must be a UUID object.\")\n        if pad_length is None:\n            pad_length = self._length\n        return int_to_string(uuid.int, self._alphabet, padding=pad_length)\n\n    def decode(self, string: str, legacy: bool = False) -> _uu.UUID:\n        \"\"\"\n        Decode a string according to the current alphabet into a UUID.\n\n        Raises ValueError when encountering illegal characters or a too-long string.\n\n        If string too short, fills leftmost (MSB) bits with 0.\n\n        Pass `legacy=True` if your UUID was encoded with a ShortUUID version prior to\n        1.0.0.\n        \"\"\"\n        if not isinstance(string, str):\n            raise ValueError(\"Input `string` must be a str.\")\n        if legacy:\n            string = string[::-1]\n        return _uu.UUID(int=string_to_int(string, self._alphabet))\n\n    def uuid(self, name: Optional[str] = None, pad_length: Optional[int] = None) -> str:\n        \"\"\"\n        Generate and return a UUID.\n\n        If the name parameter is provided, set the namespace to the provided\n        name and generate a UUID.\n        \"\"\"\n        if pad_length is None:\n            pad_length = self._length\n\n        # If no name is given, generate a random UUID.\n        if name is None:\n            u = _uu.uuid4()\n        elif name.lower().startswith((\"http://\", \"https://\")):\n            u = _uu.uuid5(_uu.NAMESPACE_URL, name)\n        else:\n            u = _uu.uuid5(_uu.NAMESPACE_DNS, name)\n        return self.encode(u, pad_length)\n\n    def random(self, length: Optional[int] = None) -> str:\n        \"\"\"Generate and return a cryptographically secure short random string of `length`.\"\"\"\n        if length is None:\n            length = self._length\n\n        random_num = int(binascii.b2a_hex(os.urandom(length)), 16)\n        return int_to_string(random_num, self._alphabet, padding=length)[:length]\n\n    def get_alphabet(self) -> str:\n        \"\"\"Return the current alphabet used for new UUIDs.\"\"\"\n        return \"\".join(self._alphabet)\n\n    def set_alphabet(self, alphabet: str) -> None:\n        \"\"\"Set the alphabet to be used for new UUIDs.\"\"\"\n        # Turn the alphabet into a set and sort it to prevent duplicates\n        # and ensure reproducibility.\n        new_alphabet = list(sorted(set(alphabet)))\n        if len(new_alphabet) > 1:\n            self._alphabet = new_alphabet\n            self._alpha_len = len(self._alphabet)\n        else:\n            raise ValueError(\"Alphabet with more than \" \"one unique symbols required.\")\n\n    def encoded_length(self, num_bytes: int = 16) -> int:\n        \"\"\"Return the string length of the shortened UUID.\"\"\"\n        factor = math.log(256) / math.log(self._alpha_len)\n        return int(math.ceil(factor * num_bytes))\n\n\n# For backwards compatibility\n_global_instance = ShortUUID()\nencode = _global_instance.encode\ndecode = _global_instance.decode\nuuid = _global_instance.uuid\nrandom = _global_instance.random\nget_alphabet = _global_instance.get_alphabet\nset_alphabet = _global_instance.set_alphabet\n",
+        "shortuuid/test_shortuuid.py": "import os\nimport string\nimport sys\nimport unittest\nfrom collections import defaultdict\nfrom unittest.mock import patch\nfrom uuid import UUID\nfrom uuid import uuid4\n\nfrom shortuuid.cli import cli\nfrom shortuuid.main import decode\nfrom shortuuid.main import encode\nfrom shortuuid.main import get_alphabet\nfrom shortuuid.main import random\nfrom shortuuid.main import set_alphabet\nfrom shortuuid.main import ShortUUID\nfrom shortuuid.main import uuid\n\nsys.path.insert(0, os.path.abspath(__file__ + \"/../..\"))\n\n\nclass LegacyShortUUIDTest(unittest.TestCase):\n    def test_generation(self):\n        self.assertTrue(20 < len(uuid()) < 24)\n        self.assertTrue(20 < len(uuid(\"http://www.example.com/\")) < 24)\n        self.assertTrue(20 < len(uuid(\"HTTP://www.example.com/\")) < 24)\n        self.assertTrue(20 < len(uuid(\"example.com/\")) < 24)\n\n    def test_encoding(self):\n        u = UUID(\"{3b1f8b40-222c-4a6e-b77e-779d5a94e21c}\")\n        self.assertEqual(encode(u), \"CXc85b4rqinB7s5J52TRYb\")\n\n    def test_decoding(self):\n        u = UUID(\"{3b1f8b40-222c-4a6e-b77e-779d5a94e21c}\")\n        self.assertEqual(decode(\"CXc85b4rqinB7s5J52TRYb\"), u)\n\n    def test_alphabet(self):\n        backup_alphabet = get_alphabet()\n\n        alphabet = \"01\"\n        set_alphabet(alphabet)\n        self.assertEqual(alphabet, get_alphabet())\n\n        set_alphabet(\"01010101010101\")\n        self.assertEqual(alphabet, get_alphabet())\n\n        self.assertEqual(set(uuid()), set(\"01\"))\n        self.assertTrue(116 < len(uuid()) < 140)\n\n        u = uuid4()\n        self.assertEqual(u, decode(encode(u)))\n\n        u = uuid()\n        self.assertEqual(u, encode(decode(u)))\n\n        self.assertRaises(ValueError, set_alphabet, \"1\")\n        self.assertRaises(ValueError, set_alphabet, \"1111111\")\n\n        set_alphabet(backup_alphabet)\n\n        self.assertRaises(ValueError, lambda x: ShortUUID(x), \"0\")\n\n    def test_random(self):\n        self.assertEqual(len(random()), 22)\n        for i in range(1, 100):\n            self.assertEqual(len(random(i)), i)\n\n\nclass ClassShortUUIDTest(unittest.TestCase):\n    def test_generation(self):\n        su = ShortUUID()\n        self.assertTrue(20 < len(su.uuid()) < 24)\n        self.assertTrue(20 < len(su.uuid(\"http://www.example.com/\")) < 24)\n        self.assertTrue(20 < len(su.uuid(\"HTTP://www.example.com/\")) < 24)\n        self.assertTrue(20 < len(su.uuid(\"example.com/\")) < 24)\n\n    def test_encoding(self):\n        su = ShortUUID()\n        u = UUID(\"{3b1f8b40-222c-4a6e-b77e-779d5a94e21c}\")\n        self.assertEqual(su.encode(u), \"CXc85b4rqinB7s5J52TRYb\")\n\n    def test_decoding(self):\n        su = ShortUUID()\n        u = UUID(\"{3b1f8b40-222c-4a6e-b77e-779d5a94e21c}\")\n        self.assertEqual(su.decode(\"CXc85b4rqinB7s5J52TRYb\"), u)\n\n    def test_random(self):\n        su = ShortUUID()\n        for i in range(1000):\n            self.assertEqual(len(su.random()), 22)\n\n        for i in range(1, 100):\n            self.assertEqual(len(su.random(i)), i)\n\n    def test_alphabet(self):\n        alphabet = \"01\"\n        su1 = ShortUUID(alphabet)\n        su2 = ShortUUID()\n\n        self.assertEqual(alphabet, su1.get_alphabet())\n\n        su1.set_alphabet(\"01010101010101\")\n        self.assertEqual(alphabet, su1.get_alphabet())\n\n        self.assertEqual(set(su1.uuid()), set(\"01\"))\n        self.assertTrue(116 < len(su1.uuid()) < 140)\n        self.assertTrue(20 < len(su2.uuid()) < 24)\n\n        u = uuid4()\n        self.assertEqual(u, su1.decode(su1.encode(u)))\n\n        u = su1.uuid()\n        self.assertEqual(u, su1.encode(su1.decode(u)))\n\n        self.assertRaises(ValueError, su1.set_alphabet, \"1\")\n        self.assertRaises(ValueError, su1.set_alphabet, \"1111111\")\n\n    def test_encoded_length(self):\n        su1 = ShortUUID()\n        self.assertEqual(su1.encoded_length(), 22)\n\n        base64_alphabet = (\n            string.ascii_uppercase + string.ascii_lowercase + string.digits + \"+/\"\n        )\n\n        su2 = ShortUUID(base64_alphabet)\n        self.assertEqual(su2.encoded_length(), 22)\n\n        binary_alphabet = \"01\"\n        su3 = ShortUUID(binary_alphabet)\n        self.assertEqual(su3.encoded_length(), 128)\n\n        su4 = ShortUUID()\n        self.assertEqual(su4.encoded_length(num_bytes=8), 11)\n\n\nclass ShortUUIDPaddingTest(unittest.TestCase):\n    def test_padding(self):\n        su = ShortUUID()\n        random_uid = uuid4()\n        smallest_uid = UUID(int=0)\n\n        encoded_random = su.encode(random_uid)\n        encoded_small = su.encode(smallest_uid)\n\n        self.assertEqual(len(encoded_random), len(encoded_small))\n\n    def test_decoding(self):\n        su = ShortUUID()\n        random_uid = uuid4()\n        smallest_uid = UUID(int=0)\n\n        encoded_random = su.encode(random_uid)\n        encoded_small = su.encode(smallest_uid)\n\n        self.assertEqual(su.decode(encoded_small), smallest_uid)\n        self.assertEqual(su.decode(encoded_random), random_uid)\n\n    def test_consistency(self):\n        su = ShortUUID()\n        num_iterations = 1000\n        uid_lengths = defaultdict(int)\n\n        for count in range(num_iterations):\n            random_uid = uuid4()\n            encoded_random = su.encode(random_uid)\n            uid_lengths[len(encoded_random)] += 1\n            decoded_random = su.decode(encoded_random)\n\n            self.assertEqual(random_uid, decoded_random)\n\n        self.assertEqual(len(uid_lengths), 1)\n        uid_length = next(iter(uid_lengths.keys()))  # Get the 1 value\n\n        self.assertEqual(uid_lengths[uid_length], num_iterations)\n\n\nclass EncodingEdgeCasesTest(unittest.TestCase):\n    def test_decode_dict(self):\n        su = ShortUUID()\n        self.assertRaises(ValueError, su.encode, [])\n        self.assertRaises(ValueError, su.encode, {})\n        self.assertRaises(ValueError, su.decode, (2,))\n        self.assertRaises(ValueError, su.encode, 42)\n        self.assertRaises(ValueError, su.encode, 42.0)\n\n\nclass DecodingEdgeCasesTest(unittest.TestCase):\n    def test_decode_dict(self):\n        su = ShortUUID()\n        self.assertRaises(ValueError, su.decode, [])\n        self.assertRaises(ValueError, su.decode, {})\n        self.assertRaises(ValueError, su.decode, (2,))\n        self.assertRaises(ValueError, su.decode, 42)\n        self.assertRaises(ValueError, su.decode, 42.0)\n\n\nclass CliTest(unittest.TestCase):\n    @patch(\"shortuuid.cli.print\")\n    def test_shortuuid_command_produces_uuid(self, mock_print):\n        # When we call the main cli function\n        cli([])\n        # Then a shortuuid is printed out\n        mock_print.assert_called()\n        terminal_output = mock_print.call_args[0][0]\n        self.assertEqual(len(terminal_output), 22)\n\n    @patch(\"shortuuid.cli.print\")\n    def test_encode_command(self, mock_print):\n        cli([\"encode\", \"3b1f8b40-222c-4a6e-b77e-779d5a94e21c\"])\n\n        terminal_output = mock_print.call_args[0][0]\n        self.assertEqual(terminal_output, \"CXc85b4rqinB7s5J52TRYb\")\n\n    @patch(\"shortuuid.cli.print\")\n    def test_decode_command(self, mock_print):\n        cli([\"decode\", \"CXc85b4rqinB7s5J52TRYb\"])\n\n        terminal_output = mock_print.call_args[0][0]\n        self.assertEqual(terminal_output, \"3b1f8b40-222c-4a6e-b77e-779d5a94e21c\")\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+      }
+    },
+    "head": {
+      "files": {
+        "shortuuid/__init__.py": "from shortuuid.main import decode\nfrom shortuuid.main import encode\nfrom shortuuid.main import get_alphabet\nfrom shortuuid.main import random\nfrom shortuuid.main import set_alphabet\nfrom shortuuid.main import ShortUUID\nfrom shortuuid.main import uuid\n\n__version__ = \"1.0.11\"\n__all__ = [\n    \"decode\",\n    \"encode\",\n    \"get_alphabet\",\n    \"random\",\n    \"set_alphabet\",\n    \"ShortUUID\",\n    \"uuid\",\n]\n",
+        "shortuuid/cli.py": "import argparse\nimport sys\nfrom typing import Any\nfrom uuid import UUID\n\nfrom .main import decode\nfrom .main import encode\nfrom .main import uuid\n\n\ndef encode_cli(args: argparse.Namespace):\n    print(encode(args.uuid))\n\n\ndef decode_cli(args: argparse.Namespace):\n    print(str(decode(args.shortuuid, legacy=args.legacy)))\n\n\ndef cli(*args: Any) -> None:\n    parser = argparse.ArgumentParser(\n        description=\"Generate, encode and decode shortuuids\",\n        epilog=\"top-level command generates a random shortuuid\",\n    )\n\n    subparsers = parser.add_subparsers(help=\"sub-command help\")\n\n    encode_parser = subparsers.add_parser(\n        \"encode\", help=\"Encode a UUID into a short UUID\", description=encode.__doc__\n    )\n    encode_parser.add_argument(\"uuid\", type=UUID, help=\"UUID to be encoded\")\n    encode_parser.set_defaults(func=encode_cli)\n\n    decode_parser = subparsers.add_parser(\n        \"decode\", help=\"Decode a short UUID into a UUID\", description=decode.__doc__\n    )\n    decode_parser.add_argument(\"shortuuid\", type=str, help=\"Short UUID to be decoded\")\n    decode_parser.add_argument(\"--legacy\", action=\"store_true\")\n    decode_parser.set_defaults(func=decode_cli)\n\n    passed_args = parser.parse_args(*args)\n\n    if hasattr(passed_args, \"func\"):\n        passed_args.func(passed_args)\n    else:\n        # Maintain legacy behaviour\n        print(uuid())\n\n\nif __name__ == \"__main__\":\n    cli(sys.argv[1:])\n",
+        "shortuuid/django_fields.py": "from typing import Any\nfrom typing import Dict\nfrom typing import Tuple\n\nfrom django.db import models\nfrom django.utils.translation import gettext_lazy as _\n\nfrom . import ShortUUID\n\n\nclass ShortUUIDField(models.CharField):\n    description = _(\"A short UUID field.\")\n\n    def __init__(self, *args: Any, **kwargs: Any) -> None:\n        self.length: int = kwargs.pop(\"length\", 22)  # type: ignore\n        self.prefix: str = kwargs.pop(\"prefix\", \"\")  # type: ignore\n\n        if \"max_length\" not in kwargs:\n            # If `max_length` was not specified, set it here.\n            kwargs[\"max_length\"] = self.length + len(self.prefix)  # type: ignore\n\n        self.alphabet: str = kwargs.pop(\"alphabet\", None)  # type: ignore\n        kwargs[\"default\"] = self._generate_uuid  # type: ignore\n\n        super().__init__(*args, **kwargs)\n\n    def _generate_uuid(self) -> str:\n        \"\"\"Generate a short random string.\"\"\"\n        return self.prefix + ShortUUID(alphabet=self.alphabet).random(\n            length=self.length\n        )\n\n    def deconstruct(self) -> Tuple[str, str, Tuple, Dict[str, Any]]:\n        name, path, args, kwargs = super().deconstruct()\n        kwargs[\"alphabet\"] = self.alphabet\n        kwargs[\"length\"] = self.length\n        kwargs[\"prefix\"] = self.prefix\n        kwargs.pop(\"default\", None)\n        return name, path, args, kwargs\n",
+        "shortuuid/main.py": "\"\"\"Concise UUID generation.\"\"\"\n\nimport math\nimport secrets\nimport uuid as _uu\nfrom typing import List\nfrom typing import Optional\n\n\ndef int_to_string(\n    number: int, alphabet: List[str], padding: Optional[int] = None\n) -> str:\n    \"\"\"\n    Convert a number to a string, using the given alphabet.\n\n    The output has the most significant digit first.\n    \"\"\"\n    output = \"\"\n    alpha_len = len(alphabet)\n    while number:\n        number, digit = divmod(number, alpha_len)\n        output += alphabet[digit]\n    if padding:\n        remainder = max(padding - len(output), 0)\n        output = output + alphabet[0] * remainder\n    return output[::-1]\n\n\ndef string_to_int(string: str, alphabet: List[str]) -> int:\n    \"\"\"\n    Convert a string to a number, using the given alphabet.\n\n    The input is assumed to have the most significant digit first.\n    \"\"\"\n    number = 0\n    alpha_len = len(alphabet)\n    for char in string:\n        number = number * alpha_len + alphabet.index(char)\n    return number\n\n\nclass ShortUUID(object):\n    def __init__(self, alphabet: Optional[str] = None) -> None:\n        if alphabet is None:\n            alphabet = \"23456789ABCDEFGHJKLMNPQRSTUVWXYZ\" \"abcdefghijkmnopqrstuvwxyz\"\n\n        self.set_alphabet(alphabet)\n\n    @property\n    def _length(self) -> int:\n        \"\"\"Return the necessary length to fit the entire UUID given the current alphabet.\"\"\"\n        return int(math.ceil(math.log(2**128, self._alpha_len)))\n\n    def encode(self, uuid: _uu.UUID, pad_length: Optional[int] = None) -> str:\n        \"\"\"\n        Encode a UUID into a string (LSB first) according to the alphabet.\n\n        If leftmost (MSB) bits are 0, the string might be shorter.\n        \"\"\"\n        if not isinstance(uuid, _uu.UUID):\n            raise ValueError(\"Input `uuid` must be a UUID object.\")\n        if pad_length is None:\n            pad_length = self._length\n        return int_to_string(uuid.int, self._alphabet, padding=pad_length)\n\n    def decode(self, string: str, legacy: bool = False) -> _uu.UUID:\n        \"\"\"\n        Decode a string according to the current alphabet into a UUID.\n\n        Raises ValueError when encountering illegal characters or a too-long string.\n\n        If string too short, fills leftmost (MSB) bits with 0.\n\n        Pass `legacy=True` if your UUID was encoded with a ShortUUID version prior to\n        1.0.0.\n        \"\"\"\n        if not isinstance(string, str):\n            raise ValueError(\"Input `string` must be a str.\")\n        if legacy:\n            string = string[::-1]\n        return _uu.UUID(int=string_to_int(string, self._alphabet))\n\n    def uuid(self, name: Optional[str] = None, pad_length: Optional[int] = None) -> str:\n        \"\"\"\n        Generate and return a UUID.\n\n        If the name parameter is provided, set the namespace to the provided\n        name and generate a UUID.\n        \"\"\"\n        if pad_length is None:\n            pad_length = self._length\n\n        # If no name is given, generate a random UUID.\n        if name is None:\n            u = _uu.uuid4()\n        elif name.lower().startswith((\"http://\", \"https://\")):\n            u = _uu.uuid5(_uu.NAMESPACE_URL, name)\n        else:\n            u = _uu.uuid5(_uu.NAMESPACE_DNS, name)\n        return self.encode(u, pad_length)\n\n    def random(self, length: Optional[int] = None) -> str:\n        \"\"\"Generate and return a cryptographically secure short random string of `length`.\"\"\"\n        if length is None:\n            length = self._length\n\n        return \"\".join(secrets.choice(self._alphabet) for _ in range(length))\n\n    def get_alphabet(self) -> str:\n        \"\"\"Return the current alphabet used for new UUIDs.\"\"\"\n        return \"\".join(self._alphabet)\n\n    def set_alphabet(self, alphabet: str) -> None:\n        \"\"\"Set the alphabet to be used for new UUIDs.\"\"\"\n        # Turn the alphabet into a set and sort it to prevent duplicates\n        # and ensure reproducibility.\n        new_alphabet = list(sorted(set(alphabet)))\n        if len(new_alphabet) > 1:\n            self._alphabet = new_alphabet\n            self._alpha_len = len(self._alphabet)\n        else:\n            raise ValueError(\"Alphabet with more than \" \"one unique symbols required.\")\n\n    def encoded_length(self, num_bytes: int = 16) -> int:\n        \"\"\"Return the string length of the shortened UUID.\"\"\"\n        factor = math.log(256) / math.log(self._alpha_len)\n        return int(math.ceil(factor * num_bytes))\n\n\n# For backwards compatibility\n_global_instance = ShortUUID()\nencode = _global_instance.encode\ndecode = _global_instance.decode\nuuid = _global_instance.uuid\nrandom = _global_instance.random\nget_alphabet = _global_instance.get_alphabet\nset_alphabet = _global_instance.set_alphabet\n",
+        "shortuuid/test_shortuuid.py": "import os\nimport string\nimport sys\nimport unittest\nfrom collections import defaultdict\nfrom unittest.mock import patch\nfrom uuid import UUID\nfrom uuid import uuid4\n\nfrom shortuuid.cli import cli\nfrom shortuuid.main import decode\nfrom shortuuid.main import encode\nfrom shortuuid.main import get_alphabet\nfrom shortuuid.main import random\nfrom shortuuid.main import set_alphabet\nfrom shortuuid.main import ShortUUID\nfrom shortuuid.main import uuid\n\nsys.path.insert(0, os.path.abspath(__file__ + \"/../..\"))\n\n\nclass LegacyShortUUIDTest(unittest.TestCase):\n    def test_generation(self):\n        self.assertTrue(20 < len(uuid()) < 24)\n        self.assertTrue(20 < len(uuid(\"http://www.example.com/\")) < 24)\n        self.assertTrue(20 < len(uuid(\"HTTP://www.example.com/\")) < 24)\n        self.assertTrue(20 < len(uuid(\"example.com/\")) < 24)\n\n    def test_encoding(self):\n        u = UUID(\"{3b1f8b40-222c-4a6e-b77e-779d5a94e21c}\")\n        self.assertEqual(encode(u), \"CXc85b4rqinB7s5J52TRYb\")\n\n    def test_decoding(self):\n        u = UUID(\"{3b1f8b40-222c-4a6e-b77e-779d5a94e21c}\")\n        self.assertEqual(decode(\"CXc85b4rqinB7s5J52TRYb\"), u)\n\n    def test_alphabet(self):\n        backup_alphabet = get_alphabet()\n\n        alphabet = \"01\"\n        set_alphabet(alphabet)\n        self.assertEqual(alphabet, get_alphabet())\n\n        set_alphabet(\"01010101010101\")\n        self.assertEqual(alphabet, get_alphabet())\n\n        self.assertEqual(set(uuid()), set(\"01\"))\n        self.assertTrue(116 < len(uuid()) < 140)\n\n        u = uuid4()\n        self.assertEqual(u, decode(encode(u)))\n\n        u = uuid()\n        self.assertEqual(u, encode(decode(u)))\n\n        self.assertRaises(ValueError, set_alphabet, \"1\")\n        self.assertRaises(ValueError, set_alphabet, \"1111111\")\n\n        set_alphabet(backup_alphabet)\n\n        self.assertRaises(ValueError, lambda x: ShortUUID(x), \"0\")\n\n    def test_random(self):\n        self.assertEqual(len(random()), 22)\n        for i in range(1, 100):\n            self.assertEqual(len(random(i)), i)\n\n\nclass ClassShortUUIDTest(unittest.TestCase):\n    def test_generation(self):\n        su = ShortUUID()\n        self.assertTrue(20 < len(su.uuid()) < 24)\n        self.assertTrue(20 < len(su.uuid(\"http://www.example.com/\")) < 24)\n        self.assertTrue(20 < len(su.uuid(\"HTTP://www.example.com/\")) < 24)\n        self.assertTrue(20 < len(su.uuid(\"example.com/\")) < 24)\n\n    def test_encoding(self):\n        su = ShortUUID()\n        u = UUID(\"{3b1f8b40-222c-4a6e-b77e-779d5a94e21c}\")\n        self.assertEqual(su.encode(u), \"CXc85b4rqinB7s5J52TRYb\")\n\n    def test_decoding(self):\n        su = ShortUUID()\n        u = UUID(\"{3b1f8b40-222c-4a6e-b77e-779d5a94e21c}\")\n        self.assertEqual(su.decode(\"CXc85b4rqinB7s5J52TRYb\"), u)\n\n    def test_random(self):\n        su = ShortUUID()\n        for i in range(1000):\n            self.assertEqual(len(su.random()), 22)\n\n        for i in range(1, 100):\n            self.assertEqual(len(su.random(i)), i)\n\n    def test_alphabet(self):\n        alphabet = \"01\"\n        su1 = ShortUUID(alphabet)\n        su2 = ShortUUID()\n\n        self.assertEqual(alphabet, su1.get_alphabet())\n\n        su1.set_alphabet(\"01010101010101\")\n        self.assertEqual(alphabet, su1.get_alphabet())\n\n        self.assertEqual(set(su1.uuid()), set(\"01\"))\n        self.assertTrue(116 < len(su1.uuid()) < 140)\n        self.assertTrue(20 < len(su2.uuid()) < 24)\n\n        u = uuid4()\n        self.assertEqual(u, su1.decode(su1.encode(u)))\n\n        u = su1.uuid()\n        self.assertEqual(u, su1.encode(su1.decode(u)))\n\n        self.assertRaises(ValueError, su1.set_alphabet, \"1\")\n        self.assertRaises(ValueError, su1.set_alphabet, \"1111111\")\n\n    def test_encoded_length(self):\n        su1 = ShortUUID()\n        self.assertEqual(su1.encoded_length(), 22)\n\n        base64_alphabet = (\n            string.ascii_uppercase + string.ascii_lowercase + string.digits + \"+/\"\n        )\n\n        su2 = ShortUUID(base64_alphabet)\n        self.assertEqual(su2.encoded_length(), 22)\n\n        binary_alphabet = \"01\"\n        su3 = ShortUUID(binary_alphabet)\n        self.assertEqual(su3.encoded_length(), 128)\n\n        su4 = ShortUUID()\n        self.assertEqual(su4.encoded_length(num_bytes=8), 11)\n\n\nclass ShortUUIDPaddingTest(unittest.TestCase):\n    def test_padding(self):\n        su = ShortUUID()\n        random_uid = uuid4()\n        smallest_uid = UUID(int=0)\n\n        encoded_random = su.encode(random_uid)\n        encoded_small = su.encode(smallest_uid)\n\n        self.assertEqual(len(encoded_random), len(encoded_small))\n\n    def test_decoding(self):\n        su = ShortUUID()\n        random_uid = uuid4()\n        smallest_uid = UUID(int=0)\n\n        encoded_random = su.encode(random_uid)\n        encoded_small = su.encode(smallest_uid)\n\n        self.assertEqual(su.decode(encoded_small), smallest_uid)\n        self.assertEqual(su.decode(encoded_random), random_uid)\n\n    def test_consistency(self):\n        su = ShortUUID()\n        num_iterations = 1000\n        uid_lengths = defaultdict(int)\n\n        for count in range(num_iterations):\n            random_uid = uuid4()\n            encoded_random = su.encode(random_uid)\n            uid_lengths[len(encoded_random)] += 1\n            decoded_random = su.decode(encoded_random)\n\n            self.assertEqual(random_uid, decoded_random)\n\n        self.assertEqual(len(uid_lengths), 1)\n        uid_length = next(iter(uid_lengths.keys()))  # Get the 1 value\n\n        self.assertEqual(uid_lengths[uid_length], num_iterations)\n\n\nclass EncodingEdgeCasesTest(unittest.TestCase):\n    def test_decode_dict(self):\n        su = ShortUUID()\n        self.assertRaises(ValueError, su.encode, [])\n        self.assertRaises(ValueError, su.encode, {})\n        self.assertRaises(ValueError, su.decode, (2,))\n        self.assertRaises(ValueError, su.encode, 42)\n        self.assertRaises(ValueError, su.encode, 42.0)\n\n\nclass DecodingEdgeCasesTest(unittest.TestCase):\n    def test_decode_dict(self):\n        su = ShortUUID()\n        self.assertRaises(ValueError, su.decode, [])\n        self.assertRaises(ValueError, su.decode, {})\n        self.assertRaises(ValueError, su.decode, (2,))\n        self.assertRaises(ValueError, su.decode, 42)\n        self.assertRaises(ValueError, su.decode, 42.0)\n\n\nclass CliTest(unittest.TestCase):\n    @patch(\"shortuuid.cli.print\")\n    def test_shortuuid_command_produces_uuid(self, mock_print):\n        # When we call the main cli function\n        cli([])\n        # Then a shortuuid is printed out\n        mock_print.assert_called()\n        terminal_output = mock_print.call_args[0][0]\n        self.assertEqual(len(terminal_output), 22)\n\n    @patch(\"shortuuid.cli.print\")\n    def test_encode_command(self, mock_print):\n        cli([\"encode\", \"3b1f8b40-222c-4a6e-b77e-779d5a94e21c\"])\n\n        terminal_output = mock_print.call_args[0][0]\n        self.assertEqual(terminal_output, \"CXc85b4rqinB7s5J52TRYb\")\n\n    @patch(\"shortuuid.cli.print\")\n    def test_decode_command(self, mock_print):\n        cli([\"decode\", \"CXc85b4rqinB7s5J52TRYb\"])\n\n        terminal_output = mock_print.call_args[0][0]\n        self.assertEqual(terminal_output, \"3b1f8b40-222c-4a6e-b77e-779d5a94e21c\")\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+      }
+    }
+  },
+  "license": "BSD-3-Clause",
+  "repository": "skorokithakis/shortuuid",
+  "review_data": {
+    "base": {
+      ".gitchangelog.rc": "##\n## Format\n##\n##   ACTION: [AUDIENCE:] COMMIT_MSG [!TAG ...]\n##\n## Description\n##\n##   ACTION is one of 'chg', 'fix', 'new'\n##\n##       Is WHAT the change is about.\n##\n##       'chg' is for refactor, small improvement, cosmetic changes...\n##       'fix' is for bug fixes\n##       'new' is for new features, big improvement\n##\n##   AUDIENCE is optional and one of 'dev', 'usr', 'pkg', 'test', 'doc'\n##\n##       Is WHO is concerned by the change.\n##\n##       'dev'  is for developpers (API changes, refactors...)\n##       'usr'  is for final users (UI changes)\n##       'pkg'  is for packagers   (packaging changes)\n##       'test' is for testers     (test only related changes)\n##       'doc'  is for doc guys    (doc only changes)\n##\n##   COMMIT_MSG is ... well ... the commit message itself.\n##\n##   TAGs are additionnal adjective as 'refactor' 'minor' 'cosmetic'\n##\n##       They are preceded with a '!' or a '@' (prefer the former, as the\n##       latter is wrongly interpreted in github.) Commonly used tags are:\n##\n##       'refactor' is obviously for refactoring code only\n##       'minor' is for a very meaningless change (a typo, adding a comment)\n##       'cosmetic' is for cosmetic driven change (re-indentation, 80-col...)\n##       'wip' is for partial functionality but complete subfunctionality.\n##\n## Example:\n##\n##   new: usr: support of bazaar implemented\n##   chg: re-indentend some lines !cosmetic\n##   new: dev: updated code to be compatible with last version of killer lib.\n##   fix: pkg: updated year of licence coverage.\n##   new: test: added a bunch of test around user usability of feature X.\n##   fix: typo in spelling my name in comment. !minor\n##\n##   Please note that multi-line commit message are supported, and only the\n##   first line will be considered as the \"summary\" of the commit message. So\n##   tags, and other rules only applies to the summary.  The body of the commit\n##   message will be displayed in the changelog without reformatting.\n\n\n##\n## ``ignore_regexps`` is a line of regexps\n##\n## Any commit having its full commit message matching any regexp listed here\n## will be ignored and won't be reported in the changelog.\n##\nignore_regexps = [\n        r'@minor', r'!minor',\n        r'@cosmetic', r'!cosmetic',\n        r'@refactor', r'!refactor',\n        r'@wip', r'!wip',\n        r'^([cC]hg|[fF]ix|[nN]ew|[fF]eat)\\s*:\\s*[p|P]kg:',\n        r'^([cC]hg|[fF]ix|[nN]ew|[Ff]eat)\\s*:\\s*[d|D]ev:',\n        r'^(.{3,3}\\s*:)?\\s*[fF]irst commit.?\\s*$',\n        r'^\\d+\\.\\d+\\.\\d+$',\n  ]\n\n\n## ``section_regexps`` is a list of 2-tuples associating a string label and a\n## list of regexp\n##\n## Commit messages will be classified in sections thanks to this. Section\n## titles are the label, and a commit is classified under this section if any\n## of the regexps associated is matching.\n##\n## Please note that ``section_regexps`` will only classify commits and won't\n## make any changes to the contents. So you'll probably want to go check\n## ``subject_process`` (or ``body_process``) to do some changes to the subject,\n## whenever you are tweaking this variable.\n##\nsection_regexps = [\n    ('Features', [\n\tr'^([nN]ew|[fF]eat)\\s*:\\s*((dev|use?r|pkg|test|doc)\\s*:\\s*)?([^\\n]*)$',\n     ]),\n    ('Changes', [\n        r'^[cC]hg\\s*:\\s*((dev|use?r|pkg|test|doc)\\s*:\\s*)?([^\\n]*)$',\n     ]),\n    ('Fixes', [\n        r'^[fF]ix\\s*:\\s*((dev|use?r|pkg|test|doc)\\s*:\\s*)?([^\\n]*)$',\n     ]),\n]\n\n\n## ``body_process`` is a callable\n##\n## This callable will be given the original body and result will\n## be used in the changelog.\n##\n## Available constructs are:\n##\n##   - any python callable that take one txt argument and return txt argument.\n##\n##   - ReSub(pattern, replacement): will apply regexp substitution.\n##\n##   - Indent(chars=\"  \"): will indent the text with the prefix\n##     Please remember that template engines gets also to modify the text and\n##     will usually indent themselves the text if needed.\n##\n##   - Wrap(regexp=r\"\\n\\n\"): re-wrap text in separate paragraph to fill 80-Columns\n##\n##   - noop: do nothing\n##\n##   - ucfirst: ensure the first letter is uppercase.\n##     (usually used in the ``subject_process`` pipeline)\n##\n##   - final_dot: ensure text finishes with a dot\n##     (usually used in the ``subject_process`` pipeline)\n##\n##   - strip: remove any spaces before or after the content of the string\n##\n## Additionally, you can `pipe` the provided filters, for instance:\n#body_process = Wrap(regexp=r'\\n(?=\\w+\\s*:)') | Indent(chars=\"  \")\n#body_process = Wrap(regexp=r'\\n(?=\\w+\\s*:)')\n#body_process = noop\n#body_process = ReSub(r'((^|\\n)[A-Z]\\w+(-\\w+)*: .*(\\n\\s+.*)*)+$', r'') | strip\nbody_process = lambda text: \"\"\n\n\n## ``subject_process`` is a callable\n##\n## This callable will be given the original subject and result will\n## be used in the changelog.\n##\n## Available constructs are those listed in ``body_process`` doc.\nsubject_process = (strip |\n    ReSub(r'^([cC]hg|[fF]ix|[nN]ew|[fF]eat)\\s*:\\s*((dev|use?r|pkg|test|doc)\\s*:\\s*)?([^\\n@]*)(@[a-z]+\\s+)*$', r'\\4') |\n    ucfirst | final_dot)\n\n\n## ``tag_filter_regexp`` is a regexp\n##\n## Tags that will be used for the changelog must match this regexp.\n##\ntag_filter_regexp = r'^v?[0-9]+\\.[0-9]+(\\.[0-9]+)?$'\n\n\n## ``unreleased_version_label`` is a string\n##\n## This label will be used as the changelog Title of the last set of changes\n## between last valid tag and HEAD if any.\nunreleased_version_label = \"Unreleased\"\n\n\n## ``output_engine`` is a callable\n##\n## This will change the output format of the generated changelog file\n##\n## Available choices are:\n##\n##   - rest_py\n##\n##        Legacy pure python engine, outputs ReSTructured text.\n##        This is the default.\n##\n##   - mustache(<template_name>)\n##\n##        Template name could be any of the available templates in\n##        ``templates/mustache/*.tpl``.\n##        Requires python package ``pystache``.\n##        Examples:\n##           - mustache(\"markdown\")\n##           - mustache(\"restructuredtext\")\n##\n##   - makotemplate(<template_name>)\n##\n##        Template name could be any of the available templates in\n##        ``templates/mako/*.tpl``.\n##        Requires python package ``mako``.\n##        Examples:\n##           - makotemplate(\"restructuredtext\")\n##\n#output_engine = rest_py\n#output_engine = mustache(\"restructuredtext\")\noutput_engine = mustache(\"markdown\")\n#output_engine = makotemplate(\"restructuredtext\")\n\n\n## ``include_merge`` is a boolean\n##\n## This option tells git-log whether to include merge commits in the log.\n## The default is to include them.\ninclude_merge = True\n",
+      ".github/workflows/pre-commit.yml": "name: pre-commit\n\non:\n  pull_request:\n  push:\n    branches: [master]\n\njobs:\n  pre-commit:\n    runs-on: ubuntu-latest\n    steps:\n    - uses: actions/checkout@v3\n    - uses: actions/setup-python@v3\n    - uses: pre-commit/action@v3.0.0\n      with:\n        extra_args: -a --hook-stage=manual\n",
+      ".github/workflows/test.yml": "name: test\n\non:\n  pull_request:\n  push:\n    branches: [master]\n\njobs:\n  test:\n    name: Run tests\n    runs-on: ubuntu-latest\n    strategy:\n      matrix:\n        python-version: [\"3.7\", \"3.8\", \"3.9\"]\n    steps:\n      - uses: actions/checkout@v3\n      - name: Set up Python ${{ matrix.python-version }}\n        uses: actions/setup-python@v3\n        with:\n          python-version: ${{ matrix.python-version }}\n      - name: Install dependencies\n        run: pip install pytest pytest-md pytest-emoji\n      - name: Run pytest\n        uses: pavelzw/pytest-action@v2\n        with:\n          verbose: true\n          emoji: true\n          job-summary: true\n          custom-arguments: '-q'\n          click-to-expand: true\n          report-title: 'Test Report'\n",
+      ".gitignore": "*.pyc\n.tox\n*.egg\n*.egg-info\n.mypy_cache/\n.eggs/\n.pytest_cache/\ndist/\npoetry.lock\n",
+      ".pre-commit-config.yaml": "repos:\n- repo: https://github.com/compilerla/conventional-pre-commit\n  rev: v2.1.1\n  hooks:\n  - id: conventional-pre-commit\n    stages: [commit-msg]\n- repo: https://github.com/ambv/black\n  rev: 22.12.0\n  hooks:\n  - id: black\n- repo: https://github.com/asottile/reorder_python_imports\n  rev: v3.9.0\n  hooks:\n  -   id: reorder-python-imports\n- repo: https://github.com/PyCQA/flake8\n  rev: '6.0.0'\n  hooks:\n  - id: flake8\n    args: [\"--config=setup.cfg\"]\n    language_version: python3\n- repo: https://github.com/pycqa/pydocstyle\n  rev: 6.2.2\n  hooks:\n  - id: pydocstyle\n- repo: https://github.com/pre-commit/mirrors-mypy\n  rev: v0.991\n  hooks:\n  - id: mypy\n- repo: local\n  hooks:\n  - id: gitchangelog\n    language: system\n    always_run: true\n    pass_filenames: false\n    name: Generate changelog\n    entry: bash -c \"gitchangelog > CHANGELOG.md\"\n    stages: [commit]\n",
+      ".travis.yml": "language: python\narch:\n  - amd64\n  - ppc64le\npython:\n  - \"3.5\"\n  - \"3.6\"\n  - \"3.7\"\n  - \"3.8\"\n  - \"pypy3\"\njobs:\n  exclude:\n   - arch : ppc64le\n     python : pypy3\ninstall:\n  - python setup.py install\n  - pip install pre-commit gitchangelog pystache\nscript:\n  - if [[ \"$TRAVIS_PYTHON_VERSION\" == \"3.6\" ]]; then pre-commit run -a --hook-stage=manual; fi\n  - python setup.py test\n",
+      "CHANGELOG.md": "# Changelog\n\n\n## Unreleased\n\n### Fixes\n\n* Annotate *args as Any (#95) [Kamil Essekkat]\n\n\n## v1.0.10 (2022-11-09)\n\n### Features\n\n* Add the `encode` and `decode` commands to the cli. [Tim Crothers]\n\n* Add type hinting (#77) [Pablo Collado]\n\n### Fixes\n\n* Forgot to bump the version, oops. [Stavros Korokithakis]\n\n* Fix type annotations. [Stavros Korokithakis]\n\n\n## v1.0.9 (2022-05-08)\n\n### Fixes\n\n* Correctly account for length when prefix is used (fixes #71) [Stavros Korokithakis]\n\n\n## v1.0.8 (2021-11-11)\n\n### Fixes\n\n* Include the COPYING file in releases. [Stavros Korokithakis]\n\n\n## v1.0.7 (2021-11-08)\n\n### Features\n\n* Add `prefix` and `max_length` to the Django field. [Stavros Korokithakis]\n\n\n## v1.0.6 (2021-11-08)\n\n### Fixes\n\n* Fix compatibility for python versions older than 3.8 (#61) [Adrian Zuber]\n\n\n## v1.0.5 (2021-11-08)\n\n### Fixes\n\n* Don't try to get the version from the pyproject.toml, as it's a hassle. [Stavros Korokithakis]\n\n* Fix slow loading times from using pkg_resources (fixes #59) [Stavros Korokithakis]\n\n\n## v1.0.4 (2021-11-08)\n\n### Fixes\n\n* Fix the cli interface that the previous release broke. [Stavros Korokithakis]\n\n\n## v1.0.3 (2021-11-08)\n\n### Features\n\n* Add Django ShortUUIDField. [Stavros Korokithakis]\n\n\n## v1.0.2 (2021-11-08)\n\n### Features\n\n* Added basic input type validation to encode and decode (#49) [Ivan Savov]\n\n### Fixes\n\n* Use sys.version_info since sys.version returns string that interprets 3.10 as 3.1 in comparison. (#54) [Karthikeyan Singaravelan]\n\n\n## v1.0.1 (2020-03-06)\n\n### Features\n\n* Drop support for Python before 3.5. [Stavros Korokithakis]\n\n### Fixes\n\n* Use README as the long description on PyPI. [Stavros Korokithakis]\n\n\n## v1.0.0 (2020-03-05)\n\n### Features\n\n* Add simple command-line interface (#43) [\u00c9ric Araujo]\n\n### Fixes\n\n* Make encode and decode MSB-first (#36) [Keane Nguyen]\n\n* Make the URL check more robust (fixes #32) [Stavros Korokithakis]\n\n\n## v0.5.0 (2017-02-19)\n\n### Features\n\n* Make int_to_string and string_to_int available globally. [Stavros Korokithakis]\n\n\n",
+      "MANIFEST.in": "include MANIFEST.in\ninclude COPYING\ninclude README.rst\nrecursive-include shortuuid *.py py.typed\n",
+      "README.md": "Description\n===========\n\n`shortuuid` is a simple python library that generates concise, unambiguous, URL-safe\nUUIDs.\n\nOften, one needs to use non-sequential IDs in places where users will see them, but the\nIDs must be as concise and easy to use as possible.  `shortuuid` solves this problem by\ngenerating uuids using Python's built-in `uuid` module and then translating them to\nbase57 using lowercase and uppercase letters and digits, and removing similar-looking\ncharacters such as l, 1, I, O and 0.\n\n[![image](https://travis-ci.org/skorokithakis/shortuuid.svg?branch=master)](https://travis-ci.org/skorokithakis/shortuuid)\n\n\nInstallation\n------------\n\nTo install `shortuuid` you need:\n\n-   Python 3.x.\n\nIf you have the dependencies, you have multiple options of installation:\n\n-   With pip (preferred), do `pip install shortuuid`.\n-   With setuptools, do `easy_install shortuuid`.\n-   To install the source, download it from\n    https://github.com/stochastic-technologies/shortuuid and run `python setup.py\n    install`.\n\n\nUsage\n-----\n\nTo use `shortuuid`, just import it in your project like so:\n\n```python\n>>> import shortuuid\n```\n\nYou can then generate a short UUID:\n\n```python\n>>> shortuuid.uuid()\n'vytxeTZskVKR7C7WgdSP3d'\n```\n\nIf you prefer a version 5 UUID, you can pass a name (DNS or URL) to the call and it will\nbe used as a namespace (`uuid.NAMESPACE_DNS` or `uuid.NAMESPACE_URL`) for the resulting\nUUID:\n\n```python\n>>> shortuuid.uuid(name=\"example.com\")\n'exu3DTbj2ncsn9tLdLWspw'\n\n>>> shortuuid.uuid(name=\"<http://example.com>\")\n'shortuuid.uuid(name=\"<http://example.com>\")'\n```\n\nYou can also generate a cryptographically secure random string (using `os.urandom()`\ninternally) with:\n\n```python\n>>> shortuuid.ShortUUID().random(length=22)\n'RaF56o2r58hTKT7AYS9doj'\n```\n\nTo see the alphabet that is being used to generate new UUIDs:\n\n```python\n>>> shortuuid.get_alphabet()\n'23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'\n```\n\nIf you want to use your own alphabet to generate UUIDs, use `set_alphabet()`:\n\n```python\n>>> shortuuid.set_alphabet(\"aaaaabcdefgh1230123\")\n>>> shortuuid.uuid()\n'0agee20aa1hehebcagddhedddc0d2chhab3b'\n```\n\nThe default alphabet matches the regex `[2-9A-HJ-NP-Za-km-z]{22}`.\n\n`shortuuid` will automatically sort and remove duplicates from your alphabet to ensure\nconsistency:\n\n```python\n>>> shortuuid.get_alphabet()\n'0123abcdefgh'\n```\n\nIf the default 22 digits are too long for you, you can get shorter IDs by just\ntruncating the string to the desired length. The IDs won't be universally unique any\nlonger, but the probability of a collision will still be very low.\n\nTo serialize existing UUIDs, use `encode()` and `decode()`:\n\n```python\n>>> import uuid\n>>> u = uuid.uuid4()\n>>> u\nUUID('6ca4f0f8-2508-4bac-b8f1-5d1e3da2247a')\n\n>>> s = shortuuid.encode(u)\n>>> s\n'MLpZDiEXM4VsUryR9oE8uc'\n\n>>> shortuuid.decode(s) == u\nTrue\n\n>>> short = s[:7]\n>>> short\n'MLpZDiE'\n\n>>> h = shortuuid.decode(short)\nUUID('00000000-0000-0000-0000-009a5b27f8b9')\n\n>>> shortuuid.decode(shortuuid.encode(h)) == h\nTrue\n```\n\n\nClass-based usage\n-----------------\n\nIf you need to have various alphabets per-thread, you can use the `ShortUUID` class,\nlike so:\n\n```python\n>>> su = shortuuid.ShortUUID(alphabet=\"01345678\")\n>>> su.uuid()\n'034636353306816784480643806546503818874456'\n\n>>> su.get_alphabet()\n'01345678'\n\n>>> su.set_alphabet(\"21345687654123456\")\n>>> su.get_alphabet()\n'12345678'\n```\n\n\nCommand-line usage\n------------------\n\n`shortuuid` provides a simple way to generate a short UUID in a terminal:\n\n```bash\n$ shortuuid\nfZpeF6gcskHbSpTgpQCkcJ\n```\n\n\nDjango field\n------------\n\n`shortuuid` includes a Django field that generates random short UUIDs by default, for\nyour convenience:\n\n```python\nfrom shortuuid.django_fields import ShortUUIDField\n\nclass MyModel(models.Model):\n    # A primary key ID of length 16 and a short alphabet.\n    id = ShortUUIDField(\n        length=16,\n        max_length=40,\n        prefix=\"id_\",\n        alphabet=\"abcdefg1234\",\n        primary_key=True,\n    )\n\n    # A short UUID of length 22 and the default alphabet.\n    api_key = ShortUUIDField()\n```\n\nThe field is the same as the `CharField`, with a `length` argument (the length of the\nID), an `alphabet` argument, and the `default` argument removed. Everything else is\nexactly the same, e.g. `index`, `help_text`, `max_length`, etc.\n\n\nCompatibility note\n------------------\n\nVersions of ShortUUID prior to 1.0.0 generated UUIDs with their MSB last, i.e. reversed.\nThis was later fixed, but if you have some UUIDs stored as a string with the old method,\nyou need to pass `legacy=True` to `decode()` when converting your strings back to UUIDs.\n\nThat option will go away in the future, so you will want to convert your UUIDs to\nstrings using the new method. This can be done like so:\n\n```python\n>>> new_uuid_str = encode(decode(old_uuid_str, legacy=True))\n```\n\nLicense\n-------\n\n`shortuuid` is distributed under the BSD license.\n",
+      "pyproject.toml": "[tool.poetry]\nname = \"shortuuid\"\nversion = \"1.0.12\"\ndescription = \"A generator library for concise, unambiguous and URL-safe UUIDs.\"\nlicense = \"BSD-3-Clause\"\nclassifiers = [\n  \"License :: OSI Approved :: BSD License\",\n  \"Programming Language :: Python\",\n  \"Programming Language :: Python :: 3.5\",\n  \"Programming Language :: Python :: 3.6\",\n  \"Programming Language :: Python :: 3.7\",\n  \"Programming Language :: Python :: 3.8\",\n  \"Programming Language :: Python :: 3.9\",\n  \"Programming Language :: Python :: 3.10\",\n  \"Topic :: Software Development :: Libraries :: Python Modules\"\n]\nhomepage = \"https://github.com/skorokithakis/shortuuid/\"\nauthors = [\"Stavros Korokithakis <hi@stavros.io>\"]\nreadme = \"README.md\"\ninclude = [\"COPYING\"]\n\n[tool.poetry.scripts]\nshortuuid = \"shortuuid.cli:cli\"\n\n[tool.poetry.dependencies]\npython = \">=3.5\"\n\n[build-system]\nrequires = [\"poetry-core\"]\nbuild-backend = \"poetry.core.masonry.api\"\n",
+      "setup.cfg": "[flake8]\nexclude = docs/*,setup.py,.*\nignore = F403,E128,E231,E126,E123,E121,E265,E501,N802,N803,N806,C901,D100,D101,D102,D105,W503\n\n[pep8]\nmax-line-length = 120\n\n[pydocstyle]\ninherit = false\nadd-ignore = D100,D101,D102,D103,D104,D105,D106,D107,D401\nadd-select = D205,D213\nmatch = .*\\.py\n",
+      "shortuuid/py.typed": "",
+      "tox.ini": "[tox]\nenvlist = py26, py27, py37, py38, py39, pypy\n\n[testenv]\nsetenv =\n    PYTHONPATH = {toxinidir}:{toxinidir}/shortuuid\ncommands = python setup.py test\n\n[testenv:py26]\nbasepython = python2.6\n\n[testenv:py27]\nbasepython = python2.7\n\n[testenv:py37]\nbasepython = python3.7\n\n[testenv:py38]\nbasepython = python3.8\n\n[testenv:py39]\nbasepython = python3.9\n\n[testenv:pypy]\nbasepython = pypy\n"
+    },
+    "head": {
+      ".gitchangelog.rc": "##\n## Format\n##\n##   ACTION: [AUDIENCE:] COMMIT_MSG [!TAG ...]\n##\n## Description\n##\n##   ACTION is one of 'chg', 'fix', 'new'\n##\n##       Is WHAT the change is about.\n##\n##       'chg' is for refactor, small improvement, cosmetic changes...\n##       'fix' is for bug fixes\n##       'new' is for new features, big improvement\n##\n##   AUDIENCE is optional and one of 'dev', 'usr', 'pkg', 'test', 'doc'\n##\n##       Is WHO is concerned by the change.\n##\n##       'dev'  is for developpers (API changes, refactors...)\n##       'usr'  is for final users (UI changes)\n##       'pkg'  is for packagers   (packaging changes)\n##       'test' is for testers     (test only related changes)\n##       'doc'  is for doc guys    (doc only changes)\n##\n##   COMMIT_MSG is ... well ... the commit message itself.\n##\n##   TAGs are additionnal adjective as 'refactor' 'minor' 'cosmetic'\n##\n##       They are preceded with a '!' or a '@' (prefer the former, as the\n##       latter is wrongly interpreted in github.) Commonly used tags are:\n##\n##       'refactor' is obviously for refactoring code only\n##       'minor' is for a very meaningless change (a typo, adding a comment)\n##       'cosmetic' is for cosmetic driven change (re-indentation, 80-col...)\n##       'wip' is for partial functionality but complete subfunctionality.\n##\n## Example:\n##\n##   new: usr: support of bazaar implemented\n##   chg: re-indentend some lines !cosmetic\n##   new: dev: updated code to be compatible with last version of killer lib.\n##   fix: pkg: updated year of licence coverage.\n##   new: test: added a bunch of test around user usability of feature X.\n##   fix: typo in spelling my name in comment. !minor\n##\n##   Please note that multi-line commit message are supported, and only the\n##   first line will be considered as the \"summary\" of the commit message. So\n##   tags, and other rules only applies to the summary.  The body of the commit\n##   message will be displayed in the changelog without reformatting.\n\n\n##\n## ``ignore_regexps`` is a line of regexps\n##\n## Any commit having its full commit message matching any regexp listed here\n## will be ignored and won't be reported in the changelog.\n##\nignore_regexps = [\n        r'@minor', r'!minor',\n        r'@cosmetic', r'!cosmetic',\n        r'@refactor', r'!refactor',\n        r'@wip', r'!wip',\n        r'^([cC]hg|[fF]ix|[nN]ew|[fF]eat)\\s*:\\s*[p|P]kg:',\n        r'^([cC]hg|[fF]ix|[nN]ew|[Ff]eat)\\s*:\\s*[d|D]ev:',\n        r'^(.{3,3}\\s*:)?\\s*[fF]irst commit.?\\s*$',\n        r'^\\d+\\.\\d+\\.\\d+$',\n  ]\n\n\n## ``section_regexps`` is a list of 2-tuples associating a string label and a\n## list of regexp\n##\n## Commit messages will be classified in sections thanks to this. Section\n## titles are the label, and a commit is classified under this section if any\n## of the regexps associated is matching.\n##\n## Please note that ``section_regexps`` will only classify commits and won't\n## make any changes to the contents. So you'll probably want to go check\n## ``subject_process`` (or ``body_process``) to do some changes to the subject,\n## whenever you are tweaking this variable.\n##\nsection_regexps = [\n    ('Features', [\n\tr'^([nN]ew|[fF]eat)\\s*:\\s*((dev|use?r|pkg|test|doc)\\s*:\\s*)?([^\\n]*)$',\n     ]),\n    ('Changes', [\n        r'^[cC]hg\\s*:\\s*((dev|use?r|pkg|test|doc)\\s*:\\s*)?([^\\n]*)$',\n     ]),\n    ('Fixes', [\n        r'^[fF]ix\\s*:\\s*((dev|use?r|pkg|test|doc)\\s*:\\s*)?([^\\n]*)$',\n     ]),\n]\n\n\n## ``body_process`` is a callable\n##\n## This callable will be given the original body and result will\n## be used in the changelog.\n##\n## Available constructs are:\n##\n##   - any python callable that take one txt argument and return txt argument.\n##\n##   - ReSub(pattern, replacement): will apply regexp substitution.\n##\n##   - Indent(chars=\"  \"): will indent the text with the prefix\n##     Please remember that template engines gets also to modify the text and\n##     will usually indent themselves the text if needed.\n##\n##   - Wrap(regexp=r\"\\n\\n\"): re-wrap text in separate paragraph to fill 80-Columns\n##\n##   - noop: do nothing\n##\n##   - ucfirst: ensure the first letter is uppercase.\n##     (usually used in the ``subject_process`` pipeline)\n##\n##   - final_dot: ensure text finishes with a dot\n##     (usually used in the ``subject_process`` pipeline)\n##\n##   - strip: remove any spaces before or after the content of the string\n##\n## Additionally, you can `pipe` the provided filters, for instance:\n#body_process = Wrap(regexp=r'\\n(?=\\w+\\s*:)') | Indent(chars=\"  \")\n#body_process = Wrap(regexp=r'\\n(?=\\w+\\s*:)')\n#body_process = noop\n#body_process = ReSub(r'((^|\\n)[A-Z]\\w+(-\\w+)*: .*(\\n\\s+.*)*)+$', r'') | strip\nbody_process = lambda text: \"\"\n\n\n## ``subject_process`` is a callable\n##\n## This callable will be given the original subject and result will\n## be used in the changelog.\n##\n## Available constructs are those listed in ``body_process`` doc.\nsubject_process = (strip |\n    ReSub(r'^([cC]hg|[fF]ix|[nN]ew|[fF]eat)\\s*:\\s*((dev|use?r|pkg|test|doc)\\s*:\\s*)?([^\\n@]*)(@[a-z]+\\s+)*$', r'\\4') |\n    ucfirst | final_dot)\n\n\n## ``tag_filter_regexp`` is a regexp\n##\n## Tags that will be used for the changelog must match this regexp.\n##\ntag_filter_regexp = r'^v?[0-9]+\\.[0-9]+(\\.[0-9]+)?$'\n\n\n## ``unreleased_version_label`` is a string\n##\n## This label will be used as the changelog Title of the last set of changes\n## between last valid tag and HEAD if any.\nunreleased_version_label = \"Unreleased\"\n\n\n## ``output_engine`` is a callable\n##\n## This will change the output format of the generated changelog file\n##\n## Available choices are:\n##\n##   - rest_py\n##\n##        Legacy pure python engine, outputs ReSTructured text.\n##        This is the default.\n##\n##   - mustache(<template_name>)\n##\n##        Template name could be any of the available templates in\n##        ``templates/mustache/*.tpl``.\n##        Requires python package ``pystache``.\n##        Examples:\n##           - mustache(\"markdown\")\n##           - mustache(\"restructuredtext\")\n##\n##   - makotemplate(<template_name>)\n##\n##        Template name could be any of the available templates in\n##        ``templates/mako/*.tpl``.\n##        Requires python package ``mako``.\n##        Examples:\n##           - makotemplate(\"restructuredtext\")\n##\n#output_engine = rest_py\n#output_engine = mustache(\"restructuredtext\")\noutput_engine = mustache(\"markdown\")\n#output_engine = makotemplate(\"restructuredtext\")\n\n\n## ``include_merge`` is a boolean\n##\n## This option tells git-log whether to include merge commits in the log.\n## The default is to include them.\ninclude_merge = True\n",
+      ".github/workflows/pre-commit.yml": "name: pre-commit\n\non:\n  pull_request:\n  push:\n    branches: [master]\n\njobs:\n  pre-commit:\n    runs-on: ubuntu-latest\n    steps:\n    - uses: actions/checkout@v3\n    - uses: actions/setup-python@v3\n    - uses: pre-commit/action@v3.0.0\n      with:\n        extra_args: -a --hook-stage=manual\n",
+      ".github/workflows/test.yml": "name: test\n\non:\n  pull_request:\n  push:\n    branches: [master]\n\njobs:\n  test:\n    name: Run tests\n    runs-on: ubuntu-latest\n    strategy:\n      matrix:\n        python-version: [\"3.7\", \"3.8\", \"3.9\"]\n    steps:\n      - uses: actions/checkout@v3\n      - name: Set up Python ${{ matrix.python-version }}\n        uses: actions/setup-python@v3\n        with:\n          python-version: ${{ matrix.python-version }}\n      - name: Install dependencies\n        run: pip install pytest pytest-md pytest-emoji\n      - name: Run pytest\n        uses: pavelzw/pytest-action@v2\n        with:\n          verbose: true\n          emoji: true\n          job-summary: true\n          custom-arguments: '-q'\n          click-to-expand: true\n          report-title: 'Test Report'\n",
+      ".gitignore": "*.pyc\n.tox\n*.egg\n*.egg-info\n.mypy_cache/\n.eggs/\n.pytest_cache/\ndist/\npoetry.lock\n",
+      ".pre-commit-config.yaml": "repos:\n- repo: https://github.com/compilerla/conventional-pre-commit\n  rev: v2.1.1\n  hooks:\n  - id: conventional-pre-commit\n    stages: [commit-msg]\n- repo: https://github.com/astral-sh/ruff-pre-commit\n  rev: v0.3.1\n  hooks:\n    - id: ruff\n      args: [ --fix ]\n    - id: ruff-format\n- repo: https://github.com/pycqa/pydocstyle\n  rev: 6.2.2\n  hooks:\n  - id: pydocstyle\n- repo: https://github.com/pre-commit/mirrors-mypy\n  rev: v0.991\n  hooks:\n  - id: mypy\n- repo: local\n  hooks:\n  - id: gitchangelog\n    language: system\n    always_run: true\n    pass_filenames: false\n    name: Generate changelog\n    entry: bash -c \"gitchangelog > CHANGELOG.md\"\n    stages: [commit]\n",
+      ".travis.yml": "language: python\narch:\n  - amd64\n  - ppc64le\npython:\n  - \"3.6\"\n  - \"3.7\"\n  - \"3.8\"\n  - \"pypy3\"\njobs:\n  exclude:\n   - arch : ppc64le\n     python : pypy3\ninstall:\n  - python setup.py install\n  - pip install pre-commit gitchangelog pystache\nscript:\n  - if [[ \"$TRAVIS_PYTHON_VERSION\" == \"3.6\" ]]; then pre-commit run -a --hook-stage=manual; fi\n  - python setup.py test\n",
+      "CHANGELOG.md": "# Changelog\n\n\n## Unreleased\n\n### Features\n\n* Add the `encode` and `decode` commands to the cli. [Tim Crothers]\n\n* Add type hinting (#77) [Pablo Collado]\n\n* Add `prefix` and `max_length` to the Django field. [Stavros Korokithakis]\n\n* Add Django ShortUUIDField. [Stavros Korokithakis]\n\n* Added basic input type validation to encode and decode (#49) [Ivan Savov]\n\n* Drop support for Python before 3.5. [Stavros Korokithakis]\n\n* Add simple command-line interface (#43) [\u00c9ric Araujo]\n\n* Make int_to_string and string_to_int available globally. [Stavros Korokithakis]\n\n### Fixes\n\n* Improve randomness (#101) [Henrich Hartzer]\n\n* Annotate *args as Any (#95) [Kamil Essekkat]\n\n* Forgot to bump the version, oops. [Stavros Korokithakis]\n\n* Fix type annotations. [Stavros Korokithakis]\n\n* Correctly account for length when prefix is used (fixes #71) [Stavros Korokithakis]\n\n* Include the COPYING file in releases. [Stavros Korokithakis]\n\n* Fix compatibility for python versions older than 3.8 (#61) [Adrian Zuber]\n\n* Don't try to get the version from the pyproject.toml, as it's a hassle. [Stavros Korokithakis]\n\n* Fix slow loading times from using pkg_resources (fixes #59) [Stavros Korokithakis]\n\n* Fix the cli interface that the previous release broke. [Stavros Korokithakis]\n\n* Use sys.version_info since sys.version returns string that interprets 3.10 as 3.1 in comparison. (#54) [Karthikeyan Singaravelan]\n\n* Use README as the long description on PyPI. [Stavros Korokithakis]\n\n* Make encode and decode MSB-first (#36) [Keane Nguyen]\n\n* Make the URL check more robust (fixes #32) [Stavros Korokithakis]\n\n\n",
+      "MANIFEST.in": "include MANIFEST.in\ninclude COPYING\ninclude README.rst\nrecursive-include shortuuid *.py py.typed\n",
+      "README.md": "Description\n===========\n\n`shortuuid` is a simple python library that generates concise, unambiguous, URL-safe\nUUIDs.\n\nOften, one needs to use non-sequential IDs in places where users will see them, but the\nIDs must be as concise and easy to use as possible.  `shortuuid` solves this problem by\ngenerating uuids using Python's built-in `uuid` module and then translating them to\nbase57 using lowercase and uppercase letters and digits, and removing similar-looking\ncharacters such as l, 1, I, O and 0.\n\n[![image](https://travis-ci.org/skorokithakis/shortuuid.svg?branch=master)](https://travis-ci.org/skorokithakis/shortuuid)\n\n\nInstallation\n------------\n\nTo install `shortuuid` you need:\n\n-   Python 3.6+\n\nIf you have the dependencies, you have multiple options of installation:\n\n-   With pip (preferred), do `pip install shortuuid`.\n-   With setuptools, do `easy_install shortuuid`.\n-   To install the source, download it from\n    https://github.com/stochastic-technologies/shortuuid and run `python setup.py\n    install`.\n\n\nUsage\n-----\n\nTo use `shortuuid`, just import it in your project like so:\n\n```python\n>>> import shortuuid\n```\n\nYou can then generate a short UUID:\n\n```python\n>>> shortuuid.uuid()\n'vytxeTZskVKR7C7WgdSP3d'\n```\n\nIf you prefer a version 5 UUID, you can pass a name (DNS or URL) to the call and it will\nbe used as a namespace (`uuid.NAMESPACE_DNS` or `uuid.NAMESPACE_URL`) for the resulting\nUUID:\n\n```python\n>>> shortuuid.uuid(name=\"example.com\")\n'exu3DTbj2ncsn9tLdLWspw'\n\n>>> shortuuid.uuid(name=\"<http://example.com>\")\n'shortuuid.uuid(name=\"<http://example.com>\")'\n```\n\nYou can also generate a cryptographically secure random string (using `os.urandom()`\ninternally) with:\n\n```python\n>>> shortuuid.ShortUUID().random(length=22)\n'RaF56o2r58hTKT7AYS9doj'\n```\n\nTo see the alphabet that is being used to generate new UUIDs:\n\n```python\n>>> shortuuid.get_alphabet()\n'23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'\n```\n\nIf you want to use your own alphabet to generate UUIDs, use `set_alphabet()`:\n\n```python\n>>> shortuuid.set_alphabet(\"aaaaabcdefgh1230123\")\n>>> shortuuid.uuid()\n'0agee20aa1hehebcagddhedddc0d2chhab3b'\n```\n\nThe default alphabet matches the regex `[2-9A-HJ-NP-Za-km-z]{22}`.\n\n`shortuuid` will automatically sort and remove duplicates from your alphabet to ensure\nconsistency:\n\n```python\n>>> shortuuid.get_alphabet()\n'0123abcdefgh'\n```\n\nIf the default 22 digits are too long for you, you can get shorter IDs by just\ntruncating the string to the desired length. The IDs won't be universally unique any\nlonger, but the probability of a collision will still be very low.\n\nTo serialize existing UUIDs, use `encode()` and `decode()`:\n\n```python\n>>> import uuid\n>>> u = uuid.uuid4()\n>>> u\nUUID('6ca4f0f8-2508-4bac-b8f1-5d1e3da2247a')\n\n>>> s = shortuuid.encode(u)\n>>> s\n'MLpZDiEXM4VsUryR9oE8uc'\n\n>>> shortuuid.decode(s) == u\nTrue\n\n>>> short = s[:7]\n>>> short\n'MLpZDiE'\n\n>>> h = shortuuid.decode(short)\nUUID('00000000-0000-0000-0000-009a5b27f8b9')\n\n>>> shortuuid.decode(shortuuid.encode(h)) == h\nTrue\n```\n\n\nClass-based usage\n-----------------\n\nIf you need to have various alphabets per-thread, you can use the `ShortUUID` class,\nlike so:\n\n```python\n>>> su = shortuuid.ShortUUID(alphabet=\"01345678\")\n>>> su.uuid()\n'034636353306816784480643806546503818874456'\n\n>>> su.get_alphabet()\n'01345678'\n\n>>> su.set_alphabet(\"21345687654123456\")\n>>> su.get_alphabet()\n'12345678'\n```\n\n\nCommand-line usage\n------------------\n\n`shortuuid` provides a simple way to generate a short UUID in a terminal:\n\n```bash\n$ shortuuid\nfZpeF6gcskHbSpTgpQCkcJ\n```\n\n\nDjango field\n------------\n\n`shortuuid` includes a Django field that generates random short UUIDs by default, for\nyour convenience:\n\n```python\nfrom shortuuid.django_fields import ShortUUIDField\n\nclass MyModel(models.Model):\n    # A primary key ID of length 16 and a short alphabet.\n    id = ShortUUIDField(\n        length=16,\n        max_length=40,\n        prefix=\"id_\",\n        alphabet=\"abcdefg1234\",\n        primary_key=True,\n    )\n\n    # A short UUID of length 22 and the default alphabet.\n    api_key = ShortUUIDField()\n```\n\nThe field is the same as the `CharField`, with a `length` argument (the length of the\nID), an `alphabet` argument, and the `default` argument removed. Everything else is\nexactly the same, e.g. `index`, `help_text`, `max_length`, etc.\n\n\nCompatibility note\n------------------\n\nVersions of ShortUUID prior to 1.0.0 generated UUIDs with their MSB last, i.e. reversed.\nThis was later fixed, but if you have some UUIDs stored as a string with the old method,\nyou need to pass `legacy=True` to `decode()` when converting your strings back to UUIDs.\n\nThat option will go away in the future, so you will want to convert your UUIDs to\nstrings using the new method. This can be done like so:\n\n```python\n>>> new_uuid_str = encode(decode(old_uuid_str, legacy=True))\n```\n\nLicense\n-------\n\n`shortuuid` is distributed under the BSD license.\n",
+      "pyproject.toml": "[tool.poetry]\nname = \"shortuuid\"\nversion = \"1.0.12\"\ndescription = \"A generator library for concise, unambiguous and URL-safe UUIDs.\"\nlicense = \"BSD-3-Clause\"\nclassifiers = [\n  \"License :: OSI Approved :: BSD License\",\n  \"Programming Language :: Python\",\n  \"Programming Language :: Python :: 3.6\",\n  \"Programming Language :: Python :: 3.7\",\n  \"Programming Language :: Python :: 3.8\",\n  \"Programming Language :: Python :: 3.9\",\n  \"Programming Language :: Python :: 3.10\",\n  \"Topic :: Software Development :: Libraries :: Python Modules\"\n]\nhomepage = \"https://github.com/skorokithakis/shortuuid/\"\nauthors = [\"Stavros Korokithakis <hi@stavros.io>\"]\nreadme = \"README.md\"\ninclude = [\"COPYING\"]\n\n[tool.poetry.scripts]\nshortuuid = \"shortuuid.cli:cli\"\n\n[tool.poetry.dependencies]\npython = \">=3.6\"\n\n[build-system]\nrequires = [\"poetry-core\"]\nbuild-backend = \"poetry.core.masonry.api\"\n",
+      "setup.cfg": "[flake8]\nexclude = docs/*,setup.py,.*\nignore = F403,E128,E231,E126,E123,E121,E265,E501,N802,N803,N806,C901,D100,D101,D102,D105,W503\n\n[pep8]\nmax-line-length = 120\n\n[pydocstyle]\ninherit = false\nadd-ignore = D100,D101,D102,D103,D104,D105,D106,D107,D401\nadd-select = D205,D213\nmatch = .*\\.py\n",
+      "shortuuid/py.typed": "",
+      "tox.ini": "[tox]\nenvlist = py26, py27, py37, py38, py39, pypy\n\n[testenv]\nsetenv =\n    PYTHONPATH = {toxinidir}:{toxinidir}/shortuuid\ncommands = python setup.py test\n\n[testenv:py26]\nbasepython = python2.6\n\n[testenv:py27]\nbasepython = python2.7\n\n[testenv:py37]\nbasepython = python3.7\n\n[testenv:py38]\nbasepython = python3.8\n\n[testenv:py39]\nbasepython = python3.9\n\n[testenv:pypy]\nbasepython = pypy\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBjZWNhMTEzN2Q2ODllYzM5ZGE3Nzg2YjJmNjgyODQxYmY1ZjhkYTI5CnBhcmVudCAwYjQ4NzM0YmU1ZmUyNDBlNWEzMjdkZGVmOTY3MGQ4NmY2MmEyMTBkCmF1dGhvciBTdGF2cm9zIEtvcm9raXRoYWtpcyA8aGlAc3RhdnJvcy5pbz4gMTcwOTE2MjI1MyArMDIwMApjb21taXR0ZXIgU3RhdnJvcyBLb3Jva2l0aGFraXMgPGhpQHN0YXZyb3MuaW8+IDE3MDkxNjIyNTMgKzAyMDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIGlRRXpCQUFCQ0FBZEZpRUVQUzZTSHhWbWZ3L1Zzd0YrSnVvMFhzMU1LbU1GQW1YZnZ3NEFDZ2tRSnVvMFhzMU0KIEttTkFiUWYvVzdaaTM2aDNhTUZNMjg2TmhacngwN2lDVW0waUtuNnEzU1I1OUZpTE0zWndXakZ2ZXV3Vk81YS8KIGZDVHJXNDdwUzJrSW90R3JTcXpvV2ViTlhiMnZzZ05XL3FnbXdFTEo1MS84blUrTnp5anROek1NRWRONXJXOFgKIHZxb2VBOXhHQTRjZU5xNHdNdVRzYTZnMDNVSlVLeG5xVElyaktJM1VLckJPbGlDeUdOUFJWeVlQV3gyZmVHSngKIDJVTVVUZncrQU9pRjkvNCtuNUIwS3FFT1c5M3dKd1hDWnpla09aRjBVRXdURTZ5akpJaW44VmJQRWp2MzhlcFUKIEF6ajkzSFRzYXV2azdUUjNTcFZwdzNKTVlXZXJ2ckFOeXhic285Zkw1U3pIc1d3eFdNQzZsempkT0x4NTZQcGwKIDNYV1pTOWhnWUhlN1hHdm9SeTgwTjJyamZwdWZFUT09CiA9RFRXYgogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCgpidWlsZDogUmVsZWFzZSB2MS4wLjEyCg==",
+      "receipt": {
+        "commit": {
+          "message": "build: Release v1.0.12\n",
+          "parents": [
+            {
+              "sha": "0b48734be5fe240e5a327ddef9670d86f62a210d"
+            }
+          ],
+          "sha": "d131d16b28f8a577a3d102ebe279084320a37549",
+          "tree": {
+            "sha": "ceca1137d689ec39da7786b2f682841bf5f8da29"
+          }
+        },
+        "license": {
+          "path": "COPYING",
+          "sha256": "10b2b061be63a6c74a96e5a2c967425b066c5fb483b7c3880703347fcd2ee0c1",
+          "spdx": "BSD-3-Clause",
+          "text": "Copyright (c) 2011, Stavros Korokithakis\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are\nmet:\n\nRedistributions of source code must retain the above copyright notice,\nthis list of conditions and the following disclaimer.\n\nRedistributions in binary form must reproduce the above copyright\nnotice, this list of conditions and the following disclaimer in the\ndocumentation and/or other materials provided with the distribution.\n\nNeither the name of Stochastic Technologies nor the names of its\ncontributors may be used to endorse or promote products derived from\nthis software without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS\n\"AS IS\" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT\nLIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR\nA PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT\nOWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,\nSPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT\nLIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,\nDATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY\nTHEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT\n(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\nOF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\n"
+        },
+        "source_sha256": {
+          "shortuuid/__init__.py": "2d6628c39f6c50333c33ad3d51aada087f96dbbb27e9171b141e35b677dafbcf",
+          "shortuuid/cli.py": "96505164cbc66f41473fdc974ebc5ca96271a6ac8262735eff4bb68c11dcad2b",
+          "shortuuid/django_fields.py": "25bc5a186e1d30fcfde35a467810326d8b0535a9eb2d1aaf205970df093c657a",
+          "shortuuid/main.py": "f9dd60fe469076a6e28d9bb02bd9ea4d72a077fe36281ecda2a7e3b610030bb1",
+          "shortuuid/test_shortuuid.py": "32e98f5baf54f9aa44496942b3c551e31d48722d34395acb07ed18fb8fdab465"
+        },
+        "tree": {
+          "sha": "ceca1137d689ec39da7786b2f682841bf5f8da29",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitchangelog.rc",
+              "sha": "72ba080a8a9326131ea7f774141fab6d7f095a63",
+              "size": 6551,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "aceeebe241eb6ae7a88e037f330388667db1f5ef",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "ca3a7619b2f485b39e45a0fad008ef4023f3fd2f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/pre-commit.yml",
+              "sha": "22aeeed94fc7620ac591662f969c32ec73d527cc",
+              "size": 288,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test.yml",
+              "sha": "195748b6722d7cc0e200bb78eab787457101e08b",
+              "size": 753,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "a86db8fd39b5768faab469ba64ae81073fd9b3c0",
+              "size": 81,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "148198e51cfa4da34d261e05b94b89d80e71635d",
+              "size": 865,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "167ba90f4461acb4ed4981859266eea72c9088d3",
+              "size": 376,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "0fc1764bb35f994c8b798dd6a3629de42473126a",
+              "size": 2038,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "COPYING",
+              "sha": "c14f01beb96afe6119f936d08a30ee2069bb0fb2",
+              "size": 1484,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "2e80fd4de2f87c6e190c6aada3481826d926fa22",
+              "size": 97,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "af6502ac65d8034a223e9d8a276187589f8fecf4",
+              "size": 4923,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "4294e0f5933efe57397cb5fb101c8e20bd437b02",
+              "size": 916,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "bc3eb4b9bbbe597fdcfa240345c1cfea64c83beb",
+              "size": 288,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "shortuuid",
+              "sha": "4c0be11c79b97cb2992b6b1e5d07d5bbe2634849",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "shortuuid/__init__.py",
+              "sha": "58582eec9904769ec2555a20017a360e78013a35",
+              "size": 400,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "shortuuid/cli.py",
+              "sha": "97f1daed9a75377085c6a3cb6d3728d9c16cf2a7",
+              "size": 1422,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "shortuuid/django_fields.py",
+              "sha": "f9eeb1e9ea9417f3b47c17f72df0c3a77543a03f",
+              "size": 1349,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "shortuuid/main.py",
+              "sha": "359d328f60fe8a8a5d1363fb0f9272e347834948",
+              "size": 4769,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "shortuuid/py.typed",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "shortuuid/test_shortuuid.py",
+              "sha": "de0f698b058685bc24b8585f16710ca1d7f5808a",
+              "size": 7207,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "5f63ffa053d000187c22ca07f4665ef3227e978d",
+              "size": 383,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAxMDVhMmEzOTg5MTBhZjQwMTZkNWFiN2NlMTBhNmU0OGEyMDA4NTljCnBhcmVudCBkMTMxZDE2YjI4ZjhhNTc3YTNkMTAyZWJlMjc5MDg0MzIwYTM3NTQ5CmF1dGhvciBoaGFydHplciA8MTAwNTMzNzkyK2hoYXJ0emVyQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTcwOTkzNDUxOSArMDAwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE3MDk5MzQ1MTkgKzAyMDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzRmNCQUFCQ0FBUUJRSmw2NGUzQ1JDMWFRN3V1NVVobEFBQWpCQVFBRXJ3Z2hxVm8vSmREVFlmVFVSWVNwVUcKIDJmUTBaMnZUN3BRUUE4WmxZY2ZqWXlHdEpRS24yY29zdW1yS1JrdXNtbXV0TnN4UGI4aDE5ZVViQkpxVW53N3AKIGx0TmZDeEc4Ry80T2hObG1QbXJNTjFncy9pVkZRcmw3QkY1NEJDOU1jVmlKSk9KckJ3Z0lWcFROeDVJdmpsQUIKIG1zdTArbXhVK0t5R2E5bTFDOUpIdi91NGpHeTRncDQzbTEvMTR4OWpPbk9rTThuOUJrUWhvN0JRcVhjRDFsc1QKIHlPT0ViakhLamo2L09zOVR3MmFnS3FQSk9ab1ovdGNpZUVmcThkT2VIcjV2YUdPd0N4OTFtUFJ3OTdybldLbnUKIDN5dXpoYVdrcjNacnpxWWFFS3hxMmFRamxydHBoNlRqREtYV1lqb1BUdzhKNnEvcTZBUUpmeFJrNG1RakVQWUoKIDlwd3lFTCt5TWI5czJ0VVg0U3lhSEFzR0Zva2w1MjVuNXFDUlA2M09zSTV6c0JxRmxrR3VEbENQa0NnRzdNb0EKIHg5aTBhWVFnT1Jhbk05QWE0NmlYTkd0bVpyQkdNZmJZNVhxZGxXd2E0QWtoOGtUNks4d04vTXdJWW5EOWRKU24KIDBZMXVaL3BlOGtYdnpxNTA4VUw0dkEwdmp2R1NnU3puL1FCSTZ0Zlc4S09LZ1pJalg5UnlFdVp4NSs4T2s3cisKIEcyNWVpRWQ3dHRETEE4QUNrdXJyMEl4TkkxZ20xcWNub1FXbWxHMy9kR21BV1VUNnk1bkxHeXR4UklDVjJ5SEMKIFhBL1Q3L3MwcWtKSnJZOHRhT01oMnBDMzlQK3QxZzIzMDRub3ZhM3BRckNCMCtLYmEvRHVVMFBrWGxqYmRwc2IKIFg5QUNCMWg5K29QODZNSW1PU1UvCiA9OUNSTQogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCiAKCmZpeDogSW1wcm92ZSByYW5kb21uZXNzICgjMTAxKSAoIzEwMykKCiogZml4OiBJbXByb3ZlIHJhbmRvbW5lc3MgKCMxMDEpDQoNCkZpeGVzOiAjMTAxDQoNCiogVXBkYXRlIHNob3J0dXVpZC9tYWluLnB5DQoNCiogQXBwZWFzZSBwcmUtY29tbWl0DQoNCi0tLS0tLS0tLQ0KDQpDby1hdXRob3JlZC1ieTogU3RhdnJvcyBLb3Jva2l0aGFraXMgPGhpQHN0YXZyb3MuaW8+",
+      "receipt": {
+        "commit": {
+          "message": "fix: Improve randomness (#101) (#103)\n\n* fix: Improve randomness (#101)\r\n\r\nFixes: #101\r\n\r\n* Update shortuuid/main.py\r\n\r\n* Appease pre-commit\r\n\r\n---------\r\n\r\nCo-authored-by: Stavros Korokithakis <hi@stavros.io>",
+          "parents": [
+            {
+              "sha": "d131d16b28f8a577a3d102ebe279084320a37549"
+            }
+          ],
+          "sha": "5dda33eb1839c491c3f36ce70329527b32e1e9a3",
+          "tree": {
+            "sha": "105a2a398910af4016d5ab7ce10a6e48a200859c"
+          }
+        },
+        "license": {
+          "path": "COPYING",
+          "sha256": "10b2b061be63a6c74a96e5a2c967425b066c5fb483b7c3880703347fcd2ee0c1",
+          "spdx": "BSD-3-Clause",
+          "text": "Copyright (c) 2011, Stavros Korokithakis\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are\nmet:\n\nRedistributions of source code must retain the above copyright notice,\nthis list of conditions and the following disclaimer.\n\nRedistributions in binary form must reproduce the above copyright\nnotice, this list of conditions and the following disclaimer in the\ndocumentation and/or other materials provided with the distribution.\n\nNeither the name of Stochastic Technologies nor the names of its\ncontributors may be used to endorse or promote products derived from\nthis software without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS\n\"AS IS\" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT\nLIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR\nA PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT\nOWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,\nSPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT\nLIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,\nDATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY\nTHEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT\n(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\nOF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\n"
+        },
+        "source_sha256": {
+          "shortuuid/__init__.py": "2d6628c39f6c50333c33ad3d51aada087f96dbbb27e9171b141e35b677dafbcf",
+          "shortuuid/cli.py": "96505164cbc66f41473fdc974ebc5ca96271a6ac8262735eff4bb68c11dcad2b",
+          "shortuuid/django_fields.py": "25bc5a186e1d30fcfde35a467810326d8b0535a9eb2d1aaf205970df093c657a",
+          "shortuuid/main.py": "a656d135c1520a2d177bfb3bd24a600835b9200acb7c52f3abc50e4c286a80fa",
+          "shortuuid/test_shortuuid.py": "32e98f5baf54f9aa44496942b3c551e31d48722d34395acb07ed18fb8fdab465"
+        },
+        "tree": {
+          "sha": "105a2a398910af4016d5ab7ce10a6e48a200859c",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitchangelog.rc",
+              "sha": "72ba080a8a9326131ea7f774141fab6d7f095a63",
+              "size": 6551,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "aceeebe241eb6ae7a88e037f330388667db1f5ef",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "ca3a7619b2f485b39e45a0fad008ef4023f3fd2f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/pre-commit.yml",
+              "sha": "22aeeed94fc7620ac591662f969c32ec73d527cc",
+              "size": 288,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test.yml",
+              "sha": "195748b6722d7cc0e200bb78eab787457101e08b",
+              "size": 753,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "a86db8fd39b5768faab469ba64ae81073fd9b3c0",
+              "size": 81,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "b75f7f89d5a47d515e20ee4f1a42f0f98622f3c2",
+              "size": 667,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "c18f0d4bdf65dc8c9c205c8c9d2b97e92a397a7b",
+              "size": 366,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "819afe96ff9f7a7d76e47d3c36068e419ef1212a",
+              "size": 1601,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "COPYING",
+              "sha": "c14f01beb96afe6119f936d08a30ee2069bb0fb2",
+              "size": 1484,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "2e80fd4de2f87c6e190c6aada3481826d926fa22",
+              "size": 97,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "02c5896ee35d9eb231bf237d4d3689984c5055b9",
+              "size": 4923,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "979fc614ae1967009244f9a7048fcf54cdb18fa2",
+              "size": 873,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "bc3eb4b9bbbe597fdcfa240345c1cfea64c83beb",
+              "size": 288,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "shortuuid",
+              "sha": "216315227e8d8f6e5f58326f0cbef466517b5e00",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "shortuuid/__init__.py",
+              "sha": "58582eec9904769ec2555a20017a360e78013a35",
+              "size": 400,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "shortuuid/cli.py",
+              "sha": "97f1daed9a75377085c6a3cb6d3728d9c16cf2a7",
+              "size": 1422,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "shortuuid/django_fields.py",
+              "sha": "f9eeb1e9ea9417f3b47c17f72df0c3a77543a03f",
+              "size": 1349,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "shortuuid/main.py",
+              "sha": "f9d7eddcea2c0f112b77671d3eed9da61afd4d47",
+              "size": 4688,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "shortuuid/py.typed",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "shortuuid/test_shortuuid.py",
+              "sha": "de0f698b058685bc24b8585f16710ca1d7f5808a",
+              "size": 7207,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "5f63ffa053d000187c22ca07f4665ef3227e978d",
+              "size": 383,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  }
+}
