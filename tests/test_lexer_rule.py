@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
+from test_eager_sql import ALL_EAGER
 
 from codeimpact.analyzer import analyze
 from codeimpact.evaluate import validate_report
@@ -39,14 +40,15 @@ def attempts(report):
     return {e.source: e for e in report.edges if e.target == TABLE and e.kind == "module"}
 
 
-def test_first_advance_attempts_the_new_rule_for_all_four_consumers():
+def test_first_advance_attempts_the_new_rule_for_stream_and_eager_consumers():
     pair = request()
     report = analyze(pair)
     validate_report(pair, report)
     edges = attempts(report)
-    assert set(edges) == STREAMS | {DIRECT}
-    assert {r.symbol for r in report.recommendations[:4]} == set(edges)
-    for rec in report.recommendations[:4]:
+    assert set(edges) == STREAMS | {DIRECT} | ALL_EAGER.keys()
+    assert [r.symbol for r in report.recommendations[:13]] == sorted(edges)
+    for rec in report.recommendations[:13]:
+        assert rec.score == 50
         edge = edges[rec.symbol]
         assert edge.revision == rec.path_revision == "after"
         assert rec.evidence_path == [rec.symbol, TABLE]
@@ -143,7 +145,7 @@ def test_closed_stream_cannot_use_sibling_rule_evidence():
     report = analyze(pair)
     validate_report(pair, report)
     closed = "tests/test_split.py::test_split_stream"
-    assert set(attempts(report)) == (STREAMS - {closed}) | {DIRECT}
+    assert set(attempts(report)) == (STREAMS - {closed}) | {DIRECT} | ALL_EAGER.keys()
     assert next(r for r in report.recommendations if r.symbol == closed).path_revision == "both"
 
 

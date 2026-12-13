@@ -45,9 +45,10 @@ def test_full_preserves_independent_production_paths_for_all_neighbors():
     for sid in NEIGHBORS:
         assert rows[sid].evidence_path[-1].startswith("sqlparse/")
         assert rows[sid].path_revision == "both"
-    assert rows[SIMPLE].score == 46
+    # The nine additional rule readers saturate the existing fan-in cap.
+    assert rows[SIMPLE].score == 50
     assert rows[SIMPLE].path_revision == "after"
-    assert SIMPLE in [r.symbol for r in report.recommendations[:10]]
+    assert report.recommendations[13] == rows[SIMPLE]
 
 
 def test_different_fresh_name_and_rows_still_register_locally():

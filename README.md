@@ -35,6 +35,7 @@ A change to `discount(total)` can affect an unchanged API test through `test_cre
 | **Returned generators** | Follows three sqlparse stream tests through `parsestream` and `FilterStack.run` to the edited `StatementSplitter.process` condition. Those tests now take the first three slots on the splitter-only edit. [Source trace and budget results](datasets/inner-generator-v1/README.md) · [Outer-generator control](datasets/outer-generator-v1/README.md) |
 | **Ordered lexer rules** | Records when the first advance of a verified sqlparse stream consults a new rule, including a failed match. On the isolated rule edit the four consumers in the original review move into positions 1–4. [Scope and exact rankings](datasets/lexer-rule-v1/README.md) |
 | **Isolated pytest registration** | On sqlparse’s test-only change, only the added test remains selected. On the full change, `test_tokenize_simple` moves from rank 25 to 5, while reviewed recall at ten slots falls from 7/18 to 5/18 on the expanded draft labels. [Evidence and trade-offs](datasets/split-registration-v1/README.md) · [Exact budget picks](datasets/split-registration-v1/BUDGETS.md) |
+| **Eager sqlparse calls** | On the same full change, tracing the first advance inside `parse` and `split` raises reviewed recall at ten slots from 5/18 to 8/18. The other two picks remain unreviewed. On the lexer edit alone those two take the first two slots. [Source trace and limits](datasets/eager-sql-v1/README.md) · [All four projections](datasets/eager-sql-v1/BUDGETS.md) |
 | **Constructor and factory arguments** | Tracks bounded default overrides, partial factories, forwarded options and early exits; uncertain cases retain recommendations. |
 | **Bounded test discovery** | Recognizes `test_` definitions and direct mixed-case methods of statically identified `unittest.TestCase` classes in `test.py`, `test_*.py` and `*_test.py`. |
 | **Explainable test priorities** | Uses cycle-safe reverse traversal and deterministic heuristic scores, with a typed evidence path for each recommendation. |
@@ -761,6 +762,7 @@ make evaluate-outer-generator
 make evaluate-inner-generator
 make evaluate-lexer-rule
 make evaluate-split-registration
+make evaluate-eager-sql
 make verify-pilot
 cd web
 npm run install:browsers

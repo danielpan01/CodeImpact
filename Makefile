@@ -314,3 +314,7 @@ evaluate-lexer-rule:
 .PHONY: evaluate-split-registration
 evaluate-split-registration:
 	.venv/bin/python -m scripts.evaluate_split_registration
+
+.PHONY: evaluate-eager-sql
+evaluate-eager-sql:
+	.venv/bin/python -m scripts.evaluate_eager_sql

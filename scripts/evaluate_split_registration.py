@@ -4,8 +4,9 @@ import argparse
 import ast
 import json
 
-from codeimpact import analyzer
+from codeimpact.fresh_evaluate import split_registration_source_hash
 from scripts import evaluate_lexer_rule as previous
+from scripts.frozen_v8 import split_registration_analyzer as analyzer
 
 budget = previous.budget
 original = previous.original
@@ -147,9 +148,17 @@ def compare(scope, before, after, records):
 
 def measure(*, reverse=False):
     budget.require(budget.file_hash(TRANSITION) == ENGINE, "Registration engine receipt drift")
-    for path, sha in json.loads(TRANSITION.read_bytes())["current_sources_sha256"].items():
+    current = json.loads(TRANSITION.read_bytes())["current_sources_sha256"]
+    budget.require(
+        budget.file_hash(budget.ROOT / "scripts/frozen_v8/split_registration_analyzer.py")
+        == current["src/codeimpact/analyzer.py"],
+        "Archived registration analyzer drift",
+    )
+    for path, sha in current.items():
+        actual = budget.file_hash(budget.safe_file(budget.ROOT, path))
         budget.require(
-            budget.file_hash(budget.safe_file(budget.ROOT, path)) == sha, f"Engine drift: {path}"
+            split_registration_source_hash(budget.ROOT, path, actual) == sha,
+            f"Engine drift: {path}",
         )
     records = review()
     predecessor = previous.replay(reverse=reverse)
