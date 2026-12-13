@@ -1,16 +1,18 @@
 """Verify eager SQL consumption against the frozen registration rankings."""
 
 import argparse
+import hashlib
 import json
 from dataclasses import asdict
 
-from codeimpact import analyzer
-from codeimpact.eager_sql import eager_paths
+from codeimpact.fresh_evaluate import eager_sql_source_hash
 from codeimpact.inner_generator import inner_paths
 from codeimpact.outer_generator import outer_paths
 from scripts import evaluate_split_registration as previous
 from scripts.evaluate_inner_generator import ranks
 from scripts.evaluate_outer_generator import delta
+from scripts.frozen_v8 import eager_sql_analyzer as analyzer
+from scripts.frozen_v8.eager_sql import eager_paths
 
 original = previous.original
 budget = previous.budget
@@ -126,12 +128,31 @@ def compare(scope, pair, settings, before, after):
     }
 
 
-def measure(*, reverse=False):
+def verify_engine():
     budget.require(budget.file_hash(TRANSITION) == ENGINE, "Eager SQL engine receipt drift")
-    for path, sha in json.loads(TRANSITION.read_bytes())["current_sources_sha256"].items():
+    sources = json.loads(TRANSITION.read_bytes())["current_sources_sha256"]
+    # The only difference in the archived analyzer is the redirected helper import.
+    archive = budget.ROOT / "scripts/frozen_v8"
+    raw = (archive / "eager_sql_analyzer.py").read_bytes()
+    redirect = b"from scripts.frozen_v8.eager_sql import eager_paths\n"
+    prior = b"from codeimpact.eager_sql import eager_paths\n"
+    anchor = b"from codeimpact.dispatch_fallback import DispatchFallback\n"
+    restored = raw.replace(redirect, b"").replace(anchor, anchor + prior)
+    budget.require(
+        raw.count(redirect) == 1
+        and hashlib.sha256(restored).hexdigest() == sources["src/codeimpact/analyzer.py"]
+        and budget.file_hash(archive / "eager_sql.py") == sources["src/codeimpact/eager_sql.py"],
+        "Archived eager SQL engine drift",
+    )
+    for path, sha in sources.items():
+        current = budget.file_hash(budget.safe_file(budget.ROOT, path))
         budget.require(
-            budget.file_hash(budget.safe_file(budget.ROOT, path)) == sha, f"Engine drift: {path}"
+            eager_sql_source_hash(budget.ROOT, path, current) == sha, f"Engine drift: {path}"
         )
+
+
+def measure(*, reverse=False):
+    verify_engine()
     records = previous.review()
     pinned = previous.replay(reverse=reverse)
     old = original.measure(reverse=reverse, engine=previous.analyzer)

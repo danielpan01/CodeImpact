@@ -37,7 +37,8 @@ UNREVIEWED = {
     "tests/test_parse.py::test_parse_tokenize": 13,
     "tests/test_regressions.py::test_issue13": 22,
 }
-ALL_EAGER = EAGER | UNREVIEWED
+ORIGINAL_EAGER = EAGER | UNREVIEWED
+CURRENT_EAGER = ORIGINAL_EAGER | {TEST + "semicolon": 14}
 
 
 def pair(only=None):
@@ -60,7 +61,7 @@ def test_known_text_eagerly_reaches_splitter_and_attempts_head_rule():
     validate_report(req, report)
     rows = {r.symbol: r for r in report.recommendations}
     edges = {e.id: e for e in report.edges}
-    for sid, line in ALL_EAGER.items():
+    for sid, line in CURRENT_EAGER.items():
         row = rows[sid]
         wrappers = [PARSE, ENTRY] if sid.removeprefix(TEST) not in SPLIT_TEXT else [SPLIT]
         assert row.evidence_path == [sid, *wrappers, RUN, PROCESS]
@@ -96,11 +97,11 @@ def test_production_and_registration_projections(only):
     if only == TESTS:
         assert set(rows) == {GO} and rows[GO].evidence_path == [GO]
     elif only == RULES:
-        for sid in ALL_EAGER:
+        for sid in CURRENT_EAGER:
             assert rows[sid].evidence_path == [sid, TABLE]
             assert rows[sid].path_revision == "after"
     else:
-        for sid in ALL_EAGER:
+        for sid in CURRENT_EAGER:
             assert rows[sid].evidence_path[-1] == PROCESS
             assert rows[sid].path_revision == "both"
         assert not any(e.target == TABLE and e.source in EAGER for e in report.edges)
@@ -168,7 +169,7 @@ def test_reversed_lexer_change_has_only_before_evidence():
     report = analyze(req)
     validate_report(req, report)
     rows = {r.symbol: r for r in report.recommendations}
-    for sid in ALL_EAGER:
+    for sid in CURRENT_EAGER:
         assert rows[sid].evidence_path == [sid, TABLE]
         assert rows[sid].path_revision == "before"
 
@@ -188,7 +189,7 @@ def test_eager_witness_requires_same_revision_advancement(side, revision):
     report = analyze(req)
     validate_report(req, report)
     rows = {r.symbol: r for r in report.recommendations}
-    for sid in ALL_EAGER:
+    for sid in CURRENT_EAGER:
         assert rows[sid].evidence_path[-1] == PROCESS
         assert rows[sid].path_revision == revision
 
@@ -214,9 +215,9 @@ def test_successor_preserves_frozen_scope_and_exact_eager_reads(monkeypatch):
             sid for sid, label in row["labels"].items() if label == "uncertain"
         }
         for side, proofs in row["eager_reads"].items():
-            assert set(proofs) == ALL_EAGER.keys()
+            assert set(proofs) == ORIGINAL_EAGER.keys()
             for sid, read in proofs.items():
-                assert read["call"] == ALL_EAGER[sid]
+                assert read["call"] == ORIGINAL_EAGER[sid]
                 assert read["consumer"] == (30 if read["path"][1] == PARSE else 72)
                 head_rule = side == "head" and scope in {"upstream_full", "lexer_only"}
                 assert (read["word_rule"], read["lookup"]) == (

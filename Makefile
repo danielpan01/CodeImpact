@@ -318,3 +318,7 @@ evaluate-split-registration:
 .PHONY: evaluate-eager-sql
 evaluate-eager-sql:
 	.venv/bin/python -m scripts.evaluate_eager_sql
+
+.PHONY: evaluate-joined-sql
+evaluate-joined-sql:
+	.venv/bin/python -m scripts.evaluate_joined_sql

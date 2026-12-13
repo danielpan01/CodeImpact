@@ -27,28 +27,58 @@ class EagerRead:
     decision: tuple[int, int]
 
 
+def _joined_pair(statements: list[ast.stmt], arg: ast.Call) -> str | None:
+    """An exact str separator and a fresh list cannot dispatch to custom code."""
+    match arg:
+        case ast.Call(
+            func=ast.Attribute(value=ast.Constant(value=""), attr="join"),
+            args=[ast.List(elts=[ast.Name(id=left), ast.Name(id=right)])],
+            keywords=[],
+        ) if left != right:
+            pass
+        case _:
+            return None
+    # The only two statements before the parse must initialize these locals.
+    # In particular, no assignment or other call can intervene.
+    match statements[:2]:
+        case [
+            ast.Assign(targets=[ast.Name(id=a)], value=ast.Constant(value=str() as first)),
+            ast.Assign(targets=[ast.Name(id=b)], value=ast.Constant(value=str() as second)),
+        ] if (a, b) == (left, right) and len(first) + len(second) <= 128:
+            return first + second
+    return None
+
+
 def _literal(fn: ast.FunctionDef, call: ast.Call) -> str | None:
-    """Only the first unconditional call, optionally after assigning its literal."""
+    """Only the first unconditional consumer after any checked literal assignments."""
     if not ordinary_args(fn, 0) or fn.decorator_list or call.keywords or len(call.args) != 1:
         return None
     arg = call.args[0]
     statements = body(fn)
     if isinstance(arg, ast.Name):
         match statements:
-            case [ast.Assign(targets=[ast.Name(id=name)], value=value), *rest] if name == arg.id:
+            case [
+                ast.Assign(targets=[ast.Name(id=name)], value=ast.Constant() as value),
+                *rest,
+            ] if name == arg.id:
                 arg = value
                 statements = rest
             case _:
                 return None
+    if isinstance(arg, ast.Call):
+        text = _joined_pair(statements, arg)
+        statements = statements[2:]
+    elif isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+        text = arg.value
+    else:
+        return None
     if (
-        not statements
+        text is None
+        or not statements
         or not isinstance(statements[0], ast.Assign)
         or statements[0].value is not call
     ):
         return None
-    if not isinstance(arg, ast.Constant) or not isinstance(arg.value, str):
-        return None
-    text = arg.value
     # The first six characters form one ordinary word. A single space and
     # a non-dot, non-whitespace boundary rule out the earlier name lookaheads.
     if (
@@ -167,12 +197,17 @@ def eager_paths(
         if rule:
             path = index.nodes[sid].path
             target = f"{rules_path}::<module>"
+            origin = (
+                "two joined literals"
+                if isinstance(call.args[0], ast.Call)
+                else "literal SELECT input"
+            )
             index.add_edge(
                 sid,
                 target,
                 "module",
                 f"{path}:{call.lineno} calls {bound.target} "
-                f"with literal SELECT input. Consumption at {public}:{advance.lineno} advances "
+                f"with {origin}. Consumption at {public}:{advance.lineno} advances "
                 f"FilterStack.run. At position zero SQL_REGEX[39] ({rules_path}:{rule.lineno}) "
                 "rejected SELECT before the word rule.",
                 SourceLocation(
