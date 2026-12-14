@@ -6820,3 +6820,37 @@ now serves as regression data. Captured source was inspected as data only.
 | Full merge gate | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite production build. Pytest reported 3,609 passed, one skipped and 89 warnings in 5,525.02 seconds, with 92% statement coverage. The Linux-only address-space limit test skipped on macOS. The warnings comprise 88 invalid escapes in captured Schema source and one Starlette TestClient deprecation. |
 
 [Source audit and exact budgets](../datasets/bound-alias-v1/README.md) · [Successor report](../datasets/bound-alias-v1/successor.json) · [Engine preservation](../benchmarks/bound-alias-v1-preservation.json)
+
+## Fresh imported bound-method ranking on ULID (December 13, 2026)
+
+Started from clean merged `main` at `54d54a0dd6f2307a5c936b59338a9c7568d85280`.
+Replayed the held-out, local-receiver and bound-alias shortuuid gates
+before editing. All three matched their receipts. Kept the analyzer and
+scoring frozen. Compared the merged engine with
+`c52e995118b8d23630e9e8ddc1e9fa25a458b6b6` on identical inputs and settings.
+Read upstream files only as data.
+
+The original screen required an edit within one production module. No
+pair qualified, so that comparison is unmeasured. After source screening
+and before measuring either engine, a [supplement](../datasets/real-bound-alias-v1/MULTI_FILE.md)
+allowed related changes across modules. The first qualifying pair was
+ULID change 9. The full pair includes eight production and ten test
+file changes. The production-only projection retains all base tests.
+The results describe that change and cannot isolate the alias alone.
+
+| Check | Observed result |
+| --- | --- |
+| Search and capture | The optional local Git object audit verified the cutoff, first parents and path changes for 100 pairs each in ULID and Blinker. The offline gate verified both selected commits, complete trees, 39 and 43 supported Python files, hashes and Apache-2.0 license. |
+| Pre-measurement freeze | SHA-256 `995dfe1c7c6d841e87affecd0c2e25a54fa5d10d142e2cc1a684e35ee27b8cbc` covers selection, inputs, settings, draft source labels, ranges and engine pins. Checked 52 source hashes per engine against Git. All 213 distinct test IDs have source drafts, including three uncertainties. Discovery found 199 definitions at base and 211 at head, with no out-of-scope test-shaped definitions. Independent review remains pending. |
+| Unchanged competition | In both scopes both engines selected 192/192. The draft counts are 5 TP, 184 FP, 0 FN, 0 TN and 3 uncertain selected. Precision is 5/189 and recall 5/5 without a cap. At K=1, 3, 5 and 10 recall is 0/5. Precision is undefined, 0/2, 0/3 and 0/7. The first pick is the uncertain benchmark callback. The method caller and bypass rank 53 and 55 with score-40 module/import evidence in both revisions. |
+| Whole heads | Full selected 211/211 with 18 TP, 190 FP, 0 FN, 0 TN and 3 uncertain. Ten direct edits lead, with 8/18 affected drafts covered. Production-only selected 199/199 with 8 TP, 188 FP, 0 FN, 0 TN and 3 uncertain. Conservative paths lead, with 2/8 covered in ten picks. Recalculation from the labels and ordered witnesses confirmed all 32 budget rows. No incoming call to `Api.new` appears in either revision. |
+| Focused tests | 108 passed across the new evaluation, bound alias, local receiver and held-out ranking tests. Controls include missing base labels, invalid spans, incomplete before evidence, engine drift, altered inputs, discontinuous history and unexpected picks. |
+| Replays and determinism | All 100 historical Make evaluation targets passed, including the v6 and v7 suites. The new `make evaluate-real-bound-alias` CI gate also passed. Seeds 11 and 73 crossed with original and reversed file order reproduced all four ranking receipts byte for byte in 16 runs. The ULID receipt SHA-256 is `5168a693a8772b11f0b8bf99cddc01235fd37e927cfcac204fb47f0a9520a6f7`. Within each scope both engines have identical stable report hashes excluding only `stats.elapsed_ms`. |
+| Full merge gate | `make check` passed Ruff lint and formatting, mypy, pytest and the TypeScript/Vite build. Pytest reported 3,623 passed, one skipped and 89 warnings in 4,945.63 seconds with 92% statement coverage. The Linux-only address-space test skipped on macOS. There were 88 invalid-escape warnings from the captured Schema tests and one Starlette TestClient deprecation. |
+
+The next trace is the fixture-free `test_github_issue_452` through the
+package re-export to the default provider's captured method. The unchanged
+decoder in `test_github_issue_58` supplies a bypass. Resolving the module
+parameter of `test_new_returns_ulid_instance` requires a separate fixture proof.
+
+[Search and audit](../datasets/real-bound-alias-v1/README.md) · [Budget tables and source ranges](../datasets/real-bound-alias-v1/BUDGETS.md) · [First measurement](../datasets/real-bound-alias-v1/first-result.json)
