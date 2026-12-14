@@ -6799,3 +6799,24 @@ Independent review is pending.
 | Full merge gate | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite production build. Pytest reported 3,568 passed in 4,667.39 seconds with 92% statement coverage. The Linux-only `RLIMIT_AS` test skipped on macOS. The 89 warnings comprised 88 invalid escapes in captured Schema source and one Starlette TestClient deprecation. |
 
 [Source audit and exact budgets](../datasets/local-receiver-v1/README.md) · [Successor report](../datasets/local-receiver-v1/successor.json) · [Engine preservation](../benchmarks/local-receiver-v1-preservation.json)
+
+## Module-level bound methods on shortuuid (December 13, 2026)
+
+Started from clean merged `main` at `c52e995118b8d23630e9e8ddc1e9fa25a458b6b6`.
+Before editing, `make evaluate-heldout-ranking` and `make evaluate-local-receiver`
+matched the original and local-receiver receipts byte for byte. The latter
+ranked the local random test first and the imported alias sixteenth.
+The 19 source labels remain drafts pending independent review. This sample
+now serves as regression data. Captured source was inspected as data only.
+
+| Check | Observed result |
+| --- | --- |
+| Focused regressions | The initial synthetic ambiguity cases lacked an independent module seed. After adding that control and before implementation, seven tests failed and 27 passed. Two later tests exposed a missed post-capture replacement. All 95 focused checks now pass across the bound alias, local receiver, held-out ranking and preservation tests. |
+| Source evidence | The constructor at 132 before and 131 after initializes an ordinary instance. Attribute lookup at 136 before and 135 after binds the method before the direct import at 14. The new edge records only the two calls at 64 and 66, with target 102–108 before and 102–107 after. The local edge at 90 and 93 survives. The graph retains all 68 previous edges and clears only the two unresolved alias diagnostics. |
+| Rankings | On both the full and production-only inputs, the local test stays first and the legacy test moves from 16 to 2. Two incoming callers give each a score of 82. Recall stays 1/2 at one slot and moves from 1/2 to 2/2 at three, five and ten. The 17 remaining draft false positives keep their score-40 evidence. There are no uncertain or unreviewed picks. A separate calculation checked all 16 budget rows, the documented order and each typed path. |
+| Frozen engines | The original held-out entry remains unchanged. The archived local resolver matches its original SHA-256. Reversing the one redirected import in the archived entry restores the pinned entry hash. The successor checks its own source hashes, the prior transition and both historical reports. |
+| Determinism | Seeds 11 and 73 crossed with normal and reversed snapshot order reproduced all three reports byte for byte. The original, local and bound-alias SHA-256 values were `1430a22d91cdbf50ae194595c5441109d4a9269dc3bb8d128993e0aa259f791b`, `5a0f83805328737fff4d6924c98cd6bdac1083bd6224c1932d4e059193c53f0f` and `b1b894b601164cb92727838b798b46c828e8ebe3d39ef703e3ea6ebd84058926`. Both successor scopes have stable analyzer digest `c9627d794b6aa01375d4ef36820e1410932458d8d6790cd04fd4cf3b7da0cc69`, excluding only `stats.elapsed_ms`. |
+| Offline evaluations | All 100 Make evaluation targets passed, including both suites, 99 historical gates in total and the new `make evaluate-bound-alias` CI gate. All seven sqlparse and all three shortuuid outputs matched their respective receipts byte for byte. |
+| Full merge gate | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite production build. Pytest reported 3,609 passed, one skipped and 89 warnings in 5,525.02 seconds, with 92% statement coverage. The Linux-only address-space limit test skipped on macOS. The warnings comprise 88 invalid escapes in captured Schema source and one Starlette TestClient deprecation. |
+
+[Source audit and exact budgets](../datasets/bound-alias-v1/README.md) · [Successor report](../datasets/bound-alias-v1/successor.json) · [Engine preservation](../benchmarks/bound-alias-v1-preservation.json)

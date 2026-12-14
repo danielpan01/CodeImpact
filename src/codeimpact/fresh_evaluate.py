@@ -1071,9 +1071,22 @@ SPLIT_REGISTRATION_TRANSITION = Path("benchmarks/split-registration-v1-preservat
 EAGER_SQL_TRANSITION = Path("benchmarks/eager-sql-v1-preservation.json")
 JOINED_SQL_TRANSITION = Path("benchmarks/joined-sql-v1-preservation.json")
 LOCAL_RECEIVER_TRANSITION = Path("benchmarks/local-receiver-v1-preservation.json")
+BOUND_ALIAS_TRANSITION = Path("benchmarks/bound-alias-v1-preservation.json")
+
+
+def local_receiver_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        BOUND_ALIAS_TRANSITION,
+        LOCAL_RECEIVER_TRANSITION,
+        {"src/codeimpact/local_receivers.py", "src/codeimpact/fresh_evaluate.py"},
+    )
 
 
 def joined_sql_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = local_receiver_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,

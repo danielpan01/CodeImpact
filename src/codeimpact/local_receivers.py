@@ -1,4 +1,4 @@
-"""Revision-local method calls on a fresh object retained across range loops."""
+"""Revision-local calls on fresh receivers and explicitly imported bound methods."""
 
 import ast
 import copy
@@ -10,7 +10,7 @@ from codeimpact.comparison_helper import attribute, call_to
 from codeimpact.equality import Unproved, body, identifier
 from codeimpact.format_directives import library_fingerprint
 from codeimpact.models import SourceLocation
-from codeimpact.partial_bindings import dotted
+from codeimpact.partial_bindings import before, dotted
 
 if TYPE_CHECKING:
     from codeimpact.analyzer import Index
@@ -152,6 +152,8 @@ READ_ONLY = {
         "9c1259539f9122d2d17c5e6bd8642bd79e84f929b117f31813bbd8c180cf1b19"
     ),
 }
+# Same peer audit, omitting the caller of the imported method instead.
+ALIAS_PEERS = "8ca5e3d51134e4b7ff8e628b84b037233a15a5d796d8d18b56a4cef15e36d42c"
 PEERS = "108c2535e7940b50a02270da98288011d284eef8ad3499eac6b6eb40eaba607c"
 PACKAGE = "d97b443ea2a76fd6dbdea527d367056c5c18ed6ba4d0f1f9e02ffb95160b452b"
 CLI = "22018529797e07dbe453eff952200ff30b2f97daa4a39d4c70160b37ad4cb54e"
@@ -175,7 +177,9 @@ class Caller(NamedTuple):
     fn: ast.FunctionDef
 
 
-def _audited_package(trees: dict[str, ast.Module], caller: Caller, receiver: Receiver) -> bool:
+def _audited_package(
+    trees: dict[str, ast.Module], caller: Caller, receiver: Receiver, peer_digest: str
+) -> bool:
     path, case, fn = caller
     production, cls, init, setter, method = receiver
     # Match surrounding declarations without the candidate, including peer
@@ -198,7 +202,7 @@ def _audited_package(trees: dict[str, ast.Module], caller: Caller, receiver: Rec
     peers = copy.copy(case)
     peers.body = [s for s in case.body if s is not fn]
     if (
-        _syntax([peers if s is case else s for s in trees[path].body]) != PEERS
+        _syntax([peers if s is case else s for s in trees[path].body]) != peer_digest
         or library_fingerprint(trees[package]) != PACKAGE
         or library_fingerprint(trees[cli]) != CLI
     ):
@@ -214,7 +218,7 @@ def _audited_package(trees: dict[str, ast.Module], caller: Caller, receiver: Rec
     return READ_ONLY.get(key) == _syntax(method.body)
 
 
-def _prove(index: "Index", sid: str, fn: ast.FunctionDef) -> tuple[str, list[ast.Call]]:
+def _caller(index: "Index", sid: str, fn: ast.FunctionDef) -> Caller:
     bindings = index.partials
     assert bindings is not None
     path = index.nodes[sid].path
@@ -242,6 +246,13 @@ def _prove(index: "Index", sid: str, fn: ast.FunctionDef) -> tuple[str, list[ast
         or not any(a.name == "unittest" and not a.asname for a in unit.names)
     ):
         raise Unproved
+    return Caller(path, case, fn)
+
+
+def _local(index: "Index", sid: str, caller: Caller) -> tuple[str, list[ast.Call]]:
+    path, case, fn = caller
+    bindings = index.partials
+    assert bindings is not None
     match body(fn):
         case [
             ast.Assign(
@@ -274,7 +285,16 @@ def _prove(index: "Index", sid: str, fn: ast.FunctionDef) -> tuple[str, list[ast
         or binding.target != f"{production}::{owner}"
         or bindings.binding(production, owner) is not cls
         or not from_name(bindings.binding(path, owner, case), module, owner)
-        or cls.keywords
+    ):
+        raise Unproved
+    receiver, fields, literal = _lookup(production, cls, name)
+    _verify(bindings.trees, caller, receiver, fields, literal, sites)
+    return f"{binding.target}.{name}", calls
+
+
+def _lookup(production: str, cls: ast.ClassDef, name: str) -> tuple[Receiver, tuple[str, ...], str]:
+    if (
+        cls.keywords
         or cls.decorator_list
         or cls.type_params
         or (cls.bases and (len(cls.bases) != 1 or not identifier(cls.bases[0], "object")))
@@ -301,10 +321,20 @@ def _prove(index: "Index", sid: str, fn: ast.FunctionDef) -> tuple[str, list[ast
     fields = _storage(setter, literal)
     if any(n in methods or n.startswith("__") for n in fields):
         raise Unproved
-    trees = bindings.trees
-    caller = Caller(path, case, fn)
-    receiver = Receiver(production, cls, init, setter, method)
-    if _audited_package(trees, caller, receiver):
+    return Receiver(production, cls, init, setter, method), fields, literal
+
+
+def _verify(
+    trees: dict[str, ast.Module],
+    caller: Caller,
+    receiver: Receiver,
+    fields: tuple[str, ...],
+    literal: str,
+    sites: list[LoopCall],
+    capture: tuple[ast.Assign, ast.Assign] | None = None,
+) -> None:
+    method = receiver.method
+    if _audited_package(trees, caller, receiver, ALIAS_PEERS if capture else PEERS):
         # The default is ceil(log_base_alphabet(2**128)). Check with small
         # integer powers only. Explicit positive sizes flow unchanged.
         size = len(set(literal))
@@ -323,8 +353,7 @@ def _prove(index: "Index", sid: str, fn: ast.FunctionDef) -> tuple[str, list[ast
         ):
             raise Unproved
     else:
-        _passive_pair(trees, caller, receiver, fields, sites)
-    return f"{binding.target}.{name}", calls
+        _passive_pair(trees, caller, receiver, fields, sites, capture)
 
 
 def _passive_pair(
@@ -333,6 +362,7 @@ def _passive_pair(
     receiver: Receiver,
     fields: tuple[str, ...],
     sites: list[LoopCall],
+    capture: tuple[ast.Assign, ast.Assign] | None,
 ) -> None:
     path, case, fn = caller
     production, cls, init, setter, method = receiver
@@ -348,7 +378,7 @@ def _passive_pair(
             or p[:-3] in {"pytest", "conftest", "sitecustomize", "usercustomize"}
             for p in trees
         )
-        or trees[production].body != [cls]
+        or trees[production].body != [cls, *(capture or ())]
         or len(cls.body) != 3
         or len(trees[path].body) != 3
         or case.body != [fn]
@@ -383,6 +413,96 @@ def _passive_pair(
         raise Unproved
 
 
+def _bound(index: "Index", caller: Caller) -> tuple[str, list[ast.Call]]:
+    """Bind at the attribute load, then follow the imported value to both invocations."""
+    path, case, fn = caller
+    bindings = index.partials
+    assert bindings is not None
+    test_arg = fn.args.args[0].arg
+    match body(fn):
+        case [ast.Expr(value=check), ast.For() as loop]:
+            pass
+        case _:
+            raise Unproved
+    length, expected = call_to(check, f"{test_arg}.assertEqual", 2)
+    (first,) = call_to(length, "len", 1)
+    if not (
+        isinstance(first, ast.Call)
+        and isinstance(first.func, ast.Name)
+        and not first.args
+        and not first.keywords
+        and isinstance(expected, ast.Constant)
+        and type(expected.value) is int
+    ):
+        raise Unproved
+    alias = first.func.id
+    if len({alias, test_arg, "len", "range", "unittest"}) != 5 or any(
+        n.startswith("__") for n in (alias, test_arg)
+    ):
+        raise Unproved
+    second = _loop(loop, test_arg, alias, "unittest")
+    if not identifier(second.call.func, alias) or not second.call.args:
+        raise Unproved
+    imported = bindings.binding(path, alias, case)
+    if not (
+        isinstance(imported, ast.ImportFrom)
+        and imported.module
+        and from_name(imported, imported.module, alias)
+    ):
+        raise Unproved
+    production = bindings.modules.get(imported.module)
+    if not production or production != imported.module.replace(".", "/") + ".py":
+        raise Unproved
+    match bindings.binding(production, alias):
+        case ast.Assign(value=ast.Attribute(value=ast.Name(id=obj), attr=name)) as capture:
+            pass
+        case _:
+            raise Unproved
+    # Scope-wide mutation checks would also reject a later attribute store.
+    # Require ordered, direct definitions and check the entire module below.
+    direct = bindings.direct[production]
+    match direct.get(obj):
+        case ast.Assign(value=ast.Call(func=ast.Name(id=owner), args=[], keywords=[])) as ctor:
+            pass
+        case _:
+            raise Unproved
+    cls = direct.get(owner)
+    if (
+        not isinstance(cls, ast.ClassDef)
+        or len({owner, obj, alias}) != 3
+        or name.startswith("_")
+        or not before(cls, ctor)
+        or not before(ctor, capture)
+    ):
+        raise Unproved
+    receiver, fields, literal = _lookup(production, cls, name)
+    trees = bindings.trees
+    module = trees[production]
+    # One passive store to this attribute after capture cannot retarget
+    # the saved function/instance pair. Keep every other statement for the
+    # complete initialization audit, including any write before the load.
+    for stmt in module.body:
+        match stmt:
+            case ast.Assign(
+                targets=[ast.Attribute(value=ast.Name(id=dest), attr=attr)], value=value
+            ) if dest in (obj, owner) and attr == name and before(capture, stmt):
+                if not (isinstance(value, ast.Constant) and value.value is None):
+                    other = attribute(value, owner)
+                    if not any(
+                        isinstance(m, ast.FunctionDef) and m.name == other and not m.decorator_list
+                        for m in cls.body
+                    ):
+                        raise Unproved
+                audited = ast.Module(
+                    body=[s for s in module.body if s is not stmt], type_ignores=[]
+                )
+                trees = trees | {production: audited}
+                break
+    sites = [LoopCall(first, expected.value, expected.value), second]
+    _verify(trees, caller, receiver, fields, literal, sites, (ctor, capture))
+    return f"{production}::{owner}.{name}", [first, second.call]
+
+
 def index_local_receivers(index: "Index") -> set[tuple[str, str]]:
     """Add both the exact sites and one caller/target pair for scoring."""
     added: set[tuple[str, str]] = set()
@@ -404,7 +524,11 @@ def index_local_receivers(index: "Index") -> set[tuple[str, str]]:
         if candidates > 32:
             break
         try:
-            target, calls = _prove(index, sid, fn)
+            caller = _caller(index, sid, fn)
+            if isinstance(body(fn)[0], ast.Expr):
+                target, calls = _bound(index, caller)
+            else:
+                target, calls = _local(index, sid, caller)
         except Unproved:
             continue
         for call in calls:
