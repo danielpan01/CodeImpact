@@ -6879,3 +6879,27 @@ cross-instance provider dispatch was added. The next bounded step is to
 prove both module rows of the fixture before crediting either call.
 
 [Source trace and limits](../datasets/package-method-v1/README.md) · [Exact picks and misses](../datasets/package-method-v1/BUDGETS.md) · [Successor receipt](../datasets/package-method-v1/successor.json)
+
+## ULID module-valued fixture calls (December 14, 2026)
+
+The clean starting point was merged `main` at
+`cb977fd442c7c12af3b7601ac893619df4d311ca`. Before editing,
+`make evaluate-package-method` matched the original successor byte for byte.
+All results below use the frozen source drafts. Independent review is
+pending. ULID is regression data. Upstream source was inspected as data.
+
+| Check | Observed result |
+| --- | --- |
+| Regressions | The pre-implementation run failed 11 tests and passed 34. The final focused run passed 93, including the archived package-method gate and historical preservation. A negative control initially expected fallback for a simultaneous file and package with the same module name. The existing index rejects that input before resolution. The test now verifies that rejection, and the full check was restarted after the correction. |
+| Typed paths | The two rows separately capture the same ordinary method on distinct receivers. The edges point from the tests at 131 and 139 to `Api.new` at base 51–63 and head 51–62. Both graphs gain only those two calls and clear only those two unresolved-call warnings. All 678 prior full edges and 647 production-only edges are intact. Issues 452 and 463 keep their exact evidence and score 84 instead of 82 because the target now has four callers. |
+| Unchanged population | In both projections the fixture callers rise from ranks 55 and 65 to 1 and 2. Issues 452 and 463 rank 3 and 4. The API export-list bypass keeps its score-40 fallback at rank 58. At K=1, 3, 5 and 10 classified precision is 1/1, 3/3, 4/4 and 4/7. Recall is 1/5, 3/5, 4/5 and 4/5. Three top-ten picks are uncertain. The only remaining affected miss at ten slots reads the provider export list at rank 151. The uncapped counts stay at 5 TP, 184 FP, 0 FN, 0 TN and three uncertain selections. |
+| Complete heads | The full top ten still cover 8/18 affected drafts, all through direct changes. With production edits alone and all base tests competing, the fixture callers displace two affected provider-call tests at K=10. Coverage stays 4/8. Recalculation from the labels and ranked witnesses verified all 32 before and after budget rows. |
+| Replay preservation | The archived resolver matches its original SHA-256. Restoring the single redirected import reproduces the predecessor entry hash. Seeds 11 and 73 crossed with forward and reverse snapshot order reproduced all six shortuuid and ULID receipts byte for byte in 24 runs. The new receipt SHA-256 is `c7669dcdfbadc07cf4035068a9aa214a29c8aa448d1f0b16a3637537abfb7634`. |
+| Offline evaluations | All 102 historical Make evaluation targets passed, including both batched suites. The new `make evaluate-module-fixture` gate passed locally and is included in CI. The full and production-only stable report hashes are `2b6210a7727667af0b3d970240c15c074dd471d8906773274289514f828c51db` and `a99495bc9facf5d38a201d7a6e07b2751cc914b8944b30d7e9b787263b000ca7`, excluding only `stats.elapsed_ms`. |
+| Full check | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite build. Pytest reported 3,715 passed, one skipped and 89 warnings in 7,686.80 seconds with 92% statement coverage. The Linux-only `RLIMIT_AS` enforcement test skipped on macOS. Captured Schema strings produced 88 invalid-escape warnings and Starlette emitted one TestClient deprecation warning. |
+
+The next separate dependency to investigate is the changed provider export
+list. The fixture proof does not resolve that data read or the later
+`api.parse(value)` call.
+
+[Source traces and limits](../datasets/module-fixture-v1/README.md) · [Exact picks, misses and displacements](../datasets/module-fixture-v1/BUDGETS.md) · [Successor receipt](../datasets/module-fixture-v1/successor.json)

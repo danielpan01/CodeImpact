@@ -83,7 +83,18 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
 
 37. **Measured the imported method on a fresh ULID change.** No single-module pair qualified in 200 screened changes. A separate multi-file comparison, declared after source screening and before measurement, used the first eligible change in that same order. Both frozen engines rank the caller 53rd and the bypass 55th among 192 unchanged tests. All five affected drafts miss the top ten on both inputs. An uncertain benchmark callback leads that ranking. Direct test edits fill the full head's first ten slots. The 213 source drafts await independent review. Next, trace the fixture-free `test_github_issue_452` through the package's `api.new` re-export, the default instance and its provider. Use the decoder in `test_github_issue_58` as a bypass before tackling the fixture that supplies two different modules. Keep the first result frozen as regression data. [Screen and source audit](../datasets/real-bound-alias-v1/README.md) · [Exact picks and misses](../datasets/real-bound-alias-v1/BUDGETS.md)
 
-38. **Resolved fixture-free ULID calls through the package re-export.** The two direct callers rise from unchanged ranks 107 and 108 to 1 and 2 on both inputs. Issue 58 stays at 109 with its decoder fallback. Recall moves from 0/5 to 1/5 at one slot and 2/5 at three, five and ten. All 184 uncapped draft false positives remain. The full head still starts with directly changed tests. ULID now serves as regression data with independent review pending. Next, trace the module-valued fixture in `tests/test_api_package.py` from the two literal rows through `request.param` to the calls at 131 and 139. Prove both provider bindings independently and keep the interface bypass. The remaining provider export-list read is a separate data dependency. [Proof and limits](../datasets/package-method-v1/README.md) · [Exact picks and misses](../datasets/package-method-v1/BUDGETS.md)
+38. **Resolved fixture-free ULID calls through the package re-export.** The two direct callers rise from unchanged ranks 107 and 108 to 1 and 2 on both inputs. Issue 58 stays at 109 with its decoder fallback. Recall moves from 0/5 to 1/5 at one slot and 2/5 at three, five and ten. All 184 uncapped draft false positives remain. The full head still starts with directly changed tests. ULID now serves as regression data with independent review pending. [Proof and limits](../datasets/package-method-v1/README.md) · [Exact picks and misses](../datasets/package-method-v1/BUDGETS.md)
+39. **Resolved calls through both module-valued ULID fixture rows.** The
+    unchanged callers at lines 131 and 139 move from 55 and 65 to 1 and 2
+    in both projections. Issues 452 and 463 keep their call evidence at
+    ranks 3 and 4. An affected draft remains first. At ten slots classified
+    precision rises from 2/7 to 4/7 and recall from 2/5 to 4/5. Uncapped
+    selections and whole-head top-ten affected counts remain unchanged.
+    ULID remains regression data with independent review pending.
+    Next, investigate the provider export-list read at rank 151. Distinguish
+    the changed provider list from the unchanged API module lists and
+    check the effect on competing picks across both populations.
+    [Source proof](../datasets/module-fixture-v1/README.md) · [Budget comparison](../datasets/module-fixture-v1/BUDGETS.md)
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

@@ -1,11 +1,15 @@
 """Compare the package-method resolver with the frozen ULID ranking."""
 
 import argparse
+import hashlib
 import json
+from pathlib import Path
 
-from codeimpact import analyzer
+from codeimpact.fresh_evaluate import package_method_source_hash
 from codeimpact.real_evaluate import require
 from scripts import evaluate_real_bound_alias as original
+from scripts.frozen_v8 import package_method_analyzer as analyzer
+from scripts.frozen_v8 import package_methods
 
 budget = original.budget
 DATA = budget.ROOT / "datasets/package-method-v1"
@@ -18,10 +22,9 @@ CALLERS = {PREFIX + "452": 49, PREFIX + "463": 60}
 BYPASS = PREFIX + "58"
 
 
-def verify_graph(req, settings, old, new):
+def verify_graph(req, settings, old, new, *, engines, callers, client):
     prior, current = [
-        engine.analyze(req, **settings, vendor_trees=(None, None))
-        for engine in (original.analyzer, analyzer)
+        engine.analyze(req, **settings, vendor_trees=(None, None)) for engine in engines
     ]
     edges = {edge.id: edge for edge in prior.edges}
     graph = {edge.id: edge for edge in current.edges}
@@ -35,8 +38,8 @@ def verify_graph(req, settings, old, new):
         and current.removed == prior.removed
         and current.impacted == prior.impacted
         and all(graph.get(k) == edge for k, edge in edges.items())
-        and len(extra) == len(CALLERS)
-        and {graph[k].source for k in extra} == CALLERS.keys(),
+        and len(extra) == len(callers)
+        and {graph[k].source for k in extra} == callers.keys(),
         "Unexpected graph change",
     )
     for eid in extra:
@@ -56,7 +59,7 @@ def verify_graph(req, settings, old, new):
             (site,) = items
             require(
                 (site.location.path, site.location.line, site.location.end_line)
-                == (CLIENT, CALLERS[sid], CALLERS[sid])
+                == (client, callers[sid], callers[sid])
                 and (
                     site.target_location.path,
                     site.target_location.line,
@@ -65,7 +68,7 @@ def verify_graph(req, settings, old, new):
                 == ("ulid/api/api.py", 51, end),
                 "Invocation or method range drift",
             )
-    cleared = {f"Unresolved call api.new: {CLIENT}:{line}" for line in CALLERS.values()}
+    cleared = {f"Unresolved call api.new: {client}:{line}" for line in callers.values()}
     require(
         set(prior.warnings) - set(current.warnings) == cleared
         and not set(current.warnings) - set(prior.warnings),
@@ -90,14 +93,27 @@ def compare(scope, req, settings, records, old):
         and rows[BYPASS]["kind"] == "conservative",
         "Unrelated selection or evidence drift",
     )
-    observed = [*CALLERS, BYPASS]
+    graph = verify_graph(
+        req,
+        settings,
+        old,
+        new,
+        engines=(original.analyzer, analyzer),
+        callers=CALLERS,
+        client=CLIENT,
+    )
+    return delta(scope, records, old, new, [*CALLERS, BYPASS], graph)
+
+
+def delta(scope, records, old, new, observed, graph):
+    prior, rows = old["witnesses"], new["witnesses"]
     witnesses = {sid: {"before": prior[sid], "after": rows[sid]} for sid in observed}
     all_edges = old["evidence_edges"] | new["evidence_edges"]
     used = {k for pair in witnesses.values() for w in pair.values() for k in w["evidence_edges"]}
     result = {
         "previous_sha256": old["report_sha256"],
         "report_sha256": new["report_sha256"],
-        "graph": verify_graph(req, settings, old, new),
+        "graph": graph,
         "witnesses": witnesses,
         "evidence_edges": {k: all_edges[k] for k in sorted(used)},
     }
@@ -108,7 +124,7 @@ def compare(scope, req, settings, records, old):
             for i, r in records.items()
             if (not r["direct_edit"] if view == "unchanged" else r["spans"][side])
         }
-        before = old[view]
+        before = original.competition(labels, prior)
         after = original.competition(labels, rows)
         require(before["uncapped"] == after["uncapped"], "Uncapped selection drift")
         budgets = {}
@@ -139,9 +155,25 @@ def measure(*, reverse=False):
         == budget.file_hash(budget.ROOT / "benchmarks/bound-alias-v1-preservation.json"),
         "Broken alias transition",
     )
-    for path, sha in pins["current_sources_sha256"].items():
+    # The archive redirects one import. Verify both original source hashes.
+    redirect = b"from scripts.frozen_v8.package_methods import index_package_methods\n"
+    prior = b"from codeimpact.package_methods import index_package_methods\n"
+    anchor = b"from codeimpact.outer_generator import outer_paths, reached_edit\n"
+    entry = Path(analyzer.__file__).read_bytes()
+    restored = entry.replace(redirect, b"").replace(anchor, anchor + prior)
+    sources = pins["current_sources_sha256"]
+    require(
+        entry.count(redirect) == 1
+        and hashlib.sha256(restored).hexdigest() == sources["src/codeimpact/analyzer.py"]
+        and budget.file_hash(Path(package_methods.__file__))
+        == sources["src/codeimpact/package_methods.py"]
+        and analyzer.index_package_methods is package_methods.index_package_methods,
+        "Archived package method drift",
+    )
+    for path, sha in sources.items():
+        current = budget.file_hash(budget.safe_file(budget.ROOT, path))
         require(
-            budget.file_hash(budget.safe_file(budget.ROOT, path)) == sha, f"Engine drift: {path}"
+            package_method_source_hash(budget.ROOT, path, current) == sha, f"Engine drift: {path}"
         )
     baseline = original.replay(reverse=reverse)
     settings, records, requests = original.inputs(original.DATA, reverse)

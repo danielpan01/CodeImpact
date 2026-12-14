@@ -33,7 +33,7 @@ def test_deepcopy_argument_and_direct_call_are_independent_witnesses():
         sid = PREFIX + issue
         row = rows[sid]
         assert row.evidence_path == [sid, TARGET]
-        assert (row.reason, row.path_revision, row.score) == ("Resolved call path", "both", 82)
+        assert (row.reason, row.path_revision, row.score) == ("Resolved call path", "both", 84)
         (edge,) = [e for e in report.edges if e.id in row.evidence_edges]
         assert (edge.source, edge.kind, edge.target) == (sid, "call", TARGET)
         for sites, end in ((edge.before, 63), (edge.after, 62)):
@@ -51,8 +51,8 @@ def test_deepcopy_argument_and_direct_call_are_independent_witnesses():
     for sid in (
         PREFIX + "58",
         PREFIX + "61",
-        "tests/test_api_package.py::test_new_returns_ulid_instance",
-        "tests/test_api_package.py::test_parse_returns_given_ulid_instance",
+        "tests/test_api_package.py::test_package_has_dunder_all",
+        "tests/test_providers_package.py::test_package_has_dunder_all",
     ):
         assert rows[sid].score == 40 and rows[sid].reason.startswith("Conservative")
         assert not any(e.source == sid and e.target == TARGET for e in report.edges)

@@ -4,7 +4,7 @@ import ast
 import copy
 import hashlib
 import sys
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from codeimpact.cached_registration import from_name, ordinary_args
 from codeimpact.equality import Unproved, body, identifier
@@ -86,6 +86,21 @@ def _copies(stmts: list[ast.stmt], obj: str, names: set[str]) -> set[str]:
     return copied
 
 
+def plain_methods(cls: ast.ClassDef) -> set[str]:
+    names = set()
+    for fn in cls.body:
+        if not (
+            isinstance(fn, ast.FunctionDef)
+            and not fn.decorator_list
+            and ordinary_args(fn, len(fn.args.args))
+            and fn.name not in names
+            and (not fn.name.startswith("_") or fn.name == "__init__")
+        ):
+            raise Unproved
+        names.add(fn.name)
+    return names
+
+
 def _passive(
     b: PartialBindings,
     root: str,
@@ -130,17 +145,7 @@ def _passive(
         or not isinstance(backend.body[0], ast.Pass)
     ):
         raise Unproved
-    names = set()
-    for fn in cls.body:
-        if not (
-            isinstance(fn, ast.FunctionDef)
-            and not fn.decorator_list
-            and ordinary_args(fn, len(fn.args.args))
-            and fn.name not in names
-            and (not fn.name.startswith("_") or fn.name == "__init__")
-        ):
-            raise Unproved
-        names.add(fn.name)
+    names = plain_methods(cls)
     instance_name = instance.targets[0]
     assert isinstance(instance_name, ast.Name)
     saved = _copies(captures, instance_name.id, names)
@@ -161,6 +166,12 @@ COLLECTIONS = {
 }
 
 
+FIXTURE_COLLECTIONS = {
+    "b12267bf39a4e7fba45d55eaf2dd408168a1534a77482a8d707bbb8c481ddf3e",
+    "81393c59907ef4990b4dc8f357761cd61b33cac8e7aeb6bdf5e6f6795b99a887",
+}
+
+
 def _support(trees: dict[str, ast.Module]) -> str:
     digest = hashlib.sha256()
     for path, tree in sorted(trees.items()):
@@ -168,9 +179,9 @@ def _support(trees: dict[str, ast.Module]) -> str:
     return digest.hexdigest()
 
 
-def _audited(
+def audited_setup(
     trees: dict[str, ast.Module],
-    client: str,
+    client: str | None,
     root: str,
     owner: str,
     cls: ast.ClassDef,
@@ -199,24 +210,31 @@ def _audited(
         body=[stripped if s is cls else s for s in trees[owner].body], type_ignores=[]
     )
     relative = {p[len(root) + 1 :]: tree for p, tree in production.items()}
-    return _support(relative) in INITIALIZERS and _support(peers) in COLLECTIONS
+    # Fixture-backed clients need their own module's registration and setup
+    # checked as well. In that mode no collection module is omitted.
+    allowed = COLLECTIONS if client is not None else FIXTURE_COLLECTIONS
+    return _support(relative) in INITIALIZERS and _support(peers) in allowed
 
 
-def _resolve(b: PartialBindings, client: str, root: str, child: str, public: str) -> str:
-    # A qualified import of the actual child package, never a parent attribute
-    # with the same spelling. Follow the two stores back to the constructor.
-    parent = f"{root}/__init__.py"
-    package = f"{root}/{child}/__init__.py"
-    if (
-        parent not in b.trees
-        or package not in b.trees
-        or child.startswith("_")
-        or public.startswith("_")
-    ):
-        raise Unproved
-    export = _store(b, package, public)
-    origin, alias = _attribute(export.value)
-    _relative(b, package, origin, export)
+class Capture(NamedTuple):
+    holder: str
+    owner: str
+    cls: ast.ClassDef
+    method: ast.FunctionDef
+    instance: ast.Assign
+    providers: str
+    supply: ast.Assign
+    provider: str
+    backend: ast.ClassDef
+    dependency: str | None
+
+    @property
+    def target(self) -> str:
+        return f"{self.owner}::{self.cls.name}.{self.method.name}"
+
+
+def capture_method(b: PartialBindings, root: str, child: str, origin: str, alias: str) -> Capture:
+    """Follow a saved method. Callers must still audit setup and any provider argument."""
     holder = f"{root}/{child}/{origin}.py"
     if holder not in b.trees:
         raise Unproved
@@ -235,10 +253,13 @@ def _resolve(b: PartialBindings, client: str, root: str, child: str, public: str
     providers = f"{root}/{group}/__init__.py"
     if owner not in b.trees or providers not in b.trees or group == child:
         raise Unproved
-    # The provider must itself come from a unique, source-visible
-    # no-argument construction. Do not extend this edge into its methods.
+    # Follow construction only. Do not extend this edge into provider methods.
     supply = _store(b, providers, value)
+    dependency: str | None = None
     match supply.value:
+        case ast.Call(func=factory, args=[ast.Name(id=dep)], keywords=[]):
+            dependency = dep
+            module, provider_type = _attribute(factory)
         case ast.Call(func=factory, args=[], keywords=[]):
             module, provider_type = _attribute(factory)
         case _:
@@ -269,14 +290,48 @@ def _resolve(b: PartialBindings, client: str, root: str, child: str, public: str
                 raise Unproved
         case _:
             raise Unproved
-    paths = {client, parent, package, holder, owner, providers, provider}
+    return Capture(
+        holder, owner, cls, method, instance, providers, supply, provider, backend, dependency
+    )
+
+
+def _resolve(b: PartialBindings, client: str, root: str, child: str, public: str) -> str:
+    # A qualified import of the actual child package, never a parent attribute
+    # with the same spelling. Follow the two stores back to the constructor.
+    parent = f"{root}/__init__.py"
+    package = f"{root}/{child}/__init__.py"
+    if (
+        parent not in b.trees
+        or package not in b.trees
+        or child.startswith("_")
+        or public.startswith("_")
+    ):
+        raise Unproved
+    export = _store(b, package, public)
+    origin, alias = _attribute(export.value)
+    _relative(b, package, origin, export)
+    row = capture_method(b, root, child, origin, alias)
+    if row.dependency is not None:
+        raise Unproved
+    paths = {client, parent, package, row.holder, row.owner, row.providers, row.provider}
     if len(paths) != 7:
         raise Unproved
     if paths == b.trees.keys():
-        _passive(b, parent, package, holder, owner, providers, provider, cls, backend, instance)
-    elif not _audited(b.trees, client, root, owner, cls, method):
+        _passive(
+            b,
+            parent,
+            package,
+            row.holder,
+            row.owner,
+            row.providers,
+            row.provider,
+            row.cls,
+            row.backend,
+            row.instance,
+        )
+    elif not audited_setup(b.trees, client, root, row.owner, row.cls, row.method):
         raise Unproved
-    return f"{owner}::{class_name}.{name}"
+    return row.target
 
 
 def _site(fn: ast.FunctionDef) -> tuple[str, str, ast.Call, bool]:

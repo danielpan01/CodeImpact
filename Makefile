@@ -342,3 +342,7 @@ evaluate-real-bound-alias:
 .PHONY: evaluate-package-method
 evaluate-package-method:
 	.venv/bin/python -m scripts.evaluate_package_method
+
+.PHONY: evaluate-module-fixture
+evaluate-module-fixture:
+	.venv/bin/python -m scripts.evaluate_module_fixture
