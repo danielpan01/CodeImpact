@@ -2183,6 +2183,44 @@ one revision. An existing resolved witness keeps precedence. A newly resolved
 path uses the existing distance and fan-in score. [Evidence, ambiguities and budget results](LITERAL_PARSER_RANKING.md#authored-immediate-receiver-benchmark)
 
 
+### Local receivers across range loops
+
+`local_receivers.index_local_receivers` checks one revision at a time.
+It requires a direct method on an ordinary `unittest.TestCase`, a unique
+explicit class import and an existing constructor call binding in that
+index. A single local receives a no-argument construction. One to four
+nonempty, literal builtin `range` loops follow, with bounds from 0 through
+1,000. Each body is a single `assertEqual` on the builtin length of the
+same receiver's method result. It accepts a default call and an integer
+expectation, or the same positive counter as argument and expectation.
+The loop may only store its counter. Reassignment, escapes, ambiguous
+bindings, extra effects or unverified lookup leave the fallback available.
+The scan stops after 32 candidate loop tests and declines snapshots with
+more than eight files or any unparseable file.
+
+The constructor passes a string to one setter, either directly or after
+a checked default. The proof validates its writes against method names.
+A passive flat pair permits a single field assignment and a literal
+string result. For the more complex package, syntax fingerprints cover
+the surrounding collection and imports, helpers, property and the two
+read-only method bodies paired with their respective environments.
+The test body is excluded from the peer fingerprint. The constructor
+and setter bodies are also checked structurally. The normalized alphabet
+and its length must be stored in the fields used by the audited code.
+The default length assertion is checked with bounded integer powers.
+This is a limited source proof under normal imports and returns.
+
+A successful proof adds one test-to-method `call` edge with a separate
+location for each call site. The analyzer removes only the corresponding
+unresolved diagnostics in that revision. The edge is added after the
+general traversal to avoid lending evidence to other callers. An active
+edited method can strengthen its own test's recommendation. Existing
+resolved witnesses and directly edited tests keep precedence. The
+constructor and module paths remain in the graph. The distance and fan-in
+formula counts the caller once, independent of iteration count. The
+original held-out and joined-SQL gates use a byte-identical archive of the
+prior entry point. [Revision traces, evidence and limits](../datasets/local-receiver-v1/README.md)
+
 ### Consumed generator methods
 
 A generator call creates an iterator. Reaching its body requires a consumer.
