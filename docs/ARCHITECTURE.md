@@ -2297,9 +2297,48 @@ selection walks. Each successful caller contributes a single `call` edge
 at its invocation site. The evidence stops at the method. It cannot
 assign that instance's provider to other callers of the same class.
 The existing graph, changed-test precedence, fan-in and ranking rules
-apply. Module-valued fixtures remain unresolved. The archived entry for
+apply. The archived entry for
 the shortuuid bound-alias and original ULID replays is byte-identical
 to the previous analyzer. [Source proof and regression results](../datasets/package-method-v1/README.md)
+
+### Module-valued pytest fixtures
+
+`module_fixtures.index_module_fixture_calls` checks a direct zero-argument
+method invocation on the single required parameter of an undecorated
+top-level test. After its docstring, the test assigns the result or uses
+the invocation as the first argument of an `isinstance` assertion.
+A function-wide audit rejects rebinding, shadowing and generator bodies.
+The local fixture must use an unshadowed `pytest.fixture` with module
+scope and two distinct names in a literal parameter list. Both resolve
+to unaliased imports from the same child package before registration.
+Its sole statement after any docstring must return `request.param`.
+
+In each snapshot the resolver follows **both** saved methods using
+`package_methods.capture_method`. The modules construct distinct instances
+of the same ordinary class. One provider is constructed without arguments.
+The other wraps that earlier provider and stores the exact argument.
+Both module attributes must resolve to the same method definition.
+An ambiguous row invalidates the proof for that revision. Only the
+fixture and member proof is cached within an index. Each invocation
+must establish its own test binding and source range.
+
+The structural check covers a closed nine-file layout with passive
+initializers. For the larger package the initialization fingerprints
+above also cover the sibling constructors and provider inheritance.
+Collection fingerprints include the client module, fixture bodies,
+test headers, decorators and conftest setup. Ordinary test bodies are
+checked at the invocation site. This assumes isolated tests and normal
+pytest and import behavior without external plugins or runtime patches.
+A different setup, a parse failure, more than 64 files or a fixture
+and member pair beyond the first 32 leaves the call unresolved.
+
+The new edge goes from the test to the method at the explicit call.
+Returning a module does not invoke a method. Disabling fixtures also
+disables this proof. The independent module paths, scoring and report
+contract stay intact. The archived package-method replay verifies the
+original resolver bytes and restores the entry point's one redirected
+import before checking its original digest.
+[Both row traces and ranking results](../datasets/module-fixture-v1/README.md)
 
 ### Consumed generator methods
 

@@ -1073,9 +1073,26 @@ JOINED_SQL_TRANSITION = Path("benchmarks/joined-sql-v1-preservation.json")
 LOCAL_RECEIVER_TRANSITION = Path("benchmarks/local-receiver-v1-preservation.json")
 BOUND_ALIAS_TRANSITION = Path("benchmarks/bound-alias-v1-preservation.json")
 PACKAGE_METHOD_TRANSITION = Path("benchmarks/package-method-v1-preservation.json")
+MODULE_FIXTURE_TRANSITION = Path("benchmarks/module-fixture-v1-preservation.json")
+
+
+def package_method_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        MODULE_FIXTURE_TRANSITION,
+        PACKAGE_METHOD_TRANSITION,
+        {
+            "src/codeimpact/analyzer.py",
+            "src/codeimpact/fresh_evaluate.py",
+            "src/codeimpact/package_methods.py",
+        },
+    )
 
 
 def bound_alias_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = package_method_source_hash(project, path, actual)
     if path == "src/codeimpact/analyzer.py" and (project / PACKAGE_METHOD_TRANSITION).is_file():
         # The bound-alias milestone changed the resolver only. Its entry
         # bytes are still pinned by the preceding local-receiver receipt.

@@ -62,6 +62,7 @@ from codeimpact.models import (
     SymbolChange,
 )
 from codeimpact.module_data import ModuleDataFallback
+from codeimpact.module_fixtures import index_module_fixture_calls
 from codeimpact.namespace_callback import add_namespace_callback_edges
 from codeimpact.outer_generator import outer_paths, reached_edit
 from codeimpact.package_methods import index_package_methods
@@ -575,6 +576,8 @@ def build_index(
         index_fresh_methods(index)
         index_local_receivers(index)
         index_package_methods(index)
+        if fixtures:
+            index_module_fixture_calls(index)
         consumed_paths(index)
         streams = inner_paths(index, outer_paths(index))
         eager_paths(index, streams, rule_dependencies(index, streams))
@@ -1351,7 +1354,10 @@ def analyze(
     fresh_paths: dict[str, list[str]] = {}
     fresh_incoming: dict[str, set[str]] = defaultdict(set)
     for index in (before, after):
-        for source, target in sorted(index_local_receivers(index) | index_package_methods(index)):
+        receivers = index_local_receivers(index) | index_package_methods(index)
+        if fixtures:
+            receivers |= index_module_fixture_calls(index)
+        for source, target in sorted(receivers):
             fresh_incoming[target].add(source)
             if target in active_targets and source not in changed:
                 fresh_paths.setdefault(source, [source, target])
