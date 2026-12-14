@@ -2258,6 +2258,49 @@ the original entry bytes after reversing that redirect, the archived
 resolver bytes and the source-hash transition. The held-out replay
 continues to use its own frozen engines. [Source trace and exact ranking](../datasets/bound-alias-v1/README.md)
 
+### Package re-exports of bound methods
+
+`package_methods.index_package_methods` resolves a test's direct zero-argument
+call on an imported child package. Each source index must independently
+establish the import, the assignment from a sibling module, the earlier
+capture of an ordinary method, the receiver construction and the provider
+argument. The scope audit checks uniqueness and ordering at each step.
+The receiver class has no bases or custom construction. Its initializer
+stores the supplied argument in one field distinct from the method.
+The provider comes from a source-visible zero-argument construction.
+
+The caller is an undecorated top-level test without fixtures. After an
+optional docstring it assigns the call result directly or passes the
+call as the only argument to an unshadowed `copy.deepcopy`, then asserts.
+The check covers function-wide local bindings. It declines unparsed
+snapshots, more than 64 files, and candidates after the first 32 matching
+call shapes in stable order. A passive package of six production modules
+plus the test module has a structural check for all import statements,
+ordinary classes, construction, captures and exports. A same-named
+submodule must not replace the imported child on its parent.
+
+The larger package also has eager constant and clock construction,
+an abstract provider base, sibling providers and pytest registration.
+Separate syntax fingerprints restrict that support to the audited
+initializers and collection contexts. In sorted file order each digest
+includes the path, a null separator and the AST fingerprint. Production
+paths are package-relative. The target method's body is omitted, keeping
+its signature, constructor and surrounding declarations. The caller
+module is checked structurally. Other test modules keep decorators,
+headers, hooks and fixtures, omitting bodies of ordinary top-level
+`test_` functions. This permits base tests with head production code.
+An unrecognized context keeps fallback. The proof assumes normal imports
+and isolated tests, with no outside runtime patches.
+
+The two checks run in the per-revision index and after the ordinary
+selection walks. Each successful caller contributes a single `call` edge
+at its invocation site. The evidence stops at the method. It cannot
+assign that instance's provider to other callers of the same class.
+The existing graph, changed-test precedence, fan-in and ranking rules
+apply. Module-valued fixtures remain unresolved. The archived entry for
+the shortuuid bound-alias and original ULID replays is byte-identical
+to the previous analyzer. [Source proof and regression results](../datasets/package-method-v1/README.md)
+
 ### Consumed generator methods
 
 A generator call creates an iterator. Reaching its body requires a consumer.

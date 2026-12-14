@@ -1895,6 +1895,21 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         alias["current_sources_sha256"]["scripts/frozen_v8/local_receivers.py"]
         == local["current_sources_sha256"]["src/codeimpact/local_receivers.py"]
     )
+    package = json.loads((ROOT / "benchmarks/package-method-v1-preservation.json").read_bytes())
+    assert (
+        package["previous_receipt_sha256"]
+        == hashlib.sha256(
+            (ROOT / "benchmarks/bound-alias-v1-preservation.json").read_bytes()
+        ).hexdigest()
+    )
+    previous = local["current_sources_sha256"] | alias["current_sources_sha256"]
+    assert package["previous_sources_sha256"] == {
+        path: previous[path] for path in package["changed_historical_sources"]
+    }
+    assert (
+        package["current_sources_sha256"]["scripts/frozen_v8/bound_alias_analyzer.py"]
+        == previous["src/codeimpact/analyzer.py"]
+    )
     extensions = (
         *extensions,
         filename,
@@ -1914,6 +1929,7 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         joined,
         local,
         alias,
+        package,
     )
     assert corpus == historical.union(*(r["added_corpus_sha256"] for r in extensions))
     assert CURRENT_SOURCES <= params["current_sources_sha256"].keys()

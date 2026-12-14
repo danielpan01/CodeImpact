@@ -6854,3 +6854,28 @@ decoder in `test_github_issue_58` supplies a bypass. Resolving the module
 parameter of `test_new_returns_ulid_instance` requires a separate fixture proof.
 
 [Search and audit](../datasets/real-bound-alias-v1/README.md) · [Budget tables and source ranges](../datasets/real-bound-alias-v1/BUDGETS.md) · [First measurement](../datasets/real-bound-alias-v1/first-result.json)
+
+## Fixture-free package method calls on ULID (December 14, 2026)
+
+Started on clean merged `main` at `c0a30b59608b28643d2d9819d18f1fdaab656c88`.
+Before edits, `make evaluate-real-bound-alias` reproduced the frozen first
+report byte for byte. ULID is now a regression sample. The 213 source
+drafts are unchanged and independent review remains pending. Both
+upstream snapshots were read as data only.
+
+| Check | Observed result |
+| --- | --- |
+| Regressions | Before implementation 5 failed and 29 passed. Additional checks exposed a parent attribute collision and a constructor storing the provider in a different field. Both now decline. The final focused run passed 149 tests, including historical preservation, archived-engine tampering, one-sided evidence, a renamed passive package, import and method replacement, altered setup, a decoder bypass and changed-test precedence. |
+| Same-revision proof | The export at 16 copies the method captured at 19 from the instance initialized at 10 with the default provider. Both indexes resolve the two test calls at 49 and 60 to `Api.new` at 51–63 before and 51–62 after. The unchanged scoring formula gives each caller 82. Only their two unresolved-call diagnostics clear. The full graph retains 676 old edges and the production projection retains 645. Both gain exactly two typed calls. |
+| Unchanged tests | Both projections move issues 452 and 463 from ranks 107 and 108 to 1 and 2. Issue 58 retains its score-40 fallback and rank 109. At K=1, 3, 5 and 10 classified precision is 1/1, 2/2, 2/4 and 2/7. Recall rises from 0/5 to 1/5, 2/5, 2/5 and 2/5. The top ten include three uncertainties and five unnecessary picks. All 192 are still selected without a cap, with 5 TP, 184 FP, 0 FN, 0 TN and three uncertain. |
+| Complete heads | The full top ten remain directly edited tests with 8/18 affected drafts covered. The production-only top ten improve from 2/8 to 4/8. No selections or other chosen witnesses changed. An independent calculation checked all 32 before/after budget rows against the frozen drafts. |
+| Archive and determinism | The old entry point matches SHA-256 `c71ae103b79e367e7841d6b5b2b004dcfa8c041a5c024b8a1cc23ff8e8092fae`. The source-hash gate rejected the changed evaluator before the new transition was recorded. After recording it, both archived gates matched their original pins. Seeds 11 and 73 crossed with forward and reversed files reproduced the three shortuuid and two ULID receipts byte for byte in 20 runs. The new receipt SHA-256 is `f79ae933b84faac866777cdec2072f035b0ee477d29a1ba107daa13aff0e726e`. |
+| Offline evaluations | All 102 Make evaluation targets passed locally, including both batched suites, the 101 historical targets in total and the new `make evaluate-package-method` gate added to CI. The successor's stable full and production-only report hashes are `24136600cf6b705ce40efce8a8c812327c90e94310b7504dae46c5766deec405` and `3ffed80019d7b43224b115b7528e4c7da2ba86b04823dbafb42ce9dbab317966`, excluding only `stats.elapsed_ms`. |
+| Full merge gate | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite production build. Pytest reported 3,663 passed, one skipped and 89 warnings in 6,920.45 seconds with 92% statement coverage. The Linux-only address-space check skipped on macOS. The warnings were 88 invalid escapes in captured Schema source and one Starlette TestClient deprecation. |
+
+The three unchanged misses at ten slots are the two module-valued fixture
+callers and the provider export-list reader. No fixture inference or
+cross-instance provider dispatch was added. The next bounded step is to
+prove both module rows of the fixture before crediting either call.
+
+[Source trace and limits](../datasets/package-method-v1/README.md) · [Exact picks and misses](../datasets/package-method-v1/BUDGETS.md) · [Successor receipt](../datasets/package-method-v1/successor.json)
