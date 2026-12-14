@@ -33,6 +33,7 @@ from codeimpact.dispatch_fallback import DispatchFallback
 from codeimpact.eager_sql import eager_paths
 from codeimpact.equality import EqualityMode, add_comparison_edges, add_keyed_extrema_edges
 from codeimpact.explicit_reexports import add_reexport_edges
+from codeimpact.export_list import export_reads
 from codeimpact.filename_dispatch import PRODUCTION as FILENAME_MODULE
 from codeimpact.filename_dispatch import filename_exclusions
 from codeimpact.fixture_receivers import index_fixture_reads
@@ -576,6 +577,7 @@ def build_index(
         index_fresh_methods(index)
         index_local_receivers(index)
         index_package_methods(index)
+        export_reads(index)
         if fixtures:
             index_module_fixture_calls(index)
         consumed_paths(index)
@@ -1281,10 +1283,31 @@ def analyze(
     eager_before = eager_paths(before, inner_before, old_attempts)
     eager_after = eager_paths(after, inner_after, new_attempts)
     attempts = old_attempts | new_attempts
-    rule_incoming: dict[str, set[str]] = defaultdict(set)
+    data_incoming: dict[str, set[str]] = defaultdict(set)
     for target in set(attempts.values()) & active_targets:
         if isolated_rule_edit(before, after, target):
-            rule_incoming[target] = {sid for sid, end in attempts.items() if end == target}
+            data_incoming[target] = {sid for sid, end in attempts.items() if end == target}
+    # Keep data witnesses local to the reader. Only replace the ordinary
+    # two-hop fallback through this same import, after proving a list change
+    # on the same child in both snapshots. Leave all other seeds alone.
+    old_lists, new_lists = export_reads(before), export_reads(after)
+    export_targets = {}
+    for sid in sorted(old_lists.keys() & new_lists.keys()):
+        base_read, head_read = old_lists[sid], new_lists[sid]
+        target = head_read.target
+        prior_path = paths.get(sid)
+        if (
+            target in active_targets
+            and sid not in changed
+            and target == base_read.target
+            and base_read.names != head_read.names
+            and prior_path
+            and len(prior_path) == 3
+            and prior_path[1] == f"{nodes[sid].path}::<module>"
+            and prior_path[-1] in (head_read.parent, target)
+        ):
+            export_targets[sid] = target
+            data_incoming[target].add(sid)
     decisions = {
         target
         for target in {trail[-1] for trail in inner_before.keys() | inner_after.keys()}
@@ -1383,6 +1406,8 @@ def analyze(
         or old_consumed
         or new_consumed
         or attempts
+        or old_lists
+        or new_lists
     ):
         edges = merge_edges(before, after)
     # Keep every previously established path, including independent fallbacks.
@@ -1400,15 +1425,15 @@ def analyze(
         resolved = call_paths.get(sid) or injection or context_path or fresh
         precise = proof is not None or resolved is not None
         path = [sid, proof] if proof else resolved or paths[sid]
-        # Shorten only a fallback to this very module. Preserve all resolved
-        # witnesses, direct edits, and evidence ending at independent changes.
-        rule = not precise and len(path) > 2 and sid in rule_incoming.get(path[-1], ())
-        if rule:
-            path = [sid, path[-1]]
+        # Data dependencies keep the conservative score and module edge kind.
+        data_target = export_targets.get(sid, path[-1])
+        data_read = not precise and len(path) > 2 and sid in data_incoming.get(data_target, ())
+        if data_read:
+            path = [sid, data_target]
         distance = len(path) - 1
         incoming = reverse[path[-1]]
-        if rule:
-            incoming = incoming | rule_incoming[path[-1]]
+        if data_read:
+            incoming = incoming | data_incoming[path[-1]]
         elif helper_target:
             incoming = incoming | helper_incoming[helper_target]
         elif proof:
@@ -1424,7 +1449,7 @@ def analyze(
             reason = "Test itself changed"
         # Edges are sorted by (source, target, kind), preferring call on a tied pair.
         # Retain scoring and typed-edge preference while identifying each exact hop.
-        if rule:
+        if data_read:
             used_edges = [edges[(sid, path[-1], "module")]]
         elif proof:
             used_edges = [edges[(sid, proof, "call")]]

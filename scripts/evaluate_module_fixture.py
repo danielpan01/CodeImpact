@@ -2,10 +2,12 @@
 
 import argparse
 import json
+from pathlib import Path
 
-from codeimpact import analyzer
+from codeimpact.fresh_evaluate import module_fixture_source_hash
 from codeimpact.real_evaluate import require
 from scripts import evaluate_package_method as previous
+from scripts.frozen_v8 import module_fixture_analyzer as analyzer
 
 budget = previous.budget
 original = previous.original
@@ -49,9 +51,15 @@ def measure(*, reverse=False):
     require(budget.file_hash(TRANSITION) == ENGINE, "Module fixture preservation drift")
     pins = budget.read(TRANSITION.parent, TRANSITION.name)
     require(pins["previous_receipt_sha256"] == previous.ENGINE, "Broken package method transition")
-    for path, sha in pins["current_sources_sha256"].items():
+    sources = pins["current_sources_sha256"]
+    require(
+        budget.file_hash(Path(analyzer.__file__)) == sources["src/codeimpact/analyzer.py"],
+        "Archived module fixture entry drift",
+    )
+    for path, sha in sources.items():
+        current = budget.file_hash(budget.safe_file(budget.ROOT, path))
         require(
-            budget.file_hash(budget.safe_file(budget.ROOT, path)) == sha, f"Engine drift: {path}"
+            module_fixture_source_hash(budget.ROOT, path, current) == sha, f"Engine drift: {path}"
         )
     baseline = previous.replay(reverse=reverse)
     settings, records, requests = original.inputs(original.DATA, reverse)

@@ -48,13 +48,13 @@ def test_deepcopy_argument_and_direct_call_are_independent_witnesses():
         assert any(e.source == sid and e.kind == "module" for e in report.edges)
     assert any("Unresolved call copy.deepcopy:" in w for w in report.warnings)
     assert not any("Unresolved call api.new: tests/test_bugs.py:" in w for w in report.warnings)
-    for sid in (
-        PREFIX + "58",
-        PREFIX + "61",
-        "tests/test_api_package.py::test_package_has_dunder_all",
-        "tests/test_providers_package.py::test_package_has_dunder_all",
+    for sid, score in (
+        (PREFIX + "58", 40),
+        (PREFIX + "61", 40),
+        ("tests/test_api_package.py::test_package_has_dunder_all", 40),
+        ("tests/test_providers_package.py::test_package_has_dunder_all", 50),
     ):
-        assert rows[sid].score == 40 and rows[sid].reason.startswith("Conservative")
+        assert rows[sid].score == score and rows[sid].reason.startswith("Conservative")
         assert not any(e.source == sid and e.target == TARGET for e in report.edges)
     assert rows[PREFIX + "58"].evidence_path == [
         PREFIX + "58",

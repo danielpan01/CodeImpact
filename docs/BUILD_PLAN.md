@@ -91,10 +91,18 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     precision rises from 2/7 to 4/7 and recall from 2/5 to 4/5. Uncapped
     selections and whole-head top-ten affected counts remain unchanged.
     ULID remains regression data with independent review pending.
-    Next, investigate the provider export-list read at rank 151. Distinguish
-    the changed provider list from the unchanged API module lists and
-    check the effect on competing picks across both populations.
     [Source proof](../datasets/module-fixture-v1/README.md) · [Budget comparison](../datasets/module-fixture-v1/BUDGETS.md)
+40. **Traced the guarded provider export-list read.** A single conservative
+    module edge moves the reader from 151st to fifth among unchanged tests
+    on both projections. All five affected drafts are in the first five
+    slots. At ten slots precision rises from 4/7 to 5/8, with two uncertain
+    and three unnecessary picks. The full head still covers 8/18 at ten.
+    The complete production-only ranking improves from 4/8 to 5/8.
+    All 184 uncapped unchanged false positives remain. Independent review
+    is pending. ULID is regression data. Next, measure fixed-budget
+    accuracy on a fresh package change with source-visible list consumers
+    and neighboring bypasses before extending this rule to other reads.
+    [Proof and limits](../datasets/export-list-v1/README.md) · [Exact picks and misses](../datasets/export-list-v1/BUDGETS.md)
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned
