@@ -334,3 +334,7 @@ evaluate-local-receiver:
 .PHONY: evaluate-bound-alias
 evaluate-bound-alias:
 	.venv/bin/python -m scripts.evaluate_bound_alias
+
+.PHONY: evaluate-real-bound-alias
+evaluate-real-bound-alias:
+	.venv/bin/python -m scripts.evaluate_real_bound_alias

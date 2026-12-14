@@ -40,6 +40,7 @@ A change to `discount(total)` can affect an unchanged API test through `test_cre
 | **Held-out ranking** | On a fresh shortuuid change, both frozen engines give all 19 tests the same conservative score. The two draft-affected tests rank 6 and 16. [Source audit and exact picks](datasets/heldout-ranking-v1/README.md) |
 | **Local receivers across loops** | The shortuuid regression now ranks the local `test_random` first, up from sixth. Both loop sites resolve to the changed method. In this replay the global alias ranks sixteenth. [Source proof and budget comparison](datasets/local-receiver-v1/README.md) |
 | **Imported bound methods** | On the same shortuuid regression, the local test keeps first place and the legacy test moves from 16th to second. Both draft-affected tests fit in three slots. All 17 draft false positives still receive conservative recommendations. [Evidence and budget comparison](datasets/bound-alias-v1/README.md) |
+| **Fresh bound-method comparison** | On a multi-file ULID change, both frozen engines miss all five draft-affected unchanged tests in the first ten picks. The caller ranks 53rd and a bypass ranks 55th. The original single-module search found no qualifying edit. [Source audit](datasets/real-bound-alias-v1/README.md) · [Exact rankings](datasets/real-bound-alias-v1/BUDGETS.md) |
 | **Constructor and factory arguments** | Tracks bounded default overrides, partial factories, forwarded options and early exits; uncertain cases retain recommendations. |
 | **Bounded test discovery** | Recognizes `test_` definitions and direct mixed-case methods of statically identified `unittest.TestCase` classes in `test.py`, `test_*.py` and `*_test.py`. |
 | **Explainable test priorities** | Uses cycle-safe reverse traversal and deterministic heuristic scores, with a typed evidence path for each recommendation. |
@@ -771,6 +772,7 @@ make evaluate-joined-sql
 make evaluate-heldout-ranking
 make evaluate-local-receiver
 make evaluate-bound-alias
+make evaluate-real-bound-alias
 make verify-pilot
 cd web
 npm run install:browsers
