@@ -1,11 +1,15 @@
 """Compare fresh local receiver evidence with the frozen shortuuid benchmark."""
 
 import argparse
+import hashlib
 import json
+from pathlib import Path
 
-from codeimpact import analyzer
+from codeimpact.fresh_evaluate import local_receiver_source_hash
 from codeimpact.real_evaluate import require
 from scripts import evaluate_heldout_ranking as original
+from scripts.frozen_v8 import local_receiver_analyzer as analyzer
+from scripts.frozen_v8 import local_receivers
 
 budget = original.budget
 DATA = budget.ROOT / "datasets/local-receiver-v1"
@@ -16,11 +20,19 @@ LOCAL = TEST + "::ClassShortUUIDTest.test_random"
 METHOD = original.PRODUCTION + "::ShortUUID.random"
 
 
-def check_graph(request, settings, trees, prior, current):
-    old, new = (
-        engine.analyze(request, **settings, vendor_trees=trees)
-        for engine in (original.analyzer, analyzer)
-    )
+def check_graph(
+    request,
+    settings,
+    trees,
+    prior,
+    current,
+    *,
+    engines=(original.analyzer, analyzer),
+    caller=LOCAL,
+    lines=(90, 93),
+    callee="su.random",
+):
+    old, new = (engine.analyze(request, **settings, vendor_trees=trees) for engine in engines)
     edges = {e.id: e for e in old.edges}
     graph = {e.id: e for e in new.edges}
     require(
@@ -38,20 +50,21 @@ def check_graph(request, settings, trees, prior, current):
     (eid,) = graph.keys() - edges.keys()
     edge = graph[eid]
     require(
-        (edge.source, edge.target, edge.kind, edge.revision) == (LOCAL, METHOD, "call", "both")
-        and current["witnesses"][LOCAL]["evidence_edges"] == [eid]
-        and current["witnesses"][LOCAL]["kind"] == "resolved",
+        (edge.source, edge.target, edge.kind, edge.revision) == (caller, METHOD, "call", "both")
+        and current["witnesses"][caller]["evidence_edges"] == [eid]
+        and current["witnesses"][caller]["kind"] == "resolved",
         "Unexpected receiver evidence",
     )
     for items, end in ((edge.before, 108), (edge.after, 107)):
         require(
-            [(e.location.line, e.location.end_line) for e in items] == [(90, 90), (93, 93)]
+            [(e.location.line, e.location.end_line) for e in items]
+            == [(line, line) for line in lines]
             and all(
                 (e.target_location.line, e.target_location.end_line) == (102, end) for e in items
             ),
             "Receiver source range drift",
         )
-    cleared = {f"Unresolved call su.random: {TEST}:{line}" for line in (90, 93)}
+    cleared = {f"Unresolved call {callee}: {TEST}:{line}" for line in lines}
     require(
         set(old.warnings) - set(new.warnings) == cleared
         and not set(new.warnings) - set(old.warnings),
@@ -69,6 +82,10 @@ def compare(prior, current):
         and not current["missed_affected"],
         "Unrelated recommendation drift",
     )
+    return budget_delta(prior, current)
+
+
+def budget_delta(prior, current):
     budgets = {}
     for k in map(str, budget.BUDGETS):
         before = prior["budgets"][k]["combined"]
@@ -88,9 +105,25 @@ def compare(prior, current):
 
 def measure(*, reverse=False):
     require(budget.file_hash(TRANSITION) == ENGINE, "Local receiver preservation drift")
-    for path, sha in json.loads(TRANSITION.read_bytes())["current_sources_sha256"].items():
+    sources = json.loads(TRANSITION.read_bytes())["current_sources_sha256"]
+    # Restore only the archived helper import to check the original entry bytes.
+    raw = Path(analyzer.__file__).read_bytes()
+    redirect = b"from scripts.frozen_v8.local_receivers import index_local_receivers\n"
+    prior = b"from codeimpact.local_receivers import index_local_receivers\n"
+    anchor = b"from codeimpact.lexer_rule import isolated_rule_edit, rule_dependencies\n"
+    restored = raw.replace(redirect, b"").replace(anchor, anchor + prior)
+    require(
+        raw.count(redirect) == 1
+        and hashlib.sha256(restored).hexdigest() == sources["src/codeimpact/analyzer.py"]
+        and budget.file_hash(Path(local_receivers.__file__))
+        == sources["src/codeimpact/local_receivers.py"]
+        and analyzer.index_local_receivers is local_receivers.index_local_receivers,
+        "Archived local receiver engine drift",
+    )
+    for path, sha in sources.items():
+        current = budget.file_hash(budget.safe_file(budget.ROOT, path))
         require(
-            budget.file_hash(budget.safe_file(budget.ROOT, path)) == sha, f"Engine drift: {path}"
+            local_receiver_source_hash(budget.ROOT, path, current) == sha, f"Engine drift: {path}"
         )
     # The original gate runs both frozen engines on both scopes and requires
     # the production projection to reproduce the full result for each engine.

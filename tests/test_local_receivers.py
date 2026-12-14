@@ -32,8 +32,10 @@ def checked(pair):
     return report
 
 
-def test_each_loop_adds_a_call_site_and_keeps_independent_edges():
-    report = checked(pinned())
+def test_each_loop_adds_a_call_site_and_keeps_independent_edges(gate):
+    pair = pinned()
+    report = gate.analyzer.analyze(pair)
+    validate_report(pair, report, indexer=gate.analyzer.build_index)
     rows = {r.symbol: r for r in report.recommendations}
     assert report.recommendations[0].symbol == INSTANCE
     assert rows[INSTANCE].evidence_path == [INSTANCE, METHOD]

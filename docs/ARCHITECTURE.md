@@ -2221,6 +2221,43 @@ formula counts the caller once, independent of iteration count. The
 original held-out and joined-SQL gates use a byte-identical archive of the
 prior entry point. [Revision traces, evidence and limits](../datasets/local-receiver-v1/README.md)
 
+### Imported bound methods
+
+The same revision-local index can resolve an explicit absolute import of
+a module variable assigned from a fresh instance's ordinary method.
+It checks the class definition, the no-argument construction and the
+attribute load in source order. It reuses the constructor, setter,
+storage and read-only method checks above. The production module must
+match the complete audited initialization or a passive flat module with
+just the class, the instance and the capture. The consumer's surrounding
+declarations are checked with that consumer removed. The passive variant
+has only the unittest import, the direct alias import and one test class.
+
+The attribute load saves the exact function and instance. One later
+assignment to that same attribute on the instance or class is harmless
+for this stored pair if its value is literal `None` or a plain,
+undecorated function read from the known class. The proof excludes only
+this assignment from the alias initialization check. The separate local
+receiver proof still sees the replacement. An earlier replacement,
+opaque right side, alias reassignment, escape or unsupported scope
+leaves the dependency unresolved.
+
+A direct zero-argument call inside a length assertion precedes one
+nonempty bounded loop. Its assertion passes the positive counter to
+the same alias and compares the returned length with that counter.
+The checks exclude lexical shadowing, including a counter that would
+make the alias a function-wide local. Evidence attaches to the two
+invocation ranges. Construction, capture and import are prerequisites.
+The analyzer merges one caller-to-method edge per test with separate
+before and after evidence. Every existing module and import edge stays
+available. Distinct callers contribute to fan-in once each.
+
+The local-receiver replay uses the archived resolver and a copy of the
+entry point with just its resolver import redirected. The gate checks
+the original entry bytes after reversing that redirect, the archived
+resolver bytes and the source-hash transition. The held-out replay
+continues to use its own frozen engines. [Source trace and exact ranking](../datasets/bound-alias-v1/README.md)
+
 ### Consumed generator methods
 
 A generator call creates an iterator. Reaching its body requires a consumer.

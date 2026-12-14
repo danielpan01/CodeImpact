@@ -330,3 +330,7 @@ evaluate-heldout-ranking:
 .PHONY: evaluate-local-receiver
 evaluate-local-receiver:
 	.venv/bin/python -m scripts.evaluate_local_receiver
+
+.PHONY: evaluate-bound-alias
+evaluate-bound-alias:
+	.venv/bin/python -m scripts.evaluate_bound_alias
