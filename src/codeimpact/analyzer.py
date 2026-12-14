@@ -64,6 +64,7 @@ from codeimpact.models import (
 from codeimpact.module_data import ModuleDataFallback
 from codeimpact.namespace_callback import add_namespace_callback_edges
 from codeimpact.outer_generator import outer_paths, reached_edit
+from codeimpact.package_methods import index_package_methods
 from codeimpact.parameter_rows import ParameterRows
 from codeimpact.partial_bindings import PartialBindings
 from codeimpact.pytest_registration import PytestRegistration
@@ -573,6 +574,7 @@ def build_index(
     if fresh_methods:
         index_fresh_methods(index)
         index_local_receivers(index)
+        index_package_methods(index)
         consumed_paths(index)
         streams = inner_paths(index, outer_paths(index))
         eager_paths(index, streams, rule_dependencies(index, streams))
@@ -1349,7 +1351,7 @@ def analyze(
     fresh_paths: dict[str, list[str]] = {}
     fresh_incoming: dict[str, set[str]] = defaultdict(set)
     for index in (before, after):
-        for source, target in sorted(index_local_receivers(index)):
+        for source, target in sorted(index_local_receivers(index) | index_package_methods(index)):
             fresh_incoming[target].add(source)
             if target in active_targets and source not in changed:
                 fresh_paths.setdefault(source, [source, target])

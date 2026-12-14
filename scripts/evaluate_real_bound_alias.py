@@ -6,12 +6,12 @@ import hashlib
 import json
 from pathlib import Path
 
-from codeimpact import analyzer
 from codeimpact.real_evaluate import require
 from scripts import evaluate_fixed_budget as budget
 from scripts import evaluate_local_receiver as previous
 from scripts.evaluate_branch_ranking import evidence
 from scripts.evaluate_real_v8 import metrics
+from scripts.frozen_v8 import bound_alias_analyzer as analyzer
 from scripts.search_fixture_receivers import git
 
 DATA = budget.ROOT / "datasets/real-bound-alias-v1"
@@ -27,7 +27,12 @@ METHOD = "ulid/api/api.py::Api.new"
 
 
 def check_engines(freeze):
+    # Only the merged entry moved. Hash the byte-identical archive against
+    # the original pin, and require that it is the module we actually run.
+    entry_path = "src/codeimpact/analyzer.py"
+    archive = "scripts/frozen_v8/bound_alias_analyzer.py"
     for path, sha in freeze["runtime_sha256"].items():
+        path = archive if path == entry_path else path
         require(
             budget.file_hash(budget.safe_file(budget.ROOT, path)) == sha, f"Engine drift: {path}"
         )
@@ -36,7 +41,8 @@ def check_engines(freeze):
         require(pin["revision"] == revision, "Revision drift")
         sources = pin["sources"]
         entry = sources["src/codeimpact/analyzer.py"]
-        require(Path(engine.__file__).resolve() == budget.ROOT / entry["path"], "Entry drift")
+        expected = archive if key == "merged" else entry["path"]
+        require(Path(engine.__file__).resolve() == budget.ROOT / expected, "Entry drift")
         for original, record in sources.items():
             path = record["path"]
             sha = freeze["runtime_sha256"][path]

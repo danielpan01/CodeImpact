@@ -1,6 +1,6 @@
 # Build plan and portfolio strategy
 
-## Active roadmap — updated December 13, 2026
+## Active roadmap — updated December 14, 2026
 
 **Recommendation accuracy is the current priority.** Milestones 1–6 match their
 implemented technical scope, including local deployment preparation. Live hosting
@@ -82,6 +82,8 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
 36. **Resolved imported bound methods on the shortuuid regression.** The legacy random test moves from rank 16 to 2. The local test remains first. Both score 82, with distinct call sites in both revisions. Full and production-only recall stays 1/2 at K=1 and rises from 1/2 to 2/2 at K=3, 5 and 10. All 17 conservative false positives remain. The 19 source labels are drafts pending independent review. Next, measure a fresh change with a captured method, a competing bypass and source-visible initialization before extending the proof to more call shapes. [Exact picks, displaced tests and evidence](../datasets/bound-alias-v1/README.md)
 
 37. **Measured the imported method on a fresh ULID change.** No single-module pair qualified in 200 screened changes. A separate multi-file comparison, declared after source screening and before measurement, used the first eligible change in that same order. Both frozen engines rank the caller 53rd and the bypass 55th among 192 unchanged tests. All five affected drafts miss the top ten on both inputs. An uncertain benchmark callback leads that ranking. Direct test edits fill the full head's first ten slots. The 213 source drafts await independent review. Next, trace the fixture-free `test_github_issue_452` through the package's `api.new` re-export, the default instance and its provider. Use the decoder in `test_github_issue_58` as a bypass before tackling the fixture that supplies two different modules. Keep the first result frozen as regression data. [Screen and source audit](../datasets/real-bound-alias-v1/README.md) · [Exact picks and misses](../datasets/real-bound-alias-v1/BUDGETS.md)
+
+38. **Resolved fixture-free ULID calls through the package re-export.** The two direct callers rise from unchanged ranks 107 and 108 to 1 and 2 on both inputs. Issue 58 stays at 109 with its decoder fallback. Recall moves from 0/5 to 1/5 at one slot and 2/5 at three, five and ten. All 184 uncapped draft false positives remain. The full head still starts with directly changed tests. ULID now serves as regression data with independent review pending. Next, trace the module-valued fixture in `tests/test_api_package.py` from the two literal rows through `request.param` to the calls at 131 and 139. Prove both provider bindings independently and keep the interface bypass. The remaining provider export-list read is a separate data dependency. [Proof and limits](../datasets/package-method-v1/README.md) · [Exact picks and misses](../datasets/package-method-v1/BUDGETS.md)
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

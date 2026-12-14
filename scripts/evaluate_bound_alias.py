@@ -3,9 +3,10 @@
 import argparse
 import json
 
-from codeimpact import analyzer
+from codeimpact.fresh_evaluate import bound_alias_source_hash
 from codeimpact.real_evaluate import require
 from scripts import evaluate_local_receiver as previous
+from scripts.frozen_v8 import bound_alias_analyzer as analyzer
 
 original = previous.original
 budget = previous.budget
@@ -21,9 +22,19 @@ def measure(*, reverse=False):
     require(budget.file_hash(TRANSITION) == ENGINE, "Bound alias engine drift")
     pins = budget.read(TRANSITION.parent, TRANSITION.name)
     require(pins["previous_receipt_sha256"] == previous.ENGINE, "Broken predecessor pin")
+    local = budget.read(previous.TRANSITION.parent, previous.TRANSITION.name)
+    require(
+        budget.file_hash(budget.ROOT / "scripts/frozen_v8/bound_alias_analyzer.py")
+        == local["current_sources_sha256"]["src/codeimpact/analyzer.py"],
+        "Archived bound alias entry drift",
+    )
     for path, sha in pins["current_sources_sha256"].items():
         require(
-            budget.file_hash(budget.safe_file(budget.ROOT, path)) == sha, f"Engine drift: {path}"
+            bound_alias_source_hash(
+                budget.ROOT, path, budget.file_hash(budget.safe_file(budget.ROOT, path))
+            )
+            == sha,
+            f"Engine drift: {path}",
         )
     baseline = previous.replay(reverse=reverse)
     freeze, request, trees, labels = original.verified_inputs(original.DATA, reverse=reverse)

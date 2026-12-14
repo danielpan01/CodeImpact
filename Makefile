@@ -338,3 +338,7 @@ evaluate-bound-alias:
 .PHONY: evaluate-real-bound-alias
 evaluate-real-bound-alias:
 	.venv/bin/python -m scripts.evaluate_real_bound_alias
+
+.PHONY: evaluate-package-method
+evaluate-package-method:
+	.venv/bin/python -m scripts.evaluate_package_method

@@ -1072,9 +1072,34 @@ EAGER_SQL_TRANSITION = Path("benchmarks/eager-sql-v1-preservation.json")
 JOINED_SQL_TRANSITION = Path("benchmarks/joined-sql-v1-preservation.json")
 LOCAL_RECEIVER_TRANSITION = Path("benchmarks/local-receiver-v1-preservation.json")
 BOUND_ALIAS_TRANSITION = Path("benchmarks/bound-alias-v1-preservation.json")
+PACKAGE_METHOD_TRANSITION = Path("benchmarks/package-method-v1-preservation.json")
+
+
+def bound_alias_source_hash(project: Path, path: str, actual: str) -> str:
+    if path == "src/codeimpact/analyzer.py" and (project / PACKAGE_METHOD_TRANSITION).is_file():
+        # The bound-alias milestone changed the resolver only. Its entry
+        # bytes are still pinned by the preceding local-receiver receipt.
+        transition, _ = read_metadata(project / PACKAGE_METHOD_TRANSITION)
+        alias, _ = read_metadata(project / BOUND_ALIAS_TRANSITION)
+        if (
+            actual == transition["current_sources_sha256"][path]
+            and transition["previous_receipt_sha256"] == file_hash(project / BOUND_ALIAS_TRANSITION)
+            and alias["previous_receipt_sha256"] == file_hash(project / LOCAL_RECEIVER_TRANSITION)
+        ):
+            local, _ = read_metadata(project / LOCAL_RECEIVER_TRANSITION)
+            return str(local["current_sources_sha256"][path])
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        PACKAGE_METHOD_TRANSITION,
+        BOUND_ALIAS_TRANSITION,
+        {"src/codeimpact/fresh_evaluate.py"},
+    )
 
 
 def local_receiver_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = bound_alias_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,
