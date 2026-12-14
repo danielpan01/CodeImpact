@@ -326,3 +326,7 @@ evaluate-joined-sql:
 .PHONY: evaluate-heldout-ranking
 evaluate-heldout-ranking:
 	.venv/bin/python -m scripts.evaluate_heldout_ranking
+
+.PHONY: evaluate-local-receiver
+evaluate-local-receiver:
+	.venv/bin/python -m scripts.evaluate_local_receiver

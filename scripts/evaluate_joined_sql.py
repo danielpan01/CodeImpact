@@ -5,14 +5,15 @@ import ast
 import json
 from dataclasses import asdict
 
-from codeimpact import analyzer
 from codeimpact.eager_sql import eager_paths
+from codeimpact.fresh_evaluate import joined_sql_source_hash
 from codeimpact.inner_generator import inner_paths
 from codeimpact.outer_generator import outer_paths
 from scripts import evaluate_eager_sql as eager
 from scripts import evaluate_split_registration as registration
 from scripts.evaluate_inner_generator import ranks
 from scripts.evaluate_outer_generator import delta
+from scripts.frozen_v8 import joined_sql_analyzer as analyzer
 
 budget = eager.budget
 original = eager.original
@@ -177,9 +178,16 @@ def compare(pair, settings, old, new, records):
 
 def measure(*, reverse=False):
     budget.require(budget.file_hash(TRANSITION) == ENGINE, "Joined SQL engine receipt drift")
-    for path, sha in json.loads(TRANSITION.read_bytes())["current_sources_sha256"].items():
+    sources = json.loads(TRANSITION.read_bytes())["current_sources_sha256"]
+    budget.require(
+        budget.file_hash(budget.ROOT / "scripts/frozen_v8/joined_sql_analyzer.py")
+        == sources["src/codeimpact/analyzer.py"],
+        "Archived joined SQL engine drift",
+    )
+    for path, sha in sources.items():
+        actual = budget.file_hash(budget.safe_file(budget.ROOT, path))
         budget.require(
-            budget.file_hash(budget.safe_file(budget.ROOT, path)) == sha, f"Engine drift: {path}"
+            joined_sql_source_hash(budget.ROOT, path, actual) == sha, f"Engine drift: {path}"
         )
     eager.verify_engine()
     records = review()

@@ -43,6 +43,7 @@ from codeimpact.guarded_writes import guarded_write_exclusions
 from codeimpact.import_provenance import VendorTrees
 from codeimpact.inner_generator import decision_changed, inner_paths
 from codeimpact.lexer_rule import isolated_rule_edit, rule_dependencies
+from codeimpact.local_receivers import index_local_receivers
 from codeimpact.mapping_write import mapping_write_bypasses
 from codeimpact.middle_tokens import MiddleTokenFilter
 from codeimpact.models import (
@@ -571,6 +572,7 @@ def build_index(
             )
     if fresh_methods:
         index_fresh_methods(index)
+        index_local_receivers(index)
         consumed_paths(index)
         streams = inner_paths(index, outer_paths(index))
         eager_paths(index, streams, rule_dependencies(index, streams))
@@ -1347,6 +1349,11 @@ def analyze(
     fresh_paths: dict[str, list[str]] = {}
     fresh_incoming: dict[str, set[str]] = defaultdict(set)
     for index in (before, after):
+        for source, target in sorted(index_local_receivers(index)):
+            fresh_incoming[target].add(source)
+            if target in active_targets and source not in changed:
+                fresh_paths.setdefault(source, [source, target])
+                paths.setdefault(source, [source, target])
         for helper, target in sorted(index_fresh_methods(index)):
             fresh_incoming[target].add(helper)
             if target in active_targets:

@@ -1070,9 +1070,22 @@ LEXER_RULE_TRANSITION = Path("benchmarks/lexer-rule-v1-preservation.json")
 SPLIT_REGISTRATION_TRANSITION = Path("benchmarks/split-registration-v1-preservation.json")
 EAGER_SQL_TRANSITION = Path("benchmarks/eager-sql-v1-preservation.json")
 JOINED_SQL_TRANSITION = Path("benchmarks/joined-sql-v1-preservation.json")
+LOCAL_RECEIVER_TRANSITION = Path("benchmarks/local-receiver-v1-preservation.json")
+
+
+def joined_sql_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        LOCAL_RECEIVER_TRANSITION,
+        JOINED_SQL_TRANSITION,
+        {"src/codeimpact/analyzer.py", "src/codeimpact/fresh_evaluate.py"},
+    )
 
 
 def eager_sql_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = joined_sql_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,

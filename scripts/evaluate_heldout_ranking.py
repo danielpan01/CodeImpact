@@ -4,11 +4,11 @@ import argparse
 import json
 from pathlib import Path
 
-from codeimpact import analyzer
 from codeimpact.real_evaluate import require
 from scripts import evaluate_fixed_budget as budget
 from scripts.evaluate_real_fresh_method import ranked
 from scripts.frozen_v8 import fresh_method_analyzer
+from scripts.frozen_v8 import joined_sql_analyzer as analyzer
 
 DATA = budget.ROOT / "datasets/heldout-ranking-v1"
 FREEZE = "0c6f96d3fc7ee4ad19aacd2e5784d22b80e6bb0f5ec70403c52d2377e4849f77"
@@ -68,7 +68,9 @@ def verified_inputs(directory, *, reverse):
             require(budget.file_hash(budget.safe_file(root, path)) == digest, f"Drift: {path}")
     for name, module in ENGINES.items():
         pin = freeze["engines"][name]
-        entry = budget.safe_file(budget.ROOT, pin["entry"])
+        # The archived entry is byte-identical to the original merged analyzer.
+        path = "scripts/frozen_v8/joined_sql_analyzer.py" if name == "merged" else pin["entry"]
+        entry = budget.safe_file(budget.ROOT, path)
         require(
             Path(module.__file__).resolve() == entry and budget.file_hash(entry) == pin["sha256"],
             f"Engine drift: {name}",

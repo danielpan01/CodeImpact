@@ -6778,3 +6778,24 @@ The analyzer and score stayed frozen.
 | Full merge gate | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite production build. Pytest reported 3,524 passed in 4,705.22 seconds with 92% statement coverage. The Linux-only `RLIMIT_AS` check skipped on macOS. The 89 warnings were 88 invalid escapes in captured Schema source and one Starlette TestClient deprecation. |
 
 [Source audit, exact picks and misses](../datasets/heldout-ranking-v1/README.md) · [First measurement](../datasets/heldout-ranking-v1/first-result.json)
+
+## Fresh local receiver across range loops (December 13, 2026)
+
+Started on clean merged `main` at `b872feb39aee8f3304b27023732d982858976bcc`.
+Before edits, `make evaluate-heldout-ranking` reproduced the first report
+byte for byte. All 19 scores were 40. `ClassShortUUIDTest.test_alphabet`
+ranked first and the local and legacy random tests ranked sixth and
+sixteenth. The frozen source drafts now serve as regression data.
+Independent review is pending.
+
+| Check | Observed result |
+| --- | --- |
+| Regressions | Before implementation five new checks failed and 20 controls passed. Additional controls caught a missing size field, a shadowed builtin in the setter and an opaque import. After tightening the proof, all 65 focused tests passed, including the historical gate, preservation chain and immediate-call regressions. |
+| Source audit | In both revisions the class call at 88 establishes the same local receiver. The setter stores the distinct alphabet and its size without replacing the method. Two nonempty range loops call the method at 90 and 93. Both sites support one new call edge to lines 102–108 before and 102–107 after. The analysis used captured source as data only. |
+| Graph and ranking | All 67 original edges remain. The 68th gives `ClassShortUUIDTest.test_random` resolved evidence, raising its score from 40 to 81 at distance one. Two unresolved diagnostics clear. No IDs, other witnesses, scores, graph direction, schema or labels changed. Both draft-affected tests remain selected among all 19. |
+| Full and production-only | The local receiver takes first place in both projections. At K=1, 3 and 5 recall improves from 0/2 to 1/2, displacing the alphabet, encoded-length and generation controls respectively. At K=10 precision stays 1/10 and recall 1/2. The sole remaining budget miss is the global bound alias in `LegacyShortUUIDTest.test_random` at rank 16. No unreviewed or uncertain picks. A separate calculation verified 16 budget rows, the documented order and every retained evidence hop. |
+| Preservation and determinism | The archived analyzer matches the starting entry point exactly. Hash seeds 11 and 73 crossed with normal and reversed snapshot order reproduced SHA-256 `1430a22d91cdbf50ae194595c5441109d4a9269dc3bb8d128993e0aa259f791b` for the original replay and `5a0f83805328737fff4d6924c98cd6bdac1083bd6224c1932d4e059193c53f0f` for `make evaluate-local-receiver`. Both successor projections share stable analyzer digest `2c677d4571ab537bb5185493989091b86a71254727aa7c83119ed8bd76f8110e`, excluding only `stats.elapsed_ms`. |
+| Offline gates | All 99 evaluation targets passed, including the 98 historical targets and the new local receiver gate. All seven sqlparse reports, the original shortuuid report and the successor matched their respective pinned files byte for byte. |
+| Full merge gate | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite production build. Pytest reported 3,568 passed in 4,667.39 seconds with 92% statement coverage. The Linux-only `RLIMIT_AS` test skipped on macOS. The 89 warnings comprised 88 invalid escapes in captured Schema source and one Starlette TestClient deprecation. |
+
+[Source audit and exact budgets](../datasets/local-receiver-v1/README.md) · [Successor report](../datasets/local-receiver-v1/successor.json) · [Engine preservation](../benchmarks/local-receiver-v1-preservation.json)
