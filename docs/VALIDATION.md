@@ -6903,3 +6903,24 @@ list. The fixture proof does not resolve that data read or the later
 `api.parse(value)` call.
 
 [Source traces and limits](../datasets/module-fixture-v1/README.md) · [Exact picks, misses and displacements](../datasets/module-fixture-v1/BUDGETS.md) · [Successor receipt](../datasets/module-fixture-v1/successor.json)
+
+## ULID provider export-list evidence (December 14, 2026)
+
+The starting tree was clean on merged `main` at
+`0c5045d9a5655894cba40378b3581dbb8cf7117a`. Before editing,
+`make evaluate-module-fixture` reproduced its original receipt byte for
+byte. ULID remains regression data. The frozen labels are source drafts
+pending independent review. The reader tests the type of a changed list.
+The evidence makes no claim of a runtime failure.
+
+| Check | Observed result |
+| --- | --- |
+| Regressions | Before implementation, 19 tests failed and 23 passed. One negative case also exposed the shorter existing fallback for a test module that reassigns the attribute. Its assertion now checks that precise prior path. The final 159 focused tests passed, including the renamed package, one-sided proof, unknown mutation, import and builtin shadowing, direct edits, the previous module-data rule, all four resolved callers and receipt tampering. |
+| Graph and score | The new `module` edge locates the read at `tests/test_providers_package.py:16` and cites `ulid/providers/__init__.py` at base 14 and head 15. The one-hop conservative score is 50, up from 40. The full graph retains all 680 prior edges and production only retains all 649. Each graph gains one edge. All other scores, explanations, warnings, selected IDs and the report schema remain intact. |
+| Unchanged tests | The reader goes from 151 to 5 on both inputs. At K=1, 3, 5 and 10, precision is 1/1, 3/3, 5/5 and 5/8. Recall is 1/5, 3/5, 5/5 and 5/5. The reader displaces the uncertain `test_ulid_new` at five and `test_api_from_timestamp_calls_provider_randomness` at ten. Two uncertain picks and three unnecessary picks remain at ten. The uncapped population still includes all 192 tests with 5 TP, 184 FP, 0 FN, 0 TN and three uncertain. |
+| Complete heads | The reader moves from 170 to 24 on the full change, after 19 direct edits and four calls. The full top ten stay at 8/18 affected. Production only moves the reader from 154 to 5 and top-ten recall from 4/8 to 5/8. A separate calculation from frozen labels and ordered witnesses checked all 32 before and after budget rows, including the exact displaced IDs. |
+| Preservation | The archived entry matches the predecessor SHA-256 `8b6535e80f1b3a39833034c8cef4d6c1ee77cad41bada953fbc9abfcbe631bed`. The three shortuuid and four ULID receipts matched byte for byte across seeds 11 and 73 with original and reversed file order in 28 runs. The new receipt SHA-256 is `1d1230330958ce5e9997091a586262ce9247797d043f21efb170ee86d82ace70`. |
+| Offline gates | All 103 historical evaluation targets and the new `make evaluate-export-list` target passed locally, including the v6 and v7 suites. CI includes the new gate. Excluding only `stats.elapsed_ms`, the full and production-only report hashes are `c20a2b6b9a02c1facea2afc590f6bb9d707b047a92b19525d5afb7d893b66845` and `2ea2756ea10ef225a252f56bc031c047bb9a7660dd2380c9e654c2fd3887ac7b`. |
+| Full check | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite production build. Pytest reported 3,761 passed, one skipped and 89 warnings in 7,119.78 seconds. Statement coverage was 92% overall and 95% for the new resolver. The Linux-only `RLIMIT_AS` test skipped on macOS. Captured Schema strings accounted for 88 invalid-escape warnings and Starlette emitted one TestClient deprecation warning. |
+
+[Source audit and scope](../datasets/export-list-v1/README.md) · [Budget tables](../datasets/export-list-v1/BUDGETS.md) · [Successor receipt](../datasets/export-list-v1/successor.json)

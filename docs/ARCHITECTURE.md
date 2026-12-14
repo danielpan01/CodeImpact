@@ -62,7 +62,7 @@ Edges point **from dependent to dependency**:
   or a test-scoped comparison trace.
 - `fixture`: a supported test parameter or an explicit pytest mark requests a source-defined fixture.
 - `import`: a module, or a function with a supported direct local import, imports a known module.
-- `module`: a symbol depends conservatively on its own module's initialization or has a bounded, test-specific dependency on an initialized rule table in another module.
+- `module`: a symbol depends conservatively on its own module's initialization or has a bounded, test-specific dependency on an initialized rule table or literal export list in another module.
 
 No runtime import takes place. Selected `import`, `from ... import`, aliases,
 relative imports and a conventional leading `src/` directory are supported.
@@ -1791,6 +1791,43 @@ value returns unchanged through the matching membership or fixed word-boundary
 guard. That result can feed another supported call. The proof also audits peer
 test effects, including balanced insertion and removal of an absent literal.
 It filters only the proven production-table contribution. [Source proof and scope](UNCOUNTABLE_GUARD_REVIEW.md)
+
+### Guarded export-list reads
+
+`export_list.export_reads` indexes a specific data dependency in each
+revision. The supported top-level test takes no arguments or decorators.
+After an optional docstring it asserts `hasattr(child, "__all__")` and then
+`isinstance(child.__all__, list)`. The resolver checks the complete body,
+builtin names and single earlier `from parent import child` binding. The
+parent and child must both be captured packages. The child ends in a
+unique assignment of a nonempty list of at most 256 distinct public name
+strings with earlier bindings. The read is at the attribute expression
+in the second assertion. Its typed `module` edge cites the assignment
+line in the evidence text. The target location covers the module as
+required by the existing report contract.
+
+A three-file layout supports a passive parent, literal child bindings
+and a client with inert sibling assertions. For the larger package,
+separate AST fingerprints restrict the surrounding production and
+test code to the audited contexts. The production check uses sorted
+package-relative paths and omits only the final assignment. The test
+check uses snapshot paths and omits only the structurally checked
+reader. Peer tests, hooks, fixtures, constructors and parent exports
+remain in scope. This permits head production with base tests. Unknown
+mutations, shadowing or an unrecognized initializer prevent that
+revision's edge. The proof assumes ordinary imports and isolated tests
+without external patching. It stops at eight candidate bodies per index
+and declines parse errors or snapshots above 64 files.
+
+After traversal, only a changed list on the same active child in both
+revisions can shorten the unchanged reader's two-hop fallback through
+its test module to the parent or child. A one-sided edge stays in the
+graph without strengthening the recommendation. Existing calls, direct
+edits and unrelated paths retain precedence. The original graph remains
+available and only the reader's conservative score uses the extra incoming
+dependency. A type check observes the list even when the result stays
+true. No claim is made about test failure or calls to exported members.
+[Source trace and rankings](../datasets/export-list-v1/README.md)
 
 ## Additive package exports
 

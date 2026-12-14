@@ -346,3 +346,7 @@ evaluate-package-method:
 .PHONY: evaluate-module-fixture
 evaluate-module-fixture:
 	.venv/bin/python -m scripts.evaluate_module_fixture
+
+.PHONY: evaluate-export-list
+evaluate-export-list:
+	.venv/bin/python -m scripts.evaluate_export_list
