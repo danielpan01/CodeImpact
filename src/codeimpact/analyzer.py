@@ -34,6 +34,7 @@ from codeimpact.eager_sql import eager_paths
 from codeimpact.equality import EqualityMode, add_comparison_edges, add_keyed_extrema_edges
 from codeimpact.explicit_reexports import add_reexport_edges
 from codeimpact.export_list import export_reads
+from codeimpact.export_loop import loop_reads
 from codeimpact.export_membership import membership_reads
 from codeimpact.filename_dispatch import PRODUCTION as FILENAME_MODULE
 from codeimpact.filename_dispatch import filename_exclusions
@@ -579,6 +580,7 @@ def build_index(
         index_local_receivers(index)
         index_package_methods(index)
         export_reads(index)
+        loop_reads(index)
         if fixtures:
             membership_reads(index)
             index_module_fixture_calls(index)
@@ -1293,6 +1295,8 @@ def analyze(
     # two-hop fallback through this same import, after proving an export
     # change on the same package in both snapshots. Leave other seeds alone.
     old_lists, new_lists = export_reads(before), export_reads(after)
+    old_lists.update(loop_reads(before))
+    new_lists.update(loop_reads(after))
     if fixtures:
         old_lists.update(membership_reads(before))
         new_lists.update(membership_reads(after))
