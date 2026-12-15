@@ -47,7 +47,8 @@ A change to `discount(total)` can affect an unchanged API test through `test_cre
 | **Fresh export-list comparison** | On a Multidict tuple reorder, both frozen engines rank the membership reader 126th and a bypass first. All 332 recommendations tie on conservative evidence. [Exact picks, draft labels and limits](datasets/real-export-list-v1/README.md) |
 | **Fixture-supplied export tuple membership** | On the Multidict regression, line 70 now has direct module evidence in both revisions. The reader moves from 126th to first. Both membership answers and all uncapped selections stay unchanged. [Source trace and displacements](datasets/export-membership-v1/README.md) |
 | **Fresh export membership search** | Across 15,296 revision pairs, 78 changed the set of exported names. No unchanged test queried a name whose membership changed. Fresh ranking remains unmeasured. [Search ledger and exclusions](datasets/real-export-membership-v1/README.md) |
-| **Export reader history** | Five package assertions tested eleven names across three histories. Nine names joined the exports with their readers. Two stayed absent. Ranking on a changed answer remains unmeasured. [Source traces and offline replay](datasets/export-reader-history-v1/README.md) |
+| **Export reader history** | Five package assertions tested eleven names across three histories. Nine names joined the exports with their readers. Two stayed absent. Ranking on a naturally occurring change in membership remains unmeasured. [Source traces and offline replay](datasets/export-reader-history-v1/README.md) |
+| **Controlled Trendspyg membership** | Holding the release tests and imports fixed, both frozen engines place the only draft-affected reader 55th. The named-import bypass ranks first. Neither engine identifies the loop's membership read directly. [Controlled results and exact picks](datasets/trendspyg-membership-v1/README.md) |
 | **Constructor and factory arguments** | Tracks bounded default overrides, partial factories, forwarded options and early exits; uncertain cases retain recommendations. |
 | **Bounded test discovery** | Recognizes `test_` definitions and direct mixed-case methods of statically identified `unittest.TestCase` classes in `test.py`, `test_*.py` and `*_test.py`. |
 | **Explainable test priorities** | Uses cycle-safe reverse traversal and deterministic heuristic scores, with a typed evidence path for each recommendation. |
@@ -787,6 +788,7 @@ make evaluate-real-export-list
 make evaluate-export-membership
 make evaluate-real-export-membership
 make evaluate-export-reader-history
+make evaluate-trendspyg-membership
 make verify-pilot
 cd web
 npm run install:browsers

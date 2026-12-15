@@ -1,6 +1,6 @@
 # Build plan and portfolio strategy
 
-## Active roadmap — updated December 14, 2026
+## Active roadmap — updated December 15, 2026
 
 **Recommendation accuracy is the current priority.** Milestones 1–6 match their
 implemented technical scope, including local deployment preparation. Live hosting
@@ -129,11 +129,19 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     slugs. Five package assertions supplied eleven inputs. None changed
     membership with the reader present on both sides. Nine names were
     added with their tests and two stayed absent. Both frozen engines
-    remain unchanged. Fresh ranking is unmeasured. Next, isolate the
-    four Trendspyg list additions on the same head source and tests,
-    preserving the attribute checks and named-import control. Report
-    that controlled comparison separately from real upstream results.
+    remain unchanged. Fresh ranking is unmeasured.
     [Source audit, ledger and replay](../datasets/export-reader-history-v1/README.md)
+45. **Measured a controlled change to Trendspyg's export list.** Holding
+    the head tests, imports and implementations fixed isolates four
+    additions. Both frozen engines rank the named-import bypass first
+    and the only draft-affected reader 55th via module fallback.
+    Recall is 0/1 at all four budgets and 1/1 uncapped, with 159 draft
+    false positives. Independent review is pending. Next, investigate a
+    direct module-data edge at the membership read in a test method's
+    literal loop. Prove the package binding, stable list and preceding
+    attribute check in each revision. Keep fallback where those facts
+    are uncertain. Measure the reader's rank with scoring held fixed.
+    [Controlled pair and first measurement](../datasets/trendspyg-membership-v1/README.md)
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

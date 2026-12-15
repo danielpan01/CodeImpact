@@ -366,3 +366,7 @@ evaluate-real-export-membership:
 .PHONY: evaluate-export-reader-history
 evaluate-export-reader-history:
 	.venv/bin/python -m scripts.search_export_readers
+
+.PHONY: evaluate-trendspyg-membership
+evaluate-trendspyg-membership:
+	.venv/bin/python -m scripts.evaluate_trendspyg_membership
