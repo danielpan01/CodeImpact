@@ -44,6 +44,7 @@ A change to `discount(total)` can affect an unchanged API test through `test_cre
 | **Package re-exports of bound methods** | On the ULID regression, two fixture-free calls to `api.new()` rise from ranks 107 and 108 to first and second among unchanged tests. The decoder stays at rank 109. Three affected drafts remain outside the top ten. [Source trace](datasets/package-method-v1/README.md) · [Budget comparison](datasets/package-method-v1/BUDGETS.md) |
 | **Module-valued pytest fixtures** | On the same ULID regression, calls through two fixture rows move from ranks 55 and 65 to first and second among unchanged tests. Top-ten recall rises from 2/5 to 4/5 in both projections. One provider export-list read remains outside ten slots. [Evidence and limits](datasets/module-fixture-v1/README.md) · [Exact rankings](datasets/module-fixture-v1/BUDGETS.md) |
 | **Guarded export-list reads** | On the ULID regression the provider list reader moves from 151st to fifth among unchanged tests. The first five now cover 5/5 affected drafts. Direct edits still lead on the full head. [Evidence and limits](datasets/export-list-v1/README.md) · [Exact rankings](datasets/export-list-v1/BUDGETS.md) |
+| **Fresh export-list comparison** | On a Multidict tuple reorder, both frozen engines rank the membership reader 126th and a bypass first. All 332 recommendations tie on conservative evidence. [Exact picks, draft labels and limits](datasets/real-export-list-v1/README.md) |
 | **Constructor and factory arguments** | Tracks bounded default overrides, partial factories, forwarded options and early exits; uncertain cases retain recommendations. |
 | **Bounded test discovery** | Recognizes `test_` definitions and direct mixed-case methods of statically identified `unittest.TestCase` classes in `test.py`, `test_*.py` and `*_test.py`. |
 | **Explainable test priorities** | Uses cycle-safe reverse traversal and deterministic heuristic scores, with a typed evidence path for each recommendation. |
@@ -779,6 +780,7 @@ make evaluate-real-bound-alias
 make evaluate-package-method
 make evaluate-module-fixture
 make evaluate-export-list
+make evaluate-real-export-list
 make verify-pilot
 cd web
 npm run install:browsers
