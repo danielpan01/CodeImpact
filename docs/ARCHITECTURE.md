@@ -1864,6 +1864,43 @@ fixture inputs keep their prior evidence. The score formula and the
 guarded child-package list rule stay unchanged.
 [Multidict proof and replay](../datasets/export-membership-v1/README.md)
 
+### Guarded export membership in a literal loop
+
+`export_loop.loop_reads` checks a plain test method in a top-level
+`Test*` class with no inheritance, decorators or custom setup. The
+method takes one ordinary receiver. After an optional docstring its
+whole body must loop over a tuple of 1–16 exact public name strings of
+at most 64 characters. Each iteration asserts `hasattr(package, name)`
+and then `name in package.__all__` using the same bindings. The package
+must have one earlier unaliased import. Neither the receiver, local
+target nor module scope may shadow that binding or builtin `hasattr`.
+
+The final package assignment must bind a literal list of at most 256
+distinct identifier strings. For each reached name, the guard requires
+a separate earlier binding to an ordinary function or literal, either
+local or explicitly imported from a captured sibling. Membership in the
+list alone cannot establish that attribute. The passive import proof
+checks the initializer and its transitive imports. Simple clients admit
+inert statements and sibling named-import callability checks. The larger
+audited context uses separate AST fingerprints for package code and
+peers, omitting only the checked list assignment and reader method.
+Changes to unaudited initialization, setup or mutation paths disable
+the proof. The same assumptions about ordinary imports and isolated
+tests apply. Snapshots above 64 files or containing parse failures are
+excluded. At most eight candidate loops are checked per revision.
+
+The edge starts at the membership expression and includes the first
+false answer in the reached count. Later rows cannot influence that
+revision. For a fixed sequence, the successful prefix determines all
+observable answers. The export-data traversal compares those prefixes
+and shortens only an existing two-hop fallback to the same active
+package when both revisions prove a read and the prefixes differ.
+An unrelated addition, a reorder, or a change hidden behind a prior
+failure retains the existing path. One-sided reads remain in the graph.
+Direct edits and independent witnesses keep precedence. The edge remains
+conservative under the existing score and stable-ID ordering.
+[Controlled trace and ranking](../datasets/export-loop-v1/README.md)
+
 ## Additive package exports
 
 For a top-level package whose initializer contains only explicit child imports

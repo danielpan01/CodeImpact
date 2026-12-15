@@ -2,13 +2,15 @@
 
 import argparse
 import json
+from pathlib import Path
 
-from codeimpact import analyzer
+from codeimpact.fresh_evaluate import export_membership_source_hash
 from codeimpact.real_evaluate import require
 from scripts import evaluate_export_list as ulid
 from scripts import evaluate_real_export_list as previous
 from scripts.evaluate_fixed_budget import ROOT, file_hash, read, safe_file, stable_digest
 from scripts.evaluate_real_bound_alias import competition, evidence
+from scripts.frozen_v8 import export_membership_analyzer as analyzer
 
 DATA = ROOT / "datasets/export-membership-v1"
 TRANSITION = ROOT / "benchmarks/export-membership-v1-preservation.json"
@@ -113,7 +115,10 @@ def measure(*, reverse=False):
         "Broken export list transition",
     )
     for path, sha in pins["current_sources_sha256"].items():
-        require(file_hash(safe_file(ROOT, path)) == sha, f"Engine drift: {path}")
+        current = file_hash(safe_file(ROOT, path))
+        require(export_membership_source_hash(ROOT, path, current) == sha, f"Engine drift: {path}")
+        if path == "src/codeimpact/analyzer.py":
+            require(file_hash(Path(analyzer.__file__)) == sha, "Archived membership entry drift")
     baseline = previous.replay(reverse=reverse)
     requests, trees, settings, labels = previous.inputs(previous.DATA, reverse)
     digests = baseline["engines"]["merged"]["reports"]

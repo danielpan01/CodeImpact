@@ -136,12 +136,19 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     additions. Both frozen engines rank the named-import bypass first
     and the only draft-affected reader 55th via module fallback.
     Recall is 0/1 at all four budgets and 1/1 uncapped, with 159 draft
-    false positives. Independent review is pending. Next, investigate a
-    direct module-data edge at the membership read in a test method's
-    literal loop. Prove the package binding, stable list and preceding
-    attribute check in each revision. Keep fallback where those facts
-    are uncertain. Measure the reader's rank with scoring held fixed.
+    false positives. Independent review is pending.
     [Controlled pair and first measurement](../datasets/trendspyg-membership-v1/README.md)
+46. **Added module evidence for guarded literal loops in test methods.**
+    In the controlled pair, the first false membership ends the base
+    loop. The head reaches all four reads. The new edge at line 226
+    moves the reader from 55th to ninth. At K = 10 draft precision
+    rises from 0/10 to 1/10 and recall from 0/1 to 1/1. The named-import
+    bypass still leads at score 50 and K = 1, 3 and 5 still miss the
+    reader. Uncapped selections and all 159 false positives stay fixed.
+    Trendspyg is regression data. Next, measure how often direct data
+    reads tie with incidental imports on other changes before considering
+    any change to ranking. Keep the full suite as the merge gate.
+    [Exact picks and limits](../datasets/export-loop-v1/README.md)
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

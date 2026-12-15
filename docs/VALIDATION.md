@@ -7089,3 +7089,44 @@ retains every ID and witness. Analyzer behavior and scoring stayed fixed.
 | Export gates | The six historical targets for v4 re-exports, ULID, Multidict, its membership successor and both search ledgers passed. The new offline `make evaluate-trendspyg-membership` passed locally and was added to CI. Hosted CI was not run. |
 | Determinism | Seeds 11 and 73 with both original and reversed snapshot order reproduced the first receipt byte for byte, SHA-256 `d0240953ddd3e78afe96934d16315c901f7189ce22382b1975a4d7d48160210d`. The stable application digest excludes only `stats.elapsed_ms`. |
 | Full check | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite build. Pytest reported 3,881 passed, one skipped and 89 warnings in 5,225.89 seconds with 92% statement coverage. The Linux-only address-space check skipped on macOS. There were 88 captured Schema escape warnings and one Starlette deprecation warning. |
+
+## Literal-loop export membership (December 15, 2026)
+
+Started on clean merged `main` at `11c368d622e7530b3219ab726bd5223ab54de6c9`.
+Before editing, `make evaluate-trendspyg-membership` reproduced the
+[controlled baseline](../datasets/trendspyg-membership-v1/first-result.json).
+Both frozen engines put the reader 55th and the named-import control
+first. The original 359 source drafts remain frozen. Independent review
+is pending. This is controlled regression evidence. No upstream code ran.
+
+**The reader now ranks ninth.** One conservative `module` edge from
+`tests/test_monitor.py::TestExports.test_package_level_exports` at line 226
+reaches the package initializer at 1–105 before and 1–109 after. Line 73
+assigns the list. With assertions enabled, the attribute check succeeds
+before the first membership assertion would stop the base loop. The
+head would reach all four rows. The new edge retains those separate
+counts. The score rises from 40 to 50 under the existing formula.
+The named import at `tests/test_async_mocked.py:18` still wins the tie.
+All 1,071 previous edges and the 159 other recommendations' scores and
+witnesses are unchanged.
+
+| K | Precision before → after | Recall before → after | Change |
+| ---: | --- | --- | --- |
+| 1 | 0/1 → 0/1 | 0/1 → 0/1 | Same bypass |
+| 3 | 0/3 → 0/3 | 0/1 → 0/1 | Same picks |
+| 5 | 0/5 → 0/5 | 0/1 → 0/1 | Same picks |
+| 10 | 0/10 → 1/10 | 0/1 → 1/1 | Reader enters at 9, displacing `tests/test_rss_downloader.py::TestAsyncRSSCacheFunctionality.test_async_rss_caching` |
+
+Uncapped selections remain 160/359 with one draft TP, 159 FP, zero FN
+and 199 TN. No labels are uncertain. All budget slots are filled.
+[Exact picks, audit and assumptions](../datasets/export-loop-v1/README.md)
+and the [successor receipt](../datasets/export-loop-v1/successor.json)
+are separate from the original measurement.
+
+| Check | Observed result |
+| --- | --- |
+| Regressions | Before implementation 11 failed and 25 passed. Afterward 209 focused checks passed, including 42 loop tests, the preservation chain, negative controls, the renamed passive package and the active Multidict and ULID reports. |
+| Preservation | The archived analyzer entries matched Git at `cfb6880` and `7850aa5` byte for byte. The [source transition](../benchmarks/export-loop-v1-preservation.json) links the new analyzer and preserved predecessor. Prior snapshots, labels and receipts stayed unchanged. |
+| Historical gates | At seeds 11 and 73, the v4 re-export, ULID export-list, fresh Multidict, Multidict membership, two search ledger and controlled Trendspyg gates passed. Reversing snapshot order also passed for each source replay. The two ledgers have no analysis snapshots. |
+| New gate | `make evaluate-export-loop` passed locally and is configured in CI. At seeds 11 and 73 with forward and reversed snapshot order the receipt matched byte for byte, SHA-256 `e3918b660ce3c514bae20bdd0b02bf284f35e4d2aa455e29cdb9a0d87d5461d3`. Only `stats.elapsed_ms` is omitted from the stable application report hash. Hosted CI was not run. |
+| Full check | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite build. Pytest reported 3,923 passed, one skipped and 89 warnings in 5,739.41 seconds. Statement coverage was 92% overall and 94% in `export_loop.py`. The Linux-only memory-limit test skipped on macOS. The warnings were 88 captured Schema escape warnings and one Starlette deprecation. |

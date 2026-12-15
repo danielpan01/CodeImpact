@@ -7,13 +7,12 @@ import hashlib
 import json
 from pathlib import Path
 
-from codeimpact import analyzer
 from codeimpact.models import AnalysisRequest
 from codeimpact.real_evaluate import require
 from scripts import evaluate_fixed_budget as budget
 from scripts.evaluate_branch_ranking import evidence
 from scripts.evaluate_real_bound_alias import competition
-from scripts.frozen_v8 import export_list_analyzer
+from scripts.frozen_v8 import export_list_analyzer, export_membership_analyzer
 
 DATA = budget.ROOT / "datasets/trendspyg-membership-v1"
 FREEZE = "cd3286fc20713c78b70f359f759eb780b64572a9630b041948518e5dbcbf09e0"
@@ -22,7 +21,7 @@ PARENT = "f28354769f3e15c13b896bb4d69847e9f0bebacf"
 HEAD = "a02aef6c9c49448753c150deaf5401f6491f6d20"
 ENGINES = {
     "predecessor": ("cfb6880c58ac5ee6c0dc432c5e7b07a97850570b", export_list_analyzer),
-    "merged": ("7850aa50a00ae57cb748a199fbc2fa442feea5bc", analyzer),
+    "merged": ("7850aa50a00ae57cb748a199fbc2fa442feea5bc", export_membership_analyzer),
 }
 INIT = "trendspyg/__init__.py"
 NAMES = ("watch_google_trends_rss", "diff_trends", "filter_changes", "post_webhook")
@@ -35,7 +34,10 @@ def check_engines(freeze):
         pin = freeze["engines"][key]
         require(pin["revision"] == revision, "Engine revision drift")
         for name, source in pin["sources"].items():
-            path = budget.safe_file(budget.ROOT, source["path"])
+            relative = source["path"]
+            if key == "merged" and relative == "src/codeimpact/analyzer.py":
+                relative = "scripts/frozen_v8/export_membership_analyzer.py"
+            path = budget.safe_file(budget.ROOT, relative)
             require(budget.file_hash(path) == source["sha256"], f"Engine source drift: {name}")
             if name == "src/codeimpact/analyzer.py":
                 require(Path(engine.__file__).resolve() == path, "Analyzer entry drift")

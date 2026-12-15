@@ -370,3 +370,7 @@ evaluate-export-reader-history:
 .PHONY: evaluate-trendspyg-membership
 evaluate-trendspyg-membership:
 	.venv/bin/python -m scripts.evaluate_trendspyg_membership
+
+.PHONY: evaluate-export-loop
+evaluate-export-loop:
+	.venv/bin/python -m scripts.evaluate_export_loop
