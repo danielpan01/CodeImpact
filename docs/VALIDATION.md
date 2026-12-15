@@ -7051,3 +7051,41 @@ metrics and uncapped counts remain unavailable.
 | Full check | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite build. Pytest reported 3,867 passed, one skipped and 89 warnings in 5,248.43 seconds with 92% statement coverage. The Linux-only memory-limit test skipped on macOS. Captured Schema strings accounted for 88 invalid-escape warnings and Starlette emitted one deprecation warning. |
 
 [Trace and limits](../datasets/export-reader-history-v1/README.md) · [Pinned ledger](../datasets/export-reader-history-v1/search.json)
+
+## Controlled Trendspyg export membership (December 15, 2026)
+
+Started from clean merged `main` at `c3dca7cb2c89af435cc243925c2ef3d55265a799`.
+The [reader-history replay](../datasets/export-reader-history-v1/README.md)
+still has no qualifying fresh pair. The [controlled benchmark](../datasets/trendspyg-membership-v1/README.md)
+uses both original revisions for provenance and only the release source
+for measurement. The parent lacks the reader. The gate verifies both Git
+commits, complete supported snapshots, license and per-file hashes. The
+only controlled difference is four export lines in the initializer.
+All 37 files are present on each side.
+
+The [premeasurement freeze](../datasets/trendspyg-membership-v1/freeze.json)
+covers the protocol, original and controlled inputs, license, 359 source
+drafts, settings and engine sources. All 55 predecessor and 56 membership
+engine files matched their respective Git revisions `cfb6880` and `7850aa5`
+byte for byte. Independent label review is pending. There were no discovery
+gaps, unreviewed definitions or uncertain labels under the stated assumptions.
+No upstream code ran. With successful imports and enabled assertions the
+four attributes would exist on both sides. The base would stop at the first
+false membership assertion and the head would reach four true assertions.
+
+**Both engines missed the reader at K = 1, 3, 5 and 10.** Precision and
+recall were zero at every budget. No entries, displacements, uncertain
+picks or unused slots occurred. The named-import bypass led on a one-hop
+import at line 18 (score 50). The reader ranked 55th on a two-hop path
+through its test module and line 12 import (score 40). Both paths hold in
+both revisions. The loop at line 226 received no direct data evidence.
+Uncapped, both selected 160/359 with one draft TP, 159 FP, zero FN and
+199 TN. Precision was 1/160 and recall 1/1. The [first receipt](../datasets/trendspyg-membership-v1/first-result.json)
+retains every ID and witness. Analyzer behavior and scoring stayed fixed.
+
+| Check | Observed result |
+| --- | --- |
+| Focused regressions | 166 passed, including 14 new cases covering the two source traces, original Git blob tampering, projection scope, input and receipt hashes, reordered files, rank drift and one-sided evidence drift. |
+| Export gates | The six historical targets for v4 re-exports, ULID, Multidict, its membership successor and both search ledgers passed. The new offline `make evaluate-trendspyg-membership` passed locally and was added to CI. Hosted CI was not run. |
+| Determinism | Seeds 11 and 73 with both original and reversed snapshot order reproduced the first receipt byte for byte, SHA-256 `d0240953ddd3e78afe96934d16315c901f7189ce22382b1975a4d7d48160210d`. The stable application digest excludes only `stats.elapsed_ms`. |
+| Full check | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite build. Pytest reported 3,881 passed, one skipped and 89 warnings in 5,225.89 seconds with 92% statement coverage. The Linux-only address-space check skipped on macOS. There were 88 captured Schema escape warnings and one Starlette deprecation warning. |
