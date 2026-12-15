@@ -1829,6 +1829,41 @@ dependency. A type check observes the list even when the result stays
 true. No claim is made about test failure or calls to exported members.
 [Source trace and rankings](../datasets/export-list-v1/README.md)
 
+### Membership in a package export tuple
+
+With fixture analysis enabled, `export_membership.membership_reads`
+checks a separate top-level test shape. The sole assertion after any
+docstring must be `assert item in package.__all__`. The test receives one
+required argument and has no decorators. The package must resolve through
+a unique, earlier, unaliased import. The same-directory conftest must
+supply a single direct pytest fixture whose only operation returns
+`request.param`. Two literal strings form the parameter tuple. Optional
+IDs are also a pair of strings. The scope can be omitted or set to
+`session`. Each string is bounded to 64 characters. A unique assignment
+binds a nonempty tuple of at most 256 distinct identifier strings.
+
+In a closed three-file snapshot the proof checks every package, fixture
+and client statement for the supported passive forms. The larger audited
+contexts hash sorted paths and parsed syntax, replacing only the checked
+assignment with a placeholder at its original position. This covers the
+probe before assignment, both implementation imports, ABC registration,
+fixture registration, hooks and peers. The native branch uses the
+extension already loaded by the probe under normal import semantics.
+The proof assumes ordinary package and pytest behavior without external
+patching. It cannot identify or inspect a substituted runtime binary.
+Parse errors, more than 64 files or an assertion beyond the first eight
+candidate sites decline.
+
+Each revision can contribute an edge at the attribute read. Shortening
+the import path requires proof in both revisions, a change in the ordered
+tuple and an existing two-hop fallback to the same active package.
+The edge uses conservative `module` evidence and cites the assignment
+and fixture lines. It describes reading the tuple even when both strings
+remain members. Positional indexing, unproved initialization and dynamic
+fixture inputs keep their prior evidence. The score formula and the
+guarded child-package list rule stay unchanged.
+[Multidict proof and replay](../datasets/export-membership-v1/README.md)
+
 ## Additive package exports
 
 For a top-level package whose initializer contains only explicit child imports

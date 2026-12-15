@@ -6951,3 +6951,31 @@ membership check from explicit class imports across both initialization
 branches. Keep this measurement frozen when using the case for development.
 
 [Search protocol](../datasets/real-export-list-v1/PROTOCOL.md) · [Source traces, exact picks and limits](../datasets/real-export-list-v1/README.md) · [First measurement](../datasets/real-export-list-v1/first-result.json)
+
+## Multidict package tuple membership (December 14, 2026)
+
+Started from clean merged `main` at
+`cfb6880c58ac5ee6c0dc432c5e7b07a97850570b`. Before editing,
+`make evaluate-real-export-list` matched its original first measurement
+byte for byte. Multidict now serves as regression data. Its 354 frozen
+labels remain source drafts pending independent review.
+
+| Check | Observed result |
+| --- | --- |
+| Regressions | The initial run had 19 expected failures and 28 passes. The final focused run passed 119 tests, with five additional branch and setup controls passing separately. The controls cover reordered names, removal of a member, order-sensitive indexing, fixture values and overrides, tuple rebinding, opaque initialization, one-sided proof, direct edits and disabled fixture resolution. |
+| Source evidence | The sole added `module` edge starts at `tests/test_multidict.py:70` and ends at `multidict/__init__.py::<module>`. It cites the fixture at `tests/conftest.py:84` and the assignments at base 13 and head 14. All 811 original edges remain. The conservative score rises from 40 to 50 using the existing formula. The other 331 recommendations keep their scores and evidence. |
+| Budget results | The reader moves from rank 126 to 1. The ABC bypass moves from first to second. At K of 1, 3, 5 and 10, classified precision moves from 0/1, 0/3, 0/4 and 0/8 to 1/1, 1/3, 1/5 and 1/8. Recall rises from 0/1 to 1/1 at each budget. The displaced tests are respectively `test_abc_inheritance`, `test_multidict_inheritance`, `test_c_extension_preferred_by_default` and `test_copy_std_copy`. An independent calculation verified all 16 before/after rows and the displacements for both projections. |
+| Uncapped results | Both projections have the same Python inputs and unchanged IDs. Both still select 332/354, with 1 TP, 327 FP, 0 FN, 21 TN and four of five uncertain selected. Precision remains 1/328 and recall 1/1. Seven unnecessary and two uncertain picks remain at ten. |
+| Historical integrity | The archived analyzer matches the merged entry byte for byte. The original Multidict and ULID commands reproduce their existing receipts. Both complete ULID report digests also match with the active analyzer. No historical data, labels or receipts changed. |
+| Determinism | Seeds 11 and 73 crossed with forward and reversed file order reproduced nine pinned results byte for byte in 36 runs. Only `stats.elapsed_ms` is excluded from the application report hash. The successor report digest for both projections is `ae0ae2c3b82c508ffc8812e6b663b65453a53b9b7ab794bfec6ebd88e5a24b75`. The successor receipt SHA-256 is `644816d2e98fe7d211421c1585719902c05acc95c7826771a6a77f9e3d4ddbac`. |
+| Offline gates | All 105 historical Make evaluation targets passed locally, including the v6 and v7 suites. The new `make evaluate-export-membership` passed and is configured in CI. Hosted CI was not run. |
+| Full check | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite build. Pytest reported 3,838 passed, one skipped and 89 warnings in 5,820.79 seconds. Statement coverage was 92% overall and 93% for the new resolver. The Linux-only `RLIMIT_AS` test skipped on macOS. Captured Schema strings produced 88 invalid-escape warnings and Starlette emitted one TestClient deprecation warning. |
+
+Independent inspection of the literal rows placed `MultiDict` at positions
+5 and 3 and `CIMultiDict` at 6 and 1 in base and head respectively. Both
+membership answers stay true. The proof measures use of changed data and
+assumes ordinary imports of the captured implementation. Python source
+alone cannot establish the identity of a runtime native binary. No
+upstream code was run or imported.
+
+[Branch audit and exact picks](../datasets/export-membership-v1/README.md) · [Successor receipt](../datasets/export-membership-v1/successor.json) · [Engine preservation](../benchmarks/export-membership-v1-preservation.json)
