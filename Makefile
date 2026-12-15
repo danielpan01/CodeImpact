@@ -350,3 +350,7 @@ evaluate-module-fixture:
 .PHONY: evaluate-export-list
 evaluate-export-list:
 	.venv/bin/python -m scripts.evaluate_export_list
+
+.PHONY: evaluate-real-export-list
+evaluate-real-export-list:
+	.venv/bin/python -m scripts.evaluate_real_export_list

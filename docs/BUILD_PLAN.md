@@ -99,10 +99,19 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     and three unnecessary picks. The full head still covers 8/18 at ten.
     The complete production-only ranking improves from 4/8 to 5/8.
     All 184 uncapped unchanged false positives remain. Independent review
-    is pending. ULID is regression data. Next, measure fixed-budget
-    accuracy on a fresh package change with source-visible list consumers
-    and neighboring bypasses before extending this rule to other reads.
+    is pending. ULID is regression data.
     [Proof and limits](../datasets/export-list-v1/README.md) · [Exact picks and misses](../datasets/export-list-v1/BUDGETS.md)
+41. **Measured fresh export-list ranking on Multidict.** Both frozen
+    engines ranked the tuple reader 126th and an ABC bypass first. The
+    full pair and production-only projection share the same Python edit.
+    Neither engine found the one affected draft in ten slots. All 332
+    selections tied on conservative evidence. The membership assertion
+    reads the reordered tuple and still accepts both fixture values.
+    Independent review is pending. Next, verify package-level membership
+    reads through literal fixture rows and initialization. Keep explicit
+    class imports as bypass controls and distinguish order-sensitive
+    assertions from membership when evaluating any gain.
+    [Protocol, exact rankings and source evidence](../datasets/real-export-list-v1/README.md)
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

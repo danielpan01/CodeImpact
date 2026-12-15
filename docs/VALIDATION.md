@@ -6924,3 +6924,30 @@ The evidence makes no claim of a runtime failure.
 | Full check | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite production build. Pytest reported 3,761 passed, one skipped and 89 warnings in 7,119.78 seconds. Statement coverage was 92% overall and 95% for the new resolver. The Linux-only `RLIMIT_AS` test skipped on macOS. Captured Schema strings accounted for 88 invalid-escape warnings and Starlette emitted one TestClient deprecation warning. |
 
 [Source audit and scope](../datasets/export-list-v1/README.md) · [Budget tables](../datasets/export-list-v1/BUDGETS.md) · [Successor receipt](../datasets/export-list-v1/successor.json)
+
+## Fresh Multidict export-list ranking (December 14, 2026)
+
+Started on clean merged `main` at
+`2c7f5de9e337e497c67bca4971d7038f8bbe4b8a`. Before editing,
+`make evaluate-export-list` reproduced the ULID successor byte for byte.
+The fresh comparison kept both this engine and the archived predecessor
+`0c5045d9a5655894cba40378b3581dbb8cf7117a` frozen, including scoring.
+
+| Check | Observed result |
+| --- | --- |
+| Source selection | The predeclared search stopped at the first eligible change, pair 16 of `aio-libs/multidict`, after 2,303 pairs across 11 repositories. Local bare Git objects verified the first-parent history and initializer paths. The gate checked both raw commits, recursive trees, all 32 supported Python files per side, source digests and the upstream Apache-2.0 notice. |
+| Review | Before measurement, the freeze pinned 354 unchanged definitions, one affected, 348 unaffected and five uncertain. No test-shaped definitions fell outside discovery. No source failed to parse. Independent review remains pending. The sole reader checks membership in a reordered tuple. Both names remain members, so the draft label measures a dependency without implying a failed assertion. |
+| Rankings | The two engines and both projections produced the same stable digest, `8904a6449c10644e38667a44b86ad553f551571fb4f1bb76dc65e088857872b3`. The release changed one Python initializer and two changelog paths. The production-only request therefore equals the full Python pair. The reader stayed 126th, the ABC bypass stayed first and no picks changed. All selected paths retain score 40 with module and import evidence in both revisions. |
+| Budgets | An independent calculation from the ordered witnesses and labels checked all 16 rows. At K of 1, 3, 5 and 10, precision was 0/1, 0/3, 0/4 and 0/8. Recall stayed 0/1. The last two budgets included one and two uncertain picks respectively. No slot went unused. Uncapped, 332/354 were selected, with 1 TP, 327 FP, 0 FN, 21 TN and four of five uncertain selected. Classified precision was 1/328 and recall 1/1. |
+| Regression checks | 67 focused tests passed across the guarded export-list and fresh ranking modules. The new tests cover ordering, stopping, missing labels, invalid spans, projection contamination, engine and input tampering, and witness or budget drift. |
+| Determinism and history | Seeds 11 and 73 with original and reversed file order reproduced the three shortuuid, four ULID and new Multidict receipts byte for byte in 32 runs. Only `stats.elapsed_ms` is omitted from application report hashes. The new first measurement SHA-256 is `b51a7ac9d6b7cb0ac9e0ed88d451ef7772b6b4a0a7af6fe578d2283a6d498849`. Tracked analyzer sources, datasets, corpus and historical receipts remain unchanged. |
+| Offline gates | All 104 previous Make evaluation targets passed locally, including both suites. The new `make evaluate-real-export-list` passed and is wired into CI. Hosted CI was not run. |
+| Full check | `make check` passed Ruff lint and format checks, strict mypy, pytest and the TypeScript/Vite build. Pytest reported 3,782 passed, one skipped and 89 warnings in 5,641.29 seconds, with 92% statement coverage. The Linux-only `RLIMIT_AS` test skipped on macOS. Captured Schema strings produced 88 invalid-escape warnings and Starlette emitted one TestClient deprecation warning. |
+
+The current proof requires a guarded list type check. The fresh reader
+instead tests a fixture value against a package tuple. The next accuracy
+question is whether a direct read witness can safely distinguish that
+membership check from explicit class imports across both initialization
+branches. Keep this measurement frozen when using the case for development.
+
+[Search protocol](../datasets/real-export-list-v1/PROTOCOL.md) · [Source traces, exact picks and limits](../datasets/real-export-list-v1/README.md) · [First measurement](../datasets/real-export-list-v1/first-result.json)
