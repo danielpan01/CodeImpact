@@ -6979,3 +6979,38 @@ alone cannot establish the identity of a runtime native binary. No
 upstream code was run or imported.
 
 [Branch audit and exact picks](../datasets/export-membership-v1/README.md) · [Successor receipt](../datasets/export-membership-v1/successor.json) · [Engine preservation](../benchmarks/export-membership-v1-preservation.json)
+
+## Fresh export membership search (December 14, 2026)
+
+On clean merged `main` at `7850aa50a00ae57cb748a199fbc2fa442feea5bc`,
+`make evaluate-export-membership` reproduced the original Multidict
+successor byte for byte before screening. The archived entry matches
+`cfb6880c58ac5ee6c0dc432c5e7b07a97850570b`. Both analyzers, scoring,
+historical captures, labels and receipts stayed unchanged.
+
+**The fresh comparison is unmeasured.** The [predeclared protocol](../datasets/real-export-membership-v1/PROTOCOL.md)
+covered 32 repository slugs. Thirty accessible repositories yielded
+15,296 adjacent first-parent pairs. The two unavailable slugs were
+`pydantic/annotated-types` and `python-dateutil/dateutil`. Of the 78
+pairs with added or removed names, 76 lacked any supported test file
+mentioning `__all__` in either revision. In the two isort pairs the
+mentions occurred in comments or strings. No unchanged assertion read
+the changed collection. Six changes preserving the set of names were
+excluded separately.
+
+No case advanced to labeling or independent review. Neither engine ran
+on a candidate. For both full and production-only inputs, picks, misses,
+displacements, precision, recall and uncertain picks at 1, 3, 5 and 10,
+uncapped false positives and revision evidence remain unavailable.
+No upstream code was executed or imported. The Multidict result continues
+to measure a data read whose membership answers stayed true.
+
+| Check | Observed result |
+| --- | --- |
+| Source audit | A second pass with `--mirrors` reproduced all 30 pinned histories and 15,296 exclusion decisions from bare Git objects. An independent Git text search agreed with the source screen across 1,783 test-file occurrences in the 156 trees with literal additions or removals. |
+| Focused regressions | 92 passed across the fresh search, Multidict ranking and membership proof. Checks include text-only mentions, direct and imported reads, order-sensitive access, unsupported syntax, tampered pins, pending candidates and changed histories. |
+| Determinism | The complete source replay with seed 11 and the ledger check with seed 73 produced SHA-256 `77242cfe0ec2c3d304f3a951ca961f171bb3d414d323d82a136623fb136e6db2`. Reversing Git blob requests and pair-check traversal reproduced all 78 literal change records and the same summary. The nine shortuuid, ULID and Multidict receipts also matched byte for byte in 36 runs across both seeds and forward and reversed snapshot order. |
+| Offline evaluations | All 106 historical Make evaluation targets passed, including both batched suites. The new `make evaluate-real-export-membership` verified the [ledger](../datasets/real-export-membership-v1/search.json) offline and is configured in CI. Hosted CI was not run. |
+| Full check | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite build. Pytest reported 3,853 passed, one skipped and 89 warnings in 5,768.20 seconds with 92% statement coverage. The Linux-only memory-limit test skipped on macOS. The warnings were 88 invalid escapes in captured Schema source and one Starlette deprecation. |
+
+[Exclusion traces, limits and reproduction](../datasets/real-export-membership-v1/README.md)
