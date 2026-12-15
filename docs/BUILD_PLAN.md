@@ -115,10 +115,19 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     and draft recall from 0/1 to 1/1. All 327 uncapped false positives
     remain. Both fixture values still belong to the reordered tuple.
     Multidict now serves as regression data. Independent review remains
-    pending. Next, measure a fresh addition or removal where an unchanged
-    membership assertion changes its answer. Keep order-sensitive checks
-    and named-import bypasses separate in that comparison.
+    pending.
     [Proof, limits and exact displacements](../datasets/export-membership-v1/README.md)
+43. **Searched for a fresh change in export membership.** Across 15,296
+    first-parent pairs in 30 accessible repositories, 78 changes added
+    or removed literal exports. Only two had test files mentioning
+    `__all__` on both sides. Both used sample source or comments and
+    neither read the edited tuple. Two declared repositories were
+    unavailable. Fresh ranking remains unmeasured. Keep the frozen engines
+    and scoring. Next, start from unchanged membership assertions and
+    follow each tested name back through package history, including fixes
+    for missing exports. Require a named-import bypass and report
+    order-sensitive assertions separately.
+    [Protocol, exclusions and replay](../datasets/real-export-membership-v1/README.md)
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

@@ -358,3 +358,7 @@ evaluate-real-export-list:
 .PHONY: evaluate-export-membership
 evaluate-export-membership:
 	.venv/bin/python -m scripts.evaluate_export_membership
+
+.PHONY: evaluate-real-export-membership
+evaluate-real-export-membership:
+	.venv/bin/python -m scripts.search_export_membership
