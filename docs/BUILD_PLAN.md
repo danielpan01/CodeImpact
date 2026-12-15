@@ -107,11 +107,18 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     Neither engine found the one affected draft in ten slots. All 332
     selections tied on conservative evidence. The membership assertion
     reads the reordered tuple and still accepts both fixture values.
-    Independent review is pending. Next, verify package-level membership
-    reads through literal fixture rows and initialization. Keep explicit
-    class imports as bypass controls and distinguish order-sensitive
-    assertions from membership when evaluating any gain.
+    Independent review is pending.
     [Protocol, exact rankings and source evidence](../datasets/real-export-list-v1/README.md)
+42. **Traced package export tuple membership.** The Multidict reader
+    moves from 126th to first in both projections. The ABC bypass moves
+    to second. At ten slots classified precision rises from 0/8 to 1/8
+    and draft recall from 0/1 to 1/1. All 327 uncapped false positives
+    remain. Both fixture values still belong to the reordered tuple.
+    Multidict now serves as regression data. Independent review remains
+    pending. Next, measure a fresh addition or removal where an unchanged
+    membership assertion changes its answer. Keep order-sensitive checks
+    and named-import bypasses separate in that comparison.
+    [Proof, limits and exact displacements](../datasets/export-membership-v1/README.md)
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

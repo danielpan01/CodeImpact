@@ -354,3 +354,7 @@ evaluate-export-list:
 .PHONY: evaluate-real-export-list
 evaluate-real-export-list:
 	.venv/bin/python -m scripts.evaluate_real_export_list
+
+.PHONY: evaluate-export-membership
+evaluate-export-membership:
+	.venv/bin/python -m scripts.evaluate_export_membership

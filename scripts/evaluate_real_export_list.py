@@ -6,11 +6,10 @@ import json
 import re
 from pathlib import Path
 
-from codeimpact import analyzer
 from codeimpact.real_evaluate import require
 from scripts.evaluate_fixed_budget import ROOT, file_hash, read, safe_file, validate_inputs
 from scripts.evaluate_real_bound_alias import competition, evidence
-from scripts.frozen_v8 import module_fixture_analyzer
+from scripts.frozen_v8 import export_list_analyzer, module_fixture_analyzer
 from scripts.search_fixture_receivers import git
 
 DATA = ROOT / "datasets/real-export-list-v1"
@@ -18,7 +17,7 @@ FREEZE = "d367c6b62a4b4dfeabcd944cc0b4df45ed0d6243e040d273bf3d3d0a8439ea52"
 FIRST = "b51a7ac9d6b7cb0ac9e0ed88d451ef7772b6b4a0a7af6fe578d2283a6d498849"
 ENGINES = {
     "predecessor": ("0c5045d9a5655894cba40378b3581dbb8cf7117a", module_fixture_analyzer),
-    "merged": ("2c7f5de9e337e497c67bca4971d7038f8bbe4b8a", analyzer),
+    "merged": ("2c7f5de9e337e497c67bca4971d7038f8bbe4b8a", export_list_analyzer),
 }
 PACKAGE = "multidict/__init__.py"
 READER = "tests/test_multidict.py::test_exposed_names"
@@ -32,9 +31,13 @@ def check_engines(freeze):
         require(pin["revision"] == revision, "Engine revision drift")
         for name, source in pin["sources"].items():
             path = source["path"]
+            # Only the merged entry has moved since the freeze. Verify the
+            # archived bytes against both original hashes before running it.
+            if kind == "merged" and name == "src/codeimpact/analyzer.py":
+                path = "scripts/frozen_v8/export_list_analyzer.py"
             runtime = safe_file(ROOT, path)
             require(
-                file_hash(runtime) == source["sha256"] == freeze["runtime_sha256"][path],
+                file_hash(runtime) == source["sha256"] == freeze["runtime_sha256"][source["path"]],
                 f"Engine source drift: {name}",
             )
             if name == "src/codeimpact/analyzer.py":

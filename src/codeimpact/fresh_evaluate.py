@@ -1075,9 +1075,22 @@ BOUND_ALIAS_TRANSITION = Path("benchmarks/bound-alias-v1-preservation.json")
 PACKAGE_METHOD_TRANSITION = Path("benchmarks/package-method-v1-preservation.json")
 MODULE_FIXTURE_TRANSITION = Path("benchmarks/module-fixture-v1-preservation.json")
 EXPORT_LIST_TRANSITION = Path("benchmarks/export-list-v1-preservation.json")
+EXPORT_MEMBERSHIP_TRANSITION = Path("benchmarks/export-membership-v1-preservation.json")
+
+
+def export_list_source_hash(project: Path, path: str, actual: str) -> str:
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        EXPORT_MEMBERSHIP_TRANSITION,
+        EXPORT_LIST_TRANSITION,
+        {"src/codeimpact/analyzer.py", "src/codeimpact/fresh_evaluate.py"},
+    )
 
 
 def module_fixture_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = export_list_source_hash(project, path, actual)
     return _previous_source_hash(
         project,
         path,
