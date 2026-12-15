@@ -362,3 +362,7 @@ evaluate-export-membership:
 .PHONY: evaluate-real-export-membership
 evaluate-real-export-membership:
 	.venv/bin/python -m scripts.search_export_membership
+
+.PHONY: evaluate-export-reader-history
+evaluate-export-reader-history:
+	.venv/bin/python -m scripts.search_export_readers

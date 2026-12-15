@@ -122,12 +122,18 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     or removed literal exports. Only two had test files mentioning
     `__all__` on both sides. Both used sample source or comments and
     neither read the edited tuple. Two declared repositories were
-    unavailable. Fresh ranking remains unmeasured. Keep the frozen engines
-    and scoring. Next, start from unchanged membership assertions and
-    follow each tested name back through package history, including fixes
-    for missing exports. Require a named-import bypass and report
-    order-sensitive assertions separately.
+    unavailable. Fresh ranking remains unmeasured.
     [Protocol, exclusions and replay](../datasets/real-export-membership-v1/README.md)
+44. **Traced existing export assertions through package history.** All
+    32 verified repositories were accessible, including the two corrected
+    slugs. Five package assertions supplied eleven inputs. None changed
+    membership with the reader present on both sides. Nine names were
+    added with their tests and two stayed absent. Both frozen engines
+    remain unchanged. Fresh ranking is unmeasured. Next, isolate the
+    four Trendspyg list additions on the same head source and tests,
+    preserving the attribute checks and named-import control. Report
+    that controlled comparison separately from real upstream results.
+    [Source audit, ledger and replay](../datasets/export-reader-history-v1/README.md)
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

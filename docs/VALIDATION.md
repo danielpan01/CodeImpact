@@ -7014,3 +7014,40 @@ to measure a data read whose membership answers stayed true.
 | Full check | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite build. Pytest reported 3,853 passed, one skipped and 89 warnings in 5,768.20 seconds with 92% statement coverage. The Linux-only memory-limit test skipped on macOS. The warnings were 88 invalid escapes in captured Schema source and one Starlette deprecation. |
 
 [Exclusion traces, limits and reproduction](../datasets/real-export-membership-v1/README.md)
+
+## Export reader history (December 15, 2026)
+
+Started on clean merged `main` at `5bf6e212b0f0500abbde30d69f91db45643378ea`.
+Before screening, `make evaluate-real-export-membership` reproduced the
+prior ledger summary with SHA-256
+`77242cfe0ec2c3d304f3a951ca961f171bb3d414d323d82a136623fb136e6db2`.
+The archived entry matched `cfb6880c58ac5ee6c0dc432c5e7b07a97850570b`
+byte for byte. Analyzer sources at `7850aa50a00ae57cb748a199fbc2fa442feea5bc`
+and merged main matched. No engine or scoring changes were made.
+
+**Fresh ranking remains unmeasured.** The [protocol](../datasets/export-reader-history-v1/PROTOCOL.md)
+and [verified roster](../datasets/export-reader-history-v1/roster.json)
+preceded the source screen. All 32 canonical histories were available.
+The scan covered 905 supported test files. A second Git search checked
+all 30 files mentioning `__all__` and found the same six direct membership
+expressions. Five used packages and one a regular module. None used a
+fixture. Two order-sensitive equalities and four other export assertions
+were recorded separately.
+
+Across 653 first-parent pairs in the three histories with readers, nine
+names were added with their tests. The base had no corresponding assertion.
+The two Python CQRS names stayed absent, so their direct `not in`
+expressions stayed true. No answer flipped in 359 comparisons with a
+common package reader and input. This counts repeated lines of history.
+No upstream code ran. No pair qualified for labeling, independent review
+or either engine. Full and production-only rankings, evidence, budget
+metrics and uncapped counts remain unavailable.
+
+| Check | Observed result |
+| --- | --- |
+| Focused tests | 85 passed, including 14 new checks for ledger integrity, a changed answer with a common reader, fixture and loop detection, order-sensitive equality, compound assertions, export mutation and incomplete histories. |
+| Reproduction | The bare-object replay at seed 11 and the offline ledger at seed 73 produced identical bytes. Repeating the bare-object check with seed 73 and reversed Git blob requests also matched. Summary SHA-256 was `6b7d8f975cd7ca646222ed165844618e5045103cbcd5e8e5e3bddb8da47fa0c5`. |
+| Offline evaluations | All 107 historical Make evaluation targets passed, including the v6 and v7 suites. The new `make evaluate-export-reader-history` passed and is configured in CI. Hosted CI was not run. Existing datasets, labels and historical receipts stayed unchanged. |
+| Full check | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite build. Pytest reported 3,867 passed, one skipped and 89 warnings in 5,248.43 seconds with 92% statement coverage. The Linux-only memory-limit test skipped on macOS. Captured Schema strings accounted for 88 invalid-escape warnings and Starlette emitted one deprecation warning. |
+
+[Trace and limits](../datasets/export-reader-history-v1/README.md) · [Pinned ledger](../datasets/export-reader-history-v1/search.json)
