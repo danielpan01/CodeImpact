@@ -1,0 +1,1333 @@
+{
+  "equality_receipt_sha256": "24b3197241d2b99a58b0863abf11217d4ceaa2abceb00807b31f20d3b1c30262",
+  "external_boundary": "mocker fixture, Mock behavior, delegation, unpacking and assertions",
+  "freeze_sha256": "995dfe1c7c6d841e87affecd0c2e25a54fa5d10d142e2cc1a684e35ee27b8cbc",
+  "review": "source drafts, independent review pending",
+  "runtime": "unmeasured",
+  "source_scope": "entry to Api.new given ordinary fixture injection and normal setup",
+  "sources": {
+    "full_head": {
+      "Api.__init__": {
+        "parameters": "self, provider: providers.Provider",
+        "range": [
+          42,
+          49
+        ],
+        "statements": [
+          {
+            "line": 49,
+            "text": "self.provider = provider"
+          }
+        ]
+      },
+      "Api.new": {
+        "parameters": "self",
+        "range": [
+          51,
+          62
+        ],
+        "statements": [
+          {
+            "line": 61,
+            "text": "timestamp, randomness = self.provider.new()"
+          },
+          {
+            "line": 62,
+            "text": "return ulid.ULID(timestamp + randomness)"
+          }
+        ]
+      },
+      "calls": {
+        "tests/test_api_api.py::test_api_new_calls_provider_new": {
+          "parameters": "mock_api",
+          "range": [
+            59,
+            66
+          ],
+          "statements": [
+            {
+              "line": 64,
+              "text": "mock_api.new()"
+            },
+            {
+              "line": 66,
+              "text": "mock_api.provider.new.assert_called_once_with()"
+            }
+          ]
+        }
+      },
+      "imports": {
+        "Api": {
+          "line": 10,
+          "source": "ulid.api.api.Api"
+        },
+        "providers": {
+          "line": 9,
+          "source": "ulid.providers"
+        },
+        "pytest": {
+          "line": 7,
+          "source": "pytest"
+        }
+      },
+      "mock_api": {
+        "parameters": "mock_provider",
+        "range": [
+          25,
+          30
+        ],
+        "statements": [
+          {
+            "line": 30,
+            "text": "return Api(mock_provider)"
+          }
+        ]
+      },
+      "mock_provider": {
+        "parameters": "mocker",
+        "range": [
+          13,
+          22
+        ],
+        "statements": [
+          {
+            "line": 18,
+            "text": "provider = mocker.Mock(spec=providers.Provider)"
+          },
+          {
+            "line": 19,
+            "text": "provider.new = mocker.Mock(side_effect=providers.DEFAULT.new)"
+          },
+          {
+            "line": 20,
+            "text": "provider.timestamp = mocker.Mock(side_effect=providers.DEFAULT.timestamp)"
+          },
+          {
+            "line": 21,
+            "text": "provider.randomness = mocker.Mock(side_effect=providers.DEFAULT.randomness)"
+          },
+          {
+            "line": 22,
+            "text": "return provider"
+          }
+        ]
+      },
+      "production_revision": "c111067b72b38d105f4cda991d29d65a77ce0d03",
+      "provider_methods": {
+        "base.Provider": {
+          "new": [
+            20,
+            29
+          ],
+          "randomness": [
+            42,
+            51
+          ],
+          "timestamp": [
+            32,
+            39
+          ]
+        },
+        "default.Provider": {
+          "randomness": [
+            27,
+            36
+          ],
+          "timestamp": [
+            18,
+            25
+          ]
+        }
+      },
+      "provider_new_explicitly_configured": true,
+      "test_revision": "c111067b72b38d105f4cda991d29d65a77ce0d03"
+    },
+    "production_only_head": {
+      "Api.__init__": {
+        "parameters": "self, provider: providers.Provider",
+        "range": [
+          42,
+          49
+        ],
+        "statements": [
+          {
+            "line": 49,
+            "text": "self.provider = provider"
+          }
+        ]
+      },
+      "Api.new": {
+        "parameters": "self",
+        "range": [
+          51,
+          62
+        ],
+        "statements": [
+          {
+            "line": 61,
+            "text": "timestamp, randomness = self.provider.new()"
+          },
+          {
+            "line": 62,
+            "text": "return ulid.ULID(timestamp + randomness)"
+          }
+        ]
+      },
+      "calls": {
+        "tests/test_api_api.py::test_api_new_calls_provider_randomness": {
+          "parameters": "mocker, mock_api",
+          "range": [
+            67,
+            73
+          ],
+          "statements": [
+            {
+              "line": 71,
+              "text": "mock_api.new()"
+            },
+            {
+              "line": 73,
+              "text": "mock_api.provider.randomness.assert_called_once_with(mocker.ANY)"
+            }
+          ]
+        },
+        "tests/test_api_api.py::test_api_new_calls_provider_timestamp": {
+          "parameters": "mock_api",
+          "range": [
+            58,
+            64
+          ],
+          "statements": [
+            {
+              "line": 62,
+              "text": "mock_api.new()"
+            },
+            {
+              "line": 64,
+              "text": "mock_api.provider.timestamp.assert_called_once_with()"
+            }
+          ]
+        }
+      },
+      "imports": {
+        "Api": {
+          "line": 10,
+          "source": "ulid.api.api.Api"
+        },
+        "providers": {
+          "line": 9,
+          "source": "ulid.providers"
+        },
+        "pytest": {
+          "line": 7,
+          "source": "pytest"
+        }
+      },
+      "mock_api": {
+        "parameters": "mock_provider",
+        "range": [
+          24,
+          29
+        ],
+        "statements": [
+          {
+            "line": 29,
+            "text": "return Api(mock_provider)"
+          }
+        ]
+      },
+      "mock_provider": {
+        "parameters": "mocker",
+        "range": [
+          13,
+          21
+        ],
+        "statements": [
+          {
+            "line": 18,
+            "text": "provider = mocker.Mock(spec=providers.Provider)"
+          },
+          {
+            "line": 19,
+            "text": "provider.timestamp = mocker.Mock(side_effect=providers.DEFAULT.timestamp)"
+          },
+          {
+            "line": 20,
+            "text": "provider.randomness = mocker.Mock(side_effect=providers.DEFAULT.randomness)"
+          },
+          {
+            "line": 21,
+            "text": "return provider"
+          }
+        ]
+      },
+      "production_revision": "c111067b72b38d105f4cda991d29d65a77ce0d03",
+      "provider_methods": {
+        "base.Provider": {
+          "new": [
+            20,
+            29
+          ],
+          "randomness": [
+            42,
+            51
+          ],
+          "timestamp": [
+            32,
+            39
+          ]
+        },
+        "default.Provider": {
+          "randomness": [
+            27,
+            36
+          ],
+          "timestamp": [
+            18,
+            25
+          ]
+        }
+      },
+      "provider_new_explicitly_configured": false,
+      "test_revision": "b85fda2a71100e1729a6a77c0e937885602ca2f7"
+    },
+    "requirements/test.txt:9-15": [
+      "pytest<3.3.0; python_version < '3.4'  # pyup: ignore",
+      "pytest==4.6.5; python_version == '3.4'  # pyup: ignore",
+      "pytest==6.0.1; python_version > '3.4'",
+      "pytest-benchmark==3.2.3",
+      "pytest-cov==2.10.1",
+      "pytest-mock==1.6.3; python_version < '3.4'  # pyup: ignore",
+      "pytest-mock==3.3.1; python_version >= '3.4'"
+    ],
+    "shared_base": {
+      "Api.__init__": {
+        "parameters": "self, provider: providers.Provider",
+        "range": [
+          42,
+          49
+        ],
+        "statements": [
+          {
+            "line": 49,
+            "text": "self.provider = provider"
+          }
+        ]
+      },
+      "Api.new": {
+        "parameters": "self",
+        "range": [
+          51,
+          63
+        ],
+        "statements": [
+          {
+            "line": 61,
+            "text": "timestamp = self.provider.timestamp()"
+          },
+          {
+            "line": 62,
+            "text": "randomness = self.provider.randomness(timestamp)"
+          },
+          {
+            "line": 63,
+            "text": "return ulid.ULID(timestamp + randomness)"
+          }
+        ]
+      },
+      "calls": {
+        "tests/test_api_api.py::test_api_new_calls_provider_randomness": {
+          "parameters": "mocker, mock_api",
+          "range": [
+            67,
+            73
+          ],
+          "statements": [
+            {
+              "line": 71,
+              "text": "mock_api.new()"
+            },
+            {
+              "line": 73,
+              "text": "mock_api.provider.randomness.assert_called_once_with(mocker.ANY)"
+            }
+          ]
+        },
+        "tests/test_api_api.py::test_api_new_calls_provider_timestamp": {
+          "parameters": "mock_api",
+          "range": [
+            58,
+            64
+          ],
+          "statements": [
+            {
+              "line": 62,
+              "text": "mock_api.new()"
+            },
+            {
+              "line": 64,
+              "text": "mock_api.provider.timestamp.assert_called_once_with()"
+            }
+          ]
+        }
+      },
+      "imports": {
+        "Api": {
+          "line": 10,
+          "source": "ulid.api.api.Api"
+        },
+        "providers": {
+          "line": 9,
+          "source": "ulid.providers"
+        },
+        "pytest": {
+          "line": 7,
+          "source": "pytest"
+        }
+      },
+      "mock_api": {
+        "parameters": "mock_provider",
+        "range": [
+          24,
+          29
+        ],
+        "statements": [
+          {
+            "line": 29,
+            "text": "return Api(mock_provider)"
+          }
+        ]
+      },
+      "mock_provider": {
+        "parameters": "mocker",
+        "range": [
+          13,
+          21
+        ],
+        "statements": [
+          {
+            "line": 18,
+            "text": "provider = mocker.Mock(spec=providers.Provider)"
+          },
+          {
+            "line": 19,
+            "text": "provider.timestamp = mocker.Mock(side_effect=providers.DEFAULT.timestamp)"
+          },
+          {
+            "line": 20,
+            "text": "provider.randomness = mocker.Mock(side_effect=providers.DEFAULT.randomness)"
+          },
+          {
+            "line": 21,
+            "text": "return provider"
+          }
+        ]
+      },
+      "production_revision": "b85fda2a71100e1729a6a77c0e937885602ca2f7",
+      "provider_methods": {
+        "base.Provider": {
+          "randomness": [
+            28,
+            37
+          ],
+          "timestamp": [
+            18,
+            25
+          ]
+        },
+        "default.Provider": {
+          "randomness": [
+            27,
+            36
+          ],
+          "timestamp": [
+            18,
+            25
+          ]
+        }
+      },
+      "provider_new_explicitly_configured": false,
+      "test_revision": "b85fda2a71100e1729a6a77c0e937885602ca2f7"
+    }
+  },
+  "whole_head": {
+    "full": {
+      "budgets": {
+        "1": {
+          "affected_picks": [
+            "tests/test_api_api.py::test_api_new_calls_provider_new"
+          ],
+          "missed_affected": [
+            "tests/test_api_microsecond.py::test_module_api_uses_correct_provider",
+            "tests/test_api_microsecond.py::test_module_exposes_expected_interface",
+            "tests/test_api_microsecond.py::test_module_has_dunder_all",
+            "tests/test_api_package.py::test_new_returns_ulid_instance",
+            "tests/test_api_package.py::test_parse_returns_given_ulid_instance",
+            "tests/test_bugs.py::test_github_issue_452",
+            "tests/test_bugs.py::test_github_issue_463",
+            "tests/test_providers_default.py::test_provider_new_returns_bytes_pair",
+            "tests/test_providers_microsecond.py::test_provider_derives_from_base",
+            "tests/test_providers_microsecond.py::test_provider_new_returns_bytes_pair",
+            "tests/test_providers_microsecond.py::test_provider_new_returns_randomness_with_microseconds",
+            "tests/test_providers_microsecond.py::test_provider_randomness_returns_bytes",
+            "tests/test_providers_microsecond.py::test_provider_timestamp_returns_bytes",
+            "tests/test_providers_microsecond.py::test_provider_timestamp_uses_time_epoch",
+            "tests/test_providers_monotonic.py::test_provider_new_returns_bytes_pair",
+            "tests/test_providers_package.py::test_package_exposes_expected_interface",
+            "tests/test_providers_package.py::test_package_has_dunder_all"
+          ],
+          "picks": [
+            "tests/test_api_api.py::test_api_new_calls_provider_new"
+          ],
+          "precision": {
+            "denominator": 1,
+            "numerator": 1,
+            "value": 1.0
+          },
+          "recall": {
+            "denominator": 18,
+            "numerator": 1,
+            "value": 0.05555555555555555
+          },
+          "uncertain_picks": [],
+          "unnecessary_picks": [],
+          "unused_slots": 0
+        },
+        "10": {
+          "affected_picks": [
+            "tests/test_api_api.py::test_api_new_calls_provider_new",
+            "tests/test_api_microsecond.py::test_module_api_uses_correct_provider",
+            "tests/test_api_microsecond.py::test_module_exposes_expected_interface",
+            "tests/test_api_microsecond.py::test_module_has_dunder_all",
+            "tests/test_providers_default.py::test_provider_new_returns_bytes_pair",
+            "tests/test_providers_microsecond.py::test_provider_derives_from_base",
+            "tests/test_providers_microsecond.py::test_provider_new_returns_bytes_pair",
+            "tests/test_providers_microsecond.py::test_provider_new_returns_randomness_with_microseconds"
+          ],
+          "missed_affected": [
+            "tests/test_api_package.py::test_new_returns_ulid_instance",
+            "tests/test_api_package.py::test_parse_returns_given_ulid_instance",
+            "tests/test_bugs.py::test_github_issue_452",
+            "tests/test_bugs.py::test_github_issue_463",
+            "tests/test_providers_microsecond.py::test_provider_randomness_returns_bytes",
+            "tests/test_providers_microsecond.py::test_provider_timestamp_returns_bytes",
+            "tests/test_providers_microsecond.py::test_provider_timestamp_uses_time_epoch",
+            "tests/test_providers_monotonic.py::test_provider_new_returns_bytes_pair",
+            "tests/test_providers_package.py::test_package_exposes_expected_interface",
+            "tests/test_providers_package.py::test_package_has_dunder_all"
+          ],
+          "picks": [
+            "tests/test_api_api.py::test_api_new_calls_provider_new",
+            "tests/test_api_default.py::test_module_api_uses_correct_provider",
+            "tests/test_api_microsecond.py::test_module_api_uses_correct_provider",
+            "tests/test_api_microsecond.py::test_module_exposes_expected_interface",
+            "tests/test_api_microsecond.py::test_module_has_dunder_all",
+            "tests/test_api_monotonic.py::test_module_api_uses_correct_provider",
+            "tests/test_providers_default.py::test_provider_new_returns_bytes_pair",
+            "tests/test_providers_microsecond.py::test_provider_derives_from_base",
+            "tests/test_providers_microsecond.py::test_provider_new_returns_bytes_pair",
+            "tests/test_providers_microsecond.py::test_provider_new_returns_randomness_with_microseconds"
+          ],
+          "precision": {
+            "denominator": 10,
+            "numerator": 8,
+            "value": 0.8
+          },
+          "recall": {
+            "denominator": 18,
+            "numerator": 8,
+            "value": 0.4444444444444444
+          },
+          "uncertain_picks": [],
+          "unnecessary_picks": [
+            "tests/test_api_default.py::test_module_api_uses_correct_provider",
+            "tests/test_api_monotonic.py::test_module_api_uses_correct_provider"
+          ],
+          "unused_slots": 0
+        },
+        "3": {
+          "affected_picks": [
+            "tests/test_api_api.py::test_api_new_calls_provider_new",
+            "tests/test_api_microsecond.py::test_module_api_uses_correct_provider"
+          ],
+          "missed_affected": [
+            "tests/test_api_microsecond.py::test_module_exposes_expected_interface",
+            "tests/test_api_microsecond.py::test_module_has_dunder_all",
+            "tests/test_api_package.py::test_new_returns_ulid_instance",
+            "tests/test_api_package.py::test_parse_returns_given_ulid_instance",
+            "tests/test_bugs.py::test_github_issue_452",
+            "tests/test_bugs.py::test_github_issue_463",
+            "tests/test_providers_default.py::test_provider_new_returns_bytes_pair",
+            "tests/test_providers_microsecond.py::test_provider_derives_from_base",
+            "tests/test_providers_microsecond.py::test_provider_new_returns_bytes_pair",
+            "tests/test_providers_microsecond.py::test_provider_new_returns_randomness_with_microseconds",
+            "tests/test_providers_microsecond.py::test_provider_randomness_returns_bytes",
+            "tests/test_providers_microsecond.py::test_provider_timestamp_returns_bytes",
+            "tests/test_providers_microsecond.py::test_provider_timestamp_uses_time_epoch",
+            "tests/test_providers_monotonic.py::test_provider_new_returns_bytes_pair",
+            "tests/test_providers_package.py::test_package_exposes_expected_interface",
+            "tests/test_providers_package.py::test_package_has_dunder_all"
+          ],
+          "picks": [
+            "tests/test_api_api.py::test_api_new_calls_provider_new",
+            "tests/test_api_default.py::test_module_api_uses_correct_provider",
+            "tests/test_api_microsecond.py::test_module_api_uses_correct_provider"
+          ],
+          "precision": {
+            "denominator": 3,
+            "numerator": 2,
+            "value": 0.6666666666666666
+          },
+          "recall": {
+            "denominator": 18,
+            "numerator": 2,
+            "value": 0.1111111111111111
+          },
+          "uncertain_picks": [],
+          "unnecessary_picks": [
+            "tests/test_api_default.py::test_module_api_uses_correct_provider"
+          ],
+          "unused_slots": 0
+        },
+        "5": {
+          "affected_picks": [
+            "tests/test_api_api.py::test_api_new_calls_provider_new",
+            "tests/test_api_microsecond.py::test_module_api_uses_correct_provider",
+            "tests/test_api_microsecond.py::test_module_exposes_expected_interface",
+            "tests/test_api_microsecond.py::test_module_has_dunder_all"
+          ],
+          "missed_affected": [
+            "tests/test_api_package.py::test_new_returns_ulid_instance",
+            "tests/test_api_package.py::test_parse_returns_given_ulid_instance",
+            "tests/test_bugs.py::test_github_issue_452",
+            "tests/test_bugs.py::test_github_issue_463",
+            "tests/test_providers_default.py::test_provider_new_returns_bytes_pair",
+            "tests/test_providers_microsecond.py::test_provider_derives_from_base",
+            "tests/test_providers_microsecond.py::test_provider_new_returns_bytes_pair",
+            "tests/test_providers_microsecond.py::test_provider_new_returns_randomness_with_microseconds",
+            "tests/test_providers_microsecond.py::test_provider_randomness_returns_bytes",
+            "tests/test_providers_microsecond.py::test_provider_timestamp_returns_bytes",
+            "tests/test_providers_microsecond.py::test_provider_timestamp_uses_time_epoch",
+            "tests/test_providers_monotonic.py::test_provider_new_returns_bytes_pair",
+            "tests/test_providers_package.py::test_package_exposes_expected_interface",
+            "tests/test_providers_package.py::test_package_has_dunder_all"
+          ],
+          "picks": [
+            "tests/test_api_api.py::test_api_new_calls_provider_new",
+            "tests/test_api_default.py::test_module_api_uses_correct_provider",
+            "tests/test_api_microsecond.py::test_module_api_uses_correct_provider",
+            "tests/test_api_microsecond.py::test_module_exposes_expected_interface",
+            "tests/test_api_microsecond.py::test_module_has_dunder_all"
+          ],
+          "precision": {
+            "denominator": 5,
+            "numerator": 4,
+            "value": 0.8
+          },
+          "recall": {
+            "denominator": 18,
+            "numerator": 4,
+            "value": 0.2222222222222222
+          },
+          "uncertain_picks": [],
+          "unnecessary_picks": [
+            "tests/test_api_default.py::test_module_api_uses_correct_provider"
+          ],
+          "unused_slots": 0
+        }
+      },
+      "changes": {
+        "tests/test_api_api.py::mock_provider": {
+          "after": {
+            "end_line": 22,
+            "line": 13
+          },
+          "before": {
+            "end_line": 21,
+            "line": 13
+          },
+          "path": "tests/test_api_api.py",
+          "status": "modified",
+          "symbol": "tests/test_api_api.py::mock_provider"
+        },
+        "tests/test_api_api.py::test_api_new_calls_provider_new": {
+          "after": {
+            "end_line": 66,
+            "line": 59
+          },
+          "before": null,
+          "path": "tests/test_api_api.py",
+          "status": "added",
+          "symbol": "tests/test_api_api.py::test_api_new_calls_provider_new"
+        },
+        "tests/test_api_api.py::test_api_new_calls_provider_randomness": {
+          "after": null,
+          "before": {
+            "end_line": 73,
+            "line": 67
+          },
+          "path": "tests/test_api_api.py",
+          "status": "removed",
+          "symbol": "tests/test_api_api.py::test_api_new_calls_provider_randomness"
+        },
+        "tests/test_api_api.py::test_api_new_calls_provider_timestamp": {
+          "after": null,
+          "before": {
+            "end_line": 64,
+            "line": 58
+          },
+          "path": "tests/test_api_api.py",
+          "status": "removed",
+          "symbol": "tests/test_api_api.py::test_api_new_calls_provider_timestamp"
+        },
+        "ulid/api/api.py::Api.new": {
+          "after": {
+            "end_line": 62,
+            "line": 51
+          },
+          "before": {
+            "end_line": 63,
+            "line": 51
+          },
+          "path": "ulid/api/api.py",
+          "status": "modified",
+          "symbol": "ulid/api/api.py::Api.new"
+        }
+      },
+      "graph_edges": {
+        "44ebae66fa7e140ea44c249d3ab11791d4391be951b82e78056326f2da924ac0": {
+          "after": [
+            {
+              "location": {
+                "end_line": 30,
+                "line": 25,
+                "path": "tests/test_api_api.py"
+              },
+              "target_location": {
+                "end_line": 86,
+                "line": 1,
+                "path": "tests/test_api_api.py"
+              },
+              "text": "Conservative dependency on module initialization"
+            }
+          ],
+          "before": [
+            {
+              "location": {
+                "end_line": 29,
+                "line": 24,
+                "path": "tests/test_api_api.py"
+              },
+              "target_location": {
+                "end_line": 93,
+                "line": 1,
+                "path": "tests/test_api_api.py"
+              },
+              "text": "Conservative dependency on module initialization"
+            }
+          ],
+          "id": "44ebae66fa7e140ea44c249d3ab11791d4391be951b82e78056326f2da924ac0",
+          "kind": "module",
+          "revision": "both",
+          "source": "tests/test_api_api.py::mock_api",
+          "target": "tests/test_api_api.py::<module>"
+        },
+        "60c4dc377616ac8a25fd76d706d9b197644d58750e416868c1310f58b999cdab": {
+          "after": [],
+          "before": [
+            {
+              "location": {
+                "end_line": 73,
+                "line": 67,
+                "path": "tests/test_api_api.py"
+              },
+              "target_location": {
+                "end_line": 93,
+                "line": 1,
+                "path": "tests/test_api_api.py"
+              },
+              "text": "Conservative dependency on module initialization"
+            }
+          ],
+          "id": "60c4dc377616ac8a25fd76d706d9b197644d58750e416868c1310f58b999cdab",
+          "kind": "module",
+          "revision": "before",
+          "source": "tests/test_api_api.py::test_api_new_calls_provider_randomness",
+          "target": "tests/test_api_api.py::<module>"
+        },
+        "8fd6700a9226b0dcdcc481838aba90adacc88a5ed3d1d8122a8d9a63ef2173ef": {
+          "after": [],
+          "before": [
+            {
+              "location": {
+                "end_line": 64,
+                "line": 58,
+                "path": "tests/test_api_api.py"
+              },
+              "target_location": {
+                "end_line": 93,
+                "line": 1,
+                "path": "tests/test_api_api.py"
+              },
+              "text": "Conservative dependency on module initialization"
+            }
+          ],
+          "id": "8fd6700a9226b0dcdcc481838aba90adacc88a5ed3d1d8122a8d9a63ef2173ef",
+          "kind": "module",
+          "revision": "before",
+          "source": "tests/test_api_api.py::test_api_new_calls_provider_timestamp",
+          "target": "tests/test_api_api.py::<module>"
+        },
+        "d162d2c3745cee1b9a13cbe04bb70ca443b63895ab6c7b4073f032c4473a7361": {
+          "after": [
+            {
+              "location": {
+                "end_line": 66,
+                "line": 59,
+                "path": "tests/test_api_api.py"
+              },
+              "target_location": {
+                "end_line": 86,
+                "line": 1,
+                "path": "tests/test_api_api.py"
+              },
+              "text": "Conservative dependency on module initialization"
+            }
+          ],
+          "before": [],
+          "id": "d162d2c3745cee1b9a13cbe04bb70ca443b63895ab6c7b4073f032c4473a7361",
+          "kind": "module",
+          "revision": "after",
+          "source": "tests/test_api_api.py::test_api_new_calls_provider_new",
+          "target": "tests/test_api_api.py::<module>"
+        },
+        "dab733bbd63fee4963b3744b172394d7b10823e56a9733ed18df8e361fed9eab": {
+          "after": [
+            {
+              "location": {
+                "end_line": 30,
+                "line": 30,
+                "path": "tests/test_api_api.py"
+              },
+              "target_location": {
+                "end_line": 259,
+                "line": 38,
+                "path": "ulid/api/api.py"
+              },
+              "text": "tests/test_api_api.py:30 calls Api"
+            }
+          ],
+          "before": [
+            {
+              "location": {
+                "end_line": 29,
+                "line": 29,
+                "path": "tests/test_api_api.py"
+              },
+              "target_location": {
+                "end_line": 260,
+                "line": 38,
+                "path": "ulid/api/api.py"
+              },
+              "text": "tests/test_api_api.py:29 calls Api"
+            }
+          ],
+          "id": "dab733bbd63fee4963b3744b172394d7b10823e56a9733ed18df8e361fed9eab",
+          "kind": "call",
+          "revision": "both",
+          "source": "tests/test_api_api.py::mock_api",
+          "target": "ulid/api/api.py::Api"
+        },
+        "f8b8db12e368d3b9391e80e7865cb6fd293b18c22082ef65c73a45cca18795e7": {
+          "after": [
+            {
+              "location": {
+                "end_line": 22,
+                "line": 13,
+                "path": "tests/test_api_api.py"
+              },
+              "target_location": {
+                "end_line": 86,
+                "line": 1,
+                "path": "tests/test_api_api.py"
+              },
+              "text": "Conservative dependency on module initialization"
+            }
+          ],
+          "before": [
+            {
+              "location": {
+                "end_line": 21,
+                "line": 13,
+                "path": "tests/test_api_api.py"
+              },
+              "target_location": {
+                "end_line": 93,
+                "line": 1,
+                "path": "tests/test_api_api.py"
+              },
+              "text": "Conservative dependency on module initialization"
+            }
+          ],
+          "id": "f8b8db12e368d3b9391e80e7865cb6fd293b18c22082ef65c73a45cca18795e7",
+          "kind": "module",
+          "revision": "both",
+          "source": "tests/test_api_api.py::mock_provider",
+          "target": "tests/test_api_api.py::<module>"
+        }
+      },
+      "stable_report_sha256": "9426f81e8ad4fb0ea0e435b12cf3e405ab44b2daf604d8c25d5e7ffda744ebd8",
+      "uncapped": {
+        "fn": 0,
+        "fp": 190,
+        "tn": 0,
+        "tp": 18,
+        "uncertain_selected": 3,
+        "uncertain_unselected": 0
+      },
+      "witnesses": {
+        "tests/test_api_api.py::test_api_new_calls_provider_new": {
+          "distance": 0,
+          "evidence_edges": [],
+          "evidence_path": [
+            "tests/test_api_api.py::test_api_new_calls_provider_new"
+          ],
+          "path_revision": "after",
+          "rank": 1,
+          "reason": "Test itself changed",
+          "score": 90,
+          "symbol": "tests/test_api_api.py::test_api_new_calls_provider_new"
+        }
+      }
+    },
+    "production_only": {
+      "budgets": {
+        "1": {
+          "affected_picks": [
+            "tests/test_api_package.py::test_new_returns_ulid_instance"
+          ],
+          "missed_affected": [
+            "tests/test_api_api.py::test_api_new_calls_provider_randomness",
+            "tests/test_api_api.py::test_api_new_calls_provider_timestamp",
+            "tests/test_api_package.py::test_parse_returns_given_ulid_instance",
+            "tests/test_bugs.py::test_github_issue_452",
+            "tests/test_bugs.py::test_github_issue_463",
+            "tests/test_providers_package.py::test_package_exposes_expected_interface",
+            "tests/test_providers_package.py::test_package_has_dunder_all"
+          ],
+          "picks": [
+            "tests/test_api_package.py::test_new_returns_ulid_instance"
+          ],
+          "precision": {
+            "denominator": 1,
+            "numerator": 1,
+            "value": 1.0
+          },
+          "recall": {
+            "denominator": 8,
+            "numerator": 1,
+            "value": 0.125
+          },
+          "uncertain_picks": [],
+          "unnecessary_picks": [],
+          "unused_slots": 0
+        },
+        "10": {
+          "affected_picks": [
+            "tests/test_api_package.py::test_new_returns_ulid_instance",
+            "tests/test_api_package.py::test_parse_returns_given_ulid_instance",
+            "tests/test_bugs.py::test_github_issue_452",
+            "tests/test_bugs.py::test_github_issue_463",
+            "tests/test_providers_package.py::test_package_exposes_expected_interface",
+            "tests/test_providers_package.py::test_package_has_dunder_all"
+          ],
+          "missed_affected": [
+            "tests/test_api_api.py::test_api_new_calls_provider_randomness",
+            "tests/test_api_api.py::test_api_new_calls_provider_timestamp"
+          ],
+          "picks": [
+            "tests/test_api_package.py::test_new_returns_ulid_instance",
+            "tests/test_api_package.py::test_parse_returns_given_ulid_instance",
+            "tests/test_bugs.py::test_github_issue_452",
+            "tests/test_bugs.py::test_github_issue_463",
+            "tests/test_providers_package.py::test_package_exposes_expected_interface",
+            "tests/test_providers_package.py::test_package_has_dunder_all",
+            "tests/benchmarks/test_creation.py::test_ulid_new",
+            "tests/benchmarks/test_creation.py::test_uuid_v1_new",
+            "tests/benchmarks/test_creation.py::test_uuid_v4_new",
+            "tests/test_api_api.py::test_all_defined_expected_methods"
+          ],
+          "precision": {
+            "denominator": 9,
+            "numerator": 6,
+            "value": 0.6666666666666666
+          },
+          "recall": {
+            "denominator": 8,
+            "numerator": 6,
+            "value": 0.75
+          },
+          "uncertain_picks": [
+            "tests/benchmarks/test_creation.py::test_ulid_new"
+          ],
+          "unnecessary_picks": [
+            "tests/benchmarks/test_creation.py::test_uuid_v1_new",
+            "tests/benchmarks/test_creation.py::test_uuid_v4_new",
+            "tests/test_api_api.py::test_all_defined_expected_methods"
+          ],
+          "unused_slots": 0
+        },
+        "3": {
+          "affected_picks": [
+            "tests/test_api_package.py::test_new_returns_ulid_instance",
+            "tests/test_api_package.py::test_parse_returns_given_ulid_instance",
+            "tests/test_bugs.py::test_github_issue_452"
+          ],
+          "missed_affected": [
+            "tests/test_api_api.py::test_api_new_calls_provider_randomness",
+            "tests/test_api_api.py::test_api_new_calls_provider_timestamp",
+            "tests/test_bugs.py::test_github_issue_463",
+            "tests/test_providers_package.py::test_package_exposes_expected_interface",
+            "tests/test_providers_package.py::test_package_has_dunder_all"
+          ],
+          "picks": [
+            "tests/test_api_package.py::test_new_returns_ulid_instance",
+            "tests/test_api_package.py::test_parse_returns_given_ulid_instance",
+            "tests/test_bugs.py::test_github_issue_452"
+          ],
+          "precision": {
+            "denominator": 3,
+            "numerator": 3,
+            "value": 1.0
+          },
+          "recall": {
+            "denominator": 8,
+            "numerator": 3,
+            "value": 0.375
+          },
+          "uncertain_picks": [],
+          "unnecessary_picks": [],
+          "unused_slots": 0
+        },
+        "5": {
+          "affected_picks": [
+            "tests/test_api_package.py::test_new_returns_ulid_instance",
+            "tests/test_api_package.py::test_parse_returns_given_ulid_instance",
+            "tests/test_bugs.py::test_github_issue_452",
+            "tests/test_bugs.py::test_github_issue_463",
+            "tests/test_providers_package.py::test_package_exposes_expected_interface"
+          ],
+          "missed_affected": [
+            "tests/test_api_api.py::test_api_new_calls_provider_randomness",
+            "tests/test_api_api.py::test_api_new_calls_provider_timestamp",
+            "tests/test_providers_package.py::test_package_has_dunder_all"
+          ],
+          "picks": [
+            "tests/test_api_package.py::test_new_returns_ulid_instance",
+            "tests/test_api_package.py::test_parse_returns_given_ulid_instance",
+            "tests/test_bugs.py::test_github_issue_452",
+            "tests/test_bugs.py::test_github_issue_463",
+            "tests/test_providers_package.py::test_package_exposes_expected_interface"
+          ],
+          "precision": {
+            "denominator": 5,
+            "numerator": 5,
+            "value": 1.0
+          },
+          "recall": {
+            "denominator": 8,
+            "numerator": 5,
+            "value": 0.625
+          },
+          "uncertain_picks": [],
+          "unnecessary_picks": [],
+          "unused_slots": 0
+        }
+      },
+      "changes": {
+        "ulid/api/api.py::Api.new": {
+          "after": {
+            "end_line": 62,
+            "line": 51
+          },
+          "before": {
+            "end_line": 63,
+            "line": 51
+          },
+          "path": "ulid/api/api.py",
+          "status": "modified",
+          "symbol": "ulid/api/api.py::Api.new"
+        }
+      },
+      "graph_edges": {
+        "253e7852d1af29ad6cdbdb11507782344eb6502c150877c06bcdfaacc7632c6f": {
+          "after": [
+            {
+              "location": {
+                "end_line": 9,
+                "line": 9,
+                "path": "tests/test_api_api.py"
+              },
+              "target_location": {
+                "end_line": 35,
+                "line": 1,
+                "path": "ulid/__init__.py"
+              },
+              "text": "tests/test_api_api.py:9 imports ulid"
+            }
+          ],
+          "before": [
+            {
+              "location": {
+                "end_line": 9,
+                "line": 9,
+                "path": "tests/test_api_api.py"
+              },
+              "target_location": {
+                "end_line": 35,
+                "line": 1,
+                "path": "ulid/__init__.py"
+              },
+              "text": "tests/test_api_api.py:9 imports ulid"
+            }
+          ],
+          "id": "253e7852d1af29ad6cdbdb11507782344eb6502c150877c06bcdfaacc7632c6f",
+          "kind": "import",
+          "revision": "both",
+          "source": "tests/test_api_api.py::<module>",
+          "target": "ulid/__init__.py::<module>"
+        },
+        "44ebae66fa7e140ea44c249d3ab11791d4391be951b82e78056326f2da924ac0": {
+          "after": [
+            {
+              "location": {
+                "end_line": 29,
+                "line": 24,
+                "path": "tests/test_api_api.py"
+              },
+              "target_location": {
+                "end_line": 93,
+                "line": 1,
+                "path": "tests/test_api_api.py"
+              },
+              "text": "Conservative dependency on module initialization"
+            }
+          ],
+          "before": [
+            {
+              "location": {
+                "end_line": 29,
+                "line": 24,
+                "path": "tests/test_api_api.py"
+              },
+              "target_location": {
+                "end_line": 93,
+                "line": 1,
+                "path": "tests/test_api_api.py"
+              },
+              "text": "Conservative dependency on module initialization"
+            }
+          ],
+          "id": "44ebae66fa7e140ea44c249d3ab11791d4391be951b82e78056326f2da924ac0",
+          "kind": "module",
+          "revision": "both",
+          "source": "tests/test_api_api.py::mock_api",
+          "target": "tests/test_api_api.py::<module>"
+        },
+        "60c4dc377616ac8a25fd76d706d9b197644d58750e416868c1310f58b999cdab": {
+          "after": [
+            {
+              "location": {
+                "end_line": 73,
+                "line": 67,
+                "path": "tests/test_api_api.py"
+              },
+              "target_location": {
+                "end_line": 93,
+                "line": 1,
+                "path": "tests/test_api_api.py"
+              },
+              "text": "Conservative dependency on module initialization"
+            }
+          ],
+          "before": [
+            {
+              "location": {
+                "end_line": 73,
+                "line": 67,
+                "path": "tests/test_api_api.py"
+              },
+              "target_location": {
+                "end_line": 93,
+                "line": 1,
+                "path": "tests/test_api_api.py"
+              },
+              "text": "Conservative dependency on module initialization"
+            }
+          ],
+          "id": "60c4dc377616ac8a25fd76d706d9b197644d58750e416868c1310f58b999cdab",
+          "kind": "module",
+          "revision": "both",
+          "source": "tests/test_api_api.py::test_api_new_calls_provider_randomness",
+          "target": "tests/test_api_api.py::<module>"
+        },
+        "8fd6700a9226b0dcdcc481838aba90adacc88a5ed3d1d8122a8d9a63ef2173ef": {
+          "after": [
+            {
+              "location": {
+                "end_line": 64,
+                "line": 58,
+                "path": "tests/test_api_api.py"
+              },
+              "target_location": {
+                "end_line": 93,
+                "line": 1,
+                "path": "tests/test_api_api.py"
+              },
+              "text": "Conservative dependency on module initialization"
+            }
+          ],
+          "before": [
+            {
+              "location": {
+                "end_line": 64,
+                "line": 58,
+                "path": "tests/test_api_api.py"
+              },
+              "target_location": {
+                "end_line": 93,
+                "line": 1,
+                "path": "tests/test_api_api.py"
+              },
+              "text": "Conservative dependency on module initialization"
+            }
+          ],
+          "id": "8fd6700a9226b0dcdcc481838aba90adacc88a5ed3d1d8122a8d9a63ef2173ef",
+          "kind": "module",
+          "revision": "both",
+          "source": "tests/test_api_api.py::test_api_new_calls_provider_timestamp",
+          "target": "tests/test_api_api.py::<module>"
+        },
+        "dab733bbd63fee4963b3744b172394d7b10823e56a9733ed18df8e361fed9eab": {
+          "after": [
+            {
+              "location": {
+                "end_line": 29,
+                "line": 29,
+                "path": "tests/test_api_api.py"
+              },
+              "target_location": {
+                "end_line": 259,
+                "line": 38,
+                "path": "ulid/api/api.py"
+              },
+              "text": "tests/test_api_api.py:29 calls Api"
+            }
+          ],
+          "before": [
+            {
+              "location": {
+                "end_line": 29,
+                "line": 29,
+                "path": "tests/test_api_api.py"
+              },
+              "target_location": {
+                "end_line": 260,
+                "line": 38,
+                "path": "ulid/api/api.py"
+              },
+              "text": "tests/test_api_api.py:29 calls Api"
+            }
+          ],
+          "id": "dab733bbd63fee4963b3744b172394d7b10823e56a9733ed18df8e361fed9eab",
+          "kind": "call",
+          "revision": "both",
+          "source": "tests/test_api_api.py::mock_api",
+          "target": "ulid/api/api.py::Api"
+        },
+        "f8b8db12e368d3b9391e80e7865cb6fd293b18c22082ef65c73a45cca18795e7": {
+          "after": [
+            {
+              "location": {
+                "end_line": 21,
+                "line": 13,
+                "path": "tests/test_api_api.py"
+              },
+              "target_location": {
+                "end_line": 93,
+                "line": 1,
+                "path": "tests/test_api_api.py"
+              },
+              "text": "Conservative dependency on module initialization"
+            }
+          ],
+          "before": [
+            {
+              "location": {
+                "end_line": 21,
+                "line": 13,
+                "path": "tests/test_api_api.py"
+              },
+              "target_location": {
+                "end_line": 93,
+                "line": 1,
+                "path": "tests/test_api_api.py"
+              },
+              "text": "Conservative dependency on module initialization"
+            }
+          ],
+          "id": "f8b8db12e368d3b9391e80e7865cb6fd293b18c22082ef65c73a45cca18795e7",
+          "kind": "module",
+          "revision": "both",
+          "source": "tests/test_api_api.py::mock_provider",
+          "target": "tests/test_api_api.py::<module>"
+        }
+      },
+      "stable_report_sha256": "5e010cc67d061abe2708a232644e50540d3c4376412a01890a282be1c2663fac",
+      "uncapped": {
+        "fn": 0,
+        "fp": 188,
+        "tn": 0,
+        "tp": 8,
+        "uncertain_selected": 3,
+        "uncertain_unselected": 0
+      },
+      "witnesses": {
+        "tests/test_api_api.py::test_api_new_calls_provider_randomness": {
+          "distance": 2,
+          "evidence_edges": [
+            "60c4dc377616ac8a25fd76d706d9b197644d58750e416868c1310f58b999cdab",
+            "253e7852d1af29ad6cdbdb11507782344eb6502c150877c06bcdfaacc7632c6f"
+          ],
+          "evidence_path": [
+            "tests/test_api_api.py::test_api_new_calls_provider_randomness",
+            "tests/test_api_api.py::<module>",
+            "ulid/__init__.py::<module>"
+          ],
+          "path_revision": "both",
+          "rank": 13,
+          "reason": "Conservative module/import dependency",
+          "score": 40,
+          "symbol": "tests/test_api_api.py::test_api_new_calls_provider_randomness"
+        },
+        "tests/test_api_api.py::test_api_new_calls_provider_timestamp": {
+          "distance": 2,
+          "evidence_edges": [
+            "8fd6700a9226b0dcdcc481838aba90adacc88a5ed3d1d8122a8d9a63ef2173ef",
+            "253e7852d1af29ad6cdbdb11507782344eb6502c150877c06bcdfaacc7632c6f"
+          ],
+          "evidence_path": [
+            "tests/test_api_api.py::test_api_new_calls_provider_timestamp",
+            "tests/test_api_api.py::<module>",
+            "ulid/__init__.py::<module>"
+          ],
+          "path_revision": "both",
+          "rank": 14,
+          "reason": "Conservative module/import dependency",
+          "score": 40,
+          "symbol": "tests/test_api_api.py::test_api_new_calls_provider_timestamp"
+        }
+      }
+    }
+  }
+}

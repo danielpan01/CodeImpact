@@ -165,13 +165,26 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     precision from 5/8 to 6/9. The full pair retains direct-edit rank 15.
     The common unchanged population and all uncapped selections stay fixed.
     ULID is regression data with independent review pending.
-    Next, audit the two remaining production-only misses at
-    `tests/test_api_api.py:62,71`. Establish which object the
-    `mock_api` fixture returns and whether both calls still invoke the
-    edited real method before considering a new witness. Keep the full
-    test suite as the merge gate.
     [Proof and limits](../datasets/export-equality-v1/README.md) ·
     [Exact budget results](../datasets/export-equality-v1/BUDGETS.md)
+49. **Audited ULID's two fixture-supplied receivers.**
+    Under ordinary fixture delivery both production-only revisions
+    construct a real `Api` at `tests/test_api_api.py:29`. Lines 62 and 71
+    enter the edited method. The provider mock is a separate dependency.
+    The isolated head lacks the explicit `new` side effect added upstream.
+    Mock delegation and runtime outcomes remain unmeasured. The two tests
+    stay at ranks 14 and 13 with score 40. Top-ten draft recall stays
+    6/8. The full replacement test keeps direct rank 1 and score 90.
+    [Audit and controls](../datasets/ulid-mock-api-v1/README.md) ·
+    [Pinned evidence and picks](../datasets/ulid-mock-api-v1/audit.json)
+
+    Next, resolve an immediate method call on a fresh instance returned
+    by a unique local fixture. Verify the import, constructor, setup and
+    ordinary lookup independently per revision. Stop at `Api.new` and
+    keep the existing constructor and fallback edges. Test competing
+    registrations, receiver mutation, method replacement, a sibling
+    component-only call and one-sided proof. Replay the audit unchanged
+    and measure the new call evidence and budget effects separately.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned
