@@ -145,10 +145,23 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     rises from 0/10 to 1/10 and recall from 0/1 to 1/1. The named-import
     bypass still leads at score 50 and K = 1, 3 and 5 still miss the
     reader. Uncapped selections and all 159 false positives stay fixed.
-    Trendspyg is regression data. Next, measure how often direct data
-    reads tie with incidental imports on other changes before considering
-    any change to ranking. Keep the full suite as the merge gate.
+    Trendspyg is regression data.
     [Exact picks and limits](../datasets/export-loop-v1/README.md)
+47. **Audited fixed-budget ties between data reads and imports.**
+    Only controlled Trendspyg loses slots to equal-score named imports
+    in the five predeclared regression changes. Eight of 16 such imports
+    precede the score-50 reader. It misses at one, three and five slots.
+    Multidict's reader leads. Four resolved calls outrank ULID's reader.
+    The 14 leading sqlparse witnesses all consult the added lexer rule.
+    Eight affected pyproject-hooks drafts lack recommendations entirely.
+    The recurrence criterion was unmet. Keep scoring and ordering fixed.
+    Next, investigate the missing list equality witness in ULID's
+    production-only projection at `tests/test_providers_package.py:23`.
+    The draft-affected test ranks 153rd on root-package fallback.
+    Keep the directly edited assertion separate on the full pair and
+    the full test suite as the merge gate.
+    [Protocol and audit](../datasets/data-read-ties-v1/README.md) ·
+    [Exact picks and cutoff causes](../datasets/data-read-ties-v1/BUDGETS.md)
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned
