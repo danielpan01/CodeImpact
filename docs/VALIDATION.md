@@ -7130,3 +7130,44 @@ are separate from the original measurement.
 | Historical gates | At seeds 11 and 73, the v4 re-export, ULID export-list, fresh Multidict, Multidict membership, two search ledger and controlled Trendspyg gates passed. Reversing snapshot order also passed for each source replay. The two ledgers have no analysis snapshots. |
 | New gate | `make evaluate-export-loop` passed locally and is configured in CI. At seeds 11 and 73 with forward and reversed snapshot order the receipt matched byte for byte, SHA-256 `e3918b660ce3c514bae20bdd0b02bf284f35e4d2aa455e29cdb9a0d87d5461d3`. Only `stats.elapsed_ms` is omitted from the stable application report hash. Hosted CI was not run. |
 | Full check | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite build. Pytest reported 3,923 passed, one skipped and 89 warnings in 5,739.41 seconds. Statement coverage was 92% overall and 94% in `export_loop.py`. The Linux-only memory-limit test skipped on macOS. The warnings were 88 captured Schema escape warnings and one Starlette deprecation. |
+
+## Fixed-budget data reads and incidental imports (December 15, 2026)
+
+Started on clean merged `main` at `dec48dd0c987c87d73a1a8bc5c3bc6d6d9035e80`.
+`make evaluate-export-loop` first reproduced the Trendspyg reader at 9
+and bypass at 1, with 1 TP, 159 FP, 0 FN and 199 TN. The
+[predeclared audit](../datasets/data-read-ties-v1/PROTOCOL.md) used five
+regression changes. ULID contributes two projections, each with two
+ranking populations. The six distinct analysis inputs reproduced all
+six earlier stable report hashes. No analyzer, label, scoring, snapshot
+or historical receipt changed. No upstream code ran. Independent review
+remains pending.
+
+| Primary unchanged ranking | Affected hits at 1 / 3 / 5 / 10 | Precision at 10 | Recall at 10 | Why the reader misses smaller budgets |
+| --- | --- | --- | --- | --- |
+| Trendspyg | 0 / 0 / 0 / 1 | 1/10 | 1/1 | Eight of sixteen score-50 named imports come first. |
+| Multidict | 1 / 1 / 1 / 1 | 1/8 | 1/1 | Reader wins. The next score is 40. |
+| ULID | 1 / 3 / 5 / 5 | 5/8 | 5/5 | Four score-84 calls lead the score-50 read in both projections. |
+| sqlparse lexer only | 1 / 3 / 5 / 10 | 10/10 | 10/19 | Fourteen score-50 reads of the new rule compete, all head-only. Five additional affected drafts have broad evidence only. |
+| pyproject-hooks | 1 / 3 / 5 / 9 | 9/10 | 9/21 | No proved read. Thirteen affected drafts have only test-module evidence and eight have no path. |
+
+Multidict and ULID each spend two top-ten slots on uncertain tests.
+No unreviewed definition enters any measured budget. On the complete
+ULID head, 19 direct test edits and four calls move the provider reader
+to rank 24. On the complete production-only input its rank is 5.
+The separate list equality assertion at line 23 ranks 153rd with
+root-package fallback on that projection. Only Trendspyg meets the
+import displacement criterion. Three lost budgets here represent one
+change. The recurrence threshold for proposing a ranking change was
+not met.
+
+[All denominators, source checks and limits](../datasets/data-read-ties-v1/README.md)
+· [Test IDs, revision ranges and cutoff reasons](../datasets/data-read-ties-v1/BUDGETS.md)
+· [Pinned audit receipt](../datasets/data-read-ties-v1/first-result.json)
+
+| Check | Observed result |
+| --- | --- |
+| Focused tests | All 10 passed. Cases include invalid before and after sites, reversed paths, false revision claims, receipt and report drift, a pick-order change with identical counts, ambiguous competition and undefined denominators. |
+| Historical gates | The v4 re-export, ULID export list, Multidict export list and membership, both search ledgers, controlled Trendspyg and literal loop targets passed, as did the joined SQL and fixed-budget controls. The five snapshot-based ULID, Multidict and Trendspyg gates also passed in reverse order with seed 73. |
+| Offline replay | `make evaluate-data-read-ties` passed and is configured in CI. Seeds 11 and 73 with normal and reversed snapshot order produced identical complete reports, SHA-256 `db5ddc3b967454f76f91989407134136ba14479b730be3d70b2c65c76b94df16`. Stable application digests omit only `stats.elapsed_ms`. The replay covers 1,190 recommendation records and 1,241 referenced typed edges summed over the six inputs. A second check verified picks, misses and metric denominators for all 32 budget tables. Hosted CI was not run. |
+| Full check | After an app update interrupted the first run, a complete rerun of `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite build. Pytest reported 3,933 passed, one skipped and 89 warnings in 6,412.77 seconds, with 92% statement coverage. The Linux-only address-space limit test skipped on macOS. Warnings comprised 88 escape warnings in captured Schema source and one Starlette deprecation. |

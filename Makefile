@@ -374,3 +374,7 @@ evaluate-trendspyg-membership:
 .PHONY: evaluate-export-loop
 evaluate-export-loop:
 	.venv/bin/python -m scripts.evaluate_export_loop
+
+.PHONY: evaluate-data-read-ties
+evaluate-data-read-ties:
+	.venv/bin/python -m scripts.evaluate_data_read_ties
