@@ -4,7 +4,6 @@ import argparse
 import ast
 import json
 
-from codeimpact import analyzer
 from codeimpact.equality import body
 from codeimpact.package_methods import audited_setup
 from codeimpact.real_evaluate import require
@@ -12,6 +11,7 @@ from scripts import evaluate_export_equality as equality
 from scripts import evaluate_fixed_budget as budget
 from scripts import evaluate_real_bound_alias as ulid
 from scripts.evaluate_data_read_ties import pinned
+from scripts.frozen_v8 import export_equality_analyzer as analyzer
 
 DATA = budget.ROOT / "datasets/ulid-mock-api-v1"
 FIRST = "1e97703f0dcb19dc5b2608527a7e0a1b1b90f1708d1b9a760849aae9e502a51d"

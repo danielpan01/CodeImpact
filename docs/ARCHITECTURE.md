@@ -2479,6 +2479,46 @@ original resolver bytes and restores the entry point's one redirected
 import before checking its original digest.
 [Both row traces and ranking results](../datasets/module-fixture-v1/README.md)
 
+### Fresh instances returned by local fixtures
+
+`fixture_instances.index_fixture_instances` recognizes a bare, zero-argument
+method call as the first operation of a plain top-level test after its
+optional docstring. The receiver must be a required parameter. A lexical
+scan checks the whole function for rebinding and generator behavior.
+The same module must have one earlier, unshadowed function-scoped
+`pytest.fixture` whose only operation returns a direct construction of
+an explicitly imported class. The decorator may be bare, empty or
+specify just `scope="function"`.
+
+The small structural proof accepts two flat modules with a passive
+test setup and a plain class. The class uses inherited construction
+or an initializer that stores a single local fixture argument in a
+distinct public field. That provider must return a constant. The
+larger setup uses the separately audited initialization and collection
+fingerprints described above. These cover the provider's fixture body,
+conftest, peer test headers and package initializers. A second test
+parameter is allowed only as the leading request for the dependency
+already required by that audited provider. Unknown registrations,
+custom lookup or construction, method replacement and opaque setup
+leave the call unresolved.
+
+Each revision verifies the receiver and ordinary method independently.
+The resolver skips snapshots with parse errors or over 64 files and
+checks up to 32 distinct fixture and member pairs per index. Each test
+must establish its own call site. The existing fresh-receiver path
+adds a `call` edge there, retaining the fixture's constructor edge
+and independent fallback paths. Direct edits take precedence. No fixture
+request edge or provider call is inferred from this proof. The formula
+counts distinct incoming test IDs across both revisions, including a
+removed caller with before-only evidence. Both fixture and fresh-method
+analysis must be enabled for this indexing rule.
+
+This evidence assumes ordinary pytest delivery and successful setup.
+It stops at method entry. The analysis makes no prediction about
+mock delegation, return values, exceptions or assertions.
+[Source audit](../datasets/ulid-mock-api-v1/README.md) ·
+[ULID successor](../datasets/fixture-instances-v1/README.md)
+
 ### Consumed generator methods
 
 A generator call creates an iterator. Reaching its body requires a consumer.

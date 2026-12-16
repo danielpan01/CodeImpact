@@ -38,6 +38,7 @@ from codeimpact.export_loop import loop_reads
 from codeimpact.export_membership import membership_reads
 from codeimpact.filename_dispatch import PRODUCTION as FILENAME_MODULE
 from codeimpact.filename_dispatch import filename_exclusions
+from codeimpact.fixture_instances import index_fixture_instances
 from codeimpact.fixture_receivers import index_fixture_reads
 from codeimpact.fixture_streams import index_stream_fixtures, quote_arm_changed
 from codeimpact.format_directives import FormatDirectiveFallback, FormatDirectiveMode
@@ -584,6 +585,7 @@ def build_index(
         if fixtures:
             membership_reads(index)
             index_module_fixture_calls(index)
+            index_fixture_instances(index)
         consumed_paths(index)
         streams = inner_paths(index, outer_paths(index))
         eager_paths(index, streams, rule_dependencies(index, streams))
@@ -1389,6 +1391,7 @@ def analyze(
         receivers = index_local_receivers(index) | index_package_methods(index)
         if fixtures:
             receivers |= index_module_fixture_calls(index)
+            receivers |= index_fixture_instances(index)
         for source, target in sorted(receivers):
             fresh_incoming[target].add(source)
             if target in active_targets and source not in changed:

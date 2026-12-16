@@ -69,7 +69,8 @@ def test_read_is_module_data_in_each_revision(production_only):
         assert rows[sid].score == 40 and rows[sid].evidence_path[-1] == "ulid/__init__.py::<module>"
     for sid, line in CALLERS.items():
         assert rows[sid].evidence_path == [sid, "ulid/api/api.py::Api.new"]
-        assert rows[sid].score == 84
+        # Fan-in includes the replacement and both removed callers on the full pair.
+        assert rows[sid].score == (86 if production_only else 87)
         (call,) = [e for e in result.edges if e.id in rows[sid].evidence_edges]
         assert (
             call.kind == "call"

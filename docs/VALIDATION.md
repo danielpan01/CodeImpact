@@ -7261,3 +7261,67 @@ outside the common unchanged population.
 | Historical | All 13 ULID and export gates from v4 re-exports through ordered equality passed with seed 11. Ten source replays passed again with seed 73 and reversed snapshots. Nine regenerated files matched their pinned JSON byte for byte. The full data-read audit matched the SHA-256 in its compact receipt. |
 | New replay | `make evaluate-ulid-mock-api` passed locally and is configured in CI. Seeds 11 and 73 with both forward and reversed files produced SHA-256 `1e97703f0dcb19dc5b2608527a7e0a1b1b90f1708d1b9a760849aae9e502a51d`. Both analyzer digests match ordered equality, excluding only `stats.elapsed_ms`. Hosted CI was not run. |
 | Full check | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite build. Pytest recorded 3,993 passed, one Linux-only address-space check skipped on macOS, 89 warnings and 92% statement coverage in 5,580.49 seconds. Warnings comprised 88 captured Schema escape warnings and one Starlette deprecation. |
+
+## Local fixtures returning fresh instances (December 16, 2026)
+
+Started on clean merged `main` at `41420bf07f20e4b324516e0e6c7204ca2f5e8abe`.
+Before editing, `make evaluate-ulid-mock-api` reproduced the frozen
+[receiver audit](../datasets/ulid-mock-api-v1/README.md) byte for byte.
+Both historical ULID gates for ordered equality and the mock audit now
+use an [archived entry](../scripts/frozen_v8/export_equality_analyzer.py)
+identical to that commit's analyzer. The
+[preservation record](../benchmarks/fixture-instances-v1-preservation.json)
+links the previous engine hashes to the active implementation. The original
+ULID case, draft labels and receipts are unchanged. Independent review is
+pending. ULID is regression data. Upstream source was read only as data.
+
+The module-local fixture in `tests/test_api_api.py:24–29` returns a fresh
+`Api(mock_provider)`. The initializer stores that argument at
+`ulid/api/api.py:49`. In both production-only revisions the first operation
+of each test invokes the real method. These calls establish method entry
+given ordinary fixture setup. The resolver stops before provider dispatch.
+Plugin behavior, mock delegation and runtime outcomes remain unmeasured.
+
+| Production-only test in `tests/test_api_api.py` | Line | Rank | Score |
+| --- | ---: | ---: | ---: |
+| `test_api_new_calls_provider_randomness` | 71 | 13 → 1 | 40 → 86 |
+| `test_api_new_calls_provider_timestamp` | 62 | 14 → 2 | 40 → 86 |
+
+Both new call edges target `ulid/api/api.py::Api.new` at 51–63 before
+and 51–62 after. The original module/import edges remain, as does the
+fixture's constructor edge. The isolated graph retains 651 edges and
+adds two. The full pair retains 682 and adds three. The removed tests
+have before-only calls and no head rank. The replacement at line 64
+has an after-only call while direct-edit evidence keeps it first at 90.
+Only the unresolved warnings for those invocation sites disappear.
+
+The four earlier resolved callers keep their evidence. Their score rises
+from 84 to 86 in the isolated pair and to 87 in the full pair. The
+unchanged formula counts six and seven distinct incoming test IDs
+respectively. The full graph includes removed callers. Stable ID order
+breaks the ties.
+
+| K | Production-only classified precision | Draft recall | Displaced |
+| ---: | ---: | ---: | --- |
+| 1 | 1/1 → 1/1 | 1/8 → 1/8 | `test_new_returns_ulid_instance` |
+| 3 | 3/3 → 3/3 | 3/8 → 3/8 | `test_parse_returns_given_ulid_instance`, `test_github_issue_452` |
+| 5 | 5/5 → 5/5 | 5/8 → 5/8 | `test_github_issue_463`, `test_package_exposes_expected_interface` |
+| 10 | 6/9 → 8/9 | 6/8 → 8/8 | `test_uuid_v4_new`, `test_all_defined_expected_methods` |
+
+The last two isolated picks are the uncertain `test_ulid_new` benchmark
+and the draft false positive `test_uuid_v1_new`. The full head retains all
+four budgets, including 8/10 precision and 8/18 recall at ten. The 192
+common unchanged tests retain their picks and 5/5 recall at five and ten.
+Uncapped selections remain 199/199 isolated and 211/211 full with three
+uncertain selections each.
+
+[Source proof](../datasets/fixture-instances-v1/README.md) ·
+[All picks, misses, scores and ranks](../datasets/fixture-instances-v1/BUDGETS.md) ·
+[Successor receipt](../datasets/fixture-instances-v1/successor.json)
+
+| Local check | Observed result |
+| --- | --- |
+| Focused | Six regressions failed and 34 controls passed before implementation. The final focused run passed 266 tests including fixture instances, historic audit and preservation checks. |
+| Historical | All 14 historical gates from v4 re-exports through the ULID mock audit passed with seed 11. Eleven historical source replays also passed with seed 73 and reversed snapshots. The regenerated reports matched their receipts, including the full data-read report digest. |
+| Successor | `make evaluate-fixture-instances` passed locally and is wired into CI. Seeds 11 and 73, each with forward and reversed file order, reproduced the pinned bytes for the successor, mock audit and ordered equality. The successor SHA-256 is `7b340bb4d2922812912126fbca479d40dbea897144300ba7ef5372cfac2d928d`. Stable report digests exclude only `stats.elapsed_ms`. The published budget rows were checked against the receipt. Hosted CI was not run. |
+| Full check | `make check` passed Ruff lint and formatting, strict mypy and the TypeScript/Vite build. Pytest recorded 4,036 passed, one Linux-only address-space test skipped on macOS and 89 warnings in 5,703.34 seconds. Statement coverage was 92% overall and 96% in `fixture_instances.py`. The warnings were 88 captured Schema escape warnings and one Starlette deprecation. |

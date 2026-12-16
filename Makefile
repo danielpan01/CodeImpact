@@ -386,3 +386,7 @@ evaluate-export-equality:
 .PHONY: evaluate-ulid-mock-api
 evaluate-ulid-mock-api:
 	.venv/bin/python -m scripts.evaluate_ulid_mock_api
+
+.PHONY: evaluate-fixture-instances
+evaluate-fixture-instances:
+	.venv/bin/python -m scripts.evaluate_fixture_instances
