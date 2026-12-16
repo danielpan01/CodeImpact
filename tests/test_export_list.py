@@ -78,7 +78,7 @@ def test_read_is_module_data_in_each_revision(production_only):
     if not production_only:
         assert rows[DIRECT].evidence_path == [DIRECT]
     else:
-        assert rows[DIRECT].distance == 2
+        assert rows[DIRECT].evidence_path == [DIRECT, TARGET]
 
 
 TEST = "test_palette.py"

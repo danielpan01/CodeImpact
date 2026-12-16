@@ -141,6 +141,7 @@ def delta(scope, records, old, new, observed, graph):
             "ranks": {
                 sid: [before["ranked_ids"].index(sid) + 1, after["ranked_ids"].index(sid) + 1]
                 for sid in observed
+                if sid in labels
             },
             "budgets": budgets,
         }

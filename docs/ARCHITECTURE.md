@@ -1829,6 +1829,36 @@ dependency. A type check observes the list even when the result stays
 true. No claim is made about test failure or calls to exported members.
 [Source trace and rankings](../datasets/export-list-v1/README.md)
 
+### Ordered equality on a child package export list
+
+`export_equality.export_reads` extends the guarded export-list index.
+It admits a plain, parameterless, undecorated top-level test whose
+only statement after an optional docstring is
+`assert child.__all__ == ["name", ...]`. The right operand has 1–256
+literal strings. Neither calls, expansions, chained operators nor an
+assertion message qualify. The complete body rules out function-local
+shadowing. The same 64-file and parse checks apply, with a separate
+limit of eight candidate comparisons per snapshot.
+
+The resolver checks for a unique earlier absolute import and an
+unambiguous test definition. For a standalone comparison it uses the
+existing child-package resolver. Where a guarded read already proved
+initialization and the complete surrounding collection, that proof can
+be reused only for the **same import statement** in this revision.
+No other test needs to run. Each equality site and its expected values
+are checked separately. Both lists contain exact strings, so comparing
+their ordered sequences preserves length, order and multiplicity.
+Dynamic operands, an unknown initializer or possible list mutation
+leave the ordinary paths in place.
+
+The test-to-module edge cites the attribute location, declaration and
+static comparison answer. It describes a read even when both answers
+agree. The existing two-revision rule uses the changed ordered export
+values to shorten an eligible fallback. A one-sided proof records only
+the supported site, and a directly edited assertion keeps its zero-hop
+witness. The earlier loop and data-read audit gates use the archived
+predecessor. [ULID source trace and replay](../datasets/export-equality-v1/README.md)
+
 ### Membership in a package export tuple
 
 With fixture analysis enabled, `export_membership.membership_reads`

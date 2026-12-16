@@ -51,6 +51,7 @@ A change to `discount(total)` can affect an unchanged API test through `test_cre
 | **Controlled Trendspyg membership** | Holding the release tests and imports fixed, both frozen engines place the only draft-affected reader 55th. The named-import bypass ranks first. Neither engine identifies the loop's membership read directly. [Controlled results and exact picks](datasets/trendspyg-membership-v1/README.md) |
 | **Literal loop membership** | Direct module evidence at line 226 moves the Trendspyg reader from 55th to ninth. The bypass still wins the score tie. Top-ten draft recall rises from 0/1 to 1/1. All 159 uncapped false positives remain. [Successor results and proof limits](datasets/export-loop-v1/README.md) |
 | **Fixed-budget data-read audit** | Of five pinned regression changes, only controlled Trendspyg loses a slot to equal-score incidental imports. Eight precede its reader at rank 9. Scoring stays fixed. [Source checks, exact picks and misses](datasets/data-read-ties-v1/README.md) |
+| **Ordered export-list equality** | On ULID's production-only projection the provider interface assertion moves from rank 153 to 5. Top-ten draft recall rises from 5/8 to 6/8. The full pair keeps the direct test edit at rank 15. [Evidence and budget tradeoffs](datasets/export-equality-v1/README.md) |
 | **Constructor and factory arguments** | Tracks bounded default overrides, partial factories, forwarded options and early exits; uncertain cases retain recommendations. |
 | **Bounded test discovery** | Recognizes `test_` definitions and direct mixed-case methods of statically identified `unittest.TestCase` classes in `test.py`, `test_*.py` and `*_test.py`. |
 | **Explainable test priorities** | Uses cycle-safe reverse traversal and deterministic heuristic scores, with a typed evidence path for each recommendation. |
@@ -793,6 +794,7 @@ make evaluate-export-reader-history
 make evaluate-trendspyg-membership
 make evaluate-export-loop
 make evaluate-data-read-ties
+make evaluate-export-equality
 make verify-pilot
 cd web
 npm run install:browsers

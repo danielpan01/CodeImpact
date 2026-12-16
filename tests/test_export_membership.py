@@ -225,13 +225,13 @@ def test_membership_ranking_keeps_uncapped_outcomes(gate):
         assert b["recall"]["value"] == 1
 
 
-def test_active_engine_preserves_complete_ulid_reports(gate):
+def test_frozen_membership_engine_preserves_complete_ulid_reports(gate):
     original = gate.ulid.original
     old = original.budget.read(gate.ulid.DATA, "successor.json")
     settings, _, requests = original.inputs(original.DATA, False)
     for scope, request in requests.items():
-        report = analyze(request, **settings)
-        validate_report(request, report)
+        report = gate.analyzer.analyze(request, **settings)
+        validate_report(request, report, indexer=gate.analyzer.build_index)
         assert gate.stable_digest(report) == old["projections"][scope]["report_sha256"]
 
 
