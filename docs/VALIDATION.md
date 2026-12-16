@@ -7171,3 +7171,48 @@ not met.
 | Historical gates | The v4 re-export, ULID export list, Multidict export list and membership, both search ledgers, controlled Trendspyg and literal loop targets passed, as did the joined SQL and fixed-budget controls. The five snapshot-based ULID, Multidict and Trendspyg gates also passed in reverse order with seed 73. |
 | Offline replay | `make evaluate-data-read-ties` passed and is configured in CI. Seeds 11 and 73 with normal and reversed snapshot order produced identical complete reports, SHA-256 `db5ddc3b967454f76f91989407134136ba14479b730be3d70b2c65c76b94df16`. Stable application digests omit only `stats.elapsed_ms`. The replay covers 1,190 recommendation records and 1,241 referenced typed edges summed over the six inputs. A second check verified picks, misses and metric denominators for all 32 budget tables. Hosted CI was not run. |
 | Full check | After an app update interrupted the first run, a complete rerun of `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite build. Pytest reported 3,933 passed, one skipped and 89 warnings in 6,412.77 seconds, with 92% statement coverage. The Linux-only address-space limit test skipped on macOS. Warnings comprised 88 escape warnings in captured Schema source and one Starlette deprecation. |
+
+## Ordered provider export equality (December 15, 2026)
+
+Started on clean merged `main` at `97c8c8be0ce8ec2108f20b150edc9143afe8b4df`.
+Before editing, `make evaluate-export-list` and `make evaluate-data-read-ties`
+reproduced the two ULID projections. The earlier analyzer selected
+`tests/test_providers_package.py::test_package_exposes_expected_interface`
+through its test module and the root initializer in the production-only
+pair. It ranked 153rd at score 40. In the full pair the direct test edit
+ranked 15th at score 90.
+
+The successor adds a single module edge in each projection. The read
+at line 23 points to `ulid/providers/__init__.py` at 1–14 → 1–15.
+The exact ordered lists compare equal in the base. In the production-only
+head the inserted `MICROSECOND` makes them unequal. In the full head the
+test also adds that string and the lists compare equal. The full
+recommendation retains its zero-hop evidence. These are static answers
+if reached. The upstream code was read as data. ULID remains regression
+data with draft labels and independent review pending.
+
+| K | Production-only precision before → after | Recall before → after | Displacement |
+| ---: | --- | --- | --- |
+| 1 | 1/1 → 1/1 | 1/8 → 1/8 | None |
+| 3 | 3/3 → 3/3 | 3/8 → 3/8 | None |
+| 5 | 5/5 → 5/5 | 5/8 → 5/8 | The equality reader takes fifth at score 50, moving the affected list type check to sixth. |
+| 10 | 5/8 → 6/9 | 5/8 → 6/8 | Both list readers fit. The uncertain `test_api_from_randomness_calls_provider_timestamp` moves to 11th. |
+
+The 211-test full head retains its exact order and top-ten recall of
+8/18. The 192 common unchanged definitions exclude the edited reader
+on both projections and retain 5/5 recall at five and ten slots. All
+199 base tests remain selected without a cap in the isolated projection,
+with eight affected, 188 unaffected and three uncertain drafts. No
+other score or chosen path changes. All 681 full and 650 isolated
+predecessor edges remain intact.
+
+[Exact picks and misses](../datasets/export-equality-v1/BUDGETS.md) ·
+[Source proof and limits](../datasets/export-equality-v1/README.md) ·
+[Successor receipt](../datasets/export-equality-v1/successor.json)
+
+| Check | Observed result |
+| --- | --- |
+| Focused regressions | Before implementation 15 failed and 22 passed. Afterward all 197 focused checks passed, including 42 equality tests, the historical preservation chain and the prior tie audit. |
+| Historical replays | The v4 re-export, original ULID, package-method, module-fixture, export-list, Multidict, two search ledgers, Trendspyg and data-read audit gates passed with seed 11. Six source gates from export-list through data-read ties also passed with seed 73 and reversed snapshots. The archived analyzer matched the merged entry byte for byte. The prior tie report matched the saved pre-change file. |
+| Successor | `make evaluate-export-equality` passed locally and is wired into CI. Seeds 11 and 73 in forward and reversed file order produced the pinned bytes, SHA-256 `24b3197241d2b99a58b0863abf11217d4ceaa2abceb00807b31f20d3b1c30262`. Stable analyzer hashes exclude only `stats.elapsed_ms`. Hosted CI was not run. |
+| Full check | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite build. Pytest reported 3,975 passed, one Linux-only address-space test skipped on macOS, and 89 warnings in 5,632.77 seconds. Statement coverage was 92% overall and 96% in `export_equality.py`. The warnings were 88 escape warnings in captured Schema source and one Starlette deprecation. |

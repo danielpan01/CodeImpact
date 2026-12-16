@@ -155,13 +155,23 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     The 14 leading sqlparse witnesses all consult the added lexer rule.
     Eight affected pyproject-hooks drafts lack recommendations entirely.
     The recurrence criterion was unmet. Keep scoring and ordering fixed.
-    Next, investigate the missing list equality witness in ULID's
-    production-only projection at `tests/test_providers_package.py:23`.
-    The draft-affected test ranks 153rd on root-package fallback.
-    Keep the directly edited assertion separate on the full pair and
-    the full test suite as the merge gate.
     [Protocol and audit](../datasets/data-read-ties-v1/README.md) ·
     [Exact picks and cutoff causes](../datasets/data-read-ties-v1/BUDGETS.md)
+48. **Traced ordered equality on ULID's provider export list.**
+    The production-only comparison at `tests/test_providers_package.py:23`
+    moves from rank 153 to 5. At five slots it replaces the affected
+    type check. At ten both fit and an uncertain mock-dependent test
+    leaves the picks. Draft recall rises from 5/8 to 6/8 and classified
+    precision from 5/8 to 6/9. The full pair retains direct-edit rank 15.
+    The common unchanged population and all uncapped selections stay fixed.
+    ULID is regression data with independent review pending.
+    Next, audit the two remaining production-only misses at
+    `tests/test_api_api.py:62,71`. Establish which object the
+    `mock_api` fixture returns and whether both calls still invoke the
+    edited real method before considering a new witness. Keep the full
+    test suite as the merge gate.
+    [Proof and limits](../datasets/export-equality-v1/README.md) ·
+    [Exact budget results](../datasets/export-equality-v1/BUDGETS.md)
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

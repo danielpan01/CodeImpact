@@ -378,3 +378,7 @@ evaluate-export-loop:
 .PHONY: evaluate-data-read-ties
 evaluate-data-read-ties:
 	.venv/bin/python -m scripts.evaluate_data_read_ties
+
+.PHONY: evaluate-export-equality
+evaluate-export-equality:
+	.venv/bin/python -m scripts.evaluate_export_equality

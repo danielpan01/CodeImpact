@@ -33,7 +33,7 @@ from codeimpact.dispatch_fallback import DispatchFallback
 from codeimpact.eager_sql import eager_paths
 from codeimpact.equality import EqualityMode, add_comparison_edges, add_keyed_extrema_edges
 from codeimpact.explicit_reexports import add_reexport_edges
-from codeimpact.export_list import export_reads
+from codeimpact.export_equality import export_reads
 from codeimpact.export_loop import loop_reads
 from codeimpact.export_membership import membership_reads
 from codeimpact.filename_dispatch import PRODUCTION as FILENAME_MODULE

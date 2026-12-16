@@ -2,12 +2,14 @@
 
 import argparse
 import json
+from pathlib import Path
 
-from codeimpact import analyzer
+from codeimpact.fresh_evaluate import export_loop_source_hash
 from codeimpact.real_evaluate import require
 from scripts import evaluate_export_membership as membership
 from scripts import evaluate_trendspyg_membership as original
 from scripts.evaluate_fixed_budget import ROOT, file_hash, read, safe_file, stable_digest
+from scripts.frozen_v8 import export_loop_analyzer as analyzer
 
 DATA = ROOT / "datasets/export-loop-v1"
 TRANSITION = ROOT / "benchmarks/export-loop-v1-preservation.json"
@@ -25,8 +27,14 @@ def check_engine():
         pins["previous_receipt_sha256"] == file_hash(membership.TRANSITION) == membership.ENGINE,
         "Broken membership transition",
     )
-    for path, sha in pins["current_sources_sha256"].items():
-        require(file_hash(safe_file(ROOT, path)) == sha, f"Engine drift: {path}")
+    sources = pins["current_sources_sha256"]
+    require(
+        file_hash(Path(analyzer.__file__)) == sources["src/codeimpact/analyzer.py"],
+        "Archived loop entry drift",
+    )
+    for path, sha in sources.items():
+        actual = file_hash(safe_file(ROOT, path))
+        require(export_loop_source_hash(ROOT, path, actual) == sha, f"Engine drift: {path}")
 
 
 def verify_graph(request, settings, old, new):

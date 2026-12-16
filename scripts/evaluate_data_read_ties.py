@@ -6,7 +6,6 @@ import hashlib
 import json
 from dataclasses import dataclass
 
-from codeimpact import analyzer
 from codeimpact.real_evaluate import require
 from scripts import evaluate_export_list as providers
 from scripts import evaluate_export_loop as loop
@@ -18,6 +17,7 @@ from scripts import evaluate_real_export_list as multi
 from scripts import evaluate_sqlparse_generator as sql
 from scripts import evaluate_trendspyg_membership as trend
 from scripts.evaluate_branch_ranking import evidence
+from scripts.frozen_v8 import export_loop_analyzer as analyzer
 
 DATA = budget.ROOT / "datasets/data-read-ties-v1"
 PROTOCOL = "a148dfe8a1289ae3b48a836a0db769478cee1001a94bb067b7e181027477c5d4"
