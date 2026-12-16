@@ -382,3 +382,7 @@ evaluate-data-read-ties:
 .PHONY: evaluate-export-equality
 evaluate-export-equality:
 	.venv/bin/python -m scripts.evaluate_export_equality
+
+.PHONY: evaluate-ulid-mock-api
+evaluate-ulid-mock-api:
+	.venv/bin/python -m scripts.evaluate_ulid_mock_api

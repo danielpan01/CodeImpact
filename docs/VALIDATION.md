@@ -7216,3 +7216,48 @@ predecessor edges remain intact.
 | Historical replays | The v4 re-export, original ULID, package-method, module-fixture, export-list, Multidict, two search ledgers, Trendspyg and data-read audit gates passed with seed 11. Six source gates from export-list through data-read ties also passed with seed 73 and reversed snapshots. The archived analyzer matched the merged entry byte for byte. The prior tie report matched the saved pre-change file. |
 | Successor | `make evaluate-export-equality` passed locally and is wired into CI. Seeds 11 and 73 in forward and reversed file order produced the pinned bytes, SHA-256 `24b3197241d2b99a58b0863abf11217d4ceaa2abceb00807b31f20d3b1c30262`. Stable analyzer hashes exclude only `stats.elapsed_ms`. Hosted CI was not run. |
 | Full check | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite build. Pytest reported 3,975 passed, one Linux-only address-space test skipped on macOS, and 89 warnings in 5,632.77 seconds. Statement coverage was 92% overall and 96% in `export_equality.py`. The warnings were 88 escape warnings in captured Schema source and one Starlette deprecation. |
+
+## ULID mock API receiver audit (December 15, 2026)
+
+Started from clean merged `main` at
+`fee741a067a9a5a0878ffa6444243ecb4f139935`. Before editing,
+`make evaluate-export-equality` reproduced the pinned receipt byte for
+byte. The [offline audit](../datasets/ulid-mock-api-v1/README.md) keeps
+the engine, scoring, draft labels and historical receipts fixed.
+Independent review remains pending. No captured code or tests were run.
+
+The two production-only misses share the function-scoped fixture at
+`tests/test_api_api.py:24–29`. The fixture returns a real `Api`. Its
+constructor at `ulid/api/api.py:42–49` stores the mock as a provider.
+Given ordinary setup, lines 62 and 71 enter `Api.new` at 51–63 in base
+and 51–62 in head. The graph records the fixture's constructor call
+but lacks the binding from the test parameter to that receiver.
+
+| Whole-head test in `tests/test_api_api.py` | Rank | Score | Evidence |
+| --- | ---: | ---: | --- |
+| Production only, `test_api_new_calls_provider_randomness` | 13 | 40 | Both revisions, test at 67–73 → test module → `ulid/__init__.py::<module>` via line 9 |
+| Production only, `test_api_new_calls_provider_timestamp` | 14 | 40 | Both revisions, test at 58–64 → same module and import |
+| Upstream replacement, `test_api_new_calls_provider_new` | 1 | 90 | Direct head edit at 59–66 |
+
+The isolated head keeps the base fixture at 13–21. The changed provider
+spec includes `new`, but the fixture only configures component mocks.
+The new pair request at `Api.new:61` has no source-proved delegation.
+Only the upstream head configures `provider.new` at test line 19 and
+replaces both callers with the call at 64. The captured requirements
+declare pytest-mock but omit its implementation. Mock behavior, successful
+unpacking and assertion outcomes remain unmeasured.
+
+The [receipt](../datasets/ulid-mock-api-v1/audit.json) preserves exact
+picks and misses at 1, 3, 5 and 10 slots. At ten, the isolated ranking
+retains 6/9 classified precision and 6/8 draft recall, including one
+uncertain pick. Full head retains 8/10 and 8/18. All 199 isolated and
+211 full definitions remain selected without a cap, with three uncertain
+selections in each. The two removed tests and their replacement are
+outside the common unchanged population.
+
+| Local check | Observed result |
+| --- | --- |
+| Focused | 222 passed, including 18 receiver checks covering duplicate and renamed fixtures, competing setup, class and instance replacement, a changed method body, swapped revisions, projection leakage and receipt drift. |
+| Historical | All 13 ULID and export gates from v4 re-exports through ordered equality passed with seed 11. Ten source replays passed again with seed 73 and reversed snapshots. Nine regenerated files matched their pinned JSON byte for byte. The full data-read audit matched the SHA-256 in its compact receipt. |
+| New replay | `make evaluate-ulid-mock-api` passed locally and is configured in CI. Seeds 11 and 73 with both forward and reversed files produced SHA-256 `1e97703f0dcb19dc5b2608527a7e0a1b1b90f1708d1b9a760849aae9e502a51d`. Both analyzer digests match ordered equality, excluding only `stats.elapsed_ms`. Hosted CI was not run. |
+| Full check | `make check` passed Ruff lint and formatting, strict mypy, pytest and the TypeScript/Vite build. Pytest recorded 3,993 passed, one Linux-only address-space check skipped on macOS, 89 warnings and 92% statement coverage in 5,580.49 seconds. Warnings comprised 88 captured Schema escape warnings and one Starlette deprecation. |
