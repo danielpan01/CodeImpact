@@ -37,6 +37,8 @@ Generated automatically by the daily project health workflow. This is a maintena
 | README.md: datasets/export-loop-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/export-membership-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/export-reader-history-v1/README.md | PASS | Local target exists; fragment not checked |
+| README.md: datasets/fixture-instances-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
+| README.md: datasets/fixture-instances-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/heldout-ranking-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/inner-generator-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/joined-sql-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
@@ -174,6 +176,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: ../datasets/export-list-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/export-loop-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/export-membership-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/fixture-instances-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/inner-generator-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/joined-sql-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/lexer-rule-v1/README.md | PASS | Local target exists; fragment not checked |
@@ -182,6 +185,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: ../datasets/outer-generator-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/package-method-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/split-registration-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/ulid-mock-api-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: BRANCH_RANKING.md#authored-direct-stream-to-constructor-benchmark | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: CONSUMED_GENERATOR.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: CORPUS.md | PASS | Local target exists; fragment not checked |
@@ -257,6 +261,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../benchmarks/export-loop-v1-preservation.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../benchmarks/export-membership-v1-preservation.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../benchmarks/finite-string-guards-v1-preservation.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../benchmarks/fixture-instances-v1-preservation.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../benchmarks/fresh-method-budget-v1-preservation.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../benchmarks/local-receiver-v1-preservation.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../benchmarks/milestone6.json | PASS | Local target exists; fragment not checked |
@@ -310,6 +315,9 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../datasets/export-reader-history-v1/roster.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/export-reader-history-v1/search.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/fixture-getter-successors/fixture-receivers-v1.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/fixture-instances-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/fixture-instances-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/fixture-instances-v1/successor.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/fixture-receiver-validation/search.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/heldout-ranking-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/heldout-ranking-v1/first-result.json | PASS | Local target exists; fragment not checked |
@@ -384,6 +392,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../datasets/trendspyg-membership-v1/freeze.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/ulid-mock-api-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/ulid-mock-api-v1/audit.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../scripts/frozen_v8/export_equality_analyzer.py | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../web/tests/quality/baselines/empty-phone-light.png | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../web/tests/quality/baselines/milestone7-empty-phone-light.png | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../web/tests/quality/baselines/milestone7-zero-discovery-desktop-dark.png | PASS | Local target exists; fragment not checked |
@@ -562,7 +571,7 @@ Live PyPI metadata compared alongside the declared constraints. The reported lat
 | idna | ==3.20 | 3.22 | >=3.10 |
 | iniconfig | ==2.3.1 | 2.3.1 | >=3.10 |
 | librt | ==0.16.0 | 0.17.0 | >=3.10 |
-| mypy | ==1.20.2 | 2.4.1 | >=3.10 |
+| mypy | ==1.20.2 | 2.5.0 | >=3.10 |
 | mypy_extensions | ==1.2.0 | 1.2.0 | >=3.10 |
 | opentelemetry-api | ==1.45.2 | 1.46.1 | >=3.10 |
 | packaging | ==26.3 | 26.4 | >=3.10 |
@@ -575,10 +584,10 @@ Live PyPI metadata compared alongside the declared constraints. The reported lat
 | pytest | ==9.2.0 | 9.2.0 | >=3.10 |
 | ruff | ==0.17.4 | 0.17.7 | >=3.7 |
 | starlette | ==1.10.0 | 1.10.0 | >=3.11 |
-| types-psutil | ==7.2.2.20261111 | 7.2.2.20261206 | >=3.10 |
+| types-psutil | ==7.2.2.20261111 | 7.2.2.20261216 | >=3.10 |
 | typing-inspection | ==0.4.5 | 0.4.5 | >=3.10 |
 | typing_extensions | ==4.16.0 | 4.16.0 | >=3.9 |
-| uvicorn | ==0.54.0 | 0.57.0 | >=3.11 |
+| uvicorn | ==0.54.0 | 0.58.0 | >=3.11 |
 
 ## Scope and history
 
