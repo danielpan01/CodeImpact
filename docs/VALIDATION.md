@@ -7325,3 +7325,58 @@ uncertain selections each.
 | Historical | All 14 historical gates from v4 re-exports through the ULID mock audit passed with seed 11. Eleven historical source replays also passed with seed 73 and reversed snapshots. The regenerated reports matched their receipts, including the full data-read report digest. |
 | Successor | `make evaluate-fixture-instances` passed locally and is wired into CI. Seeds 11 and 73, each with forward and reversed file order, reproduced the pinned bytes for the successor, mock audit and ordered equality. The successor SHA-256 is `7b340bb4d2922812912126fbca479d40dbea897144300ba7ef5372cfac2d928d`. Stable report digests exclude only `stats.elapsed_ms`. The published budget rows were checked against the receipt. Hosted CI was not run. |
 | Full check | `make check` passed Ruff lint and formatting, strict mypy and the TypeScript/Vite build. Pytest recorded 4,036 passed, one Linux-only address-space test skipped on macOS and 89 warnings in 5,703.34 seconds. Statement coverage was 92% overall and 96% in `fixture_instances.py`. The warnings were 88 captured Schema escape warnings and one Starlette deprecation. |
+
+## Cacheout transfer of local fixture-instance evidence
+
+The reference was clean merged `main` at
+`39cbf83ca459101abea0fe6301bd26e7da973adf`. The ULID fixture-instance
+gate reproduced its pinned successor before selection. ULID remains
+regression data. The [protocol](../datasets/real-fixture-instances-v1/PROTOCOL.md)
+specified 12 unused repositories, a first-parent walk of at most 200
+changes each and a first-eligible stop. The
+[ledger](../datasets/real-fixture-instances-v1/search.json) records 59
+exclusions followed by the selected Cacheout change. The earlier apparent
+match at pair 24 exposed every sibling to changed construction.
+
+Both complete supported snapshots contain 23 Python files. Their sole
+source change is in `src/cacheout/cache.py`. Applying that edit to the base
+produces the full head, with zero direct test edits and zero removals.
+Both sides have the same 74 discovered definitions. All have source drafts
+and ranges frozen before measurement. There were no uncertain labels,
+unreviewed IDs, discovery exclusions or parse errors. Independent review
+is pending. No upstream code ran and runtime outcomes remain unmeasured.
+
+The byte-identical archived analyzer from `41420bf` and merged `39cbf83`
+used the same ULID settings. They produced identical stable reports
+(`d7ad44f5a496b992fc2407a544d2b3c59e98d698cf46c9555968458631500270`).
+Each of the ten recommendations is a score-30 module/import fallback in
+both revisions. `tests/test_cache.py::test_cache_clear` wins the stable-ID
+tie. `test_cache_delete_many` ranks third. Its first call at 290 reaches
+`Cache.set_many` at 317–326 by source inspection, but neither engine records
+that call. The local fixture returns `Cache(timer=timer)` and the test has
+a parameter table and four annotated arguments. The resolver excludes
+that test shape before method lookup. The same-fixture single-key
+`test_cache_add` control remains unselected.
+
+| Budget | Draft precision, both | Draft recall, both | Missed affected | Displacements |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 1/1 | 1/11 | 10 | 0 |
+| 3 | 3/3 | 3/11 | 8 | 0 |
+| 5 | 5/5 | 5/11 | 6 | 0 |
+| 10 | 10/10 | 10/11 | 1 | 0 |
+
+Uncapped results are 10 TP, 0 FP, 1 FN and 63 TN. The missed FIFO
+identity test observes the new helper names through inherited member
+enumeration without entering either helper. The changed method's
+callers are all selected, with no improvement in evidence or ranking.
+
+[Source trace and exact budget IDs](../datasets/real-fixture-instances-v1/README.md) ·
+[Engine and input hashes](../datasets/real-fixture-instances-v1/freeze.json) ·
+[First measurement](../datasets/real-fixture-instances-v1/first-result.json)
+
+| Local verification | Observed result |
+| --- | --- |
+| Focused | 167 tests passed across the Cacheout gate, local fixture instances, ULID mock audit, module fixtures and export equality. Controls cover damaged source, license, labels, search order, engine identity, one-sided evidence, wrong call sites, sibling attribution and measurement drift. |
+| Offline | 26 existing Make targets passed, including authored evaluation, v4 re-exports, v8 descriptor fixtures, v9 and cached registration, fixture getter, marks, receivers and stream gates, held-out and bound aliases, ULID and export gates. The ULID fixture, mock audit and export equality reports also matched pinned bytes with seed 73 and reversed inputs. |
+| Fresh gate | `make evaluate-real-fixture-instances` passed locally. Seeds 11 and 73 with forward and reversed snapshot order each matched the first receipt byte for byte. Stable report hashing excludes only `stats.elapsed_ms`. The optional bare-history check confirmed all 60 pairs and changed Python paths. Published picks and misses were checked against both engines. The gate is configured in CI. Hosted CI was not run. |
+| Full check | `make check` passed Ruff lint and formatting, strict mypy and the TypeScript/Vite build. Pytest recorded 4,048 passed, one skipped, 89 warnings and 92% coverage. |

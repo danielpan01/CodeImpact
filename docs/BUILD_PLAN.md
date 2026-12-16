@@ -190,12 +190,25 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     [Boundaries and replay](../datasets/fixture-instances-v1/README.md) ·
     [Exact picks and displacements](../datasets/fixture-instances-v1/BUDGETS.md)
 
-    Next, validate transfer on an unused repository with an unchanged
-    fixture returning a fresh receiver, an edited instance method and a
-    sibling test using only an unchanged component. Freeze source labels
-    before ranking. Measure method-entry evidence, first-pick accuracy
-    and displacement separately from direct test edits. ULID is now
-    regression data.
+51. **Measured local fixture transfer on Cacheout.** The first eligible
+    pair changed only production code. Both frozen engines rank
+    `test_cache_clear` first and `test_cache_delete_many` third. Both
+    leave `test_cache_add` unselected. All ten picks have score-30
+    conservative imports. Neither engine records the method entry at
+    line 290. The parametrized test, keyword constructor and package
+    re-export exceed the current proof. There were no displacements at
+    1, 3, 5 or 10. Draft precision at ten was 10/10 and recall was 10/11.
+    Independent review is pending. ULID remains regression data.
+    [Search, source traces and exact picks](../datasets/real-fixture-instances-v1/README.md)
+
+    Next, investigate the sole uncapped miss. The FIFO test enumerates
+    inherited members and compares them with the base class by name.
+    Check whether an ordinary empty subclass and a source-visible
+    `inspect.getmembers` loop establish a read of newly added attributes.
+    Cover custom lookup, descriptors, filters and shadowed imports. Keep
+    data reads distinct from calls and measure which affected pick would
+    leave a full ten-slot budget. Treat Cacheout as regression data for
+    any follow-up it informs.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

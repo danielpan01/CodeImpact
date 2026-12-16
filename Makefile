@@ -390,3 +390,7 @@ evaluate-ulid-mock-api:
 .PHONY: evaluate-fixture-instances
 evaluate-fixture-instances:
 	.venv/bin/python -m scripts.evaluate_fixture_instances
+
+.PHONY: evaluate-real-fixture-instances
+evaluate-real-fixture-instances:
+	.venv/bin/python -m scripts.evaluate_real_fixture_instances

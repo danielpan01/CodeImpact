@@ -1,0 +1,1119 @@
+{
+  "independent_review": "pending",
+  "records": {
+    "tests/test_cache.py::test_cache_add": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Same local fixture at 26\u201328. add, get, expire_times and set use single-key operations. Cache._add calls _has and _set (273\u2013276), never either batch wrapper.",
+      "spans": {
+        "base": [
+          94,
+          108
+        ],
+        "head": [
+          94,
+          108
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_add_many": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The distinct add_many loop at 278\u2013287 invokes add per key. It does not dispatch to set_many or delete_many.",
+      "spans": {
+        "base": [
+          111,
+          117
+        ],
+        "head": [
+          111,
+          117
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_clear": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Local cache fixture at 26\u201328 supplies the receiver for set_many at 610 (cache.py:317\u2013326 in both revisions).",
+      "spans": {
+        "base": [
+          607,
+          614
+        ],
+        "head": [
+          607,
+          614
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_contains_on_expired": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Only unchanged cache paths (set). Single-key writes, reads and eviction do not delegate to the batch helpers.",
+      "spans": {
+        "base": [
+          584,
+          594
+        ],
+        "head": [
+          584,
+          594
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_copy": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Local cache fixture at 26\u201328 supplies the receiver for set_many at 600 (cache.py:317\u2013326 in both revisions).",
+      "spans": {
+        "base": [
+          597,
+          604
+        ],
+        "head": [
+          597,
+          604
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_default": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Only unchanged cache paths (get). Single-key writes, reads and eviction do not delegate to the batch helpers.",
+      "spans": {
+        "base": [
+          132,
+          139
+        ],
+        "head": [
+          132,
+          139
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_default_callable": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Only unchanged cache paths (get). Single-key writes, reads and eviction do not delegate to the batch helpers.",
+      "spans": {
+        "base": [
+          142,
+          156
+        ],
+        "head": [
+          142,
+          156
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_delete": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Only unchanged cache paths (delete, has, set). Single-key writes, reads and eviction do not delegate to the batch helpers.",
+      "spans": {
+        "base": [
+          243,
+          253
+        ],
+        "head": [
+          243,
+          253
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_delete_expired": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Only unchanged cache paths (delete_expired, has, set). Single-key writes, reads and eviction do not delegate to the batch helpers.",
+      "spans": {
+        "base": [
+          297,
+          326
+        ],
+        "head": [
+          297,
+          326
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_delete_many": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Local cache fixture at 26\u201328 supplies the receiver for set_many at 290 (cache.py:317\u2013326 in both revisions). The test also enters delete_many at 292 (base 357\u2013381, head 361\u2013380).",
+      "spans": {
+        "base": [
+          256,
+          294
+        ],
+        "head": [
+          256,
+          294
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_evict": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Only unchanged cache paths (configure, has, set). Single-key writes, reads and eviction do not delegate to the batch helpers.",
+      "spans": {
+        "base": [
+          329,
+          345
+        ],
+        "head": [
+          329,
+          345
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_full": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Only unchanged cache paths (full, set). Single-key writes, reads and eviction do not delegate to the batch helpers.",
+      "spans": {
+        "base": [
+          541,
+          547
+        ],
+        "head": [
+          541,
+          547
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_full_unbounded": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Only unchanged cache paths (configure, full, set). Single-key writes, reads and eviction do not delegate to the batch helpers.",
+      "spans": {
+        "base": [
+          550,
+          555
+        ],
+        "head": [
+          550,
+          555
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_get": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Only unchanged cache paths (get, set). Single-key writes, reads and eviction do not delegate to the batch helpers.",
+      "spans": {
+        "base": [
+          120,
+          129
+        ],
+        "head": [
+          120,
+          129
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_get_default_callable": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Only unchanged cache paths (get). Single-key writes, reads and eviction do not delegate to the batch helpers.",
+      "spans": {
+        "base": [
+          159,
+          169
+        ],
+        "head": [
+          159,
+          169
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_get_many": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Local cache fixture at 26\u201328 supplies the receiver for set_many at 201 (cache.py:317\u2013326 in both revisions).",
+      "spans": {
+        "base": [
+          172,
+          202
+        ],
+        "head": [
+          172,
+          202
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_get_many__ttl_expires_during_call": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Cache created at 234 supplies the receiver for set_many at 236 (cache.py:317\u2013326 in both revisions).",
+      "spans": {
+        "base": [
+          205,
+          240
+        ],
+        "head": [
+          205,
+          240
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_has": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Only unchanged cache paths (has, set). Single-key writes, reads and eviction do not delegate to the batch helpers.",
+      "spans": {
+        "base": [
+          558,
+          568
+        ],
+        "head": [
+          558,
+          568
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_has_on_expired": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Only unchanged cache paths (has, set). Single-key writes, reads and eviction do not delegate to the batch helpers.",
+      "spans": {
+        "base": [
+          571,
+          581
+        ],
+        "head": [
+          571,
+          581
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_init_validation": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Only unchanged cache paths (construction or validation). Single-key writes, reads and eviction do not delegate to the batch helpers.",
+      "spans": {
+        "base": [
+          31,
+          44
+        ],
+        "head": [
+          31,
+          44
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_items": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Local cache fixture at 26\u201328 supplies the receiver for set_many at 636 (cache.py:317\u2013326 in both revisions).",
+      "spans": {
+        "base": [
+          633,
+          638
+        ],
+        "head": [
+          633,
+          638
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_iter": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Local cache fixture at 26\u201328 supplies the receiver for set_many at 661 (cache.py:317\u2013326 in both revisions).",
+      "spans": {
+        "base": [
+          658,
+          668
+        ],
+        "head": [
+          658,
+          668
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_keys": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Local cache fixture at 26\u201328 supplies the receiver for set_many at 620 (cache.py:317\u2013326 in both revisions).",
+      "spans": {
+        "base": [
+          617,
+          622
+        ],
+        "head": [
+          617,
+          622
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_memoize": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Memoize uses the unchanged single-key cache operations (cache.py base 511\u2013570, head 519\u2013578). The wrapped function does not reference the bulk methods.",
+      "spans": {
+        "base": [
+          348,
+          369
+        ],
+        "head": [
+          348,
+          369
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_memoize_arg_normalization": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Memoize uses the unchanged single-key cache operations (cache.py base 511\u2013570, head 519\u2013578). The wrapped function does not reference the bulk methods.",
+      "spans": {
+        "base": [
+          400,
+          418
+        ],
+        "head": [
+          400,
+          418
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_memoize_async": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Memoize uses the unchanged single-key cache operations (cache.py base 511\u2013570, head 519\u2013578). The wrapped function does not reference the bulk methods.",
+      "spans": {
+        "base": [
+          479,
+          507
+        ],
+        "head": [
+          479,
+          507
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_memoize_async_runtime_error_regression": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Memoize uses the unchanged single-key cache operations (cache.py base 511\u2013570, head 519\u2013578). The wrapped function does not reference the bulk methods.",
+      "spans": {
+        "base": [
+          510,
+          529
+        ],
+        "head": [
+          510,
+          529
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_memoize_func_attrs": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Memoize uses the unchanged single-key cache operations (cache.py base 511\u2013570, head 519\u2013578). The wrapped function does not reference the bulk methods.",
+      "spans": {
+        "base": [
+          452,
+          476
+        ],
+        "head": [
+          452,
+          476
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_memoize_ttl": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Memoize uses the unchanged single-key cache operations (cache.py base 511\u2013570, head 519\u2013578). The wrapped function does not reference the bulk methods.",
+      "spans": {
+        "base": [
+          421,
+          449
+        ],
+        "head": [
+          421,
+          449
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_memoize_typed": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Memoize uses the unchanged single-key cache operations (cache.py base 511\u2013570, head 519\u2013578). The wrapped function does not reference the bulk methods.",
+      "spans": {
+        "base": [
+          372,
+          397
+        ],
+        "head": [
+          372,
+          397
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_popitem": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Only unchanged cache paths (popitem, set). Single-key writes, reads and eviction do not delegate to the batch helpers.",
+      "spans": {
+        "base": [
+          641,
+          655
+        ],
+        "head": [
+          641,
+          655
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_repr": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Only unchanged cache paths (set). Single-key writes, reads and eviction do not delegate to the batch helpers.",
+      "spans": {
+        "base": [
+          671,
+          679
+        ],
+        "head": [
+          671,
+          679
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_set": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Only unchanged cache paths (get, set). Single-key writes, reads and eviction do not delegate to the batch helpers.",
+      "spans": {
+        "base": [
+          47,
+          51
+        ],
+        "head": [
+          47,
+          51
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_set_many": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Local cache fixture at 26\u201328 supplies the receiver for set_many at 88 (cache.py:317\u2013326 in both revisions).",
+      "spans": {
+        "base": [
+          85,
+          91
+        ],
+        "head": [
+          85,
+          91
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_set_ttl_default": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Only unchanged cache paths (configure, has, set). Single-key writes, reads and eviction do not delegate to the batch helpers.",
+      "spans": {
+        "base": [
+          54,
+          66
+        ],
+        "head": [
+          54,
+          66
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_set_ttl_override": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Only unchanged cache paths (configure, has, set). Single-key writes, reads and eviction do not delegate to the batch helpers.",
+      "spans": {
+        "base": [
+          69,
+          82
+        ],
+        "head": [
+          69,
+          82
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_size": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Only unchanged cache paths (set, size). Single-key writes, reads and eviction do not delegate to the batch helpers.",
+      "spans": {
+        "base": [
+          532,
+          538
+        ],
+        "head": [
+          532,
+          538
+        ]
+      }
+    },
+    "tests/test_cache.py::test_cache_values": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Local cache fixture at 26\u201328 supplies the receiver for set_many at 628 (cache.py:317\u2013326 in both revisions).",
+      "spans": {
+        "base": [
+          625,
+          630
+        ],
+        "head": [
+          625,
+          630
+        ]
+      }
+    },
+    "tests/test_cache_manager.py::test_cache_manager_cache_names": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Manager setup, configuration and inspections use unchanged settings, cache construction and single-cache operations. No option names a bulk method.",
+      "spans": {
+        "base": [
+          110,
+          118
+        ],
+        "head": [
+          110,
+          118
+        ]
+      }
+    },
+    "tests/test_cache_manager.py::test_cache_manager_caches": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Manager setup, configuration and inspections use unchanged settings, cache construction and single-cache operations. No option names a bulk method.",
+      "spans": {
+        "base": [
+          121,
+          132
+        ],
+        "head": [
+          121,
+          132
+        ]
+      }
+    },
+    "tests/test_cache_manager.py::test_cache_manager_clear_all": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Manager setup, configuration and inspections use unchanged settings, cache construction and single-cache operations. No option names a bulk method.",
+      "spans": {
+        "base": [
+          135,
+          147
+        ],
+        "head": [
+          135,
+          147
+        ]
+      }
+    },
+    "tests/test_cache_manager.py::test_cache_manager_configure": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Manager setup, configuration and inspections use unchanged settings, cache construction and single-cache operations. No option names a bulk method.",
+      "spans": {
+        "base": [
+          34,
+          41
+        ],
+        "head": [
+          34,
+          41
+        ]
+      }
+    },
+    "tests/test_cache_manager.py::test_cache_manager_configure_class": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Manager setup, configuration and inspections use unchanged settings, cache construction and single-cache operations. No option names a bulk method.",
+      "spans": {
+        "base": [
+          100,
+          107
+        ],
+        "head": [
+          100,
+          107
+        ]
+      }
+    },
+    "tests/test_cache_manager.py::test_cache_manager_contains": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Manager setup, configuration and inspections use unchanged settings, cache construction and single-cache operations. No option names a bulk method.",
+      "spans": {
+        "base": [
+          150,
+          156
+        ],
+        "head": [
+          150,
+          156
+        ]
+      }
+    },
+    "tests/test_cache_manager.py::test_cache_manager_default_cache_class": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Manager setup, configuration and inspections use unchanged settings, cache construction and single-cache operations. No option names a bulk method.",
+      "spans": {
+        "base": [
+          92,
+          97
+        ],
+        "head": [
+          92,
+          97
+        ]
+      }
+    },
+    "tests/test_cache_manager.py::test_cache_manager_init_configure": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Manager setup, configuration and inspections use unchanged settings, cache construction and single-cache operations. No option names a bulk method.",
+      "spans": {
+        "base": [
+          18,
+          31
+        ],
+        "head": [
+          18,
+          31
+        ]
+      }
+    },
+    "tests/test_cache_manager.py::test_cache_manager_invalid_settings": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Manager setup, configuration and inspections use unchanged settings, cache construction and single-cache operations. No option names a bulk method.",
+      "spans": {
+        "base": [
+          86,
+          89
+        ],
+        "head": [
+          86,
+          89
+        ]
+      }
+    },
+    "tests/test_cache_manager.py::test_cache_manager_reconfigure": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Manager setup, configuration and inspections use unchanged settings, cache construction and single-cache operations. No option names a bulk method.",
+      "spans": {
+        "base": [
+          44,
+          59
+        ],
+        "head": [
+          44,
+          59
+        ]
+      }
+    },
+    "tests/test_cache_manager.py::test_cache_manager_repr": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Manager setup, configuration and inspections use unchanged settings, cache construction and single-cache operations. No option names a bulk method.",
+      "spans": {
+        "base": [
+          167,
+          175
+        ],
+        "head": [
+          167,
+          175
+        ]
+      }
+    },
+    "tests/test_cache_manager.py::test_cache_manager_setup": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Manager setup, configuration and inspections use unchanged settings, cache construction and single-cache operations. No option names a bulk method.",
+      "spans": {
+        "base": [
+          62,
+          83
+        ],
+        "head": [
+          62,
+          83
+        ]
+      }
+    },
+    "tests/test_cache_manager.py::test_cache_manager_to_dict": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Manager setup, configuration and inspections use unchanged settings, cache construction and single-cache operations. No option names a bulk method.",
+      "spans": {
+        "base": [
+          159,
+          164
+        ],
+        "head": [
+          159,
+          164
+        ]
+      }
+    },
+    "tests/test_fifo.py::test_fifo_does_not_override_cache_class": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "getmembers enumerates inherited attributes of FIFOCache (fifo.py:12\u201320). The identity check with Cache reads the two newly inherited private helpers in head. This observes a changed surface without entering the bodies.",
+      "spans": {
+        "base": [
+          6,
+          17
+        ],
+        "head": [
+          6,
+          17
+        ]
+      }
+    },
+    "tests/test_lfu.py::test_lfu_access_count_using_default_callable": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The policy test and its setup use unchanged single-entry and eviction paths in test_lfu.py. Neither these nor the inherited operations invoke either batch method or inspect the class surface.",
+      "spans": {
+        "base": [
+          115,
+          120
+        ],
+        "head": [
+          115,
+          120
+        ]
+      }
+    },
+    "tests/test_lfu.py::test_lfu_clear": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The policy test and its setup use unchanged single-entry and eviction paths in test_lfu.py. Neither these nor the inherited operations invoke either batch method or inspect the class surface.",
+      "spans": {
+        "base": [
+          47,
+          70
+        ],
+        "head": [
+          47,
+          70
+        ]
+      }
+    },
+    "tests/test_lfu.py::test_lfu_contains_does_not_increase_access_count": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The policy test and its setup use unchanged single-entry and eviction paths in test_lfu.py. Neither these nor the inherited operations invoke either batch method or inspect the class surface.",
+      "spans": {
+        "base": [
+          103,
+          112
+        ],
+        "head": [
+          103,
+          112
+        ]
+      }
+    },
+    "tests/test_lfu.py::test_lfu_eviction": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The policy test and its setup use unchanged single-entry and eviction paths in test_lfu.py. Neither these nor the inherited operations invoke either batch method or inspect the class surface.",
+      "spans": {
+        "base": [
+          14,
+          38
+        ],
+        "head": [
+          14,
+          38
+        ]
+      }
+    },
+    "tests/test_lfu.py::test_lfu_get": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The policy test and its setup use unchanged single-entry and eviction paths in test_lfu.py. Neither these nor the inherited operations invoke either batch method or inspect the class surface.",
+      "spans": {
+        "base": [
+          41,
+          44
+        ],
+        "head": [
+          41,
+          44
+        ]
+      }
+    },
+    "tests/test_lfu.py::test_lfu_has_does_not_increase_access_count": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The policy test and its setup use unchanged single-entry and eviction paths in test_lfu.py. Neither these nor the inherited operations invoke either batch method or inspect the class surface.",
+      "spans": {
+        "base": [
+          91,
+          100
+        ],
+        "head": [
+          91,
+          100
+        ]
+      }
+    },
+    "tests/test_lfu.py::test_lfu_maxsize_violation_regression": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The policy test and its setup use unchanged single-entry and eviction paths in test_lfu.py. Neither these nor the inherited operations invoke either batch method or inspect the class surface.",
+      "spans": {
+        "base": [
+          73,
+          88
+        ],
+        "head": [
+          73,
+          88
+        ]
+      }
+    },
+    "tests/test_lifo.py::test_lifo_eviction": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The policy test and its setup use unchanged single-entry and eviction paths in test_lifo.py. Neither these nor the inherited operations invoke either batch method or inspect the class surface.",
+      "spans": {
+        "base": [
+          14,
+          49
+        ],
+        "head": [
+          14,
+          49
+        ]
+      }
+    },
+    "tests/test_lru.py::test_lru_get": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The policy test and its setup use unchanged single-entry and eviction paths in test_lru.py. Neither these nor the inherited operations invoke either batch method or inspect the class surface.",
+      "spans": {
+        "base": [
+          75,
+          78
+        ],
+        "head": [
+          75,
+          78
+        ]
+      }
+    },
+    "tests/test_lru.py::test_lru_get_default": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The policy test and its setup use unchanged single-entry and eviction paths in test_lru.py. Neither these nor the inherited operations invoke either batch method or inspect the class surface.",
+      "spans": {
+        "base": [
+          81,
+          84
+        ],
+        "head": [
+          81,
+          84
+        ]
+      }
+    },
+    "tests/test_lru.py::test_lru_get_eviction": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The policy test and its setup use unchanged single-entry and eviction paths in test_lru.py. Neither these nor the inherited operations invoke either batch method or inspect the class surface.",
+      "spans": {
+        "base": [
+          45,
+          52
+        ],
+        "head": [
+          45,
+          52
+        ]
+      }
+    },
+    "tests/test_lru.py::test_lru_get_set_eviction": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The policy test and its setup use unchanged single-entry and eviction paths in test_lru.py. Neither these nor the inherited operations invoke either batch method or inspect the class surface.",
+      "spans": {
+        "base": [
+          55,
+          72
+        ],
+        "head": [
+          55,
+          72
+        ]
+      }
+    },
+    "tests/test_lru.py::test_lru_set_eviction": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The policy test and its setup use unchanged single-entry and eviction paths in test_lru.py. Neither these nor the inherited operations invoke either batch method or inspect the class surface.",
+      "spans": {
+        "base": [
+          35,
+          42
+        ],
+        "head": [
+          35,
+          42
+        ]
+      }
+    },
+    "tests/test_memoization.py::test_memoize_cache": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Each row observes the class or patches the memoizer constructor and inspects memoize. No batch call or member enumeration.",
+      "spans": {
+        "base": [
+          27,
+          55
+        ],
+        "head": [
+          27,
+          55
+        ]
+      }
+    },
+    "tests/test_mru.py::test_mru_get": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The policy test and its setup use unchanged single-entry and eviction paths in test_mru.py. Neither these nor the inherited operations invoke either batch method or inspect the class surface.",
+      "spans": {
+        "base": [
+          75,
+          78
+        ],
+        "head": [
+          75,
+          78
+        ]
+      }
+    },
+    "tests/test_mru.py::test_mru_get_eviction": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The policy test and its setup use unchanged single-entry and eviction paths in test_mru.py. Neither these nor the inherited operations invoke either batch method or inspect the class surface.",
+      "spans": {
+        "base": [
+          45,
+          52
+        ],
+        "head": [
+          45,
+          52
+        ]
+      }
+    },
+    "tests/test_mru.py::test_mru_get_set_eviction": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The policy test and its setup use unchanged single-entry and eviction paths in test_mru.py. Neither these nor the inherited operations invoke either batch method or inspect the class surface.",
+      "spans": {
+        "base": [
+          55,
+          72
+        ],
+        "head": [
+          55,
+          72
+        ]
+      }
+    },
+    "tests/test_mru.py::test_mru_set_eviction": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The policy test and its setup use unchanged single-entry and eviction paths in test_mru.py. Neither these nor the inherited operations invoke either batch method or inspect the class surface.",
+      "spans": {
+        "base": [
+          35,
+          42
+        ],
+        "head": [
+          35,
+          42
+        ]
+      }
+    },
+    "tests/test_rr.py::test_rr_get": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The policy test and its setup use unchanged single-entry and eviction paths in test_rr.py. Neither these nor the inherited operations invoke either batch method or inspect the class surface.",
+      "spans": {
+        "base": [
+          79,
+          82
+        ],
+        "head": [
+          79,
+          82
+        ]
+      }
+    },
+    "tests/test_rr.py::test_rr_get_eviction": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The policy test and its setup use unchanged single-entry and eviction paths in test_rr.py. Neither these nor the inherited operations invoke either batch method or inspect the class surface.",
+      "spans": {
+        "base": [
+          49,
+          56
+        ],
+        "head": [
+          49,
+          56
+        ]
+      }
+    },
+    "tests/test_rr.py::test_rr_get_set_eviction": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The policy test and its setup use unchanged single-entry and eviction paths in test_rr.py. Neither these nor the inherited operations invoke either batch method or inspect the class surface.",
+      "spans": {
+        "base": [
+          59,
+          76
+        ],
+        "head": [
+          59,
+          76
+        ]
+      }
+    },
+    "tests/test_rr.py::test_rr_set_eviction": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The policy test and its setup use unchanged single-entry and eviction paths in test_rr.py. Neither these nor the inherited operations invoke either batch method or inspect the class surface.",
+      "spans": {
+        "base": [
+          39,
+          46
+        ],
+        "head": [
+          39,
+          46
+        ]
+      }
+    }
+  },
+  "review": "source drafts",
+  "runtime": "unmeasured",
+  "scope": "Source dependency on either edited production operation or an observed change in the member set, conditional on ordinary import and fixture delivery. A changed outcome is not required.",
+  "unreviewed": []
+}
