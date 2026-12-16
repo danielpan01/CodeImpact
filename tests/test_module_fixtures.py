@@ -35,7 +35,7 @@ def test_each_caller_has_one_invocation_site_per_revision():
     for sid, line in [(FIRST, 131), (SECOND, 139), (DIRECT + "452", 49), (DIRECT + "463", 60)]:
         row = rows[sid]
         assert row.evidence_path == [sid, TARGET]
-        assert (row.reason, row.path_revision, row.score) == ("Resolved call path", "both", 84)
+        assert (row.reason, row.path_revision, row.score) == ("Resolved call path", "both", 87)
         (edge,) = [e for e in report.edges if e.id in row.evidence_edges]
         assert (edge.source, edge.kind, edge.target) == (sid, "call", TARGET)
         for sites, end in [(edge.before, 63), (edge.after, 62)]:

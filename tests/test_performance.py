@@ -1989,6 +1989,23 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         export_equality["current_sources_sha256"]["scripts/frozen_v8/export_loop_analyzer.py"]
         == loop["current_sources_sha256"]["src/codeimpact/analyzer.py"]
     )
+    instances = json.loads(
+        (ROOT / "benchmarks/fixture-instances-v1-preservation.json").read_bytes()
+    )
+    assert (
+        instances["previous_receipt_sha256"]
+        == hashlib.sha256(
+            (ROOT / "benchmarks/export-equality-v1-preservation.json").read_bytes()
+        ).hexdigest()
+    )
+    assert instances["previous_sources_sha256"] == {
+        path: export_equality["current_sources_sha256"][path]
+        for path in instances["changed_historical_sources"]
+    }
+    assert (
+        instances["current_sources_sha256"]["scripts/frozen_v8/export_equality_analyzer.py"]
+        == export_equality["current_sources_sha256"]["src/codeimpact/analyzer.py"]
+    )
     extensions = (
         *extensions,
         filename,
@@ -2014,6 +2031,7 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         membership,
         loop,
         export_equality,
+        instances,
     )
     assert corpus == historical.union(*(r["added_corpus_sha256"] for r in extensions))
     assert CURRENT_SOURCES <= params["current_sources_sha256"].keys()

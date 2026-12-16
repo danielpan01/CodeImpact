@@ -53,6 +53,7 @@ A change to `discount(total)` can affect an unchanged API test through `test_cre
 | **Fixed-budget data-read audit** | Of five pinned regression changes, only controlled Trendspyg loses a slot to equal-score incidental imports. Eight precede its reader at rank 9. Scoring stays fixed. [Source checks, exact picks and misses](datasets/data-read-ties-v1/README.md) |
 | **Ordered export-list equality** | On ULID's production-only projection the provider interface assertion moves from rank 153 to 5. Top-ten draft recall rises from 5/8 to 6/8. The full pair keeps the direct test edit at rank 15. [Evidence and budget tradeoffs](datasets/export-equality-v1/README.md) |
 | **ULID fixture receiver audit** | The two remaining production-only misses at ranks 13 and 14 call the real `Api.new` under ordinary fixture delivery. Their provider is a mock. The audit preserves both score-40 fallbacks and measures no runtime outcome. [Source trace and limits](datasets/ulid-mock-api-v1/README.md) |
+| **Fresh instances from local fixtures** | Direct method-entry evidence moves the two ULID production-only callers to ranks 1 and 2. Top-ten draft recall rises from 6/8 to 8/8 and classified precision from 6/9 to 8/9. The full upstream picks stay fixed. [Trace and limits](datasets/fixture-instances-v1/README.md) · [Exact budget results](datasets/fixture-instances-v1/BUDGETS.md) |
 | **Constructor and factory arguments** | Tracks bounded default overrides, partial factories, forwarded options and early exits; uncertain cases retain recommendations. |
 | **Bounded test discovery** | Recognizes `test_` definitions and direct mixed-case methods of statically identified `unittest.TestCase` classes in `test.py`, `test_*.py` and `*_test.py`. |
 | **Explainable test priorities** | Uses cycle-safe reverse traversal and deterministic heuristic scores, with a typed evidence path for each recommendation. |
@@ -797,6 +798,7 @@ make evaluate-export-loop
 make evaluate-data-read-ties
 make evaluate-export-equality
 make evaluate-ulid-mock-api
+make evaluate-fixture-instances
 make verify-pilot
 cd web
 npm run install:browsers

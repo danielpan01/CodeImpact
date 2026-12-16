@@ -1,6 +1,6 @@
 # Build plan and portfolio strategy
 
-## Active roadmap — updated December 15, 2026
+## Active roadmap — updated December 16, 2026
 
 **Recommendation accuracy is the current priority.** Milestones 1–6 match their
 implemented technical scope, including local deployment preparation. Live hosting
@@ -178,13 +178,24 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     [Audit and controls](../datasets/ulid-mock-api-v1/README.md) ·
     [Pinned evidence and picks](../datasets/ulid-mock-api-v1/audit.json)
 
-    Next, resolve an immediate method call on a fresh instance returned
-    by a unique local fixture. Verify the import, constructor, setup and
-    ordinary lookup independently per revision. Stop at `Api.new` and
-    keep the existing constructor and fallback edges. Test competing
-    registrations, receiver mutation, method replacement, a sibling
-    component-only call and one-sided proof. Replay the audit unchanged
-    and measure the new call evidence and budget effects separately.
+50. **Resolved method entry on fresh instances from local fixtures.**
+    On ULID's production-only projection the randomness and timestamp
+    callers move from ranks 13 and 14 to 1 and 2. Direct calls at lines
+    71 and 62 raise top-ten draft recall from 6/8 to 8/8 and classified
+    precision from 6/9 to 8/9. Smaller budgets swap affected picks.
+    The full head retains its direct first pick and all budget results.
+    The proof ends at `Api.new`. Provider mock behavior and runtime
+    outcomes remain unmeasured. All earlier edges and uncapped
+    selections survive. Independent review remains pending.
+    [Boundaries and replay](../datasets/fixture-instances-v1/README.md) ·
+    [Exact picks and displacements](../datasets/fixture-instances-v1/BUDGETS.md)
+
+    Next, validate transfer on an unused repository with an unchanged
+    fixture returning a fresh receiver, an edited instance method and a
+    sibling test using only an unchanged component. Freeze source labels
+    before ranking. Measure method-entry evidence, first-pick accuracy
+    and displacement separately from direct test edits. ULID is now
+    regression data.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

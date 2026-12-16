@@ -2,13 +2,15 @@
 
 import argparse
 import json
+from pathlib import Path
 
-from codeimpact import analyzer
+from codeimpact.fresh_evaluate import export_equality_source_hash
 from codeimpact.real_evaluate import require
 from scripts import evaluate_data_read_ties as audit
 from scripts import evaluate_export_list as provider
 from scripts import evaluate_package_method as package
 from scripts.evaluate_fixed_budget import ROOT, file_hash, read, safe_file, stable_digest
+from scripts.frozen_v8 import export_equality_analyzer as analyzer
 
 DATA = ROOT / "datasets/export-equality-v1"
 TRANSITION = ROOT / "benchmarks/export-equality-v1-preservation.json"
@@ -21,8 +23,16 @@ def check_engine():
     require(file_hash(TRANSITION) == ENGINE, "Equality preservation drift")
     pins = read(TRANSITION.parent, TRANSITION.name)
     require(pins["previous_receipt_sha256"] == audit.loop.ENGINE, "Invalid loop predecessor")
-    for path, sha in pins["current_sources_sha256"].items():
-        require(file_hash(safe_file(ROOT, path)) == sha, f"Equality engine drift: {path}")
+    sources = pins["current_sources_sha256"]
+    require(
+        file_hash(Path(analyzer.__file__)) == sources["src/codeimpact/analyzer.py"],
+        "Archived equality entry drift",
+    )
+    for path, sha in sources.items():
+        actual = file_hash(safe_file(ROOT, path))
+        require(
+            export_equality_source_hash(ROOT, path, actual) == sha, f"Equality engine drift: {path}"
+        )
     audit.loop.check_engine()
     # The membership freeze pins the shared resolver and all the surrounding code.
     audit.trend.check_engines(audit.pinned(audit.trend.DATA, "freeze.json", audit.trend.FREEZE))

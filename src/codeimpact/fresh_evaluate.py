@@ -1077,14 +1077,27 @@ MODULE_FIXTURE_TRANSITION = Path("benchmarks/module-fixture-v1-preservation.json
 EXPORT_LIST_TRANSITION = Path("benchmarks/export-list-v1-preservation.json")
 EXPORT_MEMBERSHIP_TRANSITION = Path("benchmarks/export-membership-v1-preservation.json")
 EXPORT_LOOP_TRANSITION = Path("benchmarks/export-loop-v1-preservation.json")
+EXPORT_EQUALITY_TRANSITION = Path("benchmarks/export-equality-v1-preservation.json")
 
 
-def export_loop_source_hash(project: Path, path: str, actual: str) -> str:
+def export_equality_source_hash(project: Path, path: str, actual: str) -> str:
     return _previous_source_hash(
         project,
         path,
         actual,
-        Path("benchmarks/export-equality-v1-preservation.json"),
+        Path("benchmarks/fixture-instances-v1-preservation.json"),
+        EXPORT_EQUALITY_TRANSITION,
+        {"src/codeimpact/analyzer.py", "src/codeimpact/fresh_evaluate.py"},
+    )
+
+
+def export_loop_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = export_equality_source_hash(project, path, actual)
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        EXPORT_EQUALITY_TRANSITION,
         EXPORT_LOOP_TRANSITION,
         {"src/codeimpact/analyzer.py", "src/codeimpact/fresh_evaluate.py"},
     )
