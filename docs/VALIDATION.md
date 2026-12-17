@@ -7434,3 +7434,58 @@ Recall increases from 10/11 to 11/11. There are no uncertain labels.
 | Historical | 27 existing Make targets passed with seed 11, including Cacheout, fixture getter, marks, receivers, streams, local fixture instances, ULID, export and authored gates. Both fixture comparisons run the archived analyzer with its original hash. |
 | Determinism | The new `make evaluate-inherited-members` gate, original Cacheout comparison, ULID fixture successor and ULID mock audit matched their pinned report bytes with seeds 11 and 73, each in forward and reversed snapshot order. Stable report hashes omit only `stats.elapsed_ms`. The published rank and budget tables were checked against the receipt. The new gate is configured in CI. Hosted CI was not run. |
 | Full check | `make check` passed Ruff lint and formatting, strict mypy and the TypeScript/Vite build. Pytest recorded 4,083 passed, one skipped, 89 warnings and 92% coverage. |
+
+## Fresh inherited-member evaluation on Traitlets
+
+The historical Cacheout gate reproduced the FIFO recommendation at
+rank 1 and uncapped draft recall of 11/11 before the new search.
+[The protocol](../datasets/real-inherited-members-v1/PROTOCOL.md)
+specified nine repositories and up to 300 first-parent pairs apiece.
+The first eligible change was pair 216 in the fifth repository,
+`ipython/traitlets`, after 1,216 exclusions across the search.
+Both complete supported snapshots contain 34 Python files. The source
+review froze 281 unchanged definitions and one added test before
+measurement. Independent review is pending. Upstream files were read
+as data only and runtime outcomes remain unmeasured.
+
+The two frozen engines, `ee4151d` and `bb306a7`, produced identical
+stable reports. `TestApplication.test_aliases` has constructor calls at
+341, 348 and 355 in both revisions. Its retained path is a score-40
+module edge at 340 and import at 33. Neither engine follows inherited
+allocation to `setup_instance`. The head adds `_get_log_handler` at
+configurable.py:458–469. The eager class walk reads it at traitlets.py:229.
+The separate instance walk reaches line 1048 after registering the earlier
+config observer. The bypass `TestConfigContainers.test_append_extend`
+has a score-50 test-module witness at base 498 and head 499. It leads
+among unchanged tests. The reader ranks 35th. Including the newly added
+`TestLogger.test_logger_adapter` puts that score-90 direct edit first
+and moves the two unchanged tests to ranks 2 and 36 respectively.
+
+| Scope | Selected | TP / FP / FN / TN | Precision | Recall | Uncertain in / out |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Unchanged | 124/281 | 40 / 76 / 0 / 157 | 40/116 | 40/40 | 8 / 0 |
+| Whole head | 125/282 | 41 / 76 / 0 / 157 | 41/117 | 41/41 | 8 / 0 |
+
+| K | Unchanged precision / recall | Missed | Whole-head precision / recall | Missed |
+| ---: | --- | ---: | --- | ---: |
+| 1 | 0/1 and 0/40 | 40 | 1/1 and 1/41 | 40 |
+| 3 | 2/3 and 2/40 | 38 | 2/3 and 2/41 | 39 |
+| 5 | 2/5 and 2/40 | 38 | 3/5 and 3/41 | 38 |
+| 10 | 2/10 and 2/40 | 38 | 3/10 and 3/41 | 38 |
+
+No uncertain test entered a measured budget. No engine displacement
+occurred in either ranking. Both rankings use the full change, with the
+added test excluded from the unchanged pool. The 76 draft false positives
+include 27 configurable and 49 loader tests.
+
+[Ordered search ledger](../datasets/real-inherited-members-v1/search.json) ·
+[Source trace, controls and exact picks](../datasets/real-inherited-members-v1/README.md) ·
+[First receipt with every missed ID and typed path](../datasets/real-inherited-members-v1/first-result.json)
+
+| Local verification | Observed result |
+| --- | --- |
+| Focused | 118 tests passed across the fresh replay, inherited reads, original Cacheout comparison, fixture-instance successor and ULID audit. |
+| Historical | 27 existing targets passed with seed 11, including the original Cacheout and fixture gates, plus the inherited-member predecessor comparison. |
+| Offline replay | `make evaluate-real-inherited-members` reproduced both first measurements. A separate local bare-object screen reproduced all 1,217 pairs in reverse input order. |
+| Determinism | Seeds 11 and 73 in both snapshot orders reproduced the pinned bytes for Traitlets, Cacheout's two gates, the ULID fixture-instance comparison and its mock audit. Only elapsed time is excluded from stable analyzer digests. |
+| Full check | `make check` passed Ruff lint and formatting, mypy on 141 source files, pytest (4,093 passed, one skipped, 89 warnings, 92% coverage) and the TypeScript/Vite build. |

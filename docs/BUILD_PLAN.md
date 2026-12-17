@@ -212,12 +212,23 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     data and independent review is pending.
     [Source audit, ranks and budgets](../datasets/inherited-members-v1/README.md)
 
-    Next, check transfer on a previously unused repository with a
-    source-visible inherited member addition or removal, an unchanged
-    reader and an unaffected sibling. Freeze labels before ranking.
-    Measure data evidence, uncapped recall and the affected tests
-    displaced at each fixed budget separately. Require evidence for
-    earlier loop iterations before claiming a later lookup.
+53. **Measured inherited-member transfer on Traitlets.** The first
+    qualifying pair came after 1,216 exclusions. Both frozen engines
+    reach the `MyApp` constructor but miss the inherited member read
+    inside instance setup. The reader ranks 35th among unchanged tests.
+    Its unaffected sibling leads on a score-50 module fallback. At ten
+    slots both engines recover 2/40 unchanged draft positives and 3/41
+    on the whole head. Uncapped precision is 40/116 and 41/117
+    respectively, with full draft recall and eight uncertain selections.
+    No picks changed at 1, 3, 5 or 10. Independent review is pending.
+    [Selection, lookup order and budgets](../datasets/real-inherited-members-v1/README.md)
+
+    Next, isolate construction through an inherited `__new__` that calls
+    instance setup. Test whether an ordered `dir` and `getattr` walk
+    reaches a new member on that specific receiver. Include a sibling
+    outside the edited branch and an earlier descriptor that can stop
+    the walk. Measure evidence and displacement separately with scoring
+    held fixed. Use Traitlets and Cacheout as regression data.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

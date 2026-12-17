@@ -56,6 +56,7 @@ A change to `discount(total)` can affect an unchanged API test through `test_cre
 | **Fresh instances from local fixtures** | Direct method-entry evidence moves the two ULID production-only callers to ranks 1 and 2. Top-ten draft recall rises from 6/8 to 8/8 and classified precision from 6/9 to 8/9. The full upstream picks stay fixed. [Trace and limits](datasets/fixture-instances-v1/README.md) · [Exact budget results](datasets/fixture-instances-v1/BUDGETS.md) |
 | **Fixture transfer on Cacheout** | Both frozen engines rank the first-call test third by conservative imports and leave its single-key sibling unselected. Neither resolves the call. Draft precision at ten is 10/10 and recall is 10/11. [Selection and exact results](datasets/real-fixture-instances-v1/README.md) |
 | **Inherited member reads** | An empty subclass exposes two added helpers to an unchanged `inspect.getmembers` reader. The FIFO test moves to rank 1, raising Cacheout's uncapped draft recall to 11/11. Top-ten recall stays 10/11. [Read sites and displacements](datasets/inherited-members-v1/README.md) |
+| **Inherited-member transfer** | On Traitlets both frozen engines rank the unchanged reader 35th and the bypass first. The inherited setup read has no data edge. Ten slots recover 2/40 draft-affected unchanged tests. [Source traces and exact rankings](datasets/real-inherited-members-v1/README.md) |
 | **Constructor and factory arguments** | Tracks bounded default overrides, partial factories, forwarded options and early exits; uncertain cases retain recommendations. |
 | **Bounded test discovery** | Recognizes `test_` definitions and direct mixed-case methods of statically identified `unittest.TestCase` classes in `test.py`, `test_*.py` and `*_test.py`. |
 | **Explainable test priorities** | Uses cycle-safe reverse traversal and deterministic heuristic scores, with a typed evidence path for each recommendation. |
@@ -803,6 +804,7 @@ make evaluate-ulid-mock-api
 make evaluate-fixture-instances
 make evaluate-real-fixture-instances
 make evaluate-inherited-members
+make evaluate-real-inherited-members
 make verify-pilot
 cd web
 npm run install:browsers
