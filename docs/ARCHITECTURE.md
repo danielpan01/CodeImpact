@@ -62,7 +62,7 @@ Edges point **from dependent to dependency**:
   or a test-scoped comparison trace.
 - `fixture`: a supported test parameter or an explicit pytest mark requests a source-defined fixture.
 - `import`: a module, or a function with a supported direct local import, imports a known module.
-- `module`: a symbol depends conservatively on its own module's initialization or has a bounded, test-specific dependency on an initialized rule table or literal export list in another module.
+- `module`: a symbol depends conservatively on its own module's initialization or has a bounded, test-specific dependency on an initialized rule table, literal export list or inherited member. An inherited member read targets its definition and does not imply execution.
 
 No runtime import takes place. Selected `import`, `from ... import`, aliases,
 relative imports and a conventional leading `src/` directory are supported.
@@ -2518,6 +2518,38 @@ It stops at method entry. The analysis makes no prediction about
 mock delegation, return values, exceptions or assertions.
 [Source audit](../datasets/ulid-mock-api-v1/README.md) ·
 [ULID successor](../datasets/fixture-instances-v1/README.md)
+
+### Inherited class-member reads
+
+`inherited_members.inherited_reads` checks each revision independently.
+The reader must be a plain top-level test containing one loop over
+`inspect.getmembers(Child)`, a literal exclusion tuple or list with
+`continue`, and `assert value is getattr(Parent, name)`. The proof checks
+the original `inspect` import, builtin `getattr`, loop names and both
+class bindings. It supports an empty direct subclass of a plain base,
+including explicit package re-exports. Small layouts have passive
+initialization and ordinary methods. The two larger audited Cacheout
+contexts use AST hashes of all files outside the structurally checked
+client. A custom metaclass, lookup hook, descriptor, override, competing
+binding or unverified setup blocks the new path in that revision.
+The bounds are 64 parsed files, eight candidate loops, sixteen literal
+exclusions and 64 eligible ordinary members per reader.
+
+Enumeration eagerly reads the functions before loop execution. Each
+supported nonexcluded function gets a typed `module` edge to its own
+definition, with the enumeration as the source location. The later
+`getattr` site is included only when the guard skips class-specific
+metadata that could stop the loop. Cacheout leaves `__annotations__`
+unfiltered. Its two added helpers have after-only evidence at line 8.
+The [source audit](../datasets/inherited-members-v1/README.md) describes
+the version-dependent limit on line 17.
+
+These test-specific reads enter the graph after ordinary traversal.
+Only additions and removals can supply a new recommendation here. An
+edit inside an existing method does not establish that the reader calls
+it. Direct edits and resolved paths take precedence. Multiple eligible
+targets use ascending stable ID. The existing data scoring formula,
+revision evidence and schemas 2.0 and 2.1 are unchanged.
 
 ### Consumed generator methods
 

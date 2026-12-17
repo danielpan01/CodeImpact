@@ -45,6 +45,7 @@ from codeimpact.format_directives import FormatDirectiveFallback, FormatDirectiv
 from codeimpact.fresh_methods import index_fresh_methods
 from codeimpact.guarded_writes import guarded_write_exclusions
 from codeimpact.import_provenance import VendorTrees
+from codeimpact.inherited_members import inherited_reads
 from codeimpact.inner_generator import decision_changed, inner_paths
 from codeimpact.lexer_rule import isolated_rule_edit, rule_dependencies
 from codeimpact.local_receivers import index_local_receivers
@@ -580,6 +581,7 @@ def build_index(
         index_fresh_methods(index)
         index_local_receivers(index)
         index_package_methods(index)
+        inherited_reads(index)
         export_reads(index)
         loop_reads(index)
         if fixtures:
@@ -1405,8 +1407,22 @@ def analyze(
                         candidate = [source, helper, target]
                         fresh_paths.setdefault(source, candidate)
                         paths.setdefault(source, candidate)
+    # Enumerating a class observes the member set, not execution of a
+    # method body. Keep these reads local to this test and out of call BFS.
+    members = inherited_reads(before) | inherited_reads(after)
+    member_targets: dict[str, str] = {}
+    for source, target in sorted(members):
+        if (
+            target in active_targets
+            and source not in changed
+            and (target not in before.nodes or target not in after.nodes)
+        ):
+            data_incoming[target].add(source)
+            member_targets.setdefault(source, target)
+            paths.setdefault(source, [source, target])
     if (
-        old_fixtures
+        members
+        or old_fixtures
         or new_fixtures
         or comparisons
         or added_incoming
@@ -1438,8 +1454,10 @@ def analyze(
         precise = proof is not None or resolved is not None
         path = [sid, proof] if proof else resolved or paths[sid]
         # Data dependencies keep the conservative score and module edge kind.
-        data_target = export_targets.get(sid, path[-1])
-        data_read = not precise and len(path) > 2 and sid in data_incoming.get(data_target, ())
+        data_target = member_targets.get(sid, export_targets.get(sid, path[-1]))
+        data_read = not precise and (
+            sid in member_targets or len(path) > 2 and sid in data_incoming.get(data_target, ())
+        )
         if data_read:
             path = [sid, data_target]
         distance = len(path) - 1

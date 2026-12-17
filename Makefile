@@ -394,3 +394,7 @@ evaluate-fixture-instances:
 .PHONY: evaluate-real-fixture-instances
 evaluate-real-fixture-instances:
 	.venv/bin/python -m scripts.evaluate_real_fixture_instances
+
+.PHONY: evaluate-inherited-members
+evaluate-inherited-members:
+	.venv/bin/python -m scripts.evaluate_inherited_members

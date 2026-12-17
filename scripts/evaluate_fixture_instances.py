@@ -2,8 +2,9 @@
 
 import argparse
 import json
+from pathlib import Path
 
-from codeimpact import analyzer
+from codeimpact.fresh_evaluate import fixture_instances_source_hash
 from codeimpact.real_evaluate import require
 from scripts import evaluate_export_equality as equality
 from scripts import evaluate_export_list as exports
@@ -12,6 +13,7 @@ from scripts import evaluate_package_method as package
 from scripts import evaluate_real_bound_alias as ulid
 from scripts import evaluate_ulid_mock_api as audit
 from scripts.evaluate_data_read_ties import pinned
+from scripts.frozen_v8 import fixture_instances_analyzer as analyzer
 
 DATA = budget.ROOT / "datasets/fixture-instances-v1"
 TRANSITION = budget.ROOT / "benchmarks/fixture-instances-v1-preservation.json"
@@ -147,9 +149,15 @@ def compare(scope, pair, settings, records, reference):
 def measure(*, reverse=False):
     pins = pinned(TRANSITION.parent, TRANSITION.name, ENGINE)
     require(pins["previous_receipt_sha256"] == equality.ENGINE, "Equality transition drift")
+    require(
+        budget.file_hash(Path(analyzer.__file__))
+        == pins["current_sources_sha256"]["src/codeimpact/analyzer.py"],
+        "Archived fixture instance entry drift",
+    )
     for path, sha in pins["current_sources_sha256"].items():
+        actual = budget.file_hash(budget.safe_file(budget.ROOT, path))
         require(
-            budget.file_hash(budget.safe_file(budget.ROOT, path)) == sha, f"Engine drift: {path}"
+            fixture_instances_source_hash(budget.ROOT, path, actual) == sha, f"Engine drift: {path}"
         )
     equality.check_engine()
     previous = pinned(audit.DATA, "audit.json", audit.FIRST)
