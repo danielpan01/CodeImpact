@@ -201,14 +201,23 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     Independent review is pending. ULID remains regression data.
     [Search, source traces and exact picks](../datasets/real-fixture-instances-v1/README.md)
 
-    Next, investigate the sole uncapped miss. The FIFO test enumerates
-    inherited members and compares them with the base class by name.
-    Check whether an ordinary empty subclass and a source-visible
-    `inspect.getmembers` loop establish a read of newly added attributes.
-    Cover custom lookup, descriptors, filters and shadowed imports. Keep
-    data reads distinct from calls and measure which affected pick would
-    leave a full ten-slot budget. Treat Cacheout as regression data for
-    any follow-up it informs.
+52. **Recovered the inherited member reader on Cacheout.** The FIFO
+    test enumerates two newly inherited functions at line 8. Its
+    unfiltered annotations comparison can stop iteration before their
+    identity checks at 17. The after-only data evidence raises FIFO
+    from unselected to rank 1 with score 41. Uncapped draft recall rises
+    from 10/11 to 11/11. Every measured budget swaps one affected pick
+    for another. At ten, `test_cache_values` moves to rank 11. The
+    original ten witnesses survive unchanged. Cacheout is regression
+    data and independent review is pending.
+    [Source audit, ranks and budgets](../datasets/inherited-members-v1/README.md)
+
+    Next, check transfer on a previously unused repository with a
+    source-visible inherited member addition or removal, an unchanged
+    reader and an unaffected sibling. Freeze labels before ranking.
+    Measure data evidence, uncapped recall and the affected tests
+    displaced at each fixed budget separately. Require evidence for
+    earlier loop iterations before claiming a later lookup.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

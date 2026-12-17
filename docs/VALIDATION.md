@@ -7380,3 +7380,57 @@ callers are all selected, with no improvement in evidence or ranking.
 | Offline | 26 existing Make targets passed, including authored evaluation, v4 re-exports, v8 descriptor fixtures, v9 and cached registration, fixture getter, marks, receivers and stream gates, held-out and bound aliases, ULID and export gates. The ULID fixture, mock audit and export equality reports also matched pinned bytes with seed 73 and reversed inputs. |
 | Fresh gate | `make evaluate-real-fixture-instances` passed locally. Seeds 11 and 73 with forward and reversed snapshot order each matched the first receipt byte for byte. Stable report hashing excludes only `stats.elapsed_ms`. The optional bare-history check confirmed all 60 pairs and changed Python paths. Published picks and misses were checked against both engines. The gate is configured in CI. Hosted CI was not run. |
 | Full check | `make check` passed Ruff lint and formatting, strict mypy and the TypeScript/Vite build. Pytest recorded 4,048 passed, one skipped, 89 warnings and 92% coverage. |
+
+## Inherited class-member reads on Cacheout
+
+The starting point was clean merged `main` at
+`ee4151d163e84115dabd828c34a3a9acea0e5de5`. Before editing,
+`make evaluate-real-fixture-instances` reproduced the first receipt
+byte for byte. The only uncapped miss was
+`tests/test_fifo.py::test_fifo_does_not_override_cache_class`.
+
+In both revisions the test imports standard-library `inspect` at 1
+and the two classes at 3. The package binds them at 5–6. The child
+imports the identical base at `fifo.py:9` and inherits its members
+without overrides at 12–20. The eager enumeration at line 8 reads the
+two new functions at head `cache.py:382–389` and `328–330`.
+Neither function was present in base. Neither body is called.
+
+The five exclusions at lines 9–16 leave both helper names eligible.
+They also leave `__annotations__` eligible. The base declares three
+fields at 55–57. The subclass declares none. On the older Python
+versions in the captured tox matrix the subclass inherits its base's
+annotations. On CPython 3.12 an independent authored example confirmed
+that the child and base dictionaries differ by identity and that the
+metadata sorts before the private functions. The graph credits the
+eager enumeration alone. No assertion result or runtime test outcome
+was measured on the captured source.
+
+The successor preserves all 271 previous edges and the exact ten
+prior recommendations. It adds 34 both-revision data edges and two
+after-only reads. The FIFO test enters at rank 1 with score 41 through
+`Cache._delete_many`. Both helper edges are visible. The scoring formula
+and report versions are unchanged. All 74 tests are unchanged, so full
+and production-only rankings coincide. Cacheout is regression data.
+Independent review of the frozen drafts is pending.
+
+| Budget | Displaced affected test in `tests/test_cache.py` | Classified precision, both | Draft recall, both |
+| ---: | --- | ---: | ---: |
+| 1 | `test_cache_clear` | 1/1 | 1/11 |
+| 3 | `test_cache_delete_many` | 3/3 | 3/11 |
+| 5 | `test_cache_get_many__ttl_expires_during_call` | 5/5 | 5/11 |
+| 10 | `test_cache_values` | 10/10 | 10/11 |
+
+Uncapped TP/FP/FN/TN change from 10/0/1/63 to 11/0/0/63.
+Recall increases from 10/11 to 11/11. There are no uncertain labels.
+
+[Source audit and exact ranks, picks and misses](../datasets/inherited-members-v1/README.md) ·
+[Successor receipt](../datasets/inherited-members-v1/successor.json) ·
+[Preservation record](../benchmarks/inherited-members-v1-preservation.json)
+
+| Local verification | Observed result |
+| --- | --- |
+| Regressions | Four expected failures and 22 passing controls before implementation. The final focused run passed 203 tests, including 35 inherited-member tests, both fixture comparisons, ULID regressions and historical preservation. |
+| Historical | 27 existing Make targets passed with seed 11, including Cacheout, fixture getter, marks, receivers, streams, local fixture instances, ULID, export and authored gates. Both fixture comparisons run the archived analyzer with its original hash. |
+| Determinism | The new `make evaluate-inherited-members` gate, original Cacheout comparison, ULID fixture successor and ULID mock audit matched their pinned report bytes with seeds 11 and 73, each in forward and reversed snapshot order. Stable report hashes omit only `stats.elapsed_ms`. The published rank and budget tables were checked against the receipt. The new gate is configured in CI. Hosted CI was not run. |
+| Full check | `make check` passed Ruff lint and formatting, strict mypy and the TypeScript/Vite build. Pytest recorded 4,083 passed, one skipped, 89 warnings and 92% coverage. |

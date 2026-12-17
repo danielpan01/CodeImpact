@@ -69,16 +69,20 @@ def check_search(ledger, mirror=None):
 
 def check_engines(freeze):
     hashes = freeze["runtime_sha256"]
+    entry = "src/codeimpact/analyzer.py"
+    archived = "scripts/frozen_v8/fixture_instances_analyzer.py"
     for path, sha in hashes.items():
+        source = archived if path == entry else path
         require(
-            budget.file_hash(budget.safe_file(budget.ROOT, path)) == sha, f"Engine drift: {path}"
+            budget.file_hash(budget.safe_file(budget.ROOT, source)) == sha, f"Engine drift: {path}"
         )
     for key, (revision, engine) in ENGINES.items():
         pin = freeze["engines"][key]
+        source = archived if pin["entry"] == entry else pin["entry"]
         require(
             pin["revision"] == revision
             and pin["sha256"] == hashes[pin["entry"]]
-            and Path(engine.__file__).resolve() == budget.ROOT / pin["entry"],
+            and Path(engine.__file__).resolve() == budget.ROOT / source,
             f"Engine identity drift: {key}",
         )
 
