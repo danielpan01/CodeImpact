@@ -2,12 +2,14 @@
 
 import argparse
 import json
+from pathlib import Path
 
-from codeimpact import analyzer
+from codeimpact.fresh_evaluate import inherited_members_source_hash
 from codeimpact.real_evaluate import require
 from scripts import evaluate_fixed_budget as budget
 from scripts import evaluate_real_fixture_instances as original
 from scripts.evaluate_data_read_ties import pinned
+from scripts.frozen_v8 import inherited_members_analyzer as analyzer
 
 DATA = budget.ROOT / "datasets/inherited-members-v1"
 TRANSITION = budget.ROOT / "benchmarks/inherited-members-v1-preservation.json"
@@ -64,8 +66,13 @@ def measure(*, reverse=False):
     pins = pinned(TRANSITION.parent, TRANSITION.name, ENGINE)
     require(pins["previous_receipt_sha256"] == original.ulid.ENGINE, "Predecessor drift")
     for path, sha in pins["current_sources_sha256"].items():
+        if path == "src/codeimpact/analyzer.py":
+            require(
+                budget.file_hash(Path(analyzer.__file__)) == sha, "Archived member engine drift"
+            )
+        actual = budget.file_hash(budget.safe_file(budget.ROOT, path))
         require(
-            budget.file_hash(budget.safe_file(budget.ROOT, path)) == sha, f"Source drift: {path}"
+            inherited_members_source_hash(budget.ROOT, path, actual) == sha, f"Source drift: {path}"
         )
     frozen = pinned(original.DATA, "first-result.json", original.FIRST)
     pair, settings, review = original.inputs(reverse=reverse)

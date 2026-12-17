@@ -7489,3 +7489,57 @@ include 27 configurable and 49 loader tests.
 | Offline replay | `make evaluate-real-inherited-members` reproduced both first measurements. A separate local bare-object screen reproduced all 1,217 pairs in reverse input order. |
 | Determinism | Seeds 11 and 73 in both snapshot orders reproduced the pinned bytes for Traitlets, Cacheout's two gates, the ULID fixture-instance comparison and its mock audit. Only elapsed time is excluded from stable analyzer digests. |
 | Full check | `make check` passed Ruff lint and formatting, mypy on 141 source files, pytest (4,093 passed, one skipped, 89 warnings, 92% coverage) and the TypeScript/Vite build. |
+
+## Inherited reads during instance construction on Traitlets
+
+Started at `ef82534d2b12bf1d1a074b2787588569953cff9a`. Before editing,
+`make evaluate-real-inherited-members` and `make evaluate-inherited-members`
+reproduced the frozen Traitlets and Cacheout reports. The two directions
+of the authored pair and the Traitlets regression then failed on missing
+dispatch evidence. The 24 original negative controls passed. A rejected
+trace keeps the predecessor's recommendations, including cases where
+it had no recommendation.
+
+The [successor](../datasets/construction-members-v1/README.md) traces
+`MyApp()` at 341 through allocation and two setup implementations in
+both revisions. The earlier observer registers a callback on the fresh
+instance. It does not invoke it. Only head reads the new inherited
+function at 1048. This is a data dependency. The separate class-creation
+lookup at 229 earns no instance credit. An earlier raising descriptor,
+an interrupted walk or a changed observer context prevents the proof.
+
+The original 1,809 edges survive. The successor adds 23 calls and 159
+data edges supported on both sides, plus 21 head-only data edges.
+Twenty draft-affected witnesses move from score 40 to 50 under the
+same formula. Among unchanged tests, `test_aliases` moves from 35 to 1
+and the sibling `test_append_extend` from 1 to 21. The added logger
+test stays first at score 90 in the whole head.
+
+| Scope | K | Affected picks before → after | Affected misses before → after | Displaced | New precision / recall |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Unchanged | 1 | 0 → 1 | 40 → 39 | 1 | 1/1 and 1/40 |
+| Unchanged | 3 | 2 → 3 | 38 → 37 | 3 | 3/3 and 3/40 |
+| Unchanged | 5 | 2 → 5 | 38 → 35 | 5 | 5/5 and 5/40 |
+| Unchanged | 10 | 2 → 10 | 38 → 30 | 10 | 10/10 and 10/40 |
+| Whole head | 1 | 1 → 1 | 40 → 40 | 0 | 1/1 and 1/41 |
+| Whole head | 3 | 2 → 3 | 39 → 38 | 2 | 3/3 and 3/41 |
+| Whole head | 5 | 3 → 5 | 38 → 36 | 4 | 5/5 and 5/41 |
+| Whole head | 10 | 3 → 10 | 38 → 31 | 9 | 10/10 and 10/41 |
+
+Both ten-slot lists displace the affected `test_config_default` and
+`test_config_default_deprecated`. No uncertain test enters a measured
+budget. Uncapped selection remains 124/281 unchanged and 125/282 on
+the whole head, with classified precision of 40/116 and 41/117 and
+recall of 40/40 and 41/41. Both include 76 draft false positives and
+all eight uncertain tests. These are regression measurements on draft
+labels. Independent review is pending and runtime outcomes are unmeasured.
+
+[Exact picks, misses and displacements](../datasets/construction-members-v1/BUDGETS.md) ·
+[Ranks, evidence and report digests](../datasets/construction-members-v1/successor.json)
+
+| Local verification | Observed result |
+| --- | --- |
+| Focused | 157 tests passed across construction reads, inherited members, Traitlets, Cacheout, fixture instances, the ULID audit and preservation checks. |
+| Offline | `make evaluate-construction-members` passed alongside 29 historical targets, including the two inherited-member gates, both fixture-instance gates and the ULID mock audit. |
+| Determinism | Seeds 11 and 73 with forward and reversed inputs reproduced all six pinned report files byte for byte. Stable analyzer digests exclude elapsed time. |
+| Full check | `make check` passed Ruff lint and formatting, mypy on 142 source files, pytest (4,129 passed, one skipped, 89 warnings, 92% coverage) and the TypeScript/Vite build. |

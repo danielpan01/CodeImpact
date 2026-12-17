@@ -4,13 +4,13 @@ import argparse
 import json
 from pathlib import Path
 
-from codeimpact import analyzer
 from codeimpact.real_evaluate import require
 from scripts import evaluate_fixed_budget as budget
 from scripts import evaluate_fixture_instances as fixtures
 from scripts import search_inherited_members as search
 from scripts.evaluate_data_read_ties import pinned
 from scripts.evaluate_real_bound_alias import competition
+from scripts.frozen_v8 import inherited_members_analyzer as analyzer
 
 DATA = budget.ROOT / "datasets/real-inherited-members-v1"
 FREEZE = "49c776f2dc091d40b6fb30b6f216751fcb06ea53e04dcf1edc7ce2f899da773a"
@@ -83,7 +83,11 @@ def check_search(ledger, *, mirrors=None, reverse=False):
 
 
 def check_engines(freeze):
+    archived = "scripts/frozen_v8/inherited_members_analyzer.py"
+    entry = "src/codeimpact/analyzer.py"
     for path, sha in freeze["runtime_sha256"].items():
+        if path == entry:
+            path = archived
         require(
             budget.file_hash(budget.safe_file(budget.ROOT, path)) == sha, f"Engine drift: {path}"
         )
@@ -92,7 +96,8 @@ def check_engines(freeze):
         require(
             pin["revision"] == rev
             and pin["sha256"] == freeze["runtime_sha256"][pin["entry"]]
-            and Path(engine.__file__).resolve() == budget.ROOT / pin["entry"],
+            and Path(engine.__file__).resolve()
+            == budget.ROOT / (archived if pin["entry"] == entry else pin["entry"]),
             "Engine identity drift",
         )
 
