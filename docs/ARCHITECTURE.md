@@ -2551,6 +2551,37 @@ it. Direct edits and resolved paths take precedence. Multiple eligible
 targets use ascending stable ID. The existing data scoring formula,
 revision evidence and schemas 2.0 and 2.1 are unchanged.
 
+### Inherited reads during instance construction
+
+`construction_members.construction_reads` follows the first unconditional
+zero-argument construction on each side independently. It checks the
+class binding and a single-inheritance chain, the inherited allocator,
+setup dispatch on that fresh object, and the effective names in sorted
+`dir` order. The small structural case allows at most two flat, passive
+modules and a plain test with just the construction. The root allocator
+must call `object.__new__(cls)`, invoke setup on the result and return it.
+Setup gets the class from `type(self)` or `self.__class__` and reads each
+name directly with builtin `getattr`. Overrides, unproved descriptors,
+shadowing or possible early exits block this proof.
+
+The larger [Traitlets trace](../datasets/construction-members-v1/README.md)
+requires a complete audited syntax-tree fingerprint for the corresponding
+revision. This bounds class creation, the variadic allocation protocol
+and the effect of the earlier observer on the fresh notifier dictionaries.
+The analyzer resolves the receiver and setup sites separately and stops
+the ordered walk at an unknown effect. The bounds are 64 files, 64
+candidate constructions, eight classes per chain and 64 inherited reads
+per construction.
+
+The graph records `call` edges for allocation and setup, and a `module`
+edge at the actual attribute read. A test-specific data edge at the
+construction cites the lookup site. Only the latter enters inherited-data
+ranking after ordinary traversal, so a sibling cannot borrow another
+receiver's lookup through a shared setup method. Eager class creation
+alone contributes no instance evidence. Reading a function does not
+imply executing its body. Direct test edits and existing resolved paths
+keep precedence.
+
 ### Consumed generator methods
 
 A generator call creates an iterator. Reaching its body requires a consumer.

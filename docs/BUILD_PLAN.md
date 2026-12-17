@@ -1,6 +1,6 @@
 # Build plan and portfolio strategy
 
-## Active roadmap — updated December 16, 2026
+## Active roadmap — updated December 17, 2026
 
 **Recommendation accuracy is the current priority.** Milestones 1–6 match their
 implemented technical scope, including local deployment preparation. Live hosting
@@ -223,12 +223,27 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     No picks changed at 1, 3, 5 or 10. Independent review is pending.
     [Selection, lookup order and budgets](../datasets/real-inherited-members-v1/README.md)
 
-    Next, isolate construction through an inherited `__new__` that calls
-    instance setup. Test whether an ordered `dir` and `getattr` walk
-    reaches a new member on that specific receiver. Include a sibling
-    outside the edited branch and an earlier descriptor that can stop
-    the walk. Measure evidence and displacement separately with scoring
-    held fixed. Use Traitlets and Cacheout as regression data.
+54. **Traced inherited reads during instance construction.** In both
+    Traitlets revisions, `MyApp()` reaches the ordered setup walk. Only
+    head reads the new function at line 1048. Twenty recommendations
+    gain receiver-specific data evidence. Among unchanged tests,
+    `test_aliases` rises from 35th to first and the sibling bypass moves
+    from first to 21st. Ten slots recover 10/40 unchanged draft positives
+    and 10/41 across the whole head, up from 2/40 and 3/41. Uncapped
+    selections and scoring stay fixed. The custom observer protocol
+    requires the audited source contexts. Traitlets and Cacheout are
+    regression data and independent review is pending.
+    [Construction paths and limits](../datasets/construction-members-v1/README.md) ·
+    [Exact picks and displacements](../datasets/construction-members-v1/BUDGETS.md)
+
+    Next, investigate the two affected tests displaced at ten slots,
+    `test_config_default` and `test_config_default_deprecated`. They
+    define `SomeSingleton` inside the test at head lines 560 and 584 of
+    `test_configurable.py`. Check whether executing each class statement
+    reaches the metaclass's eager lookup at 229. Keep shared import-time
+    enumeration separate, use `test_append_extend` as a bypass, and
+    measure which picks would be displaced before drawing a ranking
+    conclusion.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

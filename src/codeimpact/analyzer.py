@@ -19,6 +19,7 @@ from codeimpact.arguments import ArgumentFallback
 from codeimpact.cached_registration import fixture_getter_paths, registration_exclusions
 from codeimpact.call_arguments import CallArgumentFilter, CallBinding
 from codeimpact.comparison_helper import add_comparison_helper_edges
+from codeimpact.construction_members import construction_reads
 from codeimpact.consumed_generators import consumed_paths, guarded_edit
 from codeimpact.descriptor_binding import DescriptorFallback
 from codeimpact.descriptor_fixtures import fixture_repr_paths
@@ -582,6 +583,7 @@ def build_index(
         index_local_receivers(index)
         index_package_methods(index)
         inherited_reads(index)
+        construction_reads(index)
         export_reads(index)
         loop_reads(index)
         if fixtures:
@@ -1410,6 +1412,7 @@ def analyze(
     # Enumerating a class observes the member set, not execution of a
     # method body. Keep these reads local to this test and out of call BFS.
     members = inherited_reads(before) | inherited_reads(after)
+    members |= construction_reads(before) | construction_reads(after)
     member_targets: dict[str, str] = {}
     for source, target in sorted(members):
         if (

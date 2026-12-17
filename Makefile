@@ -402,3 +402,7 @@ evaluate-inherited-members:
 .PHONY: evaluate-real-inherited-members
 evaluate-real-inherited-members:
 	.venv/bin/python -m scripts.evaluate_real_inherited_members
+
+.PHONY: evaluate-construction-members
+evaluate-construction-members:
+	.venv/bin/python -m scripts.evaluate_construction_members

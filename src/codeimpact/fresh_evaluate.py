@@ -1081,12 +1081,27 @@ EXPORT_EQUALITY_TRANSITION = Path("benchmarks/export-equality-v1-preservation.js
 FIXTURE_INSTANCES_TRANSITION = Path("benchmarks/fixture-instances-v1-preservation.json")
 
 
-def fixture_instances_source_hash(project: Path, path: str, actual: str) -> str:
+INHERITED_MEMBERS_TRANSITION = Path("benchmarks/inherited-members-v1-preservation.json")
+
+
+def inherited_members_source_hash(project: Path, path: str, actual: str) -> str:
     return _previous_source_hash(
         project,
         path,
         actual,
-        Path("benchmarks/inherited-members-v1-preservation.json"),
+        Path("benchmarks/construction-members-v1-preservation.json"),
+        INHERITED_MEMBERS_TRANSITION,
+        {"src/codeimpact/analyzer.py", "src/codeimpact/fresh_evaluate.py"},
+    )
+
+
+def fixture_instances_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = inherited_members_source_hash(project, path, actual)
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        INHERITED_MEMBERS_TRANSITION,
         FIXTURE_INSTANCES_TRANSITION,
         {"src/codeimpact/analyzer.py", "src/codeimpact/fresh_evaluate.py"},
     )
