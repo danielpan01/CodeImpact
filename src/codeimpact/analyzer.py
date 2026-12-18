@@ -49,6 +49,7 @@ from codeimpact.import_provenance import VendorTrees
 from codeimpact.inherited_members import inherited_reads
 from codeimpact.inner_generator import decision_changed, inner_paths
 from codeimpact.lexer_rule import isolated_rule_edit, rule_dependencies
+from codeimpact.local_class_members import local_class_reads
 from codeimpact.local_receivers import index_local_receivers
 from codeimpact.mapping_write import mapping_write_bypasses
 from codeimpact.middle_tokens import MiddleTokenFilter
@@ -584,6 +585,7 @@ def build_index(
         index_package_methods(index)
         inherited_reads(index)
         construction_reads(index)
+        local_class_reads(index)
         export_reads(index)
         loop_reads(index)
         if fixtures:
@@ -1413,6 +1415,7 @@ def analyze(
     # method body. Keep these reads local to this test and out of call BFS.
     members = inherited_reads(before) | inherited_reads(after)
     members |= construction_reads(before) | construction_reads(after)
+    members |= local_class_reads(before) | local_class_reads(after)
     member_targets: dict[str, str] = {}
     for source, target in sorted(members):
         if (

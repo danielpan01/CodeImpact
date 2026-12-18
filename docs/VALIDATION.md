@@ -7543,3 +7543,56 @@ labels. Independent review is pending and runtime outcomes are unmeasured.
 | Offline | `make evaluate-construction-members` passed alongside 29 historical targets, including the two inherited-member gates, both fixture-instance gates and the ULID mock audit. |
 | Determinism | Seeds 11 and 73 with forward and reversed inputs reproduced all six pinned report files byte for byte. Stable analyzer digests exclude elapsed time. |
 | Full check | `make check` passed Ruff lint and formatting, mypy on 142 source files, pytest (4,129 passed, one skipped, 89 warnings, 92% coverage) and the TypeScript/Vite build. |
+
+## Eager inherited reads during test-local class creation
+
+Started from clean merged `094e7bae3487fbcc8c296fe687613b0e96f3ff8d`.
+Before changes, `make evaluate-construction-members` and
+`make evaluate-real-inherited-members` reproduced both historical reports
+byte for byte. The authored addition and removal and the pinned
+Traitlets regression initially failed on missing reads. The other 25
+initial controls passed.
+
+In the two `TestConfigContainers` tests the first class statement defines
+`SomeSingleton` at base 559 / 583 and head 560 / 584. Its metaclass
+reaches eager enumeration at 818 in both revisions. The earlier
+`_config_changed` descriptor returns itself on class access. The helper
+fetches the new function at 229 only in head, before any subclass hooks.
+This yields data evidence at both the local statement and the lookup.
+The separate instance read at 1048 and shared class creation at import
+supply no credit for these local statements.
+
+All 2,012 original graph edges survive. There are 38 additional data
+edges in both revisions and six head-only edges. Five tests now cite
+the new method instead of their test module. Their scores remain 50
+because the existing data fan-in bonus is already capped. The bypass
+`test_append_extend` stays at 21 among unchanged tests and 22 on the
+whole head. The two targets follow it at 22 and 23, or 23 and 24 on
+the whole head. Neither returns to the top ten. The other three
+changed witnesses retain unchanged-test ranks 46, 53 and 54.
+
+| K | Precision in either pool | Unchanged recall | Misses | Whole-head recall | Misses | Displaced |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 1/1 | 1/40 | 39 | 1/41 | 40 | 0 |
+| 3 | 3/3 | 3/40 | 37 | 3/41 | 38 | 0 |
+| 5 | 5/5 | 5/40 | 35 | 5/41 | 36 | 0 |
+| 10 | 10/10 | 10/40 | 30 | 10/41 | 31 | 0 |
+
+The rankings are identical before and after. Uncapped selection remains
+124/281 unchanged and 125/282 on the whole head. Classified precision
+is 40/116 and 41/117, recall 40/40 and 41/41. Both pools retain 76
+draft false positives, zero false negatives, 157 true negatives and
+all eight uncertain tests outside the top ten. Traitlets is regression
+data. Labels remain drafts, independent review is pending and runtime
+outcomes are unmeasured.
+
+[Source trace and proof limits](../datasets/local-class-members-v1/README.md) ·
+[Exact picks and missed IDs](../datasets/local-class-members-v1/BUDGETS.md) ·
+[Successor evidence and ranks](../datasets/local-class-members-v1/successor.json)
+
+| Local verification | Observed result |
+| --- | --- |
+| Focused | 194 tests passed, including the earlier interrupted walk, sibling and import-time controls, retained direct evidence, reversed replay and receipt tampering. |
+| Offline | `make evaluate-local-class-members` and 30 historical targets passed, including both earlier Traitlets gates, both Cacheout gates, the ULID mock audit and fixture gates. |
+| Determinism | Seeds 11 and 73 in forward and reversed snapshot order produced byte-identical pinned reports for the three Traitlets replays, both Cacheout replays, ULID fixture instances and the ULID mock audit. |
+| Full check | All `make check` steps passed. Ruff checked lint and formatting, mypy checked 143 source files, pytest reported 4,166 passed, one skipped, 89 warnings and 92% coverage, and the TypeScript/Vite build succeeded. |

@@ -2582,6 +2582,34 @@ alone contributes no instance evidence. Reading a function does not
 imply executing its body. Direct test edits and existing resolved paths
 keep precedence.
 
+### Eager reads during test-local class creation
+
+`local_class_members.local_class_reads` checks the first executable
+statement after an optional docstring. It requires an undecorated
+`pass` class, a unique named base with no local shadow, and a resolved
+single-inheritance chain. The small layout accepts up to two flat modules
+with passive initialization. The root's metaclass must directly subclass
+`type`, delegate from its initializer and call a source-defined eager
+collector on the new class. The collector appends each builtin
+`dir`/`getattr` pair to a fresh list. Unproved dispatch, descriptors or
+loop progress leave the existing paths alone.
+
+For the two audited Traitlets syntax trees, the proof reuses the
+construction analysis's binding and ordered member checks. It resolves
+both declared metaclasses and checks which one wins. The eager helper
+at 229 returns the entire list before subclass hooks can run. The
+earlier observer returns itself on class access. The instance setup
+walk at 1048 has different prerequisites. Bounds are 64 files, 64
+candidate tests, eight classes per chain and 64 supported inherited
+members per walk.
+
+The graph records a `module` edge at the helper lookup and a separate
+one at the initiating class header, each pointing to the inherited
+function. Only additions or removals can use this test-specific
+dependency for ranking. Shared import-time class creation supplies no
+test witness. The [Traitlets replay](../datasets/local-class-members-v1/README.md)
+checks both revisions and preserves existing call and fallback edges.
+
 ### Consumed generator methods
 
 A generator call creates an iterator. Reaching its body requires a consumer.
