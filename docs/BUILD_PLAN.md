@@ -236,14 +236,26 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     [Construction paths and limits](../datasets/construction-members-v1/README.md) ·
     [Exact picks and displacements](../datasets/construction-members-v1/BUDGETS.md)
 
-    Next, investigate the two affected tests displaced at ten slots,
-    `test_config_default` and `test_config_default_deprecated`. They
-    define `SomeSingleton` inside the test at head lines 560 and 584 of
-    `test_configurable.py`. Check whether executing each class statement
-    reaches the metaclass's eager lookup at 229. Keep shared import-time
-    enumeration separate, use `test_append_extend` as a bypass, and
-    measure which picks would be displaced before drawing a ranking
-    conclusion.
+55. **Proved eager reads during test-local class creation.** In both
+    Traitlets revisions, executing each local `SomeSingleton` class
+    statement dispatches to the inherited metaclass. Its eager helper
+    reads the new member at head line 229. Five tests gain specific
+    data witnesses. Their scores stay at 50. The two targets stay 22nd
+    and 23rd among unchanged tests, 23rd and 24th on the whole head.
+    No pick changes at 1, 3, 5 or 10 slots. Both top tens already
+    contain only draft positives. The sibling retains its module
+    fallback. Traitlets remains regression data with independent review
+    pending.
+    [Source audit](../datasets/local-class-members-v1/README.md) ·
+    [Exact picks and misses](../datasets/local-class-members-v1/BUDGETS.md)
+
+    Next, validate the ordering of tied data reads and incidental module
+    imports on a fresh change. Require a source-backed inherited reader
+    and a sibling bypass. Report the first budget where their order
+    matters alongside the fixed budgets. On Traitlets the first twenty
+    unchanged picks are affected, then the unaffected
+    `test_append_extend` wins slot 21 over `test_config_default`.
+    Keep scoring fixed until a fresh case establishes the cost of a tie.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

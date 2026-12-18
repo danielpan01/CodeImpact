@@ -1084,12 +1084,27 @@ FIXTURE_INSTANCES_TRANSITION = Path("benchmarks/fixture-instances-v1-preservatio
 INHERITED_MEMBERS_TRANSITION = Path("benchmarks/inherited-members-v1-preservation.json")
 
 
-def inherited_members_source_hash(project: Path, path: str, actual: str) -> str:
+CONSTRUCTION_MEMBERS_TRANSITION = Path("benchmarks/construction-members-v1-preservation.json")
+
+
+def construction_members_source_hash(project: Path, path: str, actual: str) -> str:
     return _previous_source_hash(
         project,
         path,
         actual,
-        Path("benchmarks/construction-members-v1-preservation.json"),
+        Path("benchmarks/local-class-members-v1-preservation.json"),
+        CONSTRUCTION_MEMBERS_TRANSITION,
+        {"src/codeimpact/analyzer.py", "src/codeimpact/fresh_evaluate.py"},
+    )
+
+
+def inherited_members_source_hash(project: Path, path: str, actual: str) -> str:
+    actual = construction_members_source_hash(project, path, actual)
+    return _previous_source_hash(
+        project,
+        path,
+        actual,
+        CONSTRUCTION_MEMBERS_TRANSITION,
         INHERITED_MEMBERS_TRANSITION,
         {"src/codeimpact/analyzer.py", "src/codeimpact/fresh_evaluate.py"},
     )
