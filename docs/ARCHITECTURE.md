@@ -62,7 +62,7 @@ Edges point **from dependent to dependency**:
   or a test-scoped comparison trace.
 - `fixture`: a supported test parameter or an explicit pytest mark requests a source-defined fixture.
 - `import`: a module, or a function with a supported direct local import, imports a known module.
-- `module`: a symbol depends conservatively on its own module's initialization or has a bounded, test-specific dependency on an initialized rule table, literal export list or inherited member. An inherited member read targets its definition and does not imply execution.
+- `module`: a symbol depends conservatively on its own module's initialization or has a bounded, test-specific dependency on an initialized rule table, literal export list or inherited member. An enumerated function can be read without calling it. A proven instance property load enters its getter.
 
 No runtime import takes place. Selected `import`, `from ... import`, aliases,
 relative imports and a conventional leading `src/` directory are supported.
@@ -2609,6 +2609,38 @@ function. Only additions or removals can use this test-specific
 dependency for ranking. Shared import-time class creation supplies no
 test witness. The [Traitlets replay](../datasets/local-class-members-v1/README.md)
 checks both revisions and preserves existing call and fallback edges.
+
+### Inherited property reads after unittest setup
+
+`setup_properties.setup_property_reads` follows a single direct load
+assigned to a local in a method of a direct `unittest.TestCase` subclass.
+It checks each revision separately. Setup can delegate to the standard
+base and must assign fresh instances of one class to distinct fields.
+The entire setup must complete along the supported path. In the small
+single-module layout the subclass is empty and the base defines a
+builtin property returning a literal constant.
+
+The [AnyTree source proof](../datasets/setup-properties-v1/README.md)
+also supports two audited surrounding syntax trees. Hashes cover
+imports, the allocator, special-method traps, parent descriptors,
+attachment and initialization. The analysis masks the candidate class's
+setup and direct load bodies, checks those statements separately, and
+follows up to three explicit re-exports to the parent class. Each child
+can only reference a previously constructed parent. Child attachment
+preserves the root's unset parent. The guard must check that parent by
+identity, directly or through a local. Only loads on proven roots reach
+the empty return. The bounds are 64 files, eight candidate setups and
+eight assignments per setup.
+
+Each proof adds a test-specific `module` edge at the actual load. Its
+target is the inherited getter and its text cites the reached return.
+Reading a property invokes the getter, so a changed getter body can
+supply evidence even when its definition exists on both sides. The edge
+enters data ranking after ordinary traversal. Direct test changes and
+resolved calls retain precedence. Existing fallback edges survive.
+The unchanged scoring rule uses incoming dependencies of the selected
+target. A getter with fewer readers than the shared module can lower
+the displayed priority.
 
 ### Consumed generator methods
 

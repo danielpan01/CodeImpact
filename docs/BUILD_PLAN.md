@@ -263,13 +263,23 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     [Source trace and limits](../datasets/inherited-read-ties-v1/README.md) ·
     [Exact picks and misses](../datasets/inherited-read-ties-v1/BUDGETS.md)
 
-    Next, investigate direct inherited property reads through unittest
-    setup. Start with the unchanged AnyTree root readers and verify
-    allocation, descriptor lookup and setup progress, including the
-    special-method traps. Measure evidence and slot changes separately.
-    Leave scoring and stable-ID ordering alone. The Traitlets loss at
-    slot 21 remains development evidence. A ranking experiment needs a
-    fresh cutoff loss involving an actual read witness.
+57. **Traced inherited properties on unittest setup receivers.** Both
+    AnyTree root loads reach their edited getters in both revisions.
+    All 725 earlier edges survive. Each new target has one reader, so
+    the existing formula gives 41 points instead of the module's 50.
+    Unchanged ranks fall from 41 and 61 to 63 and 64. Whole-head ranks
+    fall from 66 and 86 to 88 and 89. No pick changes at K=1, 3, 5, 10
+    or the first prior decisive cutoffs of 39 and 64. The 23 larger
+    cutoffs with substitutions in each pool exchange draft positives.
+    AnyTree is regression data. Independent review remains pending.
+    [Source trace and budget results](../datasets/setup-properties-v1/README.md) ·
+    [Exact evidence and displacements](../datasets/setup-properties-v1/successor.json)
+
+    Next, measure whether selecting a more specific witness reduces
+    priority on another change with a valid independent fallback. Check
+    for a lost affected slot against an unaffected competitor before
+    changing scoring. Equal-score ordering cannot correct the observed
+    nine-point drop. Keep the Traitlets and AnyTree cutoffs as controls.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

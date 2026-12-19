@@ -7650,3 +7650,54 @@ ID order fixed and investigate that missing evidence first.
 | Offline replays | `make evaluate` matched its recorded discrepancies. `make evaluate-local-class-members`, `make evaluate-data-read-ties` and `make evaluate-inherited-read-ties` passed. The optional bare history check reproduced both screened pairs. |
 | Determinism | All three ranking reports matched their pins byte for byte with seeds 11 and 73, each in forward and reversed file order. The stable analyzer digest excludes only elapsed time. |
 | Full check | `make check` passed. Ruff lint and formatting passed, mypy checked 143 files, pytest reported 4,184 passed, one skipped, 89 warnings and 92% coverage, and the TypeScript/Vite build succeeded. |
+
+## Inherited properties on unittest setup receivers
+
+Started from merged `1b6b62c046f3605c64ccbc03dd47151f9712867e`.
+`make evaluate-inherited-read-ties` first reproduced the AnyTree receipt
+byte for byte. Both root readers initially failed their new getter-path
+regressions. The plain receiver, direct-edit and one-sided controls also
+lacked property evidence. An existing descriptor exclusion already
+recognized the explicitly overridden getter in the small layout.
+
+The two new `module` edges point to the inherited getter definitions.
+Both carry before and after evidence from the actual read sites. The
+independent setup and module dependencies remain in the graph. All
+725 existing edges, all 163 selections and the other 161 retained
+recommendations are unchanged. The source proof assumes ordinary
+delivery and the audited initialization contexts. No upstream code ran.
+
+| TestConsistency read | Before / after line | Return | Score | Unchanged rank | Whole-head rank |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `test_ancestors__root1` | 237 / 236 | 347 | 50 → 41 | 41 → 63 | 66 → 88 |
+| `test_siblings__root1` | 246 / 245 | 424 | 50 → 41 | 61 → 64 | 86 → 89 |
+
+The selected evidence now ends at a getter with one incoming reader.
+The old module received the maximum ten incoming points. With fixed
+scoring, the two parent bypasses at 50 now lead by score. No equal-score
+bypass costs either reader a slot in the successor.
+
+| Pool | K | Precision | Recall | Affected misses | Changed picks |
+| --- | --- | --- | --- | --- | ---: |
+| Unchanged | 1, 3, 5, 10 | 1/1, 3/3, 5/5, 10/10 | 1/135, 3/135, 5/135, 10/135 | 134, 132, 130, 125 | 0 |
+| Whole head | 1, 3, 5, 10 | 1/1, 3/3, 5/5, 10/10 | 1/160, 3/160, 5/160, 10/160 | 159, 157, 155, 150 | 0 |
+| First prior tie, unchanged | 39 | 36/38 | 36/135 | 99 | 0 |
+| First prior tie, whole head | 64 | 61/63 | 61/160 | 99 | 0 |
+
+Comparing every prefix of both rankings shows changed picks at K=41–63
+unchanged and K=66–88 on the whole head, including the second reader's
+old decisive cutoffs. Each replacement exchanges draft positives.
+Uncapped precision stays 135/137 and 160/162, recall stays 135/135
+and 160/160, and the Graphviz-dependent uncertainty stays selected.
+There are no unreviewed definitions. This is regression data with
+source drafts pending independent review.
+
+[Allocation, traps and proof limits](../datasets/setup-properties-v1/README.md) ·
+[Exact evidence, picks, misses and displacements](../datasets/setup-properties-v1/successor.json)
+
+| Local verification | Observed result |
+| --- | --- |
+| Focused tests | 115 passed across setup properties, both tie audits, test-local classes and the preservation checks. |
+| Offline | All 44 targets passed, including `make evaluate`, three fixture gates, all 39 historical targets from `evaluate-fixed-budget` through `evaluate-inherited-read-ties`, and `make evaluate-setup-properties`. |
+| Determinism | Seeds 11 and 73 with forward and reversed file order reproduced the pinned bytes for both AnyTree reports, Traitlets local-class creation and the data-read tie audit. Only elapsed time is excluded from the stable analyzer digest. |
+| Full check | `make check` passed. Ruff lint and formatting passed, mypy checked 144 files, pytest reported 4,231 passed, one skipped, 89 warnings and 92% coverage, and the TypeScript/Vite build succeeded. |

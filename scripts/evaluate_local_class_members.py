@@ -2,13 +2,15 @@
 
 import argparse
 import json
+from pathlib import Path
 
-from codeimpact import analyzer
+from codeimpact.fresh_evaluate import local_class_members_source_hash
 from codeimpact.real_evaluate import require
 from scripts import evaluate_construction_members as prior
 from scripts import evaluate_fixed_budget as budget
 from scripts import evaluate_real_inherited_members as original
 from scripts.evaluate_data_read_ties import pinned
+from scripts.frozen_v8 import local_class_members_analyzer as analyzer
 
 DATA = budget.ROOT / "datasets/local-class-members-v1"
 TRANSITION = budget.ROOT / "benchmarks/local-class-members-v1-preservation.json"
@@ -118,14 +120,22 @@ def delta(old, new, records):
     )
 
 
-def measure(*, reverse=False):
+def check_engine():
     pins = pinned(TRANSITION.parent, TRANSITION.name, ENGINE)
     require(pins["previous_receipt_sha256"] == prior.ENGINE, "Predecessor drift")
     for path, sha in pins["current_sources_sha256"].items():
+        if path == "src/codeimpact/analyzer.py":
+            require(budget.file_hash(Path(analyzer.__file__)) == sha, "Archived class engine drift")
+        actual = budget.file_hash(budget.safe_file(budget.ROOT, path))
         require(
-            budget.file_hash(budget.safe_file(budget.ROOT, path)) == sha, f"Engine drift: {path}"
+            local_class_members_source_hash(budget.ROOT, path, actual) == sha,
+            f"Engine drift: {path}",
         )
     prior.check_engine()
+
+
+def measure(*, reverse=False):
+    check_engine()
     request, settings, records = original.inputs(reverse=reverse)
     _, old = original.fixtures.capture(prior.analyzer, request, settings)
     _, new = original.fixtures.capture(analyzer, request, settings)
