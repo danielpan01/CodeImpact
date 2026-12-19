@@ -1,6 +1,6 @@
 # CodeImpact daily maintenance report
 
-Checked on **2026-12-18** (America/New_York).
+Checked on **2026-12-19** (America/New_York).
 
 Generated automatically by the daily project health workflow. This is a maintenance observation, not a new research result or application test run.
 
@@ -42,6 +42,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | README.md: datasets/fixture-instances-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/heldout-ranking-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/inherited-members-v1/README.md | PASS | Local target exists; fragment not checked |
+| README.md: datasets/inherited-read-ties-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/inner-generator-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/joined-sql-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/joined-sql-v1/README.md | PASS | Local target exists; fragment not checked |
@@ -63,6 +64,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | README.md: datasets/real-v6/REVIEW.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/real-v7/REVIEW.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/real-v8/PROTOCOL.md | PASS | Local target exists; fragment not checked |
+| README.md: datasets/setup-properties-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/split-registration-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/split-registration-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/sqlparse-generator-v1/README.md | PASS | Local target exists; fragment not checked |
@@ -192,6 +194,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: ../datasets/module-fixture-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/outer-generator-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/package-method-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/setup-properties-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/split-registration-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/ulid-mock-api-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: BRANCH_RANKING.md#authored-direct-stream-to-constructor-benchmark | PASS | Local target exists; fragment not checked |
@@ -335,6 +338,10 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../datasets/heldout-ranking-v1/first-result.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/inherited-members-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/inherited-members-v1/successor.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/inherited-read-ties-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/inherited-read-ties-v1/PROTOCOL.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/inherited-read-ties-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/inherited-read-ties-v1/first-result.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/inner-generator-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/inner-generator-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/joined-sql-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
@@ -408,6 +415,8 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../datasets/real-v9-successors/cached-registration-v1.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/schema-validation/first-result.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/schema-validation/labels.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/setup-properties-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/setup-properties-v1/successor.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/split-registration-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/split-registration-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/split-registration-v1/successor.json | PASS | Local target exists; fragment not checked |
@@ -609,7 +618,7 @@ Live PyPI metadata compared alongside the declared constraints. The reported lat
 | pytest-cov | ==7.1.0 | 7.1.0 | >=3.9 |
 | pytest | ==9.2.0 | 9.2.0 | >=3.10 |
 | ruff | ==0.17.4 | 0.17.8 | >=3.7 |
-| starlette | ==1.10.0 | 1.11.0 | >=3.11 |
+| starlette | ==1.10.0 | 1.11.2 | >=3.11 |
 | types-psutil | ==7.2.2.20261111 | 7.2.2.20261217 | >=3.10 |
 | typing-inspection | ==0.4.5 | 0.4.5 | >=3.10 |
 | typing_extensions | ==4.16.0 | 4.16.0 | >=3.9 |
