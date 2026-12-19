@@ -275,11 +275,27 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     [Source trace and budget results](../datasets/setup-properties-v1/README.md) ·
     [Exact evidence and displacements](../datasets/setup-properties-v1/successor.json)
 
-    Next, measure whether selecting a more specific witness reduces
-    priority on another change with a valid independent fallback. Check
-    for a lost affected slot against an unaffected competitor before
-    changing scoring. Equal-score ordering cannot correct the observed
-    nine-point drop. Keep the Traitlets and AnyTree cutoffs as controls.
+58. **Compared specific evidence and fallback priority on Webcolors.**
+    The first qualifying fresh change was pair 154. A test both calls
+    the edited conversion and checks the independently changed record
+    type. Its call scores 85 and ranks second. Using the import score
+    of 40 moves it to 30th. At K=2 the exchange is between affected
+    tests. At K=10 the fallback admits an unaffected test, dropping
+    coverage from 7/24 to 6/24. All 36 tests are unchanged and have
+    source drafts pending independent review. Neither the fresh change
+    nor the AnyTree and Traitlets controls show an affected slot lost
+    to an unaffected test by choosing the specific path. A resolved
+    call does not measure transfer of the low-fan-in property effect.
+    Keep scoring fixed.
+    [Protocol and results](../datasets/evidence-priority-v1/README.md) ·
+    [Exact ranks and misses](../datasets/evidence-priority-v1/RANKS.md)
+
+    Next, audit callers of functions whose only edits are annotations.
+    Start with Webcolors' HTML conformance and hex normalization tests,
+    now regression data. Distinguish ordinary calls from annotation
+    reads, decorators and effects of evaluating annotations during
+    import. Require a positive introspection control before narrowing
+    recommendations. Continue using the full test suite as the merge gate.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

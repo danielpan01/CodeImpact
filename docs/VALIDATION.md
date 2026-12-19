@@ -7701,3 +7701,58 @@ source drafts pending independent review.
 | Offline | All 44 targets passed, including `make evaluate`, three fixture gates, all 39 historical targets from `evaluate-fixed-budget` through `evaluate-inherited-read-ties`, and `make evaluate-setup-properties`. |
 | Determinism | Seeds 11 and 73 with forward and reversed file order reproduced the pinned bytes for both AnyTree reports, Traitlets local-class creation and the data-read tie audit. Only elapsed time is excluded from the stable analyzer digest. |
 | Full check | `make check` passed. Ruff lint and formatting passed, mypy checked 144 files, pytest reported 4,231 passed, one skipped, 89 warnings and 92% coverage, and the TypeScript/Vite build succeeded. |
+
+## Evidence priority at fixed test budgets
+
+Started at merged `a813844e7dafc0b29b32806e880b0e237a2b8994`. The three
+control replays matched their pins before edits. The predeclared search
+qualified Webcolors at first-parent pair 154. We froze all 36 discovered
+definitions and both ten-file snapshots before ranking. Five methods in
+unsupported test filenames are outside the measured universe. Independent
+review remains pending and runtime outcomes are unmeasured.
+
+The reader calls the edited `hex_to_rgb` at line 73 of
+`tests/test_conversion.py` and independently reads the changed
+`IntegerRGB` type at 74. Both revisions have a direct call and a path
+through the test module and its import at line 7. The gate validates
+both against the captured sources and reproduces 85 points for the call
+and 40 for the import. The diagnostic sorts the same recommendations
+using the alternate priority while retaining the original evidence.
+The reader moves from second to 30th. The HTML conformance bypass moves
+from fifth to fourth. Neither analyzer behavior nor tie ordering changed.
+
+| K | Published precision · recall | Fallback precision · recall | Misses, published / fallback |
+| ---: | --- | --- | --- |
+| 1 | 1/1 · 1/24 | 1/1 · 1/24 | 23 / 23 |
+| 2, first swap | 2/2 · 2/24 | 2/2 · 2/24 | 22 / 22 |
+| 3 | 3/3 · 3/24 | 3/3 · 3/24 | 21 / 21 |
+| 5 | 4/5 · 4/24 | 4/5 · 4/24 | 20 / 20 |
+| 10 | 7/10 · 7/24 | 6/10 · 6/24 | 17 / 18 |
+
+The unchanged and whole-head rankings coincide. Both select 24 TP and
+12 FP uncapped, with zero FN, TN, uncertain or unreviewed definitions.
+Across the 28 changed cutoffs, 20 exchange positives and eight favor the
+specific witness over an unaffected alternative. At ten slots that
+alternative is `test_normalize_hex`. No cutoff favors the fallback over
+an unaffected pick. The higher of the two scores preserves the published
+order exactly on this pair.
+
+The AnyTree control restores two 50-point aggregate paths in place of
+41-point getter scores. The first exchange replaces one affected test
+with another at K=41 unchanged and K=66 whole head. All 23 changed
+cutoffs per pool have this same classification. Traitlets ties at 50 on
+both paths, with no change in picks. The controls retain one and eight
+uncertain selections respectively. No evidence here warrants a separate
+scoring experiment. A resolved call has a higher starting score than an
+inherited data read, so transfer of the AnyTree priority drop is open.
+
+[Protocol and source audit](../datasets/evidence-priority-v1/README.md) ·
+[Exact ranks](../datasets/evidence-priority-v1/RANKS.md) ·
+[First report, paths and missed IDs](../datasets/evidence-priority-v1/first-result.json)
+
+| Local verification | Observed result |
+| --- | --- |
+| Focused tests | 109 passed across evidence priority, setup properties, inherited-read ties and local classes, including seven new tests. |
+| Offline gates | `make evaluate` matched all authored discrepancies. `make evaluate-setup-properties`, `make evaluate-inherited-read-ties`, `make evaluate-local-class-members`, `make evaluate-data-read-ties` and `make evaluate-evidence-priority` passed. The optional bare history check reproduced the 154-pair prefix. |
+| Determinism | Seeds 11 and 73 in original and reversed file order reproduced the pinned bytes for both AnyTree reports, Traitlets local-class creation and the new comparison in all 16 runs. Stable analyzer digests exclude only elapsed time. |
+| Full check | `make check` passed. Ruff lint and formatting passed, mypy checked 144 source files, pytest reported 4,238 passed, one skipped, 89 warnings and 92% coverage, and the TypeScript/Vite build succeeded. |
