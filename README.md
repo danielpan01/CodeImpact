@@ -60,6 +60,7 @@ A change to `discount(total)` can affect an unchanged API test through `test_cre
 | **Inherited reads during construction** | On the same Traitlets regression, proving the ordered instance setup walk moves `test_aliases` from 35th to first among unchanged tests. Ten slots recover 10/40 draft positives. Uncapped selections stay fixed. [Evidence, displaced picks and limits](datasets/construction-members-v1/README.md) |
 | **Test-local class creation** | Five Traitlets tests gain evidence for a new inherited member read during class creation. Both target tests retain score 50 and unchanged-test ranks 22 and 23. [Source audit and budget results](datasets/local-class-members-v1/README.md) |
 | **Fresh inherited-read ranking** | Two AnyTree bypasses precede an inherited property reader at score 50. They first cost it a slot at K=39 among unchanged tests. All three have module fallback evidence. Higher scores fill the top ten. [Source traces and budgets](datasets/inherited-read-ties-v1/README.md) |
+| **Inherited properties after unittest setup** | Both AnyTree root readers gain direct getter evidence. The existing formula scores each getter 41, down from 50 for the shared module. The top ten stay unchanged. [Proof and later displacements](datasets/setup-properties-v1/README.md) |
 | **Constructor and factory arguments** | Tracks bounded default overrides, partial factories, forwarded options and early exits; uncertain cases retain recommendations. |
 | **Bounded test discovery** | Recognizes `test_` definitions and direct mixed-case methods of statically identified `unittest.TestCase` classes in `test.py`, `test_*.py` and `*_test.py`. |
 | **Explainable test priorities** | Uses cycle-safe reverse traversal and deterministic heuristic scores, with a typed evidence path for each recommendation. |
@@ -811,6 +812,7 @@ make evaluate-real-inherited-members
 make evaluate-construction-members
 make evaluate-local-class-members
 make evaluate-inherited-read-ties
+make evaluate-setup-properties
 make verify-pilot
 cd web
 npm run install:browsers

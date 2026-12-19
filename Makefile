@@ -414,3 +414,7 @@ evaluate-local-class-members:
 .PHONY: evaluate-inherited-read-ties
 evaluate-inherited-read-ties:
 	.venv/bin/python -m scripts.evaluate_inherited_read_ties
+
+.PHONY: evaluate-setup-properties
+evaluate-setup-properties:
+	.venv/bin/python -m scripts.evaluate_setup_properties

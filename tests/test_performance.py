@@ -2055,6 +2055,21 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         local_class["current_sources_sha256"]["scripts/frozen_v8/construction_members_analyzer.py"]
         == construction["current_sources_sha256"]["src/codeimpact/analyzer.py"]
     )
+    setup = json.loads((ROOT / "benchmarks/setup-properties-v1-preservation.json").read_bytes())
+    assert (
+        setup["previous_receipt_sha256"]
+        == hashlib.sha256(
+            (ROOT / "benchmarks/local-class-members-v1-preservation.json").read_bytes()
+        ).hexdigest()
+    )
+    assert setup["previous_sources_sha256"] == {
+        path: local_class["current_sources_sha256"][path]
+        for path in setup["changed_historical_sources"]
+    }
+    assert (
+        setup["current_sources_sha256"]["scripts/frozen_v8/local_class_members_analyzer.py"]
+        == local_class["current_sources_sha256"]["src/codeimpact/analyzer.py"]
+    )
     extensions = (
         *extensions,
         filename,
@@ -2084,6 +2099,7 @@ def test_historical_corpus_engine_and_evaluators_remain_preserved():
         members,
         construction,
         local_class,
+        setup,
     )
     assert corpus == historical.union(*(r["added_corpus_sha256"] for r in extensions))
     assert CURRENT_SOURCES <= params["current_sources_sha256"].keys()

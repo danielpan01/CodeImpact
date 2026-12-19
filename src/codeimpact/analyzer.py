@@ -79,6 +79,7 @@ from codeimpact.pytest_registration import PytestRegistration
 from codeimpact.regex_initializer import RegexInitializerFallback
 from codeimpact.runtime_imports import add_runtime_import_edges
 from codeimpact.selection import AggregateFallback, propagation_changes
+from codeimpact.setup_properties import setup_property_reads
 from codeimpact.split_registration import isolated_addition
 from codeimpact.token_cli import closed_cli_test
 from codeimpact.token_curly_escape import closed_curly_escape
@@ -586,6 +587,7 @@ def build_index(
         inherited_reads(index)
         construction_reads(index)
         local_class_reads(index)
+        setup_property_reads(index)
         export_reads(index)
         loop_reads(index)
         if fixtures:
@@ -1416,18 +1418,26 @@ def analyze(
     members = inherited_reads(before) | inherited_reads(after)
     members |= construction_reads(before) | construction_reads(after)
     members |= local_class_reads(before) | local_class_reads(after)
+    # A property load also enters its getter. Unlike enumerating functions,
+    # it can witness a body edit to a member present on both sides.
+    properties = setup_property_reads(before) | setup_property_reads(after)
     member_targets: dict[str, str] = {}
-    for source, target in sorted(members):
+    for source, target in sorted(members | properties):
         if (
             target in active_targets
             and source not in changed
-            and (target not in before.nodes or target not in after.nodes)
+            and (
+                (source, target) in properties
+                or target not in before.nodes
+                or target not in after.nodes
+            )
         ):
             data_incoming[target].add(source)
             member_targets.setdefault(source, target)
             paths.setdefault(source, [source, target])
     if (
         members
+        or properties
         or old_fixtures
         or new_fixtures
         or comparisons

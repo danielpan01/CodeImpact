@@ -4,13 +4,13 @@ import argparse
 import json
 from pathlib import Path
 
-from codeimpact import analyzer
 from codeimpact.real_evaluate import require
 from scripts import evaluate_fixed_budget as budget
 from scripts import search_inherited_read_ties as search
 from scripts.evaluate_data_read_ties import pinned
 from scripts.evaluate_fixture_instances import capture
 from scripts.evaluate_real_bound_alias import competition
+from scripts.frozen_v8 import local_class_members_analyzer as analyzer
 
 DATA = budget.ROOT / "datasets/inherited-read-ties-v1"
 FREEZE = "5dca67c14f5ad1f0ba438696796c4159ecd85d292a776ef4b3b7bc4497ba3273"
@@ -78,7 +78,10 @@ def inputs(directory=DATA, *, reverse=False, mirror=None):
     frozen = pinned(directory, "freeze.json", FREEZE)
     for root, hashes in [(directory, frozen["inputs"]), (budget.ROOT, frozen["runtime_sha256"])]:
         for path, digest in hashes.items():
-            require(budget.file_hash(budget.safe_file(root, path)) == digest, f"Drift: {path}")
+            source = budget.safe_file(root, path)
+            if path == "src/codeimpact/analyzer.py":
+                source = Path(analyzer.__file__)
+            require(budget.file_hash(source) == digest, f"Drift: {path}")
     case = budget.read(directory, "case.json")
     trace = budget.read(directory, "trace.json")
     review = budget.read(directory, "labels.json")
