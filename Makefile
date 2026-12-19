@@ -410,3 +410,7 @@ evaluate-construction-members:
 .PHONY: evaluate-local-class-members
 evaluate-local-class-members:
 	.venv/bin/python -m scripts.evaluate_local_class_members
+
+.PHONY: evaluate-inherited-read-ties
+evaluate-inherited-read-ties:
+	.venv/bin/python -m scripts.evaluate_inherited_read_ties
