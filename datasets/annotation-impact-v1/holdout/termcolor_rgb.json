@@ -1,0 +1,598 @@
+{
+  "change_url": "https://github.com/termcolor/termcolor/commit/beee6dd303eade2180af4fd64b27c6b45b2945b6",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_termcolor.py::test_attrs",
+        "tests/test_termcolor.py::test_basic",
+        "tests/test_termcolor.py::test_color",
+        "tests/test_termcolor.py::test_environment_variables",
+        "tests/test_termcolor.py::test_environment_variables_disable_color",
+        "tests/test_termcolor.py::test_environment_variables_force_color",
+        "tests/test_termcolor.py::test_environment_variables_force_color_empty_string",
+        "tests/test_termcolor.py::test_on_color",
+        "tests/test_termcolor.py::test_sanity",
+        "tests/test_termcolor.py::test_tty"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 10,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_termcolor.py::test_attrs",
+        "tests/test_termcolor.py::test_basic",
+        "tests/test_termcolor.py::test_color",
+        "tests/test_termcolor.py::test_environment_variables",
+        "tests/test_termcolor.py::test_environment_variables_disable_color",
+        "tests/test_termcolor.py::test_environment_variables_force_color",
+        "tests/test_termcolor.py::test_environment_variables_force_color_empty_string",
+        "tests/test_termcolor.py::test_on_color",
+        "tests/test_termcolor.py::test_sanity",
+        "tests/test_termcolor.py::test_tty"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 10,
+      "unparseable_files": []
+    }
+  },
+  "id": "termcolor_rgb",
+  "inputs": {
+    "base": {
+      "files": {
+        "src/termcolor/__init__.py": "\"\"\"ANSI color formatting for output in terminal.\"\"\"\n\nfrom __future__ import annotations\n\nfrom termcolor.termcolor import ATTRIBUTES, COLORS, HIGHLIGHTS, RESET, colored, cprint\n\n__all__ = [\n    \"ATTRIBUTES\",\n    \"COLORS\",\n    \"HIGHLIGHTS\",\n    \"RESET\",\n    \"colored\",\n    \"cprint\",\n]\n",
+        "src/termcolor/__main__.py": "from __future__ import annotations\n\nimport os\n\nfrom termcolor import cprint\n\nif __name__ == \"__main__\":\n    print(f\"Current terminal type: {os.getenv('TERM')}\")\n    print(\"Test basic colors:\")\n    cprint(\"Black color\", \"black\")\n    cprint(\"Red color\", \"red\")\n    cprint(\"Green color\", \"green\")\n    cprint(\"Yellow color\", \"yellow\")\n    cprint(\"Blue color\", \"blue\")\n    cprint(\"Magenta color\", \"magenta\")\n    cprint(\"Cyan color\", \"cyan\")\n    cprint(\"White color\", \"white\")\n    cprint(\"Light grey color\", \"light_grey\")\n    cprint(\"Dark grey color\", \"dark_grey\")\n    cprint(\"Light red color\", \"light_red\")\n    cprint(\"Light green color\", \"light_green\")\n    cprint(\"Light yellow color\", \"light_yellow\")\n    cprint(\"Light blue color\", \"light_blue\")\n    cprint(\"Light magenta color\", \"light_magenta\")\n    cprint(\"Light cyan color\", \"light_cyan\")\n    print(\"-\" * 78)\n\n    print(\"Test highlights:\")\n    cprint(\"On black color\", on_color=\"on_black\")\n    cprint(\"On red color\", on_color=\"on_red\")\n    cprint(\"On green color\", on_color=\"on_green\")\n    cprint(\"On yellow color\", on_color=\"on_yellow\")\n    cprint(\"On blue color\", on_color=\"on_blue\")\n    cprint(\"On magenta color\", on_color=\"on_magenta\")\n    cprint(\"On cyan color\", on_color=\"on_cyan\")\n    cprint(\"On white color\", color=\"black\", on_color=\"on_white\")\n    cprint(\"On light grey color\", on_color=\"on_light_grey\")\n    cprint(\"On dark grey color\", on_color=\"on_dark_grey\")\n    cprint(\"On light red color\", on_color=\"on_light_red\")\n    cprint(\"On light green color\", on_color=\"on_light_green\")\n    cprint(\"On light yellow color\", on_color=\"on_light_yellow\")\n    cprint(\"On light blue color\", on_color=\"on_light_blue\")\n    cprint(\"On light magenta color\", on_color=\"on_light_magenta\")\n    cprint(\"On light cyan color\", on_color=\"on_light_cyan\")\n    print(\"-\" * 78)\n\n    print(\"Test attributes:\")\n    cprint(\"Bold black color\", \"black\", attrs=[\"bold\"])\n    cprint(\"Dark red color\", \"red\", attrs=[\"dark\"])\n    cprint(\"Underline green color\", \"green\", attrs=[\"underline\"])\n    cprint(\"Blink yellow color\", \"yellow\", attrs=[\"blink\"])\n    cprint(\"Reversed blue color\", \"blue\", attrs=[\"reverse\"])\n    cprint(\"Concealed magenta color\", \"magenta\", attrs=[\"concealed\"])\n    cprint(\"Strike red color\", \"red\", attrs=[\"strike\"])\n    cprint(\n        \"Bold underline reverse cyan color\",\n        \"cyan\",\n        attrs=[\"bold\", \"underline\", \"reverse\"],\n    )\n    cprint(\n        \"Dark blink concealed white color\",\n        \"white\",\n        attrs=[\"dark\", \"blink\", \"concealed\"],\n    )\n    print(\"-\" * 78)\n\n    print(\"Test mixing:\")\n    cprint(\"Underline red on black color\", \"red\", \"on_black\", [\"underline\"])\n    cprint(\"Reversed green on red color\", \"green\", \"on_red\", [\"reverse\"])\n",
+        "src/termcolor/termcolor.py": "# Copyright (c) 2008-2011 Volvox Development Team\n#\n# Permission is hereby granted, free of charge, to any person obtaining a copy\n# of this software and associated documentation files (the \"Software\"), to deal\n# in the Software without restriction, including without limitation the rights\n# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell\n# copies of the Software, and to permit persons to whom the Software is\n# furnished to do so, subject to the following conditions:\n#\n# The above copyright notice and this permission notice shall be included in\n# all copies or substantial portions of the Software.\n#\n# THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\n# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\n# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\n# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\n# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\n# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\n# THE SOFTWARE.\n#\n# Author: Konstantin Lepa <konstantin.lepa@gmail.com>\n\n\"\"\"ANSI color formatting for output in terminal.\"\"\"\n\nfrom __future__ import annotations\n\nimport io\nimport os\nimport sys\n\nTYPE_CHECKING = False\nif TYPE_CHECKING:\n    from collections.abc import Iterable\n    from typing import Any\n\n\nATTRIBUTES: dict[str, int] = {\n    \"bold\": 1,\n    \"dark\": 2,\n    \"underline\": 4,\n    \"blink\": 5,\n    \"reverse\": 7,\n    \"concealed\": 8,\n    \"strike\": 9,\n}\n\nHIGHLIGHTS: dict[str, int] = {\n    \"on_black\": 40,\n    \"on_grey\": 40,  # Actually black but kept for backwards compatibility\n    \"on_red\": 41,\n    \"on_green\": 42,\n    \"on_yellow\": 43,\n    \"on_blue\": 44,\n    \"on_magenta\": 45,\n    \"on_cyan\": 46,\n    \"on_light_grey\": 47,\n    \"on_dark_grey\": 100,\n    \"on_light_red\": 101,\n    \"on_light_green\": 102,\n    \"on_light_yellow\": 103,\n    \"on_light_blue\": 104,\n    \"on_light_magenta\": 105,\n    \"on_light_cyan\": 106,\n    \"on_white\": 107,\n}\n\nCOLORS: dict[str, int] = {\n    \"black\": 30,\n    \"grey\": 30,  # Actually black but kept for backwards compatibility\n    \"red\": 31,\n    \"green\": 32,\n    \"yellow\": 33,\n    \"blue\": 34,\n    \"magenta\": 35,\n    \"cyan\": 36,\n    \"light_grey\": 37,\n    \"dark_grey\": 90,\n    \"light_red\": 91,\n    \"light_green\": 92,\n    \"light_yellow\": 93,\n    \"light_blue\": 94,\n    \"light_magenta\": 95,\n    \"light_cyan\": 96,\n    \"white\": 97,\n}\n\n\nRESET = \"\\033[0m\"\n\n\ndef _can_do_colour(\n    *, no_color: bool | None = None, force_color: bool | None = None\n) -> bool:\n    \"\"\"Check env vars and for tty/dumb terminal\"\"\"\n    # First check overrides:\n    # \"User-level configuration files and per-instance command-line arguments should\n    # override $NO_COLOR. A user should be able to export $NO_COLOR in their shell\n    # configuration file as a default, but configure a specific program in its\n    # configuration file to specifically enable color.\"\n    # https://no-color.org\n    if no_color is not None and no_color:\n        return False\n    if force_color is not None and force_color:\n        return True\n\n    # Then check env vars:\n    if os.environ.get(\"ANSI_COLORS_DISABLED\"):\n        return False\n    if os.environ.get(\"NO_COLOR\"):\n        return False\n    if os.environ.get(\"FORCE_COLOR\"):\n        return True\n\n    # Then check system:\n    if os.environ.get(\"TERM\") == \"dumb\":\n        return False\n    if not hasattr(sys.stdout, \"fileno\"):\n        return False\n\n    try:\n        return os.isatty(sys.stdout.fileno())\n    except io.UnsupportedOperation:\n        return sys.stdout.isatty()\n\n\ndef colored(\n    text: object,\n    color: str | None = None,\n    on_color: str | None = None,\n    attrs: Iterable[str] | None = None,\n    *,\n    no_color: bool | None = None,\n    force_color: bool | None = None,\n) -> str:\n    \"\"\"Colorize text.\n\n    Available text colors:\n        black, red, green, yellow, blue, magenta, cyan, white,\n        light_grey, dark_grey, light_red, light_green, light_yellow, light_blue,\n        light_magenta, light_cyan.\n\n    Available text highlights:\n        on_black, on_red, on_green, on_yellow, on_blue, on_magenta, on_cyan, on_white,\n        on_light_grey, on_dark_grey, on_light_red, on_light_green, on_light_yellow,\n        on_light_blue, on_light_magenta, on_light_cyan.\n\n    Available attributes:\n        bold, dark, underline, blink, reverse, concealed.\n\n    Example:\n        colored('Hello, World!', 'red', 'on_black', ['bold', 'blink'])\n        colored('Hello, World!', 'green')\n    \"\"\"\n    result = str(text)\n    if not _can_do_colour(no_color=no_color, force_color=force_color):\n        return result\n\n    fmt_str = \"\\033[%dm%s\"\n    if color is not None:\n        result = fmt_str % (COLORS[color], result)\n\n    if on_color is not None:\n        result = fmt_str % (HIGHLIGHTS[on_color], result)\n\n    if attrs is not None:\n        for attr in attrs:\n            result = fmt_str % (ATTRIBUTES[attr], result)\n\n    result += RESET\n\n    return result\n\n\ndef cprint(\n    text: object,\n    color: str | None = None,\n    on_color: str | None = None,\n    attrs: Iterable[str] | None = None,\n    *,\n    no_color: bool | None = None,\n    force_color: bool | None = None,\n    **kwargs: Any,\n) -> None:\n    \"\"\"Print colorized text.\n\n    It accepts arguments of print function.\n    \"\"\"\n\n    print(\n        (\n            colored(\n                text,\n                color,\n                on_color,\n                attrs,\n                no_color=no_color,\n                force_color=force_color,\n            )\n        ),\n        **kwargs,\n    )\n",
+        "tests/test_termcolor.py": "from __future__ import annotations\n\nimport os\n\nimport pytest\n\nfrom termcolor import ATTRIBUTES, COLORS, HIGHLIGHTS, colored, cprint, termcolor\n\nTYPE_CHECKING = False\nif TYPE_CHECKING:\n    from collections.abc import Iterable\n    from typing import Any\n\n\nALL_COLORS = [*COLORS, None]\nALL_HIGHLIGHTS = [*HIGHLIGHTS, None]\nALL_ATTRIBUTES = [*ATTRIBUTES, None]\n\n\ndef setup_module() -> None:\n    # By default, make sure no env vars already set for tests\n    for var in (\"ANSI_COLORS_DISABLED\", \"NO_COLOR\", \"FORCE_COLOR\"):\n        try:\n            del os.environ[var]\n        except KeyError:  # pragma: no cover\n            pass\n\n\ndef test_basic(monkeypatch: pytest.MonkeyPatch) -> None:\n    # Arrange\n    monkeypatch.setattr(os, \"isatty\", lambda fd: True)\n    monkeypatch.setattr(\"sys.stdout.isatty\", lambda: True)\n    monkeypatch.setattr(\"sys.stdout.fileno\", lambda: 1)\n\n    # Act / Assert\n    assert colored(\"text\") == \"text\\x1b[0m\"\n\n\ndef test_sanity() -> None:\n    for color in ALL_COLORS:\n        for highlight in ALL_HIGHLIGHTS:\n            for attribute in ALL_ATTRIBUTES:\n                attrs = None if attribute is None else [attribute]\n                colored(\"text\", color, highlight, attrs)\n                cprint(\"text\", color, highlight, attrs)\n                colored(\"text\", color, highlight, attrs, no_color=True)\n                cprint(\"text\", color, highlight, attrs, no_color=True)\n                colored(\"text\", color, highlight, attrs, force_color=True)\n                cprint(\"text\", color, highlight, attrs, force_color=True)\n\n\ndef assert_cprint(\n    capsys: pytest.CaptureFixture[str],\n    expected: str,\n    text: str,\n    color: str | None = None,\n    on_color: str | None = None,\n    attrs: Iterable[str] | None = None,\n    **kwargs: Any,\n) -> None:\n    cprint(text, color, on_color, attrs, **kwargs)\n    captured = capsys.readouterr()\n    print(captured.out)\n    assert captured.out == expected + \"\\n\"\n\n\n@pytest.mark.parametrize(\n    \"color, expected\",\n    [\n        (\"black\", \"\\x1b[30mtext\\x1b[0m\"),\n        (\"grey\", \"\\x1b[30mtext\\x1b[0m\"),\n        (\"red\", \"\\x1b[31mtext\\x1b[0m\"),\n        (\"green\", \"\\x1b[32mtext\\x1b[0m\"),\n        (\"yellow\", \"\\x1b[33mtext\\x1b[0m\"),\n        (\"blue\", \"\\x1b[34mtext\\x1b[0m\"),\n        (\"magenta\", \"\\x1b[35mtext\\x1b[0m\"),\n        (\"cyan\", \"\\x1b[36mtext\\x1b[0m\"),\n        (\"white\", \"\\x1b[97mtext\\x1b[0m\"),\n        (\"light_grey\", \"\\x1b[37mtext\\x1b[0m\"),\n        (\"dark_grey\", \"\\x1b[90mtext\\x1b[0m\"),\n        (\"light_blue\", \"\\x1b[94mtext\\x1b[0m\"),\n    ],\n)\ndef test_color(\n    capsys: pytest.CaptureFixture[str],\n    monkeypatch: pytest.MonkeyPatch,\n    color: str,\n    expected: str,\n) -> None:\n    # Arrange\n    monkeypatch.setattr(os, \"isatty\", lambda fd: True)\n    monkeypatch.setattr(\"sys.stdout.isatty\", lambda: True)\n    monkeypatch.setattr(\"sys.stdout.fileno\", lambda: 1)\n\n    # Act / Assert\n    assert colored(\"text\", color=color) == expected\n    assert_cprint(capsys, expected, \"text\", color=color)\n\n\n@pytest.mark.parametrize(\n    \"on_color, expected\",\n    [\n        (\"on_black\", \"\\x1b[40mtext\\x1b[0m\"),\n        (\"on_grey\", \"\\x1b[40mtext\\x1b[0m\"),\n        (\"on_red\", \"\\x1b[41mtext\\x1b[0m\"),\n        (\"on_green\", \"\\x1b[42mtext\\x1b[0m\"),\n        (\"on_yellow\", \"\\x1b[43mtext\\x1b[0m\"),\n        (\"on_blue\", \"\\x1b[44mtext\\x1b[0m\"),\n        (\"on_magenta\", \"\\x1b[45mtext\\x1b[0m\"),\n        (\"on_cyan\", \"\\x1b[46mtext\\x1b[0m\"),\n        (\"on_white\", \"\\x1b[107mtext\\x1b[0m\"),\n        (\"on_light_grey\", \"\\x1b[47mtext\\x1b[0m\"),\n        (\"on_dark_grey\", \"\\x1b[100mtext\\x1b[0m\"),\n        (\"on_light_blue\", \"\\x1b[104mtext\\x1b[0m\"),\n    ],\n)\ndef test_on_color(\n    capsys: pytest.CaptureFixture[str],\n    monkeypatch: pytest.MonkeyPatch,\n    on_color: str,\n    expected: str,\n) -> None:\n    # Arrange\n    monkeypatch.setattr(os, \"isatty\", lambda fd: True)\n    monkeypatch.setattr(\"sys.stdout.isatty\", lambda: True)\n    monkeypatch.setattr(\"sys.stdout.fileno\", lambda: 1)\n\n    # Act / Assert\n    assert colored(\"text\", on_color=on_color) == expected\n    assert_cprint(capsys, expected, \"text\", on_color=on_color)\n\n\n@pytest.mark.parametrize(\n    \"attr, expected\",\n    [\n        (\"bold\", \"\\x1b[1mtext\\x1b[0m\"),\n        (\"dark\", \"\\x1b[2mtext\\x1b[0m\"),\n        (\"underline\", \"\\x1b[4mtext\\x1b[0m\"),\n        (\"blink\", \"\\x1b[5mtext\\x1b[0m\"),\n        (\"reverse\", \"\\x1b[7mtext\\x1b[0m\"),\n        (\"concealed\", \"\\x1b[8mtext\\x1b[0m\"),\n        (\"strike\", \"\\x1b[9mtext\\x1b[0m\"),\n    ],\n)\ndef test_attrs(\n    capsys: pytest.CaptureFixture[str],\n    monkeypatch: pytest.MonkeyPatch,\n    attr: str,\n    expected: str,\n) -> None:\n    # Arrange\n    monkeypatch.setattr(os, \"isatty\", lambda fd: True)\n    monkeypatch.setattr(\"sys.stdout.isatty\", lambda: True)\n    monkeypatch.setattr(\"sys.stdout.fileno\", lambda: 1)\n\n    # Act / Assert\n    assert colored(\"text\", attrs=[attr]) == expected\n    assert_cprint(capsys, expected, \"text\", attrs=[attr])\n\n\n@pytest.mark.parametrize(\n    \"test_env_var\",\n    [\n        \"ANSI_COLORS_DISABLED\",\n        \"NO_COLOR\",\n    ],\n)\n@pytest.mark.parametrize(\n    \"test_value\",\n    [\n        \"true\",\n        \"false\",\n        \"1\",\n        \"0\",\n        \"\",\n    ],\n)\ndef test_environment_variables_disable_color(\n    monkeypatch: pytest.MonkeyPatch, test_env_var: str, test_value: str\n) -> None:\n    \"\"\"Assert nothing applied when this env var set, regardless of value\"\"\"\n    monkeypatch.setenv(test_env_var, test_value)\n    assert colored(\"text\", color=\"cyan\") == \"text\"\n\n\n@pytest.mark.parametrize(\n    \"test_value\",\n    [\n        \"true\",\n        \"false\",\n        \"1\",\n        \"0\",\n    ],\n)\ndef test_environment_variables_force_color(\n    monkeypatch: pytest.MonkeyPatch, test_value: str\n) -> None:\n    \"\"\"Assert color applied when this env var is present and not an empty string,\n    regardless of value\"\"\"\n    monkeypatch.setenv(\"FORCE_COLOR\", test_value)\n    assert colored(\"text\", color=\"cyan\") == \"\\x1b[36mtext\\x1b[0m\"\n\n\ndef test_environment_variables_force_color_empty_string(\n    monkeypatch: pytest.MonkeyPatch,\n) -> None:\n    \"\"\"Assert color not applied when empty string\"\"\"\n    monkeypatch.setenv(\"FORCE_COLOR\", \"\")\n    assert colored(\"text\", color=\"cyan\") == \"text\"\n\n\n@pytest.mark.parametrize(\n    \"test_no_color, test_force_color, test_env_vars, expected\",\n    [\n        # Set only env vars\n        (None, None, [\"ANSI_COLORS_DISABLED=1\"], False),\n        (None, None, [\"ANSI_COLORS_DISABLED=\"], False),\n        (None, None, [\"NO_COLOR=1\"], False),\n        (None, None, [\"NO_COLOR=\"], False),\n        (None, None, [\"FORCE_COLOR=1\"], True),\n        (None, None, [\"FORCE_COLOR=\"], False),\n        (None, None, [\"ANSI_COLORS_DISABLED=1\", \"NO_COLOR=1\", \"FORCE_COLOR=1\"], False),\n        (None, None, [\"ANSI_COLORS_DISABLED=1\", \"FORCE_COLOR=1\"], False),\n        (None, None, [\"ANSI_COLORS_DISABLED=\", \"FORCE_COLOR=1\"], True),\n        (None, None, [\"NO_COLOR=1\", \"FORCE_COLOR=1\"], False),\n        (None, None, [\"NO_COLOR=1\", \"FORCE_COLOR=\"], False),\n        (None, None, [\"TERM=dumb\"], False),\n        # Set only parameter overrides\n        (True, None, [None], False),\n        (None, True, [None], True),\n        (True, True, [None], False),\n        # Set both parameter overrides and env vars\n        (True, None, [\"NO_COLOR=1\"], False),\n        (None, True, [\"NO_COLOR=1\"], True),\n        (True, True, [\"NO_COLOR=1\"], False),\n        (True, None, [\"FORCE_COLOR=1\"], False),\n        (None, True, [\"FORCE_COLOR=1\"], True),\n        (True, True, [\"FORCE_COLOR=1\"], False),\n    ],\n)\ndef test_environment_variables(\n    monkeypatch: pytest.MonkeyPatch,\n    test_no_color: bool,\n    test_force_color: bool,\n    test_env_vars: str,\n    expected: bool,\n) -> None:\n    \"\"\"Assert combinations do the right thing\"\"\"\n    for env_var in test_env_vars:\n        if not env_var:\n            continue\n        name, value = env_var.split(\"=\")\n        print(f\"{name}={value}\")\n        monkeypatch.setenv(name, value)\n\n    assert (\n        termcolor._can_do_colour(no_color=test_no_color, force_color=test_force_color)\n        == expected\n    )\n\n\n@pytest.mark.parametrize(\n    \"test_isatty, expected\",\n    [\n        (True, \"\\x1b[36mtext\\x1b[0m\"),\n        (False, \"text\"),\n    ],\n)\ndef test_tty(monkeypatch: pytest.MonkeyPatch, test_isatty: bool, expected: str) -> None:\n    \"\"\"Assert color when attached to tty, no color when not attached\"\"\"\n    # Arrange\n    monkeypatch.setattr(os, \"isatty\", lambda fd: test_isatty)\n    monkeypatch.setattr(\"sys.stdout.isatty\", lambda: test_isatty)\n    monkeypatch.setattr(\"sys.stdout.fileno\", lambda: 1)\n\n    # Act / Assert\n    assert colored(\"text\", color=\"cyan\") == expected\n"
+      }
+    },
+    "head": {
+      "files": {
+        "src/termcolor/__init__.py": "\"\"\"ANSI color formatting for output in terminal.\"\"\"\n\nfrom __future__ import annotations\n\nfrom termcolor.termcolor import ATTRIBUTES, COLORS, HIGHLIGHTS, RESET, colored, cprint\n\n__all__ = [\n    \"ATTRIBUTES\",\n    \"COLORS\",\n    \"HIGHLIGHTS\",\n    \"RESET\",\n    \"colored\",\n    \"cprint\",\n]\n",
+        "src/termcolor/__main__.py": "from __future__ import annotations\n\nimport os\n\nfrom termcolor import cprint\n\nif __name__ == \"__main__\":\n    print(f\"Current terminal type: {os.getenv('TERM')}\")\n    print(\"Test basic colors:\")\n    cprint(\"Black color\", \"black\")\n    cprint(\"Red color\", \"red\")\n    cprint(\"Green color\", \"green\")\n    cprint(\"Yellow color\", \"yellow\")\n    cprint(\"Blue color\", \"blue\")\n    cprint(\"Magenta color\", \"magenta\")\n    cprint(\"Cyan color\", \"cyan\")\n    cprint(\"White color\", \"white\")\n    cprint(\"Light grey color\", \"light_grey\")\n    cprint(\"Dark grey color\", \"dark_grey\")\n    cprint(\"Light red color\", \"light_red\")\n    cprint(\"Light green color\", \"light_green\")\n    cprint(\"Light yellow color\", \"light_yellow\")\n    cprint(\"Light blue color\", \"light_blue\")\n    cprint(\"Light magenta color\", \"light_magenta\")\n    cprint(\"Light cyan color\", \"light_cyan\")\n    print(\"-\" * 78)\n\n    print(\"Test highlights:\")\n    cprint(\"On black color\", on_color=\"on_black\")\n    cprint(\"On red color\", on_color=\"on_red\")\n    cprint(\"On green color\", on_color=\"on_green\")\n    cprint(\"On yellow color\", on_color=\"on_yellow\")\n    cprint(\"On blue color\", on_color=\"on_blue\")\n    cprint(\"On magenta color\", on_color=\"on_magenta\")\n    cprint(\"On cyan color\", on_color=\"on_cyan\")\n    cprint(\"On white color\", color=\"black\", on_color=\"on_white\")\n    cprint(\"On light grey color\", on_color=\"on_light_grey\")\n    cprint(\"On dark grey color\", on_color=\"on_dark_grey\")\n    cprint(\"On light red color\", on_color=\"on_light_red\")\n    cprint(\"On light green color\", on_color=\"on_light_green\")\n    cprint(\"On light yellow color\", on_color=\"on_light_yellow\")\n    cprint(\"On light blue color\", on_color=\"on_light_blue\")\n    cprint(\"On light magenta color\", on_color=\"on_light_magenta\")\n    cprint(\"On light cyan color\", on_color=\"on_light_cyan\")\n    print(\"-\" * 78)\n\n    print(\"Test attributes:\")\n    cprint(\"Bold black color\", \"black\", attrs=[\"bold\"])\n    cprint(\"Dark red color\", \"red\", attrs=[\"dark\"])\n    cprint(\"Underline green color\", \"green\", attrs=[\"underline\"])\n    cprint(\"Blink yellow color\", \"yellow\", attrs=[\"blink\"])\n    cprint(\"Reversed blue color\", \"blue\", attrs=[\"reverse\"])\n    cprint(\"Concealed magenta color\", \"magenta\", attrs=[\"concealed\"])\n    cprint(\"Strike red color\", \"red\", attrs=[\"strike\"])\n    cprint(\n        \"Bold underline reverse cyan color\",\n        \"cyan\",\n        attrs=[\"bold\", \"underline\", \"reverse\"],\n    )\n    cprint(\n        \"Dark blink concealed white color\",\n        \"white\",\n        attrs=[\"dark\", \"blink\", \"concealed\"],\n    )\n    print(\"-\" * 78)\n\n    print(\"Test mixing:\")\n    cprint(\"Underline red on black color\", \"red\", \"on_black\", [\"underline\"])\n    cprint(\"Reversed green on red color\", \"green\", \"on_red\", [\"reverse\"])\n    print(\"-\" * 78)\n\n    print(\"Test RGB:\")\n    cprint(\"Pure red text (255, 0, 0)\", (255, 0, 0))\n    cprint(\"Default red for comparison\", \"red\")\n    cprint(\"Pure green text (0, 0, 0)\", (0, 255, 0))\n    cprint(\"Default green for comparison\", \"green\")\n    cprint(\"Pure blue text (0, 0, 0)\", (0, 0, 255))\n    cprint(\"Default blue for comparison\", \"blue\")\n    cprint(\"Pure yellow text (255, 255, 0)\", (255, 255, 0))\n    cprint(\"Default yellow for comparison\", \"yellow\")\n    cprint(\"Pure cyan text (0, 255, 255)\", (0, 255, 255))\n    cprint(\"Default cyan for comparison\", \"cyan\")\n    cprint(\"Pure magenta text (255, 0, 255)\", (255, 0, 255))\n    cprint(\"Default magenta for comparison\", \"magenta\")\n    cprint(\"Light pink (255, 182, 193)\", (255, 182, 193))\n    cprint(\"Light pink (255, 105, 180)\", (255, 105, 180))\n",
+        "src/termcolor/termcolor.py": "# Copyright (c) 2008-2011 Volvox Development Team\n#\n# Permission is hereby granted, free of charge, to any person obtaining a copy\n# of this software and associated documentation files (the \"Software\"), to deal\n# in the Software without restriction, including without limitation the rights\n# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell\n# copies of the Software, and to permit persons to whom the Software is\n# furnished to do so, subject to the following conditions:\n#\n# The above copyright notice and this permission notice shall be included in\n# all copies or substantial portions of the Software.\n#\n# THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\n# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\n# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\n# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\n# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\n# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\n# THE SOFTWARE.\n#\n# Author: Konstantin Lepa <konstantin.lepa@gmail.com>\n\n\"\"\"ANSI color formatting for output in terminal.\"\"\"\n\nfrom __future__ import annotations\n\nimport io\nimport os\nimport sys\n\nTYPE_CHECKING = False\nif TYPE_CHECKING:\n    from collections.abc import Iterable\n    from typing import Any\n\n\nATTRIBUTES: dict[str, int] = {\n    \"bold\": 1,\n    \"dark\": 2,\n    \"underline\": 4,\n    \"blink\": 5,\n    \"reverse\": 7,\n    \"concealed\": 8,\n    \"strike\": 9,\n}\n\nHIGHLIGHTS: dict[str, int] = {\n    \"on_black\": 40,\n    \"on_grey\": 40,  # Actually black but kept for backwards compatibility\n    \"on_red\": 41,\n    \"on_green\": 42,\n    \"on_yellow\": 43,\n    \"on_blue\": 44,\n    \"on_magenta\": 45,\n    \"on_cyan\": 46,\n    \"on_light_grey\": 47,\n    \"on_dark_grey\": 100,\n    \"on_light_red\": 101,\n    \"on_light_green\": 102,\n    \"on_light_yellow\": 103,\n    \"on_light_blue\": 104,\n    \"on_light_magenta\": 105,\n    \"on_light_cyan\": 106,\n    \"on_white\": 107,\n}\n\nCOLORS: dict[str, int] = {\n    \"black\": 30,\n    \"grey\": 30,  # Actually black but kept for backwards compatibility\n    \"red\": 31,\n    \"green\": 32,\n    \"yellow\": 33,\n    \"blue\": 34,\n    \"magenta\": 35,\n    \"cyan\": 36,\n    \"light_grey\": 37,\n    \"dark_grey\": 90,\n    \"light_red\": 91,\n    \"light_green\": 92,\n    \"light_yellow\": 93,\n    \"light_blue\": 94,\n    \"light_magenta\": 95,\n    \"light_cyan\": 96,\n    \"white\": 97,\n}\n\n\nRESET = \"\\033[0m\"\n\n\ndef _can_do_colour(\n    *, no_color: bool | None = None, force_color: bool | None = None\n) -> bool:\n    \"\"\"Check env vars and for tty/dumb terminal\"\"\"\n    # First check overrides:\n    # \"User-level configuration files and per-instance command-line arguments should\n    # override $NO_COLOR. A user should be able to export $NO_COLOR in their shell\n    # configuration file as a default, but configure a specific program in its\n    # configuration file to specifically enable color.\"\n    # https://no-color.org\n    if no_color is not None and no_color:\n        return False\n    if force_color is not None and force_color:\n        return True\n\n    # Then check env vars:\n    if os.environ.get(\"ANSI_COLORS_DISABLED\"):\n        return False\n    if os.environ.get(\"NO_COLOR\"):\n        return False\n    if os.environ.get(\"FORCE_COLOR\"):\n        return True\n\n    # Then check system:\n    if os.environ.get(\"TERM\") == \"dumb\":\n        return False\n    if not hasattr(sys.stdout, \"fileno\"):\n        return False\n\n    try:\n        return os.isatty(sys.stdout.fileno())\n    except io.UnsupportedOperation:\n        return sys.stdout.isatty()\n\n\ndef colored(\n    text: object,\n    color: str | tuple[int, int, int] | None = None,\n    on_color: str | tuple[int, int, int] | None = None,\n    attrs: Iterable[str] | None = None,\n    *,\n    no_color: bool | None = None,\n    force_color: bool | None = None,\n) -> str:\n    \"\"\"Colorize text.\n\n    Available text colors:\n        black, red, green, yellow, blue, magenta, cyan, white,\n        light_grey, dark_grey, light_red, light_green, light_yellow, light_blue,\n        light_magenta, light_cyan.\n\n    Available text highlights:\n        on_black, on_red, on_green, on_yellow, on_blue, on_magenta, on_cyan, on_white,\n        on_light_grey, on_dark_grey, on_light_red, on_light_green, on_light_yellow,\n        on_light_blue, on_light_magenta, on_light_cyan.\n\n    Alternatively, both text colors (color) and highlights (on_color) may\n    be specified via a tuple of 0-255 ints (R, G, B).\n\n    Available attributes:\n        bold, dark, underline, blink, reverse, concealed.\n\n    Example:\n        colored('Hello, World!', 'red', 'on_black', ['bold', 'blink'])\n        colored('Hello, World!', 'green')\n        colored('Hello, World!', (255, 0, 255))  # Purple\n    \"\"\"\n    result = str(text)\n    if not _can_do_colour(no_color=no_color, force_color=force_color):\n        return result\n\n    fmt_str = \"\\033[%dm%s\"\n    rgb_fore_fmt_str = \"\\033[38;2;%d;%d;%dm%s\"\n    rgb_back_fmt_str = \"\\033[48;2;%d;%d;%dm%s\"\n    if color is not None:\n        if isinstance(color, str):\n            result = fmt_str % (COLORS[color], result)\n        elif isinstance(color, tuple):\n            result = rgb_fore_fmt_str % (color[0], color[1], color[2], result)\n\n    if on_color is not None:\n        if isinstance(on_color, str):\n            result = fmt_str % (HIGHLIGHTS[on_color], result)\n        elif isinstance(on_color, tuple):\n            result = rgb_back_fmt_str % (on_color[0], on_color[1], on_color[2], result)\n\n    if attrs is not None:\n        for attr in attrs:\n            result = fmt_str % (ATTRIBUTES[attr], result)\n\n    result += RESET\n\n    return result\n\n\ndef cprint(\n    text: object,\n    color: str | tuple[int, int, int] | None = None,\n    on_color: str | tuple[int, int, int] | None = None,\n    attrs: Iterable[str] | None = None,\n    *,\n    no_color: bool | None = None,\n    force_color: bool | None = None,\n    **kwargs: Any,\n) -> None:\n    \"\"\"Print colorized text.\n\n    It accepts arguments of print function.\n    \"\"\"\n\n    print(\n        (\n            colored(\n                text,\n                color,\n                on_color,\n                attrs,\n                no_color=no_color,\n                force_color=force_color,\n            )\n        ),\n        **kwargs,\n    )\n",
+        "tests/test_termcolor.py": "from __future__ import annotations\n\nimport os\n\nimport pytest\n\nfrom termcolor import ATTRIBUTES, COLORS, HIGHLIGHTS, colored, cprint, termcolor\n\nTYPE_CHECKING = False\nif TYPE_CHECKING:\n    from collections.abc import Iterable\n    from typing import Any\n\n\nALL_COLORS = [*COLORS, None]\nALL_HIGHLIGHTS = [*HIGHLIGHTS, None]\nALL_ATTRIBUTES = [*ATTRIBUTES, None]\n\n\ndef setup_module() -> None:\n    # By default, make sure no env vars already set for tests\n    for var in (\"ANSI_COLORS_DISABLED\", \"NO_COLOR\", \"FORCE_COLOR\"):\n        try:\n            del os.environ[var]\n        except KeyError:  # pragma: no cover\n            pass\n\n\ndef test_basic(monkeypatch: pytest.MonkeyPatch) -> None:\n    # Arrange\n    monkeypatch.setattr(os, \"isatty\", lambda fd: True)\n    monkeypatch.setattr(\"sys.stdout.isatty\", lambda: True)\n    monkeypatch.setattr(\"sys.stdout.fileno\", lambda: 1)\n\n    # Act / Assert\n    assert colored(\"text\") == \"text\\x1b[0m\"\n\n\ndef test_sanity() -> None:\n    for color in ALL_COLORS:\n        for highlight in ALL_HIGHLIGHTS:\n            for attribute in ALL_ATTRIBUTES:\n                attrs = None if attribute is None else [attribute]\n                colored(\"text\", color, highlight, attrs)\n                cprint(\"text\", color, highlight, attrs)\n                colored(\"text\", color, highlight, attrs, no_color=True)\n                cprint(\"text\", color, highlight, attrs, no_color=True)\n                colored(\"text\", color, highlight, attrs, force_color=True)\n                cprint(\"text\", color, highlight, attrs, force_color=True)\n\n\ndef assert_cprint(\n    capsys: pytest.CaptureFixture[str],\n    expected: str,\n    text: str,\n    color: str | tuple[int, int, int] | None = None,\n    on_color: str | tuple[int, int, int] | None = None,\n    attrs: Iterable[str] | None = None,\n    **kwargs: Any,\n) -> None:\n    cprint(text, color, on_color, attrs, **kwargs)\n    captured = capsys.readouterr()\n    print(captured.out)\n    assert captured.out == expected + \"\\n\"\n\n\n@pytest.mark.parametrize(\n    \"color, expected\",\n    [\n        (\"black\", \"\\x1b[30mtext\\x1b[0m\"),\n        (\"grey\", \"\\x1b[30mtext\\x1b[0m\"),\n        (\"red\", \"\\x1b[31mtext\\x1b[0m\"),\n        (\"green\", \"\\x1b[32mtext\\x1b[0m\"),\n        (\"yellow\", \"\\x1b[33mtext\\x1b[0m\"),\n        (\"blue\", \"\\x1b[34mtext\\x1b[0m\"),\n        (\"magenta\", \"\\x1b[35mtext\\x1b[0m\"),\n        (\"cyan\", \"\\x1b[36mtext\\x1b[0m\"),\n        (\"white\", \"\\x1b[97mtext\\x1b[0m\"),\n        (\"light_grey\", \"\\x1b[37mtext\\x1b[0m\"),\n        (\"dark_grey\", \"\\x1b[90mtext\\x1b[0m\"),\n        (\"light_blue\", \"\\x1b[94mtext\\x1b[0m\"),\n        ((1, 2, 3), \"\\x1b[38;2;1;2;3mtext\\x1b[0m\"),\n        ((100, 200, 150), \"\\x1b[38;2;100;200;150mtext\\x1b[0m\"),\n    ],\n)\ndef test_color(\n    capsys: pytest.CaptureFixture[str],\n    monkeypatch: pytest.MonkeyPatch,\n    color: str | tuple[int, int, int],\n    expected: str,\n) -> None:\n    # Arrange\n    monkeypatch.setattr(os, \"isatty\", lambda fd: True)\n    monkeypatch.setattr(\"sys.stdout.isatty\", lambda: True)\n    monkeypatch.setattr(\"sys.stdout.fileno\", lambda: 1)\n\n    # Act / Assert\n    assert colored(\"text\", color=color) == expected\n    assert_cprint(capsys, expected, \"text\", color=color)\n\n\n@pytest.mark.parametrize(\n    \"on_color, expected\",\n    [\n        (\"on_black\", \"\\x1b[40mtext\\x1b[0m\"),\n        (\"on_grey\", \"\\x1b[40mtext\\x1b[0m\"),\n        (\"on_red\", \"\\x1b[41mtext\\x1b[0m\"),\n        (\"on_green\", \"\\x1b[42mtext\\x1b[0m\"),\n        (\"on_yellow\", \"\\x1b[43mtext\\x1b[0m\"),\n        (\"on_blue\", \"\\x1b[44mtext\\x1b[0m\"),\n        (\"on_magenta\", \"\\x1b[45mtext\\x1b[0m\"),\n        (\"on_cyan\", \"\\x1b[46mtext\\x1b[0m\"),\n        (\"on_white\", \"\\x1b[107mtext\\x1b[0m\"),\n        (\"on_light_grey\", \"\\x1b[47mtext\\x1b[0m\"),\n        (\"on_dark_grey\", \"\\x1b[100mtext\\x1b[0m\"),\n        (\"on_light_blue\", \"\\x1b[104mtext\\x1b[0m\"),\n        ((1, 2, 3), \"\\x1b[48;2;1;2;3mtext\\x1b[0m\"),\n        ((100, 200, 150), \"\\x1b[48;2;100;200;150mtext\\x1b[0m\"),\n    ],\n)\ndef test_on_color(\n    capsys: pytest.CaptureFixture[str],\n    monkeypatch: pytest.MonkeyPatch,\n    on_color: str | tuple[int, int, int],\n    expected: str,\n) -> None:\n    # Arrange\n    monkeypatch.setattr(os, \"isatty\", lambda fd: True)\n    monkeypatch.setattr(\"sys.stdout.isatty\", lambda: True)\n    monkeypatch.setattr(\"sys.stdout.fileno\", lambda: 1)\n\n    # Act / Assert\n    assert colored(\"text\", on_color=on_color) == expected\n    assert_cprint(capsys, expected, \"text\", on_color=on_color)\n\n\n@pytest.mark.parametrize(\n    \"attr, expected\",\n    [\n        (\"bold\", \"\\x1b[1mtext\\x1b[0m\"),\n        (\"dark\", \"\\x1b[2mtext\\x1b[0m\"),\n        (\"underline\", \"\\x1b[4mtext\\x1b[0m\"),\n        (\"blink\", \"\\x1b[5mtext\\x1b[0m\"),\n        (\"reverse\", \"\\x1b[7mtext\\x1b[0m\"),\n        (\"concealed\", \"\\x1b[8mtext\\x1b[0m\"),\n        (\"strike\", \"\\x1b[9mtext\\x1b[0m\"),\n    ],\n)\ndef test_attrs(\n    capsys: pytest.CaptureFixture[str],\n    monkeypatch: pytest.MonkeyPatch,\n    attr: str,\n    expected: str,\n) -> None:\n    # Arrange\n    monkeypatch.setattr(os, \"isatty\", lambda fd: True)\n    monkeypatch.setattr(\"sys.stdout.isatty\", lambda: True)\n    monkeypatch.setattr(\"sys.stdout.fileno\", lambda: 1)\n\n    # Act / Assert\n    assert colored(\"text\", attrs=[attr]) == expected\n    assert_cprint(capsys, expected, \"text\", attrs=[attr])\n\n\n@pytest.mark.parametrize(\n    \"test_env_var\",\n    [\n        \"ANSI_COLORS_DISABLED\",\n        \"NO_COLOR\",\n    ],\n)\n@pytest.mark.parametrize(\n    \"test_value\",\n    [\n        \"true\",\n        \"false\",\n        \"1\",\n        \"0\",\n        \"\",\n    ],\n)\ndef test_environment_variables_disable_color(\n    monkeypatch: pytest.MonkeyPatch, test_env_var: str, test_value: str\n) -> None:\n    \"\"\"Assert nothing applied when this env var set, regardless of value\"\"\"\n    monkeypatch.setenv(test_env_var, test_value)\n    assert colored(\"text\", color=\"cyan\") == \"text\"\n\n\n@pytest.mark.parametrize(\n    \"test_value\",\n    [\n        \"true\",\n        \"false\",\n        \"1\",\n        \"0\",\n    ],\n)\ndef test_environment_variables_force_color(\n    monkeypatch: pytest.MonkeyPatch, test_value: str\n) -> None:\n    \"\"\"Assert color applied when this env var is present and not an empty string,\n    regardless of value\"\"\"\n    monkeypatch.setenv(\"FORCE_COLOR\", test_value)\n    assert colored(\"text\", color=\"cyan\") == \"\\x1b[36mtext\\x1b[0m\"\n\n\ndef test_environment_variables_force_color_empty_string(\n    monkeypatch: pytest.MonkeyPatch,\n) -> None:\n    \"\"\"Assert color not applied when empty string\"\"\"\n    monkeypatch.setenv(\"FORCE_COLOR\", \"\")\n    assert colored(\"text\", color=\"cyan\") == \"text\"\n\n\n@pytest.mark.parametrize(\n    \"test_no_color, test_force_color, test_env_vars, expected\",\n    [\n        # Set only env vars\n        (None, None, [\"ANSI_COLORS_DISABLED=1\"], False),\n        (None, None, [\"ANSI_COLORS_DISABLED=\"], False),\n        (None, None, [\"NO_COLOR=1\"], False),\n        (None, None, [\"NO_COLOR=\"], False),\n        (None, None, [\"FORCE_COLOR=1\"], True),\n        (None, None, [\"FORCE_COLOR=\"], False),\n        (None, None, [\"ANSI_COLORS_DISABLED=1\", \"NO_COLOR=1\", \"FORCE_COLOR=1\"], False),\n        (None, None, [\"ANSI_COLORS_DISABLED=1\", \"FORCE_COLOR=1\"], False),\n        (None, None, [\"ANSI_COLORS_DISABLED=\", \"FORCE_COLOR=1\"], True),\n        (None, None, [\"NO_COLOR=1\", \"FORCE_COLOR=1\"], False),\n        (None, None, [\"NO_COLOR=1\", \"FORCE_COLOR=\"], False),\n        (None, None, [\"TERM=dumb\"], False),\n        # Set only parameter overrides\n        (True, None, [None], False),\n        (None, True, [None], True),\n        (True, True, [None], False),\n        # Set both parameter overrides and env vars\n        (True, None, [\"NO_COLOR=1\"], False),\n        (None, True, [\"NO_COLOR=1\"], True),\n        (True, True, [\"NO_COLOR=1\"], False),\n        (True, None, [\"FORCE_COLOR=1\"], False),\n        (None, True, [\"FORCE_COLOR=1\"], True),\n        (True, True, [\"FORCE_COLOR=1\"], False),\n    ],\n)\ndef test_environment_variables(\n    monkeypatch: pytest.MonkeyPatch,\n    test_no_color: bool,\n    test_force_color: bool,\n    test_env_vars: str,\n    expected: bool,\n) -> None:\n    \"\"\"Assert combinations do the right thing\"\"\"\n    for env_var in test_env_vars:\n        if not env_var:\n            continue\n        name, value = env_var.split(\"=\")\n        print(f\"{name}={value}\")\n        monkeypatch.setenv(name, value)\n\n    assert (\n        termcolor._can_do_colour(no_color=test_no_color, force_color=test_force_color)\n        == expected\n    )\n\n\n@pytest.mark.parametrize(\n    \"test_isatty, expected\",\n    [\n        (True, \"\\x1b[36mtext\\x1b[0m\"),\n        (False, \"text\"),\n    ],\n)\ndef test_tty(monkeypatch: pytest.MonkeyPatch, test_isatty: bool, expected: str) -> None:\n    \"\"\"Assert color when attached to tty, no color when not attached\"\"\"\n    # Arrange\n    monkeypatch.setattr(os, \"isatty\", lambda fd: test_isatty)\n    monkeypatch.setattr(\"sys.stdout.isatty\", lambda: test_isatty)\n    monkeypatch.setattr(\"sys.stdout.fileno\", lambda: 1)\n\n    # Act / Assert\n    assert colored(\"text\", color=\"cyan\") == expected\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "termcolor/termcolor",
+  "review_data": {
+    "base": {
+      ".github/workflows/test.yml": "name: Test\n\non: [push, pull_request, workflow_dispatch]\n\npermissions: {}\n\nenv:\n  FORCE_COLOR: 1\n\njobs:\n  test:\n    runs-on: ${{ matrix.os }}\n    strategy:\n      fail-fast: false\n      matrix:\n        python-version: [\"pypy3.11\", \"3.9\", \"3.10\", \"3.11\", \"3.12\", \"3.13\", \"3.14\"]\n        os: [windows-latest, macos-latest, ubuntu-latest]\n\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false\n\n      - name: Set up Python ${{ matrix.python-version }}\n        uses: actions/setup-python@v5\n        with:\n          python-version: ${{ matrix.python-version }}\n          allow-prereleases: true\n\n      - name: Install uv\n        uses: astral-sh/setup-uv@v5\n        with:\n          cache-dependency-glob: \"**/pyproject.toml\"\n\n      - name: Tox tests\n        run: |\n          uvx --with tox-uv tox -e py\n\n      - name: Upload coverage\n        uses: codecov/codecov-action@v5\n        with:\n          flags: ${{ matrix.os }}\n          name: ${{ matrix.os }} Python ${{ matrix.python-version }}\n        env:\n          CODECOV_TOKEN: ${{ secrets.CODECOV_ORG_TOKEN }}\n\n  success:\n    needs: test\n    runs-on: ubuntu-latest\n    name: Test successful\n    steps:\n      - name: Success\n        run: echo Test successful\n",
+      "pyproject.toml": "[build-system]\nbuild-backend = \"hatchling.build\"\nrequires = [\n  \"hatch-vcs\",\n  \"hatchling>=1.27\",\n]\n\n[project]\nname = \"termcolor\"\ndescription = \"ANSI color formatting for output in terminal\"\nreadme = \"README.md\"\nkeywords = [\n  \"ANSI\",\n  \"ANSI color\",\n  \"ANSI colour\",\n  \"color\",\n  \"colour\",\n  \"formatting\",\n  \"termcolor\",\n  \"terminal\",\n]\nlicense = \"MIT\"\nlicense-files = [ \"COPYING.txt\" ]\nmaintainers = [ { name = \"Hugo van Kemenade\" } ]\nauthors = [ { name = \"Konstantin Lepa\", email = \"konstantin.lepa@gmail.com\" } ]\nrequires-python = \">=3.9\"\nclassifiers = [\n  \"Development Status :: 5 - Production/Stable\",\n  \"Environment :: Console\",\n  \"Intended Audience :: Developers\",\n  \"Operating System :: OS Independent\",\n  \"Programming Language :: Python\",\n  \"Programming Language :: Python :: 3 :: Only\",\n  \"Programming Language :: Python :: 3.9\",\n  \"Programming Language :: Python :: 3.10\",\n  \"Programming Language :: Python :: 3.11\",\n  \"Programming Language :: Python :: 3.12\",\n  \"Programming Language :: Python :: 3.13\",\n  \"Programming Language :: Python :: 3.14\",\n  \"Programming Language :: Python :: Implementation :: CPython\",\n  \"Programming Language :: Python :: Implementation :: PyPy\",\n  \"Topic :: Terminals\",\n]\ndynamic = [ \"version\" ]\noptional-dependencies.tests = [\n  \"pytest\",\n  \"pytest-cov\",\n]\nurls.Changelog = \"https://github.com/termcolor/termcolor/releases\"\nurls.Homepage = \"https://github.com/termcolor/termcolor\"\nurls.Source = \"https://github.com/termcolor/termcolor\"\n\n[tool.hatch]\nversion.source = \"vcs\"\n\n[tool.hatch.version.raw-options]\nlocal_scheme = \"no-local-version\"\n\n[tool.ruff]\nfix = true\n\nlint.select = [\n  \"C4\",     # flake8-comprehensions\n  \"E\",      # pycodestyle errors\n  \"EM\",     # flake8-errmsg\n  \"F\",      # pyflakes errors\n  \"I\",      # isort\n  \"ICN\",    # flake8-import-conventions\n  \"ISC\",    # flake8-implicit-str-concat\n  \"LOG\",    # flake8-logging\n  \"PGH\",    # pygrep-hooks\n  \"PIE\",    # flake8-pie\n  \"PT\",     # flake8-pytest-style\n  \"PYI\",    # flake8-pyi\n  \"RUF022\", # unsorted-dunder-all\n  \"RUF100\", # unused noqa (yesqa)\n  \"UP\",     # pyupgrade\n  \"W\",      # pycodestyle warnings\n  \"YTT\",    # flake8-2020\n]\nlint.ignore = [\n  \"E203\",   # Whitespace before ':'\n  \"E221\",   # Multiple spaces before operator\n  \"E226\",   # Missing whitespace around arithmetic operator\n  \"E241\",   # Multiple spaces after ','\n  \"PIE790\", # flake8-pie: unnecessary-placeholder\n  \"UP038\",  # Makes code slower and more verbose\n]\nlint.flake8-import-conventions.aliases.datetime = \"dt\"\nlint.flake8-import-conventions.banned-from = [ \"datetime\" ]\nlint.flake8-pytest-style.parametrize-names-type = \"csv\"\nlint.isort.known-first-party = [ \"termcolor\" ]\nlint.isort.required-imports = [ \"from __future__ import annotations\" ]\n\n[tool.pyproject-fmt]\nmax_supported_python = \"3.14\"\n\n[tool.pytest.ini_options]\ntestpaths = [ \"tests\" ]\n",
+      "tox.ini": "[tox]\nrequires =\n    tox>=4.2\nenv_list =\n    lint\n    py{py3, 314, 313, 312, 311, 310, 39}\n\n[testenv]\nextras =\n    tests\npass_env =\n    FORCE_COLOR\nset_env =\n    COVERAGE_CORE = sysmon\ncommands =\n    {envpython} -m pytest \\\n      --cov termcolor \\\n      --cov tests \\\n      --cov-report html \\\n      --cov-report term \\\n      --cov-report xml \\\n      {posargs}\n\n[testenv:lint]\nskip_install = true\ndeps =\n    pre-commit-uv\npass_env =\n    PRE_COMMIT_COLOR\ncommands =\n    pre-commit run --all-files --show-diff-on-failure\n"
+    },
+    "head": {
+      ".github/workflows/test.yml": "name: Test\n\non: [push, pull_request, workflow_dispatch]\n\npermissions: {}\n\nenv:\n  FORCE_COLOR: 1\n\njobs:\n  test:\n    runs-on: ${{ matrix.os }}\n    strategy:\n      fail-fast: false\n      matrix:\n        python-version: [\"pypy3.11\", \"3.9\", \"3.10\", \"3.11\", \"3.12\", \"3.13\", \"3.14\"]\n        os: [windows-latest, macos-latest, ubuntu-latest]\n\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false\n\n      - name: Set up Python ${{ matrix.python-version }}\n        uses: actions/setup-python@v5\n        with:\n          python-version: ${{ matrix.python-version }}\n          allow-prereleases: true\n\n      - name: Install uv\n        uses: astral-sh/setup-uv@v5\n        with:\n          cache-dependency-glob: \"**/pyproject.toml\"\n\n      - name: Tox tests\n        run: |\n          uvx --with tox-uv tox -e py\n\n      - name: Upload coverage\n        uses: codecov/codecov-action@v5\n        with:\n          flags: ${{ matrix.os }}\n          name: ${{ matrix.os }} Python ${{ matrix.python-version }}\n        env:\n          CODECOV_TOKEN: ${{ secrets.CODECOV_ORG_TOKEN }}\n\n  success:\n    needs: test\n    runs-on: ubuntu-latest\n    name: Test successful\n    steps:\n      - name: Success\n        run: echo Test successful\n",
+      "pyproject.toml": "[build-system]\nbuild-backend = \"hatchling.build\"\nrequires = [\n  \"hatch-vcs\",\n  \"hatchling>=1.27\",\n]\n\n[project]\nname = \"termcolor\"\ndescription = \"ANSI color formatting for output in terminal\"\nreadme = \"README.md\"\nkeywords = [\n  \"ANSI\",\n  \"ANSI color\",\n  \"ANSI colour\",\n  \"color\",\n  \"colour\",\n  \"formatting\",\n  \"termcolor\",\n  \"terminal\",\n]\nlicense = \"MIT\"\nlicense-files = [ \"COPYING.txt\" ]\nmaintainers = [ { name = \"Hugo van Kemenade\" } ]\nauthors = [ { name = \"Konstantin Lepa\", email = \"konstantin.lepa@gmail.com\" } ]\nrequires-python = \">=3.9\"\nclassifiers = [\n  \"Development Status :: 5 - Production/Stable\",\n  \"Environment :: Console\",\n  \"Intended Audience :: Developers\",\n  \"Operating System :: OS Independent\",\n  \"Programming Language :: Python\",\n  \"Programming Language :: Python :: 3 :: Only\",\n  \"Programming Language :: Python :: 3.9\",\n  \"Programming Language :: Python :: 3.10\",\n  \"Programming Language :: Python :: 3.11\",\n  \"Programming Language :: Python :: 3.12\",\n  \"Programming Language :: Python :: 3.13\",\n  \"Programming Language :: Python :: 3.14\",\n  \"Programming Language :: Python :: Implementation :: CPython\",\n  \"Programming Language :: Python :: Implementation :: PyPy\",\n  \"Topic :: Terminals\",\n]\ndynamic = [ \"version\" ]\noptional-dependencies.tests = [\n  \"pytest\",\n  \"pytest-cov\",\n]\nurls.Changelog = \"https://github.com/termcolor/termcolor/releases\"\nurls.Homepage = \"https://github.com/termcolor/termcolor\"\nurls.Source = \"https://github.com/termcolor/termcolor\"\n\n[tool.hatch]\nversion.source = \"vcs\"\n\n[tool.hatch.version.raw-options]\nlocal_scheme = \"no-local-version\"\n\n[tool.ruff]\nfix = true\n\nlint.select = [\n  \"C4\",     # flake8-comprehensions\n  \"E\",      # pycodestyle errors\n  \"EM\",     # flake8-errmsg\n  \"F\",      # pyflakes errors\n  \"I\",      # isort\n  \"ICN\",    # flake8-import-conventions\n  \"ISC\",    # flake8-implicit-str-concat\n  \"LOG\",    # flake8-logging\n  \"PGH\",    # pygrep-hooks\n  \"PIE\",    # flake8-pie\n  \"PT\",     # flake8-pytest-style\n  \"PYI\",    # flake8-pyi\n  \"RUF022\", # unsorted-dunder-all\n  \"RUF100\", # unused noqa (yesqa)\n  \"UP\",     # pyupgrade\n  \"W\",      # pycodestyle warnings\n  \"YTT\",    # flake8-2020\n]\nlint.ignore = [\n  \"E203\",   # Whitespace before ':'\n  \"E221\",   # Multiple spaces before operator\n  \"E226\",   # Missing whitespace around arithmetic operator\n  \"E241\",   # Multiple spaces after ','\n  \"PIE790\", # flake8-pie: unnecessary-placeholder\n  \"UP038\",  # Makes code slower and more verbose\n]\nlint.flake8-import-conventions.aliases.datetime = \"dt\"\nlint.flake8-import-conventions.banned-from = [ \"datetime\" ]\nlint.flake8-pytest-style.parametrize-names-type = \"csv\"\nlint.isort.known-first-party = [ \"termcolor\" ]\nlint.isort.required-imports = [ \"from __future__ import annotations\" ]\n\n[tool.pyproject-fmt]\nmax_supported_python = \"3.14\"\n\n[tool.pytest.ini_options]\ntestpaths = [ \"tests\" ]\n",
+      "tox.ini": "[tox]\nrequires =\n    tox>=4.2\nenv_list =\n    lint\n    py{py3, 314, 313, 312, 311, 310, 39}\n\n[testenv]\nextras =\n    tests\npass_env =\n    FORCE_COLOR\nset_env =\n    COVERAGE_CORE = sysmon\ncommands =\n    {envpython} -m pytest \\\n      --cov termcolor \\\n      --cov tests \\\n      --cov-report html \\\n      --cov-report term \\\n      --cov-report xml \\\n      {posargs}\n\n[testenv:lint]\nskip_install = true\ndeps =\n    pre-commit-uv\npass_env =\n    PRE_COMMIT_COLOR\ncommands =\n    pre-commit run --all-files --show-diff-on-failure\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSAwM2NhYWU5Zjc1NjYyNzhmZTEyOTIyNWIyNGU1Y2EzOWJhYTQ4YmM2CnBhcmVudCAwYzdjMDM0ZWJmMjllYzMzZmQzYjAxODk0OTE0ZjY0NTI4NGU0YjhjCnBhcmVudCBjNTZhMzEzNjljMWFiYTkyYjI1MTBhOWJiMzU4MTY5NjgzNDYyNTYzCmF1dGhvciBIdWdvIHZhbiBLZW1lbmFkZSA8MTMyNDIyNStodWdvdmtAdXNlcnMubm9yZXBseS5naXRodWIuY29tPiAxNzQzNTg4MDM3ICswMzAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTc0MzU4ODAzNyArMDMwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogd3NGY0JBQUJDQUFRQlFKbjdRckZDUkMxYVE3dXU1VWhsQUFBYWNBUUFCcVZZZnRyRDRzRDhoMmZ3QmYwakp0eQogYVFwa0FXTGVjRE1ORWwyU0tNQ0xhdk81YlBOMzZJUkczRkR3U0Z6TVhKOVRxb3ZBMG5KQjFETFVsVTBGS050RQogTFQydnJEeTZqY29iNS9vbisvc0lzTEJzNG1ENnkzNUE3bFNRcWYvdHQ5cFFjRjlxYzdyTE4ra2liMWk4SVhiSwoga2QzQk9ta3pBQ3Y0NHVXeHg4MHp5bTR5U20rOGtMWlZrNExsSmpaR1BSczFYNWRldjBkcmlXVUNQN1VQcWdFcgogN2s1VDBmRmFMem5EQXFBclRwbmoxT0JXVmUreXUvbzRHQ1N2MkNZUjA2YnE0ZkZ0MlNoSmI4SGhoelJFdHJvaAogVm1rZzFGVnhza3VqVktMUkwzbTg4UTJjVHJ3NUhkeG40WmxaM1BqdE1LdXhic0pKT3RUMFFpRFFxRXpzRUlHLwogQXl5WThVOEtldjVrOUljT1pBZWp6OUNxUGVqdjJUNlRISHZxYmwwWnZBbloyRk04R1JzaGMxNVpGTVpRMTg5eAogWVpjNlF6QndTaTN3a0NMTVhsR20zQU9DZnVZbFc3WTFOZkczS1REYUZNNkhpYW9mZ0JzMXNQbXNUeWNMMFVCTAogcWowZitQL2p5MnNXdU03c2NvMHQvbWlPUjIxaU9oYUYvMk9xMzcxYnByZXZJZ3NKWW5YQWd6OVE4dy9YbWlnVgogRjNTbFlOK3BMdUtxa2xUUEZoMEtpTXNURG8wQ2VBYUlZZWJpZlJTTkEzVVlDL05ZZ3gyQTl0aENkTVFTd2hqcQogNDdSbzNicGFaWE82QS9tUVh5RUhJY2VrTldoZlZIR2EzMXppb0xWTW1kQ3VIZ3JBOFl2YWZzR0lobGlGWkg3RwogNHdDZTlMK3FQc3ZZWTVhdHB2VWcKID1zRDZ0CiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKRml4IGxpY2VuY2UgZmlsZW5hbWUgaW4gbWV0YWRhdGEgKCMxMDApCgo=",
+      "receipt": {
+        "commit": {
+          "message": "Fix licence filename in metadata (#100)\n\n",
+          "parents": [
+            {
+              "sha": "0c7c034ebf29ec33fd3b01894914f645284e4b8c"
+            },
+            {
+              "sha": "c56a31369c1aba92b2510a9bb358169683462563"
+            }
+          ],
+          "sha": "b2c165ab9ef8b045f153cdd30a9c089d68517986",
+          "tree": {
+            "sha": "03caae9f7566278fe129225b24e5ca39baa48bc6"
+          }
+        },
+        "license": {
+          "path": "COPYING.txt",
+          "sha256": "e79b6bd82962c1330caaa7c42278567b08667777673f8e2371a624d5715d4c0e",
+          "spdx": "MIT",
+          "text": "Copyright (c) 2008-2011 Volvox Development Team\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/termcolor/__init__.py": "a53be7cf03aece56affe5069e0faccef97771145cf0def9bba00fe67c186f179",
+          "src/termcolor/__main__.py": "ab6897f0127dbb55600b04568bf75f6969ec9d2c31b50c6bbfc761e8a1fc51be",
+          "src/termcolor/termcolor.py": "b3ebbb646b13169c121aa12de1b20c832ce8b3cbc617cbcda593d7b8f3e58981",
+          "tests/test_termcolor.py": "945160b377065b89205fbd39dee2c7dabb2c094e80aeb92cc12c6bfacf4db570"
+        },
+        "tree": {
+          "sha": "03caae9f7566278fe129225b24e5ca39baa48bc6",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "2233549714fc0b11d2b87f39ae4969726fe17f33",
+              "size": 293,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".editorconfig",
+              "sha": "d6a6ad9be2fe28206af3b3140b83f1fa9e585555",
+              "size": 320,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "c4e83ab6312a855b670f071b5ec9342fad6edfe0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/FUNDING.yml",
+              "sha": "8bcf6461599ec56769b3a5747041a5ac73adcd2e",
+              "size": 42,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/SECURITY.md",
+              "sha": "55c2627dbb8f9cf6fb1b28d7118a386d6640e8c4",
+              "size": 190,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/labels.yml",
+              "sha": "66f2260797d81681e4b6bb954e68017308f8326c",
+              "size": 1074,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/release-drafter.yml",
+              "sha": "462e6dfeccc67afd2c68a13b0953cbc0573bd8d1",
+              "size": 900,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/renovate.json",
+              "sha": "2893d85096188b4a939d53b9bef1a54bd8433185",
+              "size": 378,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "2c087b59cb2ecf6651994a8f03b0fe42bfd46109",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/deploy.yml",
+              "sha": "4784c3fcf77c0d711f40e9eab33e7748bb41ed40",
+              "size": 1775,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/labels.yml",
+              "sha": "75a47d2e263e57193f008c18d1ca700c6c7a45da",
+              "size": 447,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/lint.yml",
+              "sha": "e25d314c0cb9bb8773b5904ac0983dce026e2e8c",
+              "size": 394,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/release-drafter.yml",
+              "sha": "59f8e405b1467c74a148ff021e354511cc29bf3f",
+              "size": 1055,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/require-pr-label.yml",
+              "sha": "5f7a28032b44f9d1812de0f4ad55c9ee3e473e30",
+              "size": 571,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test.yml",
+              "sha": "93aeeb37b4dee748b68681dd3b56a2dc3848ec63",
+              "size": 1244,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "a81c8ee121952cf06bfaf9ff9988edd8cded763c",
+              "size": 2035,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "616897e446f4b6968a0c348d38298a5982997a04",
+              "size": 1908,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".yamlfmt.yaml",
+              "sha": "9d3236aa6620be0c6fc1499a06aeff3b6d0d7896",
+              "size": 45,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGES.md",
+              "sha": "daf7cf185852a93d31334ca60d386baf390fe124",
+              "size": 561,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "COPYING.txt",
+              "sha": "d0b79705c354418108635b67e17ee15443a4a130",
+              "size": 1072,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "e58f5472ae4cf2b7c9db35f9a86f468467c3f192",
+              "size": 4652,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "RELEASING.md",
+              "sha": "7d285c603c22c674ef753686f54bec175606059e",
+              "size": 891,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "5277ce724a53a271d8f62d183cad6ddc8e44cb4e",
+              "size": 2839,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "32fb9695881c3163002324ede8fbd5f2eeb9cd2c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/termcolor",
+              "sha": "0d1d8bb33ff331da892922afb71b826bdfbb5488",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/termcolor/__init__.py",
+              "sha": "8ef49cf884e45f6c610207e66704444a760b2f55",
+              "size": 283,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/termcolor/__main__.py",
+              "sha": "d9fe688c6ea31b2e3b445459394a9f63e9f9710d",
+              "size": 2713,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/termcolor/py.typed",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/termcolor/termcolor.py",
+              "sha": "204fbd69c227a5f3bf059f5b9223492b54f6375a",
+              "size": 5575,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "09747c0506aef69b585454b7950a2fb87142e28f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_termcolor.py",
+              "sha": "a1586cd8afc802e1713206c576816685d7a0cbbd",
+              "size": 8550,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "4659ef8b52685a716b37adf0d98d0e9fe19f4ee8",
+              "size": 519,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAyMTY0Y2Q2NzY3YmU5ODk1NzIyM2NmOTdmMTBhZTQ3YmRmZTRhZDM2CnBhcmVudCBiMmMxNjVhYjllZjhiMDQ1ZjE1M2NkZDMwYTljMDg5ZDY4NTE3OTg2CnBhcmVudCBlMDQ5MWE5NmY3MWJlMzcyYzFkNDgxMDA2YzQwMGQ5YzFiZjkwODE2CmF1dGhvciBIdWdvIHZhbiBLZW1lbmFkZSA8MTMyNDIyNStodWdvdmtAdXNlcnMubm9yZXBseS5naXRodWIuY29tPiAxNzQ0MDQxMTg2ICswMzAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTc0NDA0MTE4NiArMDMwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogd3NGY0JBQUJDQUFRQlFKbjgvVGlDUkMxYVE3dXU1VWhsQUFBb1lBUUFKMzZPeWxZZHd4NDRxanNkUmF3NE9pbQogRWxVQU9WYmszeXc4NENJNFJpeHhJdzdub2VUQ1QvakJHb0tWWnp4WExkR2Z4ZFNwdFhiWXJ2VHdySFhMb0J6TQogL3o4cnRQSUp0ZVg4MUIwVEg0RTFrTjI0WC9hcEZDUEdQV0U5MEFjdFJYaWRhKy8reVEvN0tzY0tucXVYVEZJRAogYkVtTWtZVktERXBXd0VwcWZFdkNJNlFlRTZZcGpyN1h3b2NhUC81azNWVllzTEUzY2x4VXZ2d2JYQmlqQXJCUAogVS9pSzl2UnpoYXpGa2l6VS90ZEZCK0ZoTkxYbnJCOGZDbkVkZEpMV0ZmUVl0U2cwUEQyVlRMUWQ0clZPWjQyMwogK2RmeDBWL0ZxR0E2M2lYLzJvbjI2dzV2amtGZlpCKzY5bTBBRVZvUUxxd2VZZk80SUhQTHl5WSs0bFZuYzVEbwogaktia01xTXZQblFmVTF2K3kwaTIvelQzUlZYNnY0clRFUXB2TmNRdjd4TTFSZlZCRWFhbUhyZC9lUkk3aWNnVAogMUwrSmJSbXZqcHdscVdVZ0NQd3lQSkdYN2wvR3dENzBOWGc0T25ZZDZQWFRqZEhaaHFSUy9sblF5d1pPQTFCSwogRmtBbWR2WFRuZktzNjBTaERhU0R3bGN2bU1tcDlzVTJNRGVFSEUyamRTNlA1ZmdFbUxSbHZDbXgyeWdEeXlIMwogUEVTaWE1MlBwY1pEVlJvOTJwb1ZxeXF3Wm5ubUV5NGVmODNLdmRjWVIvWUgwZ1doNDJsajlIcHlZWXZUbEtaYwogVWpNMUYyTmNXSytUUHZDL1VDTVRwa0lyYlZOREJMa2VuelBRbDF6d003enFnNVMvdE03d1YxUnFMQnN0ZGs5YQogMEZNMHhjU3RYOVJ0bmVMOU1nT0IKID05bHRoCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKQWRkIHRydWUgY29sb3VyIFJHQiBvcHRpb24gYXMgaW5wdXQgYXJndW1lbnRzICgjMTAyKQoK",
+      "receipt": {
+        "commit": {
+          "message": "Add true colour RGB option as input arguments (#102)\n\n",
+          "parents": [
+            {
+              "sha": "b2c165ab9ef8b045f153cdd30a9c089d68517986"
+            },
+            {
+              "sha": "e0491a96f71be372c1d481006c400d9c1bf90816"
+            }
+          ],
+          "sha": "beee6dd303eade2180af4fd64b27c6b45b2945b6",
+          "tree": {
+            "sha": "2164cd6767be98957223cf97f10ae47bdfe4ad36"
+          }
+        },
+        "license": {
+          "path": "COPYING.txt",
+          "sha256": "e79b6bd82962c1330caaa7c42278567b08667777673f8e2371a624d5715d4c0e",
+          "spdx": "MIT",
+          "text": "Copyright (c) 2008-2011 Volvox Development Team\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/termcolor/__init__.py": "a53be7cf03aece56affe5069e0faccef97771145cf0def9bba00fe67c186f179",
+          "src/termcolor/__main__.py": "def2ea0de65d7b2351586a4d152a15bfbfb3485797e7d4012a345008b14c7472",
+          "src/termcolor/termcolor.py": "f6a3e18f368a8094126ff436a09d1fed24f0d60c420635722aede875712397d8",
+          "tests/test_termcolor.py": "8ce27aacfe01362decc3598bb370302c247fdcde474a1c85a8c7d8644a5bf2f5"
+        },
+        "tree": {
+          "sha": "2164cd6767be98957223cf97f10ae47bdfe4ad36",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "2233549714fc0b11d2b87f39ae4969726fe17f33",
+              "size": 293,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".editorconfig",
+              "sha": "d6a6ad9be2fe28206af3b3140b83f1fa9e585555",
+              "size": 320,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "c4e83ab6312a855b670f071b5ec9342fad6edfe0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/FUNDING.yml",
+              "sha": "8bcf6461599ec56769b3a5747041a5ac73adcd2e",
+              "size": 42,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/SECURITY.md",
+              "sha": "55c2627dbb8f9cf6fb1b28d7118a386d6640e8c4",
+              "size": 190,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/labels.yml",
+              "sha": "66f2260797d81681e4b6bb954e68017308f8326c",
+              "size": 1074,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/release-drafter.yml",
+              "sha": "462e6dfeccc67afd2c68a13b0953cbc0573bd8d1",
+              "size": 900,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/renovate.json",
+              "sha": "2893d85096188b4a939d53b9bef1a54bd8433185",
+              "size": 378,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "2c087b59cb2ecf6651994a8f03b0fe42bfd46109",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/deploy.yml",
+              "sha": "4784c3fcf77c0d711f40e9eab33e7748bb41ed40",
+              "size": 1775,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/labels.yml",
+              "sha": "75a47d2e263e57193f008c18d1ca700c6c7a45da",
+              "size": 447,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/lint.yml",
+              "sha": "e25d314c0cb9bb8773b5904ac0983dce026e2e8c",
+              "size": 394,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/release-drafter.yml",
+              "sha": "59f8e405b1467c74a148ff021e354511cc29bf3f",
+              "size": 1055,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/require-pr-label.yml",
+              "sha": "5f7a28032b44f9d1812de0f4ad55c9ee3e473e30",
+              "size": 571,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test.yml",
+              "sha": "93aeeb37b4dee748b68681dd3b56a2dc3848ec63",
+              "size": 1244,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "a81c8ee121952cf06bfaf9ff9988edd8cded763c",
+              "size": 2035,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "616897e446f4b6968a0c348d38298a5982997a04",
+              "size": 1908,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".yamlfmt.yaml",
+              "sha": "9d3236aa6620be0c6fc1499a06aeff3b6d0d7896",
+              "size": 45,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGES.md",
+              "sha": "daf7cf185852a93d31334ca60d386baf390fe124",
+              "size": 561,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "COPYING.txt",
+              "sha": "d0b79705c354418108635b67e17ee15443a4a130",
+              "size": 1072,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "c36200a13a4596eee82c7473bdb4d21f50f6216c",
+              "size": 4904,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "RELEASING.md",
+              "sha": "7d285c603c22c674ef753686f54bec175606059e",
+              "size": 891,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "5277ce724a53a271d8f62d183cad6ddc8e44cb4e",
+              "size": 2839,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "7c479ef147c51dbea0ca8bb3206bbf453b07a82b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/termcolor",
+              "sha": "455944e99659e683cd46050068ef075caec72c2b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/termcolor/__init__.py",
+              "sha": "8ef49cf884e45f6c610207e66704444a760b2f55",
+              "size": 283,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/termcolor/__main__.py",
+              "sha": "21ae4c6c90909f24697ff6d52a3a11f08e3f7d92",
+              "size": 3520,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/termcolor/py.typed",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/termcolor/termcolor.py",
+              "sha": "1ddc4321f85c4dd8851aebc20d7ed423bd24c3ac",
+              "size": 6277,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "db0f43dd511821487049d91e478331cbfc850d12",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_termcolor.py",
+              "sha": "592f8fe1eba57b4b0b2e7ecd47cb4ed857bfc1fb",
+              "size": 8874,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "4659ef8b52685a716b37adf0d98d0e9fe19f4ee8",
+              "size": 519,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  }
+}

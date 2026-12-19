@@ -422,3 +422,7 @@ evaluate-setup-properties:
 .PHONY: evaluate-evidence-priority
 evaluate-evidence-priority:
 	.venv/bin/python -m scripts.evaluate_evidence_priority
+
+.PHONY: evaluate-annotation-impact
+evaluate-annotation-impact:
+	.venv/bin/python -m scripts.evaluate_annotation_impact

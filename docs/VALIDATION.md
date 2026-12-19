@@ -7756,3 +7756,57 @@ inherited data read, so transfer of the AnyTree priority drop is open.
 | Offline gates | `make evaluate` matched all authored discrepancies. `make evaluate-setup-properties`, `make evaluate-inherited-read-ties`, `make evaluate-local-class-members`, `make evaluate-data-read-ties` and `make evaluate-evidence-priority` passed. The optional bare history check reproduced the 154-pair prefix. |
 | Determinism | Seeds 11 and 73 in original and reversed file order reproduced the pinned bytes for both AnyTree reports, Traitlets local-class creation and the new comparison in all 16 runs. Stable analyzer digests exclude only elapsed time. |
 | Full check | `make check` passed. Ruff lint and formatting passed, mypy checked 144 source files, pytest reported 4,238 passed, one skipped, 89 warnings and 92% coverage, and the TypeScript/Vite build succeeded. |
+
+## Annotation-aware test impact, offline experiment
+
+Started on clean main at `98abd786de41f91bbf88666d2a4a4bb03450bc49`
+(PR #156). Before edits, evidence priority, AnyTree setup properties
+and Traitlets local class members reproduced their published rankings and
+report hashes. Five Webcolors definitions compare equal after removing
+only their immediate parameter and return annotations. Fourteen others
+require different type bindings. The isolated projection exchanges five
+headers. The complement retains both body edits and all other changes.
+
+The candidate checks the use of the function separately from changes
+to definition-time behavior and later metadata reads. It keeps all 27
+affected authored examples including five consumers in each annotation
+mode. On full Webcolors seven witnesses now continue from the call to the
+changed module. HTML falls from fifth to 22nd, valid hex normalization from
+11th to 34th and the edited RGB conversion stays second. The top five
+cover 5/24 instead of 4/24 and the top ten cover 10/24 instead of 7/24.
+The independent initialization fallback keeps all 12 false positives.
+
+| Data, whole head | N | TP / FP / FN / TN, before → after | Selected uncertain |
+| --- | ---: | --- | ---: |
+| Webcolors full | 36 | 24 / 12 / 0 / 0 → unchanged | 0 |
+| Headers only | 36 | 0 / 29 / 0 / 7 → 0 / 0 / 0 / 36 | 0 |
+| Remaining edits | 36 | 24 / 12 / 0 / 0 → unchanged | 0 |
+| 44 authored pairs | 54 | 27 / 7 / 0 / 0 → 27 / 1 / 0 / 6 | 20 |
+| Four fresh pairs | 74 | 45 / 24 / 0 / 0 → unchanged | 5 |
+
+The search stopped after 54 decisions. All four leads qualified in
+order across Tomli-W and Termcolor. The holdout has 72 unchanged test
+definitions with 43 TP, 24 FP, zero FN or TN and five uncertain
+selections. Both engines cover 21/43 at ten slots per change and 23/45
+including the two direct edits. The unchanged and whole-head populations
+have no unreviewed tests. No affected slot was lost in any individual
+case at K=1, 3, 5 or 10. Independent review remains pending.
+
+**Keep the rule offline.** None of the four fresh cases qualified for
+the exclusion. The next precision target is Tomli-W's 22 module paths
+on a typing import used only in a postponed annotation. The other two
+Tomli-W changes have independent body or class creation dependencies.
+No upstream source was run and no runtime outcomes were measured.
+
+[Results and exact commands](../datasets/annotation-impact-v1/README.md) ·
+[Budget picks](../datasets/annotation-impact-v1/BUDGETS.md) ·
+[Proof and language references](../datasets/annotation-impact-v1/SEMANTICS.md) ·
+[First frozen measurement](../datasets/annotation-impact-v1/first-result.json)
+
+| Local verification | Observed result |
+| --- | --- |
+| Focused | 161 passed across five files, including 52 annotation tests with tampering, revision and drift failures. |
+| Replays | All ten existing targets listed in the results passed, including authored, v8, v9, both control chains and evidence priority. `make evaluate-annotation-impact` reproduced all 53 input pairs. A separate bare Git check reproduced the two history prefixes and all four fresh inputs. |
+| Determinism | Seeds 11 and 73 in both file orders matched all four saved evaluations byte for byte in 16 runs. Only variable `stats.elapsed_ms` is omitted from each underlying canonical analyzer digest. All 682 historical corpus, benchmark and dataset files matched their starting Git blobs. |
+| Cost | Six trials per engine and input. Median full Webcolors time rose from 152.065 to 317.428 ms with the additional selection pass. Traitlets took 1,506.173 and 1,482.321 ms, with peak RSS 132.41 and 135.19 MiB. [Conditions and individual samples](../datasets/annotation-impact-v1/RESOURCES.md) |
+| Full check | `make check` passed on macOS with Python 3.12.0 and Node 24.2.0. Ruff passed, mypy checked 144 files, pytest reported 4,290 passed, one Linux-only skip, 89 warnings and 92% coverage, and TypeScript and Vite built successfully. Dashboard behavior did not change. Browser E2E and hosted CI were not run. |

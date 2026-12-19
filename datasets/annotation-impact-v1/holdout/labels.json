@@ -1,0 +1,2788 @@
+{
+  "cases": {
+    "termcolor_rgb": {
+      "caller": "tests/test_termcolor.py::test_sanity",
+      "records": {
+        "tests/test_termcolor.py::test_attrs": {
+          "calls": {
+            "base": [
+              [
+                157,
+                157,
+                "colored"
+              ],
+              [
+                158,
+                158,
+                "assert_cprint"
+              ]
+            ],
+            "head": [
+              [
+                161,
+                161,
+                "colored"
+              ],
+              [
+                162,
+                162,
+                "assert_cprint"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 7,
+            "head": 7
+          },
+          "label": "uncertain",
+          "rationale": "Assertions at base 157–158 / head 161–162 use only attrs. The TTY patches do not fix TERM. If enabled, colored executes the new RGB format assignments at head 163–164, otherwise it returns at base 156 / head 160.",
+          "spans": {
+            "base": [
+              133,
+              158
+            ],
+            "head": [
+              137,
+              162
+            ]
+          }
+        },
+        "tests/test_termcolor.py::test_basic": {
+          "calls": {
+            "base": [
+              [
+                36,
+                36,
+                "colored"
+              ]
+            ],
+            "head": [
+              [
+                36,
+                36,
+                "colored"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 7,
+            "head": 7
+          },
+          "label": "uncertain",
+          "rationale": "The direct call at 36 patches isatty and fileno, but TERM=dumb at 115–116 could still bypass the added format assignments at head 163–164.",
+          "spans": {
+            "base": [
+              29,
+              36
+            ],
+            "head": [
+              29,
+              36
+            ]
+          }
+        },
+        "tests/test_termcolor.py::test_color": {
+          "calls": {
+            "base": [
+              [
+                96,
+                96,
+                "colored"
+              ],
+              [
+                97,
+                97,
+                "assert_cprint"
+              ]
+            ],
+            "head": [
+              [
+                98,
+                98,
+                "colored"
+              ],
+              [
+                99,
+                99,
+                "assert_cprint"
+              ]
+            ]
+          },
+          "direct_edit": true,
+          "imports": {
+            "base": 7,
+            "head": 7
+          },
+          "label": "affected",
+          "rationale": "Directly edited test. Two RGB rows at head 82–83 and the parameter annotation at 89 are new. colored and the printing helper run at base 96–97 / head 98–99.",
+          "spans": {
+            "base": [
+              67,
+              97
+            ],
+            "head": [
+              67,
+              99
+            ]
+          }
+        },
+        "tests/test_termcolor.py::test_environment_variables": {
+          "calls": {
+            "base": [
+              [
+                257,
+                257,
+                "termcolor._can_do_colour"
+              ]
+            ],
+            "head": [
+              [
+                261,
+                261,
+                "termcolor._can_do_colour"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 7,
+            "head": 7
+          },
+          "label": "unaffected",
+          "rationale": "Calls only _can_do_colour at base 257 / head 261. Its 91–123 body, inputs and environment setup are unchanged. No call to the formatter or observation of its annotations.",
+          "spans": {
+            "base": [
+              212,
+              259
+            ],
+            "head": [
+              216,
+              263
+            ]
+          }
+        },
+        "tests/test_termcolor.py::test_environment_variables_disable_color": {
+          "calls": {
+            "base": [
+              [
+                183,
+                183,
+                "colored"
+              ]
+            ],
+            "head": [
+              [
+                187,
+                187,
+                "colored"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 7,
+            "head": 7
+          },
+          "label": "uncertain",
+          "rationale": "At base 183 / head 187 nonempty values bypass the change at 107–110. The empty parameter row defers to TERM and stdout at 115–123. The test does not constrain those bindings.",
+          "spans": {
+            "base": [
+              161,
+              183
+            ],
+            "head": [
+              165,
+              187
+            ]
+          }
+        },
+        "tests/test_termcolor.py::test_environment_variables_force_color": {
+          "calls": {
+            "base": [
+              [
+                201,
+                201,
+                "colored"
+              ]
+            ],
+            "head": [
+              [
+                205,
+                205,
+                "colored"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 7,
+            "head": 7
+          },
+          "label": "affected",
+          "rationale": "All FORCE_COLOR values at base 189–192 / head 193–196 are nonempty. Setup at 20–26 removes conflicting flags. The call at base 201 / head 205 reaches the cyan lookup, now guarded by isinstance at head 166–167, via 111–112.",
+          "spans": {
+            "base": [
+              186,
+              201
+            ],
+            "head": [
+              190,
+              205
+            ]
+          }
+        },
+        "tests/test_termcolor.py::test_environment_variables_force_color_empty_string": {
+          "calls": {
+            "base": [
+              [
+                209,
+                209,
+                "colored"
+              ]
+            ],
+            "head": [
+              [
+                213,
+                213,
+                "colored"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 7,
+            "head": 7
+          },
+          "label": "uncertain",
+          "rationale": "At base 209 / head 213 the empty FORCE_COLOR value falls through to the unpinned TERM and stdout checks at 115–123. An enabled result reaches head 166–167.",
+          "spans": {
+            "base": [
+              204,
+              209
+            ],
+            "head": [
+              208,
+              213
+            ]
+          }
+        },
+        "tests/test_termcolor.py::test_on_color": {
+          "calls": {
+            "base": [
+              [
+                129,
+                129,
+                "colored"
+              ],
+              [
+                130,
+                130,
+                "assert_cprint"
+              ]
+            ],
+            "head": [
+              [
+                133,
+                133,
+                "colored"
+              ],
+              [
+                134,
+                134,
+                "assert_cprint"
+              ]
+            ]
+          },
+          "direct_edit": true,
+          "imports": {
+            "base": 7,
+            "head": 7
+          },
+          "label": "affected",
+          "rationale": "Directly edited test. Two RGB rows at head 117–118 and the parameter annotation at 124 are new. Calls at base 129–130 / head 133–134 exercise the background path when enabled.",
+          "spans": {
+            "base": [
+              100,
+              130
+            ],
+            "head": [
+              102,
+              134
+            ]
+          }
+        },
+        "tests/test_termcolor.py::test_sanity": {
+          "calls": {
+            "base": [
+              [
+                44,
+                44,
+                "colored"
+              ],
+              [
+                45,
+                45,
+                "cprint"
+              ],
+              [
+                46,
+                46,
+                "colored"
+              ],
+              [
+                47,
+                47,
+                "cprint"
+              ],
+              [
+                48,
+                48,
+                "colored"
+              ],
+              [
+                49,
+                49,
+                "cprint"
+              ]
+            ],
+            "head": [
+              [
+                44,
+                44,
+                "colored"
+              ],
+              [
+                45,
+                45,
+                "cprint"
+              ],
+              [
+                46,
+                46,
+                "colored"
+              ],
+              [
+                47,
+                47,
+                "cprint"
+              ],
+              [
+                48,
+                48,
+                "colored"
+              ],
+              [
+                49,
+                49,
+                "cprint"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 7,
+            "head": 7
+          },
+          "label": "affected",
+          "rationale": "Both sides iterate the nonempty tables at 15–17 and 40–42. The first forced calls at 48–49 reach colored via 103–104, directly and through cprint at base 191 / head 203. The string branches at head 166–167 and 172–173 are new.",
+          "spans": {
+            "base": [
+              39,
+              49
+            ],
+            "head": [
+              39,
+              49
+            ]
+          }
+        },
+        "tests/test_termcolor.py::test_tty": {
+          "calls": {
+            "base": [
+              [
+                277,
+                277,
+                "colored"
+              ]
+            ],
+            "head": [
+              [
+                281,
+                281,
+                "colored"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 7,
+            "head": 7
+          },
+          "label": "uncertain",
+          "rationale": "The True row calls colored at base 277 / head 281 with a patched TTY. TERM=dumb can still bypass the cyan guard at head 166. The False row returns early.",
+          "spans": {
+            "base": [
+              262,
+              277
+            ],
+            "head": [
+              266,
+              281
+            ]
+          }
+        }
+      },
+      "removed": [],
+      "target": "src/termcolor/termcolor.py::cprint",
+      "unreviewed": []
+    },
+    "tomli_future": {
+      "caller": "tests/test_write_file.py::test_dump",
+      "records": {
+        "tests/test_for_profiler.py::test_for_profiler": {
+          "calls": {
+            "base": [
+              [
+                28,
+                28,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                28,
+                28,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 14,
+            "head": 14
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 14 and call dumps at 28. The default iteration at 26–27 reads the nonempty document from benchmark/data.toml (first key at 1). The writer constructs Opts at base 43 / head 36. During import NamedTuple consumes the field annotation at base 47–48 / head 40–41, now stringized by head line 1. Independent class creation effect. No read of the function annotations.",
+          "spans": {
+            "base": [
+              21,
+              28
+            ],
+            "head": [
+              21,
+              28
+            ]
+          }
+        },
+        "tests/test_invalid.py::test_invalid_time": {
+          "calls": {
+            "base": [
+              [
+                16,
+                16,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                16,
+                16,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 5,
+            "head": 5
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 5 and call dumps at 16. The writer constructs Opts at base 43 / head 36. During import NamedTuple consumes the field annotation at base 47–48 / head 40–41, now stringized by head line 1. Independent class creation effect. No read of the function annotations.",
+          "spans": {
+            "base": [
+              13,
+              16
+            ],
+            "head": [
+              13,
+              16
+            ]
+          }
+        },
+        "tests/test_invalid.py::test_invalid_type_nested": {
+          "calls": {
+            "base": [
+              [
+                10,
+                10,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                10,
+                10,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 5,
+            "head": 5
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 5 and call dumps at 10. The writer constructs Opts at base 43 / head 36. During import NamedTuple consumes the field annotation at base 47–48 / head 40–41, now stringized by head line 1. Independent class creation effect. No read of the function annotations.",
+          "spans": {
+            "base": [
+              8,
+              10
+            ],
+            "head": [
+              8,
+              10
+            ]
+          }
+        },
+        "tests/test_style.py::test_array_of_long_tables": {
+          "calls": {
+            "base": [
+              [
+                141,
+                141,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                141,
+                141,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 141. The writer constructs Opts at base 43 / head 36. During import NamedTuple consumes the field annotation at base 47–48 / head 40–41, now stringized by head line 1. Independent class creation effect. No read of the function annotations.",
+          "spans": {
+            "base": [
+              125,
+              143
+            ],
+            "head": [
+              125,
+              143
+            ]
+          }
+        },
+        "tests/test_style.py::test_array_of_short_tables": {
+          "calls": {
+            "base": [
+              [
+                157,
+                157,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                157,
+                157,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 157. The writer constructs Opts at base 43 / head 36. During import NamedTuple consumes the field annotation at base 47–48 / head 40–41, now stringized by head line 1. Independent class creation effect. No read of the function annotations.",
+          "spans": {
+            "base": [
+              146,
+              158
+            ],
+            "head": [
+              146,
+              158
+            ]
+          }
+        },
+        "tests/test_style.py::test_array_of_tables_containing_lists": {
+          "calls": {
+            "base": [
+              [
+                107,
+                107,
+                "tomli_w.dumps"
+              ],
+              [
+                121,
+                121,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                107,
+                107,
+                "tomli_w.dumps"
+              ],
+              [
+                121,
+                121,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 107. The writer constructs Opts at base 43 / head 36. During import NamedTuple consumes the field annotation at base 47–48 / head 40–41, now stringized by head line 1. Independent class creation effect. No read of the function annotations.",
+          "spans": {
+            "base": [
+              96,
+              122
+            ],
+            "head": [
+              96,
+              122
+            ]
+          }
+        },
+        "tests/test_style.py::test_dont_write_redundant_tables": {
+          "calls": {
+            "base": [
+              [
+                29,
+                29,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                29,
+                29,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 29. The writer constructs Opts at base 43 / head 36. During import NamedTuple consumes the field annotation at base 47–48 / head 40–41, now stringized by head line 1. Independent class creation effect. No read of the function annotations.",
+          "spans": {
+            "base": [
+              28,
+              31
+            ],
+            "head": [
+              28,
+              31
+            ]
+          }
+        },
+        "tests/test_style.py::test_empty_doc": {
+          "calls": {
+            "base": [
+              [
+                25,
+                25,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                25,
+                25,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 25. The writer constructs Opts at base 43 / head 36. During import NamedTuple consumes the field annotation at base 47–48 / head 40–41, now stringized by head line 1. Independent class creation effect. No read of the function annotations.",
+          "spans": {
+            "base": [
+              24,
+              25
+            ],
+            "head": [
+              24,
+              25
+            ]
+          }
+        },
+        "tests/test_style.py::test_example_issue_12": {
+          "calls": {
+            "base": [
+              [
+                188,
+                188,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                188,
+                188,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 188. The writer constructs Opts at base 43 / head 36. During import NamedTuple consumes the field annotation at base 47–48 / head 40–41, now stringized by head line 1. Independent class creation effect. No read of the function annotations.",
+          "spans": {
+            "base": [
+              161,
+              190
+            ],
+            "head": [
+              161,
+              190
+            ]
+          }
+        },
+        "tests/test_style.py::test_multiline": {
+          "calls": {
+            "base": [
+              [
+                39,
+                39,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                39,
+                39,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 39. The writer constructs Opts at base 43 / head 36. During import NamedTuple consumes the field annotation at base 47–48 / head 40–41, now stringized by head line 1. Independent class creation effect. No read of the function annotations.",
+          "spans": {
+            "base": [
+              34,
+              45
+            ],
+            "head": [
+              34,
+              45
+            ]
+          }
+        },
+        "tests/test_style.py::test_nested_keys": {
+          "calls": {
+            "base": [
+              [
+                77,
+                82,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                77,
+                82,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 77–82. The writer constructs Opts at base 43 / head 36. During import NamedTuple consumes the field annotation at base 47–48 / head 40–41, now stringized by head line 1. Independent class creation effect. No read of the function annotations.",
+          "spans": {
+            "base": [
+              76,
+              93
+            ],
+            "head": [
+              76,
+              93
+            ]
+          }
+        },
+        "tests/test_style.py::test_newline_before_table": {
+          "calls": {
+            "base": [
+              [
+                7,
+                7,
+                "tomli_w.dumps"
+              ],
+              [
+                11,
+                11,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                7,
+                7,
+                "tomli_w.dumps"
+              ],
+              [
+                11,
+                11,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 7. The writer constructs Opts at base 43 / head 36. During import NamedTuple consumes the field annotation at base 47–48 / head 40–41, now stringized by head line 1. Independent class creation effect. No read of the function annotations.",
+          "spans": {
+            "base": [
+              6,
+              21
+            ],
+            "head": [
+              6,
+              21
+            ]
+          }
+        },
+        "tests/test_style.py::test_non_trivial_nesting": {
+          "calls": {
+            "base": [
+              [
+                251,
+                251,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                251,
+                251,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 251. The writer constructs Opts at base 43 / head 36. During import NamedTuple consumes the field annotation at base 47–48 / head 40–41, now stringized by head line 1. Independent class creation effect. No read of the function annotations.",
+          "spans": {
+            "base": [
+              205,
+              253
+            ],
+            "head": [
+              205,
+              253
+            ]
+          }
+        },
+        "tests/test_style.py::test_only_tables": {
+          "calls": {
+            "base": [
+              [
+                49,
+                49,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                49,
+                49,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 49. The writer constructs Opts at base 43 / head 36. During import NamedTuple consumes the field annotation at base 47–48 / head 40–41, now stringized by head line 1. Independent class creation effect. No read of the function annotations.",
+          "spans": {
+            "base": [
+              48,
+              55
+            ],
+            "head": [
+              48,
+              55
+            ]
+          }
+        },
+        "tests/test_style.py::test_table_with_empty_array": {
+          "calls": {
+            "base": [
+              [
+                200,
+                200,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                200,
+                200,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 200. The writer constructs Opts at base 43 / head 36. During import NamedTuple consumes the field annotation at base 47–48 / head 40–41, now stringized by head line 1. Independent class creation effect. No read of the function annotations.",
+          "spans": {
+            "base": [
+              193,
+              202
+            ],
+            "head": [
+              193,
+              202
+            ]
+          }
+        },
+        "tests/test_style.py::test_tricky_keys": {
+          "calls": {
+            "base": [
+              [
+                59,
+                59,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                59,
+                59,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 59. The writer constructs Opts at base 43 / head 36. During import NamedTuple consumes the field annotation at base 47–48 / head 40–41, now stringized by head line 1. Independent class creation effect. No read of the function annotations.",
+          "spans": {
+            "base": [
+              58,
+              73
+            ],
+            "head": [
+              58,
+              73
+            ]
+          }
+        },
+        "tests/test_types.py::test_decimal": {
+          "calls": {
+            "base": [
+              [
+                15,
+                15,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                15,
+                15,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 15. The writer constructs Opts at base 43 / head 36. During import NamedTuple consumes the field annotation at base 47–48 / head 40–41, now stringized by head line 1. Independent class creation effect. No read of the function annotations.",
+          "spans": {
+            "base": [
+              6,
+              23
+            ],
+            "head": [
+              6,
+              23
+            ]
+          }
+        },
+        "tests/test_types.py::test_tuple": {
+          "calls": {
+            "base": [
+              [
+                29,
+                29,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                29,
+                29,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 29. The writer constructs Opts at base 43 / head 36. During import NamedTuple consumes the field annotation at base 47–48 / head 40–41, now stringized by head line 1. Independent class creation effect. No read of the function annotations.",
+          "spans": {
+            "base": [
+              26,
+              40
+            ],
+            "head": [
+              26,
+              40
+            ]
+          }
+        },
+        "tests/test_valid.py::test_valid": {
+          "calls": {
+            "base": [
+              [
+                29,
+                29,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                29,
+                29,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 9,
+            "head": 9
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 9 and call dumps at 29. The glob at 11–16 includes extras/valid/apostrophes-in-literal-string.toml (key at 1), outside the xfail stems at 25. The writer constructs Opts at base 43 / head 36. During import NamedTuple consumes the field annotation at base 47–48 / head 40–41, now stringized by head line 1. Independent class creation effect. No read of the function annotations.",
+          "spans": {
+            "base": [
+              19,
+              31
+            ],
+            "head": [
+              19,
+              31
+            ]
+          }
+        },
+        "tests/test_write_file.py::test_dump": {
+          "calls": {
+            "base": [
+              [
+                8,
+                8,
+                "tomli_w.dump"
+              ]
+            ],
+            "head": [
+              [
+                8,
+                8,
+                "tomli_w.dump"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 1,
+            "head": 1
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 1 and call dump at 8. The writer constructs Opts at base 37 / head 30. During import NamedTuple consumes the field annotation at base 47–48 / head 40–41, now stringized by head line 1. Independent class creation effect. No read of the function annotations.",
+          "spans": {
+            "base": [
+              4,
+              9
+            ],
+            "head": [
+              4,
+              9
+            ]
+          }
+        }
+      },
+      "removed": [],
+      "target": "tomli_w/_writer.py::dump",
+      "unreviewed": []
+    },
+    "tomli_io": {
+      "caller": "tests/test_write_file.py::test_dump",
+      "records": {
+        "tests/test_for_profiler.py::test_for_profiler": {
+          "calls": {
+            "base": [
+              [
+                28,
+                28,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                28,
+                28,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 14,
+            "head": 14
+          },
+          "label": "unaffected",
+          "rationale": "Both sides import tomli_w at 14 and call dumps at 28. The default iteration at 26–27 reads the nonempty document from benchmark/data.toml (first key at 1). The unchanged join at _writer.py:37–39 bypasses dump. Neither the changed typing binding at 8 nor the postponed annotation at 30 is read.",
+          "spans": {
+            "base": [
+              21,
+              28
+            ],
+            "head": [
+              21,
+              28
+            ]
+          }
+        },
+        "tests/test_invalid.py::test_invalid_time": {
+          "calls": {
+            "base": [
+              [
+                16,
+                16,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                16,
+                16,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 5,
+            "head": 5
+          },
+          "label": "unaffected",
+          "rationale": "Both sides import tomli_w at 5 and call dumps at 16. The unchanged join at _writer.py:37–39 bypasses dump. Neither the changed typing binding at 8 nor the postponed annotation at 30 is read.",
+          "spans": {
+            "base": [
+              13,
+              16
+            ],
+            "head": [
+              13,
+              16
+            ]
+          }
+        },
+        "tests/test_invalid.py::test_invalid_type_nested": {
+          "calls": {
+            "base": [
+              [
+                10,
+                10,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                10,
+                10,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 5,
+            "head": 5
+          },
+          "label": "unaffected",
+          "rationale": "Both sides import tomli_w at 5 and call dumps at 10. The unchanged join at _writer.py:37–39 bypasses dump. Neither the changed typing binding at 8 nor the postponed annotation at 30 is read.",
+          "spans": {
+            "base": [
+              8,
+              10
+            ],
+            "head": [
+              8,
+              10
+            ]
+          }
+        },
+        "tests/test_style.py::test_array_of_long_tables": {
+          "calls": {
+            "base": [
+              [
+                141,
+                141,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                141,
+                141,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "unaffected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 141. The unchanged join at _writer.py:37–39 bypasses dump. Neither the changed typing binding at 8 nor the postponed annotation at 30 is read.",
+          "spans": {
+            "base": [
+              125,
+              143
+            ],
+            "head": [
+              125,
+              143
+            ]
+          }
+        },
+        "tests/test_style.py::test_array_of_short_tables": {
+          "calls": {
+            "base": [
+              [
+                157,
+                157,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                157,
+                157,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "unaffected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 157. The unchanged join at _writer.py:37–39 bypasses dump. Neither the changed typing binding at 8 nor the postponed annotation at 30 is read.",
+          "spans": {
+            "base": [
+              146,
+              158
+            ],
+            "head": [
+              146,
+              158
+            ]
+          }
+        },
+        "tests/test_style.py::test_array_of_tables_containing_lists": {
+          "calls": {
+            "base": [
+              [
+                107,
+                107,
+                "tomli_w.dumps"
+              ],
+              [
+                121,
+                121,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                107,
+                107,
+                "tomli_w.dumps"
+              ],
+              [
+                121,
+                121,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "unaffected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 107. The unchanged join at _writer.py:37–39 bypasses dump. Neither the changed typing binding at 8 nor the postponed annotation at 30 is read.",
+          "spans": {
+            "base": [
+              96,
+              122
+            ],
+            "head": [
+              96,
+              122
+            ]
+          }
+        },
+        "tests/test_style.py::test_dont_write_redundant_tables": {
+          "calls": {
+            "base": [
+              [
+                29,
+                29,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                29,
+                29,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "unaffected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 29. The unchanged join at _writer.py:37–39 bypasses dump. Neither the changed typing binding at 8 nor the postponed annotation at 30 is read.",
+          "spans": {
+            "base": [
+              28,
+              31
+            ],
+            "head": [
+              28,
+              31
+            ]
+          }
+        },
+        "tests/test_style.py::test_empty_doc": {
+          "calls": {
+            "base": [
+              [
+                25,
+                25,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                25,
+                25,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "unaffected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 25. The unchanged join at _writer.py:37–39 bypasses dump. Neither the changed typing binding at 8 nor the postponed annotation at 30 is read.",
+          "spans": {
+            "base": [
+              24,
+              25
+            ],
+            "head": [
+              24,
+              25
+            ]
+          }
+        },
+        "tests/test_style.py::test_example_issue_12": {
+          "calls": {
+            "base": [
+              [
+                188,
+                188,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                188,
+                188,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "unaffected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 188. The unchanged join at _writer.py:37–39 bypasses dump. Neither the changed typing binding at 8 nor the postponed annotation at 30 is read.",
+          "spans": {
+            "base": [
+              161,
+              190
+            ],
+            "head": [
+              161,
+              190
+            ]
+          }
+        },
+        "tests/test_style.py::test_multiline": {
+          "calls": {
+            "base": [
+              [
+                39,
+                39,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                39,
+                39,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "unaffected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 39. The unchanged join at _writer.py:37–39 bypasses dump. Neither the changed typing binding at 8 nor the postponed annotation at 30 is read.",
+          "spans": {
+            "base": [
+              34,
+              45
+            ],
+            "head": [
+              34,
+              45
+            ]
+          }
+        },
+        "tests/test_style.py::test_multiline_in_aot": {
+          "calls": {
+            "base": [
+              [
+                259,
+                259,
+                "tomli_w.dumps"
+              ],
+              [
+                268,
+                268,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                259,
+                259,
+                "tomli_w.dumps"
+              ],
+              [
+                268,
+                268,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "unaffected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 259. The unchanged join at _writer.py:37–39 bypasses dump. Neither the changed typing binding at 8 nor the postponed annotation at 30 is read.",
+          "spans": {
+            "base": [
+              256,
+              274
+            ],
+            "head": [
+              256,
+              274
+            ]
+          }
+        },
+        "tests/test_style.py::test_nested_keys": {
+          "calls": {
+            "base": [
+              [
+                77,
+                82,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                77,
+                82,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "unaffected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 77–82. The unchanged join at _writer.py:37–39 bypasses dump. Neither the changed typing binding at 8 nor the postponed annotation at 30 is read.",
+          "spans": {
+            "base": [
+              76,
+              93
+            ],
+            "head": [
+              76,
+              93
+            ]
+          }
+        },
+        "tests/test_style.py::test_newline_before_table": {
+          "calls": {
+            "base": [
+              [
+                7,
+                7,
+                "tomli_w.dumps"
+              ],
+              [
+                11,
+                11,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                7,
+                7,
+                "tomli_w.dumps"
+              ],
+              [
+                11,
+                11,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "unaffected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 7. The unchanged join at _writer.py:37–39 bypasses dump. Neither the changed typing binding at 8 nor the postponed annotation at 30 is read.",
+          "spans": {
+            "base": [
+              6,
+              21
+            ],
+            "head": [
+              6,
+              21
+            ]
+          }
+        },
+        "tests/test_style.py::test_non_trivial_nesting": {
+          "calls": {
+            "base": [
+              [
+                251,
+                251,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                251,
+                251,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "unaffected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 251. The unchanged join at _writer.py:37–39 bypasses dump. Neither the changed typing binding at 8 nor the postponed annotation at 30 is read.",
+          "spans": {
+            "base": [
+              205,
+              253
+            ],
+            "head": [
+              205,
+              253
+            ]
+          }
+        },
+        "tests/test_style.py::test_only_tables": {
+          "calls": {
+            "base": [
+              [
+                49,
+                49,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                49,
+                49,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "unaffected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 49. The unchanged join at _writer.py:37–39 bypasses dump. Neither the changed typing binding at 8 nor the postponed annotation at 30 is read.",
+          "spans": {
+            "base": [
+              48,
+              55
+            ],
+            "head": [
+              48,
+              55
+            ]
+          }
+        },
+        "tests/test_style.py::test_table_with_empty_array": {
+          "calls": {
+            "base": [
+              [
+                200,
+                200,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                200,
+                200,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "unaffected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 200. The unchanged join at _writer.py:37–39 bypasses dump. Neither the changed typing binding at 8 nor the postponed annotation at 30 is read.",
+          "spans": {
+            "base": [
+              193,
+              202
+            ],
+            "head": [
+              193,
+              202
+            ]
+          }
+        },
+        "tests/test_style.py::test_tricky_keys": {
+          "calls": {
+            "base": [
+              [
+                59,
+                59,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                59,
+                59,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "unaffected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 59. The unchanged join at _writer.py:37–39 bypasses dump. Neither the changed typing binding at 8 nor the postponed annotation at 30 is read.",
+          "spans": {
+            "base": [
+              58,
+              73
+            ],
+            "head": [
+              58,
+              73
+            ]
+          }
+        },
+        "tests/test_types.py::test_decimal": {
+          "calls": {
+            "base": [
+              [
+                15,
+                15,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                15,
+                15,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "unaffected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 15. The unchanged join at _writer.py:37–39 bypasses dump. Neither the changed typing binding at 8 nor the postponed annotation at 30 is read.",
+          "spans": {
+            "base": [
+              6,
+              23
+            ],
+            "head": [
+              6,
+              23
+            ]
+          }
+        },
+        "tests/test_types.py::test_tuple": {
+          "calls": {
+            "base": [
+              [
+                29,
+                29,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                29,
+                29,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "unaffected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 29. The unchanged join at _writer.py:37–39 bypasses dump. Neither the changed typing binding at 8 nor the postponed annotation at 30 is read.",
+          "spans": {
+            "base": [
+              26,
+              40
+            ],
+            "head": [
+              26,
+              40
+            ]
+          }
+        },
+        "tests/test_valid.py::test_obj_to_str_mapping": {
+          "calls": {
+            "base": [
+              [
+                56,
+                56,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                56,
+                56,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 9,
+            "head": 9
+          },
+          "label": "unaffected",
+          "rationale": "Both sides import tomli_w at 9 and call dumps at 56. The unchanged join at _writer.py:37–39 bypasses dump. Neither the changed typing binding at 8 nor the postponed annotation at 30 is read.",
+          "spans": {
+            "base": [
+              48,
+              56
+            ],
+            "head": [
+              48,
+              56
+            ]
+          }
+        },
+        "tests/test_valid.py::test_valid": {
+          "calls": {
+            "base": [
+              [
+                29,
+                29,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                29,
+                29,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 9,
+            "head": 9
+          },
+          "label": "unaffected",
+          "rationale": "Both sides import tomli_w at 9 and call dumps at 29. The glob at 11–16 includes extras/valid/apostrophes-in-literal-string.toml (key at 1), outside the xfail stems at 25. The unchanged join at _writer.py:37–39 bypasses dump. Neither the changed typing binding at 8 nor the postponed annotation at 30 is read.",
+          "spans": {
+            "base": [
+              19,
+              31
+            ],
+            "head": [
+              19,
+              31
+            ]
+          }
+        },
+        "tests/test_write_file.py::test_dump": {
+          "calls": {
+            "base": [
+              [
+                8,
+                8,
+                "tomli_w.dump"
+              ]
+            ],
+            "head": [
+              [
+                8,
+                8,
+                "tomli_w.dump"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 1,
+            "head": 1
+          },
+          "label": "unaffected",
+          "rationale": "Both sides import tomli_w at 1 and call dump at 8. The same encode and write loop at _writer.py:32–34 runs. The changed typing binding at 8 occurs only in the postponed parameter annotation at 30. No metadata read.",
+          "spans": {
+            "base": [
+              4,
+              9
+            ],
+            "head": [
+              4,
+              9
+            ]
+          }
+        }
+      },
+      "removed": [],
+      "target": "src/tomli_w/_writer.py::dump",
+      "unreviewed": []
+    },
+    "tomli_mapping": {
+      "caller": "tests/test_write_file.py::test_dump",
+      "records": {
+        "tests/test_for_profiler.py::test_for_profiler": {
+          "calls": {
+            "base": [
+              [
+                28,
+                28,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                28,
+                28,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 14,
+            "head": 14
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 14 and call dumps at 28. The default iteration at 26–27 reads the nonempty document from benchmark/data.toml (first key at 1). The join at _writer.py:39 advances gen_table_chunks on a nonempty mapping. The first value reaches the changed isinstance check at 59 in both revisions, independent of the annotation.",
+          "spans": {
+            "base": [
+              21,
+              28
+            ],
+            "head": [
+              21,
+              28
+            ]
+          }
+        },
+        "tests/test_invalid.py::test_invalid_time": {
+          "calls": {
+            "base": [
+              [
+                16,
+                16,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                16,
+                16,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 5,
+            "head": 5
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 5 and call dumps at 16. The join at _writer.py:39 advances gen_table_chunks on a nonempty mapping. The first value reaches the changed isinstance check at 59 in both revisions, independent of the annotation.",
+          "spans": {
+            "base": [
+              13,
+              16
+            ],
+            "head": [
+              13,
+              16
+            ]
+          }
+        },
+        "tests/test_invalid.py::test_invalid_type_nested": {
+          "calls": {
+            "base": [
+              [
+                10,
+                10,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                10,
+                10,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 5,
+            "head": 5
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 5 and call dumps at 10. The join at _writer.py:39 advances gen_table_chunks on a nonempty mapping. The first value reaches the changed isinstance check at 59 in both revisions, independent of the annotation.",
+          "spans": {
+            "base": [
+              8,
+              10
+            ],
+            "head": [
+              8,
+              10
+            ]
+          }
+        },
+        "tests/test_style.py::test_array_of_long_tables": {
+          "calls": {
+            "base": [
+              [
+                141,
+                141,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                141,
+                141,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 141. The join at _writer.py:39 advances gen_table_chunks on a nonempty mapping. The first value reaches the changed isinstance check at 59 in both revisions, independent of the annotation.",
+          "spans": {
+            "base": [
+              125,
+              143
+            ],
+            "head": [
+              125,
+              143
+            ]
+          }
+        },
+        "tests/test_style.py::test_array_of_short_tables": {
+          "calls": {
+            "base": [
+              [
+                157,
+                157,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                157,
+                157,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 157. The join at _writer.py:39 advances gen_table_chunks on a nonempty mapping. The first value reaches the changed isinstance check at 59 in both revisions, independent of the annotation.",
+          "spans": {
+            "base": [
+              146,
+              158
+            ],
+            "head": [
+              146,
+              158
+            ]
+          }
+        },
+        "tests/test_style.py::test_array_of_tables_containing_lists": {
+          "calls": {
+            "base": [
+              [
+                107,
+                107,
+                "tomli_w.dumps"
+              ],
+              [
+                121,
+                121,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                107,
+                107,
+                "tomli_w.dumps"
+              ],
+              [
+                121,
+                121,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 107. The join at _writer.py:39 advances gen_table_chunks on a nonempty mapping. The first value reaches the changed isinstance check at 59 in both revisions, independent of the annotation.",
+          "spans": {
+            "base": [
+              96,
+              122
+            ],
+            "head": [
+              96,
+              122
+            ]
+          }
+        },
+        "tests/test_style.py::test_dont_write_redundant_tables": {
+          "calls": {
+            "base": [
+              [
+                29,
+                29,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                29,
+                29,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 29. The join at _writer.py:39 advances gen_table_chunks on a nonempty mapping. The first value reaches the changed isinstance check at 59 in both revisions, independent of the annotation.",
+          "spans": {
+            "base": [
+              28,
+              31
+            ],
+            "head": [
+              28,
+              31
+            ]
+          }
+        },
+        "tests/test_style.py::test_empty_doc": {
+          "calls": {
+            "base": [
+              [
+                25,
+                25,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                25,
+                25,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "unaffected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 25. The empty mapping skips the loop at _writer.py:58–64. No value checks, inline tables or annotation reads.",
+          "spans": {
+            "base": [
+              24,
+              25
+            ],
+            "head": [
+              24,
+              25
+            ]
+          }
+        },
+        "tests/test_style.py::test_example_issue_12": {
+          "calls": {
+            "base": [
+              [
+                188,
+                188,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                188,
+                188,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 188. The join at _writer.py:39 advances gen_table_chunks on a nonempty mapping. The first value reaches the changed isinstance check at 59 in both revisions, independent of the annotation.",
+          "spans": {
+            "base": [
+              161,
+              190
+            ],
+            "head": [
+              161,
+              190
+            ]
+          }
+        },
+        "tests/test_style.py::test_multiline": {
+          "calls": {
+            "base": [
+              [
+                39,
+                39,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                39,
+                39,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 39. The join at _writer.py:39 advances gen_table_chunks on a nonempty mapping. The first value reaches the changed isinstance check at 59 in both revisions, independent of the annotation.",
+          "spans": {
+            "base": [
+              34,
+              45
+            ],
+            "head": [
+              34,
+              45
+            ]
+          }
+        },
+        "tests/test_style.py::test_multiline_in_aot": {
+          "calls": {
+            "base": [
+              [
+                259,
+                259,
+                "tomli_w.dumps"
+              ],
+              [
+                268,
+                268,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                259,
+                259,
+                "tomli_w.dumps"
+              ],
+              [
+                268,
+                268,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 259. The join at _writer.py:39 advances gen_table_chunks on a nonempty mapping. The first value reaches the changed isinstance check at 59 in both revisions, independent of the annotation.",
+          "spans": {
+            "base": [
+              256,
+              274
+            ],
+            "head": [
+              256,
+              274
+            ]
+          }
+        },
+        "tests/test_style.py::test_nested_keys": {
+          "calls": {
+            "base": [
+              [
+                77,
+                82,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                77,
+                82,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 77–82. The join at _writer.py:39 advances gen_table_chunks on a nonempty mapping. The first value reaches the changed isinstance check at 59 in both revisions, independent of the annotation.",
+          "spans": {
+            "base": [
+              76,
+              93
+            ],
+            "head": [
+              76,
+              93
+            ]
+          }
+        },
+        "tests/test_style.py::test_newline_before_table": {
+          "calls": {
+            "base": [
+              [
+                7,
+                7,
+                "tomli_w.dumps"
+              ],
+              [
+                11,
+                11,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                7,
+                7,
+                "tomli_w.dumps"
+              ],
+              [
+                11,
+                11,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 7. The join at _writer.py:39 advances gen_table_chunks on a nonempty mapping. The first value reaches the changed isinstance check at 59 in both revisions, independent of the annotation.",
+          "spans": {
+            "base": [
+              6,
+              21
+            ],
+            "head": [
+              6,
+              21
+            ]
+          }
+        },
+        "tests/test_style.py::test_non_trivial_nesting": {
+          "calls": {
+            "base": [
+              [
+                251,
+                251,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                251,
+                251,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 251. The join at _writer.py:39 advances gen_table_chunks on a nonempty mapping. The first value reaches the changed isinstance check at 59 in both revisions, independent of the annotation.",
+          "spans": {
+            "base": [
+              205,
+              253
+            ],
+            "head": [
+              205,
+              253
+            ]
+          }
+        },
+        "tests/test_style.py::test_only_tables": {
+          "calls": {
+            "base": [
+              [
+                49,
+                49,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                49,
+                49,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 49. The join at _writer.py:39 advances gen_table_chunks on a nonempty mapping. The first value reaches the changed isinstance check at 59 in both revisions, independent of the annotation.",
+          "spans": {
+            "base": [
+              48,
+              55
+            ],
+            "head": [
+              48,
+              55
+            ]
+          }
+        },
+        "tests/test_style.py::test_table_with_empty_array": {
+          "calls": {
+            "base": [
+              [
+                200,
+                200,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                200,
+                200,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 200. The join at _writer.py:39 advances gen_table_chunks on a nonempty mapping. The first value reaches the changed isinstance check at 59 in both revisions, independent of the annotation.",
+          "spans": {
+            "base": [
+              193,
+              202
+            ],
+            "head": [
+              193,
+              202
+            ]
+          }
+        },
+        "tests/test_style.py::test_tricky_keys": {
+          "calls": {
+            "base": [
+              [
+                59,
+                59,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                59,
+                59,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 59. The join at _writer.py:39 advances gen_table_chunks on a nonempty mapping. The first value reaches the changed isinstance check at 59 in both revisions, independent of the annotation.",
+          "spans": {
+            "base": [
+              58,
+              73
+            ],
+            "head": [
+              58,
+              73
+            ]
+          }
+        },
+        "tests/test_types.py::test_decimal": {
+          "calls": {
+            "base": [
+              [
+                15,
+                15,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                15,
+                15,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 15. The join at _writer.py:39 advances gen_table_chunks on a nonempty mapping. The first value reaches the changed isinstance check at 59 in both revisions, independent of the annotation.",
+          "spans": {
+            "base": [
+              6,
+              23
+            ],
+            "head": [
+              6,
+              23
+            ]
+          }
+        },
+        "tests/test_types.py::test_tuple": {
+          "calls": {
+            "base": [
+              [
+                29,
+                29,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                29,
+                29,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 3,
+            "head": 3
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 3 and call dumps at 29. The join at _writer.py:39 advances gen_table_chunks on a nonempty mapping. The first value reaches the changed isinstance check at 59 in both revisions, independent of the annotation.",
+          "spans": {
+            "base": [
+              26,
+              40
+            ],
+            "head": [
+              26,
+              40
+            ]
+          }
+        },
+        "tests/test_valid.py::test_obj_to_str_mapping": {
+          "calls": {
+            "base": [
+              [
+                56,
+                56,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                56,
+                56,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 9,
+            "head": 9
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 9 and call dumps at 56. The join at _writer.py:39 advances gen_table_chunks on a nonempty mapping. The first value reaches the changed isinstance check at 59 in both revisions, independent of the annotation.",
+          "spans": {
+            "base": [
+              48,
+              56
+            ],
+            "head": [
+              48,
+              56
+            ]
+          }
+        },
+        "tests/test_valid.py::test_valid": {
+          "calls": {
+            "base": [
+              [
+                29,
+                29,
+                "tomli_w.dumps"
+              ]
+            ],
+            "head": [
+              [
+                29,
+                29,
+                "tomli_w.dumps"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 9,
+            "head": 9
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 9 and call dumps at 29. The glob at 11–16 includes extras/valid/apostrophes-in-literal-string.toml (key at 1), outside the xfail stems at 25. The join at _writer.py:39 advances gen_table_chunks on a nonempty mapping. The first value reaches the changed isinstance check at 59 in both revisions, independent of the annotation.",
+          "spans": {
+            "base": [
+              19,
+              31
+            ],
+            "head": [
+              19,
+              31
+            ]
+          }
+        },
+        "tests/test_write_file.py::test_dump": {
+          "calls": {
+            "base": [
+              [
+                8,
+                8,
+                "tomli_w.dump"
+              ]
+            ],
+            "head": [
+              [
+                8,
+                8,
+                "tomli_w.dump"
+              ]
+            ]
+          },
+          "direct_edit": false,
+          "imports": {
+            "base": 1,
+            "head": 1
+          },
+          "label": "affected",
+          "rationale": "Both sides import tomli_w at 1 and call dump at 8. The file loop at _writer.py:33 advances gen_table_chunks on a nonempty mapping. The first value reaches the changed isinstance check at 59 in both revisions, independent of the annotation.",
+          "spans": {
+            "base": [
+              4,
+              9
+            ],
+            "head": [
+              4,
+              9
+            ]
+          }
+        }
+      },
+      "removed": [],
+      "target": "src/tomli_w/_writer.py::dump",
+      "unreviewed": []
+    }
+  },
+  "drafted_before_analysis": true,
+  "independent_review": "pending"
+}
