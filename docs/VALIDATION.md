@@ -7596,3 +7596,57 @@ outcomes are unmeasured.
 | Offline | `make evaluate-local-class-members` and 30 historical targets passed, including both earlier Traitlets gates, both Cacheout gates, the ULID mock audit and fixture gates. |
 | Determinism | Seeds 11 and 73 in forward and reversed snapshot order produced byte-identical pinned reports for the three Traitlets replays, both Cacheout replays, ULID fixture instances and the ULID mock audit. |
 | Full check | All `make check` steps passed. Ruff checked lint and formatting, mypy checked 143 source files, pytest reported 4,166 passed, one skipped, 89 warnings and 92% coverage, and the TypeScript/Vite build succeeded. |
+
+## Fresh inherited-reader tie audit on AnyTree
+
+Started from merged `3c9709a0f12c56f9753a56150d8c63fb632f39c6`.
+`make evaluate-local-class-members` reproduced the Traitlets score-50
+cutoff at 21. `make evaluate-data-read-ties` reproduced the controlled
+Trendspyg losses at 1, 3 and 5. Those are prior development cases.
+
+The [predeclared screen](../datasets/inherited-read-ties-v1/PROTOCOL.md)
+stopped at the second AnyTree pair after one exclusion. Before analysis,
+both 61-file supported snapshots, the first-parent chain, license,
+settings, engine hashes and 163 source drafts were frozen. The two
+discovery inventories agree. No unreviewed definitions remain.
+Independent review is pending. The Graphviz-dependent test remains
+uncertain. Static source reachability counts even when the returned
+value stays the same. In particular, most tree-building paths consult
+a flag with a changed initializer. No upstream code ran.
+
+| Pool | Selected | TP / FP / FN / TN | Uncertain selected | Precision | Recall |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Unchanged | 138/138 | 135 / 2 / 0 / 0 | 1 | 135/137 | 135/135 |
+| Whole head | 163/163 | 160 / 2 / 0 / 0 | 1 | 160/162 | 160/160 |
+
+| K | Precision in both | Unchanged recall | Misses | Whole-head recall | Misses | Direct edits in whole-head picks |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 1/1 | 1/135 | 134 | 1/160 | 159 | 0 |
+| 3 | 3/3 | 3/135 | 132 | 3/160 | 157 | 0 |
+| 5 | 5/5 | 5/135 | 130 | 5/160 | 155 | 2 |
+| 10 | 10/10 | 10/135 | 125 | 10/160 | 150 | 5 |
+
+The first pick in both views is `tests/test_cachedsearch.py::test_find`.
+All 23 unchanged score-90 calls point to `tests/helper.py::assert_raises`.
+Two other unchanged calls score 83. The 25 directly edited definitions
+also score 90. No uncertain or unreviewed definition takes a fixed slot.
+
+The `ancestors` and `siblings` root reads are visible in source at
+237 / 236 and 246 / 245. Each retained path ends at the test module
+with score 50 in both revisions. Removing only the two earlier tied
+parent bypasses would admit the first reader at 39–40 unchanged or
+64–65 on the whole head. The second reader would enter at 59–60 or
+84–85. **No budget shows displacement of an analyzer-witnessed inherited
+read.** The graph has neither property edge. Keep the scoring rule and
+ID order fixed and investigate that missing evidence first.
+
+[Source audit](../datasets/inherited-read-ties-v1/README.md) ·
+[All scores, paths, picks and misses](../datasets/inherited-read-ties-v1/BUDGETS.md) ·
+[First measurement](../datasets/inherited-read-ties-v1/first-result.json)
+
+| Local verification | Observed result |
+| --- | --- |
+| Focused tests | 65 passed across the new measurement, local-class and earlier tie tests. The 18 new tests include drift, missing read sites, independent edges and ties outside the fixed budgets. |
+| Offline replays | `make evaluate` matched its recorded discrepancies. `make evaluate-local-class-members`, `make evaluate-data-read-ties` and `make evaluate-inherited-read-ties` passed. The optional bare history check reproduced both screened pairs. |
+| Determinism | All three ranking reports matched their pins byte for byte with seeds 11 and 73, each in forward and reversed file order. The stable analyzer digest excludes only elapsed time. |
+| Full check | `make check` passed. Ruff lint and formatting passed, mypy checked 143 files, pytest reported 4,184 passed, one skipped, 89 warnings and 92% coverage, and the TypeScript/Vite build succeeded. |

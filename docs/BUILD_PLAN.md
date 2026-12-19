@@ -1,6 +1,6 @@
 # Build plan and portfolio strategy
 
-## Active roadmap — updated December 17, 2026
+## Active roadmap — updated December 18, 2026
 
 **Recommendation accuracy is the current priority.** Milestones 1–6 match their
 implemented technical scope, including local deployment preparation. Live hosting
@@ -249,13 +249,27 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     [Source audit](../datasets/local-class-members-v1/README.md) ·
     [Exact picks and misses](../datasets/local-class-members-v1/BUDGETS.md)
 
-    Next, validate the ordering of tied data reads and incidental module
-    imports on a fresh change. Require a source-backed inherited reader
-    and a sibling bypass. Report the first budget where their order
-    matters alongside the fixed budgets. On Traitlets the first twenty
-    unchanged picks are affected, then the unaffected
-    `test_append_extend` wins slot 21 over `test_config_default`.
-    Keep scoring fixed until a fresh case establishes the cost of a tie.
+56. **Measured inherited-reader ties on a fresh AnyTree change.** The
+    first qualifying change was the second first-parent pair screened.
+    The unchanged root `ancestors` reader ranks 41st, or 66th with the
+    25 direct test edits. Two score-50 bypasses cost it a slot starting
+    at K=39 and K=64 respectively. Both bypasses and the reader retain
+    only their own test-module fallback. There is no recorded property
+    edge to prefer. All four fixed budgets fill with higher scores.
+    At K=10 the unchanged picks cover 10/135 draft positives and the
+    whole head covers 10/160. One label is uncertain and independent
+    review is pending. The broad edit includes test helpers and a flag
+    read during node attachment.
+    [Source trace and limits](../datasets/inherited-read-ties-v1/README.md) ·
+    [Exact picks and misses](../datasets/inherited-read-ties-v1/BUDGETS.md)
+
+    Next, investigate direct inherited property reads through unittest
+    setup. Start with the unchanged AnyTree root readers and verify
+    allocation, descriptor lookup and setup progress, including the
+    special-method traps. Measure evidence and slot changes separately.
+    Leave scoring and stable-ID ordering alone. The Traitlets loss at
+    slot 21 remains development evidence. A ranking experiment needs a
+    fresh cutoff loss involving an actual read witness.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned
