@@ -62,6 +62,7 @@ A change to `discount(total)` can affect an unchanged API test through `test_cre
 | **Fresh inherited-read ranking** | Two AnyTree bypasses precede an inherited property reader at score 50. They first cost it a slot at K=39 among unchanged tests. All three have module fallback evidence. Higher scores fill the top ten. [Source traces and budgets](datasets/inherited-read-ties-v1/README.md) |
 | **Inherited properties after unittest setup** | Both AnyTree root readers gain direct getter evidence. The existing formula scores each getter 41, down from 50 for the shared module. The top ten stay unchanged. [Proof and later displacements](datasets/setup-properties-v1/README.md) |
 | **Evidence priority** | On a fresh Webcolors change, the specific call ranks a reader second. An offline diagnostic using its independent fallback score ranks it 30th and reduces top-ten coverage from 7/24 to 6/24 draft positives. [Source trace and fixed-budget results](datasets/evidence-priority-v1/README.md) |
+| **Annotation impact audit** | An offline candidate removes 29 unnecessary recommendations on five isolated Webcolors annotation edits. On the full change, it keeps all 36 selections and raises top-ten draft coverage from 7/24 to 10/24. Four fresh changes show no improvement, so the shipped analyzer stays unchanged. [Decision and source traces](datasets/annotation-impact-v1/README.md) · [Exact picks](datasets/annotation-impact-v1/BUDGETS.md) |
 | **Constructor and factory arguments** | Tracks bounded default overrides, partial factories, forwarded options and early exits; uncertain cases retain recommendations. |
 | **Bounded test discovery** | Recognizes `test_` definitions and direct mixed-case methods of statically identified `unittest.TestCase` classes in `test.py`, `test_*.py` and `*_test.py`. |
 | **Explainable test priorities** | Uses cycle-safe reverse traversal and deterministic heuristic scores, with a typed evidence path for each recommendation. |
@@ -815,6 +816,7 @@ make evaluate-local-class-members
 make evaluate-inherited-read-ties
 make evaluate-setup-properties
 make evaluate-evidence-priority
+make evaluate-annotation-impact
 make verify-pilot
 cd web
 npm run install:browsers

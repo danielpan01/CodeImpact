@@ -1,6 +1,6 @@
 # Build plan and portfolio strategy
 
-## Active roadmap — updated December 18, 2026
+## Active roadmap — updated December 19, 2026
 
 **Recommendation accuracy is the current priority.** Milestones 1–6 match their
 implemented technical scope, including local deployment preparation. Live hosting
@@ -290,12 +290,23 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     [Protocol and results](../datasets/evidence-priority-v1/README.md) ·
     [Exact ranks and misses](../datasets/evidence-priority-v1/RANKS.md)
 
-    Next, audit callers of functions whose only edits are annotations.
-    Start with Webcolors' HTML conformance and hex normalization tests,
-    now regression data. Distinguish ordinary calls from annotation
-    reads, decorators and effects of evaluating annotations during
-    import. Require a positive introspection control before narrowing
-    recommendations. Continue using the full test suite as the merge gate.
+59. **Measured annotation-aware selection offline.** On Webcolors,
+    five isolated header edits lose all 29 unnecessary recommendations.
+    Seven ordinary callers on the full pair keep conservative module
+    evidence and top-ten coverage rises from 7/24 to 10/24. All 27
+    affected authored examples survive, including annotation readers.
+    The first four qualifying changes across Tomli-W and Termcolor
+    preserve all 45 affected, 24 unaffected and five uncertain
+    selections. None qualifies for narrowing. Keep the proof offline.
+    These changes now serve as regression data. Review remains pending.
+    [Decision and results](../datasets/annotation-impact-v1/README.md) ·
+    [Budgets and misses](../datasets/annotation-impact-v1/BUDGETS.md)
+
+    Next, investigate the 22 Tomli-W IO false positives. Check whether
+    a changed typing import is used only inside a postponed annotation
+    behind a package re-export. Preserve the independent Mapping body
+    edit and the NamedTuple field consumption under changed annotation
+    mode. Require a new validation set before promoting a refinement.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

@@ -339,6 +339,28 @@ node**. Typed `evidence_edges` identify every hop; ties prefer `call`, `import`,
 The intersection of edge revision sets determines `path_revision`; an empty
 intersection is `mixed`. A changed test has a zero-hop path and its node presence.
 
+### Annotation edits and ordinary calls
+
+The shipped analyzer includes function annotations in the semantic
+fingerprint. A resolved call to an edited function can therefore rank
+an ordinary caller even when only a hint changed. The initialization
+outline skips ordinary function annotations. Aggregate module paths can
+still reach the same caller or a reader of annotation metadata. Neither
+mechanism proves what an annotation expression does at definition time.
+
+The [offline experiment](../datasets/annotation-impact-v1/PROOF.md)
+checks both source revisions and the typed graph after selection. In
+two passive flat modules it distinguishes literal calls from possible
+metadata consumers. A separate exact-source audit covers Webcolors.
+Only an isolated, proved delta can remove a recommendation. On a mixed
+change a second selection pass restores the proved definitions and
+must reproduce every graph edge and source span. A surviving witness
+can then replace an ordinary call to an annotation-only target. A call
+followed by a module hop remains conservative. All other recommendations
+keep their original evidence. The experiment runs only under scripts.
+The [fresh evaluation](../datasets/annotation-impact-v1/README.md)
+found no case in which the exclusion transferred.
+
 ### Scoped aggregate fallback
 
 `selection.py` separates full display fingerprints from propagation. A body-only
