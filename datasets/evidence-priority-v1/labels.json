@@ -1,0 +1,549 @@
+{
+  "independent_review": "pending",
+  "records": {
+    "tests/test_conformance.py::ConformanceTests.test_html_definition_conformance": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Name/hex lookup or validation only. The normalize_hex, name_to_hex and hex_to_name bodies and mapping data are unchanged. These calls do not inspect the new annotations or build an RGB record.",
+      "spans": {
+        "base": [
+          212,
+          220
+        ],
+        "head": [
+          212,
+          220
+        ]
+      }
+    },
+    "tests/test_conformance.py::ConformanceTests.test_svg_definition_conformance": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Conversion passes through hex_to_rgb (head 457\u2013464), which changes its conversion and constructs the new IntegerRGB type.",
+      "spans": {
+        "base": [
+          222,
+          229
+        ],
+        "head": [
+          222,
+          229
+        ]
+      }
+    },
+    "tests/test_conversion.py::ConversionTests.test_spelling_variants": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "The inner converter loop includes rgb_to_name using normalize_integer_triplet at head 493, then IntegerRGB._make at 346.",
+      "spans": {
+        "base": [
+          365,
+          418
+        ],
+        "head": [
+          365,
+          418
+        ]
+      }
+    },
+    "tests/test_conversion.py::HexConversionTests.test_hex_to_name": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Name/hex lookup or validation only. The normalize_hex, name_to_hex and hex_to_name bodies and mapping data are unchanged. These calls do not inspect the new annotations or build an RGB record.",
+      "spans": {
+        "base": [
+          17,
+          29
+        ],
+        "head": [
+          17,
+          29
+        ]
+      }
+    },
+    "tests/test_conversion.py::HexConversionTests.test_hex_to_name_specs": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Name/hex lookup or validation only. The normalize_hex, name_to_hex and hex_to_name bodies and mapping data are unchanged. These calls do not inspect the new annotations or build an RGB record.",
+      "spans": {
+        "base": [
+          46,
+          59
+        ],
+        "head": [
+          46,
+          59
+        ]
+      }
+    },
+    "tests/test_conversion.py::HexConversionTests.test_hex_to_name_unnamed": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Name/hex lookup or validation only. The normalize_hex, name_to_hex and hex_to_name bodies and mapping data are unchanged. These calls do not inspect the new annotations or build an RGB record.",
+      "spans": {
+        "base": [
+          31,
+          44
+        ],
+        "head": [
+          31,
+          44
+        ]
+      }
+    },
+    "tests/test_conversion.py::HexConversionTests.test_hex_to_rgb": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "At 73 all three literal rows enter the edited hex_to_rgb conversion. The distinct isinstance operand at 74 also reads the replaced IntegerRGB factory binding directly (base 44, head 43).",
+      "spans": {
+        "base": [
+          61,
+          75
+        ],
+        "head": [
+          61,
+          75
+        ]
+      }
+    },
+    "tests/test_conversion.py::HexConversionTests.test_hex_to_rgb_percent": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Conversion passes through hex_to_rgb (head 457\u2013464), which changes its conversion and constructs the new IntegerRGB type.",
+      "spans": {
+        "base": [
+          77,
+          91
+        ],
+        "head": [
+          77,
+          91
+        ]
+      }
+    },
+    "tests/test_conversion.py::IntegerRGBConversionTests.test_rgb_to_hex": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "The integer triplet reaches normalize_integer_triplet through rgb_to_hex or rgb_to_name (head 502 or 493), using IntegerRGB._make even before the name lookup can fail.",
+      "spans": {
+        "base": [
+          149,
+          161
+        ],
+        "head": [
+          149,
+          161
+        ]
+      }
+    },
+    "tests/test_conversion.py::IntegerRGBConversionTests.test_rgb_to_name": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "The integer triplet reaches normalize_integer_triplet through rgb_to_hex or rgb_to_name (head 502 or 493), using IntegerRGB._make even before the name lookup can fail.",
+      "spans": {
+        "base": [
+          101,
+          114
+        ],
+        "head": [
+          101,
+          114
+        ]
+      }
+    },
+    "tests/test_conversion.py::IntegerRGBConversionTests.test_rgb_to_name_specs": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "The integer triplet reaches normalize_integer_triplet through rgb_to_hex or rgb_to_name (head 502 or 493), using IntegerRGB._make even before the name lookup can fail.",
+      "spans": {
+        "base": [
+          131,
+          147
+        ],
+        "head": [
+          131,
+          147
+        ]
+      }
+    },
+    "tests/test_conversion.py::IntegerRGBConversionTests.test_rgb_to_name_unnamed": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "The integer triplet reaches normalize_integer_triplet through rgb_to_hex or rgb_to_name (head 502 or 493), using IntegerRGB._make even before the name lookup can fail.",
+      "spans": {
+        "base": [
+          116,
+          129
+        ],
+        "head": [
+          116,
+          129
+        ]
+      }
+    },
+    "tests/test_conversion.py::IntegerRGBConversionTests.test_rgb_to_rgb_percent": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "rgb_to_rgb_percent at head 530 builds the replacement PercentRGB via _make.",
+      "spans": {
+        "base": [
+          163,
+          178
+        ],
+        "head": [
+          163,
+          178
+        ]
+      }
+    },
+    "tests/test_conversion.py::NameConversionTests.test_name_to_hex": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Name/hex lookup or validation only. The normalize_hex, name_to_hex and hex_to_name bodies and mapping data are unchanged. These calls do not inspect the new annotations or build an RGB record.",
+      "spans": {
+        "base": [
+          188,
+          199
+        ],
+        "head": [
+          188,
+          199
+        ]
+      }
+    },
+    "tests/test_conversion.py::NameConversionTests.test_name_to_hex_bad_name": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Name/hex lookup or validation only. The normalize_hex, name_to_hex and hex_to_name bodies and mapping data are unchanged. These calls do not inspect the new annotations or build an RGB record.",
+      "spans": {
+        "base": [
+          201,
+          215
+        ],
+        "head": [
+          201,
+          215
+        ]
+      }
+    },
+    "tests/test_conversion.py::NameConversionTests.test_name_to_hex_specs": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Name/hex lookup or validation only. The normalize_hex, name_to_hex and hex_to_name bodies and mapping data are unchanged. These calls do not inspect the new annotations or build an RGB record.",
+      "spans": {
+        "base": [
+          217,
+          230
+        ],
+        "head": [
+          217,
+          230
+        ]
+      }
+    },
+    "tests/test_conversion.py::NameConversionTests.test_name_to_rgb": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Conversion passes through hex_to_rgb (head 457\u2013464), which changes its conversion and constructs the new IntegerRGB type.",
+      "spans": {
+        "base": [
+          232,
+          246
+        ],
+        "head": [
+          232,
+          246
+        ]
+      }
+    },
+    "tests/test_conversion.py::NameConversionTests.test_name_to_rgb_percent": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Conversion passes through hex_to_rgb (head 457\u2013464), which changes its conversion and constructs the new IntegerRGB type.",
+      "spans": {
+        "base": [
+          248,
+          262
+        ],
+        "head": [
+          248,
+          262
+        ]
+      }
+    },
+    "tests/test_conversion.py::PercentRGBConversionTests.test_rgb_percent_to_hex": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Percent-to-integer conversion reaches the edited normalization and the replaced record classes (head 355\u2013356, 369, 589), before any downstream name error.",
+      "spans": {
+        "base": [
+          326,
+          338
+        ],
+        "head": [
+          326,
+          338
+        ]
+      }
+    },
+    "tests/test_conversion.py::PercentRGBConversionTests.test_rgb_percent_to_name": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Percent-to-integer conversion reaches the edited normalization and the replaced record classes (head 355\u2013356, 369, 589), before any downstream name error.",
+      "spans": {
+        "base": [
+          272,
+          284
+        ],
+        "head": [
+          272,
+          284
+        ]
+      }
+    },
+    "tests/test_conversion.py::PercentRGBConversionTests.test_rgb_percent_to_name_specs": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Percent-to-integer conversion reaches the edited normalization and the replaced record classes (head 355\u2013356, 369, 589), before any downstream name error.",
+      "spans": {
+        "base": [
+          306,
+          324
+        ],
+        "head": [
+          306,
+          324
+        ]
+      }
+    },
+    "tests/test_conversion.py::PercentRGBConversionTests.test_rgb_percent_to_name_unnamed": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Percent-to-integer conversion reaches the edited normalization and the replaced record classes (head 355\u2013356, 369, 589), before any downstream name error.",
+      "spans": {
+        "base": [
+          286,
+          304
+        ],
+        "head": [
+          286,
+          304
+        ]
+      }
+    },
+    "tests/test_conversion.py::PercentRGBConversionTests.test_rgb_percent_to_rgb": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Percent-to-integer conversion reaches the edited normalization and the replaced record classes (head 355\u2013356, 369, 589), before any downstream name error.",
+      "spans": {
+        "base": [
+          340,
+          355
+        ],
+        "head": [
+          340,
+          355
+        ]
+      }
+    },
+    "tests/test_html5.py::HTML5Tests.test_parse_legacy_color": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Successful simple or legacy color parsing constructs the replaced HTML5SimpleColor type (head 650, 736 or 839).",
+      "spans": {
+        "base": [
+          61,
+          81
+        ],
+        "head": [
+          61,
+          81
+        ]
+      }
+    },
+    "tests/test_html5.py::HTML5Tests.test_parse_legacy_color_error": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Invalid inputs reject on unchanged type, length, syntax or sentinel checks (head 618\u2013639 or 687\u2013702) before record construction. No annotation inspection.",
+      "spans": {
+        "base": [
+          103,
+          110
+        ],
+        "head": [
+          103,
+          110
+        ]
+      }
+    },
+    "tests/test_html5.py::HTML5Tests.test_parse_legacy_color_hex": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Successful simple or legacy color parsing constructs the replaced HTML5SimpleColor type (head 650, 736 or 839).",
+      "spans": {
+        "base": [
+          92,
+          101
+        ],
+        "head": [
+          92,
+          101
+        ]
+      }
+    },
+    "tests/test_html5.py::HTML5Tests.test_parse_legacy_color_names": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Successful simple or legacy color parsing constructs the replaced HTML5SimpleColor type (head 650, 736 or 839).",
+      "spans": {
+        "base": [
+          83,
+          90
+        ],
+        "head": [
+          83,
+          90
+        ]
+      }
+    },
+    "tests/test_html5.py::HTML5Tests.test_parse_simple_color": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Successful simple or legacy color parsing constructs the replaced HTML5SimpleColor type (head 650, 736 or 839).",
+      "spans": {
+        "base": [
+          12,
+          25
+        ],
+        "head": [
+          12,
+          25
+        ]
+      }
+    },
+    "tests/test_html5.py::HTML5Tests.test_parse_simple_color_error": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Invalid inputs reject on unchanged type, length, syntax or sentinel checks (head 618\u2013639 or 687\u2013702) before record construction. No annotation inspection.",
+      "spans": {
+        "base": [
+          27,
+          42
+        ],
+        "head": [
+          27,
+          42
+        ]
+      }
+    },
+    "tests/test_html5.py::HTML5Tests.test_serialize_simple_color": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "The test itself constructs IntegerRGB and HTML5SimpleColor on lines 54\u201355 from the replaced bindings.",
+      "spans": {
+        "base": [
+          44,
+          59
+        ],
+        "head": [
+          44,
+          59
+        ]
+      }
+    },
+    "tests/test_normalization.py::NormalizationTests.test_normalize_hex": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Name/hex lookup or validation only. The normalize_hex, name_to_hex and hex_to_name bodies and mapping data are unchanged. These calls do not inspect the new annotations or build an RGB record.",
+      "spans": {
+        "base": [
+          13,
+          27
+        ],
+        "head": [
+          13,
+          27
+        ]
+      }
+    },
+    "tests/test_normalization.py::NormalizationTests.test_normalize_hex_format": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "Name/hex lookup or validation only. The normalize_hex, name_to_hex and hex_to_name bodies and mapping data are unchanged. These calls do not inspect the new annotations or build an RGB record.",
+      "spans": {
+        "base": [
+          29,
+          36
+        ],
+        "head": [
+          29,
+          36
+        ]
+      }
+    },
+    "tests/test_normalization.py::NormalizationTests.test_normalize_integer_rgb": {
+      "direct_edit": false,
+      "label": "unaffected",
+      "rationale": "The unchanged clipping expression at head 337 receives literal integers. No annotation read or record use.",
+      "spans": {
+        "base": [
+          38,
+          46
+        ],
+        "head": [
+          38,
+          46
+        ]
+      }
+    },
+    "tests/test_normalization.py::NormalizationTests.test_normalize_integer_triplet": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "Integer normalization builds IntegerRGB at head 346 and line 63 checks its type.",
+      "spans": {
+        "base": [
+          48,
+          64
+        ],
+        "head": [
+          48,
+          64
+        ]
+      }
+    },
+    "tests/test_normalization.py::NormalizationTests.test_normalize_percent_rgb": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "The percent value split and conversion at head 355\u2013356 run on the supplied strings directly or through percent triplet normalization.",
+      "spans": {
+        "base": [
+          66,
+          82
+        ],
+        "head": [
+          66,
+          82
+        ]
+      }
+    },
+    "tests/test_normalization.py::NormalizationTests.test_normalize_percent_triplet": {
+      "direct_edit": false,
+      "label": "affected",
+      "rationale": "The percent value split and conversion at head 355\u2013356 run on the supplied strings directly or through percent triplet normalization.",
+      "spans": {
+        "base": [
+          84,
+          99
+        ],
+        "head": [
+          84,
+          99
+        ]
+      }
+    }
+  },
+  "review": "source drafts",
+  "runtime": "unmeasured",
+  "scope": "Changed operation executed or changed module data read by the test on normal delivery. Count equivalent rewrites. Shared imports and annotation-only signature changes without introspection do not count. Condition on standard-library bindings and successful module initialization.",
+  "unreviewed": []
+}

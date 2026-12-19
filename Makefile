@@ -418,3 +418,7 @@ evaluate-inherited-read-ties:
 .PHONY: evaluate-setup-properties
 evaluate-setup-properties:
 	.venv/bin/python -m scripts.evaluate_setup_properties
+
+.PHONY: evaluate-evidence-priority
+evaluate-evidence-priority:
+	.venv/bin/python -m scripts.evaluate_evidence_priority
