@@ -426,3 +426,7 @@ evaluate-evidence-priority:
 .PHONY: evaluate-annotation-impact
 evaluate-annotation-impact:
 	.venv/bin/python -m scripts.evaluate_annotation_impact
+
+.PHONY: evaluate-postponed-imports
+evaluate-postponed-imports:
+	.venv/bin/python -m scripts.evaluate_postponed_imports

@@ -1,0 +1,124 @@
+"""Run the predeclared resource check. Only the analyzer invocation is timed."""
+
+import json
+import os
+import platform
+import resource
+import subprocess
+import sys
+from statistics import median
+from time import perf_counter_ns
+
+from codeimpact import analyzer
+from codeimpact.models import AnalysisRequest
+from codeimpact.real_evaluate import require
+from scripts import postponed_imports as candidate
+
+LIMITS = {"tomli_io": 20, "traitlets": 10}
+REPEATS = 6
+
+
+def trial():
+    data = json.load(sys.stdin)
+    request = AnalysisRequest.model_validate(data["request"])
+    engine = candidate if data["candidate"] else analyzer
+    start = perf_counter_ns()
+    report = engine.analyze(request, **data["settings"])
+    elapsed = perf_counter_ns() - start
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    from scripts import evaluate_fixed_budget as budget
+
+    if data["warmup"]:
+        budget.validate_report(request, report, indexer=engine.build_index)
+    print(
+        json.dumps(
+            dict(
+                ns=elapsed,
+                peak=peak * (1 if sys.platform == "darwin" else 1024),
+                sha256=budget.stable_digest(report),
+            )
+        )
+    )
+
+
+def collect(pair, settings):
+    samples = {"baseline": [], "candidate": []}
+    hashes = {}
+    for n in range(REPEATS + 1):
+        for key in samples if n % 2 == 0 else reversed(samples):
+            data = dict(
+                request=pair.model_dump(mode="json"),
+                settings=settings,
+                candidate=key == "candidate",
+                warmup=n == 0,
+            )
+            result = subprocess.run(
+                [sys.executable, "-m", "scripts.benchmark_postponed_imports", "--trial"],
+                input=json.dumps(data),
+                text=True,
+                capture_output=True,
+                check=True,
+                timeout=120,
+            )
+            row = json.loads(result.stdout)
+            digest = row.pop("sha256")
+            require(hashes.setdefault(key, digest) == digest, "Resource report drift")
+            if n:
+                samples[key].append(row)
+    return dict(
+        samples=samples,
+        hashes=hashes,
+        sizes=[
+            [len(v.files), sum(len(s.encode()) for s in v.files.values())]
+            for v in (pair.base, pair.head)
+        ],
+    )
+
+
+def assess(cases):
+    require(cases.keys() == LIMITS.keys(), "Resource population drift")
+    results = {}
+    for name, limit in LIMITS.items():
+        group = cases[name]
+        require(
+            (len(set(group["hashes"].values())) == 1) == (name == "traitlets"),
+            "Expected change only on qualifying case",
+        )
+        times, peaks = [], []
+        for key in ("baseline", "candidate"):
+            rows = group["samples"][key]
+            require(
+                len(rows) == REPEATS and all(r["ns"] > 0 and r["peak"] > 0 for r in rows),
+                "Missing resource trials",
+            )
+            times.append(median(r["ns"] for r in rows))
+            peaks.append(max(r["peak"] for r in rows))
+        results[name] = dict(
+            median_ns=times,
+            peak_bytes=peaks,
+            overhead_percent=round(100 * (times[1] / times[0] - 1), 3),
+            passed=times[1] * 100 <= times[0] * (100 + limit) and peaks[1] - peaks[0] <= 12 * 2**20,
+        )
+    return results
+
+
+def measure():
+    from scripts import evaluate_real_inherited_members as large
+    from scripts import search_annotation_impact as audit
+
+    small = next((q, s) for q, s, _ in audit.inputs() if q.label == "tomli_io")
+    cases = {"tomli_io": collect(*small), "traitlets": collect(*large.inputs()[:2])}
+    return dict(
+        system=platform.platform(),
+        python=platform.python_version(),
+        seed=os.environ.get("PYTHONHASHSEED"),
+        cases=cases,
+        results=assess(cases),
+    )
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--trial"]:
+        trial()
+    else:
+        print(json.dumps(measure(), indent=2, sort_keys=True))
