@@ -430,3 +430,7 @@ evaluate-annotation-impact:
 .PHONY: evaluate-postponed-imports
 evaluate-postponed-imports:
 	.venv/bin/python -m scripts.evaluate_postponed_imports
+
+.PHONY: evaluate-test-package-alias
+evaluate-test-package-alias:
+	.venv/bin/python -m scripts.evaluate_package_alias
