@@ -313,11 +313,22 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     [First result and budgets](../datasets/postponed-imports-v1/README.md) ·
     [Exact caller paths](../datasets/postponed-imports-v1/PROOF.md)
 
-    Next, use Tomli as regression data to investigate whether a test
-    package alias and sibling imports can be proved safe when the package
-    also assigns an exception's `__module__`. Protect the test that reads
-    this attribute if its assignment changes. Any refinement needs
-    previously unused validation changes before promotion.
+61. **Traced the test package alias and initialization order.**
+    The offline rule removes all 13 Tomli typing false positives.
+    The exception metadata reader stays seventh when its assignment
+    changes. The sibling imports, ordinary callers and readers are
+    checked on both revisions. No protected selection or affected
+    budget slot was lost. Both resource checks pass. None of the
+    four leads in 4,684 pairs re-exported the edited function.
+    Fresh transfer remains unmeasured. Keep production unchanged.
+    [Source trace](../datasets/test-package-alias-v1/TRACE.md) ·
+    [Decision and budgets](../datasets/test-package-alias-v1/README.md)
+
+    Next, examine the first-ranked private helper in the separate
+    Humanize control. Trace when moving a typing import behind a false
+    guard matters to a consumer. Preserve the 12 draft positives
+    reaching moved regex imports. Keep Humanize and Tomli as regression
+    data and require new transfer evidence before promotion.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

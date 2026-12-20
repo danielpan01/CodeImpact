@@ -373,6 +373,17 @@ against source. The fresh Tomli case reaches the parser through a test
 package alias and has additional initialization effects. No exclusion
 transferred, so the application does not use this filter.
 
+The [test package alias experiment](../datasets/test-package-alias-v1/TRACE.md)
+checks a separate four-hop path through a test initializer. It rebuilds
+the sibling import bindings and initialization order for each revision.
+A single exception `__module__` assignment is allowed only after an
+explicit re-export, with a proven builtin exception base and the
+unshadowed package name as the value. A changed assignment retains
+the reader's fallback to the package. Unresolved imports, cycles,
+other edits and metadata reads keep the original recommendations.
+The filter runs only in the offline comparison. No eligible fresh
+case was found.
+
 ### Scoped aggregate fallback
 
 `selection.py` separates full display fingerprints from propagation. A body-only

@@ -7863,3 +7863,52 @@ was handled as data.
 | Determinism | Seeds 11 and 73 in original and reversed file order matched the saved bytes of all three reports in 12 runs. Underlying stable analyzer hashes omit only elapsed time. All 701 original corpus, benchmark and dataset files matched the starting Git blobs. |
 | Resources | Six measured trials per engine after warmup. Median Tomli-W IO time rose 14.12% (93.044 → 106.182 ms), below the 20% budget. Traitlets varied by −5.405% (1,746.789 → 1,652.372 ms), within 10%. Neither maximum process peak grew. Both passed the 12 MiB allowance. |
 | Full check | `make check` passed on macOS with Python 3.12.0 and Node 24.2.0. Ruff lint and formatting passed, mypy checked 144 files, pytest reported 4,359 passed, one skipped, 89 warnings and 92% coverage. TypeScript and Vite built successfully. Dashboard behavior was unchanged. Browser E2E and hosted CI were not run. |
+
+## Test-package aliases, sibling imports and initialization
+
+Started on clean merged main at `ccd461850542694334496d098747b58a8265ca9a`
+(PR #158). Before edits, `make evaluate-postponed-imports`,
+`make evaluate-annotation-impact` and `make evaluate-evidence-priority`
+matched their pinned first results byte for byte. Tomli is regression
+data here. This comparison isolates the four-hop rule against the shipped
+analyzer. The prior three-hop candidate retains its own separate replay.
+
+**Keep the rule offline.** The candidate removes all 13 Tomli typing
+recommendations. Its primary search screened 4,684 first-parent pairs
+across 24 unrelated histories. None of four structural leads re-exported
+the edited function. Three also exceeded the test cap. The validation
+sample is empty, so fresh transfer is unmeasured. Humanize, the sole
+in-limit lead, is a separate preservation control. Its private helper
+has a first-ranked resolved call while all 12 draft positives reaching
+moved regex imports keep their recommendations.
+
+The original Tomli selections all score 20 via test method, test
+module, test initializer, production initializer and parser. Two
+methods call `load`, ten call `loads` and one checks the exception's
+module. Changing only the package assignment retains that reader at
+rank 7 with score 23. No case loses an affected or uncertain selection
+or an affected slot at K=1, 3, 5 or 10 in either population.
+
+| Whole head | Definitions | TP / FP / FN / TN, baseline → candidate | Uncertain selected |
+| --- | ---: | --- | ---: |
+| Tomli typing | 13 | 0 / 13 / 0 / 0 → 0 / 0 / 0 / 13 | 0 |
+| Tomli assignment control | 13 | 1 / 12 / 0 / 0 unchanged | 0 |
+| Four Tomli-W and Termcolor pairs | 74 | 45 / 24 / 0 / 0 unchanged | 5 |
+| 73 authored fixtures | 225 | 10 / 20 / 0 / 0 → 10 / 0 / 0 / 20 | 195 |
+| Humanize boundary control | 43 | 12 / 31 / 0 / 0 unchanged | 0 |
+
+Independent review remains pending. All upstream material was handled
+as data. Recall is undefined on the Tomli typing change because there
+are no draft positives.
+
+[Source observations and proof](../datasets/test-package-alias-v1/TRACE.md) ·
+[Search, controls and per-case budgets](../datasets/test-package-alias-v1/README.md) ·
+[Exact IDs, scores and revision evidence](../datasets/test-package-alias-v1/first-result.json)
+
+| Local verification | Observed result |
+| --- | --- |
+| Focused | 16 new tests passed. The combined run with postponed imports, annotation impact and evidence priority passed 144 tests. |
+| Replays | `make evaluate` matched the authored discrepancies. All three historical targets passed again. `make evaluate-test-package-alias` reproduced 80 cases with SHA-256 `1d19cdc1538854a64be341c07e3192a83d298baec032faf01ff3326e17736058`. The optional bare Git replay reproduced the ledger, exports and exclusion counts. |
+| Cost | Six alternating trials after warmup. Tomli median time rose 12.152% (216.659 → 242.988 ms), within 20%. Traitlets rose 0.092% (1,475.228 → 1,476.579 ms), within 10%. Both passed the 12 MiB additional peak RSS allowance. |
+| Determinism | Seeds 11 and 73 with original and reversed file order matched the saved bytes of all four reports in 16 runs. All 712 historical corpus, dataset and benchmark files matched their starting Git blobs. |
+| Full check | `make check` passed on macOS with Python 3.12.0. Ruff lint and formatting passed, mypy checked 144 files, pytest reported 4,375 passed, one skipped, 89 warnings and 92% coverage. TypeScript and Vite built successfully. Dashboard behavior was unchanged. Browser E2E and hosted CI were not run. |
