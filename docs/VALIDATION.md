@@ -7912,3 +7912,59 @@ are no draft positives.
 | Cost | Six alternating trials after warmup. Tomli median time rose 12.152% (216.659 → 242.988 ms), within 20%. Traitlets rose 0.092% (1,475.228 → 1,476.579 ms), within 10%. Both passed the 12 MiB additional peak RSS allowance. |
 | Determinism | Seeds 11 and 73 with original and reversed file order matched the saved bytes of all four reports in 16 runs. All 712 historical corpus, dataset and benchmark files matched their starting Git blobs. |
 | Full check | `make check` passed on macOS with Python 3.12.0. Ruff lint and formatting passed, mypy checked 144 files, pytest reported 4,375 passed, one skipped, 89 warnings and 92% coverage. TypeScript and Vite built successfully. Dashboard behavior was unchanged. Browser E2E and hosted CI were not run. |
+
+## Private calls and guarded typing imports
+
+**Decision — keep the candidate offline.** This experiment started on
+merged main at `039d94b5c0588215b41a0ee3f020a76c6aafdd16`. The
+test-package-alias, postponed-import and annotation-impact receipts
+reproduced byte for byte before editing. The new replay compares
+the shipped analyzer to one guarded-import rule. It preserves prior
+inputs, draft labels and evidence. Independent review remains pending.
+
+Both calls in `tests/test_time.py::test_date_and_delta` inspect
+ordinary return pairs. The unchanged default, datetime operations
+and conversion fallback do not use the moved Any import. An independent
+module dependency survives. The original resolved witness at rank 1
+and score 83 becomes a conservative witness at rank 18 and score 40.
+The new first pick, `tests/test_i18n.py::TestActivate.test_en_locale`,
+is also draft-unaffected. All 12 affected regex callers survive.
+Precision and recall at K = 1, 3, 5 and 10 are unchanged at 0 and 0,
+0 and 0, 1/5 and 1/12, and 2/10 and 2/12 respectively.
+
+| Whole-head sample | Definitions | TP / FP / FN / TN, baseline → candidate | Uncertain selected |
+| --- | ---: | --- | ---: |
+| Humanize full | 43 | 12 / 31 / 0 / 0 unchanged | 0 |
+| Humanize annotation only | 43 | 0 / 15 / 0 / 28 unchanged | 0 |
+| Humanize companion edits | 43 | 12 / 31 / 0 / 0 unchanged | 0 |
+| 26 guarded-import controls | 31 | 13 / 4 / 0 / 0 → 13 / 0 / 0 / 4 | 14 |
+| Tomli typing and separate assignment control | 26 | 1 / 25 / 0 / 0 unchanged | 0 |
+| Four Tomli-W and Termcolor pairs | 74 | 45 / 24 / 0 / 0 unchanged | 5 |
+| 73 previous authored fixtures | 225 | 10 / 20 / 0 / 0 unchanged | 195 |
+
+The two projections isolate the effect of the helper header while
+preserving its bindings. Recall is undefined on the annotation-only
+projection. In the mixed authored edit the surviving resolved call
+points to the independently changed body. Actual metadata consumers
+remain selected. Neither population loses a protected selection or
+an affected budget slot in any case.
+
+The [predeclared search](../datasets/guarded-typing-v1/PROTOCOL.md)
+exhausted 8,136 consecutive pairs in 44 histories. No private
+function matched the structural screen for caller review. A fresh
+false-positive removal is therefore unmeasured. The four authored
+removals and the rank change cannot establish transfer.
+
+[Humanize trace](../datasets/guarded-typing-v1/TRACE.md) ·
+[Proof and limits](../datasets/guarded-typing-v1/README.md) ·
+[All 108 cases at fixed budgets](../datasets/guarded-typing-v1/BUDGETS.md) ·
+[Exact IDs and revision evidence](../datasets/guarded-typing-v1/first-result.json)
+
+| Local verification | Observed result |
+| --- | --- |
+| Focused | 18 new tests passed. The combined run with guarded writes, test-package aliases, postponed imports and annotation impact passed 175 tests. |
+| Replays | `make evaluate` matched all recorded discrepancies. All three historical targets passed again. `make evaluate-guarded-typing` reproduced 108 cases with SHA-256 `ba688e9693f80ea6ee645d3a010d00de570800233218495b64934ba801714fe8`. |
+| Resources | Six alternating fresh trials after warmup. Humanize rose 14.351% (284.881 → 325.764 ms), within 20%. Traitlets rose 0.190% (1,440.436 → 1,443.168 ms), within 10%. Both passed the 12 MiB additional peak RSS limit. |
+| Determinism | Seeds 11 and 73 with original and reversed file order matched all four receipts in 16 runs. All 724 historical dataset, corpus and benchmark files matched the starting Git blobs. |
+| Search | A second traversal of all 44 bare repositories reproduced the 8,136 saved screening decisions exactly. No upstream source was run. |
+| Full check | `make check` passed on macOS with Python 3.12.0. Ruff lint and formatting passed, mypy checked 144 source files, and pytest reported 4,393 passed, one skipped, 89 warnings and 92% coverage. TypeScript and Vite built successfully. Dashboard behavior was unchanged. Browser E2E and hosted CI were not run. |
