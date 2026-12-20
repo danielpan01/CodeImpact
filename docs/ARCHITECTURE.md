@@ -396,6 +396,18 @@ report schema. The [two projections](../datasets/guarded-typing-v1/TRACE.md)
 check the Humanize witnesses outside the candidate. The filter remains
 offline because the bounded search yielded no eligible validation pair.
 
+The [initialization experiment](../datasets/initialization-impact-v1/README.md)
+applies an additional proof to the preceding offline result. It compares
+provider syntax after proving the two false guard bindings. A sole inert
+delta can lose an ordinary caller. In a mixed change, an existing import
+path to a changed sibling can replace the fallback only with independent
+binding and call-site checks on both sides. The Humanize locale tests
+keep conservative evidence through the time module. The formatters keep
+their existing recommendations because the graph cannot prove the whole
+route from each public call to the moved regex operation. The successor
+uses one analysis and preserves the graph. A separate comparison retains
+both reference rankings. No application behavior changes.
+
 ### Scoped aggregate fallback
 
 `selection.py` separates full display fingerprints from propagation. A body-only

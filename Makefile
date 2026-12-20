@@ -438,3 +438,7 @@ evaluate-test-package-alias:
 .PHONY: evaluate-guarded-typing
 evaluate-guarded-typing:
 	.venv/bin/python -m scripts.evaluate_guarded_typing
+
+.PHONY: evaluate-initialization-impact
+evaluate-initialization-impact:
+	.venv/bin/python -m scripts.evaluate_initialization_impact

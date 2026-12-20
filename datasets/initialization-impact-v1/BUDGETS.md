@@ -1,0 +1,162 @@
+# Precision and recall by case
+
+Each cell gives **precision · recall** as exact fractions. A dash means
+no denominator. Precision uses classified picks. Uncertain tests consume
+slots and are excluded from both numerators and denominators. Recall
+uses the full draft-affected population for the pool. The two pools
+differ only for Termcolor and the authored direct test edit.
+References are grouped only where their fractions match. Identical
+fractions can hide different picks.
+
+The [receipt](first-result.json) includes the ordered picks, affected
+and uncertain selections, missed positives, displacements and unused
+slots in each comparison. [Source audit](TRACE.md) explains the changes
+in membership. Cohorts overlap and should not be added together.
+
+| Case | Pool | Engine | K=1 | K=3 | K=5 | K=10 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `humanize_annotation` | both | all | 0/1 · — | 0/3 · — | 0/5 · — | 0/10 · — |
+| `humanize_companions` | both | all | 0/1 · 0/12 | 0/3 · 0/12 | 1/5 · 1/12 | 2/10 · 2/12 |
+| `humanize_private` | both | shipped, previous | 0/1 · 0/12 | 0/3 · 0/12 | 1/5 · 1/12 | 2/10 · 2/12 |
+| `humanize_private` | both | successor | 0/1 · 0/12 | 1/3 · 1/12 | 2/5 · 2/12 | 3/10 · 3/12 |
+| `init_companions` | both | all | 0/1 · 0/12 | 0/3 · 0/12 | 1/5 · 1/12 | 3/10 · 3/12 |
+| `init_guard` | both | all | 0/1 · — | 0/3 · — | 0/5 · — | 0/10 · — |
+| `termcolor_rgb` | whole head | all | 1/1 · 1/4 | 2/2 · 2/4 | 2/3 · 2/4 | 4/5 · 4/4 |
+| `termcolor_rgb` | unchanged | all | — · 0/2 | 0/1 · 0/2 | 1/2 · 1/2 | 2/3 · 2/2 |
+| `tomli_future` | both | all | 1/1 · 1/20 | 3/3 · 3/20 | 5/5 · 5/20 | 10/10 · 10/20 |
+| `tomli_io` | both | all | 0/1 · — | 0/3 · — | 0/5 · — | 0/10 · — |
+| `tomli_load` | both | all | 0/1 · — | 0/3 · — | 0/5 · — | 0/10 · — |
+| `tomli_mapping` | both | all | 1/1 · 1/21 | 3/3 · 3/21 | 5/5 · 5/21 | 9/10 · 9/21 |
+| `tomli_module` | both | all | 0/1 · 0/1 | 0/3 · 0/1 | 0/5 · 0/1 | 1/10 · 1/1 |
+| `init-alias_escape` | both | all | — · — | — · — | — · — | — · — |
+| `init-body` | both | all | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
+| `init-conflict` | both | all | — · — | — · — | — · — | — · — |
+| `init-foreign_guard` | both | all | — · — | — · — | — · — | — · — |
+| `init-format` | both | all | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
+| `init-hook` | both | all | — · — | — · — | — · — | — · — |
+| `init-import_cache` | both | shipped, previous | 0/1 · — | 0/1 · — | 0/1 · — | 0/1 · — |
+| `init-import_cache` | both | successor | — · — | — · — | — · — | — · — |
+| `init-inert` | both | shipped, previous | 0/1 · — | 0/1 · — | 0/1 · — | 0/1 · — |
+| `init-inert` | both | successor | — · — | — · — | — · — | — · — |
+| `init-initializer` | both | all | — · — | — · — | — · — | — · — |
+| `init-mode` | both | all | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
+| `init-mutation` | both | all | — · — | — · — | — · — | — · — |
+| `init-namespace` | both | shipped, previous | 0/1 · — | 0/1 · — | 0/1 · — | 0/1 · — |
+| `init-namespace` | both | successor | — · — | — · — | — · — | — · — |
+| `init-new_client` | whole head | all | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
+| `init-new_client` | unchanged | all | — · — | — · — | — · — | — · — |
+| `init-new_effect` | both | all | — · — | — · — | — · — | — · — |
+| `init-observer_at_setup` | both | all | — · — | — · — | — · — | — · — |
+| `init-read_guard` | both | all | — · — | — · — | — · — | — · — |
+| `init-read_state` | both | all | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
+| `init-rebound` | both | all | — · — | — · — | — · — | — · — |
+| `init-reverse` | both | shipped, previous | 0/1 · — | 0/1 · — | 0/1 · — | 0/1 · — |
+| `init-reverse` | both | successor | — · — | — · — | — · — | — · — |
+| `init-shadow` | both | all | — · — | — · — | — · — | — · — |
+| `init-state_only` | both | all | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
+| `init-true_guard` | both | all | — · — | — · — | — · — | — · — |
+| `init-wildcard` | both | all | — · — | — · — | — · — | — · — |
+| `init-wrong_order` | both | all | — · — | — · — | — · — | — · — |
+| `guard-alias_read` | both | all | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
+| `guard-base_eager` | both | all | — · — | — · — | — · — | — · — |
+| `guard-base_shadow` | both | all | — · — | — · — | — · — | — · — |
+| `guard-body` | both | all | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
+| `guard-decorator` | both | all | — · — | — · — | — · — | — · — |
+| `guard-default` | both | all | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
+| `guard-direct` | both | shipped | 0/1 · — | 0/1 · — | 0/1 · — | 0/1 · — |
+| `guard-direct` | both | previous, successor | — · — | — · — | — · — | — · — |
+| `guard-escape` | both | all | — · — | — · — | — · — | — · — |
+| `guard-export` | both | all | — · — | — · — | — · — | — · — |
+| `guard-head_eager` | both | all | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
+| `guard-head_shadow` | both | all | — · — | — · — | — · — | — · — |
+| `guard-hint_at_import` | both | all | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
+| `guard-initializer` | both | all | — · — | — · — | — · — | — · — |
+| `guard-local_typing` | both | all | — · — | — · — | — · — | — · — |
+| `guard-mixed` | both | all | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
+| `guard-mutated` | both | all | — · — | — · — | — · — | — · — |
+| `guard-ordinary` | both | shipped | 0/1 · — | 0/1 · — | 0/1 · — | 0/1 · — |
+| `guard-ordinary` | both | previous, successor | — · — | — · — | — · — | — · — |
+| `guard-readers` | both | shipped | 1/1 · 1/5 | 2/3 · 2/5 | 4/5 · 4/5 | 5/6 · 5/5 |
+| `guard-readers` | both | previous, successor | 1/1 · 1/5 | 3/3 · 3/5 | 5/5 · 5/5 | 5/5 · 5/5 |
+| `guard-real_guard` | both | all | — · — | — · — | — · — | — · — |
+| `guard-rebound` | both | all | — · — | — · — | — · — | — · — |
+| `guard-runtime` | both | all | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
+| `guard-runtime_class` | both | all | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
+| `guard-shadowed` | both | all | — · — | — · — | — · — | — · — |
+| `guard-standard` | both | shipped | 0/1 · — | 0/1 · — | 0/1 · — | 0/1 · — |
+| `guard-standard` | both | previous, successor | — · — | — · — | — · — | — · — |
+| `guard-string_hint` | both | all | — · — | — · — | — · — | — · — |
+| `guard-wildcard` | both | all | — · — | — · — | — · — | — · — |
+| `control-alias` | both | all | 0/1 · — | 0/3 · — | 0/3 · — | 0/3 · — |
+| `control-alias_again` | both | all | — · — | — · — | — · — | — · — |
+| `control-alias_dunder` | both | all | — · — | — · — | — · — | — · — |
+| `control-alias_module` | both | all | — · — | — · — | — · — | — · — |
+| `control-annotation_string` | both | all | 1/1 · 1/1 | 1/3 · 1/1 | 1/4 · 1/1 | 1/4 · 1/1 |
+| `control-arbitrary_program` | both | all | — · — | — · — | — · — | — · — |
+| `control-binding_use` | both | all | — · — | — · — | — · — | — · — |
+| `control-bridge_reader` | both | all | — · — | — · — | — · — | — · — |
+| `control-changed_assignment` | both | all | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
+| `control-changed_body` | both | all | — · 0/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
+| `control-changed_sibling` | both | all | — · 0/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
+| `control-class_alias` | both | all | — · — | — · — | — · — | — · — |
+| `control-class_effect` | both | all | — · — | — · — | — · — | — · — |
+| `control-cycle` | both | all | — · — | — · — | — · — | — · — |
+| `control-decorated` | both | all | — · — | — · — | — · — | — · — |
+| `control-different_type` | both | all | 0/1 · — | 0/3 · — | 0/3 · — | 0/3 · — |
+| `control-duplicate_source` | both | all | — · — | — · — | — · — | — · — |
+| `control-duplicate_write` | both | all | — · — | — · — | — · — | — · — |
+| `control-dynamic_default` | both | all | — · — | — · — | — · — | — · — |
+| `control-early_module` | both | all | — · — | — · — | — · — | — · — |
+| `control-exception_hook` | both | all | — · — | — · — | — · — | — · — |
+| `control-external_reader` | both | all | — · — | — · — | — · — | — · — |
+| `control-extra_import` | both | all | — · — | — · — | — · — | — · — |
+| `control-helper_touches` | both | all | — · — | — · — | — · — | — · — |
+| `control-hook_shadow` | both | all | — · — | — · — | — · — | — · — |
+| `control-import_star` | both | all | — · — | — · — | — · — | — · — |
+| `control-indirect_init` | both | all | — · — | — · — | — · — | — · — |
+| `control-leaf_init` | both | all | — · — | — · — | — · — | — · — |
+| `control-leak` | both | all | — · — | — · — | — · — | — · — |
+| `control-metaclass` | both | all | — · — | — · — | — · — | — · — |
+| `control-method_shadow` | both | all | 0/1 · — | 0/2 · — | 0/2 · — | 0/2 · — |
+| `control-missing_binding` | both | all | — · — | — · — | — · — | — · — |
+| `control-missing_sibling` | both | all | — · — | — · — | — · — | — · — |
+| `control-mixed_helper` | both | all | — · — | — · — | — · — | — · — |
+| `control-mode` | both | all | — · — | — · — | — · — | — · — |
+| `control-module_mutation` | both | all | — · — | — · — | — · — | — · — |
+| `control-name_shadow` | both | all | — · — | — · — | — · — | — · — |
+| `control-new_bridge` | both | all | — · — | — · — | — · — | — · — |
+| `control-new_rebind` | both | all | — · — | — · — | — · — | — · — |
+| `control-old_bridge` | both | all | — · — | — · — | — · — | — · — |
+| `control-old_rebind` | both | all | — · — | — · — | — · — | — · — |
+| `control-only_assignment` | both | all | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 | 1/1 · 1/1 |
+| `control-opaque` | both | all | — · — | — · — | — · — | — · — |
+| `control-ordinary` | both | all | 0/1 · — | 0/3 · — | 0/3 · — | 0/3 · — |
+| `control-other_origin` | both | all | — · — | — · — | — · — | — · — |
+| `control-package_reader` | both | all | — · — | — · — | — · — | — · — |
+| `control-plugin` | both | all | — · — | — · — | — · — | — · — |
+| `control-readers` | both | all | 1/1 · 1/5 | 3/3 · 3/5 | 4/5 · 4/5 | 5/8 · 5/5 |
+| `control-rebind` | both | all | — · — | — · — | — · — | — · — |
+| `control-reflect` | both | all | — · — | — · — | — · — | — · — |
+| `control-renamed` | both | all | 0/1 · — | 0/3 · — | 0/3 · — | 0/3 · — |
+| `control-shadow_base` | both | all | — · — | — · — | — · — | — · — |
+| `control-shadow_package` | both | all | — · — | — · — | — · — | — · — |
+| `control-shadow_typing` | both | all | — · — | — · — | — · — | — · — |
+| `control-shadow_value_error` | both | all | — · — | — · — | — · — | — · — |
+| `control-sibling_ancestor` | both | all | — · — | — · — | — · — | — · — |
+| `control-sibling_builder` | both | all | — · — | — · — | — · — | — · — |
+| `control-sibling_decorator` | both | all | — · — | — · — | — · — | — · — |
+| `control-sibling_default` | both | all | — · — | — · — | — · — | — · — |
+| `control-sibling_global` | both | all | — · — | — · — | — · — | — · — |
+| `control-sibling_shadow` | both | all | — · — | — · — | — · — | — · — |
+| `control-star` | both | all | — · — | — · — | — · — | — · — |
+| `control-star_leaf` | both | all | — · — | — · — | — · — | — · — |
+| `control-string_reader` | both | all | — · — | — · — | — · — | — · — |
+| `control-syntax_error` | both | all | — · — | — · — | — · — | — · — |
+| `control-target_shadow` | both | all | — · — | — · — | — · — | — · — |
+| `control-test_alias_exports` | both | all | — · — | — · — | — · — | — · — |
+| `control-test_hook` | both | all | — · — | — · — | — · — | — · — |
+| `control-unbound_default` | both | all | — · — | — · — | — · — | — · — |
+| `control-undeclared` | both | all | — · — | — · — | — · — | — · — |
+| `control-wrong_relative` | both | all | — · — | — · — | — · — | — · — |
+| `control-wrong_target` | both | all | — · — | — · — | — · — | — · — |
+| `control-wrong_value` | both | all | — · — | — · — | — · — | — · — |

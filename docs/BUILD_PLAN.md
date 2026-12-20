@@ -336,11 +336,24 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     [Caller and companion trace](../datasets/guarded-typing-v1/TRACE.md) ·
     [First result and decision](../datasets/guarded-typing-v1/README.md)
 
-    Next, trace the shared module fallback behind the first Humanize
-    locale tests and the nearby affected formatter tests. Establish
-    which initialization effects each caller observes before narrowing
-    any fallback. Use the existing cases only as regressions. Require
-    independent transfer and fixed-budget preservation before promotion.
+63. **Distinguished equivalent guard initialization from state reads.**
+    The offline successor moves the two Humanize locale tests from
+    guarded-typing ranks 1 and 2 to 38 and 39. Both keep independent
+    evidence through the time module. The grouped integer and years
+    tests keep their original witnesses. All 12 draft positives
+    survive. Compared with both references, affected counts at 1, 3,
+    5 and 10 rise from 0, 0, 1 and 2 to 0, 1, 2 and 3. Both resource
+    checks pass. No qualifying fresh change was found in 8,136 pairs.
+    Keep production unchanged.
+    [Source and displacement audit](../datasets/initialization-impact-v1/TRACE.md) ·
+    [Release decision](../datasets/initialization-impact-v1/README.md)
+
+    Next, investigate the missing evidence from public formatter calls
+    through package exports to reached body changes. Distinguish the
+    new first pick's short intervals from multi-year formatting. Keep
+    the current fallbacks wherever initialization or branch reachability
+    remains uncertain. Treat Humanize as regression data and predeclare
+    a fresh search that can include companion edits.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned
