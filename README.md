@@ -66,6 +66,7 @@ A change to `discount(total)` can affect an unchanged API test through `test_cre
 | **Postponed typing imports** | An offline proof removes 22 Tomli-W recommendations for an annotation-only use of a changed import. All 13 false positives on the fresh Tomli change remain. Production behavior stays unchanged. [Caller traces](datasets/postponed-imports-v1/PROOF.md) · [Release decision](datasets/postponed-imports-v1/README.md) |
 | **Test package aliases** | A separate offline proof removes all 13 Tomli draft false positives and keeps the exception metadata reader when its assignment changes. No eligible fresh case was found. [Test-by-test trace](datasets/test-package-alias-v1/TRACE.md) · [Results and limits](datasets/test-package-alias-v1/README.md) |
 | **Guarded typing imports** | An offline candidate moves Humanize’s first pick to rank 18 on independent module evidence. All 12 affected tests survive. No eligible fresh change was found. [Trace](datasets/guarded-typing-v1/TRACE.md) · [Decision and budgets](datasets/guarded-typing-v1/README.md) |
+| **Initialization dependencies** | An offline successor keeps all 12 Humanize draft positives and recovers one additional affected pick at each of K=3, 5 and 10. No eligible fresh change was found. [Source audit](datasets/initialization-impact-v1/TRACE.md) · [Results](datasets/initialization-impact-v1/README.md) |
 | **Constructor and factory arguments** | Tracks bounded default overrides, partial factories, forwarded options and early exits; uncertain cases retain recommendations. |
 | **Bounded test discovery** | Recognizes `test_` definitions and direct mixed-case methods of statically identified `unittest.TestCase` classes in `test.py`, `test_*.py` and `*_test.py`. |
 | **Explainable test priorities** | Uses cycle-safe reverse traversal and deterministic heuristic scores, with a typed evidence path for each recommendation. |
@@ -823,6 +824,7 @@ make evaluate-annotation-impact
 make evaluate-postponed-imports
 make evaluate-test-package-alias
 make evaluate-guarded-typing
+make evaluate-initialization-impact
 make verify-pilot
 cd web
 npm run install:browsers

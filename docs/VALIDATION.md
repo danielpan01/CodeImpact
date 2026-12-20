@@ -7968,3 +7968,59 @@ removals and the rank change cannot establish transfer.
 | Determinism | Seeds 11 and 73 with original and reversed file order matched all four receipts in 16 runs. All 724 historical dataset, corpus and benchmark files matched the starting Git blobs. |
 | Search | A second traversal of all 44 bare repositories reproduced the 8,136 saved screening decisions exactly. No upstream source was run. |
 | Full check | `make check` passed on macOS with Python 3.12.0. Ruff lint and formatting passed, mypy checked 144 source files, and pytest reported 4,393 passed, one skipped, 89 warnings and 92% coverage. TypeScript and Vite built successfully. Dashboard behavior was unchanged. Browser E2E and hosted CI were not run. |
+
+## Initialization dependencies and incidental module fallbacks
+
+**Keep the successor offline.** Starting on merged main at
+`b1742f1a1e2214594fd57b46b1caf2902bd204d9`, the guarded-typing,
+test-package-alias and postponed-import gates reproduced their
+original bytes before editing. The new experiment compares the
+shipped and guarded-typing results separately with the incremental
+candidate. It verifies all 108 historical cases, two new projections
+and 24 new controls. Independent review of the draft labels is pending.
+
+Humanize's English and French-then-None tests read unchanged translation
+state. Both guards are false, leaving the os and pathlib imports
+inactive. The fallback through activate no longer explains these
+callers as well as their independent path through the time module.
+Both retain conservative evidence at score 30, ranks 38 and 39.
+The two formatter tests reach moved regex imports. The graph lacks
+complete public call paths to those operations, so their original
+witnesses remain. All 43 full-change recommendations survive, including
+all 12 draft positives. The new first pick is still draft-unaffected.
+
+| Humanize full change | K=1 | K=3 | K=5 | K=10 |
+| --- | ---: | ---: | ---: | ---: |
+| Affected picks, shipped | 0 | 0 | 1 | 2 |
+| Affected picks, guarded typing | 0 | 0 | 1 | 2 |
+| Affected picks, successor | 0 | 1 | 2 | 3 |
+| Successor precision | 0/1 | 1/3 | 2/5 | 3/10 |
+| Successor recall | 0/12 | 1/12 | 2/12 | 3/12 |
+
+The isolated guard view loses four draft false positives and retains
+39. Its recall is undefined. The companion-only view retains all 43
+recommendations and the previous witnesses. The 24 controls retain
+six affected and 16 uncertain selections and remove four ordinary
+callers. Neither reference loses a protected selection or an affected
+slot in either pool in any case.
+
+The [bounded search](../datasets/initialization-impact-v1/PROTOCOL.md)
+covered 8,136 pairs from 44 repositories. No guard exchange or
+observable state edit met the structural requirements. The ten
+literal candidates had no direct module-function reader. No eligible
+fresh change establishes a false-positive removal. The original
+two-reference result, empty transfer sample and measurements are frozen.
+
+[Source and displacement audit](../datasets/initialization-impact-v1/TRACE.md) ·
+[Scope and release decision](../datasets/initialization-impact-v1/README.md) ·
+[All case budgets](../datasets/initialization-impact-v1/BUDGETS.md) ·
+[Exact IDs, replacements and evidence](../datasets/initialization-impact-v1/first-result.json)
+
+| Local verification | Observed result |
+| --- | --- |
+| Focused | All 21 new tests passed. The combined run with guarded typing, test-package aliases and postponed imports passed 124 tests. |
+| Replays | `make evaluate` matched the authored discrepancies. All three historical gates passed. `make evaluate-initialization-impact` reproduced 134 cases with SHA-256 `d17a5d5aee655ba0f5d3768d58d2ed4af84dad67aceebc51ce905e964b0cc3c0`. A second bare-source pass verified all 8,136 decisions. |
+| Resources | Six balanced trials per arm after warmup. Humanize rose 10.195% over guarded typing and 26.475% over shipped, within 20% and 35%. Traitlets rose 0.283% and 0.613%, within 10%. Both cases passed the 12 MiB additional peak RSS limits. |
+| Determinism | Seeds 11 and 73 and both file orders produced 16 byte-identical comparisons across the four reports. |
+| Integrity | All 734 historical dataset, corpus and benchmark files matched their Git blobs at the starting commit. |
+| Full check | `make check` passed on macOS with Python 3.12.0. Ruff lint and formatting passed. Mypy checked 144 source files. Pytest reported 4,414 passed, one skipped, 89 warnings and 92% coverage. TypeScript and Vite built successfully. Dashboard behavior was unchanged. Browser E2E and hosted CI were not run. |
