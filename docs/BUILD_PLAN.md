@@ -324,11 +324,23 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     [Source trace](../datasets/test-package-alias-v1/TRACE.md) ·
     [Decision and budgets](../datasets/test-package-alias-v1/README.md)
 
-    Next, examine the first-ranked private helper in the separate
-    Humanize control. Trace when moving a typing import behind a false
-    guard matters to a consumer. Preserve the 12 draft positives
-    reaching moved regex imports. Keep Humanize and Tomli as regression
-    data and require new transfer evidence before promotion.
+62. **Separated private calls from guarded typing metadata.**
+    On Humanize, the direct call observes an unchanged computation.
+    An independent initialization path keeps the recommendation at
+    rank 18 with score 40. All 12 regex positives survive. Affected
+    counts at 1, 3, 5 and 10 stay 0, 0, 1 and 2. The only removals
+    are four authored controls. The resource checks pass. Across
+    8,136 pairs in 44 histories no fresh pair met the structural
+    criteria. Keep the rule offline. The new first pick is also
+    draft-unaffected.
+    [Caller and companion trace](../datasets/guarded-typing-v1/TRACE.md) ·
+    [First result and decision](../datasets/guarded-typing-v1/README.md)
+
+    Next, trace the shared module fallback behind the first Humanize
+    locale tests and the nearby affected formatter tests. Establish
+    which initialization effects each caller observes before narrowing
+    any fallback. Use the existing cases only as regressions. Require
+    independent transfer and fixed-budget preservation before promotion.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

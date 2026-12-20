@@ -434,3 +434,7 @@ evaluate-postponed-imports:
 .PHONY: evaluate-test-package-alias
 evaluate-test-package-alias:
 	.venv/bin/python -m scripts.evaluate_package_alias
+
+.PHONY: evaluate-guarded-typing
+evaluate-guarded-typing:
+	.venv/bin/python -m scripts.evaluate_guarded_typing

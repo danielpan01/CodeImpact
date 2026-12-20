@@ -384,6 +384,18 @@ other edits and metadata reads keep the original recommendations.
 The filter runs only in the offline comparison. No eligible fresh
 case was found.
 
+The [guarded typing experiment](../datasets/guarded-typing-v1/README.md)
+checks a direct private call separately from the module that defines it.
+It verifies the binding and call sites on each side of a move behind a
+false guard. Only a closed pair of modules can lose a recommendation.
+A second changed direct callee keeps resolved evidence. A package with
+changed sibling imports can retain a conservative path through the
+helper to its module. The candidate uses the existing graph from one
+analysis, keeps the scoring formula and never edits the application
+report schema. The [two projections](../datasets/guarded-typing-v1/TRACE.md)
+check the Humanize witnesses outside the candidate. The filter remains
+offline because the bounded search yielded no eligible validation pair.
+
 ### Scoped aggregate fallback
 
 `selection.py` separates full display fingerprints from propagation. A body-only
