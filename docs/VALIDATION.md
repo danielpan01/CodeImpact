@@ -7810,3 +7810,56 @@ No upstream source was run and no runtime outcomes were measured.
 | Determinism | Seeds 11 and 73 in both file orders matched all four saved evaluations byte for byte in 16 runs. Only variable `stats.elapsed_ms` is omitted from each underlying canonical analyzer digest. All 682 historical corpus, benchmark and dataset files matched their starting Git blobs. |
 | Cost | Six trials per engine and input. Median full Webcolors time rose from 152.065 to 317.428 ms with the additional selection pass. Traitlets took 1,506.173 and 1,482.321 ms, with peak RSS 132.41 and 135.19 MiB. [Conditions and individual samples](../datasets/annotation-impact-v1/RESOURCES.md) |
 | Full check | `make check` passed on macOS with Python 3.12.0 and Node 24.2.0. Ruff passed, mypy checked 144 files, pytest reported 4,290 passed, one Linux-only skip, 89 warnings and 92% coverage, and TypeScript and Vite built successfully. Dashboard behavior did not change. Browser E2E and hosted CI were not run. |
+
+## Postponed typing imports through package re-exports
+
+Started on clean merged main at `03c7d9d0e59f47da621cc0dd3c0177c9d8406149`
+(PR #157). Before edits, `make evaluate-annotation-impact` reproduced
+`a9663dfa818a003c01fa764364841bdf229a47ff39a0a54615f133ad792b54cc`
+and `make evaluate-evidence-priority` reproduced
+`2f320ead12970d0fc29e86a6564f19ac5a33832de2d94ce56e38b2985a32d091`.
+The four source pairs and their draft labels remain pinned in the
+original audit. They are development data in this separate replay.
+
+**Release decision — keep the candidate offline.** The source proof
+removes the 22 unnecessary Tomli-W IO selections. The changed typing
+name at line 8 is used only in the postponed field at 30. Both
+revisions re-export the same two functions at package line 4. One
+test calls `dump` and 21 call `dumps`. All baseline paths are conservative
+three-hop dependencies on writer initialization with score 30.
+The Mapping body checks, changed NamedTuple field evaluation and
+Termcolor selections retain exact evidence.
+
+| Whole head | Definitions | TP / FP / FN / TN, baseline → candidate | Uncertain selected |
+| --- | ---: | --- | ---: |
+| Tomli-W IO | 22 | 0 / 22 / 0 / 0 → 0 / 0 / 0 / 22 | 0 |
+| Tomli-W Mapping | 22 | 21 / 1 / 0 / 0 unchanged | 0 |
+| Tomli-W future annotations | 20 | 20 / 0 / 0 / 0 unchanged | 0 |
+| Termcolor RGB | 10 | 4 / 1 / 0 / 0 unchanged | 5 |
+| 57 authored controls | 63 | 15 / 6 / 0 / 0 → 15 / 0 / 0 / 6 | 42 |
+| Fresh Tomli | 13 | 0 / 13 / 0 / 0 unchanged | 0 |
+
+The predeclared search covered 1,752 decisions in 12 histories.
+Only one of four leads met the sample rules. The other three exceeded
+80 discovered tests. The frozen candidate first rejects Tomli's
+additional package files. Relative imports, an exception class mutation
+and the test package alias also exceed its scope. All 13 four-hop
+paths survive. The fresh sample has no affected tests, so recall is
+undefined. The independent authored signature reader retained its
+witness. No case lost an affected slot at K=1, 3, 5 or 10 in either the
+unchanged or whole-head population. No affected or uncertain selection
+was lost. Independent review remains pending. All upstream material
+was handled as data.
+
+[Search, resources and per-case budgets](../datasets/postponed-imports-v1/README.md) ·
+[Tomli-W call sites](../datasets/postponed-imports-v1/PROOF.md) ·
+[Fresh rationales](../datasets/postponed-imports-v1/labels.json) ·
+[Exact IDs and revision evidence](../datasets/postponed-imports-v1/first-result.json)
+
+| Local verification | Observed result |
+| --- | --- |
+| Focused | 69 passed in the two new files. The combined run with annotation impact and evidence priority passed 128 tests, including one-sided evidence loss, positive controls, drift checks and a single analysis per candidate invocation. |
+| Replays | `make evaluate` matched all recorded discrepancies. Both previous gates passed again. `make evaluate-postponed-imports` reproduced 62 cases with SHA-256 `bcf27ca9579dd8ce87e6bf39f96b0e5cfd5180a2b8d1938fedf20865c5a0a2fb`. The optional bare history replay reproduced the search decisions. |
+| Determinism | Seeds 11 and 73 in original and reversed file order matched the saved bytes of all three reports in 12 runs. Underlying stable analyzer hashes omit only elapsed time. All 701 original corpus, benchmark and dataset files matched the starting Git blobs. |
+| Resources | Six measured trials per engine after warmup. Median Tomli-W IO time rose 14.12% (93.044 → 106.182 ms), below the 20% budget. Traitlets varied by −5.405% (1,746.789 → 1,652.372 ms), within 10%. Neither maximum process peak grew. Both passed the 12 MiB allowance. |
+| Full check | `make check` passed on macOS with Python 3.12.0 and Node 24.2.0. Ruff lint and formatting passed, mypy checked 144 files, pytest reported 4,359 passed, one skipped, 89 warnings and 92% coverage. TypeScript and Vite built successfully. Dashboard behavior was unchanged. Browser E2E and hosted CI were not run. |

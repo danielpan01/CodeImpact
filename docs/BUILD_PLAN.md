@@ -302,11 +302,22 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     [Decision and results](../datasets/annotation-impact-v1/README.md) ·
     [Budgets and misses](../datasets/annotation-impact-v1/BUDGETS.md)
 
-    Next, investigate the 22 Tomli-W IO false positives. Check whether
-    a changed typing import is used only inside a postponed annotation
-    behind a package re-export. Preserve the independent Mapping body
-    edit and the NamedTuple field consumption under changed annotation
-    mode. Require a new validation set before promoting a refinement.
+60. **Traced postponed typing imports through package re-exports.**
+    The offline proof removes all 22 Tomli-W IO false positives,
+    distinguishing one `dump` caller from 21 `dumps` users. It preserves
+    all 45 affected and five uncertain selections on the original pairs,
+    including Mapping, NamedTuple and Termcolor. Both resource checks
+    pass. The only qualifying fresh pair across 12 histories is Tomli.
+    All 13 false positives survive its extra package and test imports.
+    Keep production unchanged. Independent label review remains pending.
+    [First result and budgets](../datasets/postponed-imports-v1/README.md) ·
+    [Exact caller paths](../datasets/postponed-imports-v1/PROOF.md)
+
+    Next, use Tomli as regression data to investigate whether a test
+    package alias and sibling imports can be proved safe when the package
+    also assigns an exception's `__module__`. Protect the test that reads
+    this attribute if its assignment changes. Any refinement needs
+    previously unused validation changes before promotion.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

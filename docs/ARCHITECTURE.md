@@ -361,6 +361,18 @@ keep their original evidence. The experiment runs only under scripts.
 The [fresh evaluation](../datasets/annotation-impact-v1/README.md)
 found no case in which the exclusion transferred.
 
+The [postponed-import experiment](../datasets/postponed-imports-v1/PROOF.md)
+runs the shipped analyzer once. A separate script checks the source
+behind three-hop test → test module → package → child fallbacks.
+Each revision must bind the changed typing names only in the changed
+postponed fields. The proof compares the remaining executable ASTs,
+checks the public bindings and rejects metadata reads or escapes.
+Only a proved ordinary caller can leave the selection. Every other
+witness must match exactly. The offline replay validates both reports
+against source. The fresh Tomli case reaches the parser through a test
+package alias and has additional initialization effects. No exclusion
+transferred, so the application does not use this filter.
+
 ### Scoped aggregate fallback
 
 `selection.py` separates full display fingerprints from propagation. A body-only
