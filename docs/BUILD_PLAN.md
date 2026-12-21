@@ -348,12 +348,25 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     [Source and displacement audit](../datasets/initialization-impact-v1/TRACE.md) ·
     [Release decision](../datasets/initialization-impact-v1/README.md)
 
-    Next, investigate the missing evidence from public formatter calls
-    through package exports to reached body changes. Distinguish the
-    new first pick's short intervals from multi-year formatting. Keep
-    the current fallbacks wherever initialization or branch reachability
-    remains uncertain. Treat Humanize as regression data and predeclare
-    a fresh search that can include companion edits.
+64. **Traced public formatter calls to edited operations.**
+    The offline successor moves Humanize's grouped integer and
+    multi-year tests from ranks 2 and 5 to 1 and 2. The short intervals
+    bypass grouping and retain conservative evidence at rank 3.
+    All 12 draft positives survive. The first ten picks include three
+    affected tests. All protection and resource checks pass across
+    157 cases. The fresh Cachetools change yields the same 22 selections
+    and order in all three arms. No fresh gain, so keep production
+    unchanged.
+    [Caller and branch evidence](../datasets/formatter-exports-v1/TRACE.md) ·
+    [Comparison and release decision](../datasets/formatter-exports-v1/README.md)
+
+    Next, trace explicit public decorator factories through a returned
+    wrapper to the operation reached on a later call. Start with the
+    Cachetools locked misses at ranks 18 and 20 and the unlocked
+    bypasses at 17 and 19. Separate creation, invocation, cache state
+    and lock choice. Preserve the independent method and function
+    edits. Treat Cachetools and Humanize as regressions. Require
+    fresh transfer under a predeclared search before promotion.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

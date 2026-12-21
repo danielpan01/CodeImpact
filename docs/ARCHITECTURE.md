@@ -245,6 +245,20 @@ membership stay intact. Upgraded paths use the existing scoring formula.
 Each revision supplies its own caller and callee ranges.
 [Humanize source trace and measured result](REAL_EVALUATION_V4.md#humanize-explicit-re-export-successor)
 
+The [offline formatter experiment](../datasets/formatter-exports-v1/README.md)
+starts with recommendations from the initialization successor. Each
+revision must bind a public name through one explicit import, establish
+the relevant package setup and prove which numeric branch reaches an
+edited operation. A direct test call may forward once over an existing
+sibling call. An unchanged early return, unknown input or incomplete
+import keeps the preceding evidence. The candidate adds only missing
+call edges to existing definitions, merges the two source locations
+with the ordinary edge ID algorithm and reuses the call score. It
+retains selection membership and independent edges. A separate validator
+rebuilds each revision's index. The [fresh Cachetools audit](../datasets/formatter-exports-v1/TRACE.md#fresh-control-with-returned-wrappers)
+requires reasoning about a returned decorator and a later wrapper
+invocation. No gain transferred, so the shipped path remains unchanged.
+
 ### Bounded function-local imports
 
 An `import` or `from ... import` statement directly in a function/async-function
