@@ -442,3 +442,7 @@ evaluate-guarded-typing:
 .PHONY: evaluate-initialization-impact
 evaluate-initialization-impact:
 	.venv/bin/python -m scripts.evaluate_initialization_impact
+
+.PHONY: evaluate-formatter-exports
+evaluate-formatter-exports:
+	.venv/bin/python -m scripts.evaluate_formatter_exports

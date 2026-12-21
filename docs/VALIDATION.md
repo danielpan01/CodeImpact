@@ -8024,3 +8024,59 @@ two-reference result, empty transfer sample and measurements are frozen.
 | Determinism | Seeds 11 and 73 and both file orders produced 16 byte-identical comparisons across the four reports. |
 | Integrity | All 734 historical dataset, corpus and benchmark files matched their Git blobs at the starting commit. |
 | Full check | `make check` passed on macOS with Python 3.12.0. Ruff lint and formatting passed. Mypy checked 144 source files. Pytest reported 4,414 passed, one skipped, 89 warnings and 92% coverage. TypeScript and Vite built successfully. Dashboard behavior was unchanged. Browser E2E and hosted CI were not run. |
+
+## Public formatter exports and reached operations
+
+**Keep the rule offline.** Merged main
+`04fbbbce3d080294f34920c5e66796ea43d71c8d` reproduced the initialization,
+guarded typing and test-package alias receipts byte for byte before edits.
+The [successor](../datasets/formatter-exports-v1/README.md) preserves
+all 134 earlier cases and adds 22 controls and the first eligible fresh
+change from a bounded 44-project search. All labels remain drafts.
+
+In both Humanize revisions the first assertions at
+`tests/test_i18n.py:45,73` call the explicit exports at
+`src/humanize/__init__.py:12,21`. The first supplies 10,000,000.
+The second converts 38,915,424,000 seconds to 1,234 years and calls
+intcomma at time.py:220. Both reach the re binding at number.py:6 → 168
+and substitution at 169 → 171. Their new bilateral call witnesses
+score 83 and 73, replacing the activation fallbacks. The previous
+first pick uses three seconds, 67 seconds and ordinal 5. It keeps
+the conservative score of 40 at rank 3. All 43 selections remain,
+including all 12 draft positives.
+
+| Affected picks | K=1 | K=3 | K=5 | K=10 |
+| --- | ---: | ---: | ---: | ---: |
+| Full Humanize, shipped | 0 | 0 | 1 | 2 |
+| Full Humanize, initialization | 0 | 1 | 2 | 3 |
+| Full Humanize, candidate | 1 | 2 | 2 | 3 |
+| Humanize candidate precision | 1/1 | 2/3 | 2/5 | 3/10 |
+| Humanize candidate recall | 1/12 | 2/12 | 2/12 | 3/12 |
+| Fresh Cachetools, all three | 1 | 3 | 5 | 8 |
+| Cachetools precision | 1/1 | 3/3 | 5/5 | 8/10 |
+| Cachetools recall | 1/10 | 3/10 | 5/10 | 8/10 |
+
+The [source screen](../datasets/formatter-exports-v1/search.json)
+found 45 leads in 8,136 pairs. The first qualified. Both Cachetools
+snapshots and 39 draft labels were frozen before measurement.
+All three arms selected the same 22 definitions, including all ten
+draft positives. Two affected callers of the public cached export
+rank 18 and 20. They require proving a returned wrapper's later locked
+cache miss. The fresh report hashes match, so neither a new affected
+selection nor a ranking gain transferred. There were no lost affected
+or uncertain selections and no per-case loss of affected slots in
+either pool against either reference.
+
+[Source traces and displacements](../datasets/formatter-exports-v1/TRACE.md) ·
+[Ordered picks](../datasets/formatter-exports-v1/PICKS.md) ·
+[Per-case precision and recall](../datasets/formatter-exports-v1/BUDGETS.md) ·
+[Exact IDs and evidence](../datasets/formatter-exports-v1/first-result.json)
+
+| Local verification | Observed result |
+| --- | --- |
+| Regressions | The reference failed eight of the first 22 tests. All 40 new tests passed. The focused run with initialization, guarded typing and test-package aliases passed 95 tests. |
+| Replays | `make evaluate` matched all authored discrepancies. The three historical targets and `make evaluate-formatter-exports` passed. The latter reproduces 157 cases with SHA-256 `1dc8030e549b29ad81666f8ebbfe629dee7a8288103d215942fb2732b254d1e6`. A second bare-history screen reproduced all 8,136 decisions. |
+| Resources | Six balanced measured processes per arm after warm-up. Humanize took 450.831 ms median, +47.288% over shipped and +18.281% over initialization, within +50% and +20%. Traitlets took 1,639.341 ms, −6.335% and +1.894%, within +10% against each. Both passed the additional 12 MiB maximum RSS limits. |
+| Determinism | Seeds 11 and 73 with original and reversed file order matched all four receipts byte for byte in 16 runs. A separate local calculation cross-checked 3,768 budget rows and 5,423 edge uses across the three arms. |
+| Integrity | All 744 historical dataset, corpus and benchmark files matched their Git blobs at the starting commit. Production source and dashboard files are unchanged. |
+| Full check | `make check` passed on macOS with Python 3.12.0. Ruff lint and formatting passed on 427 files. Mypy checked 144 source files. Pytest reported 4,454 passed, one skipped, 89 warnings and 92% coverage in 6,112.15 seconds. TypeScript and Vite built successfully. Dashboard behavior is unchanged. Browser E2E and hosted CI were not run. |
