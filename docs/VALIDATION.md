@@ -8142,3 +8142,67 @@ and no affected or uncertain selection is lost against either reference.
 | Determinism | Seeds 11 and 73 crossed with forward and reversed snapshot file order produced byte-identical copies of all four receipts in 16 runs. |
 | Integrity | All 757 prior dataset, corpus and benchmark files matched the starting Git blobs. The analyzer and dashboard source trees are unchanged. |
 | Full check | `make check` passed locally on macOS with Python 3.12.0. Ruff lint and formatting passed on 437 files and mypy checked 144 source files. Pytest reported 4,519 passed, one skipped, 89 warnings and 92% coverage in 6,384.62 seconds. TypeScript and Vite built successfully. Dashboard behavior is unchanged. Browser E2E and hosted CI were not run. |
+
+## Retry decorator setup and later give-up decisions
+
+Started from clean merged main at
+`6cf3101ce24371d3db205c5ac59f1accdc8da7a2`. Before edits,
+`make evaluate-returned-wrappers`, `make evaluate-formatter-exports`
+and `make evaluate-initialization-impact` reproduced the original
+192, 157 and 134 case reports byte for byte. The
+[retry successor](../datasets/retry-wrappers-v1/README.md) replays all
+192 prior cases, 25 additional authored pairs and one fresh change.
+
+On the original Backoff change the sync call at 130 and async await
+at 100 both reach the third KeyError. The returned wrappers change
+at _sync 118 → 118–120 and _async 162 → 162–164. Default behavior
+re-raises. The new false branch returns None. Two successful callers
+and two finite wait callers bypass the choice while exercising the
+edited builder. These four gain setup witnesses at 84. The two later
+decisions score 81 and move from ranks 14 and 36 to 7 and 8.
+Existing changed-test witnesses stay first and second.
+
+| Affected picks | K=1 | K=3 | K=5 | K=10 |
+| --- | ---: | ---: | ---: | ---: |
+| Backoff give-up, all arms and both populations | 1 | 3 | 5 | 10 |
+| Cachetools shipped | 1 | 3 | 5 | 8 |
+| Cachetools previous and retry proof | 1 | 3 | 5 | 9 |
+| Humanize shipped | 0 | 0 | 1 | 2 |
+| Humanize previous and retry proof | 1 | 2 | 2 | 3 |
+| Backoff limits, all arms and both populations | 1 | 3 | 5 | 10 |
+
+The [protocol](../datasets/retry-wrappers-v1/PROTOCOL.md) used
+the twelve unreviewed leads from the prior 859-pair source screen.
+The candidate freeze preceded source review. The first three leads
+had no later edited operation. The fourth, an earlier Backoff change,
+writes synchronous retry limits to closure cells. Coroutine tests
+bypass those writes. The full pair, all 59 drafts, search ledger and
+resource sample were frozen before measuring recommendations.
+A repeat screen using bare Git data matched the original decisions.
+Independent label review is pending.
+
+**Keep production unchanged.** The first result improves evidence
+on the regression with all 32 affected selections intact. Its six
+rank changes with new evidence exchange only affected slots. An
+authored setup-only test gains a selection. On the fresh pair all
+three reports match, selecting all 59 tests including all 50 draft
+positives. Both references already fill all measured slots with
+positives. No fresh affected addition or fixed-budget gain occurred.
+Across both comparisons no affected or uncertain selection was lost,
+and no per-case affected count declined.
+
+[Revision traces](../datasets/retry-wrappers-v1/TRACE.md) ·
+[Picks and displacements](../datasets/retry-wrappers-v1/PICKS.md) ·
+[Per-case precision and recall](../datasets/retry-wrappers-v1/BUDGETS.md) ·
+[First result](../datasets/retry-wrappers-v1/first-result.json) ·
+[Resource measurements](../datasets/retry-wrappers-v1/resources.json)
+
+| Check | Local observation |
+| --- | --- |
+| Regressions | The previous experiment failed eight of the initial 26 tests. All 47 proof tests passed after implementation. The focused run passed 176 tests including all 50 new tests. |
+| Resources | Six measured processes per arm in all orders after warm-up. Candidate medians and overhead against shipped / previous were 492.763 ms (+2.704% / +5.722%) on Backoff, 354.118 ms (+9.871% / +0.073%) on Cachetools and 1,563.611 ms (−1.683% / +4.233%) on Traitlets. All time and additional 12 MiB maximum RSS limits passed. |
+| Replay audit | Independent calculations verified the order of 2,329 recommendations, 6,344 edge uses and 5,232 budget rows with uncertainty and displacements. |
+| Replays | `make evaluate` matched the authored baseline. The three historical targets and `make evaluate-retry-wrappers` passed. The new 218-case receipt has SHA-256 `3784cbb648d100ea1c3ab603fdc66eae26b736965688a36483811038f352c39f`. |
+| Determinism | Seeds 11 and 73 crossed with normal and reversed snapshot file order reproduced each of the four receipts byte for byte in all 16 runs. |
+| Integrity | All 770 historical dataset, corpus and benchmark files matched the starting Git blobs. Production and dashboard source are unchanged. |
+| Full check | `make check` passed locally on macOS with Python 3.12.0. Ruff lint and formatting passed on 447 files. Mypy checked 144 source files. Pytest reported 4,569 passed, one skipped, 89 warnings and 92% coverage in 7,521.69 seconds. TypeScript and Vite built successfully. Dashboard behavior is unchanged. Browser E2E and hosted CI were not run. |
