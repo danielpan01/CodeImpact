@@ -385,14 +385,30 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     [Trace and exits](../datasets/retry-wrappers-v1/TRACE.md) ·
     [Results and release decision](../datasets/retry-wrappers-v1/README.md)
 
-    Next, examine how repeated calls observe a retry limit stored
-    in the returned function's closure. The new Backoff regression
-    changes a per-call local to a nonlocal write. Separate a fixed
-    limit from a callable reevaluated on later invocations. Check
-    ordinary and coroutine bypasses. Both Backoff changes already
-    fill all four budgets. Seek fresh changes across projects with
-    distinct caller behavior under a predeclared search. Report
-    evidence improvements separately from gains in affected coverage.
+67. **Traced retry limits across calls to a returned function.**
+    The bounded proof separates attempts, invocations and wrapper
+    instances. A changing supplier in the authored controls yields
+    two then three attempts in base and two then two in head.
+    Separate wrappers and coroutine calls keep two then three.
+    The pinned Backoff callers each run once. Two gain stronger
+    evidence and move from ranks 27 and 36 to 1 and 2. All 50
+    positives survive and all four budgets remain full of positives.
+    The 242-case comparison preserves affected and uncertain
+    selections and passes the resource checks. The first eligible
+    change from twelve new projects, Riprova, reaches a changed
+    timeout application. Its reports match across all three engines.
+    Keep the candidate offline pending a fresh coverage gain.
+    [Trace](../datasets/retry-cells-v1/TRACE.md) ·
+    [Exact differences](../datasets/retry-cells-v1/PICKS.md) ·
+    [Decision](../datasets/retry-cells-v1/README.md)
+
+    Next, examine async retry dispatch through a retrier instance.
+    Riprova's unchanged decorated caller ranks 15 while a constructor
+    validation test takes the first slot. Distinguish constructing a
+    retrier from driving its coroutine to the changed timeout call.
+    Check version guards and direct calls as well as the ordinary
+    bypass. Treat Riprova as regression data and require a fresh gain
+    against both references before promotion.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

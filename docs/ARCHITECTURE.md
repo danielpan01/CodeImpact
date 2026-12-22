@@ -287,6 +287,24 @@ validate both sides outside the candidate's single analysis. The
 [fresh limit change](../datasets/retry-wrappers-v1/TRACE.md#fresh-limit-assignments)
 shows no affected selection or coverage gain, so this remains offline.
 
+The [offline retry limit experiment](../datasets/retry-cells-v1/README.md)
+models a supplier separately from the closure cells created by each
+builder call. It checks up to two ordered invocations of up to two
+wrappers, with at most eight attempts per invocation. It evaluates
+the bound symbolically once at entry. A local leaves the captured
+input intact. A nonlocal assignment replaces the input for the next
+invocation on that wrapper. Coroutine dispatch follows a separate
+checked body. A time limit needs a known clock sequence.
+
+Only an existing bilateral fallback can gain a resolved edge. The
+proof checks the package bindings, factory, selected builder, returned
+function, actual calls and helper spans independently in each snapshot.
+Multiple invocations add locations to a single caller-to-wrapper edge.
+The replay rebuilds the histories and validates both indexes. Unknown
+bindings, outcomes, order or clock retain the previous evidence.
+The one-pass candidate is confined to scripts. The shipped analyzer
+and public report contract are unchanged.
+
 ### Bounded function-local imports
 
 An `import` or `from ... import` statement directly in a function/async-function
