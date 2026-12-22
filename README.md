@@ -69,6 +69,7 @@ A change to `discount(total)` can affect an unchanged API test through `test_cre
 | **Initialization dependencies** | An offline successor keeps all 12 Humanize draft positives and recovers one additional affected pick at each of K=3, 5 and 10. No eligible fresh change was found. [Source audit](datasets/initialization-impact-v1/TRACE.md) · [Results](datasets/initialization-impact-v1/README.md) |
 | **Public formatter calls** | An offline successor follows the grouped integer and multi-year tests through explicit Humanize exports to the moved regex import. They rank first and second. The fresh Cachetools callers remain at 18 and 20, so the rule stays offline. [Source trace](datasets/formatter-exports-v1/TRACE.md) · [Results](datasets/formatter-exports-v1/README.md) |
 | **Returned decorator wrappers** | An offline proof follows two Cachetools callers through locked misses to the edited insertion. They move from 18 and 20 to 1 and 2, raising affected picks in the top ten from eight to nine. The fresh Backoff change shows no gain, so production stays unchanged. [Calls and displacements](datasets/returned-wrappers-v1/TRACE.md) · [Decision and results](datasets/returned-wrappers-v1/README.md) |
+| **Retry decorator setup and invocation** | The offline proof distinguishes four setup dependencies from two later give-up decisions. Backoff’s max-tries callers move from 14 and 36 to 7 and 8. Coverage stays full at every measured budget. A fresh limit change shows no gain, so the candidate stays offline. [Trace](datasets/retry-wrappers-v1/TRACE.md) · [Decision](datasets/retry-wrappers-v1/README.md) |
 | **Constructor and factory arguments** | Tracks bounded default overrides, partial factories, forwarded options and early exits; uncertain cases retain recommendations. |
 | **Bounded test discovery** | Recognizes `test_` definitions and direct mixed-case methods of statically identified `unittest.TestCase` classes in `test.py`, `test_*.py` and `*_test.py`. |
 | **Explainable test priorities** | Uses cycle-safe reverse traversal and deterministic heuristic scores, with a typed evidence path for each recommendation. |
@@ -829,6 +830,7 @@ make evaluate-guarded-typing
 make evaluate-initialization-impact
 make evaluate-formatter-exports
 make evaluate-returned-wrappers
+make evaluate-retry-wrappers
 make verify-pilot
 cd web
 npm run install:browsers

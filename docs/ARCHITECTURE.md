@@ -273,6 +273,20 @@ The replay rebuilds each per-revision index outside the analysis.
 The [fresh Backoff case](../datasets/returned-wrappers-v1/TRACE.md#fresh-backoff-paths)
 uses a retry builder outside this proof and shows no ranking gain.
 
+The [offline retry experiment](../datasets/retry-wrappers-v1/README.md)
+separates the call that creates a decorator from the later invocation
+of its returned function. It checks ordinary and coroutine dispatch,
+known wait generators, handlers and sleep stubs. It follows at most
+eight attempts in each revision. A reached change to the give-up choice
+supports a call or await edge to that revision's indexed retry wrapper.
+Earlier success and iterator exhaustion bypass the choice. A proved
+change to builder arguments can still justify a factory call edge at
+decoration time. Direct test edits, independent resolved paths and
+uncertain traces keep their earlier evidence. Separate index rebuilds
+validate both sides outside the candidate's single analysis. The
+[fresh limit change](../datasets/retry-wrappers-v1/TRACE.md#fresh-limit-assignments)
+shows no affected selection or coverage gain, so this remains offline.
+
 ### Bounded function-local imports
 
 An `import` or `from ... import` statement directly in a function/async-function

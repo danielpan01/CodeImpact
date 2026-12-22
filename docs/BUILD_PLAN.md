@@ -372,14 +372,27 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     [Source paths and displacements](../datasets/returned-wrappers-v1/TRACE.md) ·
     [First result and decision](../datasets/returned-wrappers-v1/README.md)
 
-    Next, separate a decorator's changed setup from an operation
-    reached on a later retry. Start with Backoff's ordinary and
-    coroutine builders, the third failure at the retry limit,
-    success before give-up and the separate predicate path. Preserve
-    independent changes to tests and their modules. Backoff already
-    fills every measured slot with draft positives. Use it as a
-    regression alongside Cachetools and Humanize. Require a new
-    predeclared transfer test before promotion.
+66. **Separated retry setup from later give-up decisions.**
+    The offline proof follows at most eight attempts. Two Backoff
+    callers reach the edited decision on the third KeyError and move
+    from 14 and 36 to 7 and 8. Four others gain setup evidence while
+    bypassing that decision. All 32 positives survive. Every measured
+    slot was already affected. The 218-case replay preserves affected
+    and uncertain selections, per-case coverage, and the independent
+    Cachetools and Humanize results. All resource checks pass.
+    A previously unused Backoff limit change produces identical
+    reports in all three arms. Keep the proof offline.
+    [Trace and exits](../datasets/retry-wrappers-v1/TRACE.md) ·
+    [Results and release decision](../datasets/retry-wrappers-v1/README.md)
+
+    Next, examine how repeated calls observe a retry limit stored
+    in the returned function's closure. The new Backoff regression
+    changes a per-call local to a nonlocal write. Separate a fixed
+    limit from a callable reevaluated on later invocations. Check
+    ordinary and coroutine bypasses. Both Backoff changes already
+    fill all four budgets. Seek fresh changes across projects with
+    distinct caller behavior under a predeclared search. Report
+    evidence improvements separately from gains in affected coverage.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned
