@@ -454,3 +454,7 @@ evaluate-returned-wrappers:
 .PHONY: evaluate-retry-wrappers
 evaluate-retry-wrappers:
 	.venv/bin/python -m scripts.evaluate_retry_wrappers
+
+.PHONY: evaluate-retry-cells
+evaluate-retry-cells:
+	.venv/bin/python -m scripts.evaluate_retry_cells

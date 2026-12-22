@@ -8206,3 +8206,66 @@ and no per-case affected count declined.
 | Determinism | Seeds 11 and 73 crossed with normal and reversed snapshot file order reproduced each of the four receipts byte for byte in all 16 runs. |
 | Integrity | All 770 historical dataset, corpus and benchmark files matched the starting Git blobs. Production and dashboard source are unchanged. |
 | Full check | `make check` passed locally on macOS with Python 3.12.0. Ruff lint and formatting passed on 447 files. Mypy checked 144 source files. Pytest reported 4,569 passed, one skipped, 89 warnings and 92% coverage in 7,521.69 seconds. TypeScript and Vite built successfully. Dashboard behavior is unchanged. Browser E2E and hosted CI were not run. |
+
+## Retry limits across repeated wrapper calls
+
+**Decision — keep the proof offline.** Starting at merged main
+`0fabaf2c95f1df5f74737f90e7f5883c369ee5d6`, the 218-case
+[predecessor](../datasets/retry-wrappers-v1/README.md) reproduced its
+original bytes before edits. The [successor](../datasets/retry-cells-v1/README.md)
+adds 23 authored pairs and one previously unused change. Labels remain
+drafts pending independent review. All captured source was read as data.
+
+The Backoff change writes evaluated limits to ordinary wrapper cells.
+One invocation can make three attempts but evaluates the limit only
+once. The two proved upstream callers each invoke their wrapper once.
+With a finite supplier returning 2 then 3, two ordinary calls on one
+instance produce 2 then 3 attempts in base and 2 then 2 in head. Two
+separate applications and two awaited calls yield 2 then 3 in both.
+Only authored controls demonstrate that second invocation. Opaque
+clocks or suppliers, rebinding, conditional order and partial evidence
+retain the prior recommendation.
+
+The callable and literal Backoff tests improve from ranks 27 and 36
+to 1 and 2 at score 82. Every displaced pick was draft-affected.
+All three arms still select 50 of 50 positives among 59 recommendations.
+The two new real witnesses and seven authored replacements are all
+the evidence differences against the predecessor. Uncapped membership
+is identical to that reference. The previous Backoff give-up, Cachetools
+and Humanize reports are preserved. Across overlapping case/test pairs,
+shipped selects 247 affected and 292 uncertain, previous and candidate
+each select 248 affected and 292 uncertain. Neither comparison loses
+an affected or uncertain recommendation or any affected slots by
+case and budget, for either whole head or unchanged tests.
+
+The [predeclared search](../datasets/retry-cells-v1/PROTOCOL.md)
+screened 573 first-parent pairs across twelve unused projects. A bare
+object replay matched the [ledger](../datasets/retry-cells-v1/search.json).
+The first of 52 leads qualified. On Python 3.10 an unchanged Riprova
+test drives a decorated coroutine to a changed timeout application.
+A separate ordinary decorator test bypasses it. This is a single call,
+with no changed closure storage. All three reports match. The affected
+caller remains at 15, outside all four budgets. This leaves no fresh
+selection or affected slot gain against either reference, even though
+the preservation and resource gates pass.
+
+| Both pools and all three engines | K=1 | K=3 | K=5 | K=10 | Uncapped |
+| --- | --- | --- | --- | --- | --- |
+| Backoff limits, precision · recall | 1/1 · 1/50 | 3/3 · 3/50 | 5/5 · 5/50 | 10/10 · 10/50 | 50/59 · 50/50 |
+| Riprova, precision · recall | 0/1 · 0/9 | 2/3 · 2/9 | 2/5 · 2/9 | 6/10 · 6/9 | 9/56 · 9/9 |
+
+[Source and invocation trace](../datasets/retry-cells-v1/TRACE.md) ·
+[Selections, misses and displacements](../datasets/retry-cells-v1/PICKS.md) ·
+[All per-case metrics](../datasets/retry-cells-v1/BUDGETS.md) ·
+[First result](../datasets/retry-cells-v1/first-result.json) ·
+[Raw trials](../datasets/retry-cells-v1/resources.json)
+
+| Check | Local observation |
+| --- | --- |
+| Regressions | The predecessor failed 10 of the initial 24 tests. All 43 proof tests passed after implementation. The focused suite passed 161 tests including the three new replay checks. |
+| Costs | Seed 11, one warm-up then six fresh processes per arm in balanced orders. Median analysis against shipped / previous was 259.683 ms (+7.195% / +5.531%) on Backoff limits, 498.675 ms (+6.475% / −2.096%) on Backoff give-up and 1465.011 ms (+0.345% / −0.217%) on Traitlets. All respective 25%, 15% and 10% limits and the additional 12 MiB peak RSS cap passed. |
+| Independent arithmetic | Recomputed 2,567 recommendation ranks, 6,923 evidence edge uses and 5,808 budget rows including exact misses, uncertain picks and exits. |
+| Receipts | `make evaluate` matched all recorded discrepancies. The new 242-case SHA-256 is `06f6c69cf4023a735e675e6590e0c021a113fdc00ac0910dbeafca5b6c3ea035`. The predecessor remains `3784cbb648d100ea1c3ab603fdc66eae26b736965688a36483811038f352c39f`. |
+| Determinism | `make evaluate-retry-cells` and `make evaluate-retry-wrappers` passed. Seeds 11 and 73 crossed with forward and reversed snapshot file order reproduced both original receipts byte for byte in all eight runs. |
+| Integrity | All 783 starting dataset, corpus and benchmark files matched their Git blobs. The shipped analyzer and dashboard are unchanged. |
+| Full check | `make check` passed locally on macOS with Python 3.12.0. Ruff lint and formatting passed on 457 files and mypy checked 144 source files. Pytest reported 4,615 passed, one skipped, 89 warnings and 92% coverage in 6,522.61 seconds. TypeScript and Vite built successfully. Dashboard behavior is unchanged. Browser E2E and hosted CI were not run. |
