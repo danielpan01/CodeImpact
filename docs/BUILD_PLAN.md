@@ -360,13 +360,26 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     [Caller and branch evidence](../datasets/formatter-exports-v1/TRACE.md) ·
     [Comparison and release decision](../datasets/formatter-exports-v1/README.md)
 
-    Next, trace explicit public decorator factories through a returned
-    wrapper to the operation reached on a later call. Start with the
-    Cachetools locked misses at ranks 18 and 20 and the unlocked
-    bypasses at 17 and 19. Separate creation, invocation, cache state
-    and lock choice. Preserve the independent method and function
-    edits. Treat Cachetools and Humanize as regressions. Require
-    fresh transfer under a predeclared search before promotion.
+65. **Followed returned wrappers to locked cache writes.**
+    Both Cachetools callers move from 18 and 20 to 1 and 2.
+    The hit skips insertion. The zero-capacity miss attempts it.
+    Nine of the first ten picks are affected, up from eight.
+    All ten affected selections remain, including the separate
+    method and function paths. All 192 cases pass the preservation
+    checks and all three resource checks pass. The fresh Backoff
+    change yields identical reports against both references.
+    No fresh gain, so the candidate stays offline.
+    [Source paths and displacements](../datasets/returned-wrappers-v1/TRACE.md) ·
+    [First result and decision](../datasets/returned-wrappers-v1/README.md)
+
+    Next, separate a decorator's changed setup from an operation
+    reached on a later retry. Start with Backoff's ordinary and
+    coroutine builders, the third failure at the retry limit,
+    success before give-up and the separate predicate path. Preserve
+    independent changes to tests and their modules. Backoff already
+    fills every measured slot with draft positives. Use it as a
+    regression alongside Cachetools and Humanize. Require a new
+    predeclared transfer test before promotion.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

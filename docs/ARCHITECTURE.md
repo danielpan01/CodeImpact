@@ -259,6 +259,20 @@ rebuilds each revision's index. The [fresh Cachetools audit](../datasets/formatt
 requires reasoning about a returned decorator and a later wrapper
 invocation. No gain transferred, so the shipped path remains unchanged.
 
+The [offline returned wrapper experiment](../datasets/returned-wrappers-v1/README.md)
+extends that result after one analysis. It follows one explicit package
+export through a factory call and decorator application, then checks
+the bound wrapper's later calls against a small model of the actual
+lock, callback, key and cache. Every supported concrete mixin receiver
+must agree. Each revision must independently prove a locked miss and
+the reached insertion. A hit, an unknown receiver or a bypass cannot
+justify an upgrade. The call edge targets the indexed factory. Evidence
+records the factory site and subsequent misses with the write location
+in each revision. Existing edges and selection membership survive.
+The replay rebuilds each per-revision index outside the analysis.
+The [fresh Backoff case](../datasets/returned-wrappers-v1/TRACE.md#fresh-backoff-paths)
+uses a retry builder outside this proof and shows no ranking gain.
+
 ### Bounded function-local imports
 
 An `import` or `from ... import` statement directly in a function/async-function

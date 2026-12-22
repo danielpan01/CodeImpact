@@ -8080,3 +8080,65 @@ either pool against either reference.
 | Determinism | Seeds 11 and 73 with original and reversed file order matched all four receipts byte for byte in 16 runs. A separate local calculation cross-checked 3,768 budget rows and 5,423 edge uses across the three arms. |
 | Integrity | All 744 historical dataset, corpus and benchmark files matched their Git blobs at the starting commit. Production source and dashboard files are unchanged. |
 | Full check | `make check` passed on macOS with Python 3.12.0. Ruff lint and formatting passed on 427 files. Mypy checked 144 source files. Pytest reported 4,454 passed, one skipped, 89 warnings and 92% coverage in 6,112.15 seconds. TypeScript and Vite built successfully. Dashboard behavior is unchanged. Browser E2E and hosted CI were not run. |
+
+## Returned decorator wrappers and cache writes
+
+Started from clean merged main at
+`15f806ba8c3f66dbb4fba82db7d25750a5def6c8`. Before edits,
+`make evaluate-formatter-exports`, `make evaluate-initialization-impact`
+and `make evaluate-guarded-typing` matched the original 157, 134 and
+108 case receipts. The [offline successor](../datasets/returned-wrappers-v1/README.md)
+reuses all 157 cases, adds 34 controls and measures one fresh pair.
+
+In both Cachetools revisions the zero-capacity caller at line 135
+attempts insertion despite the size error. The mixin misses at 95
+and 97 with both concrete caches, then hits at 99. The proof records
+the public factory applications at 130 and 91 and the later misses
+that reach `decorators.py:39 → 40`. Both callers gain a one-hop
+score of 82 and rise from 18 and 20 to 1 and 2. Of the two displaced
+method tests, test_locked_nocache bypasses the write and test_locked_nospace
+reaches the separate cachedmethod edit. Both remain selected at 11 and
+12. All six function callers keep their independent paths.
+
+| Affected picks by case and engine | K=1 | K=3 | K=5 | K=10 |
+| --- | ---: | ---: | ---: | ---: |
+| Cachetools shipped and formatter | 1 | 3 | 5 | 8 |
+| Cachetools returned wrappers | 1 | 3 | 5 | 9 |
+| Humanize shipped | 0 | 0 | 1 | 2 |
+| Humanize formatter and returned wrappers | 1 | 2 | 2 | 3 |
+| Backoff, both populations and all engines | 1 | 3 | 5 | 10 |
+
+The [predeclared search](../datasets/returned-wrappers-v1/PROTOCOL.md)
+covered 859 consecutive first-parent pairs across six projects. Of
+16 leads, the first three lacked an unchanged reaching and bypassing
+pair. Backoff qualified fourth. The candidate was frozen before
+opening leads. Source snapshots and all 59 draft labels were frozen
+before rankings. Independent review remains pending. A second bare
+Git screen reproduced every decision. Upstream source was read as data.
+
+**Keep production unchanged.** The Backoff decorator forwards a new
+option and builds a retry wrapper. Sixteen definitions reach the
+give-up decision and another sixteen use the edited builder alone.
+All three engines already select all 32 draft positives among 50
+recommendations. They fill all ten slots with positives even after
+excluding the two directly edited tests. Their full report digests
+match. The fresh selection or affected-slot gain required against
+both references is absent. The positive Cachetools result is a
+regression result. No per-case affected count declines at any budget
+and no affected or uncertain selection is lost against either reference.
+
+[Revision traces and exits](../datasets/returned-wrappers-v1/TRACE.md) ·
+[Exact picks](../datasets/returned-wrappers-v1/PICKS.md) ·
+[Per-case precision and recall](../datasets/returned-wrappers-v1/BUDGETS.md) ·
+[First result and evidence](../datasets/returned-wrappers-v1/first-result.json) ·
+[Resource trials](../datasets/returned-wrappers-v1/resources.json)
+
+| Check | Local observation |
+| --- | --- |
+| Regressions | Against the formatter reference the first 47 tests had five expected failures. The focused wrapper, formatter, initialization and guarded typing run passed 144 tests including all 65 new tests. |
+| Resources | Six measured processes per arm in all orders after warm-up. Candidate median time and change against shipped / formatter were 354.265 ms (+11.690% / +8.930%) for Cachetools, 422.561 ms (+45.183% / −1.449%) for Humanize and 1,482.472 ms (+0.854% / +1.822%) for Traitlets. All time caps and 12 MiB additional peak RSS limits passed. |
+| Replay audit | An independent calculation checked the order of 2,082 recommendations, 5,814 evidence-edge uses and 4,608 budget rows across engines and populations, including uncertainty and all displacements. |
+| Replays | `make evaluate` matched all recorded discrepancies. All three historical targets and `make evaluate-returned-wrappers` passed. The 192-case successor SHA-256 is `f40043ec2b70909d67ed37916e87bf4dab3163b57ea4f2e1ed5b8c0d3572e818`. |
+| Determinism | Seeds 11 and 73 crossed with forward and reversed snapshot file order produced byte-identical copies of all four receipts in 16 runs. |
+| Integrity | All 757 prior dataset, corpus and benchmark files matched the starting Git blobs. The analyzer and dashboard source trees are unchanged. |
+| Full check | `make check` passed locally on macOS with Python 3.12.0. Ruff lint and formatting passed on 437 files and mypy checked 144 source files. Pytest reported 4,519 passed, one skipped, 89 warnings and 92% coverage in 6,384.62 seconds. TypeScript and Vite built successfully. Dashboard behavior is unchanged. Browser E2E and hosted CI were not run. |
