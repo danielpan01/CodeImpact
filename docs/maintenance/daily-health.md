@@ -1,6 +1,6 @@
 # CodeImpact daily maintenance report
 
-Checked on **2026-12-21** (America/New_York).
+Checked on **2026-12-22** (America/New_York).
 
 Generated automatically by the daily project health workflow. This is a maintenance observation, not a new research result or application test run.
 
@@ -43,6 +43,8 @@ Generated automatically by the daily project health workflow. This is a maintena
 | README.md: datasets/export-reader-history-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/fixture-instances-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/fixture-instances-v1/README.md | PASS | Local target exists; fragment not checked |
+| README.md: datasets/formatter-exports-v1/README.md | PASS | Local target exists; fragment not checked |
+| README.md: datasets/formatter-exports-v1/TRACE.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/guarded-typing-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/guarded-typing-v1/TRACE.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/heldout-ranking-v1/README.md | PASS | Local target exists; fragment not checked |
@@ -73,6 +75,12 @@ Generated automatically by the daily project health workflow. This is a maintena
 | README.md: datasets/real-v6/REVIEW.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/real-v7/REVIEW.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/real-v8/PROTOCOL.md | PASS | Local target exists; fragment not checked |
+| README.md: datasets/retry-cells-v1/README.md | PASS | Local target exists; fragment not checked |
+| README.md: datasets/retry-cells-v1/TRACE.md | PASS | Local target exists; fragment not checked |
+| README.md: datasets/retry-wrappers-v1/README.md | PASS | Local target exists; fragment not checked |
+| README.md: datasets/retry-wrappers-v1/TRACE.md | PASS | Local target exists; fragment not checked |
+| README.md: datasets/returned-wrappers-v1/README.md | PASS | Local target exists; fragment not checked |
+| README.md: datasets/returned-wrappers-v1/TRACE.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/setup-properties-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/split-registration-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/split-registration-v1/README.md | PASS | Local target exists; fragment not checked |
@@ -198,6 +206,8 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: ../datasets/export-loop-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/export-membership-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/fixture-instances-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/formatter-exports-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/formatter-exports-v1/TRACE.md#fresh-control-with-returned-wrappers | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/guarded-typing-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/guarded-typing-v1/TRACE.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/inherited-members-v1/README.md | PASS | Local target exists; fragment not checked |
@@ -211,6 +221,11 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: ../datasets/outer-generator-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/package-method-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/postponed-imports-v1/PROOF.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/retry-cells-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/retry-wrappers-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/retry-wrappers-v1/TRACE.md#fresh-limit-assignments | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/returned-wrappers-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/returned-wrappers-v1/TRACE.md#fresh-backoff-paths | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/setup-properties-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/split-registration-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/test-package-alias-v1/TRACE.md | PASS | Local target exists; fragment not checked |
@@ -360,6 +375,12 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../datasets/fixture-instances-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/fixture-instances-v1/successor.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/fixture-receiver-validation/search.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/formatter-exports-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/formatter-exports-v1/PICKS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/formatter-exports-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/formatter-exports-v1/TRACE.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/formatter-exports-v1/first-result.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/formatter-exports-v1/search.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/guarded-typing-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/guarded-typing-v1/PROTOCOL.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/guarded-typing-v1/README.md | PASS | Local target exists; fragment not checked |
@@ -453,6 +474,28 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../datasets/real-v7/analyzer.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-v7/first-run.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/real-v9-successors/cached-registration-v1.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/retry-cells-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/retry-cells-v1/PICKS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/retry-cells-v1/PROTOCOL.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/retry-cells-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/retry-cells-v1/TRACE.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/retry-cells-v1/first-result.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/retry-cells-v1/resources.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/retry-cells-v1/search.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/retry-wrappers-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/retry-wrappers-v1/PICKS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/retry-wrappers-v1/PROTOCOL.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/retry-wrappers-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/retry-wrappers-v1/TRACE.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/retry-wrappers-v1/first-result.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/retry-wrappers-v1/resources.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/returned-wrappers-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/returned-wrappers-v1/PICKS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/returned-wrappers-v1/PROTOCOL.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/returned-wrappers-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/returned-wrappers-v1/TRACE.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/returned-wrappers-v1/first-result.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/returned-wrappers-v1/resources.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/schema-validation/first-result.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/schema-validation/labels.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/setup-properties-v1/README.md | PASS | Local target exists; fragment not checked |
@@ -635,7 +678,7 @@ Live PyPI metadata compared alongside the declared constraints. The reported lat
 
 | Package | Repository constraint | PyPI latest | Latest release requires Python |
 | --- | --- | --- | --- |
-| Pygments | ==2.21.0 | 2.21.0 | >=3.9 |
+| Pygments | ==2.21.0 | 2.21.1 | >=3.9 |
 | annotated-doc | ==0.0.5 | 0.0.7 | >=3.11 |
 | annotated-types | ==0.8.0 | 0.8.0 | >=3.10 |
 | anyio | ==4.16.0 | 4.16.0 | >=3.10 |
