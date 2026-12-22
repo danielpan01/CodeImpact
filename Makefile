@@ -446,3 +446,7 @@ evaluate-initialization-impact:
 .PHONY: evaluate-formatter-exports
 evaluate-formatter-exports:
 	.venv/bin/python -m scripts.evaluate_formatter_exports
+
+.PHONY: evaluate-returned-wrappers
+evaluate-returned-wrappers:
+	.venv/bin/python -m scripts.evaluate_returned_wrappers
