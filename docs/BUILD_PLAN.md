@@ -415,13 +415,28 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     [Exact differences](../datasets/async-dispatch-v1/PICKS.md) ·
     [Decision](../datasets/async-dispatch-v1/README.md)
 
-    Next, distinguish policy invocation from awaiting the returned
-    value after a failed async attempt. Treat python-aioretry as
-    regression data. In its unchanged pool, the invalid string-policy
-    test takes the fifth slot despite exiting before the policy call.
-    Trace first-try success, a policy that raises, synchronous tuples
-    and awaitable results separately. Keep the directly edited test
-    visible and require a fresh gain against both references.
+69. **Separated retry policy invocation, inspection, await and unpack.**
+    In python-aioretry, the first failure in `test_abandon` produces
+    a synchronous pair. The zero-argument policy in
+    `test_retry_policy_raises` fails at invocation. Both gain precise
+    evidence. The latter moves from eighth to second among unchanged
+    tests, pushing the invalid string-policy bypass out of the top
+    five. Affected counts at 1, 3, 5 and 10 rise from 1, 3, 4 and 7
+    to 1, 3, 5 and 7. The whole-head counts stay at 1, 3, 5 and 8.
+    The 281-case replay preserves prior selections and passes the
+    resource gates. Five leads from 142 changes across 16 new projects
+    yielded no qualifying caller and bypass. Keep the proof offline.
+    [Trace](../datasets/retry-policy-v1/TRACE.md) ·
+    [Budget changes](../datasets/retry-policy-v1/PICKS.md) ·
+    [Release decision](../datasets/retry-policy-v1/README.md)
+
+    Next, seek independent validation in a separately declared sample
+    of async clients and service libraries that accept retry policies.
+    Require an unchanged failed-attempt caller and an unchanged bypass.
+    Keep the excluded projects and python-aioretry as regression data.
+    Measure the frozen rule on fresh sources before broadening support
+    for bound policies or callbacks. Require a fresh gain against
+    both shipped and async dispatch before promotion.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

@@ -1,0 +1,207 @@
+{
+  "authored": {
+    "ambiguous": {
+      "inputs_sha256": "785123c30c884516870492d3db57130e54b83e80e5553b123d5acb8c3c0eff02",
+      "rationale": "The local policy is overwritten by an opaque choice.",
+      "records": {
+        "tests/test_client.py::test_attempt": {
+          "direct_edit": false,
+          "label": "uncertain"
+        }
+      }
+    },
+    "ambiguous_await": {
+      "inputs_sha256": "d6e23e634ceba3ebbda47daca402a08f2aefe5e78bc8a5eed6b83a5e3c4698a9",
+      "rationale": "The custom awaitable delegates to an unknown iterator.",
+      "records": {
+        "tests/test_client.py::test_attempt": {
+          "direct_edit": false,
+          "label": "uncertain"
+        }
+      }
+    },
+    "arity": {
+      "inputs_sha256": "40f49cb8d941c43b317a6989b5d87e77b2a2a4673a829740fd48402dd56409a2",
+      "rationale": "The single argument cannot bind to the zero-parameter policy.",
+      "records": {
+        "tests/test_client.py::test_attempt": {
+          "direct_edit": false,
+          "label": "affected"
+        }
+      }
+    },
+    "context": {
+      "inputs_sha256": "56e975a6daab2e6e8efd4bae2a5912e9e9108e6ba8068c179d4ebe7dc1c6d9a7",
+      "rationale": "An opaque context manager runs before the driver.",
+      "records": {
+        "tests/test_client.py::test_attempt": {
+          "direct_edit": false,
+          "label": "uncertain"
+        }
+      }
+    },
+    "coroutine": {
+      "inputs_sha256": "7f92d06f3c4a7af1f1df2abd4da1e4ecfbc54d33dc07b69a09bc0c413aebbc2f",
+      "rationale": "The call creates a coroutine. Base cannot unpack it. Head awaits the body and unpacks its pair.",
+      "records": {
+        "tests/test_client.py::test_attempt": {
+          "direct_edit": false,
+          "label": "affected"
+        }
+      }
+    },
+    "custom": {
+      "inputs_sha256": "0ceb6733f7c073ae7734248af11e7cc674cdbee1f867e1b0f6d69619fcaf0550",
+      "rationale": "An instance with only __await__ has no iterable unpack in base. Head awaits the checked generator and unpacks its return.",
+      "records": {
+        "tests/test_client.py::test_attempt": {
+          "direct_edit": false,
+          "label": "affected"
+        }
+      }
+    },
+    "direct": {
+      "inputs_sha256": "ce6dc2e23929eaf44c99b52fa18d54eaf8386e354a1dfbfa3d654c51bd7d3d42",
+      "rationale": "The test itself changes the ValueError message.",
+      "records": {
+        "tests/test_client.py::test_attempt": {
+          "direct_edit": true,
+          "label": "affected"
+        }
+      }
+    },
+    "independent": {
+      "inputs_sha256": "8f24e13fa0000915984dee7605c3e9be5cd435793ff7a386d6412f5a1819d362",
+      "rationale": "An independent marker function changes its return value.",
+      "records": {
+        "tests/test_client.py::test_attempt": {
+          "direct_edit": false,
+          "label": "affected"
+        }
+      }
+    },
+    "inspect": {
+      "inputs_sha256": "9bb230428b0e71d79b86c961131f9d7766a9f973f79078cd90558cc045ce8536",
+      "rationale": "An opaque assignment shadows inspect in head.",
+      "records": {
+        "tests/test_client.py::test_attempt": {
+          "direct_edit": false,
+          "label": "uncertain"
+        }
+      }
+    },
+    "lookup": {
+      "inputs_sha256": "3f0e5196b1fd2e5f83fee0f508b3a5036b58ca02ae63c46897a3064b13eed3a7",
+      "rationale": "A string policy has no receiver and fails before the wrapper calls perform.",
+      "records": {
+        "tests/test_client.py::test_attempt": {
+          "direct_edit": false,
+          "label": "unaffected"
+        }
+      }
+    },
+    "missing_0": {
+      "inputs_sha256": "83f7ba2a7a64e7ab458afaf416e40b5ccc7c84248673d6b8eeff1a2be04363af",
+      "rationale": "The invocation lacks a bound callee in base.",
+      "records": {
+        "tests/test_client.py::test_attempt": {
+          "direct_edit": false,
+          "label": "uncertain"
+        }
+      }
+    },
+    "missing_1": {
+      "inputs_sha256": "c99f03598a41511a47111acce5daa1e21d25ef1fd5804a5f1a2cd03056264f77",
+      "rationale": "The invocation lacks a bound callee in head.",
+      "records": {
+        "tests/test_client.py::test_attempt": {
+          "direct_edit": false,
+          "label": "uncertain"
+        }
+      }
+    },
+    "opaque": {
+      "inputs_sha256": "4a776de98331ccf81e5ab74733e9ce27179a92b384cb3794cc801fbc0ff8905a",
+      "rationale": "The policy delegates to a function with unknown return behavior.",
+      "records": {
+        "tests/test_client.py::test_attempt": {
+          "direct_edit": false,
+          "label": "uncertain"
+        }
+      }
+    },
+    "raises": {
+      "inputs_sha256": "9ef0e47d60ed92cdda97230478940789ffc0ee14de9b4b9103db63af9bf4c87b",
+      "rationale": "The bound policy raises before returning any result.",
+      "records": {
+        "tests/test_client.py::test_attempt": {
+          "direct_edit": false,
+          "label": "affected"
+        }
+      }
+    },
+    "rebound": {
+      "inputs_sha256": "d605c071c21edbe3ce94b5c626fce2eab60aa9d1fd44e7dec2132590c7a38286",
+      "rationale": "An assignment replaces the decorated target.",
+      "records": {
+        "tests/test_client.py::test_attempt": {
+          "direct_edit": false,
+          "label": "uncertain"
+        }
+      }
+    },
+    "shadow": {
+      "inputs_sha256": "b9221ceb1796c3dc308584eb8bec99340028618bded12719c9b093060094bb28",
+      "rationale": "A competing binding replaces the factory.",
+      "records": {
+        "tests/test_client.py::test_attempt": {
+          "direct_edit": false,
+          "label": "uncertain"
+        }
+      }
+    },
+    "success": {
+      "inputs_sha256": "0154196e31ae7b8c0a4648bc57b85fb048712ddc0afe6e3bf6e1f967f18ccf86",
+      "rationale": "The first attempt returns three without entering the handler.",
+      "records": {
+        "tests/test_client.py::test_attempt": {
+          "direct_edit": false,
+          "label": "unaffected"
+        }
+      }
+    },
+    "tuple": {
+      "inputs_sha256": "d5e96f6518ace4435237b2d03e4f208acd418a94b35663c99969c51110ce6c4e",
+      "rationale": "A synchronous pair is returned after ValueError. The new branch inspects it and unpacks it directly.",
+      "records": {
+        "tests/test_client.py::test_attempt": {
+          "direct_edit": false,
+          "label": "affected"
+        }
+      }
+    },
+    "undriven": {
+      "inputs_sha256": "0b4f26f20c9efdc8e85171409cf5155d62e812df0384efd67dd1e103c5122000",
+      "rationale": "A coroutine object is created without a driver.",
+      "records": {
+        "tests/test_client.py::test_attempt": {
+          "direct_edit": false,
+          "label": "unaffected"
+        }
+      }
+    },
+    "unknown_failure": {
+      "inputs_sha256": "ec2aa9efcf31a04bfe7bd86c2cc4a1d610cab677848337d4f87b0415e5f615b1",
+      "rationale": "The first await has no proved outcome.",
+      "records": {
+        "tests/test_client.py::test_attempt": {
+          "direct_edit": false,
+          "label": "uncertain"
+        }
+      }
+    }
+  },
+  "drafted_before_successor": true,
+  "fresh": {},
+  "independent_review": "pending"
+}

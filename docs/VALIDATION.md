@@ -8341,3 +8341,74 @@ The two Backoff reports, Cachetools and Humanize match previous.
 | Determinism | `make evaluate-async-dispatch` and `make evaluate-retry-cells` passed. Seeds 11 and 73 crossed with forward and reversed snapshot file order matched both receipts byte for byte in all eight runs. |
 | Integrity | Reconstructed and verified 496 distinct tree objects and 283 Python blobs from the source scan. All 796 historical files in datasets, corpus and benchmarks matched the starting Git blobs. Production and dashboard code are unchanged. |
 | Full check | `make check` passed locally on macOS arm64 with Python 3.12.0. Ruff lint and formatting passed on 467 files. Mypy checked 144 source files. Pytest reported 4,655 passed, one skipped, 89 warnings and 92% coverage in 8,674.01 seconds. TypeScript and Vite built successfully. Dashboard behavior is unchanged. Browser E2E and hosted CI were not run. |
+
+## Retry policy calls after a failed await
+
+**Keep the candidate offline.** The [281-case evaluation](../datasets/retry-policy-v1/README.md)
+starts from merged main `23006c4c58a024ad25c020b1a51ae0ec10db0e40`.
+Before editing, `make evaluate-async-dispatch` reproduced the original
+261-case result with SHA-256
+`612e6ad789b579d7af498605e0544239db0fb81bb599c10b13ebc150bed7bb5c`.
+The new comparison retains all 261 cases, including python-aioretry
+as regression data, and adds twenty authored controls. Source labels
+remain drafts pending independent review.
+
+The first failed attempt in `test_abandon` passes a failure count
+of one to the local policy. Both revisions unpack (False, 0.1).
+Head inspects that pair and skips the await. The zero-argument policy
+in `test_retry_policy_raises` rejects the supplied argument before it
+can return. The proof records invocation alone. The direct edit in
+`test_simple` keeps first place at score 90. Successful first attempts
+and a failed string lookup retain their module paths. The
+[source trace](../datasets/retry-policy-v1/TRACE.md) covers both
+revisions and the limits of the one-attempt proof.
+
+| python-aioretry population | K=1 precision · recall | K=3 | K=5 | K=10 |
+| --- | --- | --- | --- | --- |
+| Whole head, all engines | 1/1 · 1/8 | 3/3 · 3/8 | 5/5 · 5/8 | 8/10 · 8/8 |
+| Unchanged, shipped and previous | 1/1 · 1/7 | 3/3 · 3/7 | 4/5 · 4/7 | 7/10 · 7/7 |
+| Unchanged, candidate | 1/1 · 1/7 | 3/3 · 3/7 | 5/5 · 5/7 | 7/10 · 7/7 |
+
+Both resolved callers rise from 50 to 71. In the unchanged pool
+`test_abandon` stays first and `test_retry_policy_raises` moves from
+eighth to second. The affected `test_error_normal_before_retry`
+moves into fifth on its original evidence. `test_error_usage` moves
+to sixth. The new top five miss only `test_recursive` and
+`test_retry_policy_on_exceptions`. The [picks and displacements](../datasets/retry-policy-v1/PICKS.md)
+also identify the affected-for-affected exchanges at K=3 in both pools
+and K=5 in the whole head. The [metrics](../datasets/retry-policy-v1/BUDGETS.md)
+cover every case.
+
+Against the async-dispatch predecessor, seven existing recommendations
+gain evidence, two real and five authored. Uncapped membership is
+identical. Against shipped there are 66 replacements, twelve inherited
+removals and one inherited addition. Across overlapping case/test pairs,
+shipped selects 265 affected and 313 uncertain. The two offline engines
+each select 266 affected and 313 uncertain. No affected or uncertain
+selection is lost. No case loses an affected slot at a fixed budget
+in either pool. The production analyzer, scoring and dashboard are
+unchanged.
+
+The [predeclared search](../datasets/retry-policy-v1/PROTOCOL.md)
+covered 142 distinct first-parent pairs from 16 previously unused
+projects. Of these, 95 lacked a changed shared non-test source, 25
+exceeded the input bounds, twelve lacked a matching async edit and
+five fell outside the test-count bounds. Of the five reviewed leads,
+two changed delay or logging behavior without a changed policy call.
+The three pytryagain changes lacked an unchanged affected caller.
+The [ledger](../datasets/retry-policy-v1/search.json) retains every
+exclusion. The [implementation freeze](../datasets/retry-policy-v1/freeze.json)
+preceded lead review. The [validation freeze](../datasets/retry-policy-v1/validation-freeze.json)
+retains the empty fresh set and source-based drafts. There was no
+eligible fresh pair to measure against the two references. This
+blocks promotion despite the improvement on the pinned regression.
+
+| Check | Local observation |
+| --- | --- |
+| Regressions | The predecessor failed eight of 21 initial checks. All 39 proof tests passed after implementation. The focused suite passed 129 tests, including four new replay tests. |
+| Resources | Seed 11, one discarded warm-up and six measured fresh processes per engine in all orders. [Medians and overhead vs shipped / previous](../datasets/retry-policy-v1/resources.json) were 77.921 ms (+13.555% / +11.126%) for python-aioretry, 189.008 ms (+8.138% / −0.331%) for Riprova and 1456.110 ms (+0.396% / −2.181%) for Traitlets. The respective 25%, 20% and 10% caps and 12 MiB extra peak RSS limit passed. |
+| Independent checks | Recomputed 2,717 ranks, checked 7,170 evidence-edge uses and rechecked 6,744 budget rows including precision, recall, missed IDs, uncertainty and displacements. |
+| Source integrity | Re-screened GitHub objects as data and verified 508 distinct tree objects and 275 distinct Python blobs. All 810 historical files in datasets, corpus and benchmarks matched their Git blobs. |
+| First result | `make evaluate` matched all recorded discrepancies. The [first 281-case receipt](../datasets/retry-policy-v1/first-result.json) is 9,290,755 bytes with SHA-256 `973e8415dc3ddb44991af445b88c0504d9d013e11f729300818b8d152b1fe023`. |
+| Determinism | `make evaluate-retry-policy` and `make evaluate-async-dispatch` passed. Seeds 11 and 73 crossed with forward and reversed snapshot file order matched both original receipts byte for byte in all eight runs. |
+| Full check | `make check` passed locally on macOS arm64 with Python 3.12.0. Ruff lint and formatting passed on 477 files. Mypy checked 144 source files. Pytest reported 4,698 passed, one skipped, 89 warnings and 92% coverage in 6,874.84 seconds. TypeScript and Vite built successfully. Dashboard behavior is unchanged. Browser E2E and hosted CI were not run. |
