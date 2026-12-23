@@ -1,6 +1,6 @@
 # CodeImpact daily maintenance report
 
-Checked on **2026-12-22** (America/New_York).
+Checked on **2026-12-23** (America/New_York).
 
 Generated automatically by the daily project health workflow. This is a maintenance observation, not a new research result or application test run.
 
@@ -29,6 +29,8 @@ Generated automatically by the daily project health workflow. This is a maintena
 | README.md: corpus/real/REVIEW.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/annotation-impact-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/annotation-impact-v1/README.md | PASS | Local target exists; fragment not checked |
+| README.md: datasets/async-dispatch-v1/README.md | PASS | Local target exists; fragment not checked |
+| README.md: datasets/async-dispatch-v1/TRACE.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/bound-alias-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/construction-members-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/data-read-ties-v1/README.md | PASS | Local target exists; fragment not checked |
@@ -198,6 +200,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: ../corpus/real/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/annotation-impact-v1/PROOF.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/annotation-impact-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/async-dispatch-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/bound-alias-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/construction-members-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/eager-sql-v1/README.md | PASS | Local target exists; fragment not checked |
@@ -340,6 +343,16 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../datasets/annotation-impact-v1/RESOURCES.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/annotation-impact-v1/SEMANTICS.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/annotation-impact-v1/first-result.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/async-dispatch-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/async-dispatch-v1/PICKS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/async-dispatch-v1/PROTOCOL.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/async-dispatch-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/async-dispatch-v1/TRACE.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/async-dispatch-v1/aioretry_policy.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/async-dispatch-v1/first-result.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/async-dispatch-v1/resources-after-review.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/async-dispatch-v1/resources.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/async-dispatch-v1/search.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/bound-alias-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/bound-alias-v1/successor.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/construction-members-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
@@ -513,6 +526,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../datasets/trendspyg-membership-v1/freeze.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/ulid-mock-api-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/ulid-mock-api-v1/audit.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../scripts/dispatch_validation.py | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../scripts/frozen_v8/export_equality_analyzer.py | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../web/tests/quality/baselines/empty-phone-light.png | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../web/tests/quality/baselines/milestone7-empty-phone-light.png | PASS | Local target exists; fragment not checked |
@@ -705,7 +719,7 @@ Live PyPI metadata compared alongside the declared constraints. The reported lat
 | pytest | ==9.2.0 | 9.2.0 | >=3.10 |
 | ruff | ==0.17.4 | 0.17.8 | >=3.7 |
 | starlette | ==1.10.0 | 1.11.2 | >=3.11 |
-| types-psutil | ==7.2.2.20261111 | 7.2.2.20261217 | >=3.10 |
+| types-psutil | ==7.2.2.20261111 | 7.2.2.20261223 | >=3.10 |
 | typing-inspection | ==0.4.5 | 0.4.5 | >=3.10 |
 | typing_extensions | ==4.16.0 | 4.16.0 | >=3.9 |
 | uvicorn | ==0.54.0 | 0.58.0 | >=3.11 |
