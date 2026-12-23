@@ -462,3 +462,7 @@ evaluate-retry-cells:
 .PHONY: evaluate-async-dispatch
 evaluate-async-dispatch:
 	.venv/bin/python -m scripts.evaluate_async_dispatch
+
+.PHONY: evaluate-retry-policy
+evaluate-retry-policy:
+	.venv/bin/python -m scripts.evaluate_retry_policy

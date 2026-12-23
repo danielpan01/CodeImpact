@@ -317,6 +317,19 @@ ends at argument binding. The 3.9 control reaches equivalent arguments
 and preserves the prior evidence. Unknown versions and undriven calls
 also retain their fallback. The candidate remains offline.
 
+The [retry policy experiment](../datasets/retry-policy-v1/README.md)
+adds a call edge from a driven test invocation to the returned wrapper.
+The existing wrapper-to-`perform` edge completes the path. Each
+revision must separately establish the package export, decoration,
+policy lookup, first failed await and handling of the policy result.
+The trace distinguishes argument binding failure, a raise in the
+policy body, a synchronous pair and two kinds of awaitable. A failed
+unpack has a source location and no pair. The validator checks the
+operations in evaluation order, including the condition that selects
+the await. Successful first attempts and invalid lookups keep their
+earlier paths. Direct edits and independently resolved calls are
+excluded from replacement. The shipped engine remains unchanged.
+
 ### Bounded function-local imports
 
 An `import` or `from ... import` statement directly in a function/async-function
