@@ -305,6 +305,18 @@ bindings, outcomes, order or clock retain the previous evidence.
 The one-pass candidate is confined to scripts. The shipped analyzer
 and public report contract are unchanged.
 
+The [async dispatch experiment](../datasets/async-dispatch-v1/README.md)
+checks the binding of an instance method, the call that creates its
+coroutine and the driver that enters it. It follows a marked partial
+through a public decorator, direct calls and a context helper. It
+checks receiver construction, timeout normalization, state reset and
+the version guard before recording an edge at the invocation. Nested
+helper calls retain their original hops. The 3.10 scenario reaches
+an invalid keyword in base and an accepted call in head. The proof
+ends at argument binding. The 3.9 control reaches equivalent arguments
+and preserves the prior evidence. Unknown versions and undriven calls
+also retain their fallback. The candidate remains offline.
+
 ### Bounded function-local imports
 
 An `import` or `from ... import` statement directly in a function/async-function

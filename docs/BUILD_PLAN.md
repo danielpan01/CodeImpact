@@ -402,13 +402,26 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     [Exact differences](../datasets/retry-cells-v1/PICKS.md) ·
     [Decision](../datasets/retry-cells-v1/README.md)
 
-    Next, examine async retry dispatch through a retrier instance.
-    Riprova's unchanged decorated caller ranks 15 while a constructor
-    validation test takes the first slot. Distinguish constructing a
-    retrier from driving its coroutine to the changed timeout call.
-    Check version guards and direct calls as well as the ordinary
-    bypass. Treat Riprova as regression data and require a fresh gain
-    against both references before promotion.
+68. **Traced async retry dispatch through a retrier instance.**
+    Under the explicit Python 3.10 scenario, nine Riprova callers
+    reach the edited timeout call. The decorated caller moves from
+    rank 15 to 8 and constructor-only validation from 1 to 10.
+    Affected picks at 1, 3, 5 and 10 rise from 0, 2, 2 and 6 to
+    1, 3, 5 and 9. The 261-case gate preserves affected and uncertain
+    selections and passes the resource checks. A new python-aioretry
+    policy change produces identical reports against both references.
+    Keep the proof offline.
+    [Trace](../datasets/async-dispatch-v1/TRACE.md) ·
+    [Exact differences](../datasets/async-dispatch-v1/PICKS.md) ·
+    [Decision](../datasets/async-dispatch-v1/README.md)
+
+    Next, distinguish policy invocation from awaiting the returned
+    value after a failed async attempt. Treat python-aioretry as
+    regression data. In its unchanged pool, the invalid string-policy
+    test takes the fifth slot despite exiting before the policy call.
+    Trace first-try success, a policy that raises, synchronous tuples
+    and awaitable results separately. Keep the directly edited test
+    visible and require a fresh gain against both references.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

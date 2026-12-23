@@ -458,3 +458,7 @@ evaluate-retry-wrappers:
 .PHONY: evaluate-retry-cells
 evaluate-retry-cells:
 	.venv/bin/python -m scripts.evaluate_retry_cells
+
+.PHONY: evaluate-async-dispatch
+evaluate-async-dispatch:
+	.venv/bin/python -m scripts.evaluate_async_dispatch

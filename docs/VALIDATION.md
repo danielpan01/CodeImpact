@@ -8269,3 +8269,75 @@ the preservation and resource gates pass.
 | Determinism | `make evaluate-retry-cells` and `make evaluate-retry-wrappers` passed. Seeds 11 and 73 crossed with forward and reversed snapshot file order reproduced both original receipts byte for byte in all eight runs. |
 | Integrity | All 783 starting dataset, corpus and benchmark files matched their Git blobs. The shipped analyzer and dashboard are unchanged. |
 | Full check | `make check` passed locally on macOS with Python 3.12.0. Ruff lint and formatting passed on 457 files and mypy checked 144 source files. Pytest reported 4,615 passed, one skipped, 89 warnings and 92% coverage in 6,522.61 seconds. TypeScript and Vite built successfully. Dashboard behavior is unchanged. Browser E2E and hosted CI were not run. |
+
+## Driven async retries and timeout argument binding
+
+**Keep this candidate offline.** The [261-case replay](../datasets/async-dispatch-v1/README.md)
+starts at merged main `2e017a49ad2ea8400378ad9af2d04424a65e0ee0`.
+The [retry-cell predecessor](../datasets/retry-cells-v1/README.md)
+matched its 242-case receipt before editing. All 242 cases are retained.
+The successor adds 18 authored controls and one fresh change. Labels
+remain drafts pending independent review. No upstream code was run.
+
+The explicit Python 3.10 scenario follows Riprova’s marked partial
+through the public decorator to a fresh async retrier, then follows
+the driver into `run`. Base passes an invalid loop keyword to
+`asyncio.wait_for`. Head omits it. Both sites are reached. The
+proof stops at argument binding and makes no claim that the inner
+coroutine starts in head. The 3.9 branch retains the earlier arguments.
+Unknown versions, ambiguous receivers and partials, ordinary functions,
+constructor-only tests and undriven calls retain their prior evidence.
+
+The constructor-only `test_async_retrier_assestion_error` moves from
+first to tenth. The decorated `test_retry_async` moves from 15 to 8.
+Seven direct runs, the decorator and the context helper account for
+all nine real replacements. The three-hop helper moves from 3 to 9,
+leaving that affected test outside K=3 and K=5 even as total affected
+coverage rises. All 56 Riprova recommendations survive, including all
+nine affected tests and 47 false positives.
+
+| Population and arm | K=1 precision · recall | K=3 | K=5 | K=10 |
+| --- | --- | --- | --- | --- |
+| Riprova both pools, shipped and previous | 0/1 · 0/9 | 2/3 · 2/9 | 2/5 · 2/9 | 6/10 · 6/9 |
+| Riprova both pools, candidate | 1/1 · 1/9 | 3/3 · 3/9 | 5/5 · 5/9 | 9/10 · 9/9 |
+| python-aioretry whole head, all | 1/1 · 1/8 | 3/3 · 3/8 | 5/5 · 5/8 | 8/10 · 8/8 |
+| python-aioretry unchanged, all | 1/1 · 1/7 | 3/3 · 3/7 | 4/5 · 4/7 | 7/10 · 7/7 |
+
+The [source protocol](../datasets/async-dispatch-v1/PROTOCOL.md)
+covered twelve unused repository names. Git transport could not
+resolve GitHub. GitHub API objects supplied the complete first-parent
+scan and source blobs. The [ledger](../datasets/async-dispatch-v1/search.json)
+records 266 pair observations, 228 distinct pairs, 17 leads and two
+reviews. The first lacked an unchanged bypass. In the second,
+`test_abandon` reaches the edited policy call after an exception and
+`test_success` returns before it. Only `test_simple` changes directly.
+The [frozen change](../datasets/async-dispatch-v1/aioretry_policy.json)
+uses a policy callback after a failed await. The instance timeout
+proof has no applicable path. Its report matches both references,
+leaving no fresh affected selection or budget gain.
+
+The two additional authored replacements bring the total against
+previous to eleven. Uncapped membership matches previous in every
+case. Across overlapping case/test pairs, shipped selects 258
+affected and 303 uncertain, previous and candidate each select 259
+affected and 303 uncertain. No affected or uncertain selection or
+per-case affected slot count is lost against either reference.
+The two Backoff reports, Cachetools and Humanize match previous.
+
+[Source trace](../datasets/async-dispatch-v1/TRACE.md) ·
+[Picks, misses and displacements](../datasets/async-dispatch-v1/PICKS.md) ·
+[All precision and recall rows](../datasets/async-dispatch-v1/BUDGETS.md) ·
+[First result](../datasets/async-dispatch-v1/first-result.json) ·
+[Raw costs](../datasets/async-dispatch-v1/resources.json)
+
+| Check | Local observation |
+| --- | --- |
+| Regressions | The predecessor failed four of the initial 22 controls. All 35 proof tests passed after implementation. The final focused suite passed 136 tests, including five checks in the new replay module. |
+| Review after measurement | Two additional synthetic clients incorrectly gained evidence when an unbound name would prevent entry into a `pytest.raises` block. Both controls failed before restricting these blocks to the fixture form with verified imports. Both passed afterward. The [validator](../scripts/dispatch_validation.py) checks the original bytes and separately pins the one-line guard. Neither control is part of the frozen 261 cases. |
+| Resources | Seed 11, one warm-up then six measured processes per engine in all orders. Median analysis and overhead vs shipped / previous were 188.321 ms (+9.367% / +8.655%) for Riprova, 251.613 ms (+9.019% / −0.368%) for Backoff limits and 1447.433 ms (−0.002% / +0.482%) for Traitlets. All respective 25%, 20% and 10% time budgets and the additional 12 MiB peak RSS cap passed. |
+| Resources after review | [Separate trials](../datasets/async-dispatch-v1/resources-after-review.json) during the full suite matched every report digest and passed all caps. Medians were 198.777 ms on Riprova (+4.132% / +5.762%), 268.365 ms on Backoff limits (+11.790% / −0.918%) and 1456.223 ms on Traitlets (+0.288% / +0.441%). |
+| Independent arithmetic | Recomputed 2,657 recommendation ranks, 7,067 evidence edge uses and 6,264 budget rows including misses, uncertainty and displacements. |
+| Receipts | `make evaluate` matched all recorded discrepancies. The 261-case SHA-256 is `612e6ad789b579d7af498605e0544239db0fb81bb599c10b13ebc150bed7bb5c`. The predecessor remains `06f6c69cf4023a735e675e6590e0c021a113fdc00ac0910dbeafca5b6c3ea035`. |
+| Determinism | `make evaluate-async-dispatch` and `make evaluate-retry-cells` passed. Seeds 11 and 73 crossed with forward and reversed snapshot file order matched both receipts byte for byte in all eight runs. |
+| Integrity | Reconstructed and verified 496 distinct tree objects and 283 Python blobs from the source scan. All 796 historical files in datasets, corpus and benchmarks matched the starting Git blobs. Production and dashboard code are unchanged. |
+| Full check | `make check` passed locally on macOS arm64 with Python 3.12.0. Ruff lint and formatting passed on 467 files. Mypy checked 144 source files. Pytest reported 4,655 passed, one skipped, 89 warnings and 92% coverage in 8,674.01 seconds. TypeScript and Vite built successfully. Dashboard behavior is unchanged. Browser E2E and hosted CI were not run. |
