@@ -1,0 +1,424 @@
+{
+  "change_url": "https://github.com/kaelzhang/python-aioretry/commit/c48f920842aa092133b3430242b000139e2dfbd6",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "test/test_aioretry.py::test_abandon",
+        "test/test_aioretry.py::test_before_retry_fails",
+        "test/test_aioretry.py::test_error_async_before_retry",
+        "test/test_aioretry.py::test_error_normal_before_retry",
+        "test/test_aioretry.py::test_error_usage",
+        "test/test_aioretry.py::test_recursive",
+        "test/test_aioretry.py::test_retry_policy_on_exceptions",
+        "test/test_aioretry.py::test_retry_policy_raises",
+        "test/test_aioretry.py::test_simple",
+        "test/test_aioretry.py::test_success",
+        "test/test_aioretry.py::test_success_instance_normal_rp",
+        "test/test_aioretry.py::test_success_instance_str_rp"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 12,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "test/test_aioretry.py::test_abandon",
+        "test/test_aioretry.py::test_before_retry_fails",
+        "test/test_aioretry.py::test_error_async_before_retry",
+        "test/test_aioretry.py::test_error_normal_before_retry",
+        "test/test_aioretry.py::test_error_usage",
+        "test/test_aioretry.py::test_recursive",
+        "test/test_aioretry.py::test_retry_policy_on_exceptions",
+        "test/test_aioretry.py::test_retry_policy_raises",
+        "test/test_aioretry.py::test_simple",
+        "test/test_aioretry.py::test_success",
+        "test/test_aioretry.py::test_success_instance_normal_rp",
+        "test/test_aioretry.py::test_success_instance_str_rp"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 12,
+      "unparseable_files": []
+    }
+  },
+  "id": "aioretry_policy",
+  "inputs": {
+    "base": {
+      "files": {
+        "aioretry/__init__.py": "__version__ = '6.1.1'\n\nfrom .retry import (\n    retry,\n    RetryPolicy,\n    RetryPolicyStrategy,\n    BeforeRetry,\n    RetryInfo\n)\n",
+        "aioretry/retry.py": "import sys\n\nfrom typing import (\n    Tuple,\n    Union,\n    Callable,\n    Coroutine,\n    Optional,\n    TypeVar,\n)\n\n# Import ParamSpec if supported\nif sys.version_info >= (3, 10):\n    from typing import ParamSpec\n\n    PS = ParamSpec('PS')\nelse:\n    from typing_extensions import ParamSpec # pragma: no cover\n\n    PS = ParamSpec('PS') # pragma: no cover\n\n\nimport warnings\nimport inspect\nimport asyncio\nimport time\n\n\nclass RetryInfo:\n    __slots__ = (\n        'fails',\n        'exception',\n        'since'\n    )\n\n    fails: int\n    exception: Exception\n    since: float\n\n    def __init__(\n        self,\n        fails: int,\n        exception: Exception,\n        since: float\n    ) -> None:\n        self.fails = fails\n        self.exception = exception\n        self.since = since\n\n    def update(\n        self,\n        exception: Exception\n    ) -> 'RetryInfo':\n        \"\"\"Create a new RetryInfo and update fails and exception\n\n        Why?\n            The object might be collected by user, so we need to create a new object every time it fails.\n        \"\"\"\n\n        return RetryInfo(\n            self.fails + 1,\n            exception,\n            self.since\n        )\n\n\nRetryPolicyStrategy = Tuple[bool, Union[int, float]]\n\nRetryPolicy = Callable[[RetryInfo], RetryPolicyStrategy]\nBeforeRetryRT = Optional[Coroutine[None, None, None]]\nBeforeRetry = Callable[[RetryInfo], BeforeRetryRT]\n\nParamRetryPolicy = Union[RetryPolicy, str]\nParamBeforeRetry = Union[BeforeRetry, str]\n\nExceptions = Tuple[Exception, ...]\nExceptionsOrException = Union[Exceptions, Exception]\n\nT = TypeVar('T', RetryPolicy, BeforeRetry)\n\n# Return type\nRT = TypeVar('RT')\nTargetFunction = Callable[PS, Coroutine[None, None, RT]]\n\n\nasync def await_coro(coro: BeforeRetryRT) -> None:\n    if inspect.isawaitable(coro):\n        await coro\n\n\ndef warn(method_name: str, exception: Exception):\n    warnings.warn(\n        f\"\"\"[aioretry] {method_name} raises an exception:\n    {exception}\nIt is usually a bug that you should fix!\"\"\",\n        UserWarning,\n        stacklevel=2\n    )\n\n\nasync def perform(\n    fn: TargetFunction[PS, RT],\n    retry_policy: RetryPolicy,\n    before_retry: Optional[BeforeRetry],\n    *args: PS.args,\n    **kwargs: PS.kwargs,\n) -> RT:\n    info = None\n\n    while True:\n        try:\n            return await fn(*args, **kwargs)\n        except Exception as fne:\n            if info is None:\n                info = RetryInfo(1, fne, time.monotonic())\n            else:\n                info = info.update(fne)\n\n            try:\n                abandon, delay = retry_policy(info)\n            except Exception as pe:\n                warn('retry_policy', pe)\n                raise pe\n\n            if abandon:\n                raise fne\n\n            if before_retry is not None:\n                try:\n                    await await_coro(before_retry(info))\n                except Exception as be:\n                    warn('before_retry', be)\n                    raise be\n\n            # `delay` could be 0\n            if delay > 0:\n                await asyncio.sleep(delay)\n\n\ndef get_method(\n    target: Union[T, str],\n    args: Tuple,\n    name: str,\n) -> T:\n    if not isinstance(target, str):\n        return target\n\n    if len(args) == 0:\n        raise RuntimeError(\n            f'[aioretry] decorator should be used for instance method if {name} as a str \"{target}\", which should be fixed'\n        )\n\n    self = args[0]\n\n    return getattr(self, target)  # type: ignore\n\n\ndef retry(\n    retry_policy: ParamRetryPolicy,\n    before_retry: Optional[ParamBeforeRetry] = None,\n) -> Callable[[TargetFunction[PS, RT]], TargetFunction[PS, RT]]:\n    \"\"\"Creates a decorator function\n\n    Args:\n        retry_policy (RetryPolicy, str): the retry policy\n        before_retry (BeforeRetry, str, None): the function to be called after each failure of fn and before the corresponding retry.\n\n    Returns:\n        A wrapped function which accepts the same arguments as fn and returns an Awaitable\n\n    Usage::\n        @retry(retry_policy)\n        async def coro_func():\n            ...\n    \"\"\"\n\n    def wrapper(fn: TargetFunction[PS, RT]) -> TargetFunction[PS, RT]:\n        async def wrapped(*args: PS.args, **kwargs: PS.kwargs) -> RT:\n            return await perform(\n                fn,\n                get_method(retry_policy, args, 'retry_policy'),\n                (\n                    get_method(before_retry, args, 'before_retry')\n                    if before_retry is not None\n                    else None\n                ),\n                *args,\n                **kwargs,\n            )\n\n        return wrapped\n\n    return wrapper\n",
+        "docs/conf.py": "# Configuration file for the Sphinx documentation builder.\n#\n# This file only contains a selection of the most common options. For a full\n# list see the documentation:\n# https://www.sphinx-doc.org/en/master/usage/configuration.html\n\n# -- Path setup --------------------------------------------------------------\n\nimport datetime\n\n# If extensions (or modules to document with autodoc) are in another directory,\n# add these directories to sys.path here. If the directory is relative to the\n# documentation root, use os.path.abspath to make it absolute, like shown here.\n#\n# import os\n# import sys\n# sys.path.insert(0, os.path.abspath('.'))\n\n\n# -- Project information -----------------------------------------------------\n\nproject = 'aioretry'\ncopyright = f'2019-{datetime.date.today().year}, kaelzhang< and contributors'\nauthor = 'kaelzhang <i+pypi@kael.me>'\n\n\n# -- General configuration ---------------------------------------------------\n\n# Add any Sphinx extension module names here, as strings. They can be\n# extensions coming with Sphinx (named 'sphinx.ext.*') or your custom\n# ones.\nextensions = [\n    'recommonmark',\n\n    # Auto-generate section labels.\n    'sphinx.ext.autosectionlabel'\n]\n\n\nsource_suffix = [\n    '.rst',\n    '.md'\n]\n\nmaster_doc = 'README'\n\n# Prefix document path to section labels, otherwise autogenerated labels would look like 'heading'\n# rather than 'path/to/file:heading'\nautosectionlabel_prefix_document = True\n\n# Add any paths that contain templates here, relative to this directory.\ntemplates_path = ['_templates']\n\n# List of patterns, relative to source directory, that match files and\n# directories to ignore when looking for source files.\n# This pattern also affects html_static_path and html_extra_path.\nexclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']\n\n# -- Options for HTML output -------------------------------------------------\n\n# The theme to use for HTML and HTML Help pages.  See the documentation for\n# a list of builtin themes.\n#\nhtml_theme = 'alabaster'\n\n# Add any paths that contain custom static files (such as style sheets) here,\n# relative to this directory. They are copied after the builtin static files,\n# so a file named \"default.css\" will overwrite the builtin \"default.css\".\nhtml_static_path = ['_static']\n",
+        "test/__init__.py": "",
+        "test/test_aioretry.py": "import pytest\nfrom time import monotonic\n\nfrom aioretry import (\n    retry\n)\n\n\ndef retry_policy(info):\n    return False, (info.fails - 1) * 0.1\n\n\n@pytest.mark.asyncio\nasync def test_simple():\n    async def just_return():\n        return 1\n\n    assert await just_return() == 1\n\n    retried = retry(retry_policy)(just_return)\n\n    assert await retried() == 1\n\n\n@pytest.mark.asyncio\nasync def test_success():\n    @retry(retry_policy)\n    async def run(n):\n        assert n == 1\n        return 1\n\n    assert await run(1) == 1\n\n\n@pytest.mark.asyncio\nasync def test_success_instance_normal_rp():\n    class A:\n        n = 1\n\n        @retry(retry_policy)\n        async def run(self):\n            assert self.n == 1\n            return self.n\n\n    assert await A().run() == 1\n\n\n@pytest.mark.asyncio\nasync def test_recursive():\n    class A:\n        n = 0\n\n        def _retry_policy(self, info):\n            return False, 0\n\n        @retry('_retry_policy')\n        async def run(self):\n            self.n += 1\n\n            if self.n < 1000:\n                raise RuntimeError('fail')\n\n            return self.n\n\n    assert await A().run() == 1000\n\n\n@pytest.mark.asyncio\nasync def test_success_instance_str_rp():\n    class A:\n        n = 1\n\n        def _retry_policy(self, info):\n            return retry_policy(info)\n\n        @retry('_retry_policy')\n        async def run(self):\n            assert self.n == 1\n            return self.n\n\n    assert await A().run() == 1\n\n\nasync def run_retry(async_after_failture: bool):\n    errors = []\n\n    if async_after_failture:\n        async def before_retry(info):\n            errors.append(\n                (\n                    info,\n                    monotonic()\n                )\n            )\n\n    else:\n        def before_retry(info):\n            errors.append(\n                (\n                    info,\n                    monotonic()\n                )\n            )\n\n    @retry(retry_policy, before_retry)\n    async def run():\n        length = len(errors)\n\n        if length == 4:\n            return 1\n\n        raise RuntimeError(f'{length}')\n\n    current = monotonic()\n\n    assert await run() == 1\n\n    primative = [\n        (int(str(info.exception)), info.fails)\n        for info, _ in errors\n    ]\n\n    assert primative == [\n        (0, 1),\n        (1, 2),\n        (2, 3),\n        (3, 4)\n    ]\n\n    since = None\n\n    for i, t in enumerate(errors):\n        info, time = t\n\n        if since is None:\n            since = info.since\n            assert current < since < current + 0.1\n        else:\n            assert since == info.since\n\n        delay = max(0, (i - 1) * 0.1)\n        delta = time - current\n\n        assert delay < delta < delay + 0.1\n\n        current = time\n\n\n@pytest.mark.asyncio\nasync def test_error_normal_before_retry():\n    await run_retry(False)\n\n\n@pytest.mark.asyncio\nasync def test_error_async_before_retry():\n    await run_retry(True)\n\n\n@pytest.mark.asyncio\nasync def test_error_usage():\n    @retry('_retry_policy')\n    async def run():\n        return 1\n\n    with pytest.raises(\n        RuntimeError,\n        match='retry_policy as a str \"_retry_policy\"'\n    ):\n        await run()\n\n\n@pytest.mark.asyncio\nasync def test_before_retry_fails():\n    fail = True\n\n    def before_retry(info):\n        if fail:\n            raise RuntimeError('boom')\n\n    @retry(retry_policy, before_retry)\n    async def run():\n        if fail:\n            raise RuntimeError('haha')\n\n    with pytest.warns(UserWarning, match='fix'):\n        with pytest.raises(RuntimeError, match='boom'):\n            await run()\n\n\n@pytest.mark.asyncio\nasync def test_abandon():\n    def retry_policy(info):\n        return info.fails > 3, info.fails * 0.1\n\n    fail = True\n\n    @retry(retry_policy)\n    async def run():\n        if fail:\n            raise RuntimeError('boom')\n\n    with pytest.raises(RuntimeError, match='boom'):\n        await run()\n\n\n@pytest.mark.asyncio\nasync def test_retry_policy_on_exceptions():\n    def retry_policy(info):\n        if isinstance(info.exception, KeyError):\n            return True, 0\n\n        return False, 0.1\n\n    class A:\n        def __init__(self):\n            self._failed = False\n\n        @retry(\n            retry_policy=retry_policy\n        )\n        async def run(self, value_error: bool = False):\n            if value_error:\n                if self._failed:\n                    return 1\n\n                self._failed = True\n                raise ValueError('value error')\n\n            raise KeyError('key error')\n\n    a = A()\n\n    assert await a.run(True) == 1\n\n    with pytest.raises(KeyError, match='key error'):\n        await a.run()\n\n\n@pytest.mark.asyncio\nasync def test_retry_policy_raises():\n    def retry_policy():\n        return False, 0\n\n    @retry(retry_policy)\n    async def run():\n        raise RuntimeError('boom')\n\n    with pytest.warns(UserWarning, match='fix'):\n        with pytest.raises(TypeError, match='but 1 was given'):\n            await run()\n"
+      }
+    },
+    "head": {
+      "files": {
+        "aioretry/__init__.py": "__version__ = '6.1.1'\n\nfrom .retry import (\n    retry,\n    RetryPolicy,\n    RetryPolicyStrategy,\n    BeforeRetry,\n    RetryInfo\n)\n",
+        "aioretry/retry.py": "import sys\n\nfrom typing import (\n    Tuple,\n    Union,\n    Callable,\n    Awaitable,\n    Optional,\n    TypeVar,\n)\n\n# Import ParamSpec if supported\nif sys.version_info >= (3, 10):\n    from typing import ParamSpec\n\n    PS = ParamSpec('PS')\nelse:\n    from typing_extensions import ParamSpec # pragma: no cover\n\n    PS = ParamSpec('PS') # pragma: no cover\n\n\nimport warnings\nimport inspect\nimport asyncio\nimport time\n\n\nclass RetryInfo:\n    __slots__ = (\n        'fails',\n        'exception',\n        'since'\n    )\n\n    fails: int\n    exception: Exception\n    since: float\n\n    def __init__(\n        self,\n        fails: int,\n        exception: Exception,\n        since: float\n    ) -> None:\n        self.fails = fails\n        self.exception = exception\n        self.since = since\n\n    def update(\n        self,\n        exception: Exception\n    ) -> 'RetryInfo':\n        \"\"\"Create a new RetryInfo and update fails and exception\n\n        Why?\n            The object might be collected by user, so we need to create a new object every time it fails.\n        \"\"\"\n\n        return RetryInfo(\n            self.fails + 1,\n            exception,\n            self.since\n        )\n\n\nRetryPolicyStrategy = Tuple[bool, Union[int, float]]\n\nRetryPolicyRT = Union[RetryPolicyStrategy, Awaitable[RetryPolicyStrategy]]\nRetryPolicy = Callable[[RetryInfo], RetryPolicyRT]\n\nBeforeRetryRT = Optional[Awaitable[None]]\nBeforeRetry = Callable[[RetryInfo], BeforeRetryRT]\n\nParamRetryPolicy = Union[RetryPolicy, str]\nParamBeforeRetry = Union[BeforeRetry, str]\n\nExceptions = Tuple[Exception, ...]\nExceptionsOrException = Union[Exceptions, Exception]\n\nT = TypeVar('T', RetryPolicy, BeforeRetry)\n\n# Return type\nRT = TypeVar('RT')\nTargetFunction = Callable[PS, Awaitable[RT]]\n\n\nasync def await_coro(coro: BeforeRetryRT) -> None:\n    if inspect.isawaitable(coro):\n        await coro\n\n\ndef warn(method_name: str, exception: Exception):\n    warnings.warn(\n        f\"\"\"[aioretry] {method_name} raises an exception:\n    {exception}\nIt is usually a bug that you should fix!\"\"\",\n        UserWarning,\n        stacklevel=2\n    )\n\n\nasync def perform(\n    fn: TargetFunction[PS, RT],\n    retry_policy: RetryPolicy,\n    before_retry: Optional[BeforeRetry],\n    *args: PS.args,\n    **kwargs: PS.kwargs,\n) -> RT:\n    info = None\n\n    while True:\n        try:\n            return await fn(*args, **kwargs)\n        except Exception as fne:\n            if info is None:\n                info = RetryInfo(1, fne, time.monotonic())\n            else:\n                info = info.update(fne)\n\n            try:\n                retry_policy_rt = retry_policy(info)\n\n                abandon, delay = (\n                    await retry_policy_rt\n                    if inspect.isawaitable(retry_policy_rt)\n                    else retry_policy_rt\n                )\n            except Exception as pe:\n                warn('retry_policy', pe)\n                raise pe\n\n            if abandon:\n                raise fne\n\n            if before_retry is not None:\n                try:\n                    await await_coro(before_retry(info))\n                except Exception as be:\n                    warn('before_retry', be)\n                    raise be\n\n            # `delay` could be 0\n            if delay > 0:\n                await asyncio.sleep(delay)\n\n\ndef get_method(\n    target: Union[T, str],\n    args: Tuple,\n    name: str,\n) -> T:\n    if not isinstance(target, str):\n        return target\n\n    if len(args) == 0:\n        raise RuntimeError(\n            f'[aioretry] decorator should be used for instance method if {name} as a str \"{target}\", which should be fixed'\n        )\n\n    self = args[0]\n\n    return getattr(self, target)  # type: ignore\n\n\ndef retry(\n    retry_policy: ParamRetryPolicy,\n    before_retry: Optional[ParamBeforeRetry] = None,\n) -> Callable[[TargetFunction[PS, RT]], TargetFunction[PS, RT]]:\n    \"\"\"Creates a decorator function\n\n    Args:\n        retry_policy (RetryPolicy, str): the retry policy\n        before_retry (BeforeRetry, str, None): the function to be called after each failure of fn and before the corresponding retry.\n\n    Returns:\n        A wrapped function which accepts the same arguments as fn and returns an Awaitable\n\n    Usage::\n        @retry(retry_policy)\n        async def coro_func():\n            ...\n    \"\"\"\n\n    def wrapper(fn: TargetFunction[PS, RT]) -> TargetFunction[PS, RT]:\n        async def wrapped(*args: PS.args, **kwargs: PS.kwargs) -> RT:\n            return await perform(\n                fn,\n                get_method(retry_policy, args, 'retry_policy'),\n                (\n                    get_method(before_retry, args, 'before_retry')\n                    if before_retry is not None\n                    else None\n                ),\n                *args,\n                **kwargs,\n            )\n\n        return wrapped\n\n    return wrapper\n",
+        "docs/conf.py": "# Configuration file for the Sphinx documentation builder.\n#\n# This file only contains a selection of the most common options. For a full\n# list see the documentation:\n# https://www.sphinx-doc.org/en/master/usage/configuration.html\n\n# -- Path setup --------------------------------------------------------------\n\nimport datetime\n\n# If extensions (or modules to document with autodoc) are in another directory,\n# add these directories to sys.path here. If the directory is relative to the\n# documentation root, use os.path.abspath to make it absolute, like shown here.\n#\n# import os\n# import sys\n# sys.path.insert(0, os.path.abspath('.'))\n\n\n# -- Project information -----------------------------------------------------\n\nproject = 'aioretry'\ncopyright = f'2019-{datetime.date.today().year}, kaelzhang< and contributors'\nauthor = 'kaelzhang <i+pypi@kael.me>'\n\n\n# -- General configuration ---------------------------------------------------\n\n# Add any Sphinx extension module names here, as strings. They can be\n# extensions coming with Sphinx (named 'sphinx.ext.*') or your custom\n# ones.\nextensions = [\n    'recommonmark',\n\n    # Auto-generate section labels.\n    'sphinx.ext.autosectionlabel'\n]\n\n\nsource_suffix = [\n    '.rst',\n    '.md'\n]\n\nmaster_doc = 'README'\n\n# Prefix document path to section labels, otherwise autogenerated labels would look like 'heading'\n# rather than 'path/to/file:heading'\nautosectionlabel_prefix_document = True\n\n# Add any paths that contain templates here, relative to this directory.\ntemplates_path = ['_templates']\n\n# List of patterns, relative to source directory, that match files and\n# directories to ignore when looking for source files.\n# This pattern also affects html_static_path and html_extra_path.\nexclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']\n\n# -- Options for HTML output -------------------------------------------------\n\n# The theme to use for HTML and HTML Help pages.  See the documentation for\n# a list of builtin themes.\n#\nhtml_theme = 'alabaster'\n\n# Add any paths that contain custom static files (such as style sheets) here,\n# relative to this directory. They are copied after the builtin static files,\n# so a file named \"default.css\" will overwrite the builtin \"default.css\".\nhtml_static_path = ['_static']\n",
+        "test/__init__.py": "",
+        "test/test_aioretry.py": "import pytest\nfrom time import monotonic\n\nfrom aioretry import (\n    retry\n)\n\n\ndef retry_policy(info):\n    return False, (info.fails - 1) * 0.1\n\n\nasync def async_retry_policy(info):\n    return retry_policy(info)\n\n\nclass AwaitableRetryPolicy:\n    def __init__(self, info):\n        self._info = info\n\n    def __await__(self):\n        yield\n        return retry_policy(self._info)\n\n\ndef awaitable_retry_policy(info):\n    return AwaitableRetryPolicy(info)\n\n\n@pytest.mark.asyncio\nasync def test_simple():\n    async def just_return():\n        return 1\n\n    assert await just_return() == 1\n\n    retried = retry(retry_policy)(just_return)\n    assert await retried() == 1\n\n    retried = retry(async_retry_policy)(just_return)\n    assert await retried() == 1\n\n    retried = retry(awaitable_retry_policy)(just_return)\n    assert await retried() == 1\n\n    class FailOnce:\n        def __init__(self, policy):\n            self._failed = False\n            self._policy = policy\n\n        @retry('_policy')\n        async def run(self):\n            if self._failed:\n                return 1\n\n            self._failed = True\n            raise RuntimeError('fail')\n\n    assert await FailOnce(retry_policy).run() == 1\n    assert await FailOnce(async_retry_policy).run() == 1\n    assert await FailOnce(awaitable_retry_policy).run() == 1\n\n\n@pytest.mark.asyncio\nasync def test_success():\n    @retry(retry_policy)\n    async def run(n):\n        assert n == 1\n        return 1\n\n    assert await run(1) == 1\n\n\n@pytest.mark.asyncio\nasync def test_success_instance_normal_rp():\n    class A:\n        n = 1\n\n        @retry(retry_policy)\n        async def run(self):\n            assert self.n == 1\n            return self.n\n\n    assert await A().run() == 1\n\n\n@pytest.mark.asyncio\nasync def test_recursive():\n    class A:\n        n = 0\n\n        def _retry_policy(self, info):\n            return False, 0\n\n        @retry('_retry_policy')\n        async def run(self):\n            self.n += 1\n\n            if self.n < 1000:\n                raise RuntimeError('fail')\n\n            return self.n\n\n    assert await A().run() == 1000\n\n\n@pytest.mark.asyncio\nasync def test_success_instance_str_rp():\n    class A:\n        n = 1\n\n        def _retry_policy(self, info):\n            return retry_policy(info)\n\n        @retry('_retry_policy')\n        async def run(self):\n            assert self.n == 1\n            return self.n\n\n    assert await A().run() == 1\n\n\nasync def run_retry(async_after_failture: bool):\n    errors = []\n\n    if async_after_failture:\n        async def before_retry(info):\n            errors.append(\n                (\n                    info,\n                    monotonic()\n                )\n            )\n\n    else:\n        def before_retry(info):\n            errors.append(\n                (\n                    info,\n                    monotonic()\n                )\n            )\n\n    @retry(retry_policy, before_retry)\n    async def run():\n        length = len(errors)\n\n        if length == 4:\n            return 1\n\n        raise RuntimeError(f'{length}')\n\n    current = monotonic()\n\n    assert await run() == 1\n\n    primative = [\n        (int(str(info.exception)), info.fails)\n        for info, _ in errors\n    ]\n\n    assert primative == [\n        (0, 1),\n        (1, 2),\n        (2, 3),\n        (3, 4)\n    ]\n\n    since = None\n\n    for i, t in enumerate(errors):\n        info, time = t\n\n        if since is None:\n            since = info.since\n            assert current < since < current + 0.1\n        else:\n            assert since == info.since\n\n        delay = max(0, (i - 1) * 0.1)\n        delta = time - current\n\n        assert delay < delta < delay + 0.1\n\n        current = time\n\n\n@pytest.mark.asyncio\nasync def test_error_normal_before_retry():\n    await run_retry(False)\n\n\n@pytest.mark.asyncio\nasync def test_error_async_before_retry():\n    await run_retry(True)\n\n\n@pytest.mark.asyncio\nasync def test_error_usage():\n    @retry('_retry_policy')\n    async def run():\n        return 1\n\n    with pytest.raises(\n        RuntimeError,\n        match='retry_policy as a str \"_retry_policy\"'\n    ):\n        await run()\n\n\n@pytest.mark.asyncio\nasync def test_before_retry_fails():\n    fail = True\n\n    def before_retry(info):\n        if fail:\n            raise RuntimeError('boom')\n\n    @retry(retry_policy, before_retry)\n    async def run():\n        if fail:\n            raise RuntimeError('haha')\n\n    with pytest.warns(UserWarning, match='fix'):\n        with pytest.raises(RuntimeError, match='boom'):\n            await run()\n\n\n@pytest.mark.asyncio\nasync def test_abandon():\n    def retry_policy(info):\n        return info.fails > 3, info.fails * 0.1\n\n    fail = True\n\n    @retry(retry_policy)\n    async def run():\n        if fail:\n            raise RuntimeError('boom')\n\n    with pytest.raises(RuntimeError, match='boom'):\n        await run()\n\n\n@pytest.mark.asyncio\nasync def test_retry_policy_on_exceptions():\n    def retry_policy(info):\n        if isinstance(info.exception, KeyError):\n            return True, 0\n\n        return False, 0.1\n\n    class A:\n        def __init__(self):\n            self._failed = False\n\n        @retry(\n            retry_policy=retry_policy\n        )\n        async def run(self, value_error: bool = False):\n            if value_error:\n                if self._failed:\n                    return 1\n\n                self._failed = True\n                raise ValueError('value error')\n\n            raise KeyError('key error')\n\n    a = A()\n\n    assert await a.run(True) == 1\n\n    with pytest.raises(KeyError, match='key error'):\n        await a.run()\n\n\n@pytest.mark.asyncio\nasync def test_retry_policy_raises():\n    def retry_policy():\n        return False, 0\n\n    @retry(retry_policy)\n    async def run():\n        raise RuntimeError('boom')\n\n    with pytest.warns(UserWarning, match='fix'):\n        with pytest.raises(TypeError, match='but 1 was given'):\n            await run()\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "kaelzhang/python-aioretry",
+  "review_data": {
+    "base": {},
+    "head": {}
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBhNDFlZDQ1OTNmZGU2ZTQxMGU0OTE3OGM5ZTlhNzkwODBlMjA4YTliCnBhcmVudCA0OWJhMjE1MDY5MDNhMTdlZDA1MzU1NWVhZDI1YTU4Mjc3YmVlNWRkCmF1dGhvciBLYWVsIFpoYW5nIDxpK2dpdGh1YkBrYWVsLm1lPiAxNzI5MDg0NzI2ICswODAwCmNvbW1pdHRlciBLYWVsIFpoYW5nIDxpK2dpdGh1YkBrYWVsLm1lPiAxNzI5MDg0NzI2ICswODAwCgpnaXRfYWN0aW9uczogbm8gbG9uZ2VyIHRlc3Qgb24gcHl0aG9uIDMuNyB3aGljaCBpcyBub3Qgc3VwcG9ydGVkIGFueW1vcmUgYnkgZ2l0aHViCg==",
+      "receipt": {
+        "commit": {
+          "message": "git_actions: no longer test on python 3.7 which is not supported anymore by github\n",
+          "parents": [
+            {
+              "sha": "49ba21506903a17ed053555ead25a58277bee5dd"
+            }
+          ],
+          "sha": "577d6ee65ea5d4665275f52e6836499731d08cbb",
+          "tree": {
+            "sha": "a41ed4593fde6e410e49178c9e9a79080e208a9b"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "e10e6218bd6d415568795c62c02ed81768c4b1453f61d957492c139e507dde54",
+          "spdx": "MIT",
+          "text": "Copyright (c) 2013 kaelzhang <>, contributors\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n\"Software\"), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE\nLIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION\nWITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "aioretry/__init__.py": "e3ec19233ace7eadae321f88820a4487641c8539271ba54f1b54c0856cf057fa",
+          "aioretry/retry.py": "9f667b1bceb767e12c7883992eaf95b2a0b577b0d820f06546938af9d0e61412",
+          "docs/conf.py": "6c448113478db1a74e498640fe041b065db21761c3689bf87c4752e8fb447cce",
+          "test/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "test/test_aioretry.py": "5eb38d3fa1b09e37a797a995144456a1b373e01b325efe6820b5940e73128f7c"
+        },
+        "tree": {
+          "sha": "a41ed4593fde6e410e49178c9e9a79080e208a9b",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "0d1b38884ec114c45878492b835fa0892fc55fc3",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "e7eaa00cd7a882bc20100abeff45602baeb50865",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python.yml",
+              "sha": "7be3a43a5d7c52b714ede1fefba6d09f1946f889",
+              "size": 530,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "ca41dc5e6d3a9ba2ffe7924e5087e94c54b6cf22",
+              "size": 630,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".ruff.toml",
+              "sha": "937b6c02cf15790af766cb69ee10c99dff7099d7",
+              "size": 78,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "c777835996d7d79b5bbe6c8e10cff7a9d1426a12",
+              "size": 1070,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "27ad1cd40e6c92609a76c6494a5860d878b4fc9c",
+              "size": 463,
+              "type": "blob"
+            },
+            {
+              "mode": "120000",
+              "path": "README.md",
+              "sha": "0e01b4308c1424d861f0af570038bfd5209c0691",
+              "size": 14,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "aioretry",
+              "sha": "399e2e4ed7f85c3e1ec435ae60ec4b483fc63c2a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "aioretry/__init__.py",
+              "sha": "9da6bfb09b7979b5c958c8da0ef94e64ed2707fc",
+              "size": 130,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "aioretry/py.typed",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "aioretry/retry.py",
+              "sha": "eb6a90b6bd89bb8d9689ad431ca9b364b842f222",
+              "size": 4602,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "68266d121097dbbd592afe08082231939220abef",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/README.md",
+              "sha": "6db6e3f45d936b7b9c31b671576bfdd4415c8226",
+              "size": 7055,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/conf.py",
+              "sha": "ea0de1eb27fa93659ca9842c5d8612c2e203e0f4",
+              "size": 2268,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/requirements.txt",
+              "sha": "085b3a792a7bbeb679c6b88fffac967b9decff91",
+              "size": 20,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "ba9416557b8f731d6a568fd6ef909a86ec54e6b3",
+              "size": 1409,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "test",
+              "sha": "62c2853a5a6f24589519a2ef35a1336fe338a2cc",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "test/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test/test_aioretry.py",
+              "sha": "a5fb47175ff07080820aa8aba12e7ce635a3d574",
+              "size": 4935,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBmZTk4ZGY3MWI1M2VkYWE4YmVhYzJjNDQwOGFlMjI3Y2I2M2I0MWU1CnBhcmVudCA1NzdkNmVlNjVlYTVkNDY2NTI3NWY1MmU2ODM2NDk5NzMxZDA4Y2JiCmF1dGhvciBLYWVsIFpoYW5nIDxpK2dpdGh1YkBrYWVsLm1lPiAxNzMwMTI5MjMzICswODAwCmNvbW1pdHRlciBLYWVsIFpoYW5nIDxpK2dpdGh1YkBrYWVsLm1lPiAxNzMwMTI5MjMzICswODAwCgpmaXhlcyAjMTI6IHN1cHBvcnQgYXN5bmMgcmV0cnlfcG9saWN5CgpyZXZlcnQgIzQ6IHVzZSBBd2FpdGFibGUgaW5zdGVhZCBvZiBDb3JvdXRpbmUgdG8gc3VwcG9ydCBfX2F3YWl0X18gb2JqZWN0cwo=",
+      "receipt": {
+        "commit": {
+          "message": "fixes #12: support async retry_policy\n\nrevert #4: use Awaitable instead of Coroutine to support __await__ objects\n",
+          "parents": [
+            {
+              "sha": "577d6ee65ea5d4665275f52e6836499731d08cbb"
+            }
+          ],
+          "sha": "c48f920842aa092133b3430242b000139e2dfbd6",
+          "tree": {
+            "sha": "fe98df71b53edaa8beac2c4408ae227cb63b41e5"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "e10e6218bd6d415568795c62c02ed81768c4b1453f61d957492c139e507dde54",
+          "spdx": "MIT",
+          "text": "Copyright (c) 2013 kaelzhang <>, contributors\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n\"Software\"), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE\nLIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION\nWITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "aioretry/__init__.py": "e3ec19233ace7eadae321f88820a4487641c8539271ba54f1b54c0856cf057fa",
+          "aioretry/retry.py": "fb2d6eeb62f8b8911615890987a1ed4f3ccfd764980c359b42f7ad8cc7773375",
+          "docs/conf.py": "6c448113478db1a74e498640fe041b065db21761c3689bf87c4752e8fb447cce",
+          "test/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "test/test_aioretry.py": "02d3f23cf4200297a07148d0c617103134b92a7873ade1f357418faf3a18f7a5"
+        },
+        "tree": {
+          "sha": "fe98df71b53edaa8beac2c4408ae227cb63b41e5",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "0d1b38884ec114c45878492b835fa0892fc55fc3",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "e7eaa00cd7a882bc20100abeff45602baeb50865",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python.yml",
+              "sha": "7be3a43a5d7c52b714ede1fefba6d09f1946f889",
+              "size": 530,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "ca41dc5e6d3a9ba2ffe7924e5087e94c54b6cf22",
+              "size": 630,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".ruff.toml",
+              "sha": "937b6c02cf15790af766cb69ee10c99dff7099d7",
+              "size": 78,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "c777835996d7d79b5bbe6c8e10cff7a9d1426a12",
+              "size": 1070,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "27ad1cd40e6c92609a76c6494a5860d878b4fc9c",
+              "size": 463,
+              "type": "blob"
+            },
+            {
+              "mode": "120000",
+              "path": "README.md",
+              "sha": "0e01b4308c1424d861f0af570038bfd5209c0691",
+              "size": 14,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "aioretry",
+              "sha": "8c7715eb8a85969b3f617d82d526efb74189eb9a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "aioretry/__init__.py",
+              "sha": "9da6bfb09b7979b5c958c8da0ef94e64ed2707fc",
+              "size": 130,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "aioretry/py.typed",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "aioretry/retry.py",
+              "sha": "624966187b87f6ae3e0baa02e4d7f5e82ad0ee71",
+              "size": 4846,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "da63cf63630eb2b8f2003da697abcea0bff26c65",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/README.md",
+              "sha": "2ab3e3589d42fe6812a9da8fcc74872c482919b1",
+              "size": 7255,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/conf.py",
+              "sha": "ea0de1eb27fa93659ca9842c5d8612c2e203e0f4",
+              "size": 2268,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/requirements.txt",
+              "sha": "085b3a792a7bbeb679c6b88fffac967b9decff91",
+              "size": 20,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "ba9416557b8f731d6a568fd6ef909a86ec54e6b3",
+              "size": 1409,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "test",
+              "sha": "534c0ee48f3fc20b0ea77eecc7ba307934df836b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "test/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test/test_aioretry.py",
+              "sha": "79d89204f8dc214bb155594cd093b9d28a1aaced",
+              "size": 5894,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  }
+}

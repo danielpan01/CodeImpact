@@ -1,0 +1,258 @@
+{
+  "authored": {
+    "alias": {
+      "tests/test_client.py::test_use": "uncertain"
+    },
+    "conditional": {
+      "tests/test_client.py::test_use": "uncertain"
+    },
+    "constructor": {
+      "tests/test_client.py::test_use": "unaffected"
+    },
+    "created": {
+      "tests/test_client.py::test_use": "unaffected"
+    },
+    "direct": {
+      "tests/test_client.py::test_use": "affected"
+    },
+    "driver": {
+      "tests/test_client.py::test_use": "uncertain"
+    },
+    "flag": {
+      "tests/test_client.py::test_use": "uncertain"
+    },
+    "import": {
+      "tests/test_client.py::test_use": "uncertain"
+    },
+    "independent": {
+      "tests/test_client.py::test_use": "affected"
+    },
+    "marked": {
+      "tests/test_client.py::test_use": "affected"
+    },
+    "missing_0": {
+      "tests/test_client.py::test_use": "uncertain"
+    },
+    "missing_1": {
+      "tests/test_client.py::test_use": "uncertain"
+    },
+    "opaque": {
+      "tests/test_client.py::test_use": "uncertain"
+    },
+    "ordinary": {
+      "tests/test_client.py::test_use": "unaffected"
+    },
+    "partial": {
+      "tests/test_client.py::test_use": "uncertain"
+    },
+    "receiver": {
+      "tests/test_client.py::test_use": "uncertain"
+    },
+    "timeout": {
+      "tests/test_client.py::test_use": "uncertain"
+    },
+    "undriven": {
+      "tests/test_client.py::test_use": "unaffected"
+    }
+  },
+  "drafted_before_successor": true,
+  "fresh": {
+    "aioretry_policy": {
+      "test/test_aioretry.py::test_abandon": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "The target raises with fail true. Each failure calls the policy which returns the abandon flag and delay as a tuple. Head tests awaitability before unpacking.",
+        "spans": {
+          "base": [
+            190,
+            203
+          ],
+          "head": [
+            229,
+            242
+          ]
+        },
+        "stage": "policy_call"
+      },
+      "test/test_aioretry.py::test_before_retry_fails": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "The target raises before the failing hook. The policy returns a tuple and reaches the new inspection first.",
+        "spans": {
+          "base": [
+            172,
+            187
+          ],
+          "head": [
+            211,
+            226
+          ]
+        },
+        "stage": "policy_call"
+      },
+      "test/test_aioretry.py::test_error_async_before_retry": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "Drives run_retry(True) to the initial failure with no errors recorded. Policy resolution precedes the asynchronous callback.",
+        "spans": {
+          "base": [
+            154,
+            156
+          ],
+          "head": [
+            193,
+            195
+          ]
+        },
+        "stage": "policy_call"
+      },
+      "test/test_aioretry.py::test_error_normal_before_retry": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "Drives run_retry(False) to the initial failure with no errors recorded. Policy resolution precedes the synchronous callback.",
+        "spans": {
+          "base": [
+            149,
+            151
+          ],
+          "head": [
+            188,
+            190
+          ]
+        },
+        "stage": "policy_call"
+      },
+      "test/test_aioretry.py::test_error_usage": {
+        "direct_edit": false,
+        "label": "unaffected",
+        "rationale": "A string policy without a receiver raises during get_method before perform starts.",
+        "spans": {
+          "base": [
+            159,
+            169
+          ],
+          "head": [
+            198,
+            208
+          ]
+        },
+        "stage": "bypass"
+      },
+      "test/test_aioretry.py::test_recursive": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "A fresh A increments n to one and raises. Its bound policy returns the pair False and zero, now inspected before unpacking.",
+        "spans": {
+          "base": [
+            48,
+            65
+          ],
+          "head": [
+            87,
+            104
+          ]
+        },
+        "stage": "policy_call"
+      },
+      "test/test_aioretry.py::test_retry_policy_on_exceptions": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "The awaited instance raises ValueError then later KeyError. Both use the changed tuple-result dispatch.",
+        "spans": {
+          "base": [
+            206,
+            236
+          ],
+          "head": [
+            245,
+            275
+          ]
+        },
+        "stage": "policy_call"
+      },
+      "test/test_aioretry.py::test_retry_policy_raises": {
+        "direct_edit": false,
+        "label": "affected",
+        "rationale": "The failure reaches the edited invocation of a policy with no parameters. Argument binding fails before awaitability inspection. The warning path still executes.",
+        "spans": {
+          "base": [
+            239,
+            250
+          ],
+          "head": [
+            278,
+            289
+          ]
+        },
+        "stage": "policy_call"
+      },
+      "test/test_aioretry.py::test_simple": {
+        "direct_edit": true,
+        "label": "affected",
+        "rationale": "Directly changed. The added FailOnce calls now exercise synchronous, async and custom awaitable policies. Base only wraps a successful return.",
+        "spans": {
+          "base": [
+            13,
+            22
+          ],
+          "head": [
+            30,
+            61
+          ]
+        },
+        "stage": "direct"
+      },
+      "test/test_aioretry.py::test_success": {
+        "direct_edit": false,
+        "label": "unaffected",
+        "rationale": "The argument equals one, so the first awaited target succeeds and returns before the exception handler.",
+        "spans": {
+          "base": [
+            25,
+            32
+          ],
+          "head": [
+            64,
+            71
+          ]
+        },
+        "stage": "bypass"
+      },
+      "test/test_aioretry.py::test_success_instance_normal_rp": {
+        "direct_edit": false,
+        "label": "unaffected",
+        "rationale": "The instance reads n equal to one and succeeds without calling its policy.",
+        "spans": {
+          "base": [
+            35,
+            45
+          ],
+          "head": [
+            74,
+            84
+          ]
+        },
+        "stage": "bypass"
+      },
+      "test/test_aioretry.py::test_success_instance_str_rp": {
+        "direct_edit": false,
+        "label": "unaffected",
+        "rationale": "Name lookup on A succeeds before the call. Its target returns one immediately and bypasses the failure handler.",
+        "spans": {
+          "base": [
+            68,
+            81
+          ],
+          "head": [
+            107,
+            120
+          ]
+        },
+        "stage": "bypass"
+      }
+    }
+  },
+  "independent_review": "pending",
+  "removed": [],
+  "unreviewed": []
+}

@@ -71,6 +71,7 @@ A change to `discount(total)` can affect an unchanged API test through `test_cre
 | **Returned decorator wrappers** | An offline proof follows two Cachetools callers through locked misses to the edited insertion. They move from 18 and 20 to 1 and 2, raising affected picks in the top ten from eight to nine. The fresh Backoff change shows no gain, so production stays unchanged. [Calls and displacements](datasets/returned-wrappers-v1/TRACE.md) · [Decision and results](datasets/returned-wrappers-v1/README.md) |
 | **Retry decorator setup and invocation** | The offline proof distinguishes four setup dependencies from two later give-up decisions. Backoff’s max-tries callers move from 14 and 36 to 7 and 8. Coverage stays full at every measured budget. A fresh limit change shows no gain, so the candidate stays offline. [Trace](datasets/retry-wrappers-v1/TRACE.md) · [Decision](datasets/retry-wrappers-v1/README.md) |
 | **Retry limits across calls** | Two Backoff callers gain evidence at the actual call sites and move from ranks 27 and 36 to 1 and 2. Coverage stays flat. A fresh Riprova timeout change shows no gain against either reference, so the proof stays offline. [Trace](datasets/retry-cells-v1/TRACE.md) · [Decision](datasets/retry-cells-v1/README.md) |
+| **Async retry dispatch** | Under Python 3.10 the offline proof follows nine Riprova callers to the edited timeout call. Top-ten coverage rises from six to nine affected tests. A fresh python-aioretry change shows no gain, so the candidate stays offline. [Trace](datasets/async-dispatch-v1/TRACE.md) · [Decision](datasets/async-dispatch-v1/README.md) |
 | **Constructor and factory arguments** | Tracks bounded default overrides, partial factories, forwarded options and early exits; uncertain cases retain recommendations. |
 | **Bounded test discovery** | Recognizes `test_` definitions and direct mixed-case methods of statically identified `unittest.TestCase` classes in `test.py`, `test_*.py` and `*_test.py`. |
 | **Explainable test priorities** | Uses cycle-safe reverse traversal and deterministic heuristic scores, with a typed evidence path for each recommendation. |
@@ -833,6 +834,7 @@ make evaluate-formatter-exports
 make evaluate-returned-wrappers
 make evaluate-retry-wrappers
 make evaluate-retry-cells
+make evaluate-async-dispatch
 make verify-pilot
 cd web
 npm run install:browsers
