@@ -1,6 +1,6 @@
 # CodeImpact daily maintenance report
 
-Checked on **2026-12-23** (America/New_York).
+Checked on **2026-12-24** (America/New_York).
 
 Generated automatically by the daily project health workflow. This is a maintenance observation, not a new research result or application test run.
 
@@ -79,6 +79,8 @@ Generated automatically by the daily project health workflow. This is a maintena
 | README.md: datasets/real-v8/PROTOCOL.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/retry-cells-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/retry-cells-v1/TRACE.md | PASS | Local target exists; fragment not checked |
+| README.md: datasets/retry-policy-v1/README.md | PASS | Local target exists; fragment not checked |
+| README.md: datasets/retry-policy-v1/TRACE.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/retry-wrappers-v1/README.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/retry-wrappers-v1/TRACE.md | PASS | Local target exists; fragment not checked |
 | README.md: datasets/returned-wrappers-v1/README.md | PASS | Local target exists; fragment not checked |
@@ -225,6 +227,7 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/ARCHITECTURE.md: ../datasets/package-method-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/postponed-imports-v1/PROOF.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/retry-cells-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/ARCHITECTURE.md: ../datasets/retry-policy-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/retry-wrappers-v1/README.md | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/retry-wrappers-v1/TRACE.md#fresh-limit-assignments | PASS | Local target exists; fragment not checked |
 | docs/ARCHITECTURE.md: ../datasets/returned-wrappers-v1/README.md | PASS | Local target exists; fragment not checked |
@@ -495,6 +498,16 @@ Generated automatically by the daily project health workflow. This is a maintena
 | docs/VALIDATION.md: ../datasets/retry-cells-v1/first-result.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/retry-cells-v1/resources.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/retry-cells-v1/search.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/retry-policy-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/retry-policy-v1/PICKS.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/retry-policy-v1/PROTOCOL.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/retry-policy-v1/README.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/retry-policy-v1/TRACE.md | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/retry-policy-v1/first-result.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/retry-policy-v1/freeze.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/retry-policy-v1/resources.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/retry-policy-v1/search.json | PASS | Local target exists; fragment not checked |
+| docs/VALIDATION.md: ../datasets/retry-policy-v1/validation-freeze.json | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/retry-wrappers-v1/BUDGETS.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/retry-wrappers-v1/PICKS.md | PASS | Local target exists; fragment not checked |
 | docs/VALIDATION.md: ../datasets/retry-wrappers-v1/PROTOCOL.md | PASS | Local target exists; fragment not checked |
