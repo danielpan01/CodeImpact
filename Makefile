@@ -466,3 +466,10 @@ evaluate-async-dispatch:
 .PHONY: evaluate-retry-policy
 evaluate-retry-policy:
 	.venv/bin/python -m scripts.evaluate_retry_policy
+
+.PHONY: evaluate-policy-transfer compare-policy
+evaluate-policy-transfer:
+	.venv/bin/python -m scripts.evaluate_policy_transfer
+
+compare-policy:
+	@.venv/bin/python -m scripts.compare_policy

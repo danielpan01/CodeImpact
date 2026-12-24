@@ -1,6 +1,6 @@
 # Build plan and portfolio strategy
 
-## Active roadmap — updated December 19, 2026
+## Active roadmap — updated December 23, 2026
 
 **Recommendation accuracy is the current priority.** Milestones 1–6 match their
 implemented technical scope, including local deployment preparation. Live hosting
@@ -430,13 +430,26 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     [Budget changes](../datasets/retry-policy-v1/PICKS.md) ·
     [Release decision](../datasets/retry-policy-v1/README.md)
 
-    Next, seek independent validation in a separately declared sample
-    of async clients and service libraries that accept retry policies.
-    Require an unchanged failed-attempt caller and an unchanged bypass.
-    Keep the excluded projects and python-aioretry as regression data.
-    Measure the frozen rule on fresh sources before broadening support
-    for bound policies or callbacks. Require a fresh gain against
-    both shipped and async dispatch before promotion.
+70. **Compared policy binding, dispatch and exits on two blind samples.**
+    The [24-project protocol](../datasets/policy-transfer-v1/PROTOCOL.md)
+    found one eligible pair in each group. The first Group A result
+    missed all 33 unchanged aiohttp-retry positives. After development,
+    six gain constructor evidence, filling 1, 3, 5 and 6 affected slots.
+    Five python-aioretry paths improve without another top-five gain.
+    The successor withholds only three isolated synthetic fallbacks.
+    On untouched HTTPX Retries, all four engines return the same report.
+    The failed async caller ranks 47th unchanged despite reaching the
+    changed delay input. Keep the proof offline. Use `make compare-policy`
+    to inspect actual paths, missing evidence and budget exchanges.
+    [Results](../datasets/policy-transfer-v1/README.md) ·
+    [Source traces](../datasets/policy-transfer-v1/PROOF.md)
+
+    Next, use both HTTP cases as regression controls. Separate retry
+    construction from response-driven dispatch. Start with an explicit
+    mock response sequence, the transport method bound by partial, and
+    the non-exhausted 429 → delay path. Keep 200, exhausted and invalid
+    construction controls. Require a new blind sample and a measured
+    gain over all references. Report saturated budgets separately.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

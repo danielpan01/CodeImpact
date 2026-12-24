@@ -73,6 +73,7 @@ A change to `discount(total)` can affect an unchanged API test through `test_cre
 | **Retry limits across calls** | Two Backoff callers gain evidence at the actual call sites and move from ranks 27 and 36 to 1 and 2. Coverage stays flat. A fresh Riprova timeout change shows no gain against either reference, so the proof stays offline. [Trace](datasets/retry-cells-v1/TRACE.md) · [Decision](datasets/retry-cells-v1/README.md) |
 | **Async retry dispatch** | Under Python 3.10 the offline proof follows nine Riprova callers to the edited timeout call. Top-ten coverage rises from six to nine affected tests. A fresh python-aioretry change shows no gain, so the candidate stays offline. [Trace](datasets/async-dispatch-v1/TRACE.md) · [Decision](datasets/async-dispatch-v1/README.md) |
 | **Retry policy results** | Two python-aioretry callers gain precise evidence. Among unchanged tests, five affected callers now fit in five slots, up from four. None of 142 new changes qualified for validation, so the proof stays offline. [Operations](datasets/retry-policy-v1/TRACE.md) · [Results](datasets/retry-policy-v1/README.md) |
+| **Offline policy comparison** | Inspect entrants, exits, ranks and source ranges with `make compare-policy CASE=aioretry_policy BUDGET=5`. Six unchanged aiohttp-retry callers gained setup paths during development. The blind HTTPX Retries case produced identical reports, so the successor remains offline. [Compare cases](datasets/policy-transfer-v1/README.md) · [First result](datasets/policy-transfer-v1/first-result.json) |
 | **Constructor and factory arguments** | Tracks bounded default overrides, partial factories, forwarded options and early exits; uncertain cases retain recommendations. |
 | **Bounded test discovery** | Recognizes `test_` definitions and direct mixed-case methods of statically identified `unittest.TestCase` classes in `test.py`, `test_*.py` and `*_test.py`. |
 | **Explainable test priorities** | Uses cycle-safe reverse traversal and deterministic heuristic scores, with a typed evidence path for each recommendation. |
@@ -837,6 +838,7 @@ make evaluate-retry-wrappers
 make evaluate-retry-cells
 make evaluate-async-dispatch
 make evaluate-retry-policy
+make evaluate-policy-transfer
 make verify-pilot
 cd web
 npm run install:browsers
@@ -846,6 +848,24 @@ npm run format:check
 npm run quality:container -- visual
 npm run quality:container -- a11y
 ```
+
+### Compare a pinned test budget locally
+
+Run from the repository root after setup. Reading the pinned comparison
+does not require a checkout of either upstream project or a running service.
+
+```sh
+make compare-policy CASE=aioretry_policy BUDGET=5 POOL=unchanged
+make compare-policy CASE=aiohttp_methods BUDGET=3 REFERENCE=shipped
+make compare-policy CASE=httpx_retry_sleep BUDGET=10 POOL=whole_head FORMAT=json
+```
+
+The first command compares the frozen retry rule with the offline successor.
+Two receiver calls replace two helper calls. All five are draft affected.
+The second shows new setup paths. The last shows the unchanged blind
+result. Choose 1, 3, 5, 10 or `all`. The JSON also includes the missed
+affected IDs. An unknown operation means the stored path does not
+establish its location. [Scope, evidence and limitations](datasets/policy-transfer-v1/README.md)
 
 The fresh python-decouple benchmark compares branch-sensitive rankings at 1, 3, 5 and 10 slots and isolates production and test edits. [Results and source evidence](docs/BRANCH_RANKING.md)
 
