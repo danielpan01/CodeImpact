@@ -8412,3 +8412,97 @@ blocks promotion despite the improvement on the pinned regression.
 | First result | `make evaluate` matched all recorded discrepancies. The [first 281-case receipt](../datasets/retry-policy-v1/first-result.json) is 9,290,755 bytes with SHA-256 `973e8415dc3ddb44991af445b88c0504d9d013e11f729300818b8d152b1fe023`. |
 | Determinism | `make evaluate-retry-policy` and `make evaluate-async-dispatch` passed. Seeds 11 and 73 crossed with forward and reversed snapshot file order matched both original receipts byte for byte in all eight runs. |
 | Full check | `make check` passed locally on macOS arm64 with Python 3.12.0. Ruff lint and formatting passed on 477 files. Mypy checked 144 source files. Pytest reported 4,698 passed, one skipped, 89 warnings and 92% coverage in 6,874.84 seconds. TypeScript and Vite built successfully. Dashboard behavior is unchanged. Browser E2E and hosted CI were not run. |
+
+## Policy transfer v1
+
+**Keep the successor offline.** The [353-case result](../datasets/policy-transfer-v1/first-result.json)
+records one failed condition. On the untouched Group B change all
+four reports are identical, including the weak explanation for a
+failed request. The search found eligible source, so this is a measured
+transfer gap. No protected selection or affected slot was lost.
+There is no production analyzer, API, dashboard or hosting change.
+
+The starting point was clean merged `main` at
+`cbc2211ea359aeb624f82ba9a8299b8a894014a5`. Before editing, the
+authored evaluation, fixed-budget archive and 242-, 261- and 281-case
+gates all reproduced their recorded results. The
+[manifest](../datasets/policy-transfer-v1/references.json) pins the
+versions, implementation hashes and settings. The separate
+[inventory](../datasets/policy-transfer-v1/INVENTORY.md) reconstructs
+the historical misses, low-ranked resolved paths, earlier operations
+and uncertain picks. The old 142-pair null search remains intact.
+
+### Two blind measurements
+
+[The ordered frame](../datasets/policy-transfer-v1/PROTOCOL.md) used
+24 previously unused projects, up to 80 first-parent pairs and four
+review leads per project. The [A exclusions](../datasets/policy-transfer-v1/group-a/search.json)
+cover 298 pairs and 11 leads. Nine reviews found one qualifying pair.
+The [three original engines](../datasets/policy-transfer-v1/group-a-first.json)
+selected only the edited definition. Group A then informed development.
+After the [successor freeze](../datasets/policy-transfer-v1/freeze.json),
+[Group B](../datasets/policy-transfer-v1/group-b/search.json) produced
+377 pairs and seven leads. Five reviews found a distinct eligible pair.
+Complete supported Python snapshots comprise nine files per side for A
+and six for B. Git objects were read as data. Both mechanical ledgers
+and captures reproduced from local bare mirrors. The gate needs only
+the pinned files. All 97 fresh definitions have draft labels and reasons.
+Independent semantic review remains pending. An affected label describes
+a source dependency, without establishing a failing test.
+
+| Unchanged pool | Eligible affected | Affected at K=1, 3, 5, 10 | Uncapped precision · recall |
+| --- | ---: | --- | --- |
+| python-aioretry shipped and async dispatch | 7 | 1, 3, 4, 7 | 7/11 · 7/7 |
+| python-aioretry frozen and successor | 7 | 1, 3, 5, 7 | 7/11 · 7/7 |
+| aiohttp-retry all references | 33 | 0, 0, 0, 0 | undefined · 0/33 |
+| aiohttp-retry successor after development | 33 | 1, 3, 5, 6 | 6/6 · 6/33 |
+| HTTPX Retries all engines | 50 | 1, 3, 5, 10 | 50/57 · 50/50 |
+
+Slice A resolves two receiver calls in python-aioretry and adds six
+Group A construction paths through the policy options write at
+`retry_options.py:35` on each side. Slice B resolves three additional
+python-aioretry callers including two using one shared helper edge.
+The two receiver calls replace those two helper callers in the unchanged
+top five. The five stronger paths add no affected slot over frozen.
+C in isolation records nine exits. With the other slices it records
+twelve. Only three isolated authored controls lose their fallback.
+Registration, initialization or other independent evidence keeps the
+four real python-aioretry bypasses. See [proofs and limits](../datasets/policy-transfer-v1/PROOF.md)
+and [exact picks](../datasets/policy-transfer-v1/PICKS.md).
+
+The [first blind B result](../datasets/policy-transfer-v1/group-b-first.json)
+leaves `test_async_failed_request` at rank 47 unchanged and 53 whole-head.
+The GET at 184 → 257 reaches `retry.py:208 → 223` after status 429.
+The first-try success at 49 unchanged and 55 whole-head exits before
+delay evaluation. Both retain score 50 to the test module and both
+exercise changed setup. The [source trace](../datasets/policy-transfer-v1/group-b/TRACE.md)
+establishes the missing transport path. All references already select
+every affected caller and fill each measured slot with an affected pick.
+Seven earlier validation failures remain unaffected picks. Neither
+HTTP decision fits the wrapper provider contract. Only A has a new
+independent setup path.
+
+### Reproduction and cost
+
+Run `make evaluate-policy-transfer` and
+`make compare-policy CASE=aioretry_policy POOL=unchanged BUDGET=5`.
+Use `CASE=aiohttp_methods REFERENCE=shipped BUDGET=3` for the
+constructor gain. `FORMAT=json` exposes both scorecards, including
+missed IDs. The [budget tables](../datasets/policy-transfer-v1/BUDGETS.md)
+separate real changes from projections and authored controls. Across
+the entire mixed replay the successor selected 355 affected and 348
+uncertain definitions on the whole head, and 335 affected and 347
+uncertain in the unchanged pool. All 27 uncapped affected misses are
+in Group A. These repeated case/test counts do not estimate project-wide
+accuracy.
+
+| Check | Observation |
+| --- | --- |
+| Focused | All 87 new tests passed after negative controls for bindings, drivers, competing paths, missing evidence, altered ranges, search integrity and reference drift. |
+| Independent arithmetic | Reconstructed 28,200 pool/budget views, 8,023 arm-level paths, 20,226 edge hops and 1,520 aggregate rows. Checked all 97 new direct-edit flags and 276 fresh edge locations. |
+| Resources | [Eight uncached trials per arm](../datasets/policy-transfer-v1/resources.json) after warm-up. Successor medians were 82.651 ms on python-aioretry, 190.678 ms on Riprova and 1,475.332 ms on Traitlets. Maximum overhead over any reference was 16.311%, 8.618% and 2.437%, within 25%, 20% and 10%. Maximum additional peak RSS was 5.25 MiB against a 12 MiB limit. |
+| Reference reuse | [Paired six-case study](../datasets/policy-transfer-v1/reuse.json) averaged 21.209 s without reuse and 9.246 s with reuse. Maximum RSS was 130.047 and 124.672 MiB. Repeated stable reports matched byte for byte. New cases, settings, metadata, engines or implementation identity invalidate reuse. |
+| First complete measurement | 5,807,723 bytes, SHA-256 `d27615269fa8716de2e0c152e8dea10d0e9a02409d085cdbee045986a5f91367`. [Local guide and decision](../datasets/policy-transfer-v1/README.md). |
+| Determinism | Seeds 11 and 73, each with forward and reversed snapshot order, matched byte for byte on the authored, fixed-budget, retry-cell, async-dispatch, retry-policy and policy-transfer gates. Four case comparisons also matched across seeds in both terminal and JSON form. |
+| Integrity | All 821 historical files in datasets, corpus and benchmarks matched the starting Git blobs. The original 281-case receipt remains SHA-256 `973e8415dc3ddb44991af445b88c0504d9d013e11f729300818b8d152b1fe023`. |
+| Full check | `make check` passed locally in 7,789.888 s. Ruff checked formatting on 503 files and mypy checked 144 source files. Pytest reported 4,785 passed, one skipped, 89 warnings and 92% coverage in 7,787.23 s. TypeScript and Vite built successfully. The dashboard was unchanged. Browser E2E and hosted CI were not run. [Commands, exits and elapsed times](../datasets/policy-transfer-v1/COMMANDS.md). |

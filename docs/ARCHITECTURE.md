@@ -330,6 +330,38 @@ the await. Successful first attempts and invalid lookups keep their
 earlier paths. Direct edits and independently resolved calls are
 excluded from replacement. The shipped engine remains unchanged.
 
+### Comparing policy evidence offline
+
+The [policy transfer experiment](../datasets/policy-transfer-v1/README.md)
+wraps the retry-policy engine once per candidate analysis. It has three
+independently measurable slices. A verifies policy identity through
+receiver lookup, explicit forwarding, aliases and restricted partial
+application. An independent A path follows a literal policy constructor
+and a leading super call to a changed option assignment. B follows one
+driven coroutine helper and records failure, argument binding, invocation,
+inspection, await, unpack and a later hook only where reached. C first
+records bypasses. Its stricter mode removes a fallback only when the
+decision block is the sole relevant edit in a closed three-file snapshot.
+See [proof limits and source sites](../datasets/policy-transfer-v1/PROOF.md).
+
+The offline validator reconstructs each side, checks new calls and
+operation ranges against the syntax, and accounts for every added
+edge and removed recommendation. It retains caller-to-dependency
+direction, IDs and the distance and fan-in score. Added paths use
+ordinary call edges. Operation records live in the separately versioned
+experiment receipt. No production report schema, default, service or
+dashboard changes are involved.
+
+The evaluator validates a reference once per case and shares that
+read-only capture across comparisons. Its key includes engine, source
+pair including its label, settings, review metadata, target version and
+the pinned implementation digest. Nothing persists between cases, runs,
+source orders or seeds. The resource trials instantiate fresh processes
+without this reuse. The comparison command reads a digest-checked local
+receipt, with ordered picks separate from sorted JSON object keys.
+It distinguishes head edits from unchanged definitions and source-review
+observations from operations established by the engine.
+
 ### Bounded function-local imports
 
 An `import` or `from ... import` statement directly in a function/async-function
