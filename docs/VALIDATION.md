@@ -8703,8 +8703,9 @@ first result moved up 34 CSS pixels in each engine. The container also
 passed the original layout in this probe, so the hosted assertion remains
 the check for the original environment. Eight reviewed visual baselines
 reflect the shorter copy, tighter spacing and changed capture positions.
-The browser and pilot checks run in a separate Ubuntu job so their result
-does not wait for the full Python suite.
+The separate Ubuntu browser job builds the static assets before verifying
+the pilot and running cross-browser tests. Its first run exposed the
+build dependency that had previously been supplied by the Python job.
 
 On the release rerun, `make check-fast` passed all 443 tests. A cold
 `make evaluate-module-scope` rerun with seed 73 and reversed inputs

@@ -32,6 +32,9 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: make setup
+      - name: Build static pilot assets
+        run: npm run build
+        working-directory: web
       - name: Verify protected local deployment
         run: make verify-pilot
       - run: npx playwright install --with-deps chromium firefox webkit
