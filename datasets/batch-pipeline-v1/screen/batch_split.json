@@ -1,0 +1,1615 @@
+{
+  "change_url": "https://github.com/jfilter/split-folders/commit/c10a1b8809146ba31f9abdd97514679d29124811",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_split.py::test_second_package",
+        "tests/test_split.py::test_split_fixed",
+        "tests/test_split.py::test_split_fixed_limit_test",
+        "tests/test_split.py::test_split_fixed_oversample",
+        "tests/test_split.py::test_split_fixed_oversample_prefix",
+        "tests/test_split.py::test_split_fixed_oversample_unbalanced",
+        "tests/test_split.py::test_split_fixed_prefix",
+        "tests/test_split.py::test_split_fixed_simple",
+        "tests/test_split.py::test_split_fixed_simple_2",
+        "tests/test_split.py::test_split_ratio",
+        "tests/test_split.py::test_split_ratio_2",
+        "tests/test_split.py::test_split_ratio_no_test",
+        "tests/test_split.py::test_split_ratio_path",
+        "tests/test_split.py::test_split_ratio_path_move",
+        "tests/test_split.py::test_split_ratio_prefix",
+        "tests/test_split.py::test_split_ratio_prefix_error_1",
+        "tests/test_split.py::test_split_ratio_prefix_error_2",
+        "tests/test_split.py::test_wrong_input"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 18,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_split.py::test_second_package",
+        "tests/test_split.py::test_split_fixed",
+        "tests/test_split.py::test_split_fixed_limit_test",
+        "tests/test_split.py::test_split_fixed_oversample",
+        "tests/test_split.py::test_split_fixed_oversample_prefix",
+        "tests/test_split.py::test_split_fixed_oversample_unbalanced",
+        "tests/test_split.py::test_split_fixed_prefix",
+        "tests/test_split.py::test_split_fixed_simple",
+        "tests/test_split.py::test_split_fixed_simple_2",
+        "tests/test_split.py::test_split_ratio",
+        "tests/test_split.py::test_split_ratio_2",
+        "tests/test_split.py::test_split_ratio_no_test",
+        "tests/test_split.py::test_split_ratio_path",
+        "tests/test_split.py::test_split_ratio_path_move",
+        "tests/test_split.py::test_split_ratio_prefix",
+        "tests/test_split.py::test_split_ratio_prefix_error_1",
+        "tests/test_split.py::test_split_ratio_prefix_error_2",
+        "tests/test_split.py::test_wrong_input"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 18,
+      "unparseable_files": []
+    }
+  },
+  "id": "batch_split",
+  "inputs": {
+    "base": {
+      "files": {
+        "split_folders/__init__.py": "from splitfolders import *\n",
+        "splitfolders/__init__.py": "__version__ = \"0.5.1\"\n\nfrom .split import *\n",
+        "splitfolders/cli.py": "import argparse\n\nfrom .split import fixed, ratio\n\n\ndef run():\n    parser = argparse.ArgumentParser(\n        description=\"Split folders with files (e.g. images) into training, validation and test(dataset) folders.\"\n    )\n    parser.add_argument(\n        \"--output\",\n        default=\"output\",\n        help=\"directory where to write the resulting split folders, defaults to `output`\",\n    )\n    parser.add_argument(\n        \"--seed\",\n        type=int,\n        default=\"1337\",\n        help=\"a seed value to make your split reproducible\",\n    )\n    parser.add_argument(\n        \"--ratio\",\n        nargs=\"+\",\n        type=float,\n        help=\"the ratio to split. e.g. for train/val/test `.8 .1 .1` or for train/val `.8 .2`\",\n    )\n    parser.add_argument(\n        \"--fixed\",\n        nargs=\"+\",\n        type=int,\n        help=\"set the absolute number of items per validation/test set. The remaining items get to the training. e.g. for train/val/test `100 100` or for train/val `100`. Set 3 values, e.g. `300 100 100`, to limit the number of training values.\",\n    )\n    parser.add_argument(\n        \"--oversample\",\n        action=\"store_true\",\n        help=\"enable oversampling of imbalanced datasets\",\n    )\n    parser.add_argument(\n        \"--group_prefix\",\n        type=int,\n        default=None,\n        help=\"split files into equally-sized groups based on their prefix\",\n    )\n    parser.add_argument(\n        \"--move\",\n        action=\"store_true\",\n        help=\"move the files instead of copying\",\n    )\n    parser.add_argument(\n        \"input\",\n        help=\"directory with the input data. The directory needs to have the labels as sub-directories. In those sub-directories are then the actual files that gets split.\",\n    )\n\n    args = parser.parse_args()\n\n    if args.ratio:\n        ratio(\n            args.input, args.output, args.seed, args.ratio, args.group_prefix, args.move\n        )\n    else:\n        if args.fixed:\n            fixed(\n                args.input,\n                args.output,\n                args.seed,\n                args.fixed,\n                args.oversample,\n                args.group_prefix,\n                args.move,\n            )\n        else:\n            print(\n                \"Please specify either your `--ratio` or your `--fixed` number of items for the split. see -h for more help.\"\n            )\n",
+        "splitfolders/split.py": "\"\"\"Splits a folder with the given format:\n    class1/\n        img1.jpg\n        img2.jpg\n        ...\n    class2/\n        imgWhatever.jpg\n        ...\n    ...\n\ninto this resulting format:\n    train/\n        class1/\n            img1.jpg\n            ...\n        class2/\n            imga.jpg\n            ...\n    val/\n        class1/\n            img2.jpg\n            ...\n        class2/\n            imgb.jpg\n            ...\n    test/\n        class1/\n            img3.jpg\n            ...\n        class2/\n            imgc.jpg\n            ...\n\"\"\"\n\nfrom pathlib import Path\nimport random\nimport shutil\nfrom os import path\n\nfrom .utils import list_dirs, list_files\n\ntry:\n    from tqdm import tqdm\n\n    use_tqdm = True\nexcept ImportError:\n    use_tqdm = False\n\n\ndef check_input_format(input):\n    p_input = Path(input)\n    if not p_input.exists():\n        err_msg = f'The provided input folder \"{input}\" does not exists.'\n        if not p_input.is_absolute():\n            err_msg += f' Your relative path cannot be found from the current working directory \"{Path.cwd()}\".'\n        raise ValueError(err_msg)\n\n    if not p_input.is_dir():\n        raise ValueError(f'The provided input folder \"{input}\" is not a directory')\n\n    dirs = list_dirs(input)\n    if len(dirs) == 0:\n        raise ValueError(\n            f'The input data is not in a right format. Within your folder \"{input}\" there are no directories. Consult the documentation how to the folder structure should look like.'\n        )\n\n\ndef ratio(\n    input,\n    output=\"output\",\n    seed=1337,\n    ratio=(0.8, 0.1, 0.1),\n    group_prefix=None,\n    move=False,\n):\n    if not round(sum(ratio), 5) == 1:  # round for floating imprecision\n        raise ValueError(\"The sums of `ratio` is over 1.\")\n    if not len(ratio) in (2, 3):\n        raise ValueError(\"`ratio` should\")\n\n    check_input_format(input)\n\n    if use_tqdm:\n        prog_bar = tqdm(desc=f\"Copying files\", unit=\" files\")\n\n    for class_dir in list_dirs(input):\n        split_class_dir_ratio(\n            class_dir,\n            output,\n            ratio,\n            seed,\n            prog_bar if use_tqdm else None,\n            group_prefix,\n            move,\n        )\n\n    if use_tqdm:\n        prog_bar.close()\n\n\ndef fixed(\n    input,\n    output=\"output\",\n    seed=1337,\n    fixed=(100, 100),\n    oversample=False,\n    group_prefix=None,\n    move=False,\n):\n    if isinstance(fixed, int):\n        fixed = [fixed]\n\n    if not len(fixed) in (1, 2, 3):\n        raise ValueError(\"`fixed` should be an integer or a list of 2 or 3 integers\")\n\n    if len(fixed) == 3 and oversample:\n        raise ValueError(\n            \"Using fixed with 3 values together with oversampling is not implemented.\"\n        )\n\n    check_input_format(input)\n\n    if use_tqdm:\n        prog_bar = tqdm(desc=f\"Copying files\", unit=\" files\")\n\n    classes_dirs = list_dirs(input)\n    num_items = []\n    for class_dir in classes_dirs:\n        num_items.append(\n            split_class_dir_fixed(\n                class_dir,\n                output,\n                fixed,\n                seed,\n                prog_bar if use_tqdm else None,\n                group_prefix,\n                move,\n            )\n        )\n\n    if use_tqdm:\n        prog_bar.close()\n\n    if not oversample:\n        return\n\n    num_max_items = max(num_items)\n    iteration = zip(num_items, classes_dirs)\n\n    if use_tqdm:\n        iteration = tqdm(iteration, desc=\"Oversampling\", unit=\" classes\")\n\n    copy_fun = shutil.move if move else shutil.copy2\n\n    for num_items, class_dir in iteration:\n        class_name = path.split(class_dir)[1]\n        full_path = path.join(output, \"train\", class_name)\n        train_files = list_files(full_path)\n\n        if group_prefix is not None:\n            train_files = group_by_prefix(train_files, group_prefix)\n\n        for i in range(num_max_items - num_items):\n            f_chosen = random.choice(train_files)\n\n            if not type(f_chosen) is tuple:\n                f_chosen = (f_chosen,)\n\n            for f_orig in f_chosen:\n                new_name = f_orig.stem + \"_\" + str(i) + f_orig.suffix\n                f_dest = f_orig.with_name(new_name)\n                copy_fun(str(f_orig), str(f_dest))\n\n\ndef group_by_prefix(files, len_pairs):\n    \"\"\"\n    Split files into groups of len `len_pairs` based on their prefix.\n    \"\"\"\n    results = []\n    results_set = set()  # for fast lookup, only file names\n    for f in files:\n        if f.name in results_set:\n            continue\n        f_sub = f.name\n        for _ in range(len(f_sub)):\n            matches = [\n                x\n                for x in files\n                if x.name not in results_set\n                and x.name.startswith(f_sub)\n                and f.name != x.name\n            ]\n            if len(matches) == len_pairs - 1:\n                results.append((f, *matches))\n                results_set.update((f.name, *[x.name for x in matches]))\n                break\n            elif len(matches) < len_pairs - 1:\n                f_sub = f_sub[:-1]\n            else:\n                raise ValueError(\n                    f\"The length of pairs has to be equal. Coudn't find {len_pairs - 1} matches for {f}. Found {len(matches)} matches.\"\n                )\n        else:\n            raise ValueError(f\"No adequate matches found for {f}.\")\n\n    if len(results_set) != len(files):\n        raise ValueError(\n            f\"Could not find enough matches ({len(results_set)}) for all files ({len(files)})\"\n        )\n    return results\n\n\ndef setup_files(class_dir, seed, group_prefix=None):\n    \"\"\"\n    Returns shuffeld list of filenames\n    \"\"\"\n    random.seed(seed)  # make sure its reproducible\n\n    files = list_files(class_dir)\n\n    if group_prefix is not None:\n        files = group_by_prefix(files, group_prefix)\n\n    files.sort()\n    random.shuffle(files)\n    return files\n\n\ndef split_class_dir_ratio(class_dir, output, ratio, seed, prog_bar, group_prefix, move):\n    \"\"\"\n    Splits a class folder\n    \"\"\"\n    files = setup_files(class_dir, seed, group_prefix)\n\n    # the data was shuffled already\n    split_train_idx = int(ratio[0] * len(files))\n    split_val_idx = split_train_idx + int(ratio[1] * len(files))\n\n    li = split_files(files, split_train_idx, split_val_idx, len(ratio) == 3)\n    copy_files(li, class_dir, output, prog_bar, move)\n\n\ndef split_class_dir_fixed(class_dir, output, fixed, seed, prog_bar, group_prefix, move):\n    \"\"\"\n    Splits a class folder and returns the total number of files\n    \"\"\"\n    files = setup_files(class_dir, seed, group_prefix)\n\n    if not len(files) > sum(fixed):\n        raise ValueError(\n            f'The number of samples in class \"{class_dir.stem}\" are too few. There are only {len(files)} samples available but your fixed parameter {fixed} requires at least {sum(fixed)} files. You may want to split your classes by ratio.'\n        )\n\n    # the data was shuffeld already\n    if len(fixed) <= 2:\n        split_train_idx = len(files) - sum(fixed)\n        split_val_idx = split_train_idx + fixed[0]\n    else:\n        split_train_idx = fixed[0]\n        split_val_idx = fixed[0] + fixed[1]\n\n    li = split_files(\n        files,\n        split_train_idx,\n        split_val_idx,\n        len(fixed) >= 2,\n        None if len(fixed) != 3 else fixed[2],\n    )\n    copy_files(li, class_dir, output, prog_bar, move)\n    return len(files)\n\n\ndef split_files(files, split_train_idx, split_val_idx, use_test, max_test=None):\n    \"\"\"\n    Splits the files along the provided indices\n    \"\"\"\n    files_train = files[:split_train_idx]\n    files_val = (\n        files[split_train_idx:split_val_idx] if use_test else files[split_train_idx:]\n    )\n\n    li = [(files_train, \"train\"), (files_val, \"val\")]\n\n    # optional test folder\n    if use_test:\n        files_test = files[split_val_idx:]\n        if max_test is not None:\n            files_test = files_test[:max_test]\n\n        li.append((files_test, \"test\"))\n    return li\n\n\ndef copy_files(files_type, class_dir, output, prog_bar, move):\n    \"\"\"\n    Copies the files from the input folder to the output folder\n    \"\"\"\n\n    copy_fun = shutil.move if move else shutil.copy2\n\n    # get the last part within the file\n    class_name = path.split(class_dir)[1]\n    for (files, folder_type) in files_type:\n        full_path = path.join(output, folder_type, class_name)\n\n        Path(full_path).mkdir(parents=True, exist_ok=True)\n        for f in files:\n            if not prog_bar is None:\n                prog_bar.update()\n            if type(f) == tuple:\n                for x in f:\n                    copy_fun(str(x), str(full_path))\n            else:\n                copy_fun(str(f), str(full_path))\n",
+        "splitfolders/utils.py": "from pathlib import Path\n\n\ndef list_dirs(directory):\n    \"\"\"\n    Returns all directories in a given directory\n    \"\"\"\n    return [f for f in Path(directory).iterdir() if f.is_dir()]\n\n\ndef list_files(directory):\n    \"\"\"\n    Returns all files in a given directory\n    \"\"\"\n    return [\n        f\n        for f in Path(directory).iterdir()\n        if f.is_file() and not f.name.startswith(\".\")\n    ]\n",
+        "tests/__init__.py": "",
+        "tests/test_split.py": "import os\nimport pathlib\nimport shutil\n\nimport pytest\n\nfrom splitfolders import fixed, ratio\n\n\ndef test_second_package():\n    from split_folders import fixed, ratio\n\n\ndef test_wrong_input():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgsxx\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    with pytest.raises(ValueError):\n        fixed(input_dir, output_dir)\n\n    with pytest.raises(ValueError):\n        fixed(\"peterpan\", output_dir)\n\n\ndef test_split_ratio():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    ratio(input_dir, output_dir)\n\n    # ensure the number of pics is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert a == b\n\n\ndef test_split_ratio_path():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    ratio(pathlib.Path(input_dir), pathlib.Path(output_dir))\n\n    # ensure the number of pics is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert a == b\n\n\ndef rm_tree(pth):\n    for child in pth.iterdir():\n        if child.is_file():\n            child.unlink()\n        else:\n            rm_tree(child)\n    pth.rmdir()\n\n\ndef test_split_ratio_path_move():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs\")\n    input_dir2 = os.path.join(os.path.dirname(__file__), \"imgs_move\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    if pathlib.Path(input_dir2).exists():\n        rm_tree(pathlib.Path(input_dir2))\n\n    shutil.copytree(input_dir, input_dir2)\n    # shutil.copytree(input_dir, input_dir2, dirs_exist_ok=True)\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    ratio(\n        pathlib.Path(input_dir2),\n        output=pathlib.Path(output_dir),\n        seed=1337,\n        ratio=(\n            0.8,\n            0.2,\n        ),\n        group_prefix=None,\n        move=True,\n    )\n\n    # ensure the number of pics is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert a == b\n\n\ndef test_split_ratio_2():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    ratio(input_dir, output_dir, ratio=(0.7, 0.2, 0.1))\n\n    # ensure the number of pics is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert a == b\n\n\ndef test_split_ratio_no_test():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    ratio(input_dir, output_dir, ratio=(0.8, 0.2))\n\n    # ensure the number of pics is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert a == b\n\n\ndef test_split_fixed():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    fixed(input_dir, output_dir, fixed=(2, 2))\n\n    # ensure the number of pics is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert a == b\n\n\ndef test_split_fixed_simple():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    fixed(input_dir, output_dir, fixed=(2,))\n\n    # ensure the number of pics is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert a == b\n\n\ndef test_split_fixed_simple_2():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    fixed(input_dir, output_dir, fixed=2)\n\n    # ensure the number of pics is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert a == b\n\n\ndef test_split_fixed_oversample():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    fixed(input_dir, output_dir, fixed=(2, 2), oversample=True)\n\n    # ensure the number of pics is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert a != b\n\n\ndef test_split_fixed_oversample_unbalanced():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    with pytest.raises(ValueError):\n        fixed(input_dir, output_dir, fixed=(9, 1), oversample=True)\n\n\ndef test_split_fixed_limit_test():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    fixed(input_dir, output_dir, fixed=(3, 2, 2), oversample=False)\n\n    # ensure the number of pics is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert b == 14\n\n\ndef test_split_ratio_prefix():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs_texts\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    ratio(input_dir, output_dir, group_prefix=2)\n\n    # ensure the number of pics is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert a == b\n    # ensure the number of texts is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.txt\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.txt\")))\n    assert a == b\n\n\ndef test_split_fixed_prefix():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs_texts\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    fixed(input_dir, output_dir, fixed=(1, 1), oversample=False, group_prefix=2)\n\n    # ensure the number of pics is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert a == b\n\n    # ensure the number of texts is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.txt\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.txt\")))\n    assert a == b\n\n\ndef test_split_fixed_oversample_prefix():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs_texts\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    fixed(input_dir, output_dir, fixed=(1, 1), oversample=True, group_prefix=2)\n\n    # ensure the number of pics is not the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert a != b\n\n    # ensure the number of texts is not the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.txt\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.txt\")))\n    assert a != b\n\n\ndef test_split_ratio_prefix_error_1():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs_texts_error_1\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    with pytest.raises(ValueError):\n        ratio(input_dir, output_dir, group_prefix=2)\n\n\ndef test_split_ratio_prefix_error_2():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs_texts_error_2\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    with pytest.raises(ValueError):\n        ratio(input_dir, output_dir, group_prefix=2)\n"
+      }
+    },
+    "head": {
+      "files": {
+        "split_folders/__init__.py": "from splitfolders import *\n",
+        "splitfolders/__init__.py": "__version__ = \"0.5.1\"\n\nfrom .split import *\n",
+        "splitfolders/cli.py": "import argparse\n\nfrom .split import fixed, ratio\n\n\ndef run():\n    parser = argparse.ArgumentParser(\n        description=\"Split folders with files (e.g. images) into training, validation and test(dataset) folders.\"\n    )\n    parser.add_argument(\n        \"--output\",\n        default=\"output\",\n        help=\"directory where to write the resulting split folders, defaults to `output`\",\n    )\n    parser.add_argument(\n        \"--seed\",\n        type=int,\n        default=\"1337\",\n        help=\"a seed value to make your split reproducible\",\n    )\n    parser.add_argument(\n        \"--ratio\",\n        nargs=\"+\",\n        type=float,\n        help=\"the ratio to split. e.g. for train/val/test `.8 .1 .1` or for train/val `.8 .2`\",\n    )\n    parser.add_argument(\n        \"--fixed\",\n        nargs=\"+\",\n        type=int,\n        help=\"set the absolute number of items per validation/test set. The remaining items get to the training. e.g. for train/val/test `100 100` or for train/val `100`. Set 3 values, e.g. `300 100 100`, to limit the number of training values.\",\n    )\n    parser.add_argument(\n        \"--oversample\",\n        action=\"store_true\",\n        help=\"enable oversampling of imbalanced datasets\",\n    )\n    parser.add_argument(\n        \"--group_prefix\",\n        type=int,\n        default=None,\n        help=\"split files into equally-sized groups based on their prefix\",\n    )\n    parser.add_argument(\n        \"--move\",\n        action=\"store_true\",\n        help=\"move the files instead of copying\",\n    )\n    parser.add_argument(\n        \"input\",\n        help=\"directory with the input data. The directory needs to have the labels as sub-directories. In those sub-directories are then the actual files that gets split.\",\n    )\n\n    args = parser.parse_args()\n\n    if args.ratio:\n        ratio(\n            args.input, args.output, args.seed, args.ratio, args.group_prefix, args.move\n        )\n    else:\n        if args.fixed:\n            fixed(\n                args.input,\n                args.output,\n                args.seed,\n                args.fixed,\n                args.oversample,\n                args.group_prefix,\n                args.move,\n            )\n        else:\n            print(\n                \"Please specify either your `--ratio` or your `--fixed` number of items for the split. see -h for more help.\"\n            )\n",
+        "splitfolders/split.py": "\"\"\"Splits a folder with the given format:\n    class1/\n        img1.jpg\n        img2.jpg\n        ...\n    class2/\n        imgWhatever.jpg\n        ...\n    ...\n\ninto this resulting format:\n    train/\n        class1/\n            img1.jpg\n            ...\n        class2/\n            imga.jpg\n            ...\n    val/\n        class1/\n            img2.jpg\n            ...\n        class2/\n            imgb.jpg\n            ...\n    test/\n        class1/\n            img3.jpg\n            ...\n        class2/\n            imgc.jpg\n            ...\n\"\"\"\n\nfrom pathlib import Path\nimport random\nimport shutil\nfrom os import path\n\nfrom .utils import list_dirs, list_files\n\ntry:\n    from tqdm import tqdm\n\n    use_tqdm = True\nexcept ImportError:\n    use_tqdm = False\n\n\ndef check_input_format(input):\n    p_input = Path(input)\n    if not p_input.exists():\n        err_msg = f'The provided input folder \"{input}\" does not exists.'\n        if not p_input.is_absolute():\n            err_msg += f' Your relative path cannot be found from the current working directory \"{Path.cwd()}\".'\n        raise ValueError(err_msg)\n\n    if not p_input.is_dir():\n        raise ValueError(f'The provided input folder \"{input}\" is not a directory')\n\n    dirs = list_dirs(input)\n    if len(dirs) == 0:\n        raise ValueError(\n            f'The input data is not in a right format. Within your folder \"{input}\" there are no directories. Consult the documentation how to the folder structure should look like.'\n        )\n\n\ndef ratio(\n    input,\n    output=\"output\",\n    seed=1337,\n    ratio=(0.8, 0.1, 0.1),\n    group_prefix=None,\n    move=False,\n):\n    if not round(sum(ratio), 5) == 1:  # round for floating imprecision\n        raise ValueError(\"The sums of `ratio` is over 1.\")\n    if not len(ratio) in (2, 3):\n        raise ValueError(\"`ratio` should\")\n\n    check_input_format(input)\n\n    if use_tqdm:\n        prog_bar = tqdm(desc=f\"Copying files\", unit=\" files\")\n\n    for class_dir in list_dirs(input):\n        split_class_dir_ratio(\n            class_dir,\n            output,\n            ratio,\n            seed,\n            prog_bar if use_tqdm else None,\n            group_prefix,\n            move,\n        )\n\n    if use_tqdm:\n        prog_bar.close()\n\n\ndef fixed(\n    input,\n    output=\"output\",\n    seed=1337,\n    fixed=(100, 100),\n    oversample=False,\n    group_prefix=None,\n    move=False,\n):\n    if isinstance(fixed, int):\n        fixed = [fixed]\n\n    if not len(fixed) in (1, 2, 3):\n        raise ValueError(\"`fixed` should be an integer or a list of 2 or 3 integers\")\n\n    if len(fixed) == 3 and oversample:\n        raise ValueError(\n            \"Using fixed with 3 values together with oversampling is not implemented.\"\n        )\n\n    check_input_format(input)\n\n    if use_tqdm:\n        prog_bar = tqdm(desc=f\"Copying files\", unit=\" files\")\n\n    classes_dirs = list_dirs(input)\n    num_items = []\n    for class_dir in classes_dirs:\n        num_items.append(\n            split_class_dir_fixed(\n                class_dir,\n                output,\n                fixed,\n                seed,\n                prog_bar if use_tqdm else None,\n                group_prefix,\n                move,\n            )\n        )\n\n    if use_tqdm:\n        prog_bar.close()\n\n    if not oversample:\n        return\n\n    num_max_items = max(num_items)\n    iteration = zip(num_items, classes_dirs)\n\n    if use_tqdm:\n        iteration = tqdm(iteration, desc=\"Oversampling\", unit=\" classes\")\n\n    copy_fun = shutil.move if move else shutil.copy2\n\n    for num_items, class_dir in iteration:\n        class_name = path.split(class_dir)[1]\n        full_path = path.join(output, \"train\", class_name)\n        train_files = list_files(full_path)\n\n        if group_prefix is not None:\n            train_files = group_by_prefix(train_files, group_prefix)\n\n        for i in range(num_max_items - num_items):\n            f_chosen = random.choice(train_files)\n\n            if not type(f_chosen) is tuple:\n                f_chosen = (f_chosen,)\n\n            for f_orig in f_chosen:\n                new_name = f_orig.stem + \"_\" + str(i) + f_orig.suffix\n                f_dest = f_orig.with_name(new_name)\n                copy_fun(str(f_orig), str(f_dest))\n\n\ndef group_by_prefix(files, len_pairs):\n    \"\"\"\n    Split files into groups of len `len_pairs` based on their prefix.\n    \"\"\"\n    results = []\n    results_set = set()  # for fast lookup, only file names\n    for f in files:\n        if f.name in results_set:\n            continue\n        f_sub = f.name\n        for _ in range(len(f_sub)):\n            matches = [\n                x\n                for x in files\n                if x.name not in results_set\n                and x.name.startswith(f_sub)\n                and f.name != x.name\n            ]\n            if len(matches) == len_pairs - 1:\n                results.append((f, *matches))\n                results_set.update((f.name, *[x.name for x in matches]))\n                break\n            elif len(matches) < len_pairs - 1:\n                f_sub = f_sub[:-1]\n            else:\n                raise ValueError(\n                    f\"The length of pairs has to be equal. Coudn't find {len_pairs - 1} matches for {f}. Found {len(matches)} matches.\"\n                )\n        else:\n            raise ValueError(f\"No adequate matches found for {f}.\")\n\n    if len(results_set) != len(files):\n        raise ValueError(\n            f\"Could not find enough matches ({len(results_set)}) for all files ({len(files)})\"\n        )\n    return results\n\n\ndef setup_files(class_dir, seed, group_prefix=None):\n    \"\"\"\n    Returns shuffeld list of filenames\n    \"\"\"\n    random.seed(seed)  # make sure its reproducible\n\n    files = list_files(class_dir)\n\n    if group_prefix is not None:\n        files = group_by_prefix(files, group_prefix)\n\n    files.sort()\n    random.shuffle(files)\n    return files\n\n\ndef split_class_dir_ratio(class_dir, output, ratio, seed, prog_bar, group_prefix, move):\n    \"\"\"\n    Splits a class folder\n    \"\"\"\n    files = setup_files(class_dir, seed, group_prefix)\n\n    # the data was shuffled already\n    split_train_idx = int(ratio[0] * len(files))\n    split_val_idx = split_train_idx + int(ratio[1] * len(files))\n\n    li = split_files(files, split_train_idx, split_val_idx, len(ratio) == 3)\n    copy_files(li, class_dir, output, prog_bar, move)\n\n\ndef split_class_dir_fixed(class_dir, output, fixed, seed, prog_bar, group_prefix, move):\n    \"\"\"\n    Splits a class folder and returns the total number of files\n    \"\"\"\n    files = setup_files(class_dir, seed, group_prefix)\n\n    if not len(files) >= sum(fixed):\n        raise ValueError(\n            f'The number of samples in class \"{class_dir.stem}\" are too few. There are only {len(files)} samples available but your fixed parameter {fixed} requires at least {sum(fixed)} files. You may want to split your classes by ratio.'\n        )\n\n    # the data was shuffeld already\n    if len(fixed) <= 2:\n        split_train_idx = len(files) - sum(fixed)\n        split_val_idx = split_train_idx + fixed[0]\n    else:\n        split_train_idx = fixed[0]\n        split_val_idx = fixed[0] + fixed[1]\n\n    li = split_files(\n        files,\n        split_train_idx,\n        split_val_idx,\n        len(fixed) >= 2,\n        None if len(fixed) != 3 else fixed[2],\n    )\n    copy_files(li, class_dir, output, prog_bar, move)\n    return len(files)\n\n\ndef split_files(files, split_train_idx, split_val_idx, use_test, max_test=None):\n    \"\"\"\n    Splits the files along the provided indices\n    \"\"\"\n    files_train = files[:split_train_idx]\n    files_val = (\n        files[split_train_idx:split_val_idx] if use_test else files[split_train_idx:]\n    )\n\n    li = [(files_train, \"train\"), (files_val, \"val\")]\n\n    # optional test folder\n    if use_test:\n        files_test = files[split_val_idx:]\n        if max_test is not None:\n            files_test = files_test[:max_test]\n\n        li.append((files_test, \"test\"))\n    return li\n\n\ndef copy_files(files_type, class_dir, output, prog_bar, move):\n    \"\"\"\n    Copies the files from the input folder to the output folder\n    \"\"\"\n\n    copy_fun = shutil.move if move else shutil.copy2\n\n    # get the last part within the file\n    class_name = path.split(class_dir)[1]\n    for (files, folder_type) in files_type:\n        full_path = path.join(output, folder_type, class_name)\n\n        Path(full_path).mkdir(parents=True, exist_ok=True)\n        for f in files:\n            if not prog_bar is None:\n                prog_bar.update()\n            if type(f) == tuple:\n                for x in f:\n                    copy_fun(str(x), str(full_path))\n            else:\n                copy_fun(str(f), str(full_path))\n",
+        "splitfolders/utils.py": "from pathlib import Path\n\n\ndef list_dirs(directory):\n    \"\"\"\n    Returns all directories in a given directory\n    \"\"\"\n    return [f for f in Path(directory).iterdir() if f.is_dir()]\n\n\ndef list_files(directory):\n    \"\"\"\n    Returns all files in a given directory\n    \"\"\"\n    return [\n        f\n        for f in Path(directory).iterdir()\n        if f.is_file() and not f.name.startswith(\".\")\n    ]\n",
+        "tests/__init__.py": "",
+        "tests/test_split.py": "import os\nimport pathlib\nimport shutil\n\nimport pytest\n\nfrom splitfolders import fixed, ratio\n\n\ndef test_second_package():\n    from split_folders import fixed, ratio\n\n\ndef test_wrong_input():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgsxx\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    with pytest.raises(ValueError):\n        fixed(input_dir, output_dir)\n\n    with pytest.raises(ValueError):\n        fixed(\"peterpan\", output_dir)\n\n\ndef test_split_ratio():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    ratio(input_dir, output_dir)\n\n    # ensure the number of pics is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert a == b\n\n\ndef test_split_ratio_path():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    ratio(pathlib.Path(input_dir), pathlib.Path(output_dir))\n\n    # ensure the number of pics is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert a == b\n\n\ndef rm_tree(pth):\n    for child in pth.iterdir():\n        if child.is_file():\n            child.unlink()\n        else:\n            rm_tree(child)\n    pth.rmdir()\n\n\ndef test_split_ratio_path_move():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs\")\n    input_dir2 = os.path.join(os.path.dirname(__file__), \"imgs_move\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    if pathlib.Path(input_dir2).exists():\n        rm_tree(pathlib.Path(input_dir2))\n\n    shutil.copytree(input_dir, input_dir2)\n    # shutil.copytree(input_dir, input_dir2, dirs_exist_ok=True)\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    ratio(\n        pathlib.Path(input_dir2),\n        output=pathlib.Path(output_dir),\n        seed=1337,\n        ratio=(\n            0.8,\n            0.2,\n        ),\n        group_prefix=None,\n        move=True,\n    )\n\n    # ensure the number of pics is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert a == b\n\n\ndef test_split_ratio_2():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    ratio(input_dir, output_dir, ratio=(0.7, 0.2, 0.1))\n\n    # ensure the number of pics is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert a == b\n\n\ndef test_split_ratio_no_test():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    ratio(input_dir, output_dir, ratio=(0.8, 0.2))\n\n    # ensure the number of pics is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert a == b\n\n\ndef test_split_fixed():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    fixed(input_dir, output_dir, fixed=(2, 2))\n\n    # ensure the number of pics is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert a == b\n\n\ndef test_split_fixed_simple():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    fixed(input_dir, output_dir, fixed=(2,))\n\n    # ensure the number of pics is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert a == b\n\n\ndef test_split_fixed_simple_2():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    fixed(input_dir, output_dir, fixed=2)\n\n    # ensure the number of pics is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert a == b\n\n\ndef test_split_fixed_oversample():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    fixed(input_dir, output_dir, fixed=(2, 2), oversample=True)\n\n    # ensure the number of pics is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert a != b\n\n\ndef test_split_fixed_oversample_unbalanced():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    with pytest.raises(ValueError):\n        fixed(input_dir, output_dir, fixed=(9, 1), oversample=True)\n\n\ndef test_split_fixed_limit_test():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    fixed(input_dir, output_dir, fixed=(3, 2, 2), oversample=False)\n\n    # ensure the number of pics is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert b == 14\n\n\ndef test_split_ratio_prefix():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs_texts\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    ratio(input_dir, output_dir, group_prefix=2)\n\n    # ensure the number of pics is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert a == b\n    # ensure the number of texts is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.txt\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.txt\")))\n    assert a == b\n\n\ndef test_split_fixed_prefix():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs_texts\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    fixed(input_dir, output_dir, fixed=(1, 1), oversample=False, group_prefix=2)\n\n    # ensure the number of pics is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert a == b\n\n    # ensure the number of texts is the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.txt\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.txt\")))\n    assert a == b\n\n\ndef test_split_fixed_oversample_prefix():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs_texts\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    fixed(input_dir, output_dir, fixed=(1, 1), oversample=True, group_prefix=2)\n\n    # ensure the number of pics is not the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.jpg\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.jpg\")))\n    assert a != b\n\n    # ensure the number of texts is not the same\n    a = len(list(pathlib.Path(input_dir).glob(\"**/*.txt\")))\n    b = len(list(pathlib.Path(output_dir).glob(\"**/*.txt\")))\n    assert a != b\n\n\ndef test_split_ratio_prefix_error_1():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs_texts_error_1\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    with pytest.raises(ValueError):\n        ratio(input_dir, output_dir, group_prefix=2)\n\n\ndef test_split_ratio_prefix_error_2():\n    input_dir = os.path.join(os.path.dirname(__file__), \"imgs_texts_error_2\")\n    output_dir = os.path.join(os.path.dirname(__file__), \"output\")\n\n    shutil.rmtree(output_dir, ignore_errors=True)\n\n    with pytest.raises(ValueError):\n        ratio(input_dir, output_dir, group_prefix=2)\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "jfilter/split-folders",
+  "repository_url": "https://github.com/jfilter/split-folders",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "\n[tool.poetry]\nauthors = [\"Johannes Filter <hi@jfilter.de>\"]\nclassifiers = [\n  \"Programming Language :: Python :: 3.6\",\n  \"Programming Language :: Python :: 3.7\",\n  \"Programming Language :: Python :: 3.8\",\n  \"Programming Language :: Python :: 3.9\",\n  \"Programming Language :: Python :: 3.10\",\n  \"License :: OSI Approved :: MIT License\",\n  \"Topic :: Utilities\",\n]\ndescription = \"Split folders with files (e.g. images) into training, validation and test (dataset) folders.\"\nkeywords = [\"machine-learning\", \"training-validation-test\", \"datasets\", \"folders\"]\nlicense = \"MIT\"\nname = \"split_folders\"\npackages = [\n  {include = \"splitfolders\"},\n]\nreadme = \"README.md\"\nrepository = \"https://github.com/jfilter/split-folders\"\nversion = \"0.5.1\"\n\n[tool.poetry.scripts]\nsplit-folders = \"splitfolders.cli:run\"\nsplit_folders = \"splitfolders.cli:run\"\nsplitfolders = \"splitfolders.cli:run\"\n\n[tool.poetry.dependencies]\npython = \">=3.6\"\ntqdm = {version = \"*\", optional = true}\n\n[tool.poetry.dev-dependencies]\nblack = {version = \"*\", allow-prereleases = true, python = \">=3.6\"}\npylint = \"*\"\npytest = \"*\"\ntqdm = \"*\"\n\n[tool.poetry.extras]\nfull = [\"tqdm\"]\n\n[build-system]\nbuild-backend = \"poetry.masonry.api\"\nrequires = [\"poetry>=0.12\"]\n"
+    },
+    "head": {
+      "pyproject.toml": "\n[tool.poetry]\nauthors = [\"Johannes Filter <hi@jfilter.de>\"]\nclassifiers = [\n  \"Programming Language :: Python :: 3.6\",\n  \"Programming Language :: Python :: 3.7\",\n  \"Programming Language :: Python :: 3.8\",\n  \"Programming Language :: Python :: 3.9\",\n  \"Programming Language :: Python :: 3.10\",\n  \"License :: OSI Approved :: MIT License\",\n  \"Topic :: Utilities\",\n]\ndescription = \"Split folders with files (e.g. images) into training, validation and test (dataset) folders.\"\nkeywords = [\"machine-learning\", \"training-validation-test\", \"datasets\", \"folders\"]\nlicense = \"MIT\"\nname = \"split_folders\"\npackages = [\n  {include = \"splitfolders\"},\n]\nreadme = \"README.md\"\nrepository = \"https://github.com/jfilter/split-folders\"\nversion = \"0.5.1\"\n\n[tool.poetry.scripts]\nsplit-folders = \"splitfolders.cli:run\"\nsplit_folders = \"splitfolders.cli:run\"\nsplitfolders = \"splitfolders.cli:run\"\n\n[tool.poetry.dependencies]\npython = \">=3.6\"\ntqdm = {version = \"*\", optional = true}\n\n[tool.poetry.dev-dependencies]\nblack = {version = \"*\", allow-prereleases = true, python = \">=3.6\"}\npylint = \"*\"\npytest = \"*\"\ntqdm = \"*\"\n\n[tool.poetry.extras]\nfull = [\"tqdm\"]\n\n[build-system]\nbuild-backend = \"poetry.masonry.api\"\nrequires = [\"poetry>=0.12\"]\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSAwNmQ5MGQxNmJhYzY4ODFkOTI3M2FlN2I1ZDliMTU2NGI1OGI3OGVmCnBhcmVudCBhMzkzM2U2ZWM4OTFjYTcwZjgwNDRiOTMzNjMwZWE4ZjZhMzUwNmUzCmF1dGhvciBTaHViaGFua2FyIDxnaGx0c2h1YmhAdXNlcnMubm9yZXBseS5naXRodWIuY29tPiAxNjQ1Nzk5OTg1IC0wNjAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTY0NTc5OTk4NSArMDEwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogd3NCY0JBQUJDQUFRQlFKaUdPb3hDUkJLN2hqNE92M3JJd0FBVzdrSUFIdlViK2lXMDZ5TndCMjYvaUl1Z2UxWgogZVZ5WGZiQ253UTdmRFh2NXlZRjIySTV3UlZsZjJFcDFqNzlmOW9sSS9kUU1oRTFONUoybWxWSk5XOTVNUmpmTQogcjEvdlNzc2xzNlU5OW5weVl0TXR6dXpBUTZlOFJQNGlOQ0RxcW92dmtGdmRBYStyQ1hwYWRiNG5acnU2LzdyawogMk5BWU9pWlM1TWpPMU14bnR0eElHSWN5UGFvY05zcjgrZ3FVQUI2VFM1ZDd6VXlET3Z0Vk9PUzJTVWl0K3VnbQogUTVERC8vYWlwb2RoMVM5S0UzT1ZCZHV3d1A4VWh4NDJPcFNCeStGd1F6UnhKRG1lTElpQ3BZRWxKTWpTYTlOVQogSlVSemhQL1NkS1JMTVc0SFIrN1R6MnQzalp4Sm1LTVJMK1NWYkpzSlU3anp0WHlxWUk3NzNPdmk2ejFMd0E0PQogPUtJOE8KIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQogCgpGaXhlcyB0eXBvczogZ2V0IGdldCA9PiBnZXQgKCMzMykKCg==",
+      "receipt": {
+        "commit": {
+          "message": "Fixes typos: get get => get (#33)\n\n",
+          "parents": [
+            {
+              "sha": "a3933e6ec891ca70f8044b933630ea8f6a3506e3"
+            }
+          ],
+          "sha": "443bfcb0373c84bdf7f23ae2e8e9b08263d5a8a4",
+          "tree": {
+            "sha": "06d90d16bac6881d9273ae7b5d9b1564b58b78ef"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "89840c12d425beae1fc65588548520ffad83c7e3b11130ed1f307bfe6f3c19e2",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2018 Johannes Filter\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "split_folders/__init__.py": "5cd1a6b3e8cf5ccb864195fb058cac997108c1c9556cba25c06ec09ab04ac671",
+          "splitfolders/__init__.py": "2dbacacf6f010b775f484869d9ad1a0ea90c7eea2ba99659b7f973a020dc2a37",
+          "splitfolders/cli.py": "495d83728fb7ebdc1007509c25c293e619a9f7389900a2948c155313cb39b631",
+          "splitfolders/split.py": "8e4ebf443bf7a64569289d8397579bc46598273e573607888178eb1811c8cc9f",
+          "splitfolders/utils.py": "5f672a744a92d9f56b60140233235b4b82ed001500837b294a6201d4b307c6dd",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_split.py": "2afebef0b9a4a3b0effb3cb4d19661d6693602aa27c9e0a5aba851371582120b"
+        },
+        "tree": {
+          "sha": "06d90d16bac6881d9273ae7b5d9b1564b58b78ef",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".editorconfig",
+              "sha": "ee834d3a95df7996166f7a9ffb10839b06fa3476",
+              "size": 240,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "b144458867d9b8d69926e0abb96c0ea67d80942d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "65af27f7175c58c44f389626189a4f3dd15731d7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test.yml",
+              "sha": "e87bdd4760f962fae6956bf37573864d7254fe9b",
+              "size": 971,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "8050245674f468ea5051eeaf75cf54ca1ebc6869",
+              "size": 1224,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "b9148f500153ac34456b49ccf9a544aba5b48e73",
+              "size": 1072,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "25e940d93bf34f22809d298cdec9c0a7f57abb9e",
+              "size": 5251,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "570c1e925eba74309899cdb79f1fb777c927cbfc",
+              "size": 42630,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "321b39de65a337e7d1765802bfb7bc38f3b6f0d9",
+              "size": 1214,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "split_folders",
+              "sha": "9408c161ec242ca1ad3099fe18c22205178e0529",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "split_folders/__init__.py",
+              "sha": "5de962df86f54998152850b335340ab1b969bd03",
+              "size": 27,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "splitfolders",
+              "sha": "b180a702edf28e1e75f9cf3a6abe74c11f8b5fb3",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "splitfolders/__init__.py",
+              "sha": "46c5fd59117a0fb8ded1dbdd4f5b923ffb0c358d",
+              "size": 44,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "splitfolders/cli.py",
+              "sha": "264566076a90008f353064e10a0454d8cbaa0904",
+              "size": 2337,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "splitfolders/split.py",
+              "sha": "459c875f56f43ece923296aea92b9773ca1f386e",
+              "size": 8640,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "splitfolders/utils.py",
+              "sha": "d8f1c3a89bc9de0cf6f7b54f80862766feb973ee",
+              "size": 396,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "84dd2958f343e7dcb3254878ec2a67ff7de9420b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/imgs",
+              "sha": "41adfe7ca888c1b2cc35a6de480efcc16492a4c3",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/imgs/cats",
+              "sha": "d2dc4ff22b37b2cef17a20c6c5d4a49b3619da0a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/cats/andrew-umansky-714774-unsplash.jpg",
+              "sha": "dcf547d070c8e4f448d77f21edece5997ba012bb",
+              "size": 1602,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/cats/erik-witsoe-712604-unsplash.jpg",
+              "sha": "432a61b2bc38039f4c70105fceb31fd2dc12a6ea",
+              "size": 1443,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/cats/heyhellowhatsup-jannes-707996-unsplash.jpg",
+              "sha": "89239409cfe5333bf8d93430eb3ab685db83872f",
+              "size": 1382,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/cats/jacalyn-beales-669252-unsplash.jpg",
+              "sha": "0e486f0ba51c71c9c5f6b739da104cc8b9dccd4f",
+              "size": 1679,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/cats/kasey-mccoy-755921-unsplash.jpg",
+              "sha": "5400037f9883d03d748405a37842a8b8bfd815a7",
+              "size": 1153,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/cats/luke-stackpoole-656835-unsplash.jpg",
+              "sha": "40c2a87e902dd7321b9507ce0bd6f95fba13d0d8",
+              "size": 1351,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/cats/mitchell-orr-580906-unsplash.jpg",
+              "sha": "99e9100bf88a51bc43643b2b7e739d5e2c5653b6",
+              "size": 1296,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/cats/nathalie-jolie-681356-unsplash.jpg",
+              "sha": "e602bdf075431776edb2c109e54f35fa6356410b",
+              "size": 1384,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/cats/pawel-adamczak-613470-unsplash.jpg",
+              "sha": "129761f39e51fab5a9df2d455d169431f12dd32a",
+              "size": 1644,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/cats/raul-varzar-750436-unsplash.jpg",
+              "sha": "8986cbefb9733b9e31137bb5a6b2993e69eea27a",
+              "size": 1426,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/cats/vladislav-nikonov-641150-unsplash.jpg",
+              "sha": "03f129539d1d457ed0852008c479648ce415e15e",
+              "size": 1465,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/imgs/dogs",
+              "sha": "18abc143a454e6b2387db586f9ea49b62f5175ee",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/dogs/cesar-cardoso-574862-unsplash.jpg",
+              "sha": "7afead06709680d9556a118be427ad89a58ed66d",
+              "size": 1397,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/dogs/charles-deluvio-628938-unsplash.jpg",
+              "sha": "37b7010892aec70821a074e967c0e83bb8d55c0a",
+              "size": 1459,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/dogs/daniel-cano-668929-unsplash.jpg",
+              "sha": "a561afa9c41de324f648aa3326ff1c240338c07f",
+              "size": 1567,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/dogs/david-taffet-563063-unsplash.jpg",
+              "sha": "b8557ad10b50a1d5fe549fc3fc3404014b990a06",
+              "size": 1357,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/dogs/hannah-gibbs-595341-unsplash.jpg",
+              "sha": "d143de8498d34ed03586305b03aa2849047eefc0",
+              "size": 1373,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/dogs/hannah-lim-708852-unsplash.jpg",
+              "sha": "884c703e5fbc8dcd5b61b25b6597799b8f0aa1f1",
+              "size": 1370,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/dogs/jamie-street-804226-unsplash.jpg",
+              "sha": "9aea1afaf2db81129ef755f074cb74cb1401dfe1",
+              "size": 1384,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/dogs/jennifer-regnier-586172-unsplash.jpg",
+              "sha": "9ba9e16b1c819f4850f7edd631e2735cc0ac11f9",
+              "size": 1239,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/dogs/patrick-hendry-723775-unsplash.jpg",
+              "sha": "f458e4f6d58b63a1fd1ff2a49309f51bf389667c",
+              "size": 1529,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/imgs_texts",
+              "sha": "b4e7267611fcc69de67d7b9d07bf8163d5f3413f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/imgs_texts/cats",
+              "sha": "f26d57bc8cba5da9f450fee9e36095491067fe10",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/cats/andrew-umansky-714774-unsplash.jpg",
+              "sha": "dcf547d070c8e4f448d77f21edece5997ba012bb",
+              "size": 1602,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/cats/andrew-umansky-714774-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/cats/erik-witsoe-712604-unsplash.jpg",
+              "sha": "432a61b2bc38039f4c70105fceb31fd2dc12a6ea",
+              "size": 1443,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/cats/erik-witsoe-712604-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/cats/heyhellowhatsup-jannes-707996-unsplash.jpg",
+              "sha": "89239409cfe5333bf8d93430eb3ab685db83872f",
+              "size": 1382,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/cats/heyhellowhatsup-jannes-707996-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/cats/jacalyn-beales-669252-unsplash copy.jpg",
+              "sha": "0e486f0ba51c71c9c5f6b739da104cc8b9dccd4f",
+              "size": 1679,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/cats/jacalyn-beales-669252-unsplash copy.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/cats/jacalyn-beales-669252-unsplash.jpg",
+              "sha": "0e486f0ba51c71c9c5f6b739da104cc8b9dccd4f",
+              "size": 1679,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/cats/jacalyn-beales-669252-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/imgs_texts/dogs",
+              "sha": "934fdaa66ebc79f98fb309813ca4effd3b8e246f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/dogs/cesar-cardoso-574862-unsplash.jpg",
+              "sha": "7afead06709680d9556a118be427ad89a58ed66d",
+              "size": 1397,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/dogs/cesar-cardoso-574862-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/dogs/charles-deluvio-628938-unsplash.jpg",
+              "sha": "37b7010892aec70821a074e967c0e83bb8d55c0a",
+              "size": 1459,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/dogs/charles-deluvio-628938-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/dogs/daniel-cano-668929-unsplash.jpg",
+              "sha": "a561afa9c41de324f648aa3326ff1c240338c07f",
+              "size": 1567,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/dogs/daniel-cano-668929-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/dogs/david-taffet-563063-unsplash.jpg",
+              "sha": "b8557ad10b50a1d5fe549fc3fc3404014b990a06",
+              "size": 1357,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/dogs/david-taffet-563063-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/imgs_texts_error_1",
+              "sha": "0c48fd1b207e61d7a5729b18a92294df814c5ce9",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/imgs_texts_error_1/cats",
+              "sha": "a549083ad79fe3c2a0450f0187ef51654e1f12c7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/cats/andrew-umansky-714774-unsplash.jpg",
+              "sha": "dcf547d070c8e4f448d77f21edece5997ba012bb",
+              "size": 1602,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/cats/andrew-umansky-714774-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/cats/erik-witsoe-712604-unsplash.jpg",
+              "sha": "432a61b2bc38039f4c70105fceb31fd2dc12a6ea",
+              "size": 1443,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/cats/erik-witsoe-712604-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/cats/heyhellowhatsup-jannes-707996-unsplash.jpg",
+              "sha": "89239409cfe5333bf8d93430eb3ab685db83872f",
+              "size": 1382,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/cats/heyhellowhatsup-jannes-707996-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/cats/jacalyn-beales-669252-unsplash copy.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/cats/jacalyn-beales-669252-unsplash.jpg",
+              "sha": "0e486f0ba51c71c9c5f6b739da104cc8b9dccd4f",
+              "size": 1679,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/cats/jacalyn-beales-669252-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/imgs_texts_error_1/dogs",
+              "sha": "934fdaa66ebc79f98fb309813ca4effd3b8e246f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/dogs/cesar-cardoso-574862-unsplash.jpg",
+              "sha": "7afead06709680d9556a118be427ad89a58ed66d",
+              "size": 1397,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/dogs/cesar-cardoso-574862-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/dogs/charles-deluvio-628938-unsplash.jpg",
+              "sha": "37b7010892aec70821a074e967c0e83bb8d55c0a",
+              "size": 1459,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/dogs/charles-deluvio-628938-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/dogs/daniel-cano-668929-unsplash.jpg",
+              "sha": "a561afa9c41de324f648aa3326ff1c240338c07f",
+              "size": 1567,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/dogs/daniel-cano-668929-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/dogs/david-taffet-563063-unsplash.jpg",
+              "sha": "b8557ad10b50a1d5fe549fc3fc3404014b990a06",
+              "size": 1357,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/dogs/david-taffet-563063-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/imgs_texts_error_2",
+              "sha": "3c7d00616e925b7b80142ce147773d6a92a1dc34",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/imgs_texts_error_2/cats",
+              "sha": "bc0f7d62129c0dc8b792c3406d33f39d5bb9a0ae",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/cats/andrew-umansky-714774-unsplash.jpg",
+              "sha": "dcf547d070c8e4f448d77f21edece5997ba012bb",
+              "size": 1602,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/cats/andrew-umansky-714774-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/cats/erik-witsoe-712604-unsplash.jpg",
+              "sha": "432a61b2bc38039f4c70105fceb31fd2dc12a6ea",
+              "size": 1443,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/cats/erik-witsoe-712604-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/cats/heyhellowhatsup-jannes-707996-unsplash.jpg",
+              "sha": "89239409cfe5333bf8d93430eb3ab685db83872f",
+              "size": 1382,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/cats/heyhellowhatsup-jannes-707996-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/cats/jacalyn-beales-669252-unsplash.jpg",
+              "sha": "0e486f0ba51c71c9c5f6b739da104cc8b9dccd4f",
+              "size": 1679,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/cats/jacalyn-beales-669252-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/cats/jacalyn-beales-669252-unsplash.txt2",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/imgs_texts_error_2/dogs",
+              "sha": "934fdaa66ebc79f98fb309813ca4effd3b8e246f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/dogs/cesar-cardoso-574862-unsplash.jpg",
+              "sha": "7afead06709680d9556a118be427ad89a58ed66d",
+              "size": 1397,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/dogs/cesar-cardoso-574862-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/dogs/charles-deluvio-628938-unsplash.jpg",
+              "sha": "37b7010892aec70821a074e967c0e83bb8d55c0a",
+              "size": 1459,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/dogs/charles-deluvio-628938-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/dogs/daniel-cano-668929-unsplash.jpg",
+              "sha": "a561afa9c41de324f648aa3326ff1c240338c07f",
+              "size": 1567,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/dogs/daniel-cano-668929-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/dogs/david-taffet-563063-unsplash.jpg",
+              "sha": "b8557ad10b50a1d5fe549fc3fc3404014b990a06",
+              "size": 1357,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/dogs/david-taffet-563063-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_split.py",
+              "sha": "4e0e6e531a85499566963b0ebc0f823b8531e97f",
+              "size": 8569,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA3NjAwY2Y3YWViYTE3NTk5NTdiNDI5MzQxODg4ZTI2OTM2Zjc3YzY3CnBhcmVudCA0NDNiZmNiMDM3M2M4NGJkZjdmMjNhZTJlOGU5YjA4MjYzZDVhOGE0CmF1dGhvciBOaWNob2xhcyBUYW4gPDY5NDkyNDcyK25pY2hvbGFzdHp4QHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTY0OTk2NTkyMCArMDgwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE2NDk5NjU5MjAgKzAyMDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzQmNCQUFCQ0FBUUJRSmlXSHRnQ1JCSzdoajRPdjNySXdBQXQ0OElBQUQ4QW9pZ1hwMTNtTlFCS1ZSWFRTMTMKIHp1RFVRU21FYTRhOG90ZUdHMXNTQ1hPaXUwT2pDVWRTdGZ1YW9YSkZ4ejZMOFdpL3FSa3oxczFiaXM1d0dsZkwKIEc5c2JhZFJDNW5CVVk3S1hWRzZLYThUMDdUVjRObkEvMFg0Z0RmQzRoR1ZsNkw4TUNaOWhFVG85eFFXWTI3Zk8KIHBFamZPdm5wWWRzSU96NjVCVHpXbW1UZm9nUGVpN0tDb3AweXovbm5rSnV6QitKZmpIT0diTGdCSTNQZ0VlYy8KIFBlQkw4RmtreHNZS2s1aWlGKzdEb0tNem12OUg5eGorS1gxbUFhUWtwZkZXRlZId2hqOGtqa1E2d1IrOGxyUTIKIDRwaEVTR1p0MVZPNlFDSjdnYVgyeGRPZUFBcmtvT2NFRFRRdFhsZHJjVXZMaGJ4UTg1cE5ibkxnbWNwdTE1dz0KID1jem5YCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKRml4ZWQgZXJyb3IgbWVzc2FnZSBpbiBzcGxpdF9jbGFzc19kaXJfZml4ZWQgKCMzNSkKCmlmIG51bWJlciBvZiBmaWxlcyBpcyBlcXVhbCB0byBzdW0gb2YgdGhlIGZpeGVkIGdpdmVuIGJ5IHVzZXIsIGl0IHNob3VsZCBub3QgdGhyb3cgYW4gZXJyb3IgbWVzc2FnZQ==",
+      "receipt": {
+        "commit": {
+          "message": "Fixed error message in split_class_dir_fixed (#35)\n\nif number of files is equal to sum of the fixed given by user, it should not throw an error message",
+          "parents": [
+            {
+              "sha": "443bfcb0373c84bdf7f23ae2e8e9b08263d5a8a4"
+            }
+          ],
+          "sha": "c10a1b8809146ba31f9abdd97514679d29124811",
+          "tree": {
+            "sha": "7600cf7aeba1759957b429341888e26936f77c67"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "89840c12d425beae1fc65588548520ffad83c7e3b11130ed1f307bfe6f3c19e2",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2018 Johannes Filter\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "split_folders/__init__.py": "5cd1a6b3e8cf5ccb864195fb058cac997108c1c9556cba25c06ec09ab04ac671",
+          "splitfolders/__init__.py": "2dbacacf6f010b775f484869d9ad1a0ea90c7eea2ba99659b7f973a020dc2a37",
+          "splitfolders/cli.py": "495d83728fb7ebdc1007509c25c293e619a9f7389900a2948c155313cb39b631",
+          "splitfolders/split.py": "523c94b06cd30eb4f5a965dba4294ca135fe507f033f7d1154b955b27c80a0f2",
+          "splitfolders/utils.py": "5f672a744a92d9f56b60140233235b4b82ed001500837b294a6201d4b307c6dd",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_split.py": "2afebef0b9a4a3b0effb3cb4d19661d6693602aa27c9e0a5aba851371582120b"
+        },
+        "tree": {
+          "sha": "7600cf7aeba1759957b429341888e26936f77c67",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".editorconfig",
+              "sha": "ee834d3a95df7996166f7a9ffb10839b06fa3476",
+              "size": 240,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "b144458867d9b8d69926e0abb96c0ea67d80942d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "65af27f7175c58c44f389626189a4f3dd15731d7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test.yml",
+              "sha": "e87bdd4760f962fae6956bf37573864d7254fe9b",
+              "size": 971,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "8050245674f468ea5051eeaf75cf54ca1ebc6869",
+              "size": 1224,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "b9148f500153ac34456b49ccf9a544aba5b48e73",
+              "size": 1072,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "25e940d93bf34f22809d298cdec9c0a7f57abb9e",
+              "size": 5251,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "570c1e925eba74309899cdb79f1fb777c927cbfc",
+              "size": 42630,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "321b39de65a337e7d1765802bfb7bc38f3b6f0d9",
+              "size": 1214,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "split_folders",
+              "sha": "9408c161ec242ca1ad3099fe18c22205178e0529",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "split_folders/__init__.py",
+              "sha": "5de962df86f54998152850b335340ab1b969bd03",
+              "size": 27,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "splitfolders",
+              "sha": "d69c656b7370ef85a74e3f00a6f62ea43f901ed1",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "splitfolders/__init__.py",
+              "sha": "46c5fd59117a0fb8ded1dbdd4f5b923ffb0c358d",
+              "size": 44,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "splitfolders/cli.py",
+              "sha": "264566076a90008f353064e10a0454d8cbaa0904",
+              "size": 2337,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "splitfolders/split.py",
+              "sha": "fef8972f8053824a5519778bc1a3bdb903d5672d",
+              "size": 8641,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "splitfolders/utils.py",
+              "sha": "d8f1c3a89bc9de0cf6f7b54f80862766feb973ee",
+              "size": 396,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "84dd2958f343e7dcb3254878ec2a67ff7de9420b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/imgs",
+              "sha": "41adfe7ca888c1b2cc35a6de480efcc16492a4c3",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/imgs/cats",
+              "sha": "d2dc4ff22b37b2cef17a20c6c5d4a49b3619da0a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/cats/andrew-umansky-714774-unsplash.jpg",
+              "sha": "dcf547d070c8e4f448d77f21edece5997ba012bb",
+              "size": 1602,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/cats/erik-witsoe-712604-unsplash.jpg",
+              "sha": "432a61b2bc38039f4c70105fceb31fd2dc12a6ea",
+              "size": 1443,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/cats/heyhellowhatsup-jannes-707996-unsplash.jpg",
+              "sha": "89239409cfe5333bf8d93430eb3ab685db83872f",
+              "size": 1382,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/cats/jacalyn-beales-669252-unsplash.jpg",
+              "sha": "0e486f0ba51c71c9c5f6b739da104cc8b9dccd4f",
+              "size": 1679,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/cats/kasey-mccoy-755921-unsplash.jpg",
+              "sha": "5400037f9883d03d748405a37842a8b8bfd815a7",
+              "size": 1153,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/cats/luke-stackpoole-656835-unsplash.jpg",
+              "sha": "40c2a87e902dd7321b9507ce0bd6f95fba13d0d8",
+              "size": 1351,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/cats/mitchell-orr-580906-unsplash.jpg",
+              "sha": "99e9100bf88a51bc43643b2b7e739d5e2c5653b6",
+              "size": 1296,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/cats/nathalie-jolie-681356-unsplash.jpg",
+              "sha": "e602bdf075431776edb2c109e54f35fa6356410b",
+              "size": 1384,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/cats/pawel-adamczak-613470-unsplash.jpg",
+              "sha": "129761f39e51fab5a9df2d455d169431f12dd32a",
+              "size": 1644,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/cats/raul-varzar-750436-unsplash.jpg",
+              "sha": "8986cbefb9733b9e31137bb5a6b2993e69eea27a",
+              "size": 1426,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/cats/vladislav-nikonov-641150-unsplash.jpg",
+              "sha": "03f129539d1d457ed0852008c479648ce415e15e",
+              "size": 1465,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/imgs/dogs",
+              "sha": "18abc143a454e6b2387db586f9ea49b62f5175ee",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/dogs/cesar-cardoso-574862-unsplash.jpg",
+              "sha": "7afead06709680d9556a118be427ad89a58ed66d",
+              "size": 1397,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/dogs/charles-deluvio-628938-unsplash.jpg",
+              "sha": "37b7010892aec70821a074e967c0e83bb8d55c0a",
+              "size": 1459,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/dogs/daniel-cano-668929-unsplash.jpg",
+              "sha": "a561afa9c41de324f648aa3326ff1c240338c07f",
+              "size": 1567,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/dogs/david-taffet-563063-unsplash.jpg",
+              "sha": "b8557ad10b50a1d5fe549fc3fc3404014b990a06",
+              "size": 1357,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/dogs/hannah-gibbs-595341-unsplash.jpg",
+              "sha": "d143de8498d34ed03586305b03aa2849047eefc0",
+              "size": 1373,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/dogs/hannah-lim-708852-unsplash.jpg",
+              "sha": "884c703e5fbc8dcd5b61b25b6597799b8f0aa1f1",
+              "size": 1370,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/dogs/jamie-street-804226-unsplash.jpg",
+              "sha": "9aea1afaf2db81129ef755f074cb74cb1401dfe1",
+              "size": 1384,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/dogs/jennifer-regnier-586172-unsplash.jpg",
+              "sha": "9ba9e16b1c819f4850f7edd631e2735cc0ac11f9",
+              "size": 1239,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs/dogs/patrick-hendry-723775-unsplash.jpg",
+              "sha": "f458e4f6d58b63a1fd1ff2a49309f51bf389667c",
+              "size": 1529,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/imgs_texts",
+              "sha": "b4e7267611fcc69de67d7b9d07bf8163d5f3413f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/imgs_texts/cats",
+              "sha": "f26d57bc8cba5da9f450fee9e36095491067fe10",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/cats/andrew-umansky-714774-unsplash.jpg",
+              "sha": "dcf547d070c8e4f448d77f21edece5997ba012bb",
+              "size": 1602,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/cats/andrew-umansky-714774-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/cats/erik-witsoe-712604-unsplash.jpg",
+              "sha": "432a61b2bc38039f4c70105fceb31fd2dc12a6ea",
+              "size": 1443,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/cats/erik-witsoe-712604-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/cats/heyhellowhatsup-jannes-707996-unsplash.jpg",
+              "sha": "89239409cfe5333bf8d93430eb3ab685db83872f",
+              "size": 1382,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/cats/heyhellowhatsup-jannes-707996-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/cats/jacalyn-beales-669252-unsplash copy.jpg",
+              "sha": "0e486f0ba51c71c9c5f6b739da104cc8b9dccd4f",
+              "size": 1679,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/cats/jacalyn-beales-669252-unsplash copy.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/cats/jacalyn-beales-669252-unsplash.jpg",
+              "sha": "0e486f0ba51c71c9c5f6b739da104cc8b9dccd4f",
+              "size": 1679,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/cats/jacalyn-beales-669252-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/imgs_texts/dogs",
+              "sha": "934fdaa66ebc79f98fb309813ca4effd3b8e246f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/dogs/cesar-cardoso-574862-unsplash.jpg",
+              "sha": "7afead06709680d9556a118be427ad89a58ed66d",
+              "size": 1397,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/dogs/cesar-cardoso-574862-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/dogs/charles-deluvio-628938-unsplash.jpg",
+              "sha": "37b7010892aec70821a074e967c0e83bb8d55c0a",
+              "size": 1459,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/dogs/charles-deluvio-628938-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/dogs/daniel-cano-668929-unsplash.jpg",
+              "sha": "a561afa9c41de324f648aa3326ff1c240338c07f",
+              "size": 1567,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/dogs/daniel-cano-668929-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/dogs/david-taffet-563063-unsplash.jpg",
+              "sha": "b8557ad10b50a1d5fe549fc3fc3404014b990a06",
+              "size": 1357,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts/dogs/david-taffet-563063-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/imgs_texts_error_1",
+              "sha": "0c48fd1b207e61d7a5729b18a92294df814c5ce9",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/imgs_texts_error_1/cats",
+              "sha": "a549083ad79fe3c2a0450f0187ef51654e1f12c7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/cats/andrew-umansky-714774-unsplash.jpg",
+              "sha": "dcf547d070c8e4f448d77f21edece5997ba012bb",
+              "size": 1602,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/cats/andrew-umansky-714774-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/cats/erik-witsoe-712604-unsplash.jpg",
+              "sha": "432a61b2bc38039f4c70105fceb31fd2dc12a6ea",
+              "size": 1443,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/cats/erik-witsoe-712604-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/cats/heyhellowhatsup-jannes-707996-unsplash.jpg",
+              "sha": "89239409cfe5333bf8d93430eb3ab685db83872f",
+              "size": 1382,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/cats/heyhellowhatsup-jannes-707996-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/cats/jacalyn-beales-669252-unsplash copy.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/cats/jacalyn-beales-669252-unsplash.jpg",
+              "sha": "0e486f0ba51c71c9c5f6b739da104cc8b9dccd4f",
+              "size": 1679,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/cats/jacalyn-beales-669252-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/imgs_texts_error_1/dogs",
+              "sha": "934fdaa66ebc79f98fb309813ca4effd3b8e246f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/dogs/cesar-cardoso-574862-unsplash.jpg",
+              "sha": "7afead06709680d9556a118be427ad89a58ed66d",
+              "size": 1397,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/dogs/cesar-cardoso-574862-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/dogs/charles-deluvio-628938-unsplash.jpg",
+              "sha": "37b7010892aec70821a074e967c0e83bb8d55c0a",
+              "size": 1459,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/dogs/charles-deluvio-628938-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/dogs/daniel-cano-668929-unsplash.jpg",
+              "sha": "a561afa9c41de324f648aa3326ff1c240338c07f",
+              "size": 1567,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/dogs/daniel-cano-668929-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/dogs/david-taffet-563063-unsplash.jpg",
+              "sha": "b8557ad10b50a1d5fe549fc3fc3404014b990a06",
+              "size": 1357,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_1/dogs/david-taffet-563063-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/imgs_texts_error_2",
+              "sha": "3c7d00616e925b7b80142ce147773d6a92a1dc34",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/imgs_texts_error_2/cats",
+              "sha": "bc0f7d62129c0dc8b792c3406d33f39d5bb9a0ae",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/cats/andrew-umansky-714774-unsplash.jpg",
+              "sha": "dcf547d070c8e4f448d77f21edece5997ba012bb",
+              "size": 1602,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/cats/andrew-umansky-714774-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/cats/erik-witsoe-712604-unsplash.jpg",
+              "sha": "432a61b2bc38039f4c70105fceb31fd2dc12a6ea",
+              "size": 1443,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/cats/erik-witsoe-712604-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/cats/heyhellowhatsup-jannes-707996-unsplash.jpg",
+              "sha": "89239409cfe5333bf8d93430eb3ab685db83872f",
+              "size": 1382,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/cats/heyhellowhatsup-jannes-707996-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/cats/jacalyn-beales-669252-unsplash.jpg",
+              "sha": "0e486f0ba51c71c9c5f6b739da104cc8b9dccd4f",
+              "size": 1679,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/cats/jacalyn-beales-669252-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/cats/jacalyn-beales-669252-unsplash.txt2",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/imgs_texts_error_2/dogs",
+              "sha": "934fdaa66ebc79f98fb309813ca4effd3b8e246f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/dogs/cesar-cardoso-574862-unsplash.jpg",
+              "sha": "7afead06709680d9556a118be427ad89a58ed66d",
+              "size": 1397,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/dogs/cesar-cardoso-574862-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/dogs/charles-deluvio-628938-unsplash.jpg",
+              "sha": "37b7010892aec70821a074e967c0e83bb8d55c0a",
+              "size": 1459,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/dogs/charles-deluvio-628938-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/dogs/daniel-cano-668929-unsplash.jpg",
+              "sha": "a561afa9c41de324f648aa3326ff1c240338c07f",
+              "size": 1567,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/dogs/daniel-cano-668929-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/dogs/david-taffet-563063-unsplash.jpg",
+              "sha": "b8557ad10b50a1d5fe549fc3fc3404014b990a06",
+              "size": 1357,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/imgs_texts_error_2/dogs/david-taffet-563063-unsplash.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_split.py",
+              "sha": "4e0e6e531a85499566963b0ebc0f823b8531e97f",
+              "size": 8569,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

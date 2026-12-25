@@ -851,6 +851,32 @@ npm run quality:container -- visual
 npm run quality:container -- a11y
 ```
 
+### Inspect fixture-backed batch processing
+
+The [offline batch study](datasets/batch-pipeline-v1/README.md) adds
+two Cucco tests at ranks 4 and 5. Both reach the changed normalization
+loop with a line from the same pinned file. The directory proof needs
+one eligible file, regardless of enumeration order. The two watcher
+tests remain uncertain because starting a thread cannot establish
+callback delivery.
+
+```sh
+make evaluate-batch-pipeline
+make compare-batch CASE=pkg_cucco BUDGET=5
+make compare-batch TEST=tests/test_batch.py::TestConfig.test_process_files
+make compare-batch TEST=tests/test_batch.py::TestConfig.test_watch FORMAT=json
+make compare-batch CASE=batch_split REFERENCE=shipped
+```
+
+The [first fresh comparison](datasets/batch-pipeline-v1/FRESH.md)
+covered two wildcard changes, including an edited first-match predicate.
+No batch change qualified. All nine orders tied at 11/63 classified
+precision and 11/19 recall across whole heads, or 10/62 and 10/18
+after filtering direct edits. These are draft source judgments.
+The candidate also exceeded Riprova’s 20% resource limit (+27.679%
+against shipped). It stays offline. Production selection and ranking
+are unchanged.
+
 ### Inspect package calls and ordered matchers
 
 The [offline package study](datasets/package-dispatch-v1/README.md)

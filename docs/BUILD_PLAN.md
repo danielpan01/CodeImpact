@@ -484,16 +484,35 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     qualifying wildcard change or edited first-match handler. Treat
     these three changes as development material going forward.
 
-    **Next accuracy work.** Trace Cucco's two missed batch callers
-    from setup through file processing to the edited normalizer. Keep
-    watcher scheduling uncertain without a source guarantee. Test
-    whether the formatter analysis can close independent logging and
-    registration paths. Seek previously unused wildcard and ordered
-    predicate changes under a new predeclared screen. Preserve all
-    prior vetoes and require a strict fresh affected-count gain over
-    every reference at a common comparison point, no protected losses,
-    independent precision accounting, cold replay and the existing
-    safety and resource limits.
+74. **Implemented offline fixture-backed batch processing.**
+    [Two Cucco callers](../datasets/batch-pipeline-v1/PATHS.md)
+    reach the edited loop on both sides. The former three-case
+    package sample improves from 14/16 to 16/16 recall. All five
+    draft false positives remain. The two Cucco watchers and four
+    uncertain Filetype definitions keep their judgments. The eight
+    earlier recoveries, safety vetoes and 13 unresolved Colorlog
+    fallbacks remain intact.
+
+    The [new source screen](../datasets/batch-pipeline-v1/screen/TRACE.md)
+    found two wildcard cases. One also exercises an edited ordered
+    predicate. No batch case qualified. The [first result](../datasets/batch-pipeline-v1/FRESH.md)
+    ties all seven references at 11/19 whole-head recall and 10/18
+    unchanged recall. [Riprova timing](../datasets/batch-pipeline-v1/PERFORMANCE.md)
+    also exceeds the 20% cap against shipped (+27.679%).
+    Keep the candidate offline. All 397 cases are
+    development data going forward.
+
+    **Next accuracy work.** Follow Split Folders' exported function
+    one call deeper, proving input validation and loop entry for the
+    eight missed callers. Keep the invalid-input and ratio controls.
+    In Valideer, separate callable schema dispatch from companion-test
+    registration before considering any of its 52 draft false positives.
+    Seek a new predeclared batch sample with a supported text fixture
+    and an independent bypass. Preserve the recorded exclusions and
+    require a strict fresh affected-count gain against every reference
+    at one common comparison point, no protected losses, separate
+    precision accounting, cold determinism and the existing safety
+    and resource limits.
 
     **Development and product work.** Use the
     [cost profile](../datasets/module-scope-v1/PERFORMANCE.md) before
