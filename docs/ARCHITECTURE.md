@@ -638,6 +638,50 @@ consume draft labels after analysis. The [local comparison tool](../scripts/comp
 shows operation evidence and retained graph paths separately. The
 production analyzer and public report format are unchanged.
 
+## Offline argument-sensitive helper dispatch
+
+[The argument experiment](../scripts/argument_engine.py) runs after
+the complete exported-helper experiment. It has no production import
+path. It verifies the previous signature, stable order, input digest
+and retained witnesses. Decisions use source and verified captures.
+Only the [study](../scripts/argument_study.py) reads labels to score
+them. New edges follow the caller toward the changed dependency.
+Historical receipt bytes, deletion logic and the public schema stay
+unchanged.
+
+1. For a single changed function, bind the caller independently on each
+   side. [The general rule](../scripts/argument_literal.py) applies the
+   package resolver and argument binder to one early return and a final
+   helper call. Limit conditions to primitive values, comparisons,
+   short-circuit logic and literal string prefix or suffix tests.
+   [The parser rule](../scripts/argument_parser.py) separately recognizes
+   a closed scanner implementation, reconstructs a finite flag namespace
+   and distinguishes a truncation from delegation. Verify an earlier
+   assertion before crossing it. A registered callback needs a specific
+   invocation contract. Only add absent, unchanged IDs after checking
+   both paths, calls, targets and edited operations. Prior vetoes win.
+2. For the independently measured [file cases](../scripts/argument_bypass.py),
+   require the authenticated tree, fixture and supported import, setup and
+   collection shapes in both revisions. Prove that *every* path selects
+   Python preview or that the entire input lacks a required callback
+   marker. Veto on an independent reachable dependency, including another
+   call site on the same edge. Save original evidence for withheld picks.
+   Keep survivors in order. Append new calls in stable ID order.
+3. Restrict new syntax analysis to 32 files, 150,000 characters and
+   30,000 syntax nodes per revision. Bound new paths to eight symbols,
+   alternative searches to 96 visited nodes and graphs to 512 edges
+   for removals. Unknown facts retain the earlier decision. Reuse
+   definition maps only within one projection, keyed separately by
+   revision and path. No target AST persists across requests. Replay
+   independently reconstructs proofs and validates the report. The
+   [profile](../datasets/argument-dispatch-v1/PERFORMANCE.md) separates
+   this work from validation and inherited dispatch.
+
+See the [specific contracts and limitations](../datasets/argument-dispatch-v1/PATHS.md).
+The release comparison uses nine references, three isolated slices and
+their combination. The [CLI](../datasets/argument-dispatch-v1/GUIDE.md)
+shows evidence and draft judgments separately.
+
 ## Impact and ranking
 
 Multi-source reverse breadth-first search starts at propagation seeds. A visited set

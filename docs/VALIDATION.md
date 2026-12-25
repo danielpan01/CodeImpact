@@ -9028,3 +9028,73 @@ separately under Linux. The 116 warnings concerned the test client
 and invalid escape sequences in historical source. `make verify-pilot`
 passed before and after the rebuild. These changes have local checks
 only.
+
+## Argument-sensitive helper dispatch v1
+
+[Release record](../datasets/argument-dispatch-v1/README.md) ·
+[All commands, hashes and source checks](../datasets/argument-dispatch-v1/COMMANDS.md) ·
+[Per-population results](../datasets/argument-dispatch-v1/METRICS.md)
+
+The starting tree was clean on merged PR #173, commit
+`71efba0d17e3d36705642d71df3f1c4d9c33b825`. All six jobs in its
+[hosted run](https://github.com/danielpan01/CodeImpact/actions/runs/51780225926)
+passed. Before edits `PYTHONHASHSEED=11 make evaluate-exported-helper`
+reproduced the 401-case report and hashes above.
+
+The [development traces](../datasets/argument-dispatch-v1/PATHS.md)
+recover ten unchanged parser IDs, remove two Readsql and four Poyo
+draft false positives, and preserve the old bypasses and uncertainty.
+The exported-helper sample moves from 39/49 to 49/49 affected picks
+whole-head and 38/48 to 48/48 unchanged. Filtering Poyo also brings
+one affected pick forward at K=1 in each pool. This is a rank gain
+on an existing selection. The 18 prior call recoveries still have
+bilateral witnesses. All earlier vetoes stand.
+
+The [source screen](../datasets/argument-dispatch-v1/screen/TRACE.md)
+selected two fixture and two literal cases from 32 unused projects,
+1,156 pairs and 43 leads. Two changes qualify in both categories.
+The first [fresh result](../datasets/argument-dispatch-v1/FRESH.md)
+ties all nine references and three isolated arms. At all recommendations
+the whole-head pool has precision 12/49 and recall 12/13. Unchanged
+has precision 10/47 and recall 10/11. Both have 37 false positives,
+nine uncertain selections and zero unclassified selections. The one
+miss is `tests/test_bencode.py::test_decode_simple`. No fresh gain
+qualifies. Keep the candidate offline. These are draft judgments
+pending independent review.
+
+The previous worst median overheads were +25.631% on python-aioretry
+and +24.635% on Riprova. In this [first uncached trial](../datasets/argument-dispatch-v1/PERFORMANCE.md)
+worst overheads against any individual reference were +22.879%,
++8.672% and +3.875% on python-aioretry, Riprova and Traitlets respectively.
+Peak differences stayed below 1.1 MiB. The active parser projection
+used 36 parses with revision-local preparation and 90 cold.
+The retry workloads kept their inherited parse counts.
+
+```sh
+.venv/bin/pytest --no-cov tests/test_argument_*.py
+make check-fast
+make check TEST_WORKERS=6
+make verify-pilot
+.venv/bin/python -m scripts.argument_screen
+make evaluate-argument-dispatch
+make compare-arguments CASE=helper_partial TEST=tests/test_examples.py::test_fix
+make compare-arguments CASE=helper_poyo TEST=tests/test_parser.py::test_parse_string_lists FORMAT=json
+make benchmark-arguments
+make profile-arguments
+PYTHONHASHSEED=11 .venv/bin/python -m scripts.argument_parse_counts
+```
+
+The 405-case report SHA-256 is
+`0c60d83cda1cad9b99ad4ec67e6ee56f6c4e375746cce5b7db76b4358097f12d`.
+Independent local checks covered 52,650 scores, 145,800 comparisons,
+1,960 paths, six withheld witnesses and 413 CLI detail views. All 996
+prior data files matched the merge commit. The 68 focused tests and
+1,277 fast tests passed. No dashboard behavior changed.
+
+All four cold replays (seeds 11 and 73, normal and reversed file
+order) matched the first fresh receipt, full report and matrix.
+`make check TEST_WORKERS=6` passed 5,978 tests with 92% reported
+coverage, one macOS skip and 116 warnings. The skipped worker limit
+passed separately on Linux ARM64. The web build succeeded and
+`make verify-pilot` passed before and after the rebuild. The uncommitted
+candidate has local verification only.

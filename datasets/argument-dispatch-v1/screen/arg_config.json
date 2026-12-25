@@ -1,0 +1,612 @@
+{
+  "change_url": "https://github.com/florianmahner/tomlparse/commit/714280524f7c00340b83ccb9efc0f9b65d494cde",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_argparse.py::TestArgparse.test_cmdl_with_args",
+        "tests/test_argparse.py::TestArgparse.test_cmdl_with_args_as_param",
+        "tests/test_argparse.py::TestArgparse.test_cmdl_with_namespace",
+        "tests/test_argparse.py::TestArgparse.test_cmdl_without_args",
+        "tests/test_argparse.py::TestArgparse.test_combined_section",
+        "tests/test_argparse.py::TestArgparse.test_missing_section",
+        "tests/test_argparse.py::TestArgparse.test_missing_toml",
+        "tests/test_argparse.py::TestArgparse.test_parse_args",
+        "tests/test_argparse.py::TestArgparse.test_parse_args_with_namespace",
+        "tests/test_argparse.py::TestArgparse.test_remove_nested_keys"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 10,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_argparse.py::TestArgparse.test_cmdl_with_args",
+        "tests/test_argparse.py::TestArgparse.test_cmdl_with_args_as_param",
+        "tests/test_argparse.py::TestArgparse.test_cmdl_with_namespace",
+        "tests/test_argparse.py::TestArgparse.test_cmdl_without_args",
+        "tests/test_argparse.py::TestArgparse.test_combined_section",
+        "tests/test_argparse.py::TestArgparse.test_missing_section",
+        "tests/test_argparse.py::TestArgparse.test_missing_toml",
+        "tests/test_argparse.py::TestArgparse.test_parse_args",
+        "tests/test_argparse.py::TestArgparse.test_parse_args_with_namespace",
+        "tests/test_argparse.py::TestArgparse.test_remove_nested_keys"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 10,
+      "unparseable_files": []
+    }
+  },
+  "id": "arg_config",
+  "inputs": {
+    "base": {
+      "files": {
+        "tests/__init__.py": "",
+        "tests/test_argparse.py": "import contextlib\nimport sys\nimport unittest\nfrom io import StringIO\n\nfrom tomlparse import argparse\n\n\nclass TestArgparse(unittest.TestCase):\n    def test_cmdl_without_args(self):\n        parser = argparse.ArgumentParser()\n        sys.argv = [\"test_argparse.py\"]\n        default_args, sys_args = parser.extract_args()\n        changed_args = parser.find_changed_args(default_args, sys_args)\n        self.assertEqual(changed_args, [])\n\n    def test_cmdl_with_args(self):\n        parser = argparse.ArgumentParser(description=\"Test ArgumentParser\")\n        sys.argv = [\n            \"test_argparse.py\",\n            \"--config\",\n            \"config.toml\",\n            \"--table\",\n            \"general\",\n        ]\n        default_args, sys_args = parser.extract_args()\n        changed_args = parser.find_changed_args(default_args, sys_args)\n        self.assertEqual(changed_args, [\"config\", \"table\"])\n\n    def test_cmdl_with_args_as_param(self):\n        parser = argparse.ArgumentParser(description=\"Test ArgumentParser\")\n        args = [\n            \"--config\",\n            \"config.toml\",\n            \"--table\",\n            \"general\",\n        ]\n        default_args, sys_args = parser.extract_args(args)\n        changed_args = parser.find_changed_args(default_args, sys_args)\n        self.assertEqual(changed_args, [\"config\", \"table\"])\n\n    def test_cmdl_with_namespace(self):\n        parser = argparse.ArgumentParser(description=\"Test ArgumentParser\")\n        args = [\n            \"--config\",\n            \"config.toml\",\n            \"--table\",\n            \"general\",\n        ]\n\n        class Namespace:\n            pass\n\n        namespace = Namespace()\n        default_args, sys_args = parser.extract_args(args, namespace)\n        changed_args = parser.find_changed_args(default_args, sys_args)\n        self.assertEqual(changed_args, [\"config\", \"table\"])\n        self.assertIs(sys_args, namespace)\n\n    def test_remove_nested_keys(self):\n        parser = argparse.ArgumentParser(description=\"Test ArgumentParser\")\n        sys.argv = [\n            \"test_argparse.py\",\n            \"--config\",\n            \"config.toml\",\n            \"--table\",\n            \"general\",\n            \"--root-table\",\n            \"main\",\n        ]\n        default_args, sys_args = parser.extract_args()\n        changed_args = parser.find_changed_args(default_args, sys_args)\n        self.assertEqual(changed_args, [\"config\", \"root_table\", \"table\"])\n        for key in [\"config\", \"table\", \"root_table\"]:\n            delattr(sys_args, key)\n        self.assertEqual(vars(sys_args), {})\n        config = parser.load_toml(\"./tests/config.toml\")\n        self.assertEqual(\n            config,\n            {\"foo\": 10, \"bar\": \"hello\", \"general\": {\"foo\": 20}, \"main\": {\"bar\": \"hey\"}},\n        )\n        config = parser.remove_nested_keys(config)\n        self.assertEqual(config, {\"foo\": 10, \"bar\": \"hello\"})\n\n    def test_parse_args(self):\n        # Test general arguments\n        parser = argparse.ArgumentParser(description=\"Test ArgumentParser\")\n        sys.argv = [\"test_argparse.py\"]\n        parser.add_argument(\"--foo\", type=int, default=0)\n        parser.add_argument(\"--bar\", type=str, default=\"\")\n\n        args = parser.parse_args()\n        self.assertEqual(args.foo, 0)\n        self.assertEqual(args.bar, \"\")\n\n        # Test loading toml but without a section\n        sys.argv = [\"test_argparse.py\", \"--config\", \"./tests/config.toml\"]\n        args = parser.parse_args()\n        self.assertEqual(args.foo, 10)\n        self.assertEqual(args.bar, \"hello\")\n\n        # Test loading toml with a section\n        sys.argv = [\n            \"test_argparse.py\",\n            \"--config\",\n            \"./tests/config.toml\",\n            \"--table\",\n            \"general\",\n        ]\n        args = parser.parse_args()\n        self.assertEqual(args.foo, 20)\n        self.assertEqual(args.bar, \"hello\")\n\n    def test_parse_args_with_namespace(self):\n        parser = argparse.ArgumentParser(description=\"Test ArgumentParser\")\n        parser.add_argument(\"--foo\", type=int, default=0)\n        parser.add_argument(\"--bar\", type=str, default=\"\")\n\n        class Namespace:\n            pass\n\n        namespace = Namespace()\n\n        args = parser.parse_args(\n            args=[\"--config\", \"./tests/config.toml\"],\n            namespace=namespace,\n        )\n        self.assertIs(namespace, args)\n        self.assertEqual(args.foo, 10)\n        self.assertEqual(args.bar, \"hello\")\n\n    def test_missing_toml(self):\n        parser = argparse.ArgumentParser(description=\"Test ArgumentParser\")\n        sys.argv = [\"test_argparse.py\", \"--config\", \"./tests/missing.toml\"]\n        stderr = StringIO()\n        with self.assertRaises(SystemExit), contextlib.redirect_stderr(stderr):\n            parser.parse_args()\n        self.assertIn(\n            'Configuration file \"./tests/missing.toml\" doesn\\'t exist',\n            stderr.getvalue(),\n        )\n\n    def test_missing_section(self):\n        parser = argparse.ArgumentParser(description=\"Test ArgumentParser\")\n        sys.argv = [\n            \"test_argparse.py\",\n            \"--config\",\n            \"./tests/config.toml\",\n            \"--table\",\n            \"missing\",\n        ]\n        stderr = StringIO()\n        with self.assertRaises(SystemExit), contextlib.redirect_stderr(stderr):\n            parser.parse_args()\n        self.assertIn(\n            'No table \"missing\" present in the configuration file',\n            stderr.getvalue(),\n        )\n\n    def test_combined_section(self):\n        parser = argparse.ArgumentParser(description=\"Test ArgumentParser\")\n        sys.argv = [\n            \"test_argparse.py\",\n            \"--config\",\n            \"./tests/config.toml\",\n            \"--root-table\",\n            \"general\",\n            \"--table\",\n            \"main\",\n        ]\n        parser.add_argument(\"--foo\", type=int, default=0)\n        parser.add_argument(\"--bar\", type=str, default=\"\")\n        args = parser.parse_args()\n        self.assertEqual(args.foo, 20)\n        self.assertEqual(args.bar, \"hey\")\n        self.assertFalse(hasattr(args, \"table\"))\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+        "tomlparse/__init__.py": "",
+        "tomlparse/argparse.py": "\"\"\"\nModule for parsing command line arguments and TOML configuration files.\n\nThis module provides a class, `ArgumentParser`, which extends the functionality\nof `argparse.ArgumentParser` by allowing users to specify default values for\narguments in a TOML file, in addition to the command line.\n\"\"\"\n\nimport argparse\nfrom typing import Any, Dict, List, MutableMapping, Optional, Tuple\n\ntry:\n    import tomllib\nexcept ImportError:\n    import toml as tomllib\n\n\nclass ArgumentParser(argparse.ArgumentParser):\n    \"\"\"A wrapper of the argparse.ArgumentParser class that adds the ability to\n    specify the values for arguments using a TOML file.\n\n    This class extends the functionality of the standard argparse.ArgumentParser by allowing\n    users to specify default values for arguments in a TOML file, in addition to the command line.\n    We can use all functionalities from the argument parser as usual:\n\n    Example:\n        >>> from tomlparse import argparse\n        >>> parser = argparse.ArgumentParser(description='Example argparse-toml app')\n        >>> parser.add_argument('--foo', type=int, help='An example argument')\n        >>> args = parser.parse_args()\n\n    The above code will work as with the standard argparse.ArgumentParser class. We can also\n    specify the default values for the arguments in a TOML file. For this the TOML ArgumentParser\n    has two additional arguments: `--config` and `--table`. The `--config` argument is used\n    to specify the path to the TOML file, and the `--table` argument is used to specify the\n    table name in the TOML file to parse the arguments from. A TOML table is defined by a [name]\n    in brackets preceding the arguments. If the `--table` argument is not specified, the arguments\n    are parsed from the root table of the TOML file. We can also change\n    the root table name by specifying the `--root_table` argument.\n\n    We have the following hierarchy of arguments:\n        1. Arguments passed through the command line are selected over TOML\n           arguments, even if both are passed\n        2. Arguments from the TOML file are preferred over the default arguments\n        3. Arguments from the TOML with a table override the arguments without\n           a table\n    \"\"\"\n\n    def __init__(self, *args: Any, **kwargs: Any) -> None:\n        super().__init__(*args, **kwargs)\n        self.add_argument(\"--config\", help=\"Path to the configuration file.\")\n        self.add_argument(\n            \"--root-table\",\n            help=(\n                \"Table in the config file that counts for all expriments. If not\"\n                \" specified, then these are the top-level arguments without a [table]\"\n            ),\n        )\n        self.add_argument(\n            \"--table\",\n            help=(\n                \"Table name in the config file to parse arguments in addition to the\"\n                \" root table\"\n            ),\n        )\n\n    def extract_args(\n        self, args: Optional[List[str]] = None, namespace: Optional[object] = None\n    ) -> Tuple[argparse.Namespace, argparse.Namespace]:\n        \"\"\"Find the default arguments of the argument parser if any and the\n        ones that are passed through the command line\"\"\"\n        default_args = super().parse_args([])\n        cmdl_args = super().parse_args(args, namespace)\n\n        return default_args, cmdl_args\n\n    def find_changed_args(\n        self, default_args: argparse.Namespace, sys_args: argparse.Namespace\n    ) -> List[str]:\n        \"\"\"Find the arguments that have been changed from the command\n        line to replace the .toml arguments\"\"\"\n        default_dict = vars(default_args)\n        sys_dict = vars(sys_args)\n        changed_dict = []\n        for key, value in default_dict.items():\n            sys_value = sys_dict[key]\n            if sys_value != value:\n                changed_dict.append(key)\n        return changed_dict\n\n    def load_toml(self, path: str) -> MutableMapping[str, Any]:\n        try:\n            with open(path, \"rb\") as toml_fp:\n                config = tomllib.load(toml_fp)\n        except FileNotFoundError:\n            self.error(f'Configuration file \"{path}\" doesn\\'t exist')\n        return config\n\n    def remove_nested_keys(self, dictionary: Dict[str, Any]) -> Dict[str, Any]:\n        new_dict = {}\n        for key, value in dictionary.items():\n            if not isinstance(value, dict):\n                new_dict[key] = value\n        return new_dict\n\n    def parse_args(\n        self, args: Optional[List[str]] = None, namespace: Optional[object] = None\n    ) -> argparse.Namespace:\n        \"\"\"Parse the arguments from the command line and the TOML file\n        and return the updated arguments. Same functionality as the\n        `argparse.ArgumentParser.parse_args` method.\"\"\"\n        default_args, sys_args = self.extract_args(args, namespace)\n        table = sys_args.table\n        root_table = sys_args.root_table\n        config = sys_args.config\n\n        for key in [\"root_table\", \"table\", \"config\"]:\n            delattr(default_args, key)\n            delattr(sys_args, key)\n\n        # These are the default arguments options updated by the command line\n        if not config:\n            return sys_args\n\n        # If a config file is passed, update the cmdl args with the config file unless\n        # the argument is already specified in the command line\n        toml_data = self.load_toml(config)\n        changed_args = self.find_changed_args(default_args, sys_args)\n\n        # Choose default values from TOML file, either from defined the\n        # root table or if there isn't one defined, from the items\n        # without a table.\n        if root_table:\n            if root_table not in toml_data:\n                self.error(\n                    f'Specified root table \"{root_table}\" doesn\\'t exist in the'\n                    \" configuration file\"\n                )\n\n            default_toml_args = toml_data[root_table]\n        else:\n            default_toml_args = self.remove_nested_keys(toml_data)\n\n        # Choose the values to overwrite default values from the TOML\n        # file, either from the defined table or if there isn't one\n        # defined, from the items without a table.\n        if table:\n            if table not in toml_data:\n                self.error(f'No table \"{table}\" present in the configuration file')\n\n            toml_args = toml_data[table]\n        else:\n            toml_args = self.remove_nested_keys(toml_data)\n\n        toml_args_with_defaults = {**default_toml_args, **toml_args}\n\n        # Replaced unchanged command line arguments with arguments from\n        # the TOML file.\n        for key, value in toml_args_with_defaults.items():\n            if key not in changed_args:\n                setattr(sys_args, key, value)\n\n        return sys_args\n"
+      }
+    },
+    "head": {
+      "files": {
+        "tests/__init__.py": "",
+        "tests/test_argparse.py": "import contextlib\nimport sys\nimport unittest\nfrom io import StringIO\n\nfrom tomlparse import argparse\n\n\nclass TestArgparse(unittest.TestCase):\n    def test_cmdl_without_args(self):\n        parser = argparse.ArgumentParser()\n        sys.argv = [\"test_argparse.py\"]\n        default_args, sys_args = parser.extract_args()\n        changed_args = parser.find_changed_args(default_args, sys_args)\n        self.assertEqual(changed_args, [])\n\n    def test_cmdl_with_args(self):\n        parser = argparse.ArgumentParser(description=\"Test ArgumentParser\")\n        sys.argv = [\n            \"test_argparse.py\",\n            \"--config\",\n            \"config.toml\",\n            \"--table\",\n            \"general\",\n        ]\n        default_args, sys_args = parser.extract_args()\n        changed_args = parser.find_changed_args(default_args, sys_args)\n        self.assertEqual(changed_args, [\"config\", \"table\"])\n\n    def test_cmdl_with_args_as_param(self):\n        parser = argparse.ArgumentParser(description=\"Test ArgumentParser\")\n        args = [\n            \"--config\",\n            \"config.toml\",\n            \"--table\",\n            \"general\",\n        ]\n        default_args, sys_args = parser.extract_args(args)\n        changed_args = parser.find_changed_args(default_args, sys_args)\n        self.assertEqual(changed_args, [\"config\", \"table\"])\n\n    def test_cmdl_with_namespace(self):\n        parser = argparse.ArgumentParser(description=\"Test ArgumentParser\")\n        args = [\n            \"--config\",\n            \"config.toml\",\n            \"--table\",\n            \"general\",\n        ]\n\n        class Namespace:\n            pass\n\n        namespace = Namespace()\n        default_args, sys_args = parser.extract_args(args, namespace)\n        changed_args = parser.find_changed_args(default_args, sys_args)\n        self.assertEqual(changed_args, [\"config\", \"table\"])\n        self.assertIs(sys_args, namespace)\n\n    def test_remove_nested_keys(self):\n        parser = argparse.ArgumentParser(description=\"Test ArgumentParser\")\n        sys.argv = [\n            \"test_argparse.py\",\n            \"--config\",\n            \"config.toml\",\n            \"--table\",\n            \"general\",\n            \"--root-table\",\n            \"main\",\n        ]\n        default_args, sys_args = parser.extract_args()\n        changed_args = parser.find_changed_args(default_args, sys_args)\n        self.assertEqual(changed_args, [\"config\", \"root_table\", \"table\"])\n        for key in [\"config\", \"table\", \"root_table\"]:\n            delattr(sys_args, key)\n        self.assertEqual(vars(sys_args), {})\n        config = parser.load_toml(\"./tests/config.toml\")\n        self.assertEqual(\n            config,\n            {\"foo\": 10, \"bar\": \"hello\", \"general\": {\"foo\": 20}, \"main\": {\"bar\": \"hey\"}},\n        )\n        config = parser.remove_nested_keys(config)\n        self.assertEqual(config, {\"foo\": 10, \"bar\": \"hello\"})\n\n    def test_parse_args(self):\n        # Test general arguments\n        parser = argparse.ArgumentParser(description=\"Test ArgumentParser\")\n        sys.argv = [\"test_argparse.py\"]\n        parser.add_argument(\"--foo\", type=int, default=0)\n        parser.add_argument(\"--bar\", type=str, default=\"\")\n\n        args = parser.parse_args()\n        self.assertEqual(args.foo, 0)\n        self.assertEqual(args.bar, \"\")\n\n        # Test loading toml but without a section\n        sys.argv = [\"test_argparse.py\", \"--config\", \"./tests/config.toml\"]\n        args = parser.parse_args()\n        self.assertEqual(args.foo, 10)\n        self.assertEqual(args.bar, \"hello\")\n\n        # Test loading toml with a section\n        sys.argv = [\n            \"test_argparse.py\",\n            \"--config\",\n            \"./tests/config.toml\",\n            \"--table\",\n            \"general\",\n        ]\n        args = parser.parse_args()\n        self.assertEqual(args.foo, 20)\n        self.assertEqual(args.bar, \"hello\")\n\n    def test_parse_args_with_namespace(self):\n        parser = argparse.ArgumentParser(description=\"Test ArgumentParser\")\n        parser.add_argument(\"--foo\", type=int, default=0)\n        parser.add_argument(\"--bar\", type=str, default=\"\")\n\n        class Namespace:\n            pass\n\n        namespace = Namespace()\n\n        args = parser.parse_args(\n            args=[\"--config\", \"./tests/config.toml\"],\n            namespace=namespace,\n        )\n        self.assertIs(namespace, args)\n        self.assertEqual(args.foo, 10)\n        self.assertEqual(args.bar, \"hello\")\n\n    def test_missing_toml(self):\n        parser = argparse.ArgumentParser(description=\"Test ArgumentParser\")\n        sys.argv = [\"test_argparse.py\", \"--config\", \"./tests/missing.toml\"]\n        stderr = StringIO()\n        with self.assertRaises(SystemExit), contextlib.redirect_stderr(stderr):\n            parser.parse_args()\n        self.assertIn(\n            'Configuration file \"./tests/missing.toml\" doesn\\'t exist',\n            stderr.getvalue(),\n        )\n\n    def test_missing_section(self):\n        parser = argparse.ArgumentParser(description=\"Test ArgumentParser\")\n        sys.argv = [\n            \"test_argparse.py\",\n            \"--config\",\n            \"./tests/config.toml\",\n            \"--table\",\n            \"missing\",\n        ]\n        stderr = StringIO()\n        with self.assertRaises(SystemExit), contextlib.redirect_stderr(stderr):\n            parser.parse_args()\n        self.assertIn(\n            'No table \"missing\" present in the configuration file',\n            stderr.getvalue(),\n        )\n\n    def test_combined_section(self):\n        parser = argparse.ArgumentParser(description=\"Test ArgumentParser\")\n        sys.argv = [\n            \"test_argparse.py\",\n            \"--config\",\n            \"./tests/config.toml\",\n            \"--root-table\",\n            \"general\",\n            \"--table\",\n            \"main\",\n        ]\n        parser.add_argument(\"--foo\", type=int, default=0)\n        parser.add_argument(\"--bar\", type=str, default=\"\")\n        args = parser.parse_args()\n        self.assertEqual(args.foo, 20)\n        self.assertEqual(args.bar, \"hey\")\n        self.assertFalse(hasattr(args, \"table\"))\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+        "tomlparse/__init__.py": "",
+        "tomlparse/argparse.py": "\"\"\"\nModule for parsing command line arguments and TOML configuration files.\n\nThis module provides a class, `ArgumentParser`, which extends the functionality\nof `argparse.ArgumentParser` by allowing users to specify default values for\narguments in a TOML file, in addition to the command line.\n\"\"\"\n\nimport argparse\nfrom typing import Any, Dict, List, MutableMapping, Optional, Tuple\n\ntry:\n    import tomllib\nexcept ImportError:\n    import toml as tomllib\n\n\nclass ArgumentParser(argparse.ArgumentParser):\n    \"\"\"A wrapper of the argparse.ArgumentParser class that adds the ability to\n    specify the values for arguments using a TOML file.\n\n    This class extends the functionality of the standard argparse.ArgumentParser by allowing\n    users to specify default values for arguments in a TOML file, in addition to the command line.\n    We can use all functionalities from the argument parser as usual:\n\n    Example:\n        >>> from tomlparse import argparse\n        >>> parser = argparse.ArgumentParser(description='Example argparse-toml app')\n        >>> parser.add_argument('--foo', type=int, help='An example argument')\n        >>> args = parser.parse_args()\n\n    The above code will work as with the standard argparse.ArgumentParser class. We can also\n    specify the default values for the arguments in a TOML file. For this the TOML ArgumentParser\n    has two additional arguments: `--config` and `--table`. The `--config` argument is used\n    to specify the path to the TOML file, and the `--table` argument is used to specify the\n    table name in the TOML file to parse the arguments from. A TOML table is defined by a [name]\n    in brackets preceding the arguments. If the `--table` argument is not specified, the arguments\n    are parsed from the root table of the TOML file. We can also change\n    the root table name by specifying the `--root_table` argument.\n\n    We have the following hierarchy of arguments:\n        1. Arguments passed through the command line are selected over TOML\n           arguments, even if both are passed\n        2. Arguments from the TOML file are preferred over the default arguments\n        3. Arguments from the TOML with a table override the arguments without\n           a table\n    \"\"\"\n\n    def __init__(self, *args: Any, **kwargs: Any) -> None:\n        super().__init__(*args, **kwargs)\n        self.add_argument(\"--config\", help=\"Path to the configuration file.\")\n        self.add_argument(\n            \"--root-table\",\n            help=(\n                \"Table in the config file that counts for all expriments. If not\"\n                \" specified, then these are the top-level arguments without a [table]\"\n            ),\n        )\n        self.add_argument(\n            \"--table\",\n            help=(\n                \"Table name in the config file to parse arguments in addition to the\"\n                \" root table\"\n            ),\n        )\n\n    def extract_args(\n        self, args: Optional[List[str]] = None, namespace: Optional[object] = None\n    ) -> Tuple[argparse.Namespace, argparse.Namespace]:\n        \"\"\"Find the default arguments of the argument parser if any and the\n        ones that are passed through the command line\"\"\"\n        default_args = super().parse_args([])\n        cmdl_args = super().parse_args(args, namespace)\n\n        return default_args, cmdl_args\n\n    def find_changed_args(\n        self, default_args: argparse.Namespace, sys_args: argparse.Namespace\n    ) -> List[str]:\n        \"\"\"Find the arguments that have been changed from the command\n        line to replace the .toml arguments\"\"\"\n        default_dict = vars(default_args)\n        sys_dict = vars(sys_args)\n        changed_dict = []\n        for key, value in default_dict.items():\n            sys_value = sys_dict[key]\n            if sys_value != value:\n                changed_dict.append(key)\n        return changed_dict\n\n    def load_toml(self, path: str) -> MutableMapping[str, Any]:\n        try:    \n            config = tomllib.load(path)\n        except FileNotFoundError:\n            self.error(f'Configuration file \"{path}\" doesn\\'t exist')\n        return config\n\n    def remove_nested_keys(self, dictionary: Dict[str, Any]) -> Dict[str, Any]:\n        new_dict = {}\n        for key, value in dictionary.items():\n            if not isinstance(value, dict):\n                new_dict[key] = value\n        return new_dict\n\n    def parse_args(\n        self, args: Optional[List[str]] = None, namespace: Optional[object] = None\n    ) -> argparse.Namespace:\n        \"\"\"Parse the arguments from the command line and the TOML file\n        and return the updated arguments. Same functionality as the\n        `argparse.ArgumentParser.parse_args` method.\"\"\"\n        default_args, sys_args = self.extract_args(args, namespace)\n        table = sys_args.table\n        root_table = sys_args.root_table\n        config = sys_args.config\n\n        for key in [\"root_table\", \"table\", \"config\"]:\n            delattr(default_args, key)\n            delattr(sys_args, key)\n\n        # These are the default arguments options updated by the command line\n        if not config:\n            return sys_args\n\n        # If a config file is passed, update the cmdl args with the config file unless\n        # the argument is already specified in the command line\n        toml_data = self.load_toml(config)\n        changed_args = self.find_changed_args(default_args, sys_args)\n\n        # Choose default values from TOML file, either from defined the\n        # root table or if there isn't one defined, from the items\n        # without a table.\n        if root_table:\n            if root_table not in toml_data:\n                self.error(\n                    f'Specified root table \"{root_table}\" doesn\\'t exist in the'\n                    \" configuration file\"\n                )\n\n            default_toml_args = toml_data[root_table]\n        else:\n            default_toml_args = self.remove_nested_keys(toml_data)\n\n        # Choose the values to overwrite default values from the TOML\n        # file, either from the defined table or if there isn't one\n        # defined, from the items without a table.\n        if table:\n            if table not in toml_data:\n                self.error(f'No table \"{table}\" present in the configuration file')\n\n            toml_args = toml_data[table]\n        else:\n            toml_args = self.remove_nested_keys(toml_data)\n\n        toml_args_with_defaults = {**default_toml_args, **toml_args}\n\n        # Replaced unchanged command line arguments with arguments from\n        # the TOML file.\n        for key, value in toml_args_with_defaults.items():\n            if key not in changed_args:\n                setattr(sys_args, key, value)\n\n        return sys_args\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "florianmahner/tomlparse",
+  "repository_url": "https://github.com/florianmahner/tomlparse",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[tool.poetry]\nname = \"tomlparse\"\nversion = \"1.0.1\"\ndescription = \"This is a template repository for Python projects that use Poetry for their dependency management.\"\nauthors = [\"florianmahner <florian.mahner@gmail.com>\"]\nrepository = \"https://github.com/florianmahner/tomlparse\"\ndocumentation = \"https://florianmahner.github.io/tomlparse/\"\nreadme = \"docs/README.md\"\npackages = [\n  {include = \"tomlparse\"}\n]\n\n[tool.poetry.dependencies]\npython = \">=3.8,<4.0\"\ntoml = { version = \"^0.10.2\", python = \"<3.11\" }\ntypes-toml = { version = \"^0.1.3\", python = \"<3.11\" }\n\n[tool.poetry.group.dev.dependencies]\npytest = \"^7.2.0\"\npytest-cov = \"^4.0.0\"\nmypy = \"^0.981\"\npre-commit = \"^2.20.0\"\ntox = \"^3.25.1\"\n\n[tool.poetry.group.docs.dependencies]\nmkdocs = \"^1.4.2\"\nmkdocs-material = \"^8.5.10\"\nmkdocstrings = {extras = [\"python\"], version = \"^0.19.1\"}\nmkdocs-include-markdown-plugin = {version = \"^4.0.3\",  python = \">=3.9,<3.12\"}\n\n[build-system]\nrequires = [\"poetry-core>=1.0.0\"]\nbuild-backend = \"poetry.core.masonry.api\"\n\n[tool.black]\nline-length = 88\ntarget-version = ['py37']\npreview = true\n\n[tool.mypy]\nfiles = [\"tomlparse\"]\ndisallow_untyped_defs = \"True\"\ndisallow_any_unimported = \"True\"\nno_implicit_optional = \"True\"\ncheck_untyped_defs = \"True\"\nwarn_return_any = \"True\"\nwarn_unused_ignores = \"True\"\nshow_error_codes = \"True\"\n\n[tool.ruff]\ntarget-version = \"py37\"\nline-length = 120\nfix = true\nselect = [\n    # flake8-2020\n    \"YTT\",\n    # flake8-bandit\n    \"S\",\n    # flake8-bugbear\n    \"B\",\n    # flake8-builtins\n    \"A\",\n    # flake8-comprehensions\n    \"C4\",\n    # flake8-debugger\n    \"T10\",\n    # flake8-simplify\n    \"SIM\",\n    # isort\n    \"I\",\n    # mccabe\n    \"C90\",\n    # pycodestyle\n    \"E\", \"W\",\n    # pyflakes\n    \"F\",\n    # pygrep-hooks\n    \"PGH\",\n    # pyupgrade\n    \"UP\",\n    # ruff\n    \"RUF\",\n    # tryceratops\n    \"TRY\",\n]\nignore = [\n    # LineTooLong\n    \"E501\",\n    # DoNotAssignLambda\n    \"E731\",\n]\n\n[tool.ruff.per-file-ignores]\n\"tests/*\" = [\"S101\"]\n\n[tool.coverage.report]\nskip_empty = true\n\n[tool.coverage.run]\nbranch = true\nsource = [\"tomlparse\"]\n\n\n",
+      "setup.cfg": "[gh-actions]\npython =\n    3.9: py311\n\n[testenv]\npassenv = PYTHON_VERSION\nallowlist_externals = poetry\ncommands =\n    poetry install -v\n    pytest tomlparse --cov --cov-config=pyproject.toml --cov-report=xml\n    mypy\n",
+      "tests/config.toml": "# These are general arguments without a section\nfoo = 10\nbar = \"hello\"\n\n# This is a section\n[general]\nfoo = 20\n\n[main]\nbar = \"hey\""
+    },
+    "head": {
+      "pyproject.toml": "[tool.poetry]\nname = \"tomlparse\"\nversion = \"1.0.1\"\ndescription = \"This is a template repository for Python projects that use Poetry for their dependency management.\"\nauthors = [\"florianmahner <florian.mahner@gmail.com>\"]\nrepository = \"https://github.com/florianmahner/tomlparse\"\ndocumentation = \"https://florianmahner.github.io/tomlparse/\"\nreadme = \"docs/README.md\"\npackages = [\n  {include = \"tomlparse\"}\n]\n\n[tool.poetry.dependencies]\npython = \">=3.8,<4.0\"\ntoml = { version = \"^0.10.2\", python = \"<3.11\" }\ntypes-toml = { version = \"^0.1.3\", python = \"<3.11\" }\n\n[tool.poetry.group.dev.dependencies]\npytest = \"^7.2.0\"\npytest-cov = \"^4.0.0\"\nmypy = \"^0.981\"\npre-commit = \"^2.20.0\"\ntox = \"^3.25.1\"\n\n[tool.poetry.group.docs.dependencies]\nmkdocs = \"^1.4.2\"\nmkdocs-material = \"^8.5.10\"\nmkdocstrings = {extras = [\"python\"], version = \"^0.19.1\"}\nmkdocs-include-markdown-plugin = {version = \"^4.0.3\",  python = \">=3.9,<3.12\"}\n\n[build-system]\nrequires = [\"poetry-core>=1.0.0\"]\nbuild-backend = \"poetry.core.masonry.api\"\n\n[tool.black]\nline-length = 88\ntarget-version = ['py37']\npreview = true\n\n[tool.mypy]\nfiles = [\"tomlparse\"]\ndisallow_untyped_defs = \"True\"\ndisallow_any_unimported = \"True\"\nno_implicit_optional = \"True\"\ncheck_untyped_defs = \"True\"\nwarn_return_any = \"True\"\nwarn_unused_ignores = \"True\"\nshow_error_codes = \"True\"\n\n[tool.ruff]\ntarget-version = \"py37\"\nline-length = 120\nfix = true\nselect = [\n    # flake8-2020\n    \"YTT\",\n    # flake8-bandit\n    \"S\",\n    # flake8-bugbear\n    \"B\",\n    # flake8-builtins\n    \"A\",\n    # flake8-comprehensions\n    \"C4\",\n    # flake8-debugger\n    \"T10\",\n    # flake8-simplify\n    \"SIM\",\n    # isort\n    \"I\",\n    # mccabe\n    \"C90\",\n    # pycodestyle\n    \"E\", \"W\",\n    # pyflakes\n    \"F\",\n    # pygrep-hooks\n    \"PGH\",\n    # pyupgrade\n    \"UP\",\n    # ruff\n    \"RUF\",\n    # tryceratops\n    \"TRY\",\n]\nignore = [\n    # LineTooLong\n    \"E501\",\n    # DoNotAssignLambda\n    \"E731\",\n]\n\n[tool.ruff.per-file-ignores]\n\"tests/*\" = [\"S101\"]\n\n[tool.coverage.report]\nskip_empty = true\n\n[tool.coverage.run]\nbranch = true\nsource = [\"tomlparse\"]\n\n\n",
+      "setup.cfg": "[gh-actions]\npython =\n    3.9: py311\n\n[testenv]\npassenv = PYTHON_VERSION\nallowlist_externals = poetry\ncommands =\n    poetry install -v\n    pytest tomlparse --cov --cov-config=pyproject.toml --cov-report=xml\n    mypy\n",
+      "tests/config.toml": "# These are general arguments without a section\nfoo = 10\nbar = \"hello\"\n\n# This is a section\n[general]\nfoo = 20\n\n[main]\nbar = \"hey\""
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA4MjYzNDQwNTNlOWQ3NTlhMjlmNjY3YzM4MjRmNzE4MDJmYWE2ZGEwCnBhcmVudCAwNTI5MDJkM2IyNmE3OGU4OWY3NmJkMzVjZmQ2MjdmZTE4YWFmZmYzCnBhcmVudCAzYzYwNzZjYjhkMTNjNDkwMTc3YTQ5NTFlYmQ0M2E0MzA3MTM1ZmYxCmF1dGhvciBGbG9yaWFuIE1haG5lciA8Mzg2OTEyNzYrZmxvcmlhbm1haG5lckB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3MTQ2MzkwNjggKzAyMDAKY29tbWl0dGVyIEdpdEh1YiA8bm9yZXBseUBnaXRodWIuY29tPiAxNzE0NjM5MDY4ICswMjAwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiB3c0ZjQkFBQkNBQVFCUUptTTFEY0NSQzFhUTd1dTVVaGxBQUE4dmtRQUF6T1pKemFDNkhXbjA1TDhEUWp3aURkCiBHWUF5UW9MWm9MV2VGa0FqRldjTXJEYU9rdDRpSzNydmI5bTRVaTQvRjd6MEhTNHdQb0ZIU09yeUhuR1lUbXkvCiBmeHRscjdFT0t0Q011Z3o1MmtrR0tydDcxU3pYM0FiaDZDNnhBTkp2V2FEUnQrTTFWSTVFM2lOWUZ5djRUYS9xCiBQSUZwdkQzdXZpM1FXanFaSGN6SWhGanltblB6VWUzZzFteWJWRnQra0pNcXAvWnBndUhQVDZ6UFA0cWdNQUFECiBPQjBCY2NQb3ZzNGgrMk50YTcwNGZtekpMMkhvL0xOYXdjSHpsMDVzVWFqcVg4SWdteW9sZTk1VnRuOWZVZ1RYCiBjcGpSU2gxWVZiZ0xCNDYwejFNTHRadWdzTmNNRW5DZWxZS1VoeEp3WFgxOHZ1eSsrcHlBNDJMbEdtVlh1ZGQrCiBnbFFVcjdhM2RVc001V3IzU3lieFFBKzBiL2ZwaE5Fb1htNXlCQlJKZnBTVGFGdVNGaVBJOWZPMGh4bTRZZC9SCiBUMXNvY0RHVVFvQ3FaVGprTXd4aDZOYVc1UVZpZzRXZDRpOEFQSDZNLy94djZnYno1dVkvSG10SXFSNHV5SThwCiBoUUhxN3hhZ2lOWGpiQmJoR24yTFdoZS83S0Y5MHNVek43VHdlaUtPdVdTZUNHSC91bGxkd1dsdmNqbmVnRzEyCiB0K0FkU3EvWTN4UkFUakZEbWFET2ttWU1XeG1Cd3cweXBCK1RMK1VUbjdYSEdvNlM4RXl6cnNEd3JRUGxCeUJ2CiBlMGIxeC9wREpleVI1YXRaY0ZpZ3JhTnFTWkdDcEtXYXoySmhmSkpCamV1VFdUTkRZMDlRV0xhZHBRd0o4bWpyCiBjQlRWZnlwYlhreVM2NXlDMXpzVgogPXVWZHQKIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQogCgpNZXJnZSBwdWxsIHJlcXVlc3QgIzMgZnJvbSBEdW5lZGFuL3JlZmFjdG9yaW5nCgpSZWZhY3RvciB0aGUgY29kZSBmb3IgcmVkdWNlZCBjb21wbGV4aXR5",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #3 from Dunedan/refactoring\n\nRefactor the code for reduced complexity",
+          "parents": [
+            {
+              "sha": "052902d3b26a78e89f76bd35cfd627fe18aafff3"
+            },
+            {
+              "sha": "3c6076cb8d13c490177a4951ebd43a4307135ff1"
+            }
+          ],
+          "sha": "a50b217df95646a1ffac4b9cb35d03383938bff0",
+          "tree": {
+            "sha": "826344053e9d759a29f667c3824f71802faa6da0"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "93d88601014a34ab52ea7f87b55d46e97cfb759404ab711913dc64f8bfc891f4",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2023, florianmahner\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_argparse.py": "600287603a5ddea42421134877cf94ed7770ada6102fa20705cf498fb3687b0d",
+          "tomlparse/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tomlparse/argparse.py": "dce1f2b4471f9b77c5aadd5abd7fab8b548b3d2e28377a62582572af4c0b3195"
+        },
+        "tree": {
+          "sha": "826344053e9d759a29f667c3824f71802faa6da0",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "46576cf072559c7db2eb511bfc54f7a8165a4522",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/actions",
+              "sha": "a407347a2726d03334368c6e2dc28919adc03001",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/actions/setup-poetry-env",
+              "sha": "b5f17da72093393a620ba43350b05a65a2fab277",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/actions/setup-poetry-env/action.yml",
+              "sha": "a7cdeb85f92e208cff9ff14ae5af9f4683aafbe7",
+              "size": 883,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "32fdc3c446b836de0ff96da1d8b252a5e809c1de",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/codecov.yml",
+              "sha": "e57fe2a3e6546d196645afdce191693d686cde39",
+              "size": 1075,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/main.yml",
+              "sha": "b1c04caf074edebf30f0602b01234382e348fb2e",
+              "size": 1887,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/on-release-main.yml",
+              "sha": "6a249993fbe9bee109787aa55e6cdfb3419a3fb2",
+              "size": 973,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/static.yml",
+              "sha": "c790867e8c8285e35ea64720df392c40dca11a9a",
+              "size": 1071,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/validate-codecov-config.yml",
+              "sha": "d0631610d930cc47a0b6c9343bfa7bd4755d638e",
+              "size": 352,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "d2b8df37c7172e7875c8701320f3a7ea826f8814",
+              "size": 3170,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".nojekyll",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "65dda4d212cc123e9a80efa1812fcde14a9a022a",
+              "size": 206,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CONTRIBUTING.rst",
+              "sha": "9d48a8edcc30407a3f2972f6887160b618295813",
+              "size": 3922,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Dockerfile",
+              "sha": "60cbabc517a25f0e9cc8d67714e103bc5610dec8",
+              "size": 492,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "24b1914e19e65002de6fb58757855cb8291a3927",
+              "size": 1071,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "ce5cda4c6922165e16a799a6f9c133f888060ba5",
+              "size": 1565,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "codecov.yaml",
+              "sha": "5eb4f170e359126b072bc09e8cef0b243816a5ab",
+              "size": 138,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "cb640be2853179bd05564dbc7d37a8bed1f53a61",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/README.md",
+              "sha": "4ce4c50a2e170c7afd13aef069ba938e5aa8fbda",
+              "size": 5066,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mkdocs.yml",
+              "sha": "467bc83a43f2c182ea3cccaaf567c641d0bc3862",
+              "size": 1349,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "37d0051c0ac769e81f70888acceee5198582c28d",
+              "size": 75677,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.toml",
+              "sha": "ab1033bd37224ee84b5862fb25f094db73809b74",
+              "size": 32,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "b1e935f50d1f1bd2edbffbe0422b8699f711426e",
+              "size": 2058,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "62ca70cbc5d3b44850e7f162861d77df181951fd",
+              "size": 216,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "f0bed0305e31dfd135a673b6674e2a244bcc7258",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/config.toml",
+              "sha": "15a772db4c1f883e71515b785970c7b8b16c4149",
+              "size": 130,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_argparse.py",
+              "sha": "3442ca46cc2cf2718802e62d4de8a81218ba3501",
+              "size": 6095,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tomlparse",
+              "sha": "c40e42ce596d70fd05a0b3e4c5acc0d574b80601",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tomlparse/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tomlparse/argparse.py",
+              "sha": "25b493f549981ce2adf388b918b2dc98a02f496e",
+              "size": 6762,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA2NDdmMzVkOWI2NDg1MTFiNmZjMmM0NzkxYmVkZWIyYWE0YzhmZTY2CnBhcmVudCBhNTBiMjE3ZGY5NTY0NmExZmZhYzRiOWNiMzVkMDMzODM5MzhiZmYwCmF1dGhvciBmbG9yaWFubWFobmVyIDxmbG9yaWFuLm1haG5lckBpY2xvdWQuY29tPiAxNzE0NjQwODYzICswMjAwCmNvbW1pdHRlciBmbG9yaWFubWFobmVyIDxmbG9yaWFuLm1haG5lckBpY2xvdWQuY29tPiAxNzE0NjQwODYzICswMjAwCgpMb2FkIHRvbWwgY29uZmlncyBiYXNlZCBvbiBmaWxlcGF0aCBhbmQgbm90IGJ1ZmZlcmVhZGVyCg==",
+      "receipt": {
+        "commit": {
+          "message": "Load toml configs based on filepath and not buffereader\n",
+          "parents": [
+            {
+              "sha": "a50b217df95646a1ffac4b9cb35d03383938bff0"
+            }
+          ],
+          "sha": "714280524f7c00340b83ccb9efc0f9b65d494cde",
+          "tree": {
+            "sha": "647f35d9b648511b6fc2c4791bedeb2aa4c8fe66"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "93d88601014a34ab52ea7f87b55d46e97cfb759404ab711913dc64f8bfc891f4",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2023, florianmahner\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_argparse.py": "600287603a5ddea42421134877cf94ed7770ada6102fa20705cf498fb3687b0d",
+          "tomlparse/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tomlparse/argparse.py": "cfff04bd0d422558e3c311949a521ca4a98de5118256ac54e326167a91b92dfe"
+        },
+        "tree": {
+          "sha": "647f35d9b648511b6fc2c4791bedeb2aa4c8fe66",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "46576cf072559c7db2eb511bfc54f7a8165a4522",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/actions",
+              "sha": "a407347a2726d03334368c6e2dc28919adc03001",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/actions/setup-poetry-env",
+              "sha": "b5f17da72093393a620ba43350b05a65a2fab277",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/actions/setup-poetry-env/action.yml",
+              "sha": "a7cdeb85f92e208cff9ff14ae5af9f4683aafbe7",
+              "size": 883,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "32fdc3c446b836de0ff96da1d8b252a5e809c1de",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/codecov.yml",
+              "sha": "e57fe2a3e6546d196645afdce191693d686cde39",
+              "size": 1075,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/main.yml",
+              "sha": "b1c04caf074edebf30f0602b01234382e348fb2e",
+              "size": 1887,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/on-release-main.yml",
+              "sha": "6a249993fbe9bee109787aa55e6cdfb3419a3fb2",
+              "size": 973,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/static.yml",
+              "sha": "c790867e8c8285e35ea64720df392c40dca11a9a",
+              "size": 1071,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/validate-codecov-config.yml",
+              "sha": "d0631610d930cc47a0b6c9343bfa7bd4755d638e",
+              "size": 352,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "d2b8df37c7172e7875c8701320f3a7ea826f8814",
+              "size": 3170,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".nojekyll",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "65dda4d212cc123e9a80efa1812fcde14a9a022a",
+              "size": 206,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CONTRIBUTING.rst",
+              "sha": "9d48a8edcc30407a3f2972f6887160b618295813",
+              "size": 3922,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Dockerfile",
+              "sha": "60cbabc517a25f0e9cc8d67714e103bc5610dec8",
+              "size": 492,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "24b1914e19e65002de6fb58757855cb8291a3927",
+              "size": 1071,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "ce5cda4c6922165e16a799a6f9c133f888060ba5",
+              "size": 1565,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "codecov.yaml",
+              "sha": "5eb4f170e359126b072bc09e8cef0b243816a5ab",
+              "size": 138,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "cb640be2853179bd05564dbc7d37a8bed1f53a61",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/README.md",
+              "sha": "4ce4c50a2e170c7afd13aef069ba938e5aa8fbda",
+              "size": 5066,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mkdocs.yml",
+              "sha": "467bc83a43f2c182ea3cccaaf567c641d0bc3862",
+              "size": 1349,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "37d0051c0ac769e81f70888acceee5198582c28d",
+              "size": 75677,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.toml",
+              "sha": "ab1033bd37224ee84b5862fb25f094db73809b74",
+              "size": 32,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "b1e935f50d1f1bd2edbffbe0422b8699f711426e",
+              "size": 2058,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "62ca70cbc5d3b44850e7f162861d77df181951fd",
+              "size": 216,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "f0bed0305e31dfd135a673b6674e2a244bcc7258",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/config.toml",
+              "sha": "15a772db4c1f883e71515b785970c7b8b16c4149",
+              "size": 130,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_argparse.py",
+              "sha": "3442ca46cc2cf2718802e62d4de8a81218ba3501",
+              "size": 6095,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tomlparse",
+              "sha": "28354ab616507762d4a002ce28a3c916a11532b1",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tomlparse/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tomlparse/argparse.py",
+              "sha": "844e65ed36f5d35d06cb5bce51f9cfa5b34f691f",
+              "size": 6713,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {
+      "tests/config.toml": {
+        "blob": "15a772db4c1f883e71515b785970c7b8b16c4149",
+        "bytes": 130,
+        "sha256": "0f1ebaeeb6f1f6b2709c60ddde5ff1b132f112e184a0aad7345eed208861658c"
+      }
+    },
+    "head": {
+      "tests/config.toml": {
+        "blob": "15a772db4c1f883e71515b785970c7b8b16c4149",
+        "bytes": 130,
+        "sha256": "0f1ebaeeb6f1f6b2709c60ddde5ff1b132f112e184a0aad7345eed208861658c"
+      }
+    }
+  }
+}

@@ -1,0 +1,1106 @@
+{
+  "change_url": "https://github.com/microsoft/localizationkit/commit/7773efc36a4f6b33522d18291d327dc5bf96adbb",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_base_calls.py::test_base_call",
+        "tests/test_comment_linebreaks.py::test_comment_linebreaks",
+        "tests/test_comment_similarity.py::test_comment_similarity",
+        "tests/test_duplicate_keys.py::test_duplicate_keys",
+        "tests/test_has_comments.py::test_has_comments",
+        "tests/test_has_value.py::test_has_value",
+        "tests/test_invalid_tokens.py::test_invalid_tokens",
+        "tests/test_key_length.py::test_key_length",
+        "tests/test_objectivec_alternative_tokens.py::test_alternative_tokens",
+        "tests/test_placeholder_token_explanation.py::test_placeholder_token_explanation",
+        "tests/test_position_identifiers.py::test_token_position_identifiers",
+        "tests/test_swift_interpolation.py::test_alternative_tokens",
+        "tests/test_token_adjacency.py::test_token_adjacency",
+        "tests/test_token_matching.py::test_token_matching"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 14,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_base_calls.py::test_base_call",
+        "tests/test_comment_linebreaks.py::test_comment_linebreaks",
+        "tests/test_comment_similarity.py::test_comment_similarity",
+        "tests/test_duplicate_keys.py::test_duplicate_keys",
+        "tests/test_has_comments.py::test_has_comments",
+        "tests/test_has_value.py::test_has_value",
+        "tests/test_invalid_tokens.py::test_invalid_tokens",
+        "tests/test_key_length.py::test_key_length",
+        "tests/test_objectivec_alternative_tokens.py::test_alternative_tokens",
+        "tests/test_placeholder_token_explanation.py::test_placeholder_token_explanation",
+        "tests/test_position_identifiers.py::test_token_position_identifiers",
+        "tests/test_swift_interpolation.py::test_alternative_tokens",
+        "tests/test_token_adjacency.py::test_token_adjacency",
+        "tests/test_token_matching.py::test_token_matching"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 14,
+      "unparseable_files": []
+    }
+  },
+  "id": "arg_tokens",
+  "inputs": {
+    "base": {
+      "files": {
+        "localizationkit/__init__.py": "\"\"\"Toolkit for validation of localized strings.\"\"\"\n\nimport inspect\nfrom typing import Type\n\nfrom localizationkit.configuration import Configuration\nfrom localizationkit.exceptions import LocalizationKitException\nfrom localizationkit.localization_types import LocalizedCollection, LocalizedString\nfrom localizationkit.utility_types import TestResult\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\nfrom localizationkit import tests\n\n\ndef _find_tests() -> list[Type[LocalizationTestCase]]:\n    \"\"\"Find all the tests.\"\"\"\n\n    test_module_names = [\n        module_name for module_name in dir(tests) if not module_name.startswith(\"__\")\n    ]\n    test_modules = [getattr(tests, name) for name in test_module_names]\n\n    names_seen: set[str] = set()\n    test_classes: list[Type[LocalizationTestCase]] = []\n\n    for module in test_modules:\n\n        for reference_name in dir(module):\n\n            reference = getattr(module, reference_name)\n\n            if not inspect.isclass(reference):\n                continue\n\n            if not issubclass(reference, LocalizationTestCase):\n                continue\n\n            if reference == LocalizationTestCase:\n                continue\n\n            if reference.__name__ in names_seen:\n                raise LocalizationKitException(\n                    \"At least 2 classes exist with the same name: \" + reference.__name__\n                )\n\n            test_classes.append(reference)\n\n    return test_classes\n\n\ndef run_tests(configuration: Configuration, collection: LocalizedCollection) -> list[TestResult]:\n    \"\"\"Run all tests.\"\"\"\n\n    test_classes = _find_tests()\n    blacklist = set(configuration.blacklist())\n    opt_ins = set(configuration.opt_in())\n\n    results = []\n\n    for test_class in test_classes:\n        if test_class.name() in blacklist:\n            continue\n\n        if test_class.is_opt_in() and test_class.name() not in opt_ins:\n            continue\n\n        test_instance = test_class(configuration, collection)\n        results.append(test_instance.execute())\n\n    return results\n",
+        "localizationkit/configuration.py": "\"\"\"Configuration for localization tests.\"\"\"\n\nfrom typing import Any, cast\n\nimport toml\n\n\nclass Configuration:\n    \"\"\"Holds all the configuration data.\"\"\"\n\n    raw_config: dict[str, Any]\n\n    def __init__(self, raw_config: dict[str, Any]) -> None:\n        self.raw_config = raw_config\n\n    def default_language(self) -> str:\n        \"\"\"Return the default language code.\n\n        Defaults to en.\n\n        :returns: The default language code\n        \"\"\"\n        return self.raw_config.get(\"default_language\", \"en\")\n\n    def blacklist(self) -> list[str]:\n        \"\"\"Return the list of blacklisted tests.\n\n        :returns: The blacklisted tests\n        \"\"\"\n        return self.raw_config.get(\"blacklist\", [])\n\n    def opt_in(self) -> list[str]:\n        \"\"\"Return the list of opted in tests.\n\n        :returns: The opted in tests\n        \"\"\"\n        return self.raw_config.get(\"opt_in\", [])\n\n    def get_test_preferences(self, name: str) -> dict[str, Any]:\n        \"\"\"Get the preferences for a given test.\n\n        :param name: The name of the test\n\n        :returns: The test preferences\n        \"\"\"\n        return self.raw_config.get(name, {})\n\n    @staticmethod\n    def from_file(file_path: str) -> \"Configuration\":\n        \"\"\"Load the configuration from file.\n\n        :param file_path: The path to the configuration file\n\n        :returns: The parsed configuration object\n        \"\"\"\n\n        with open(file_path, encoding=\"utf-8\") as config_file:\n            return Configuration(cast(dict[str, Any], toml.load(config_file)))\n",
+        "localizationkit/exceptions.py": "\"\"\"Exception types.\"\"\"\n\n\nclass LocalizationKitException(Exception):\n    \"\"\"Represents an exception from this library.\"\"\"\n\n\nclass DuplicateTestException(LocalizationKitException):\n    \"\"\"Represents an exception where multiple tests with the same name appear.\"\"\"\n",
+        "localizationkit/localization_types.py": "\"\"\"Types for localization.\"\"\"\n\nimport re\nfrom typing import ClassVar, Pattern\n\n\nclass LocalizedString:\n    \"\"\"Represents a localized string.\n\n    :param key: The unique key for the string\n    :param value: The value for the string\n    :param comment: The comment for the string\n    :param language_code: The language code for the language the string is in\n    \"\"\"\n\n    _TOKEN_REGEX: ClassVar[str] = (\n        r\"(%(?:[0-9]+\\$)?[0-9]*\\.?[0-9]*(?:h|hh|l|ll|q|L|z|t|j){0,2}[dDuUxXoOfFeEgGcCsSaAp@])\"\n    )\n    _TOKEN_PATTERN: ClassVar[Pattern] = re.compile(_TOKEN_REGEX, flags=re.DOTALL)\n\n    key: str\n    value: str\n    comment: str\n    language_code: str\n\n    def __init__(self, key: str, value: str, comment: str, language_code: str) -> None:\n        self.key = key\n        self.value = value\n        self.comment = comment\n        self.language_code = language_code\n\n    def tokens(self) -> list[str]:\n        \"\"\"Find and return the tokens in the string.\n\n        :returns: The list of tokens in the string\n        \"\"\"\n        return LocalizedString._TOKEN_PATTERN.findall(self.value)\n\n    def tokens_with_positions(self) -> list[tuple[str, int, int]]:\n        \"\"\"Find and return the tokens in the string with their start and end position.\n\n        :returns: The list of tuples containing the token, start, and end for each.\n        \"\"\"\n        tokens = LocalizedString._TOKEN_PATTERN.finditer(self.value)\n        return [(match.group(0), match.start(), match.end()) for match in tokens]\n\n    def comment_tokens(self) -> list[str]:\n        \"\"\"Find and return the tokens in the comment string.\n\n        :returns: The list of tokens in the comment string\n        \"\"\"\n        return LocalizedString._TOKEN_PATTERN.findall(self.comment)\n\n    def __str__(self) -> str:\n        \"\"\"Generate and return the string representation of the object.\n\n        :returns: A string representation of the object\n        \"\"\"\n        return str(\n            {\n                \"key\": self.key,\n                \"value\": self.value,\n                \"comment\": self.comment,\n                \"language\": self.language_code,\n            }\n        )\n\n\nclass LocalizedCollection:\n    \"\"\"A collection of localized strings.\n\n    :param localized_strings: The list of localized strings in the collection\n    \"\"\"\n\n    localized_strings: list[LocalizedString]\n\n    def __init__(self, localized_strings: list[LocalizedString]) -> None:\n        self.localized_strings = localized_strings\n\n    def strings_for_key(self, key: str) -> list[LocalizedString]:\n        \"\"\"Return all the strings matching the key\n\n        i.e. This will have a list of strings with identical keys, but different\n        languages.\n\n        :returns: The list of strings with the matching key\n        \"\"\"\n        return [string for string in self.localized_strings if string.key == key]\n\n    def strings_for_language(self, language_code: str) -> list[LocalizedString]:\n        \"\"\"Return all the strings matching the language code\n\n        :returns: The list of strings with the matching language code\n        \"\"\"\n        return [\n            string for string in self.localized_strings if string.language_code == language_code\n        ]\n\n    def languages(self) -> list[str]:\n        \"\"\"Return the list of languages in the collection.\n\n        :returns: The list of langauges in the collection\n        \"\"\"\n        languages = set()\n        for string in self.localized_strings:\n            languages.add(string.language_code)\n        return list(languages)\n",
+        "localizationkit/tests/__init__.py": "\"\"\"Toolkit for validation of localized strings.\"\"\"\n\nimport localizationkit.tests.comment_linebreaks\nimport localizationkit.tests.comment_similarity\nimport localizationkit.tests.duplicate_keys\nimport localizationkit.tests.has_comments\nimport localizationkit.tests.has_value\nimport localizationkit.tests.invalid_tokens\nimport localizationkit.tests.key_length\nimport localizationkit.tests.objectivec_alternative_tokens\nimport localizationkit.tests.placeholder_token_explanation\nimport localizationkit.tests.swift_interpolation\nimport localizationkit.tests.token_matching\nimport localizationkit.tests.token_position_identifiers\n",
+        "localizationkit/tests/comment_linebreaks.py": "\"\"\"Checks for comments.\"\"\"\n\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass CommentLinebreaks(LocalizationTestCase):\n    \"\"\"Check that comments do not contain linebreaks.\"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"comment_linebreaks\"\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {}\n\n    @classmethod\n    def is_opt_in(cls) -> bool:\n        return True\n\n    def run_test(self) -> list[tuple[str, str]]:\n        violations = []\n\n        for string in self.collection.strings_for_language(self.configuration.default_language()):\n\n            if string.comment is None:\n                continue\n\n            if \"\\n\" in string.comment or \"\\r\" in string.comment:\n                violations.append((f\"Comment contains linebreaks: {string}\", string.language_code))\n\n        return violations\n",
+        "localizationkit/tests/comment_similarity.py": "\"\"\"Comment similarity.\"\"\"\n\nimport difflib\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass CheckCommentSimilarity(LocalizationTestCase):\n    \"\"\"Check the similarity between comments and values.\"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"comment_similarity\"\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {\"maximum_similarity_ratio\": 0.5}\n\n    def run_test(self) -> list[tuple[str, str]]:\n\n        maximum_similarity_ratio = self.get_setting(\"maximum_similarity_ratio\")\n\n        violations = []\n\n        for string in self.collection.strings_for_language(self.configuration.default_language()):\n            if string.value is None or string.comment is None:\n                continue\n\n            similarity = difflib.SequenceMatcher(None, string.value, string.comment).ratio()\n\n            if similarity > maximum_similarity_ratio:\n                violations.append(\n                    (\n                        f\"Value and comment exceeded similarity ratio of {maximum_similarity_ratio}: {string}\",\n                        string.language_code,\n                    )\n                )\n                continue\n\n        return violations\n",
+        "localizationkit/tests/duplicate_keys.py": "\"\"\"Duplicate keys.\"\"\"\n\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass DuplicateKeys(LocalizationTestCase):\n    \"\"\"Check for duplicate keys.\"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"duplicate_keys\"\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {\"all_languages\": False}\n\n    def run_test(self) -> list[tuple[str, str]]:\n\n        violations = []\n\n        all_languages = self.get_setting(\"all_languages\")\n\n        if all_languages:\n            languages_to_check = self.collection.languages()\n        else:\n            languages_to_check = [self.configuration.default_language()]\n\n        for language in languages_to_check:\n\n            keys: set[str] = set()\n\n            for string in self.collection.strings_for_language(language):\n\n                if string.key in keys:\n                    violations.append(\n                        (\n                            f\"The key '{string.key}' appears for multiple strings. e.g. {string}\",\n                            string.language_code,\n                        )\n                    )\n                    continue\n\n                keys.add(string.key)\n\n        return violations\n",
+        "localizationkit/tests/has_comments.py": "\"\"\"Checks for comments.\"\"\"\n\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass HasComments(LocalizationTestCase):\n    \"\"\"Check that strings have comments.\"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"has_comments\"\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {\"minimum_comment_length\": 30, \"minimum_comment_words\": 10}\n\n    def run_test(self) -> list[tuple[str, str]]:\n\n        minimum_comment_length = self.get_setting(\"minimum_comment_length\")\n        minimum_comment_words = self.get_setting(\"minimum_comment_words\")\n\n        violations = []\n\n        for string in self.collection.strings_for_language(self.configuration.default_language()):\n\n            if string.comment is None:\n                violations.append((f\"Comment was empty: {string}\", string.language_code))\n                continue\n\n            if minimum_comment_length >= 0 and len(string.comment) < minimum_comment_length:\n                violations.append(\n                    (\n                        f\"Comment did not meet minimum length of {minimum_comment_length}: {string}\",\n                        string.language_code,\n                    )\n                )\n                continue\n\n            if (\n                minimum_comment_words >= 0\n                and len(string.comment.split(\" \")) < minimum_comment_words\n            ):\n                violations.append(\n                    (\n                        f\"Comment did not meet minimum word count of {minimum_comment_words}: {string}\",\n                        string.language_code,\n                    )\n                )\n                continue\n\n        return violations\n",
+        "localizationkit/tests/has_value.py": "\"\"\"Checks that the value is set.\"\"\"\n\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass HasValue(LocalizationTestCase):\n    \"\"\"Check the length of the values.\"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"has_value\"\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {\"default_language_only\": False}\n\n    def run_test(self) -> list[tuple[str, str]]:\n\n        violations: list[tuple[str, str]] = []\n\n        if self.get_setting(\"default_language_only\"):\n            test_collection = self.collection.strings_for_language(\n                self.configuration.default_language()\n            )\n        else:\n            test_collection = self.collection.localized_strings\n\n        for string in test_collection:\n            if string.value is None or len(string.value) == 0:\n                violations.append((f\"Value was empty: {string}\", string.language_code))\n                continue\n\n        return violations\n",
+        "localizationkit/tests/invalid_tokens.py": "\"\"\"Invalid tokens.\"\"\"\n\nimport re\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass InvalidTokens(LocalizationTestCase):\n    \"\"\"Check the tokens in strings are all valid.\"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"invalid_tokens\"\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {}\n\n    def run_test(self) -> list[tuple[str, str]]:\n\n        violations = []\n\n        invalid_token_pattern = re.compile(r\"(%[^@%\\.a-zA-Z0-9 ]+)\", flags=re.DOTALL)\n\n        for string in self.collection.localized_strings:\n            matches = invalid_token_pattern.findall(string.value)\n\n            # Any matches are a bad thing\n            if matches and len(matches) > 0:\n                violations.append(\n                    (\n                        f\"Translation contains invalid tokens ({matches}): {string}\",\n                        string.language_code,\n                    )\n                )\n\n        return violations\n",
+        "localizationkit/tests/key_length.py": "\"\"\"Checks key length.\"\"\"\n\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass KeyLength(LocalizationTestCase):\n    \"\"\"Check the length of the keys.\"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"key_length\"\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {\"minimum\": -1, \"maximum\": -1}\n\n    def run_test(self) -> list[tuple[str, str]]:\n\n        minimum_length = self.get_setting(\"minimum\")\n        maximum_length = self.get_setting(\"maximum\")\n\n        violations: list[tuple[str, str]] = []\n\n        # Short circuit for the non-bound case\n        if minimum_length < 0 and maximum_length < 0:\n            return violations\n\n        for string in self.collection.strings_for_language(self.configuration.default_language()):\n\n            key = string.key\n\n            if key is None:\n                violations.append((f\"Key was empty: {string}\", string.language_code))\n                continue\n\n            if len(key) < minimum_length >= 0:\n                violations.append(\n                    (\n                        f\"Key is shorter than minimum of {minimum_length}: {string}\",\n                        string.language_code,\n                    )\n                )\n\n            if len(key) > maximum_length >= 0:\n                violations.append(\n                    (\n                        f\"Key is longer than maximum of {maximum_length}: {string}\",\n                        string.language_code,\n                    )\n                )\n\n        return violations\n",
+        "localizationkit/tests/objectivec_alternative_tokens.py": "\"\"\"Objective-C alternative tokens.\"\"\"\n\nimport re\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass ObjectivecAlternativeTokens(LocalizationTestCase):\n    \"\"\"Check for Objective-C alternative tokens.\n\n    Objective-C seems to be perfectly happy with positional tokens of the form\n    %1@ rather than %1$@. While not illegal, it is preferred that they are\n    consistent so that tools don't experience unexpected failures, etc.\n    \"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"objectivec_alternative_tokens\"\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {}\n\n    @classmethod\n    def is_opt_in(cls) -> bool:\n        return True\n\n    def run_test(self) -> list[tuple[str, str]]:\n\n        violations = []\n\n        pattern = re.compile(r\"(%(?:[0-9]+)(?:\\.[0-9]+)?[@a-z][a-z]?)\", flags=re.DOTALL)\n\n        for string in self.collection.localized_strings:\n\n            if pattern.findall(string.value):\n                violations.append(\n                    (\n                        f\"Objective-C alternative tokens were found in string: {string}\",\n                        string.language_code,\n                    )\n                )\n                continue\n\n        return violations\n",
+        "localizationkit/tests/placeholder_token_explanation.py": "\"\"\"Placeholder token explanation.\"\"\"\n\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass PlaceholderTokenExplanation(LocalizationTestCase):\n    \"\"\"Check the placeholder tokens in strings have explanation in comments.\"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"placeholder_token_explanation\"\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {}\n\n    @classmethod\n    def is_opt_in(cls) -> bool:\n        return True\n\n    def run_test(self) -> list[tuple[str, str]]:\n\n        violations = []\n\n        for string in self.collection.localized_strings:\n            tokens = set(string.tokens())\n            comment_tokens = set(string.comment_tokens())\n\n            extra_in_tokens = tokens - comment_tokens\n            extra_in_comments = comment_tokens - tokens\n\n            if len(extra_in_tokens) != 0:\n                violations.append(\n                    (\n                        f\"Tokens are not described in the comment ({extra_in_tokens}): {string}\",\n                        string.language_code,\n                    )\n                )\n\n            if len(extra_in_comments) != 0:\n                violations.append(\n                    (\n                        f\"Extra tokens appear in the comment ({extra_in_comments}): {string}\",\n                        string.language_code,\n                    )\n                )\n\n        return violations\n",
+        "localizationkit/tests/swift_interpolation.py": "\"\"\"Swift interpolation.\"\"\"\n\nimport re\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass SwiftInterpolation(LocalizationTestCase):\n    \"\"\"Check for Swift string interpolation.\"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"swift_interpolation\"\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {}\n\n    @classmethod\n    def is_opt_in(cls) -> bool:\n        return True\n\n    def run_test(self) -> list[tuple[str, str]]:\n\n        violations = []\n\n        pattern = re.compile(r'\\\\\\([^\\)\"]*\\)', flags=re.DOTALL)\n\n        for string in self.collection.localized_strings:\n\n            if pattern.findall(string.value):\n                violations.append(\n                    (\n                        f\"Swift string interpolation found in string: {string}\",\n                        string.language_code,\n                    )\n                )\n                continue\n\n        return violations\n",
+        "localizationkit/tests/test_case.py": "\"\"\"Base type for localization.\"\"\"\n\nimport abc\nfrom typing import Any\n\nfrom localizationkit.configuration import Configuration\nfrom localizationkit.exceptions import LocalizationKitException\nfrom localizationkit.localization_types import LocalizedCollection\nfrom localizationkit.utility_types import TestResult\n\n\nclass LocalizationTestCase(abc.ABC):\n    \"\"\"Base object for a localization test case.\n\n    :param configuration: The root configuration object\n    :param collection: The collection to run the test on\n    :param test_settings: The base test settings for the current test\n    \"\"\"\n\n    configuration: Configuration\n    collection: LocalizedCollection\n    test_settings: dict[str, Any]\n\n    def __init__(self, configuration: Configuration, collection: LocalizedCollection):\n        self.configuration = configuration\n        self.collection = collection\n        self.test_settings = configuration.get_test_preferences(self.__class__.name())\n\n    def get_setting(self, name: str) -> Any:\n        \"\"\"Get a setting, falling back to the default if not specified.\n\n        :param name: The name of the setting to fetch\n\n        :returns: The overridden setting if specified, the default otherwise\n        \"\"\"\n        return self.test_settings.get(name, self.__class__.default_settings()[name])\n\n    @classmethod\n    @abc.abstractmethod\n    def name(cls) -> str:\n        \"\"\"Get the name of the test.\n\n        :returns: The name of the test\n        \"\"\"\n        raise NotImplementedError(\"Name should always be overridden\")\n\n    @classmethod\n    @abc.abstractmethod\n    def default_settings(cls) -> dict[str, Any]:\n        \"\"\"Get the default settings for the test.\n\n        :returns: The default settings for the test\n        \"\"\"\n        raise NotImplementedError(\"default_settings should always be overridden\")\n\n    @classmethod\n    def is_opt_in(cls) -> bool:\n        \"\"\"Check if the test is opt in or not.\n\n        Not all tests make sense for everyone (e.g. language specific tests), so\n        we make those opt in\n\n        :returns: True if this is an opt in method, False otherwise\n        \"\"\"\n        return False\n\n    @abc.abstractmethod\n    def run_test(self) -> list[tuple[str, str]]:\n        \"\"\"Run the test\n\n        :returns: The list of violations encountered\n        \"\"\"\n        raise NotImplementedError(\"run_test should always be overridden\")\n\n    def execute(self) -> TestResult:\n        \"\"\"Execute the test and return the result\n\n        :returns: A test result\n        \"\"\"\n        try:\n            violations = self.run_test()\n\n            if violations is None:\n                raise LocalizationKitException(\n                    f\"Failed to get exceptions from test: {self.__class__.name()}\"\n                )\n\n            if len(violations):\n                return TestResult.failure(self.__class__.name(), violations)\n\n            return TestResult.success(self.__class__.name())\n        except Exception as ex:\n            return TestResult.failure(self.__class__.name(), [(str(ex), \"unknown\")])\n",
+        "localizationkit/tests/token_adjacency.py": "\"\"\"Token matching.\"\"\"\n\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass TokenAdjacency(LocalizationTestCase):\n    \"\"\"Check that nothing is directly adjacent to a token. e.g. Don't allow `You have new %@s` for plurals.\"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"token_adjacency\"\n\n    @classmethod\n    def is_opt_in(cls) -> bool:\n        \"\"\"Check if the test is opt in or not.\"\"\"\n        return True\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {\"only_check_language\": None}\n\n    def run_test(self) -> list[tuple[str, str]]:\n\n        violations = []\n\n        only_check_language = self.get_setting(\"only_check_language\")\n\n        allowed_characters = '.\\n\\r\\t,:;\" '\n\n        for string in self.collection.localized_strings:\n            if only_check_language and string.language_code != only_check_language:\n                continue\n\n            tokens = string.tokens_with_positions()\n\n            if not tokens or len(tokens) == 0:\n                continue\n\n            for token, start, end in tokens:\n                preceding_char = string.value[start - 1] if start > 0 else None\n                if preceding_char:\n                    if preceding_char not in allowed_characters:\n                        violations.append(\n                            (\n                                f\"Token '{token}' is directly preceded by '{preceding_char}' in string: {string}\",\n                                string.language_code,\n                            )\n                        )\n\n                succeeding_char = string.value[end] if end < len(string.value) else None\n                if succeeding_char:\n                    if succeeding_char not in allowed_characters:\n                        violations.append(\n                            (\n                                f\"Token '{token}' is directly followed by '{succeeding_char}' in string: {string}\",\n                                string.language_code,\n                            )\n                        )\n\n        return violations\n",
+        "localizationkit/tests/token_matching.py": "\"\"\"Token matching.\"\"\"\n\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass TokenMatching(LocalizationTestCase):\n    \"\"\"Check the tokens in strings match between languages.\"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"token_matching\"\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {\"allow_missing_defaults\": False}\n\n    def run_test(self) -> list[tuple[str, str]]:\n\n        violations = []\n\n        allow_missing_defaults = self.get_setting(\"allow_missing_defaults\")\n\n        default_token_map = {}\n\n        for string in self.collection.strings_for_language(self.configuration.default_language()):\n            default_token_map[string.key] = sorted(string.tokens())\n\n        for language_code in self.collection.languages():\n\n            if language_code == self.configuration.default_language():\n                continue\n\n            for string in self.collection.strings_for_language(language_code):\n\n                default_tokens = default_token_map.get(string.key, None)\n\n                # Sometimes a string can be removed from the default language\n                # before it is removed from other languages (due to automation)\n                # If the setting is set, we can allow it to be removed,\n                # otherwise, it's an error\n                if default_tokens is None and allow_missing_defaults:\n                    continue\n\n                translation_tokens = sorted(string.tokens())\n                if default_tokens != translation_tokens:\n                    violations.append(\n                        (\n                            f\"The tokens for {language_code} do not match the default language: {string.key}\",\n                            string.language_code,\n                        )\n                    )\n\n        return violations\n",
+        "localizationkit/tests/token_position_identifiers.py": "\"\"\"Token position identifiers.\"\"\"\n\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass TokenPositionIdentifiers(LocalizationTestCase):\n    \"\"\"Check the tokens in strings have position identifiers.\"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"token_position_identifiers\"\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {\"always\": False}\n\n    def run_test(self) -> list[tuple[str, str]]:\n\n        violations = []\n\n        always = self.get_setting(\"always\")\n\n        for string in self.collection.localized_strings:\n            tokens = string.tokens()\n\n            if not tokens or len(tokens) == 0:\n                continue\n\n            # If it has fewer than 2 tokens and we aren't set to always, we can\n            # just skip\n            if len(tokens) < 2 and not always:\n                continue\n\n            # Track the positions we've seen\n            positional_tokens: set[int] = set()\n\n            for token in tokens:\n                if \"$\" not in token:\n                    violations.append(\n                        (\n                            f\"String missing positional tokens: {string}\",\n                            string.language_code,\n                        )\n                    )\n                    continue\n\n                position = int((token.split(\"$\")[0]).replace(\"%\", \"\"))\n\n                if position in positional_tokens:\n                    violations.append((f\"Duplicate token position: {string}\", string.language_code))\n                    continue\n\n                positional_tokens.add(position)\n\n            for i in range(1, len(tokens) + 1):\n                if i not in positional_tokens:\n                    violations.append(\n                        (\n                            f\"Token position index skipped: {string}\",\n                            string.language_code,\n                        )\n                    )\n\n        return violations\n",
+        "localizationkit/utility_types.py": "\"\"\"Utility types for tests.\"\"\"\n\n\nclass TestResult:\n    \"\"\"A simple result type\n\n    :param name: The name of the test\n    :param violations: The violations (if any)\n    \"\"\"\n\n    _success: bool\n    name: str\n    violations: list[tuple[str, str]] | None\n\n    def __init__(self, success: bool, name: str, violations: list[tuple[str, str]] | None):\n        self._success = success\n        self.name = name\n        self.violations = violations\n\n    def succeeded(self) -> bool:\n        \"\"\"Check if the result succeeded or not.\n\n        :returns: True if it succeeded, False otherwise\n        \"\"\"\n        return self._success\n\n    @staticmethod\n    def success(name: str) -> \"TestResult\":\n        \"\"\"Create a new success result.\n\n        :param name: The name of the test\n\n        :returns: A success result\n        \"\"\"\n        return TestResult(True, name, None)\n\n    @staticmethod\n    def failure(name: str, violations: list[tuple[str, str]] | None) -> \"TestResult\":\n        \"\"\"Create a new failure result.\n\n        :param name: The name of the test\n        :param violations: The violations in the tests\n\n        :returns: A failure result\n        \"\"\"\n        return TestResult(False, name, violations)\n",
+        "tests/__init__.py": "",
+        "tests/conftest.py": "\"\"\"Pytest configuration.\"\"\"\n\nimport os\nimport sys\n\nimport pytest\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\n@pytest.fixture\ndef configuration() -> localizationkit.Configuration:\n    \"\"\"Base configuration for running tests.\"\"\"\n    current_file_path = os.path.abspath(__file__)\n    current_folder_path = os.path.dirname(current_file_path)\n    config_path = os.path.abspath(os.path.join(current_folder_path, \"config.toml\"))\n    return localizationkit.Configuration.from_file(config_path)\n",
+        "tests/test_base_calls.py": "\"\"\"Base call tests.\"\"\"\n\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_base_call(configuration):\n    \"\"\"Test run_tests.\"\"\"\n    strings = localizationkit.LocalizedString(\"Key\", \"Value\", \"Comment\", \"en\")\n    collection = localizationkit.LocalizedCollection([strings])\n    results = localizationkit.run_tests(configuration, collection)\n    assert len(results) > 0\n",
+        "tests/test_comment_linebreaks.py": "\"\"\"Has comments tests.\"\"\"\n\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_comment_linebreaks(configuration):\n    \"\"\"Test that has comments works\"\"\"\n    bad_comments = [\n        \"\\n\",\n        \"\\r\",\n        \"\\r\\n\",\n        \"\\n\\r\",\n        \"Hello\\nWorld\",\n        \"\\nHello World\",\n        \"Hello World\\n\",\n    ]\n    good_comments = [\n        None,\n        \"\",\n        \"Hello World\",\n        \"This is a nice and long comment with lots of words that would \"\n        + \"normally induce a linebreak for automatic wrapping, but \"\n        + \"shouldn't here. This is a nice and long comment with lots of \"\n        + \"words that would normally induce a linebreak for automatic \"\n        + \"wrapping, but shouldn't here.\",\n    ]\n\n    for comment in bad_comments:\n        string = localizationkit.LocalizedString(\"Key\", \"Value\", comment, \"en\")\n        collection = localizationkit.LocalizedCollection([string])\n        comment_linebreak_test = localizationkit.tests.comment_linebreaks.CommentLinebreaks(\n            configuration, collection\n        )\n        result = comment_linebreak_test.execute()\n        assert result.succeeded() is False\n\n    for comment in good_comments:\n        string = localizationkit.LocalizedString(\"Key\", \"Value\", comment, \"en\")\n        collection = localizationkit.LocalizedCollection([string])\n        comment_linebreak_test = localizationkit.tests.comment_linebreaks.CommentLinebreaks(\n            configuration, collection\n        )\n        result = comment_linebreak_test.execute()\n        assert result.succeeded()\n",
+        "tests/test_comment_similarity.py": "\"\"\"Comment similarity tests.\"\"\"\n\nimport os\nimport sys\n\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_comment_similarity(configuration):\n    \"\"\"Test that comment similarity works\"\"\"\n    strings = localizationkit.LocalizedString(\"Key\", \"Value\", \"Comment\", \"en\")\n    collection = localizationkit.LocalizedCollection([strings])\n    similarity_test = localizationkit.tests.comment_similarity.CheckCommentSimilarity(\n        configuration, collection\n    )\n    result = similarity_test.execute()\n    assert result.succeeded()\n",
+        "tests/test_duplicate_keys.py": "\"\"\"Duplicate key tests.\"\"\"\n\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_duplicate_keys(configuration):\n    \"\"\"Test that comment similarity works\"\"\"\n    good_checks = [\n        [\n            localizationkit.LocalizedString(\"Key\", \"Value\", \"Comment\", \"en\"),\n            localizationkit.LocalizedString(\"Key\", \"Value\", \"Comment\", \"fr\"),\n        ],\n        [\n            localizationkit.LocalizedString(\"Key\", \"Value\", \"Comment\", \"en\"),\n            localizationkit.LocalizedString(\"Keys\", \"Value\", \"Comment\", \"en\"),\n        ],\n    ]\n\n    bad_checks = [\n        [\n            localizationkit.LocalizedString(\"Key\", \"Value\", \"Comment\", \"en\"),\n            localizationkit.LocalizedString(\"Key\", \"Value\", \"Comment\", \"en\"),\n        ],\n        [\n            localizationkit.LocalizedString(\"\", \"Value\", \"Comment\", \"en\"),\n            localizationkit.LocalizedString(\"\", \"Value\", \"Comment\", \"en\"),\n        ],\n    ]\n\n    for strings in good_checks:\n        collection = localizationkit.LocalizedCollection(strings)\n        test = localizationkit.tests.duplicate_keys.DuplicateKeys(configuration, collection)\n        result = test.execute()\n        assert result.succeeded(), str(result.violations)\n\n    for strings in bad_checks:\n        collection = localizationkit.LocalizedCollection(strings)\n        test = localizationkit.tests.duplicate_keys.DuplicateKeys(configuration, collection)\n        result = test.execute()\n        assert result.succeeded() is not True\n",
+        "tests/test_has_comments.py": "\"\"\"Has comments tests.\"\"\"\n\n# pylint: disable=line-too-long\n\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_has_comments(configuration):\n    \"\"\"Test that has comments works\"\"\"\n    bad_comments = [None, \"\", \"Hello\", \"Hello world\", \"This is a comment\"]\n    good_comments = [\n        \"This is a nice and long comment with lots of words\",\n        \"Here is another comment that also has a lot of words in it\",\n    ]\n\n    for comment in bad_comments:\n        string = localizationkit.LocalizedString(\"Key\", \"Value\", comment, \"en\")\n        collection = localizationkit.LocalizedCollection([string])\n        has_comment_test = localizationkit.tests.has_comments.HasComments(configuration, collection)\n        result = has_comment_test.execute()\n        assert result.succeeded() is False\n\n    for comment in good_comments:\n        string = localizationkit.LocalizedString(\"Key\", \"Value\", comment, \"en\")\n        collection = localizationkit.LocalizedCollection([string])\n        has_comment_test = localizationkit.tests.has_comments.HasComments(configuration, collection)\n        result = has_comment_test.execute()\n        assert result.succeeded()\n",
+        "tests/test_has_value.py": "\"\"\"Has value tests.\"\"\"\n\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_has_value(configuration):\n    \"\"\"Test that has value works\"\"\"\n    bad_values = [None, \"\"]\n    good_values = [\" \", \"1\", \"Two three four\", \"     \"]\n\n    for value in bad_values:\n        for language in [\"en\", \"fr\"]:\n            string = localizationkit.LocalizedString(\"Key\", value, \"Comment\", language)\n            collection = localizationkit.LocalizedCollection([string])\n            has_value_test = localizationkit.tests.has_value.HasValue(configuration, collection)\n            result = has_value_test.execute()\n            assert result.succeeded() is False\n\n    for value in good_values:\n        for language in [\"en\", \"fr\"]:\n            string = localizationkit.LocalizedString(\"Key\", value, \"Comment\", language)\n            collection = localizationkit.LocalizedCollection([string])\n            has_value_test = localizationkit.tests.has_value.HasValue(configuration, collection)\n            result = has_value_test.execute()\n            assert result.succeeded(), str(result.violations)\n",
+        "tests/test_invalid_tokens.py": "\"\"\"Invalid token tests.\"\"\"\n\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_invalid_tokens(configuration):\n    \"\"\"Test that invalid tokens works\"\"\"\n    test_cases = [\n        (\n            False,\n            localizationkit.LocalizedString(\n                \"Key\", \"This is a string with no tokens\", \"Some comment\", \"en\"\n            ),\n        ),\n        (False, localizationkit.LocalizedString(\"Key\", \"%\", \"Some comment\", \"en\")),\n        (False, localizationkit.LocalizedString(\"Key\", \"25%\", \"Some comment\", \"en\")),\n        (False, localizationkit.LocalizedString(\"Key\", \"This is 25%\", \"Some comment\", \"en\")),\n        (\n            False,\n            localizationkit.LocalizedString(\"Key\", \"This is 25% off\", \"Some comment\", \"en\"),\n        ),\n        (True, localizationkit.LocalizedString(\"Key\", \"This is %* off\", \"Some comment\", \"en\")),\n        (True, localizationkit.LocalizedString(\"Key\", \"This is %! off\", \"Some comment\", \"en\")),\n        (True, localizationkit.LocalizedString(\"Key\", \"This is %() off\", \"Some comment\", \"en\")),\n        (False, localizationkit.LocalizedString(\"Key\", \"This is % off\", \"Some comment\", \"en\")),\n        (False, localizationkit.LocalizedString(\"Key\", \"This is %% off\", \"Some comment\", \"en\")),\n        (False, localizationkit.LocalizedString(\"Key\", \"This is %d off\", \"Some comment\", \"en\")),\n    ]\n\n    for has_invalid_tokens, string in test_cases:\n        collection = localizationkit.LocalizedCollection([string])\n        test = localizationkit.tests.invalid_tokens.InvalidTokens(configuration, collection)\n        result = test.execute()\n        if has_invalid_tokens:\n            assert result.succeeded() is False\n        else:\n            assert result.succeeded()\n",
+        "tests/test_key_length.py": "\"\"\"Key length tests.\"\"\"\n\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_key_length(configuration):\n    \"\"\"Test run_tests.\"\"\"\n    good_strings = [\n        localizationkit.LocalizedString(\"Key\", \"Value\", \"Comment\", \"en\"),\n        localizationkit.LocalizedString(\"Longer key\", \"Value\", \"Comment\", \"en\"),\n        localizationkit.LocalizedString(\n            \"This is a decently long key to run tests on\", \"Value\", \"Comment\", \"en\"\n        ),\n    ]\n\n    bad_strings = [\n        localizationkit.LocalizedString(None, \"Value\", \"Comment\", \"en\"),\n        localizationkit.LocalizedString(\"\", \"Value\", \"Comment\", \"en\"),\n        localizationkit.LocalizedString(\"a\", \"Value\", \"Comment\", \"en\"),\n        localizationkit.LocalizedString(\"ab\", \"Value\", \"Comment\", \"en\"),\n    ]\n\n    for string in good_strings:\n        collection = localizationkit.LocalizedCollection([string])\n        key_length_test = localizationkit.tests.key_length.KeyLength(configuration, collection)\n        result = key_length_test.execute()\n        assert result.succeeded(), str(result.violations)\n\n    for string in bad_strings:\n        collection = localizationkit.LocalizedCollection([string])\n        key_length_test = localizationkit.tests.key_length.KeyLength(configuration, collection)\n        result = key_length_test.execute()\n        assert result.succeeded() is False\n",
+        "tests/test_objectivec_alternative_tokens.py": "\"\"\"Objective-C alternative token tests.\"\"\"\n\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_alternative_tokens(configuration):\n    \"\"\"Test that the Objective-C alternative token test works\"\"\"\n\n    good_values = [\"%@\", \"%1$@\", \"%%\", \"%%1\"]\n\n    bad_values = [\"%1@\", \"%1@ %2@\"]\n\n    for value in good_values:\n        string = localizationkit.LocalizedString(\"Key\", value, \"Comment\", \"en\")\n        collection = localizationkit.LocalizedCollection([string])\n        test = localizationkit.tests.objectivec_alternative_tokens.ObjectivecAlternativeTokens(\n            configuration, collection\n        )\n        result = test.execute()\n        assert result.succeeded(), str(result.violations)\n\n    for value in bad_values:\n        string = localizationkit.LocalizedString(\"Key\", value, \"Comment\", \"en\")\n        collection = localizationkit.LocalizedCollection([string])\n        test = localizationkit.tests.objectivec_alternative_tokens.ObjectivecAlternativeTokens(\n            configuration, collection\n        )\n        result = test.execute()\n        assert result.succeeded() is False\n",
+        "tests/test_placeholder_token_explanation.py": "\"\"\"Placeholder token explanation tests.\"\"\"\n\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_placeholder_token_explanation(configuration):\n    \"\"\"Test that all placeholder token explanations exists in comments\"\"\"\n    test_cases = [\n        (\n            True,\n            localizationkit.LocalizedString(\n                \"Key\", \"This is a string with no tokens\", \"Some comment\", \"en\"\n            ),\n        ),\n        (\n            True,\n            localizationkit.LocalizedString(\n                \"Key\",\n                \"This is a string with one token: %@\",\n                \"Some comment %@ token explanation\",\n                \"en\",\n            ),\n        ),\n        (\n            True,\n            localizationkit.LocalizedString(\n                \"Key\",\n                \"This is a string with two tokens: %1$@ %2$@\",\n                \"Some comment %1$@ token explanantion %2$@ token explanantion\",\n                \"en\",\n            ),\n        ),\n        (\n            False,\n            localizationkit.LocalizedString(\n                \"Key\",\n                \"This is a string with two tokens: %1$@ %2$@\",\n                \"Some comment missing all token explanation\",\n                \"en\",\n            ),\n        ),\n        (\n            False,\n            localizationkit.LocalizedString(\n                \"Key\",\n                \"This is a string with two tokens: %1$@ %2$@\",\n                \"Some comment %@ token explanation missing some token explanantion\",\n                \"en\",\n            ),\n        ),\n        (\n            False,\n            localizationkit.LocalizedString(\n                \"Key\", \"This is a string\", \"Some comment %@ extra token explanation\", \"en\"\n            ),\n        ),\n    ]\n\n    for expected_result, string in test_cases:\n        collection = localizationkit.LocalizedCollection([string])\n        test = localizationkit.tests.placeholder_token_explanation.PlaceholderTokenExplanation(\n            configuration, collection\n        )\n        result = test.execute()\n        assert expected_result == result.succeeded()\n",
+        "tests/test_position_identifiers.py": "\"\"\"Position identifier tests.\"\"\"\n\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_token_position_identifiers(configuration):\n    \"\"\"Test that token position identifiers works\"\"\"\n    test_cases = [\n        (\n            True,\n            localizationkit.LocalizedString(\n                \"Key\", \"This is a string with no tokens\", \"Some comment\", \"en\"\n            ),\n        ),\n        (\n            True,\n            localizationkit.LocalizedString(\n                \"Key\", \"This is a string with one token: %@\", \"Some comment\", \"en\"\n            ),\n        ),\n        (\n            True,\n            localizationkit.LocalizedString(\n                \"Key\", \"This is a string with two tokens: %1$@ %2$@\", \"Some comment\", \"en\"\n            ),\n        ),\n        (\n            False,\n            localizationkit.LocalizedString(\n                \"Key\",\n                \"This is a string with two non-positional tokens: %@ %@\",\n                \"Some comment\",\n                \"en\",\n            ),\n        ),\n        (\n            False,\n            localizationkit.LocalizedString(\n                \"Key\", \"This is a string with a skipped index: %1$@ %3$@\", \"Some comment\", \"en\"\n            ),\n        ),\n    ]\n\n    for expected_result, string in test_cases:\n        collection = localizationkit.LocalizedCollection([string])\n        test = localizationkit.tests.token_position_identifiers.TokenPositionIdentifiers(\n            configuration, collection\n        )\n        result = test.execute()\n        if expected_result:\n            assert result.succeeded()\n        else:\n            assert result.succeeded() is False\n",
+        "tests/test_swift_interpolation.py": "\"\"\"Swift interpolation tests.\"\"\"\n\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_alternative_tokens(configuration):\n    \"\"\"Test that the Swift interpolation test works\"\"\"\n\n    good_values = [\n        \"This is a string\",\n        \"This is another string with (parentheses)\",\n        \"This string has \\\\( but no closing parenthesis\",\n    ]\n\n    bad_values = [\n        \"This string \\\\(has) interpolation\",\n        \"This string has interpolation at the \\\\(end)\",\n        \"\\\\(This) string has interpolation at the \\\\(start)\",\n        \"\\\\(This) string has interpolation at both \\\\(ends)\",\n    ]\n\n    for value in good_values:\n        string = localizationkit.LocalizedString(\"Key\", value, \"Comment\", \"en\")\n        collection = localizationkit.LocalizedCollection([string])\n        test = localizationkit.tests.swift_interpolation.SwiftInterpolation(\n            configuration, collection\n        )\n        result = test.execute()\n        assert result.succeeded(), str(result.violations)\n\n    for value in bad_values:\n        string = localizationkit.LocalizedString(\"Key\", value, \"Comment\", \"en\")\n        collection = localizationkit.LocalizedCollection([string])\n        test = localizationkit.tests.swift_interpolation.SwiftInterpolation(\n            configuration, collection\n        )\n        result = test.execute()\n        assert result.succeeded() is False\n",
+        "tests/test_token_adjacency.py": "\"\"\"Token adjacency tests.\"\"\"\n\nimport os\nimport sys\n\nimport localizationkit.tests.token_adjacency\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_token_adjacency(configuration):\n    \"\"\"Test that has comments works\"\"\"\n    bad_strings = [\n        \"Open %@s in the app\",\n        \"Browse all your %@s\",\n        \"Invite more %@s to the event\",\n        \"%@es have been added\",\n        \"You have several %@-based options\",\n        \"Send to %@'s inbox\",\n        \"%@ (and %@s) are supported\",\n        \"Start %@ing now to continue\",\n        \"Create a new %@List\",\n        \"Pick your best %@(s)\",\n        \"non-%@ users are blocked\",\n        \"@%@ has logged in\",\n    ]\n    good_strings = [\n        \"Open %@ in the app\",\n        \"You selected %@\",\n        \"You selected %@.\",\n        \"The %@ was updated successfully\",\n        \"Searching for %@...\",\n    ]\n\n    for bad_string in bad_strings:\n        string = localizationkit.LocalizedString(\"Key\", bad_string, \"\", \"en\")\n        collection = localizationkit.LocalizedCollection([string])\n        token_adjacency_test = localizationkit.tests.token_adjacency.TokenAdjacency(\n            configuration, collection\n        )\n        result = token_adjacency_test.execute()\n        assert result.succeeded() is False, f\"This should have failed: {bad_string}\"\n\n    for good_string in good_strings:\n        string = localizationkit.LocalizedString(\"Key\", good_string, \"\", \"en\")\n        collection = localizationkit.LocalizedCollection([string])\n        token_adjacency_test = localizationkit.tests.token_adjacency.TokenAdjacency(\n            configuration, collection\n        )\n        result = token_adjacency_test.execute()\n        assert result.succeeded(), f\"Failed for string: {good_string}\"\n",
+        "tests/test_token_matching.py": "\"\"\"Token matching tests.\"\"\"\n\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_token_matching(configuration):\n    \"\"\"Test that token matching works\"\"\"\n    test_cases = [\n        (\n            True,\n            [\n                localizationkit.LocalizedString(\n                    \"Key\", \"This is a string with no tokens\", \"Some comment\", \"en\"\n                ),\n                localizationkit.LocalizedString(\n                    \"Key\", \"This is a string with no tokens\", \"Some comment\", \"fr\"\n                ),\n            ],\n        ),\n        (\n            True,\n            [\n                localizationkit.LocalizedString(\n                    \"Key\", \"This is a string with a token: %@\", \"Some comment\", \"en\"\n                ),\n                localizationkit.LocalizedString(\n                    \"Key\", \"This is a string with a token: %@\", \"Some comment\", \"fr\"\n                ),\n            ],\n        ),\n        (\n            True,\n            [\n                localizationkit.LocalizedString(\n                    \"Key\",\n                    \"This is a string with multiple tokens: %1$d, %2$s, %3$@\",\n                    \"Some comment\",\n                    \"en\",\n                ),\n                localizationkit.LocalizedString(\n                    \"Key\",\n                    \"This is a string with multiple tokens: %1$d, %2$s, %3$@\",\n                    \"Some comment\",\n                    \"fr\",\n                ),\n            ],\n        ),\n        (\n            False,\n            [\n                localizationkit.LocalizedString(\n                    \"Key\",\n                    \"This is a string with multiple tokens: %1$d, %2$s, %3$@, %4$@\",\n                    \"Some comment\",\n                    \"en\",\n                ),\n                localizationkit.LocalizedString(\n                    \"Key\",\n                    \"This is a string with multiple tokens: %1$d, %2$s, %3$@\",\n                    \"Some comment\",\n                    \"fr\",\n                ),\n            ],\n        ),\n    ]\n\n    for expected_result, strings in test_cases:\n        collection = localizationkit.LocalizedCollection(strings)\n        test = localizationkit.tests.token_matching.TokenMatching(configuration, collection)\n        result = test.execute()\n        if expected_result:\n            assert result.succeeded()\n        else:\n            assert result.succeeded() is False\n"
+      }
+    },
+    "head": {
+      "files": {
+        "localizationkit/__init__.py": "\"\"\"Toolkit for validation of localized strings.\"\"\"\n\nimport inspect\nfrom typing import Type\n\nfrom localizationkit.configuration import Configuration\nfrom localizationkit.exceptions import LocalizationKitException\nfrom localizationkit.localization_types import LocalizedCollection, LocalizedString\nfrom localizationkit.utility_types import TestResult\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\nfrom localizationkit import tests\n\n\ndef _find_tests() -> list[Type[LocalizationTestCase]]:\n    \"\"\"Find all the tests.\"\"\"\n\n    test_module_names = [\n        module_name for module_name in dir(tests) if not module_name.startswith(\"__\")\n    ]\n    test_modules = [getattr(tests, name) for name in test_module_names]\n\n    names_seen: set[str] = set()\n    test_classes: list[Type[LocalizationTestCase]] = []\n\n    for module in test_modules:\n\n        for reference_name in dir(module):\n\n            reference = getattr(module, reference_name)\n\n            if not inspect.isclass(reference):\n                continue\n\n            if not issubclass(reference, LocalizationTestCase):\n                continue\n\n            if reference == LocalizationTestCase:\n                continue\n\n            if reference.__name__ in names_seen:\n                raise LocalizationKitException(\n                    \"At least 2 classes exist with the same name: \" + reference.__name__\n                )\n\n            test_classes.append(reference)\n\n    return test_classes\n\n\ndef run_tests(configuration: Configuration, collection: LocalizedCollection) -> list[TestResult]:\n    \"\"\"Run all tests.\"\"\"\n\n    test_classes = _find_tests()\n    blacklist = set(configuration.blacklist())\n    opt_ins = set(configuration.opt_in())\n\n    results = []\n\n    for test_class in test_classes:\n        if test_class.name() in blacklist:\n            continue\n\n        if test_class.is_opt_in() and test_class.name() not in opt_ins:\n            continue\n\n        test_instance = test_class(configuration, collection)\n        results.append(test_instance.execute())\n\n    return results\n",
+        "localizationkit/configuration.py": "\"\"\"Configuration for localization tests.\"\"\"\n\nfrom typing import Any, cast\n\nimport toml\n\n\nclass Configuration:\n    \"\"\"Holds all the configuration data.\"\"\"\n\n    raw_config: dict[str, Any]\n\n    def __init__(self, raw_config: dict[str, Any]) -> None:\n        self.raw_config = raw_config\n\n    def default_language(self) -> str:\n        \"\"\"Return the default language code.\n\n        Defaults to en.\n\n        :returns: The default language code\n        \"\"\"\n        return self.raw_config.get(\"default_language\", \"en\")\n\n    def blacklist(self) -> list[str]:\n        \"\"\"Return the list of blacklisted tests.\n\n        :returns: The blacklisted tests\n        \"\"\"\n        return self.raw_config.get(\"blacklist\", [])\n\n    def opt_in(self) -> list[str]:\n        \"\"\"Return the list of opted in tests.\n\n        :returns: The opted in tests\n        \"\"\"\n        return self.raw_config.get(\"opt_in\", [])\n\n    def get_test_preferences(self, name: str) -> dict[str, Any]:\n        \"\"\"Get the preferences for a given test.\n\n        :param name: The name of the test\n\n        :returns: The test preferences\n        \"\"\"\n        return self.raw_config.get(name, {})\n\n    @staticmethod\n    def from_file(file_path: str) -> \"Configuration\":\n        \"\"\"Load the configuration from file.\n\n        :param file_path: The path to the configuration file\n\n        :returns: The parsed configuration object\n        \"\"\"\n\n        with open(file_path, encoding=\"utf-8\") as config_file:\n            return Configuration(cast(dict[str, Any], toml.load(config_file)))\n",
+        "localizationkit/exceptions.py": "\"\"\"Exception types.\"\"\"\n\n\nclass LocalizationKitException(Exception):\n    \"\"\"Represents an exception from this library.\"\"\"\n\n\nclass DuplicateTestException(LocalizationKitException):\n    \"\"\"Represents an exception where multiple tests with the same name appear.\"\"\"\n",
+        "localizationkit/localization_types.py": "\"\"\"Types for localization.\"\"\"\n\nimport re\nfrom typing import ClassVar, Pattern\n\n\nclass LocalizedString:\n    \"\"\"Represents a localized string.\n\n    :param key: The unique key for the string\n    :param value: The value for the string\n    :param comment: The comment for the string\n    :param language_code: The language code for the language the string is in\n    \"\"\"\n\n    _TOKEN_REGEX: ClassVar[str] = (\n        r\"(%(?:[0-9]+\\$)?[0-9]*\\.?[0-9]*(?:h|hh|l|ll|q|L|z|t|j){0,2}[dDuUxXoOfFeEgGcCsSaAp@])\"\n    )\n    _TOKEN_PATTERN: ClassVar[Pattern] = re.compile(_TOKEN_REGEX, flags=re.DOTALL)\n\n    key: str\n    value: str\n    comment: str\n    language_code: str\n\n    def __init__(self, key: str, value: str, comment: str, language_code: str) -> None:\n        self.key = key\n        self.value = value\n        self.comment = comment\n        self.language_code = language_code\n\n    def tokens(self) -> list[str]:\n        \"\"\"Find and return the tokens in the string.\n\n        :returns: The list of tokens in the string\n        \"\"\"\n        return LocalizedString._TOKEN_PATTERN.findall(self.value)\n\n    def tokens_with_positions(self) -> list[tuple[str, int, int]]:\n        \"\"\"Find and return the tokens in the string with their start and end position.\n\n        :returns: The list of tuples containing the token, start, and end for each.\n        \"\"\"\n        tokens = LocalizedString._TOKEN_PATTERN.finditer(self.value)\n        return [(match.group(0), match.start(), match.end()) for match in tokens]\n\n    def comment_tokens(self) -> list[str]:\n        \"\"\"Find and return the tokens in the comment string.\n\n        :returns: The list of tokens in the comment string\n        \"\"\"\n        return LocalizedString._TOKEN_PATTERN.findall(self.comment)\n\n    def __str__(self) -> str:\n        \"\"\"Generate and return the string representation of the object.\n\n        :returns: A string representation of the object\n        \"\"\"\n        return str(\n            {\n                \"key\": self.key,\n                \"value\": self.value,\n                \"comment\": self.comment,\n                \"language\": self.language_code,\n            }\n        )\n\n\nclass LocalizedCollection:\n    \"\"\"A collection of localized strings.\n\n    :param localized_strings: The list of localized strings in the collection\n    \"\"\"\n\n    localized_strings: list[LocalizedString]\n\n    def __init__(self, localized_strings: list[LocalizedString]) -> None:\n        self.localized_strings = localized_strings\n\n    def strings_for_key(self, key: str) -> list[LocalizedString]:\n        \"\"\"Return all the strings matching the key\n\n        i.e. This will have a list of strings with identical keys, but different\n        languages.\n\n        :returns: The list of strings with the matching key\n        \"\"\"\n        return [string for string in self.localized_strings if string.key == key]\n\n    def strings_for_language(self, language_code: str) -> list[LocalizedString]:\n        \"\"\"Return all the strings matching the language code\n\n        :returns: The list of strings with the matching language code\n        \"\"\"\n        return [\n            string for string in self.localized_strings if string.language_code == language_code\n        ]\n\n    def languages(self) -> list[str]:\n        \"\"\"Return the list of languages in the collection.\n\n        :returns: The list of langauges in the collection\n        \"\"\"\n        languages = set()\n        for string in self.localized_strings:\n            languages.add(string.language_code)\n        return list(languages)\n",
+        "localizationkit/tests/__init__.py": "\"\"\"Toolkit for validation of localized strings.\"\"\"\n\nimport localizationkit.tests.comment_linebreaks\nimport localizationkit.tests.comment_similarity\nimport localizationkit.tests.duplicate_keys\nimport localizationkit.tests.has_comments\nimport localizationkit.tests.has_value\nimport localizationkit.tests.invalid_tokens\nimport localizationkit.tests.key_length\nimport localizationkit.tests.objectivec_alternative_tokens\nimport localizationkit.tests.placeholder_token_explanation\nimport localizationkit.tests.swift_interpolation\nimport localizationkit.tests.token_matching\nimport localizationkit.tests.token_position_identifiers\n",
+        "localizationkit/tests/comment_linebreaks.py": "\"\"\"Checks for comments.\"\"\"\n\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass CommentLinebreaks(LocalizationTestCase):\n    \"\"\"Check that comments do not contain linebreaks.\"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"comment_linebreaks\"\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {}\n\n    @classmethod\n    def is_opt_in(cls) -> bool:\n        return True\n\n    def run_test(self) -> list[tuple[str, str]]:\n        violations = []\n\n        for string in self.collection.strings_for_language(self.configuration.default_language()):\n\n            if string.comment is None:\n                continue\n\n            if \"\\n\" in string.comment or \"\\r\" in string.comment:\n                violations.append((f\"Comment contains linebreaks: {string}\", string.language_code))\n\n        return violations\n",
+        "localizationkit/tests/comment_similarity.py": "\"\"\"Comment similarity.\"\"\"\n\nimport difflib\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass CheckCommentSimilarity(LocalizationTestCase):\n    \"\"\"Check the similarity between comments and values.\"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"comment_similarity\"\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {\"maximum_similarity_ratio\": 0.5}\n\n    def run_test(self) -> list[tuple[str, str]]:\n\n        maximum_similarity_ratio = self.get_setting(\"maximum_similarity_ratio\")\n\n        violations = []\n\n        for string in self.collection.strings_for_language(self.configuration.default_language()):\n            if string.value is None or string.comment is None:\n                continue\n\n            similarity = difflib.SequenceMatcher(None, string.value, string.comment).ratio()\n\n            if similarity > maximum_similarity_ratio:\n                violations.append(\n                    (\n                        f\"Value and comment exceeded similarity ratio of {maximum_similarity_ratio}: {string}\",\n                        string.language_code,\n                    )\n                )\n                continue\n\n        return violations\n",
+        "localizationkit/tests/duplicate_keys.py": "\"\"\"Duplicate keys.\"\"\"\n\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass DuplicateKeys(LocalizationTestCase):\n    \"\"\"Check for duplicate keys.\"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"duplicate_keys\"\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {\"all_languages\": False}\n\n    def run_test(self) -> list[tuple[str, str]]:\n\n        violations = []\n\n        all_languages = self.get_setting(\"all_languages\")\n\n        if all_languages:\n            languages_to_check = self.collection.languages()\n        else:\n            languages_to_check = [self.configuration.default_language()]\n\n        for language in languages_to_check:\n\n            keys: set[str] = set()\n\n            for string in self.collection.strings_for_language(language):\n\n                if string.key in keys:\n                    violations.append(\n                        (\n                            f\"The key '{string.key}' appears for multiple strings. e.g. {string}\",\n                            string.language_code,\n                        )\n                    )\n                    continue\n\n                keys.add(string.key)\n\n        return violations\n",
+        "localizationkit/tests/has_comments.py": "\"\"\"Checks for comments.\"\"\"\n\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass HasComments(LocalizationTestCase):\n    \"\"\"Check that strings have comments.\"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"has_comments\"\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {\"minimum_comment_length\": 30, \"minimum_comment_words\": 10}\n\n    def run_test(self) -> list[tuple[str, str]]:\n\n        minimum_comment_length = self.get_setting(\"minimum_comment_length\")\n        minimum_comment_words = self.get_setting(\"minimum_comment_words\")\n\n        violations = []\n\n        for string in self.collection.strings_for_language(self.configuration.default_language()):\n\n            if string.comment is None:\n                violations.append((f\"Comment was empty: {string}\", string.language_code))\n                continue\n\n            if minimum_comment_length >= 0 and len(string.comment) < minimum_comment_length:\n                violations.append(\n                    (\n                        f\"Comment did not meet minimum length of {minimum_comment_length}: {string}\",\n                        string.language_code,\n                    )\n                )\n                continue\n\n            if (\n                minimum_comment_words >= 0\n                and len(string.comment.split(\" \")) < minimum_comment_words\n            ):\n                violations.append(\n                    (\n                        f\"Comment did not meet minimum word count of {minimum_comment_words}: {string}\",\n                        string.language_code,\n                    )\n                )\n                continue\n\n        return violations\n",
+        "localizationkit/tests/has_value.py": "\"\"\"Checks that the value is set.\"\"\"\n\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass HasValue(LocalizationTestCase):\n    \"\"\"Check the length of the values.\"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"has_value\"\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {\"default_language_only\": False}\n\n    def run_test(self) -> list[tuple[str, str]]:\n\n        violations: list[tuple[str, str]] = []\n\n        if self.get_setting(\"default_language_only\"):\n            test_collection = self.collection.strings_for_language(\n                self.configuration.default_language()\n            )\n        else:\n            test_collection = self.collection.localized_strings\n\n        for string in test_collection:\n            if string.value is None or len(string.value) == 0:\n                violations.append((f\"Value was empty: {string}\", string.language_code))\n                continue\n\n        return violations\n",
+        "localizationkit/tests/invalid_tokens.py": "\"\"\"Invalid tokens.\"\"\"\n\nimport re\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass InvalidTokens(LocalizationTestCase):\n    \"\"\"Check the tokens in strings are all valid.\"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"invalid_tokens\"\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {}\n\n    def run_test(self) -> list[tuple[str, str]]:\n\n        violations = []\n\n        # \"%%\" is the printf escape for a literal percent sign and is always\n        # valid, so consume it first in the alternation. The capturing group\n        # only matches a \"%\" that starts something which is *not* a valid\n        # conversion (i.e. is followed by a character other than a conversion\n        # flag/specifier, \"@\", \"%\", \".\", alphanumeric, or space). Matching \"%%\"\n        # via the first branch leaves an empty capture group, which is filtered\n        # out below, so \"50%%)\" no longer trips on the trailing \"%)\".\n        invalid_token_pattern = re.compile(r\"%%|(%[^@%\\.a-zA-Z0-9 ]+)\", flags=re.DOTALL)\n\n        for string in self.collection.localized_strings:\n            matches = [match for match in invalid_token_pattern.findall(string.value) if match]\n\n            # Any matches are a bad thing\n            if matches and len(matches) > 0:\n                violations.append(\n                    (\n                        f\"Translation contains invalid tokens ({matches}): {string}\",\n                        string.language_code,\n                    )\n                )\n\n        return violations\n",
+        "localizationkit/tests/key_length.py": "\"\"\"Checks key length.\"\"\"\n\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass KeyLength(LocalizationTestCase):\n    \"\"\"Check the length of the keys.\"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"key_length\"\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {\"minimum\": -1, \"maximum\": -1}\n\n    def run_test(self) -> list[tuple[str, str]]:\n\n        minimum_length = self.get_setting(\"minimum\")\n        maximum_length = self.get_setting(\"maximum\")\n\n        violations: list[tuple[str, str]] = []\n\n        # Short circuit for the non-bound case\n        if minimum_length < 0 and maximum_length < 0:\n            return violations\n\n        for string in self.collection.strings_for_language(self.configuration.default_language()):\n\n            key = string.key\n\n            if key is None:\n                violations.append((f\"Key was empty: {string}\", string.language_code))\n                continue\n\n            if len(key) < minimum_length >= 0:\n                violations.append(\n                    (\n                        f\"Key is shorter than minimum of {minimum_length}: {string}\",\n                        string.language_code,\n                    )\n                )\n\n            if len(key) > maximum_length >= 0:\n                violations.append(\n                    (\n                        f\"Key is longer than maximum of {maximum_length}: {string}\",\n                        string.language_code,\n                    )\n                )\n\n        return violations\n",
+        "localizationkit/tests/objectivec_alternative_tokens.py": "\"\"\"Objective-C alternative tokens.\"\"\"\n\nimport re\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass ObjectivecAlternativeTokens(LocalizationTestCase):\n    \"\"\"Check for Objective-C alternative tokens.\n\n    Objective-C seems to be perfectly happy with positional tokens of the form\n    %1@ rather than %1$@. While not illegal, it is preferred that they are\n    consistent so that tools don't experience unexpected failures, etc.\n    \"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"objectivec_alternative_tokens\"\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {}\n\n    @classmethod\n    def is_opt_in(cls) -> bool:\n        return True\n\n    def run_test(self) -> list[tuple[str, str]]:\n\n        violations = []\n\n        pattern = re.compile(r\"(%(?:[0-9]+)(?:\\.[0-9]+)?[@a-z][a-z]?)\", flags=re.DOTALL)\n\n        for string in self.collection.localized_strings:\n\n            if pattern.findall(string.value):\n                violations.append(\n                    (\n                        f\"Objective-C alternative tokens were found in string: {string}\",\n                        string.language_code,\n                    )\n                )\n                continue\n\n        return violations\n",
+        "localizationkit/tests/placeholder_token_explanation.py": "\"\"\"Placeholder token explanation.\"\"\"\n\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass PlaceholderTokenExplanation(LocalizationTestCase):\n    \"\"\"Check the placeholder tokens in strings have explanation in comments.\"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"placeholder_token_explanation\"\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {}\n\n    @classmethod\n    def is_opt_in(cls) -> bool:\n        return True\n\n    def run_test(self) -> list[tuple[str, str]]:\n\n        violations = []\n\n        for string in self.collection.localized_strings:\n            tokens = set(string.tokens())\n            comment_tokens = set(string.comment_tokens())\n\n            extra_in_tokens = tokens - comment_tokens\n            extra_in_comments = comment_tokens - tokens\n\n            if len(extra_in_tokens) != 0:\n                violations.append(\n                    (\n                        f\"Tokens are not described in the comment ({extra_in_tokens}): {string}\",\n                        string.language_code,\n                    )\n                )\n\n            if len(extra_in_comments) != 0:\n                violations.append(\n                    (\n                        f\"Extra tokens appear in the comment ({extra_in_comments}): {string}\",\n                        string.language_code,\n                    )\n                )\n\n        return violations\n",
+        "localizationkit/tests/swift_interpolation.py": "\"\"\"Swift interpolation.\"\"\"\n\nimport re\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass SwiftInterpolation(LocalizationTestCase):\n    \"\"\"Check for Swift string interpolation.\"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"swift_interpolation\"\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {}\n\n    @classmethod\n    def is_opt_in(cls) -> bool:\n        return True\n\n    def run_test(self) -> list[tuple[str, str]]:\n\n        violations = []\n\n        pattern = re.compile(r'\\\\\\([^\\)\"]*\\)', flags=re.DOTALL)\n\n        for string in self.collection.localized_strings:\n\n            if pattern.findall(string.value):\n                violations.append(\n                    (\n                        f\"Swift string interpolation found in string: {string}\",\n                        string.language_code,\n                    )\n                )\n                continue\n\n        return violations\n",
+        "localizationkit/tests/test_case.py": "\"\"\"Base type for localization.\"\"\"\n\nimport abc\nfrom typing import Any\n\nfrom localizationkit.configuration import Configuration\nfrom localizationkit.exceptions import LocalizationKitException\nfrom localizationkit.localization_types import LocalizedCollection\nfrom localizationkit.utility_types import TestResult\n\n\nclass LocalizationTestCase(abc.ABC):\n    \"\"\"Base object for a localization test case.\n\n    :param configuration: The root configuration object\n    :param collection: The collection to run the test on\n    :param test_settings: The base test settings for the current test\n    \"\"\"\n\n    configuration: Configuration\n    collection: LocalizedCollection\n    test_settings: dict[str, Any]\n\n    def __init__(self, configuration: Configuration, collection: LocalizedCollection):\n        self.configuration = configuration\n        self.collection = collection\n        self.test_settings = configuration.get_test_preferences(self.__class__.name())\n\n    def get_setting(self, name: str) -> Any:\n        \"\"\"Get a setting, falling back to the default if not specified.\n\n        :param name: The name of the setting to fetch\n\n        :returns: The overridden setting if specified, the default otherwise\n        \"\"\"\n        return self.test_settings.get(name, self.__class__.default_settings()[name])\n\n    @classmethod\n    @abc.abstractmethod\n    def name(cls) -> str:\n        \"\"\"Get the name of the test.\n\n        :returns: The name of the test\n        \"\"\"\n        raise NotImplementedError(\"Name should always be overridden\")\n\n    @classmethod\n    @abc.abstractmethod\n    def default_settings(cls) -> dict[str, Any]:\n        \"\"\"Get the default settings for the test.\n\n        :returns: The default settings for the test\n        \"\"\"\n        raise NotImplementedError(\"default_settings should always be overridden\")\n\n    @classmethod\n    def is_opt_in(cls) -> bool:\n        \"\"\"Check if the test is opt in or not.\n\n        Not all tests make sense for everyone (e.g. language specific tests), so\n        we make those opt in\n\n        :returns: True if this is an opt in method, False otherwise\n        \"\"\"\n        return False\n\n    @abc.abstractmethod\n    def run_test(self) -> list[tuple[str, str]]:\n        \"\"\"Run the test\n\n        :returns: The list of violations encountered\n        \"\"\"\n        raise NotImplementedError(\"run_test should always be overridden\")\n\n    def execute(self) -> TestResult:\n        \"\"\"Execute the test and return the result\n\n        :returns: A test result\n        \"\"\"\n        try:\n            violations = self.run_test()\n\n            if violations is None:\n                raise LocalizationKitException(\n                    f\"Failed to get exceptions from test: {self.__class__.name()}\"\n                )\n\n            if len(violations):\n                return TestResult.failure(self.__class__.name(), violations)\n\n            return TestResult.success(self.__class__.name())\n        except Exception as ex:\n            return TestResult.failure(self.__class__.name(), [(str(ex), \"unknown\")])\n",
+        "localizationkit/tests/token_adjacency.py": "\"\"\"Token matching.\"\"\"\n\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass TokenAdjacency(LocalizationTestCase):\n    \"\"\"Check that nothing is directly adjacent to a token. e.g. Don't allow `You have new %@s` for plurals.\"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"token_adjacency\"\n\n    @classmethod\n    def is_opt_in(cls) -> bool:\n        \"\"\"Check if the test is opt in or not.\"\"\"\n        return True\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {\"only_check_language\": None}\n\n    def run_test(self) -> list[tuple[str, str]]:\n\n        violations = []\n\n        only_check_language = self.get_setting(\"only_check_language\")\n\n        allowed_characters = '.\\n\\r\\t,:;\" '\n\n        for string in self.collection.localized_strings:\n            if only_check_language and string.language_code != only_check_language:\n                continue\n\n            tokens = string.tokens_with_positions()\n\n            if not tokens or len(tokens) == 0:\n                continue\n\n            for token, start, end in tokens:\n                preceding_char = string.value[start - 1] if start > 0 else None\n                if preceding_char:\n                    if preceding_char not in allowed_characters:\n                        violations.append(\n                            (\n                                f\"Token '{token}' is directly preceded by '{preceding_char}' in string: {string}\",\n                                string.language_code,\n                            )\n                        )\n\n                succeeding_char = string.value[end] if end < len(string.value) else None\n                if succeeding_char:\n                    if succeeding_char not in allowed_characters:\n                        violations.append(\n                            (\n                                f\"Token '{token}' is directly followed by '{succeeding_char}' in string: {string}\",\n                                string.language_code,\n                            )\n                        )\n\n        return violations\n",
+        "localizationkit/tests/token_matching.py": "\"\"\"Token matching.\"\"\"\n\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass TokenMatching(LocalizationTestCase):\n    \"\"\"Check the tokens in strings match between languages.\"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"token_matching\"\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {\"allow_missing_defaults\": False}\n\n    def run_test(self) -> list[tuple[str, str]]:\n\n        violations = []\n\n        allow_missing_defaults = self.get_setting(\"allow_missing_defaults\")\n\n        default_token_map = {}\n\n        for string in self.collection.strings_for_language(self.configuration.default_language()):\n            default_token_map[string.key] = sorted(string.tokens())\n\n        for language_code in self.collection.languages():\n\n            if language_code == self.configuration.default_language():\n                continue\n\n            for string in self.collection.strings_for_language(language_code):\n\n                default_tokens = default_token_map.get(string.key, None)\n\n                # Sometimes a string can be removed from the default language\n                # before it is removed from other languages (due to automation)\n                # If the setting is set, we can allow it to be removed,\n                # otherwise, it's an error\n                if default_tokens is None and allow_missing_defaults:\n                    continue\n\n                translation_tokens = sorted(string.tokens())\n                if default_tokens != translation_tokens:\n                    violations.append(\n                        (\n                            f\"The tokens for {language_code} do not match the default language: {string.key}\",\n                            string.language_code,\n                        )\n                    )\n\n        return violations\n",
+        "localizationkit/tests/token_position_identifiers.py": "\"\"\"Token position identifiers.\"\"\"\n\nfrom typing import Any\n\nfrom localizationkit.tests.test_case import LocalizationTestCase\n\n\nclass TokenPositionIdentifiers(LocalizationTestCase):\n    \"\"\"Check the tokens in strings have position identifiers.\"\"\"\n\n    @classmethod\n    def name(cls) -> str:\n        return \"token_position_identifiers\"\n\n    @classmethod\n    def default_settings(cls) -> dict[str, Any]:\n        return {\"always\": False}\n\n    def run_test(self) -> list[tuple[str, str]]:\n\n        violations = []\n\n        always = self.get_setting(\"always\")\n\n        for string in self.collection.localized_strings:\n            tokens = string.tokens()\n\n            if not tokens or len(tokens) == 0:\n                continue\n\n            # If it has fewer than 2 tokens and we aren't set to always, we can\n            # just skip\n            if len(tokens) < 2 and not always:\n                continue\n\n            # Track the positions we've seen\n            positional_tokens: set[int] = set()\n\n            for token in tokens:\n                if \"$\" not in token:\n                    violations.append(\n                        (\n                            f\"String missing positional tokens: {string}\",\n                            string.language_code,\n                        )\n                    )\n                    continue\n\n                position = int((token.split(\"$\")[0]).replace(\"%\", \"\"))\n\n                if position in positional_tokens:\n                    violations.append((f\"Duplicate token position: {string}\", string.language_code))\n                    continue\n\n                positional_tokens.add(position)\n\n            for i in range(1, len(tokens) + 1):\n                if i not in positional_tokens:\n                    violations.append(\n                        (\n                            f\"Token position index skipped: {string}\",\n                            string.language_code,\n                        )\n                    )\n\n        return violations\n",
+        "localizationkit/utility_types.py": "\"\"\"Utility types for tests.\"\"\"\n\n\nclass TestResult:\n    \"\"\"A simple result type\n\n    :param name: The name of the test\n    :param violations: The violations (if any)\n    \"\"\"\n\n    _success: bool\n    name: str\n    violations: list[tuple[str, str]] | None\n\n    def __init__(self, success: bool, name: str, violations: list[tuple[str, str]] | None):\n        self._success = success\n        self.name = name\n        self.violations = violations\n\n    def succeeded(self) -> bool:\n        \"\"\"Check if the result succeeded or not.\n\n        :returns: True if it succeeded, False otherwise\n        \"\"\"\n        return self._success\n\n    @staticmethod\n    def success(name: str) -> \"TestResult\":\n        \"\"\"Create a new success result.\n\n        :param name: The name of the test\n\n        :returns: A success result\n        \"\"\"\n        return TestResult(True, name, None)\n\n    @staticmethod\n    def failure(name: str, violations: list[tuple[str, str]] | None) -> \"TestResult\":\n        \"\"\"Create a new failure result.\n\n        :param name: The name of the test\n        :param violations: The violations in the tests\n\n        :returns: A failure result\n        \"\"\"\n        return TestResult(False, name, violations)\n",
+        "tests/__init__.py": "",
+        "tests/conftest.py": "\"\"\"Pytest configuration.\"\"\"\n\nimport os\nimport sys\n\nimport pytest\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\n@pytest.fixture\ndef configuration() -> localizationkit.Configuration:\n    \"\"\"Base configuration for running tests.\"\"\"\n    current_file_path = os.path.abspath(__file__)\n    current_folder_path = os.path.dirname(current_file_path)\n    config_path = os.path.abspath(os.path.join(current_folder_path, \"config.toml\"))\n    return localizationkit.Configuration.from_file(config_path)\n",
+        "tests/test_base_calls.py": "\"\"\"Base call tests.\"\"\"\n\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_base_call(configuration):\n    \"\"\"Test run_tests.\"\"\"\n    strings = localizationkit.LocalizedString(\"Key\", \"Value\", \"Comment\", \"en\")\n    collection = localizationkit.LocalizedCollection([strings])\n    results = localizationkit.run_tests(configuration, collection)\n    assert len(results) > 0\n",
+        "tests/test_comment_linebreaks.py": "\"\"\"Has comments tests.\"\"\"\n\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_comment_linebreaks(configuration):\n    \"\"\"Test that has comments works\"\"\"\n    bad_comments = [\n        \"\\n\",\n        \"\\r\",\n        \"\\r\\n\",\n        \"\\n\\r\",\n        \"Hello\\nWorld\",\n        \"\\nHello World\",\n        \"Hello World\\n\",\n    ]\n    good_comments = [\n        None,\n        \"\",\n        \"Hello World\",\n        \"This is a nice and long comment with lots of words that would \"\n        + \"normally induce a linebreak for automatic wrapping, but \"\n        + \"shouldn't here. This is a nice and long comment with lots of \"\n        + \"words that would normally induce a linebreak for automatic \"\n        + \"wrapping, but shouldn't here.\",\n    ]\n\n    for comment in bad_comments:\n        string = localizationkit.LocalizedString(\"Key\", \"Value\", comment, \"en\")\n        collection = localizationkit.LocalizedCollection([string])\n        comment_linebreak_test = localizationkit.tests.comment_linebreaks.CommentLinebreaks(\n            configuration, collection\n        )\n        result = comment_linebreak_test.execute()\n        assert result.succeeded() is False\n\n    for comment in good_comments:\n        string = localizationkit.LocalizedString(\"Key\", \"Value\", comment, \"en\")\n        collection = localizationkit.LocalizedCollection([string])\n        comment_linebreak_test = localizationkit.tests.comment_linebreaks.CommentLinebreaks(\n            configuration, collection\n        )\n        result = comment_linebreak_test.execute()\n        assert result.succeeded()\n",
+        "tests/test_comment_similarity.py": "\"\"\"Comment similarity tests.\"\"\"\n\nimport os\nimport sys\n\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_comment_similarity(configuration):\n    \"\"\"Test that comment similarity works\"\"\"\n    strings = localizationkit.LocalizedString(\"Key\", \"Value\", \"Comment\", \"en\")\n    collection = localizationkit.LocalizedCollection([strings])\n    similarity_test = localizationkit.tests.comment_similarity.CheckCommentSimilarity(\n        configuration, collection\n    )\n    result = similarity_test.execute()\n    assert result.succeeded()\n",
+        "tests/test_duplicate_keys.py": "\"\"\"Duplicate key tests.\"\"\"\n\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_duplicate_keys(configuration):\n    \"\"\"Test that comment similarity works\"\"\"\n    good_checks = [\n        [\n            localizationkit.LocalizedString(\"Key\", \"Value\", \"Comment\", \"en\"),\n            localizationkit.LocalizedString(\"Key\", \"Value\", \"Comment\", \"fr\"),\n        ],\n        [\n            localizationkit.LocalizedString(\"Key\", \"Value\", \"Comment\", \"en\"),\n            localizationkit.LocalizedString(\"Keys\", \"Value\", \"Comment\", \"en\"),\n        ],\n    ]\n\n    bad_checks = [\n        [\n            localizationkit.LocalizedString(\"Key\", \"Value\", \"Comment\", \"en\"),\n            localizationkit.LocalizedString(\"Key\", \"Value\", \"Comment\", \"en\"),\n        ],\n        [\n            localizationkit.LocalizedString(\"\", \"Value\", \"Comment\", \"en\"),\n            localizationkit.LocalizedString(\"\", \"Value\", \"Comment\", \"en\"),\n        ],\n    ]\n\n    for strings in good_checks:\n        collection = localizationkit.LocalizedCollection(strings)\n        test = localizationkit.tests.duplicate_keys.DuplicateKeys(configuration, collection)\n        result = test.execute()\n        assert result.succeeded(), str(result.violations)\n\n    for strings in bad_checks:\n        collection = localizationkit.LocalizedCollection(strings)\n        test = localizationkit.tests.duplicate_keys.DuplicateKeys(configuration, collection)\n        result = test.execute()\n        assert result.succeeded() is not True\n",
+        "tests/test_has_comments.py": "\"\"\"Has comments tests.\"\"\"\n\n# pylint: disable=line-too-long\n\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_has_comments(configuration):\n    \"\"\"Test that has comments works\"\"\"\n    bad_comments = [None, \"\", \"Hello\", \"Hello world\", \"This is a comment\"]\n    good_comments = [\n        \"This is a nice and long comment with lots of words\",\n        \"Here is another comment that also has a lot of words in it\",\n    ]\n\n    for comment in bad_comments:\n        string = localizationkit.LocalizedString(\"Key\", \"Value\", comment, \"en\")\n        collection = localizationkit.LocalizedCollection([string])\n        has_comment_test = localizationkit.tests.has_comments.HasComments(configuration, collection)\n        result = has_comment_test.execute()\n        assert result.succeeded() is False\n\n    for comment in good_comments:\n        string = localizationkit.LocalizedString(\"Key\", \"Value\", comment, \"en\")\n        collection = localizationkit.LocalizedCollection([string])\n        has_comment_test = localizationkit.tests.has_comments.HasComments(configuration, collection)\n        result = has_comment_test.execute()\n        assert result.succeeded()\n",
+        "tests/test_has_value.py": "\"\"\"Has value tests.\"\"\"\n\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_has_value(configuration):\n    \"\"\"Test that has value works\"\"\"\n    bad_values = [None, \"\"]\n    good_values = [\" \", \"1\", \"Two three four\", \"     \"]\n\n    for value in bad_values:\n        for language in [\"en\", \"fr\"]:\n            string = localizationkit.LocalizedString(\"Key\", value, \"Comment\", language)\n            collection = localizationkit.LocalizedCollection([string])\n            has_value_test = localizationkit.tests.has_value.HasValue(configuration, collection)\n            result = has_value_test.execute()\n            assert result.succeeded() is False\n\n    for value in good_values:\n        for language in [\"en\", \"fr\"]:\n            string = localizationkit.LocalizedString(\"Key\", value, \"Comment\", language)\n            collection = localizationkit.LocalizedCollection([string])\n            has_value_test = localizationkit.tests.has_value.HasValue(configuration, collection)\n            result = has_value_test.execute()\n            assert result.succeeded(), str(result.violations)\n",
+        "tests/test_invalid_tokens.py": "\"\"\"Invalid token tests.\"\"\"\n\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_invalid_tokens(configuration):\n    \"\"\"Test that invalid tokens works\"\"\"\n    test_cases = [\n        (\n            False,\n            localizationkit.LocalizedString(\n                \"Key\", \"This is a string with no tokens\", \"Some comment\", \"en\"\n            ),\n        ),\n        (False, localizationkit.LocalizedString(\"Key\", \"%\", \"Some comment\", \"en\")),\n        (False, localizationkit.LocalizedString(\"Key\", \"25%\", \"Some comment\", \"en\")),\n        (False, localizationkit.LocalizedString(\"Key\", \"This is 25%\", \"Some comment\", \"en\")),\n        (\n            False,\n            localizationkit.LocalizedString(\"Key\", \"This is 25% off\", \"Some comment\", \"en\"),\n        ),\n        (True, localizationkit.LocalizedString(\"Key\", \"This is %* off\", \"Some comment\", \"en\")),\n        (True, localizationkit.LocalizedString(\"Key\", \"This is %! off\", \"Some comment\", \"en\")),\n        (True, localizationkit.LocalizedString(\"Key\", \"This is %() off\", \"Some comment\", \"en\")),\n        (False, localizationkit.LocalizedString(\"Key\", \"This is % off\", \"Some comment\", \"en\")),\n        (False, localizationkit.LocalizedString(\"Key\", \"This is %% off\", \"Some comment\", \"en\")),\n        (False, localizationkit.LocalizedString(\"Key\", \"5 TB (1%%)\", \"Some comment\", \"en\")),\n        (False, localizationkit.LocalizedString(\"Key\", \"Uploading %1$d of %2$d (%3$d%%)\", \"Some comment\", \"en\")),\n        (True, localizationkit.LocalizedString(\"Key\", \"This is %% and %* off\", \"Some comment\", \"en\")),\n        (False, localizationkit.LocalizedString(\"Key\", \"This is %d off\", \"Some comment\", \"en\")),\n    ]\n\n    for has_invalid_tokens, string in test_cases:\n        collection = localizationkit.LocalizedCollection([string])\n        test = localizationkit.tests.invalid_tokens.InvalidTokens(configuration, collection)\n        result = test.execute()\n        if has_invalid_tokens:\n            assert result.succeeded() is False\n        else:\n            assert result.succeeded()\n",
+        "tests/test_key_length.py": "\"\"\"Key length tests.\"\"\"\n\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_key_length(configuration):\n    \"\"\"Test run_tests.\"\"\"\n    good_strings = [\n        localizationkit.LocalizedString(\"Key\", \"Value\", \"Comment\", \"en\"),\n        localizationkit.LocalizedString(\"Longer key\", \"Value\", \"Comment\", \"en\"),\n        localizationkit.LocalizedString(\n            \"This is a decently long key to run tests on\", \"Value\", \"Comment\", \"en\"\n        ),\n    ]\n\n    bad_strings = [\n        localizationkit.LocalizedString(None, \"Value\", \"Comment\", \"en\"),\n        localizationkit.LocalizedString(\"\", \"Value\", \"Comment\", \"en\"),\n        localizationkit.LocalizedString(\"a\", \"Value\", \"Comment\", \"en\"),\n        localizationkit.LocalizedString(\"ab\", \"Value\", \"Comment\", \"en\"),\n    ]\n\n    for string in good_strings:\n        collection = localizationkit.LocalizedCollection([string])\n        key_length_test = localizationkit.tests.key_length.KeyLength(configuration, collection)\n        result = key_length_test.execute()\n        assert result.succeeded(), str(result.violations)\n\n    for string in bad_strings:\n        collection = localizationkit.LocalizedCollection([string])\n        key_length_test = localizationkit.tests.key_length.KeyLength(configuration, collection)\n        result = key_length_test.execute()\n        assert result.succeeded() is False\n",
+        "tests/test_objectivec_alternative_tokens.py": "\"\"\"Objective-C alternative token tests.\"\"\"\n\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_alternative_tokens(configuration):\n    \"\"\"Test that the Objective-C alternative token test works\"\"\"\n\n    good_values = [\"%@\", \"%1$@\", \"%%\", \"%%1\"]\n\n    bad_values = [\"%1@\", \"%1@ %2@\"]\n\n    for value in good_values:\n        string = localizationkit.LocalizedString(\"Key\", value, \"Comment\", \"en\")\n        collection = localizationkit.LocalizedCollection([string])\n        test = localizationkit.tests.objectivec_alternative_tokens.ObjectivecAlternativeTokens(\n            configuration, collection\n        )\n        result = test.execute()\n        assert result.succeeded(), str(result.violations)\n\n    for value in bad_values:\n        string = localizationkit.LocalizedString(\"Key\", value, \"Comment\", \"en\")\n        collection = localizationkit.LocalizedCollection([string])\n        test = localizationkit.tests.objectivec_alternative_tokens.ObjectivecAlternativeTokens(\n            configuration, collection\n        )\n        result = test.execute()\n        assert result.succeeded() is False\n",
+        "tests/test_placeholder_token_explanation.py": "\"\"\"Placeholder token explanation tests.\"\"\"\n\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_placeholder_token_explanation(configuration):\n    \"\"\"Test that all placeholder token explanations exists in comments\"\"\"\n    test_cases = [\n        (\n            True,\n            localizationkit.LocalizedString(\n                \"Key\", \"This is a string with no tokens\", \"Some comment\", \"en\"\n            ),\n        ),\n        (\n            True,\n            localizationkit.LocalizedString(\n                \"Key\",\n                \"This is a string with one token: %@\",\n                \"Some comment %@ token explanation\",\n                \"en\",\n            ),\n        ),\n        (\n            True,\n            localizationkit.LocalizedString(\n                \"Key\",\n                \"This is a string with two tokens: %1$@ %2$@\",\n                \"Some comment %1$@ token explanantion %2$@ token explanantion\",\n                \"en\",\n            ),\n        ),\n        (\n            False,\n            localizationkit.LocalizedString(\n                \"Key\",\n                \"This is a string with two tokens: %1$@ %2$@\",\n                \"Some comment missing all token explanation\",\n                \"en\",\n            ),\n        ),\n        (\n            False,\n            localizationkit.LocalizedString(\n                \"Key\",\n                \"This is a string with two tokens: %1$@ %2$@\",\n                \"Some comment %@ token explanation missing some token explanantion\",\n                \"en\",\n            ),\n        ),\n        (\n            False,\n            localizationkit.LocalizedString(\n                \"Key\", \"This is a string\", \"Some comment %@ extra token explanation\", \"en\"\n            ),\n        ),\n    ]\n\n    for expected_result, string in test_cases:\n        collection = localizationkit.LocalizedCollection([string])\n        test = localizationkit.tests.placeholder_token_explanation.PlaceholderTokenExplanation(\n            configuration, collection\n        )\n        result = test.execute()\n        assert expected_result == result.succeeded()\n",
+        "tests/test_position_identifiers.py": "\"\"\"Position identifier tests.\"\"\"\n\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_token_position_identifiers(configuration):\n    \"\"\"Test that token position identifiers works\"\"\"\n    test_cases = [\n        (\n            True,\n            localizationkit.LocalizedString(\n                \"Key\", \"This is a string with no tokens\", \"Some comment\", \"en\"\n            ),\n        ),\n        (\n            True,\n            localizationkit.LocalizedString(\n                \"Key\", \"This is a string with one token: %@\", \"Some comment\", \"en\"\n            ),\n        ),\n        (\n            True,\n            localizationkit.LocalizedString(\n                \"Key\", \"This is a string with two tokens: %1$@ %2$@\", \"Some comment\", \"en\"\n            ),\n        ),\n        (\n            False,\n            localizationkit.LocalizedString(\n                \"Key\",\n                \"This is a string with two non-positional tokens: %@ %@\",\n                \"Some comment\",\n                \"en\",\n            ),\n        ),\n        (\n            False,\n            localizationkit.LocalizedString(\n                \"Key\", \"This is a string with a skipped index: %1$@ %3$@\", \"Some comment\", \"en\"\n            ),\n        ),\n    ]\n\n    for expected_result, string in test_cases:\n        collection = localizationkit.LocalizedCollection([string])\n        test = localizationkit.tests.token_position_identifiers.TokenPositionIdentifiers(\n            configuration, collection\n        )\n        result = test.execute()\n        if expected_result:\n            assert result.succeeded()\n        else:\n            assert result.succeeded() is False\n",
+        "tests/test_swift_interpolation.py": "\"\"\"Swift interpolation tests.\"\"\"\n\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_alternative_tokens(configuration):\n    \"\"\"Test that the Swift interpolation test works\"\"\"\n\n    good_values = [\n        \"This is a string\",\n        \"This is another string with (parentheses)\",\n        \"This string has \\\\( but no closing parenthesis\",\n    ]\n\n    bad_values = [\n        \"This string \\\\(has) interpolation\",\n        \"This string has interpolation at the \\\\(end)\",\n        \"\\\\(This) string has interpolation at the \\\\(start)\",\n        \"\\\\(This) string has interpolation at both \\\\(ends)\",\n    ]\n\n    for value in good_values:\n        string = localizationkit.LocalizedString(\"Key\", value, \"Comment\", \"en\")\n        collection = localizationkit.LocalizedCollection([string])\n        test = localizationkit.tests.swift_interpolation.SwiftInterpolation(\n            configuration, collection\n        )\n        result = test.execute()\n        assert result.succeeded(), str(result.violations)\n\n    for value in bad_values:\n        string = localizationkit.LocalizedString(\"Key\", value, \"Comment\", \"en\")\n        collection = localizationkit.LocalizedCollection([string])\n        test = localizationkit.tests.swift_interpolation.SwiftInterpolation(\n            configuration, collection\n        )\n        result = test.execute()\n        assert result.succeeded() is False\n",
+        "tests/test_token_adjacency.py": "\"\"\"Token adjacency tests.\"\"\"\n\nimport os\nimport sys\n\nimport localizationkit.tests.token_adjacency\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_token_adjacency(configuration):\n    \"\"\"Test that has comments works\"\"\"\n    bad_strings = [\n        \"Open %@s in the app\",\n        \"Browse all your %@s\",\n        \"Invite more %@s to the event\",\n        \"%@es have been added\",\n        \"You have several %@-based options\",\n        \"Send to %@'s inbox\",\n        \"%@ (and %@s) are supported\",\n        \"Start %@ing now to continue\",\n        \"Create a new %@List\",\n        \"Pick your best %@(s)\",\n        \"non-%@ users are blocked\",\n        \"@%@ has logged in\",\n    ]\n    good_strings = [\n        \"Open %@ in the app\",\n        \"You selected %@\",\n        \"You selected %@.\",\n        \"The %@ was updated successfully\",\n        \"Searching for %@...\",\n    ]\n\n    for bad_string in bad_strings:\n        string = localizationkit.LocalizedString(\"Key\", bad_string, \"\", \"en\")\n        collection = localizationkit.LocalizedCollection([string])\n        token_adjacency_test = localizationkit.tests.token_adjacency.TokenAdjacency(\n            configuration, collection\n        )\n        result = token_adjacency_test.execute()\n        assert result.succeeded() is False, f\"This should have failed: {bad_string}\"\n\n    for good_string in good_strings:\n        string = localizationkit.LocalizedString(\"Key\", good_string, \"\", \"en\")\n        collection = localizationkit.LocalizedCollection([string])\n        token_adjacency_test = localizationkit.tests.token_adjacency.TokenAdjacency(\n            configuration, collection\n        )\n        result = token_adjacency_test.execute()\n        assert result.succeeded(), f\"Failed for string: {good_string}\"\n",
+        "tests/test_token_matching.py": "\"\"\"Token matching tests.\"\"\"\n\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(os.path.join(os.path.abspath(__file__), \"..\", \"..\")))\nimport localizationkit\n\n\ndef test_token_matching(configuration):\n    \"\"\"Test that token matching works\"\"\"\n    test_cases = [\n        (\n            True,\n            [\n                localizationkit.LocalizedString(\n                    \"Key\", \"This is a string with no tokens\", \"Some comment\", \"en\"\n                ),\n                localizationkit.LocalizedString(\n                    \"Key\", \"This is a string with no tokens\", \"Some comment\", \"fr\"\n                ),\n            ],\n        ),\n        (\n            True,\n            [\n                localizationkit.LocalizedString(\n                    \"Key\", \"This is a string with a token: %@\", \"Some comment\", \"en\"\n                ),\n                localizationkit.LocalizedString(\n                    \"Key\", \"This is a string with a token: %@\", \"Some comment\", \"fr\"\n                ),\n            ],\n        ),\n        (\n            True,\n            [\n                localizationkit.LocalizedString(\n                    \"Key\",\n                    \"This is a string with multiple tokens: %1$d, %2$s, %3$@\",\n                    \"Some comment\",\n                    \"en\",\n                ),\n                localizationkit.LocalizedString(\n                    \"Key\",\n                    \"This is a string with multiple tokens: %1$d, %2$s, %3$@\",\n                    \"Some comment\",\n                    \"fr\",\n                ),\n            ],\n        ),\n        (\n            False,\n            [\n                localizationkit.LocalizedString(\n                    \"Key\",\n                    \"This is a string with multiple tokens: %1$d, %2$s, %3$@, %4$@\",\n                    \"Some comment\",\n                    \"en\",\n                ),\n                localizationkit.LocalizedString(\n                    \"Key\",\n                    \"This is a string with multiple tokens: %1$d, %2$s, %3$@\",\n                    \"Some comment\",\n                    \"fr\",\n                ),\n            ],\n        ),\n    ]\n\n    for expected_result, strings in test_cases:\n        collection = localizationkit.LocalizedCollection(strings)\n        test = localizationkit.tests.token_matching.TokenMatching(configuration, collection)\n        result = test.execute()\n        if expected_result:\n            assert result.succeeded()\n        else:\n            assert result.succeeded() is False\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "microsoft/localizationkit",
+  "repository_url": "https://github.com/microsoft/localizationkit",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[tool.poetry]\nname = \"localizationkit\"\nversion = \"3.1.0\"\ndescription = \"String localization tests\"\n\nlicense = \"MIT\"\n\nauthors = [\"Dale Myers <dalemy@microsoft.com>\"]\n\nreadme = 'README.md'\n\nrepository = \"https://github.com/Microsoft/localizationkit\"\nhomepage = \"https://github.com/Microsoft/localizationkit\"\n\nkeywords = ['localization', 'strings', 'tests']\n\nclassifiers = [\n    'Development Status :: 3 - Alpha',\n    'Intended Audience :: Developers',\n    'Programming Language :: Python :: 3',\n    'Programming Language :: Python :: 3.8',\n    'Programming Language :: Python :: 3.9',\n    'Programming Language :: Python :: 3.10',\n    'Programming Language :: Python :: 3.11',\n    'Topic :: Software Development',\n    'Topic :: Software Development :: Testing',\n    'Topic :: Utilities',\n]\n\n[tool.poetry.dependencies]\npython = \"^3.11\"\ntoml = \"^0.10.2\"\n\n[tool.poetry.dev-dependencies]\nblack = \"25.1.0\"\nmypy = \"1.15.0\"\npylint = \"3.3.4\"\npytest = \"^9.0.3\"\npytest-cov = \"^4.1.0\"\ntypes-toml = \"^0.10.8.7\"\n\n\n[build-system]\nrequires = [\"poetry-core\"]\nbuild-backend = \"poetry.core.masonry.api\"\n",
+      "tests/config.toml": "default_language = \"en\"\nblacklist = []\n\n[comment_similarity]\nmaximum_similarity_ratio = 0.8\n\n[has_comments]\nminimum_comment_length = 25\nminimum_comment_words = 8\n\n[key_length]\nminimum = 3\n\n[token_matching]\nallow_missing_defaults = true\n\n[token_position_identifiers]\nalways = false\n"
+    },
+    "head": {
+      "pyproject.toml": "[tool.poetry]\nname = \"localizationkit\"\nversion = \"3.1.0\"\ndescription = \"String localization tests\"\n\nlicense = \"MIT\"\n\nauthors = [\"Dale Myers <dalemy@microsoft.com>\"]\n\nreadme = 'README.md'\n\nrepository = \"https://github.com/Microsoft/localizationkit\"\nhomepage = \"https://github.com/Microsoft/localizationkit\"\n\nkeywords = ['localization', 'strings', 'tests']\n\nclassifiers = [\n    'Development Status :: 3 - Alpha',\n    'Intended Audience :: Developers',\n    'Programming Language :: Python :: 3',\n    'Programming Language :: Python :: 3.8',\n    'Programming Language :: Python :: 3.9',\n    'Programming Language :: Python :: 3.10',\n    'Programming Language :: Python :: 3.11',\n    'Topic :: Software Development',\n    'Topic :: Software Development :: Testing',\n    'Topic :: Utilities',\n]\n\n[tool.poetry.dependencies]\npython = \"^3.11\"\ntoml = \"^0.10.2\"\n\n[tool.poetry.dev-dependencies]\nblack = \"25.1.0\"\nmypy = \"1.15.0\"\npylint = \"3.3.4\"\npytest = \"^9.0.3\"\npytest-cov = \"^4.1.0\"\ntypes-toml = \"^0.10.8.7\"\n\n\n[build-system]\nrequires = [\"poetry-core\"]\nbuild-backend = \"poetry.core.masonry.api\"\n",
+      "tests/config.toml": "default_language = \"en\"\nblacklist = []\n\n[comment_similarity]\nmaximum_similarity_ratio = 0.8\n\n[has_comments]\nminimum_comment_length = 25\nminimum_comment_words = 8\n\n[key_length]\nminimum = 3\n\n[token_matching]\nallow_missing_defaults = true\n\n[token_position_identifiers]\nalways = false\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSAwYjgxNGM5OTIzNjkyMzlhMjIxZjk3MWIyNjNmZjY3ZmNlNzRhZjc2CnBhcmVudCBjNDQ5YTE5ODNiMjhmMzhmM2VmNmM5YWVjYjUxNDQ1YmJiMTUwOTBiCnBhcmVudCBiNzVkN2Q4OTk4ZGYwY2JhYTZmODk1OGUzMTIxMTMxNGUwOTExZDNlCmF1dGhvciBEYWxlIDwxMzYzMDgyK2RhbGVteWVyc0B1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3ODMzMjIxMjQgKzAxMDAKY29tbWl0dGVyIEdpdEh1YiA8bm9yZXBseUBnaXRodWIuY29tPiAxNzgzMzIyMTI0ICswMTAwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiB3c0ZjQkFBQkNBQVFCUUpxUzFZTUNSQzFhUTd1dTVVaGxBQUE5bDBRQUxFRHNiSitxeHBUOGg4WVJhUkRLK09NCiAzTnBKbkZ5a3pNQUNOclBFVkk0REFxbC83K0tkVzlUYUs4MW5DYkcrdlVRRGNpVHVFRmd4alRTTm93MUhnR1NLCiBqK0k5aHRRMEJvRmNDWFQ2Q2FVQWJxV3F6RzFjWi9INmEyWVY3b0UxaWsvc2N6SnhlQjlHbzFGR0huK25IOXBNCiBhVUZXWGVRaThqNlpadjJSNVREaGRWWEdSdHB5eElkaXNtajJmU1I0dW00UTFLeXl5bGhRcW1Od2d3cjVVeDZ0CiBnQUIyL2FOeXlodjNmcFJEWmNuRFk2UVBSU3NqbnpYMUtubVc0Q0Y4OTI2alhtK0txOTFYbGR4eDExclE3cHlSCiAzaXp6V0htd21uNmgyYWMwUjF4WmNGbHEzNlNjTGpwTWxDV3EyVXZnUTZZSTAwbUVIMnpoeXJpaktCOER5K2tnCiBtZHlQMS9sTlB6N0wyQXRjWnhUQUxNS3h3eEdoZ3p4MU85K3dZc0tpMWdSeTN3YllKQzRRMVFOZjlHcFkrUGdQCiBNekE1L3A4RHlrVEgza1JiWTRjNFA5Q2Y4V0o2anlRajVjL2pCZDdlNlh3cVQvdWgyVld5YVdMR0J6RUhPZFEvCiBVdk52WkVxd3dML3k5Q2pJTWlRWGRVMllGMy9QYjk5ZkVWSzR3UU9CRUc0cDYzSHhxSnNzVVZtTEd0NWp4SWgzCiB1bmZJZjFFVldjbStYSzBYNXBqNG0yd21WNEk2MmR3YzBiWFdhckZVNVhNS1NMT2VXUkF1RnBKd3RTSU5MWkx2CiBqakFmd0cyUWlUU1YzRjZlRHkzbGZEem9MdFJ2TVB2d2VnQTg4dWZDZzErV3pQSzBmdjlxUWdaMW5CYjI4b0IvCiA3RnYxMCtRR3dnY1Rpb3VrVmtmVQogPVdDY04KIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQogCgpNZXJnZSBwdWxsIHJlcXVlc3QgIzE5IGZyb20gbWljcm9zb2Z0L2RhbGVteWVycy9naXRodWItYWN0aW9ucy1jaQoKQWRkIEdpdEh1YiBBY3Rpb25zIHRlc3Qgd29ya2Zsb3c=",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #19 from microsoft/dalemyers/github-actions-ci\n\nAdd GitHub Actions test workflow",
+          "parents": [
+            {
+              "sha": "c449a1983b28f38f3ef6c9aecb51445bbb15090b"
+            },
+            {
+              "sha": "b75d7d8998df0cbaa6f8958e31211314e0911d3e"
+            }
+          ],
+          "sha": "675b08241b039b7569ce495064f596dbc5d8888c",
+          "tree": {
+            "sha": "0b814c992369239a221f971b263ff67fce74af76"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "9906940f61b1f0b533fa7d99baf55178b2808fbe113ea51dfbfad8572ccd5f2b",
+          "spdx": "MIT",
+          "text": "    MIT License\r\n\r\n    Copyright (c) Microsoft Corporation.\r\n\r\n    Permission is hereby granted, free of charge, to any person obtaining a copy\r\n    of this software and associated documentation files (the \"Software\"), to deal\r\n    in the Software without restriction, including without limitation the rights\r\n    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell\r\n    copies of the Software, and to permit persons to whom the Software is\r\n    furnished to do so, subject to the following conditions:\r\n\r\n    The above copyright notice and this permission notice shall be included in all\r\n    copies or substantial portions of the Software.\r\n\r\n    THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\r\n    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\r\n    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\r\n    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\r\n    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\r\n    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\r\n    SOFTWARE\r\n"
+        },
+        "source_sha256": {
+          "localizationkit/__init__.py": "a1e90b2756dafecf664852aff4d85522a4c9c4f44dd6fc851a12c3ba8fbf5fb7",
+          "localizationkit/configuration.py": "1eaf03a5fe22201af8c9bfbd02dc69d1b782bdf69ccdac47c05f59023ec63628",
+          "localizationkit/exceptions.py": "0d82c66ca85938899e5efa9ab5153b202a319c58466a97b079bf440c796d2049",
+          "localizationkit/localization_types.py": "df2dd1c71759279ce7de49ab307460ccfb40c63a169aa9bbe71964f5c42c6f82",
+          "localizationkit/tests/__init__.py": "929d642e74db90ae6a2d5e4548959c0cf1c720d91e09f3e12e4b9ca397b14e5b",
+          "localizationkit/tests/comment_linebreaks.py": "12de575df4a97a212b352b2c39b6b8853b6b54dd7a17024aaec54f67bfa224fb",
+          "localizationkit/tests/comment_similarity.py": "294e4ab304ce223803907a5e233de4ade49e0143532ead7440e6d84f50d27794",
+          "localizationkit/tests/duplicate_keys.py": "c06c0ae71d05a2602962105b350e25078a8d014d974b1f0fc402ccf7c491ecc2",
+          "localizationkit/tests/has_comments.py": "fe07d002ecbe41dc189c009fa0e50b8860613d0705768923e5fa8b5655ea45b4",
+          "localizationkit/tests/has_value.py": "71e0e3fca52a3b7485b196f560b041cccd93b4f90a0eb2a13ab25676ce9d5da5",
+          "localizationkit/tests/invalid_tokens.py": "4f5a82177c7ebd658c3e308618f3e49ed47edb033ad8968607d3cce0bc3ae6f9",
+          "localizationkit/tests/key_length.py": "d042b50ece8f65b4ddbb17cfb4a309c6b637d780d9bffccfe9cf0f5fc1154bd8",
+          "localizationkit/tests/objectivec_alternative_tokens.py": "0b9ef04d1d7c20b5ea9d64c5f44b3df6791216e1efe41aa8d933e1639b98bd38",
+          "localizationkit/tests/placeholder_token_explanation.py": "8cdace89be79a3215e5b553fc90df921c7a0bb470a7590a40a18b1be964879c9",
+          "localizationkit/tests/swift_interpolation.py": "8beb62dd861f4dc4e48732c75740dccbc1a70b1402962248c55226f0f838e986",
+          "localizationkit/tests/test_case.py": "2a3fe1b4df00028c205610951e5f4464fc5565a2118bed80c6caf9b396499f93",
+          "localizationkit/tests/token_adjacency.py": "bf58b83674e448f8544c5d091abfce9326bd14c5683deb14ffb9b9a8e96b89c2",
+          "localizationkit/tests/token_matching.py": "cbf2e6449146a835d4307d8a4a45c513f51e47c13dd0664f9078993933682cc4",
+          "localizationkit/tests/token_position_identifiers.py": "577835a8c15b9675af8d0aa51b9361ae5f3b12a8a080a0876821f43e5032af35",
+          "localizationkit/utility_types.py": "e5ee5613731fe5c526fde3eae2a8ed2d26728ee6925f681d8f76867f04e05d7a",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/conftest.py": "dbd37a730468422f5eda296497c2b90dc06f403b64036f84d9c2d36090ef3e1c",
+          "tests/test_base_calls.py": "90aaf58f72cf92c2dfd20e6c2e7e19f4931b76c12eddf2e7307af0b119a8a2c7",
+          "tests/test_comment_linebreaks.py": "544e601e4432924f16806819ddcb2c1d0d5a75cfe15407415cea9d0f520f37e8",
+          "tests/test_comment_similarity.py": "4ffc0c0d9a95911759b8260d3661aff920d05df708558687b25e38d41a7bf1b2",
+          "tests/test_duplicate_keys.py": "454f711365a48a27176f7768702ef0c83dc0f1fc56978c8d7d3fc0572bd626d0",
+          "tests/test_has_comments.py": "79b4f1cfdbb521c2a941e1e7616583ad4352c8e885e9f27b4df4c50b73c800b4",
+          "tests/test_has_value.py": "f638fbbf0219e01c3d055dd81943d47e920effe558dc783841ae3c68c4beffa3",
+          "tests/test_invalid_tokens.py": "fb09510e4e995384f4ca57c072d0bc59857f68497f648daccc98200bc96523ed",
+          "tests/test_key_length.py": "a276004aae65a80a51a2b9cc59ccc77b446e96e941adbf99a0b25e49e39ec0e2",
+          "tests/test_objectivec_alternative_tokens.py": "0a1986e95e5896f0c373daf02f786d378d86709b6b93643ec59924ee18e81932",
+          "tests/test_placeholder_token_explanation.py": "5e0bc679b9907568715341f049d1685ac0d2aa22f231f81d346b5c715c29bb2a",
+          "tests/test_position_identifiers.py": "6c66f474fcfdf20b0142e14a1c9331c8af9601f44fc70694be5d51a18024232a",
+          "tests/test_swift_interpolation.py": "ce8f532e428699f96d7443fa36df487e246db2904288c83c654f3e1d72bfcdd3",
+          "tests/test_token_adjacency.py": "a0ec302f7a9d26730af8fe2ffdcdb971322fd0f8bb39931d0dd5c1e01f53abba",
+          "tests/test_token_matching.py": "39f2470f596100c478f9f63b1900079683778fd56032e7fd7b91424a2fb8d234"
+        },
+        "tree": {
+          "sha": "0b814c992369239a221f971b263ff67fce74af76",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".azure",
+              "sha": "76ecdf8e9a15de33690d52893430b9fd50d38a8f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".azure/publish.yml",
+              "sha": "2e04e3d0d4ece893f1803e2e3b19b65032202030",
+              "size": 994,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "b1167fb88b95074069bf0cd0a79cccdd93798e88",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "3ed2c7b5b4d8d590227a580f32c4f2ab030d996a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test.yml",
+              "sha": "24d915b821e0e52794f41ddf0b82ccacc3a99428",
+              "size": 1672,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "76bf381cd0f1463f40ee55f477928e5ab1723207",
+              "size": 106,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".vscode",
+              "sha": "026f28dbde4f2e67c39cd6bdb0ed12b25aa9d33c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".vscode/settings.json",
+              "sha": "7d94bd46c20df1e144a073a473c1f720f14fa79c",
+              "size": 295,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CODE_OF_CONDUCT.md",
+              "sha": "c72a5749c52ac97bca71c672ef5295d303d22b05",
+              "size": 453,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "3d8b93bc7987d14c848448c089e2ae15311380d7",
+              "size": 1162,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "25891410217234cc3092a2832ce48b3cfec37a2e",
+              "size": 10341,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "SECURITY.md",
+              "sha": "b40ff15f9cdeb76e79c8602fc8f6af8364565810",
+              "size": 2414,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "localizationkit",
+              "sha": "2a1ccfe605d30f25ac270465f579473eb6ce96ca",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/__init__.py",
+              "sha": "0cfc86b829495107c7dd08b6e984773dc51b2c21",
+              "size": 2056,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/configuration.py",
+              "sha": "56ca683a90c2c08a2e30acc74d90e1df65b78cab",
+              "size": 1527,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/exceptions.py",
+              "sha": "80c8c9ddb10c9435c2ad69a0bafbdd5a6de0e95f",
+              "size": 261,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/localization_types.py",
+              "sha": "f8fe547c98bf2021b63dfc53494304591c309c6e",
+              "size": 3496,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "localizationkit/tests",
+              "sha": "555065100b02708363445c2b64fcbbc5d800cc20",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/__init__.py",
+              "sha": "0ca7a82c94111b04c970b10beb180a35f451b587",
+              "size": 624,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/comment_linebreaks.py",
+              "sha": "df641322c3cd7af83edc237a9cf2b851232ce3db",
+              "size": 890,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/comment_similarity.py",
+              "sha": "4ffe6f667d67800924866070de41cc1431e5925c",
+              "size": 1241,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/duplicate_keys.py",
+              "sha": "52a73267a7f19c3c9b074502af54bc006a4911ee",
+              "size": 1237,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/has_comments.py",
+              "sha": "95212b4366fc6fabb3a8bb6fac30a20432532b1a",
+              "size": 1716,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/has_value.py",
+              "sha": "485a7b6601690bac0d9811634b5a788f93524a6e",
+              "size": 1004,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/invalid_tokens.py",
+              "sha": "a4ff908dbd7da3dbece00961a26a3c933ffeffca",
+              "size": 1011,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/key_length.py",
+              "sha": "eeed697d5a5484b5189b1522e13bc21b8d34c681",
+              "size": 1568,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/objectivec_alternative_tokens.py",
+              "sha": "b7cef605a2ddd97e2b470320f8ac3b1382057194",
+              "size": 1282,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/placeholder_token_explanation.py",
+              "sha": "3cd680644d8a51389db36f8579d30775085bc44b",
+              "size": 1450,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/swift_interpolation.py",
+              "sha": "d8622f08979415306ed40cb94338a548912ff5a8",
+              "size": 982,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/test_case.py",
+              "sha": "245346b0289b4f0b7a761fef322f9c9ab58ed56a",
+              "size": 3021,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/token_adjacency.py",
+              "sha": "7806932d0ddd7cd1ac8209aa279422e92f6fbbfd",
+              "size": 2104,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/token_matching.py",
+              "sha": "6c6955c51bf8cdeea47bfb60ac23074d42cc787a",
+              "size": 1867,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/token_position_identifiers.py",
+              "sha": "255ae5783caaeaf00089e90c6ce378578d02ae0a",
+              "size": 1989,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/utility_types.py",
+              "sha": "15c2ff79643c40b111bc09150d3b53390119c5d1",
+              "size": 1200,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "b89c983ee5b63da16a0e312505bca68bc39b5f16",
+              "size": 29330,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pylintrc",
+              "sha": "ac104a1cfa47a786f2816ce6f05f7acd55ec666d",
+              "size": 1501,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "9fee7aacd8b3a60c3b9eeb579969fc72b67321af",
+              "size": 1083,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "stylecheck.sh",
+              "sha": "324360e7dbf3a5457ab094ef906959f10c13ad13",
+              "size": 201,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "test.sh",
+              "sha": "b839fe6b7e38cf1d586c533f7467d8e66d5a2fad",
+              "size": 131,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "ee910339eab261b913a37540c922bd66255b9700",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/config.toml",
+              "sha": "c36413361bf74e86242bddd965c1208c3b374462",
+              "size": 281,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "97a7abdbcfd6aacc2a45a2a2480255326e7c2cc3",
+              "size": 557,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_base_calls.py",
+              "sha": "87220639f3176c0c9eb6cfc6272721951e6453de",
+              "size": 459,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_comment_linebreaks.py",
+              "sha": "b516ba638493b7322ac752ac3c7b36926039bc27",
+              "size": 1637,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_comment_similarity.py",
+              "sha": "d4089144a952753ef29f0d23f0d28e2b28628fa9",
+              "size": 598,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_duplicate_keys.py",
+              "sha": "e0ffee4ab3d305ff5275382a47b21ab104014b95",
+              "size": 1555,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_has_comments.py",
+              "sha": "3ac2a6bacbf3159c690ff78933c6cf243f254425",
+              "size": 1238,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_has_value.py",
+              "sha": "5e4cf358cbb5fcac5360f801b21a8484b8c98de7",
+              "size": 1165,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_invalid_tokens.py",
+              "sha": "cd26fbb59f3c4a72cbb56b74b929ae433006bfda",
+              "size": 1798,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_key_length.py",
+              "sha": "cbdfa7f58d2893495cf9be52d39b00eb9fc54283",
+              "size": 1435,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_objectivec_alternative_tokens.py",
+              "sha": "1461fee257774a7e960b7476e582eacbd60f28e1",
+              "size": 1181,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_placeholder_token_explanation.py",
+              "sha": "1cb936aacc4df150cc6f918d489c988fdc5ce474",
+              "size": 2149,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_position_identifiers.py",
+              "sha": "b0c951735c307c594a2036d6c4cbea9eaa76d9d5",
+              "size": 1709,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_swift_interpolation.py",
+              "sha": "82d9f8ea30fb5f414a90f0fb80f622f96f3a89ff",
+              "size": 1456,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_token_adjacency.py",
+              "sha": "936615103edc42278859fe0c262faf0c2609cec1",
+              "size": 1801,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_token_matching.py",
+              "sha": "cbcb06d96a193c33a7bb05c91514cfec7fdad734",
+              "size": 2469,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA0ZmJkYWJhZGQ3N2E3MjhlOTA5Y2U0NTIzODJjMzU2YTMwMjMyMjhhCnBhcmVudCA2NzViMDgyNDFiMDM5Yjc1NjljZTQ5NTA2NGY1OTZkYmM1ZDg4ODhjCnBhcmVudCAwMzgyOTZiZjE5NTUzYjFmNGI4Nzk5MzNjNTZjNGNjN2U0YWUwMDg1CmF1dGhvciBEYWxlIDwxMzYzMDgyK2RhbGVteWVyc0B1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3ODMzMjI0OTkgKzAxMDAKY29tbWl0dGVyIEdpdEh1YiA8bm9yZXBseUBnaXRodWIuY29tPiAxNzgzMzIyNDk5ICswMTAwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiB3c0ZjQkFBQkNBQVFCUUpxUzFlRENSQzFhUTd1dTVVaGxBQUFVdlVRQUNDbmJIVlZDVklBTDNxOEpDbVQ5RFZuCiBIY1IrM3p0Q0VMTmV3YmlGSkdtUXdOUUxvdFptdmErZlV1U3UwNlNETUNBcTgvWVZaWnRXak5kM1QzYnNyYnZvCiBxekE4TG8yTDR0WklqbEplN1ZoMDQxbGh5V1hSalR0M2c3R0F2ejNYRXNKdC82Tnp2WVI3YjJwYUwyV3lReUdMCiBudmJZdjR5K2c0ODdQeU1KWm1RZ3o0dWhFSUh4Vk9EeFM0ckdways3YnBXNUJlcm8rRHhsL28zUkhtemN6U09HCiBpb3hGZzcrK29SdndWRC9ZWnZZT01yZ2xnQWFUS1cweWwrcTZlUWI1Mi92dmhJYVN3VDZHc3NSMWVFdUZxaG9GCiB3YjFlU3VLclhrN2psQ3k3SjY2WjRkZkZYTXp3SVhnaDlSY2NnYTZvUmprNkpvMFAyYktkek0zTkhJdXorekx6CiA1VytCWDJOWGE4R0hRRGJ3cStBMHJLR2tSZXA3aXhxU1RyM05GbWphVUZsb1RCQVRwQkd6SUMrcGVVUDRWQ243CiAzeEhlOGd3WkJEVUtEVjhIcERYZ05aMVYrK3BuTk5qdzNVdDZKQXJGWTBYZmlySFR3ejVOZ2RuMWZXZkc3Ky80CiBsZENRcGdHdEpwMnYvNmx0eWZML2haaVlib2M5ZnR4aktIelYvV1BGQ2JPUUdQVUZReVBWZUZBRlVSMndxaE43CiBEWHBFVWttTnFBeEFoOVpLT3pyazFJc21PMTIzRzZXQjlMTlRtakVLTGYxVUwyMTJsNnlLSDhWWHNNTFBlazZICiA4Um9MMWowbVJLclZWV1h5M01NTzJUOE5haVB0TURLbWVFVXdBOTRkeFBXRk1qNGRIUE5paEtLL3VibUZReHpkCiBOYmxYRkZrT3lXWi9ZVlFSdVplbQogPVA5aTAKIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQogCgpNZXJnZSBwdWxsIHJlcXVlc3QgIzE4IGZyb20gbWljcm9zb2Z0L2RhbGVteWVycy9maXgtaW52YWxpZC10b2tlbnMtcGVyY2VudAoKRml4IGludmFsaWRfdG9rZW5zIGZhbHNlIHBvc2l0aXZlIG9uICIlJSIgYmVmb3JlIHB1bmN0dWF0aW9u",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #18 from microsoft/dalemyers/fix-invalid-tokens-percent\n\nFix invalid_tokens false positive on \"%%\" before punctuation",
+          "parents": [
+            {
+              "sha": "675b08241b039b7569ce495064f596dbc5d8888c"
+            },
+            {
+              "sha": "038296bf19553b1f4b879933c56c4cc7e4ae0085"
+            }
+          ],
+          "sha": "7773efc36a4f6b33522d18291d327dc5bf96adbb",
+          "tree": {
+            "sha": "4fbdabadd77a728e909ce452382c356a3023228a"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "9906940f61b1f0b533fa7d99baf55178b2808fbe113ea51dfbfad8572ccd5f2b",
+          "spdx": "MIT",
+          "text": "    MIT License\r\n\r\n    Copyright (c) Microsoft Corporation.\r\n\r\n    Permission is hereby granted, free of charge, to any person obtaining a copy\r\n    of this software and associated documentation files (the \"Software\"), to deal\r\n    in the Software without restriction, including without limitation the rights\r\n    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell\r\n    copies of the Software, and to permit persons to whom the Software is\r\n    furnished to do so, subject to the following conditions:\r\n\r\n    The above copyright notice and this permission notice shall be included in all\r\n    copies or substantial portions of the Software.\r\n\r\n    THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\r\n    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\r\n    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\r\n    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\r\n    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\r\n    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\r\n    SOFTWARE\r\n"
+        },
+        "source_sha256": {
+          "localizationkit/__init__.py": "a1e90b2756dafecf664852aff4d85522a4c9c4f44dd6fc851a12c3ba8fbf5fb7",
+          "localizationkit/configuration.py": "1eaf03a5fe22201af8c9bfbd02dc69d1b782bdf69ccdac47c05f59023ec63628",
+          "localizationkit/exceptions.py": "0d82c66ca85938899e5efa9ab5153b202a319c58466a97b079bf440c796d2049",
+          "localizationkit/localization_types.py": "df2dd1c71759279ce7de49ab307460ccfb40c63a169aa9bbe71964f5c42c6f82",
+          "localizationkit/tests/__init__.py": "929d642e74db90ae6a2d5e4548959c0cf1c720d91e09f3e12e4b9ca397b14e5b",
+          "localizationkit/tests/comment_linebreaks.py": "12de575df4a97a212b352b2c39b6b8853b6b54dd7a17024aaec54f67bfa224fb",
+          "localizationkit/tests/comment_similarity.py": "294e4ab304ce223803907a5e233de4ade49e0143532ead7440e6d84f50d27794",
+          "localizationkit/tests/duplicate_keys.py": "c06c0ae71d05a2602962105b350e25078a8d014d974b1f0fc402ccf7c491ecc2",
+          "localizationkit/tests/has_comments.py": "fe07d002ecbe41dc189c009fa0e50b8860613d0705768923e5fa8b5655ea45b4",
+          "localizationkit/tests/has_value.py": "71e0e3fca52a3b7485b196f560b041cccd93b4f90a0eb2a13ab25676ce9d5da5",
+          "localizationkit/tests/invalid_tokens.py": "9ca646d14583b686a47ea6cf7a703cc8e2e725b9e83cfc8da4392cf19382e59b",
+          "localizationkit/tests/key_length.py": "d042b50ece8f65b4ddbb17cfb4a309c6b637d780d9bffccfe9cf0f5fc1154bd8",
+          "localizationkit/tests/objectivec_alternative_tokens.py": "0b9ef04d1d7c20b5ea9d64c5f44b3df6791216e1efe41aa8d933e1639b98bd38",
+          "localizationkit/tests/placeholder_token_explanation.py": "8cdace89be79a3215e5b553fc90df921c7a0bb470a7590a40a18b1be964879c9",
+          "localizationkit/tests/swift_interpolation.py": "8beb62dd861f4dc4e48732c75740dccbc1a70b1402962248c55226f0f838e986",
+          "localizationkit/tests/test_case.py": "2a3fe1b4df00028c205610951e5f4464fc5565a2118bed80c6caf9b396499f93",
+          "localizationkit/tests/token_adjacency.py": "bf58b83674e448f8544c5d091abfce9326bd14c5683deb14ffb9b9a8e96b89c2",
+          "localizationkit/tests/token_matching.py": "cbf2e6449146a835d4307d8a4a45c513f51e47c13dd0664f9078993933682cc4",
+          "localizationkit/tests/token_position_identifiers.py": "577835a8c15b9675af8d0aa51b9361ae5f3b12a8a080a0876821f43e5032af35",
+          "localizationkit/utility_types.py": "e5ee5613731fe5c526fde3eae2a8ed2d26728ee6925f681d8f76867f04e05d7a",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/conftest.py": "dbd37a730468422f5eda296497c2b90dc06f403b64036f84d9c2d36090ef3e1c",
+          "tests/test_base_calls.py": "90aaf58f72cf92c2dfd20e6c2e7e19f4931b76c12eddf2e7307af0b119a8a2c7",
+          "tests/test_comment_linebreaks.py": "544e601e4432924f16806819ddcb2c1d0d5a75cfe15407415cea9d0f520f37e8",
+          "tests/test_comment_similarity.py": "4ffc0c0d9a95911759b8260d3661aff920d05df708558687b25e38d41a7bf1b2",
+          "tests/test_duplicate_keys.py": "454f711365a48a27176f7768702ef0c83dc0f1fc56978c8d7d3fc0572bd626d0",
+          "tests/test_has_comments.py": "79b4f1cfdbb521c2a941e1e7616583ad4352c8e885e9f27b4df4c50b73c800b4",
+          "tests/test_has_value.py": "f638fbbf0219e01c3d055dd81943d47e920effe558dc783841ae3c68c4beffa3",
+          "tests/test_invalid_tokens.py": "6946c27d69b403b76194c9906e659b2026d7c7cd4f5f59acdf42b68cea0a4cf5",
+          "tests/test_key_length.py": "a276004aae65a80a51a2b9cc59ccc77b446e96e941adbf99a0b25e49e39ec0e2",
+          "tests/test_objectivec_alternative_tokens.py": "0a1986e95e5896f0c373daf02f786d378d86709b6b93643ec59924ee18e81932",
+          "tests/test_placeholder_token_explanation.py": "5e0bc679b9907568715341f049d1685ac0d2aa22f231f81d346b5c715c29bb2a",
+          "tests/test_position_identifiers.py": "6c66f474fcfdf20b0142e14a1c9331c8af9601f44fc70694be5d51a18024232a",
+          "tests/test_swift_interpolation.py": "ce8f532e428699f96d7443fa36df487e246db2904288c83c654f3e1d72bfcdd3",
+          "tests/test_token_adjacency.py": "a0ec302f7a9d26730af8fe2ffdcdb971322fd0f8bb39931d0dd5c1e01f53abba",
+          "tests/test_token_matching.py": "39f2470f596100c478f9f63b1900079683778fd56032e7fd7b91424a2fb8d234"
+        },
+        "tree": {
+          "sha": "4fbdabadd77a728e909ce452382c356a3023228a",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".azure",
+              "sha": "76ecdf8e9a15de33690d52893430b9fd50d38a8f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".azure/publish.yml",
+              "sha": "2e04e3d0d4ece893f1803e2e3b19b65032202030",
+              "size": 994,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "b1167fb88b95074069bf0cd0a79cccdd93798e88",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "3ed2c7b5b4d8d590227a580f32c4f2ab030d996a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test.yml",
+              "sha": "24d915b821e0e52794f41ddf0b82ccacc3a99428",
+              "size": 1672,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "76bf381cd0f1463f40ee55f477928e5ab1723207",
+              "size": 106,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".vscode",
+              "sha": "026f28dbde4f2e67c39cd6bdb0ed12b25aa9d33c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".vscode/settings.json",
+              "sha": "7d94bd46c20df1e144a073a473c1f720f14fa79c",
+              "size": 295,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CODE_OF_CONDUCT.md",
+              "sha": "c72a5749c52ac97bca71c672ef5295d303d22b05",
+              "size": 453,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "3d8b93bc7987d14c848448c089e2ae15311380d7",
+              "size": 1162,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "25891410217234cc3092a2832ce48b3cfec37a2e",
+              "size": 10341,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "SECURITY.md",
+              "sha": "b40ff15f9cdeb76e79c8602fc8f6af8364565810",
+              "size": 2414,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "localizationkit",
+              "sha": "5a20b38e38c08f8fe758f0b1271d5472540fb2f2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/__init__.py",
+              "sha": "0cfc86b829495107c7dd08b6e984773dc51b2c21",
+              "size": 2056,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/configuration.py",
+              "sha": "56ca683a90c2c08a2e30acc74d90e1df65b78cab",
+              "size": 1527,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/exceptions.py",
+              "sha": "80c8c9ddb10c9435c2ad69a0bafbdd5a6de0e95f",
+              "size": 261,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/localization_types.py",
+              "sha": "f8fe547c98bf2021b63dfc53494304591c309c6e",
+              "size": 3496,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "localizationkit/tests",
+              "sha": "fc6a96a8c98bda03422633bf076ca236cc389a3b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/__init__.py",
+              "sha": "0ca7a82c94111b04c970b10beb180a35f451b587",
+              "size": 624,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/comment_linebreaks.py",
+              "sha": "df641322c3cd7af83edc237a9cf2b851232ce3db",
+              "size": 890,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/comment_similarity.py",
+              "sha": "4ffe6f667d67800924866070de41cc1431e5925c",
+              "size": 1241,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/duplicate_keys.py",
+              "sha": "52a73267a7f19c3c9b074502af54bc006a4911ee",
+              "size": 1237,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/has_comments.py",
+              "sha": "95212b4366fc6fabb3a8bb6fac30a20432532b1a",
+              "size": 1716,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/has_value.py",
+              "sha": "485a7b6601690bac0d9811634b5a788f93524a6e",
+              "size": 1004,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/invalid_tokens.py",
+              "sha": "65e16977501dcf245600bea7f8f78ea495abe2ac",
+              "size": 1580,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/key_length.py",
+              "sha": "eeed697d5a5484b5189b1522e13bc21b8d34c681",
+              "size": 1568,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/objectivec_alternative_tokens.py",
+              "sha": "b7cef605a2ddd97e2b470320f8ac3b1382057194",
+              "size": 1282,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/placeholder_token_explanation.py",
+              "sha": "3cd680644d8a51389db36f8579d30775085bc44b",
+              "size": 1450,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/swift_interpolation.py",
+              "sha": "d8622f08979415306ed40cb94338a548912ff5a8",
+              "size": 982,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/test_case.py",
+              "sha": "245346b0289b4f0b7a761fef322f9c9ab58ed56a",
+              "size": 3021,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/token_adjacency.py",
+              "sha": "7806932d0ddd7cd1ac8209aa279422e92f6fbbfd",
+              "size": 2104,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/token_matching.py",
+              "sha": "6c6955c51bf8cdeea47bfb60ac23074d42cc787a",
+              "size": 1867,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/tests/token_position_identifiers.py",
+              "sha": "255ae5783caaeaf00089e90c6ce378578d02ae0a",
+              "size": 1989,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "localizationkit/utility_types.py",
+              "sha": "15c2ff79643c40b111bc09150d3b53390119c5d1",
+              "size": 1200,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "b89c983ee5b63da16a0e312505bca68bc39b5f16",
+              "size": 29330,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pylintrc",
+              "sha": "ac104a1cfa47a786f2816ce6f05f7acd55ec666d",
+              "size": 1501,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "9fee7aacd8b3a60c3b9eeb579969fc72b67321af",
+              "size": 1083,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "stylecheck.sh",
+              "sha": "324360e7dbf3a5457ab094ef906959f10c13ad13",
+              "size": 201,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "test.sh",
+              "sha": "b839fe6b7e38cf1d586c533f7467d8e66d5a2fad",
+              "size": 131,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "2c570dee6829ca20d34797e3d3fa365d43ae8e96",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/config.toml",
+              "sha": "c36413361bf74e86242bddd965c1208c3b374462",
+              "size": 281,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "97a7abdbcfd6aacc2a45a2a2480255326e7c2cc3",
+              "size": 557,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_base_calls.py",
+              "sha": "87220639f3176c0c9eb6cfc6272721951e6453de",
+              "size": 459,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_comment_linebreaks.py",
+              "sha": "b516ba638493b7322ac752ac3c7b36926039bc27",
+              "size": 1637,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_comment_similarity.py",
+              "sha": "d4089144a952753ef29f0d23f0d28e2b28628fa9",
+              "size": 598,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_duplicate_keys.py",
+              "sha": "e0ffee4ab3d305ff5275382a47b21ab104014b95",
+              "size": 1555,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_has_comments.py",
+              "sha": "3ac2a6bacbf3159c690ff78933c6cf243f254425",
+              "size": 1238,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_has_value.py",
+              "sha": "5e4cf358cbb5fcac5360f801b21a8484b8c98de7",
+              "size": 1165,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_invalid_tokens.py",
+              "sha": "9ffaf0a92a2a99b82f211c0e2980d851daa2c897",
+              "size": 2108,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_key_length.py",
+              "sha": "cbdfa7f58d2893495cf9be52d39b00eb9fc54283",
+              "size": 1435,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_objectivec_alternative_tokens.py",
+              "sha": "1461fee257774a7e960b7476e582eacbd60f28e1",
+              "size": 1181,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_placeholder_token_explanation.py",
+              "sha": "1cb936aacc4df150cc6f918d489c988fdc5ce474",
+              "size": 2149,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_position_identifiers.py",
+              "sha": "b0c951735c307c594a2036d6c4cbea9eaa76d9d5",
+              "size": 1709,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_swift_interpolation.py",
+              "sha": "82d9f8ea30fb5f414a90f0fb80f622f96f3a89ff",
+              "size": 1456,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_token_adjacency.py",
+              "sha": "936615103edc42278859fe0c262faf0c2609cec1",
+              "size": 1801,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_token_matching.py",
+              "sha": "cbcb06d96a193c33a7bb05c91514cfec7fdad734",
+              "size": 2469,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "uv.lock",
+              "sha": "bda0207302bb6b6a47089d74f8e49b3f409e66dc",
+              "size": 52,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {
+      "tests/config.toml": {
+        "blob": "c36413361bf74e86242bddd965c1208c3b374462",
+        "bytes": 281,
+        "sha256": "e9b3e39b949081f3c86fa789d4d7c60a4205de0e43f6608ee0c7489f1211b7cc"
+      }
+    },
+    "head": {
+      "tests/config.toml": {
+        "blob": "c36413361bf74e86242bddd965c1208c3b374462",
+        "bytes": 281,
+        "sha256": "e9b3e39b949081f3c86fa789d4d7c60a4205de0e43f6608ee0c7489f1211b7cc"
+      }
+    }
+  }
+}

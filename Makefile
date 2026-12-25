@@ -495,7 +495,7 @@ benchmark-impact:
 profile-impact:
 	@.venv/bin/python -m scripts.profile_impact
 check-fast: check-static
-	.venv/bin/pytest --no-cov tests/test_http_*.py tests/test_impact_*.py tests/test_scope_*.py tests/test_package_*.py tests/test_batch_*.py tests/test_helper_*.py tests/test_revision_evidence.py tests/test_transfer_replay.py
+	.venv/bin/pytest --no-cov tests/test_http_*.py tests/test_impact_*.py tests/test_scope_*.py tests/test_package_*.py tests/test_batch_*.py tests/test_helper_*.py tests/test_argument_*.py tests/test_revision_evidence.py tests/test_transfer_replay.py
 	$(MAKE) evaluate evaluate-fixed-budget
 
 .PHONY: evaluate-module-scope compare-scope explain-scope benchmark-scope profile-scope
@@ -535,3 +535,13 @@ benchmark-helper:
 	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_helper
 profile-helper:
 	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.profile_helper
+
+.PHONY: evaluate-argument-dispatch compare-arguments benchmark-arguments profile-arguments
+evaluate-argument-dispatch:
+	@.venv/bin/python -m scripts.evaluate_argument_dispatch $(ARGUMENT_FLAGS)
+compare-arguments:
+	@.venv/bin/python -m scripts.compare_arguments
+benchmark-arguments:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_arguments
+profile-arguments:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.profile_arguments
