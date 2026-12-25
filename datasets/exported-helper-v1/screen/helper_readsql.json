@@ -1,0 +1,731 @@
+{
+  "change_url": "https://github.com/AzisK/readsql/commit/745d0f6702f5fd9a13dacd9aff7a05039878bf68",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_files.py::test_read_file_wrap",
+        "tests/test_files.py::test_read_file_wrap.test_read_file",
+        "tests/test_files.py::test_read_python_file_variable_wrap",
+        "tests/test_files.py::test_read_python_file_variable_wrap.test_read_python_file",
+        "tests/test_files.py::test_read_python_file_variables_wrap",
+        "tests/test_files.py::test_read_python_file_variables_wrap.test_read_python_file",
+        "tests/test_files.py::test_read_python_file_wrap",
+        "tests/test_files.py::test_read_python_file_wrap.test_read_python_file",
+        "tests/test_files.py::test_read_python_multifile_wrap",
+        "tests/test_files.py::test_read_python_multifile_wrap.test_read_python_multifile",
+        "tests/test_strings.py::test_command_line_string",
+        "tests/test_strings.py::test_command_line_strings",
+        "tests/test_strings.py::test_create_table_if_not_exists",
+        "tests/test_strings.py::test_distinct",
+        "tests/test_strings.py::test_double_select",
+        "tests/test_strings.py::test_is_not_null",
+        "tests/test_strings.py::test_select_from_groub_by_where"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 17,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_files.py::test_read_file_wrap",
+        "tests/test_files.py::test_read_file_wrap.test_read_file",
+        "tests/test_files.py::test_read_python_file_variable_wrap",
+        "tests/test_files.py::test_read_python_file_variable_wrap.test_read_python_file",
+        "tests/test_files.py::test_read_python_file_variables_wrap",
+        "tests/test_files.py::test_read_python_file_variables_wrap.test_read_python_file",
+        "tests/test_files.py::test_read_python_file_wrap",
+        "tests/test_files.py::test_read_python_file_wrap.test_read_python_file",
+        "tests/test_files.py::test_read_python_multifile_wrap",
+        "tests/test_files.py::test_read_python_multifile_wrap.test_read_python_multifile",
+        "tests/test_strings.py::test_command_line_string",
+        "tests/test_strings.py::test_command_line_strings",
+        "tests/test_strings.py::test_create_table_if_not_exists",
+        "tests/test_strings.py::test_distinct",
+        "tests/test_strings.py::test_double_select",
+        "tests/test_strings.py::test_is_not_null",
+        "tests/test_strings.py::test_select_from_groub_by_where"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 17,
+      "unparseable_files": []
+    }
+  },
+  "id": "helper_readsql",
+  "inputs": {
+    "base": {
+      "files": {
+        "readsql/__init__.py": "",
+        "readsql/__main__.py": "import os\nimport re\n\nfrom readsql.parse_args import parse_args\nfrom readsql.parse_args import validate\n\nDIR = os.path.dirname(__file__)\n\n\ndef replace(lines, substitution):\n    regex = [m for m in re.finditer(substitution['regex'], lines, re.IGNORECASE)]\n    for g in regex:\n        start = g.start(substitution['group'])\n        lines = replace_part_of_string(lines, substitution['substitute'], start)\n    return lines\n\n\ndef replace_part_of_string(string, part, start):\n    string = string[:start] + part + string[start + len(part) :]\n    return string\n\n\ndef write_file(file_name, lines):\n    with open(file_name, 'w') as out:\n        out.write(lines)\n\n\ndef read_file(file_name, inplace=True):\n    with open(file_name, 'r') as inp:\n        lines = inp.read()\n\n        for sub in read_regexes():\n            lines = replace(lines, sub)\n\n        if not inplace:\n            return lines\n\n        write_file(file_name, lines)\n\n\ndef read_python_file(file_name, variables=None, inplace=True):\n    variables = variables if variables else ['query']\n    variables_regex = (\n        f\"(?:{'|'.join(variables)})\" if len(variables) > 1 else variables[0]\n    )\n\n    with open(file_name, 'r') as inp:\n        lines = inp.read()\n        subs = []\n\n        regex = [\n            m\n            for m in re.finditer(\n                r'(?:\\s*'\n                + variables_regex\n                + r'\\s*=\\s*\\(?\\s*f?)(?:\"{1,3}|\\'{1,3})([^\"]*)(:?\"|\\')',\n                lines,\n            )\n        ]\n        if regex:\n            subs = read_regexes()\n        for g in regex:\n            query = lines[g.start(1) : g.end(1)]\n\n            for sub in subs:\n                query = replace(query, sub)\n\n            lines = replace_part_of_string(lines, query, g.start(1))\n\n        if not inplace:\n            return lines\n\n        with open(file_name, 'w') as out:\n            out.write(lines)\n\n\ndef read(string):\n    for sub in read_regexes():\n        string = replace(string, sub)\n\n    return string\n\n\ndef read_regexes():\n    file_name = f'{DIR}/regexes.txt'\n\n    rules = []\n\n    with open(file_name, 'r') as inp:\n        for line in inp:\n            if line.startswith('#') or not line.strip():\n                continue\n\n            regex_line = line.split('__')\n            regex_dict = {\n                'substitute': regex_line[0],\n                'regex': regex_line[1],\n                'group': int(regex_line[2]),\n            }\n\n            rules.append(regex_dict)\n\n    return rules\n\n\ndef command_line_file(args):\n    validate(args)\n    aggregate = []\n\n    for path in args.path:\n        if path.endswith('.py'):\n            lines = read_python_file(path, args.python_var, inplace=False)\n        else:\n            lines = read_file(path, inplace=False)\n\n        if args.nothing:\n            print(f'{path} would be reformatted to:\\n', lines)\n            aggregate.append(lines)\n        else:\n            print(f'{path} has been reformatted to:\\n', lines)\n\n            with open(path, 'w') as out:\n                out.write(lines)\n\n    if args.nothing:\n        return aggregate\n\n\ndef command_line():\n    args = parse_args()\n    if args.string:\n        print('\\n'.join([read(p) + '\\n' for p in args.path]))\n    else:\n        command_line_file(args)\n\n\nif __name__ == '__main__':\n    command_line()\n",
+        "readsql/parse_args.py": "import argparse\nimport os\nimport sys\n\n\ndef parse_args():\n    parser = argparse.ArgumentParser(\n        prog='readsql', description='Convert SQL to most human readable format'\n    )\n    parser.add_argument('path', nargs='+', help='Path to the file to be converted')\n    parser.add_argument('-s', '--string', action='store_true', help='Read a string')\n    parser.add_argument(\n        '-n', '--nothing', action='store_true', help='Do nothing to the file'\n    )\n    parser.add_argument(\n        '-py',\n        '--python_var',\n        nargs='+',\n        default=['query'],\n        help='Look for certain variables in a Python file (default variable is query)',\n    )\n\n    args = parser.parse_args()\n\n    return args\n\n\ndef validate(args):\n    paths = args.path\n    for path in paths:\n        if not os.path.isfile(path):\n            print('The file path specified does not exist')\n            sys.exit()\n",
+        "setup.py": "# -*- coding: utf-8 -*-\nfrom setuptools import setup\n\npackages = ['readsql']\n\npackage_data = {'': ['*']}\n\ninstall_requires = ['argparse>=1.4.0,<2.0.0']\n\nentry_points = {'console_scripts': ['readsql = readsql.__main__:command_line']}\n\nsetup_kwargs = {\n    'name': 'readsql',\n    'version': '0.1.0',\n    'description': 'Convert SQL to most human readable format',\n    'long_description': '# readsql\\n\\nConvert SQL to most human readable format\\n\\nIt can convert SQL code and even SQL strings in other languages (only Python at the moment)\\n\\n# Installation\\n\\n`pip install readsql`\\n\\n# Usage\\n\\n1. Format SQL code provided in command line\\n    - `readsql <SQL_STRING> -s`\\n2. Format an SQL file\\n    - `readsql <FILE_PATH>`\\n\\n# Usage examples\\n\\n1. `readsql <SQL_STRING> -s`\\n    - `readsql \\'select sushi from tokyo\\' -s`\\n    - returns `SELECT sushi FROM tokyo`\\n2. `readsql <FILE_PATH>`\\n    1. `readsql sql_example.sql`\\n    2. given a Python file (ends with `.py`), it looks for variables `query` and formats their insides\\n        - variable to represent SQL code can be changed with `-py` option\\n        - `readsql sql_in_python_variable_example.py -py sql`\\n        - given a Python file with this code\\n```python\\ndef get_query():\\n    limit = 6\\n    sql = f\"SELEct speed from world where animal=\\'dolphin\\' limit {limit}\"\\n    return sql\\n```\\nconverts it to\\n```python\\ndef get_query():\\n    limit = 6\\n    sql = f\"SELECT speed FROM world WHERE animal=\\'dolphin\\' LIMIT {limit}\"\\n    return sql\\n```\\n\\n# Development\\nHaving the repo cloned\\n\\n- `python readsql tests/sql_example.sql` converts example SQL code to easier readable format\\n- `python readsql tests/sql_in_python_example.py` converts example SQL code in Python (it looks for variables `query`)\\n- we can change the SQL variable with `-py` option `python readsql tests/sql_in_python_variable_example.py -py sql`\\n- `python readsql \"select sushi from tokyo\" -s` takes the `\"select sushi from tokyo\"` string as input and outputs it formatted\\n\\n# Testing\\n\\nHave `pytest` installed and run `pytest -v` (-v stands for verbose)\\n',\n    'author': 'Azis',\n    'author_email': 'azuolas.krusna@yahoo.com',\n    'maintainer': 'Azis',\n    'maintainer_email': 'azuolas.krusna@yahoo.com',\n    'url': 'https://github.com/AzisK/readsql/',\n    'packages': packages,\n    'package_data': package_data,\n    'install_requires': install_requires,\n    'entry_points': entry_points,\n    'python_requires': '>=3.6,<4.0',\n}\n\n\nsetup(**setup_kwargs)\n",
+        "tests/__init__.py": "",
+        "tests/check.py": "import os\n\nimport readsql.__main__ as rsql\n\nDIR = os.path.dirname(__file__)\n\n\ndef check():\n    rsql.read_file(file_name=DIR + '/sql_example.sql')\n    rsql.read_python_file(file_name=DIR + '/sql_in_python_example.py')\n\n\nif __name__ == '__main__':\n    check()\n",
+        "tests/sql_in_python_example.py": "query = \"\"\"\n    select * from languages;\n\"\"\"\n\nquery = \"\"\"\n    select * \n    from games \n    where test=0\n\"\"\"\n\n\ndef get_query():\n    query = f\"SELEct max(weight) from world where ocean='Atlantic'\"\n    return query\n\n\ndef get_query():\n    limit = 6\n    query = f\"SELEct speed from world where animal='dolphin' limit {limit}\"\n    return query\n\n\ndef return_5():\n    query = 'select 5'\n    return query\n",
+        "tests/sql_in_python_example_correct.py": "query = \"\"\"\n    SELECT * FROM languages;\n\"\"\"\n\nquery = \"\"\"\n    SELECT * \n    FROM games \n    WHERE test=0\n\"\"\"\n\n\ndef get_query():\n    query = f\"SELECT MAX(weight) FROM world WHERE ocean='Atlantic'\"\n    return query\n\n\ndef get_query():\n    limit = 6\n    query = f\"SELECT speed FROM world WHERE animal='dolphin' LIMIT {limit}\"\n    return query\n\n\ndef return_5():\n    query = 'SELECT 5'\n    return query\n",
+        "tests/sql_in_python_multifile1_example.py": "query = \"\"\"\n    select * from languages;\n\"\"\"\n\nquery = \"\"\"\n    select *\n    from games\n    where test=0\n\"\"\"\n\n\ndef get_query1():\n    query = (\n        f\"SELEct max(weight) from world where ocean='Atlantic' and water is not null\"\n    )\n    return query\n\n\ndef get_query2():\n    limit = 6\n    query = f\"SELEct speed from world where animal='dolphin' limit {limit}\"\n    return query\n\n\ndef get_query3():\n    query = 'select 5'\n    return query\n",
+        "tests/sql_in_python_multifile1_example_correct.py": "query = \"\"\"\n    SELECT * FROM languages;\n\"\"\"\n\nquery = \"\"\"\n    SELECT *\n    FROM games\n    WHERE test=0\n\"\"\"\n\n\ndef get_query1():\n    query = (\n        f\"SELECT MAX(weight) FROM world WHERE ocean='Atlantic' AND water IS NOT NULL\"\n    )\n    return query\n\n\ndef get_query2():\n    limit = 6\n    query = f\"SELECT speed FROM world WHERE animal='dolphin' LIMIT {limit}\"\n    return query\n\n\ndef get_query3():\n    query = 'SELECT 5'\n    return query\n",
+        "tests/sql_in_python_multifile2_example.py": "query = \"\"\"\n    select * from languages;\n\"\"\"\n\nquery = \"\"\"\n    select *\n    from games\n    where test=0\n\"\"\"\n\n\ndef get_query1():\n    query = (\n        f\"SELEct max(weight) from world where ocean='Atlantic' and water is not null\"\n    )\n    return query\n\n\ndef get_query2():\n    limit = 6\n    query = f\"SELEct speed from world where animal='dolphin' limit {limit}\"\n    return query\n\n\ndef get_query3():\n    query = 'select 5'\n    return query\n",
+        "tests/sql_in_python_multifile2_example_correct.py": "query = \"\"\"\n    SELECT * FROM languages;\n\"\"\"\n\nquery = \"\"\"\n    SELECT *\n    FROM games\n    WHERE test=0\n\"\"\"\n\n\ndef get_query1():\n    query = (\n        f\"SELECT MAX(weight) FROM world WHERE ocean='Atlantic' AND water IS NOT NULL\"\n    )\n    return query\n\n\ndef get_query2():\n    limit = 6\n    query = f\"SELECT speed FROM world WHERE animal='dolphin' LIMIT {limit}\"\n    return query\n\n\ndef get_query3():\n    query = 'SELECT 5'\n    return query\n",
+        "tests/sql_in_python_variable_example.py": "def get_query():\n    limit = 6\n    sql = f\"SELEct speed from world where animal='dolphin' limit {limit}\"\n    return sql\n",
+        "tests/sql_in_python_variable_example_correct.py": "def get_query():\n    limit = 6\n    sql = f\"SELECT speed FROM world WHERE animal='dolphin' LIMIT {limit}\"\n    return sql\n",
+        "tests/sql_in_python_variables_example.py": "def get_sql():\n    limit = 6\n    sql = f\"SELEct speed from world where animal='dolphin' limit {limit}\"\n    return sql\n\n\ndef get_query_template():\n    limit = 6\n    query_template = (\n        f\"SELEct speed from world where animal='dolphin' group by family limit {limit}\"\n    )\n    return query_template\n\n\ndef get_query():\n    limit = 99\n    query = f\"SELEct speed from world where animal='dolphin' and name is not null group by family limit {limit}\"\n    return query\n",
+        "tests/sql_in_python_variables_example_correct.py": "def get_sql():\n    limit = 6\n    sql = f\"SELECT speed FROM world WHERE animal='dolphin' LIMIT {limit}\"\n    return sql\n\n\ndef get_query_template():\n    limit = 6\n    query_template = (\n        f\"SELECT speed FROM world WHERE animal='dolphin' GROUP BY family LIMIT {limit}\"\n    )\n    return query_template\n\n\ndef get_query():\n    limit = 99\n    query = f\"SELECT speed FROM world WHERE animal='dolphin' AND name IS NOT NULL GROUP BY family LIMIT {limit}\"\n    return query\n",
+        "tests/test_files.py": "import argparse\nimport os\n\nimport readsql.__main__ as rsql\nfrom tests.timing import timing\n\nDIR = os.path.dirname(__file__)\n\n\ndef test_read_file_wrap():\n    @timing\n    def test_read_file():\n        return rsql.read_file(file_name=DIR + '/sql_example.sql', inplace=False)\n\n    example = test_read_file()\n    with open(DIR + '/sql_example_correct.sql', 'r') as inp:\n        assert inp.read() == example\n\n\ndef test_read_python_file_wrap():\n    @timing\n    def test_read_python_file():\n        return rsql.read_python_file(\n            file_name=DIR + '/sql_in_python_example.py', inplace=False\n        )\n\n    example = test_read_python_file()\n    with open(DIR + '/sql_in_python_example_correct.py', 'r') as inp:\n        assert inp.read() == example\n\n\ndef test_read_python_file_variable_wrap():\n    @timing\n    def test_read_python_file(variable):\n        return rsql.read_python_file(\n            file_name=DIR + '/sql_in_python_variable_example.py',\n            variables=variable,\n            inplace=False,\n        )\n\n    example = test_read_python_file(variable=['sql'])\n    with open(DIR + '/sql_in_python_variable_example_correct.py', 'r') as inp:\n        assert inp.read() == example\n\n\ndef test_read_python_file_variables_wrap():\n    @timing\n    def test_read_python_file(variable):\n        return rsql.read_python_file(\n            file_name=DIR + '/sql_in_python_variables_example.py',\n            variables=variable,\n            inplace=False,\n        )\n\n    example = test_read_python_file(variable=['sql', 'query_template', 'query'])\n    with open(DIR + '/sql_in_python_variables_example_correct.py', 'r') as inp:\n        assert inp.read() == example\n\n\ndef test_read_python_multifile_wrap():\n    args = argparse.Namespace(\n        nothing=True,\n        path=[\n            DIR + '/sql_in_python_multifile1_example.py',\n            DIR + '/sql_in_python_multifile2_example.py',\n        ],\n        python_var=['query'],\n        string=False,\n    )\n\n    @timing\n    def test_read_python_multifile():\n        return rsql.command_line_file(args)\n\n    example = test_read_python_multifile()\n    corrects = [\n        DIR + '/sql_in_python_multifile1_example_correct.py',\n        DIR + '/sql_in_python_multifile2_example_correct.py',\n    ]\n    aggregate = []\n    for file in corrects:\n        with open(file, 'r') as inp:\n            aggregate.append(inp.read())\n    assert str(aggregate) == str(example)\n",
+        "tests/test_strings.py": "import argparse\n\nimport readsql.__main__ as rsql\nfrom tests.timing import timing\n\n\n@timing\ndef test_double_select():\n    sql = rsql.read(\n        '''\n        select * from (select * FROM languages) as t\n         where gold is not null;\n    '''\n    )\n    sql_correct = '''\n        SELECT * FROM (SELECT * FROM languages) AS t\n         WHERE gold IS NOT NULL;\n    '''\n    sql == sql_correct\n\n\n@timing\ndef test_select_from_groub_by_where():\n    sql = rsql.read(\n        '''\n        select max(height), avg(mass), min(age)  from jungle group by forest where animal=elephant;\n    '''\n    )\n    sql_correct = '''\n        SELECT MAX(height), AVG(mass), MIN(age)  FROM jungle GROUP BY forest WHERE animal=elephant;\n    '''\n    assert sql == sql_correct\n\n\n@timing\ndef test_is_not_null():\n    sql = rsql.read(\n        '''\n        selECT 1,2,3\n        where bounty is null\n    '''\n    )\n    sql_correct = '''\n        SELECT 1,2,3\n        WHERE bounty IS NULL\n    '''\n    assert sql == sql_correct\n\n\n@timing\ndef test_distinct():\n    sql = rsql.read(\n        '''\n        select distinct stars\n        from universe\n    '''\n    )\n    sql_correct = '''\n        SELECT DISTINCT stars\n        FROM universe\n    '''\n    assert sql == sql_correct\n\n\n@timing\ndef test_create_table_if_not_exists():\n    sql = rsql.read(\n        '''\n         Create table if not exists `tblsample` (\n            `id` VARCHAR(100) NOT NULL auto_increment,\n            `name` VARCHAR(120) NOT NULL default 'unknown'\n        )\n    '''\n    )\n    sql_correct = '''\n         CREATE TABLE IF NOT EXISTS `tblsample` (\n            `id` VARCHAR(100) NOT NULL auto_increment,\n            `name` VARCHAR(120) NOT NULL default 'unknown'\n        )\n    '''\n    assert sql == sql_correct\n\n\n@timing\ndef test_command_line_string():\n    sql = 'select sushi from tokyo'\n\n    args = argparse.Namespace(\n        nothing=False,\n        path=[sql],\n        python_var=['query'],\n        string=True,\n    )\n\n    sql_adjusted = rsql.read(args.path[0])\n\n    sql_correct = 'SELECT sushi FROM tokyo'\n\n    assert sql_adjusted == sql_correct\n\n\n@timing\ndef test_command_line_strings():\n    sql1 = '''\n        select * from (select * FROM languages) as t\n         where gold is not null;\n    '''\n\n    sql2 = 'selecT 99 from hundred'\n\n    args = argparse.Namespace(\n        nothing=False,\n        path=[sql1, sql2],\n        python_var=['query'],\n        string=True,\n    )\n\n    sql_adjusted = [rsql.read(s) for s in args.path]\n\n    sql_correct1 = '''\n        SELECT * FROM (SELECT * FROM languages) AS t\n         WHERE gold IS NOT NULL;\n    '''\n    sql_correct2 = 'SELECT 99 FROM hundred'\n    sql_correct = [sql_correct1, sql_correct2]\n\n    assert str(sql_adjusted) == str(sql_correct)\n",
+        "tests/timing.py": "import os\nfrom functools import wraps\nfrom time import time\n\n\ndef timing(f):\n    @wraps(f)\n    def wrap(*args, **kw):\n        ts = time()\n        result = f(*args, **kw)\n        te = time()\n        timing_string = f'func:{f.__name__}__var:({args, kw})__took: {te-ts:2.6f} sec'\n        print(timing_string)\n\n        is_function = False\n\n        new_lines = []\n\n        speed_file = os.path.dirname(__file__) + '/speed.txt'\n\n        if os.path.isfile(speed_file):\n            with open(speed_file, 'r') as inp:\n                for line in inp:\n                    if not line.strip():\n                        continue\n                    if line.startswith(f'func:{f.__name__}__var:({args, kw})__'):\n                        is_function = True\n                        new_lines.append(timing_string)\n                    else:\n                        new_lines.append(line)\n\n        if not is_function:\n            new_lines.append(timing_string)\n\n        file_write_lines(speed_file, new_lines)\n\n        return result\n\n    return wrap\n\n\ndef file_write_lines(file_name, lines):\n    with open(file_name, 'w') as out:\n        for line in lines:\n            out.write(f'{line}\\n')\n"
+      }
+    },
+    "head": {
+      "files": {
+        "readsql/__init__.py": "",
+        "readsql/__main__.py": "import os\nimport re\n\nfrom readsql.parse_args import parse_args\nfrom readsql.parse_args import validate\n\nDIR = os.path.dirname(__file__)\n\n\ndef replace(lines, substitution):\n    regex = [m for m in re.finditer(substitution['regex'], lines, re.IGNORECASE)]\n    for g in regex:\n        start = g.start(substitution['group'])\n        lines = replace_part_of_string(lines, substitution['substitute'], start)\n    return lines\n\n\ndef replace_part_of_string(string, part, start):\n    string = string[:start] + part + string[start + len(part) :]\n    return string\n\n\ndef write_file(file_name, lines):\n    with open(file_name, 'w') as out:\n        out.write(lines)\n\n\ndef read_file(file_name, inplace=True):\n    with open(file_name, 'r') as inp:\n        lines = inp.read()\n\n    lines = read(lines)\n\n    if not inplace:\n        return lines\n\n    write_file(file_name, lines)\n\n\ndef read_python_file(file_name, variables=None, inplace=True):\n    variables = variables if variables else ['query']\n    variables_regex = (\n        f\"(?:{'|'.join(variables)})\" if len(variables) > 1 else variables[0]\n    )\n\n    with open(file_name, 'r') as inp:\n        lines = inp.read()\n        subs = []\n\n        regex = [\n            m\n            for m in re.finditer(\n                r'(?:\\s*'\n                + variables_regex\n                + r'\\s*=\\s*\\(?\\s*f?)(?:\"{1,3}|\\'{1,3})([^\"]*)(:?\"|\\')',\n                lines,\n            )\n        ]\n        if regex:\n            subs = read_regexes()\n        for g in regex:\n            query = lines[g.start(1) : g.end(1)]\n\n            for sub in subs:\n                query = replace(query, sub)\n\n            lines = replace_part_of_string(lines, query, g.start(1))\n\n        if not inplace:\n            return lines\n\n        with open(file_name, 'w') as out:\n            out.write(lines)\n\n\ndef read(string):\n    for sub in read_regexes():\n        string = replace(string, sub)\n\n    return string\n\n\ndef read_regexes():\n    file_name = f'{DIR}/regexes.txt'\n\n    rules = []\n\n    with open(file_name, 'r') as inp:\n        for line in inp:\n            if line.startswith('#') or not line.strip():\n                continue\n\n            regex_line = line.split('__')\n            regex_dict = {\n                'substitute': regex_line[0],\n                'regex': regex_line[1],\n                'group': int(regex_line[2]),\n            }\n\n            rules.append(regex_dict)\n\n    return rules\n\n\ndef command_line_file(args):\n    validate(args)\n    aggregate = []\n\n    for path in args.path:\n        if path.endswith('.py'):\n            lines = read_python_file(path, args.python_var, inplace=False)\n        elif path.endswith('.sql'):\n            lines = read_file(path, inplace=False)\n        else:\n            print('No SQL or Python files were provided')\n            return\n\n        if args.nothing:\n            print(f'{path} would be reformatted to:\\n', lines)\n            aggregate.append(lines)\n        else:\n            print(f'{path} has been reformatted to:\\n', lines)\n\n            write_file(path, lines)\n\n    if args.nothing:\n        return aggregate\n\n\ndef command_line():\n    args = parse_args()\n    if args.string:\n        print('\\n'.join([read(p) + '\\n' for p in args.path]))\n    else:\n        command_line_file(args)\n\n\nif __name__ == '__main__':\n    command_line()\n",
+        "readsql/parse_args.py": "import argparse\nimport os\nimport sys\n\n\ndef parse_args():\n    parser = argparse.ArgumentParser(\n        prog='readsql', description='Convert SQL to most human readable format'\n    )\n    parser.add_argument('path', nargs='+', help='Path to the file to be converted')\n    parser.add_argument('-s', '--string', action='store_true', help='Read a string')\n    parser.add_argument(\n        '-n', '--nothing', action='store_true', help='Do nothing to the file'\n    )\n    parser.add_argument(\n        '-py',\n        '--python_var',\n        nargs='+',\n        default=['query'],\n        help='Look for certain variables in a Python file (default variable is query)',\n    )\n\n    args = parser.parse_args()\n\n    return args\n\n\ndef validate(args):\n    paths = args.path\n    for path in paths:\n        if not os.path.isfile(path):\n            print('The file path specified does not exist')\n            sys.exit()\n",
+        "setup.py": "# -*- coding: utf-8 -*-\nfrom setuptools import setup\n\npackages = ['readsql']\n\npackage_data = {'': ['*']}\n\ninstall_requires = ['argparse>=1.4.0,<2.0.0']\n\nentry_points = {'console_scripts': ['readsql = readsql.__main__:command_line']}\n\nsetup_kwargs = {\n    'name': 'readsql',\n    'version': '0.1.0',\n    'description': 'Convert SQL to most human readable format',\n    'long_description': '# readsql\\n\\nConvert SQL to most human readable format\\n\\nIt can convert SQL code and even SQL strings in other languages (only Python at the moment)\\n\\n# Installation\\n\\n`pip install readsql`\\n\\n# Usage\\n\\n1. Format SQL code provided in command line\\n    - `readsql <SQL_STRING> -s`\\n2. Format an SQL file\\n    - `readsql <FILE_PATH>`\\n\\n# Usage examples\\n\\n1. `readsql <SQL_STRING> -s`\\n    - `readsql \\'select sushi from tokyo\\' -s`\\n    - returns `SELECT sushi FROM tokyo`\\n2. `readsql <FILE_PATH>`\\n    1. `readsql sql_example.sql`\\n    2. given a Python file (ends with `.py`), it looks for variables `query` and formats their insides\\n        - variable to represent SQL code can be changed with `-py` option\\n        - `readsql sql_in_python_variable_example.py -py sql`\\n        - given a Python file with this code\\n```python\\ndef get_query():\\n    limit = 6\\n    sql = f\"SELEct speed from world where animal=\\'dolphin\\' limit {limit}\"\\n    return sql\\n```\\nconverts it to\\n```python\\ndef get_query():\\n    limit = 6\\n    sql = f\"SELECT speed FROM world WHERE animal=\\'dolphin\\' LIMIT {limit}\"\\n    return sql\\n```\\n\\n# Development\\nHaving the repo cloned\\n\\n- `python readsql tests/sql_example.sql` converts example SQL code to easier readable format\\n- `python readsql tests/sql_in_python_example.py` converts example SQL code in Python (it looks for variables `query`)\\n- we can change the SQL variable with `-py` option `python readsql tests/sql_in_python_variable_example.py -py sql`\\n- `python readsql \"select sushi from tokyo\" -s` takes the `\"select sushi from tokyo\"` string as input and outputs it formatted\\n\\n# Testing\\n\\nHave `pytest` installed and run `pytest -v` (-v stands for verbose)\\n',\n    'author': 'Azis',\n    'author_email': 'azuolas.krusna@yahoo.com',\n    'maintainer': 'Azis',\n    'maintainer_email': 'azuolas.krusna@yahoo.com',\n    'url': 'https://github.com/AzisK/readsql/',\n    'packages': packages,\n    'package_data': package_data,\n    'install_requires': install_requires,\n    'entry_points': entry_points,\n    'python_requires': '>=3.6,<4.0',\n}\n\n\nsetup(**setup_kwargs)\n",
+        "tests/__init__.py": "",
+        "tests/check.py": "import os\n\nimport readsql.__main__ as rsql\n\nDIR = os.path.dirname(__file__)\n\n\ndef check():\n    rsql.read_file(file_name=DIR + '/sql_example.sql')\n    rsql.read_python_file(file_name=DIR + '/sql_in_python_example.py')\n\n\nif __name__ == '__main__':\n    check()\n",
+        "tests/sql_in_python_example.py": "query = \"\"\"\n    select * from languages;\n\"\"\"\n\nquery = \"\"\"\n    select * \n    from games \n    where test=0\n\"\"\"\n\n\ndef get_query():\n    query = f\"SELEct max(weight) from world where ocean='Atlantic'\"\n    return query\n\n\ndef get_query():\n    limit = 6\n    query = f\"SELEct speed from world where animal='dolphin' limit {limit}\"\n    return query\n\n\ndef return_5():\n    query = 'select 5'\n    return query\n",
+        "tests/sql_in_python_example_correct.py": "query = \"\"\"\n    SELECT * FROM languages;\n\"\"\"\n\nquery = \"\"\"\n    SELECT * \n    FROM games \n    WHERE test=0\n\"\"\"\n\n\ndef get_query():\n    query = f\"SELECT MAX(weight) FROM world WHERE ocean='Atlantic'\"\n    return query\n\n\ndef get_query():\n    limit = 6\n    query = f\"SELECT speed FROM world WHERE animal='dolphin' LIMIT {limit}\"\n    return query\n\n\ndef return_5():\n    query = 'SELECT 5'\n    return query\n",
+        "tests/sql_in_python_multifile1_example.py": "query = \"\"\"\n    select * from languages;\n\"\"\"\n\nquery = \"\"\"\n    select *\n    from games\n    where test=0\n\"\"\"\n\n\ndef get_query1():\n    query = (\n        f\"SELEct max(weight) from world where ocean='Atlantic' and water is not null\"\n    )\n    return query\n\n\ndef get_query2():\n    limit = 6\n    query = f\"SELEct speed from world where animal='dolphin' limit {limit}\"\n    return query\n\n\ndef get_query3():\n    query = 'select 5'\n    return query\n",
+        "tests/sql_in_python_multifile1_example_correct.py": "query = \"\"\"\n    SELECT * FROM languages;\n\"\"\"\n\nquery = \"\"\"\n    SELECT *\n    FROM games\n    WHERE test=0\n\"\"\"\n\n\ndef get_query1():\n    query = (\n        f\"SELECT MAX(weight) FROM world WHERE ocean='Atlantic' AND water IS NOT NULL\"\n    )\n    return query\n\n\ndef get_query2():\n    limit = 6\n    query = f\"SELECT speed FROM world WHERE animal='dolphin' LIMIT {limit}\"\n    return query\n\n\ndef get_query3():\n    query = 'SELECT 5'\n    return query\n",
+        "tests/sql_in_python_multifile2_example.py": "query = \"\"\"\n    select * from languages;\n\"\"\"\n\nquery = \"\"\"\n    select *\n    from games\n    where test=0\n\"\"\"\n\n\ndef get_query1():\n    query = (\n        f\"SELEct max(weight) from world where ocean='Atlantic' and water is not null\"\n    )\n    return query\n\n\ndef get_query2():\n    limit = 6\n    query = f\"SELEct speed from world where animal='dolphin' limit {limit}\"\n    return query\n\n\ndef get_query3():\n    query = 'select 5'\n    return query\n",
+        "tests/sql_in_python_multifile2_example_correct.py": "query = \"\"\"\n    SELECT * FROM languages;\n\"\"\"\n\nquery = \"\"\"\n    SELECT *\n    FROM games\n    WHERE test=0\n\"\"\"\n\n\ndef get_query1():\n    query = (\n        f\"SELECT MAX(weight) FROM world WHERE ocean='Atlantic' AND water IS NOT NULL\"\n    )\n    return query\n\n\ndef get_query2():\n    limit = 6\n    query = f\"SELECT speed FROM world WHERE animal='dolphin' LIMIT {limit}\"\n    return query\n\n\ndef get_query3():\n    query = 'SELECT 5'\n    return query\n",
+        "tests/sql_in_python_variable_example.py": "def get_query():\n    limit = 6\n    sql = f\"SELEct speed from world where animal='dolphin' limit {limit}\"\n    return sql\n",
+        "tests/sql_in_python_variable_example_correct.py": "def get_query():\n    limit = 6\n    sql = f\"SELECT speed FROM world WHERE animal='dolphin' LIMIT {limit}\"\n    return sql\n",
+        "tests/sql_in_python_variables_example.py": "def get_sql():\n    limit = 6\n    sql = f\"SELEct speed from world where animal='dolphin' limit {limit}\"\n    return sql\n\n\ndef get_query_template():\n    limit = 6\n    query_template = (\n        f\"SELEct speed from world where animal='dolphin' group by family limit {limit}\"\n    )\n    return query_template\n\n\ndef get_query():\n    limit = 99\n    query = f\"SELEct speed from world where animal='dolphin' and name is not null group by family limit {limit}\"\n    return query\n",
+        "tests/sql_in_python_variables_example_correct.py": "def get_sql():\n    limit = 6\n    sql = f\"SELECT speed FROM world WHERE animal='dolphin' LIMIT {limit}\"\n    return sql\n\n\ndef get_query_template():\n    limit = 6\n    query_template = (\n        f\"SELECT speed FROM world WHERE animal='dolphin' GROUP BY family LIMIT {limit}\"\n    )\n    return query_template\n\n\ndef get_query():\n    limit = 99\n    query = f\"SELECT speed FROM world WHERE animal='dolphin' AND name IS NOT NULL GROUP BY family LIMIT {limit}\"\n    return query\n",
+        "tests/test_files.py": "import argparse\nimport os\n\nimport readsql.__main__ as rsql\nfrom tests.timing import timing\n\nDIR = os.path.dirname(__file__)\n\n\ndef test_read_file_wrap():\n    @timing\n    def test_read_file():\n        return rsql.read_file(file_name=DIR + '/sql_example.sql', inplace=False)\n\n    example = test_read_file()\n    with open(DIR + '/sql_example_correct.sql', 'r') as inp:\n        assert inp.read() == example\n\n\ndef test_read_python_file_wrap():\n    @timing\n    def test_read_python_file():\n        return rsql.read_python_file(\n            file_name=DIR + '/sql_in_python_example.py', inplace=False\n        )\n\n    example = test_read_python_file()\n    with open(DIR + '/sql_in_python_example_correct.py', 'r') as inp:\n        assert inp.read() == example\n\n\ndef test_read_python_file_variable_wrap():\n    @timing\n    def test_read_python_file(variable):\n        return rsql.read_python_file(\n            file_name=DIR + '/sql_in_python_variable_example.py',\n            variables=variable,\n            inplace=False,\n        )\n\n    example = test_read_python_file(variable=['sql'])\n    with open(DIR + '/sql_in_python_variable_example_correct.py', 'r') as inp:\n        assert inp.read() == example\n\n\ndef test_read_python_file_variables_wrap():\n    @timing\n    def test_read_python_file(variable):\n        return rsql.read_python_file(\n            file_name=DIR + '/sql_in_python_variables_example.py',\n            variables=variable,\n            inplace=False,\n        )\n\n    example = test_read_python_file(variable=['sql', 'query_template', 'query'])\n    with open(DIR + '/sql_in_python_variables_example_correct.py', 'r') as inp:\n        assert inp.read() == example\n\n\ndef test_read_python_multifile_wrap():\n    args = argparse.Namespace(\n        nothing=True,\n        path=[\n            DIR + '/sql_in_python_multifile1_example.py',\n            DIR + '/sql_in_python_multifile2_example.py',\n        ],\n        python_var=['query'],\n        string=False,\n    )\n\n    @timing\n    def test_read_python_multifile():\n        return rsql.command_line_file(args)\n\n    example = test_read_python_multifile()\n    corrects = [\n        DIR + '/sql_in_python_multifile1_example_correct.py',\n        DIR + '/sql_in_python_multifile2_example_correct.py',\n    ]\n    aggregate = []\n    for file in corrects:\n        with open(file, 'r') as inp:\n            aggregate.append(inp.read())\n    assert str(aggregate) == str(example)\n",
+        "tests/test_strings.py": "import argparse\n\nimport readsql.__main__ as rsql\nfrom tests.timing import timing\n\n\n@timing\ndef test_double_select():\n    sql = rsql.read(\n        '''\n        select * from (select * FROM languages) as t\n         where gold is not null;\n    '''\n    )\n    sql_correct = '''\n        SELECT * FROM (SELECT * FROM languages) AS t\n         WHERE gold IS NOT NULL;\n    '''\n    sql == sql_correct\n\n\n@timing\ndef test_select_from_groub_by_where():\n    sql = rsql.read(\n        '''\n        select max(height), avg(mass), min(age)  from jungle group by forest where animal=elephant;\n    '''\n    )\n    sql_correct = '''\n        SELECT MAX(height), AVG(mass), MIN(age)  FROM jungle GROUP BY forest WHERE animal=elephant;\n    '''\n    assert sql == sql_correct\n\n\n@timing\ndef test_is_not_null():\n    sql = rsql.read(\n        '''\n        selECT 1,2,3\n        where bounty is null\n    '''\n    )\n    sql_correct = '''\n        SELECT 1,2,3\n        WHERE bounty IS NULL\n    '''\n    assert sql == sql_correct\n\n\n@timing\ndef test_distinct():\n    sql = rsql.read(\n        '''\n        select distinct stars\n        from universe\n    '''\n    )\n    sql_correct = '''\n        SELECT DISTINCT stars\n        FROM universe\n    '''\n    assert sql == sql_correct\n\n\n@timing\ndef test_create_table_if_not_exists():\n    sql = rsql.read(\n        '''\n         Create table if not exists `tblsample` (\n            `id` VARCHAR(100) NOT NULL auto_increment,\n            `name` VARCHAR(120) NOT NULL default 'unknown'\n        )\n    '''\n    )\n    sql_correct = '''\n         CREATE TABLE IF NOT EXISTS `tblsample` (\n            `id` VARCHAR(100) NOT NULL auto_increment,\n            `name` VARCHAR(120) NOT NULL default 'unknown'\n        )\n    '''\n    assert sql == sql_correct\n\n\n@timing\ndef test_command_line_string():\n    sql = 'select sushi from tokyo'\n\n    args = argparse.Namespace(\n        nothing=False,\n        path=[sql],\n        python_var=['query'],\n        string=True,\n    )\n\n    sql_adjusted = rsql.read(args.path[0])\n\n    sql_correct = 'SELECT sushi FROM tokyo'\n\n    assert sql_adjusted == sql_correct\n\n\n@timing\ndef test_command_line_strings():\n    sql1 = '''\n        select * from (select * FROM languages) as t\n         where gold is not null;\n    '''\n\n    sql2 = 'selecT 99 from hundred'\n\n    args = argparse.Namespace(\n        nothing=False,\n        path=[sql1, sql2],\n        python_var=['query'],\n        string=True,\n    )\n\n    sql_adjusted = [rsql.read(s) for s in args.path]\n\n    sql_correct1 = '''\n        SELECT * FROM (SELECT * FROM languages) AS t\n         WHERE gold IS NOT NULL;\n    '''\n    sql_correct2 = 'SELECT 99 FROM hundred'\n    sql_correct = [sql_correct1, sql_correct2]\n\n    assert str(sql_adjusted) == str(sql_correct)\n",
+        "tests/timing.py": "import os\nfrom functools import wraps\nfrom time import time\n\n\ndef timing(f):\n    @wraps(f)\n    def wrap(*args, **kw):\n        ts = time()\n        result = f(*args, **kw)\n        te = time()\n        timing_string = f'func:{f.__name__}__var:({args, kw})__took: {te-ts:2.6f} sec'\n        print(timing_string)\n\n        is_function = False\n\n        new_lines = []\n\n        speed_file = os.path.dirname(__file__) + '/speed.txt'\n\n        if os.path.isfile(speed_file):\n            with open(speed_file, 'r') as inp:\n                for line in inp:\n                    if not line.strip():\n                        continue\n                    if line.startswith(f'func:{f.__name__}__var:({args, kw})__'):\n                        is_function = True\n                        new_lines.append(timing_string)\n                    else:\n                        new_lines.append(line)\n\n        if not is_function:\n            new_lines.append(timing_string)\n\n        file_write_lines(speed_file, new_lines)\n\n        return result\n\n    return wrap\n\n\ndef file_write_lines(file_name, lines):\n    with open(file_name, 'w') as out:\n        for line in lines:\n            out.write(f'{line}\\n')\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "AzisK/readsql",
+  "repository_url": "https://github.com/AzisK/readsql",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[tool.poetry]\nname = \"readsql\"\nversion = \"0.1.0\"\ndescription = \"Convert SQL to most human readable format\"\nauthors = [\"Azis <azuolas.krusna@yahoo.com>\"]\nmaintainers = [\"Azis <azuolas.krusna@yahoo.com>\"]\nexclude = [\"tests\"]\nlicense = \"MIT\"\nreadme = \"README.md\"\nrepository = \"https://github.com/AzisK/readsql/\"\nkeywords = [\"SQL\",\n            \"Lint\",\n            \"Python\"]\n\n[tool.poetry.dependencies]\npython = \"^3.6\"\nargparse = \"^1.4.0\"\n\n[tool.poetry.dev-dependencies]\npytest = \"^5.4.1\"\nzimports = \"^0.2.0\"\n\n[tool.poetry.scripts]\nreadsql = \"readsql.__main__:command_line\"\n\n[build-system]\nrequires = [\"poetry>=0.12\"]\nbuild-backend = \"poetry.masonry.api\"\n",
+      "readsql/regexes.txt": "SELECT__(?:^|\\s|\\()(select)(?:\\s)__1\nFROM__(?:\\s)(from)(?:\\s)__1\nWHERE__(?:\\s)(where)(?:\\s)__1\nAS__(?:\\s)(as)(?:\\s)__1\nIS__(?:\\s)(is)(?:\\s)__1\nNOT__(?:\\s)(not)(?:\\s)__1\nNULL__(?:\\s)(null)(?:\\s|;|\\)|$)__1\nDISTINCT__(?:\\s)(distinct)(?:\\s)__1\nGROUP__(?:\\s)(group)(?:\\s)__1\nBY__(?:\\s)(by)(?:\\s)__1\nCREATE__(?:^|\\s|\\()(create)(?:\\s)__1\nTABLE__(?:\\s)(table)(?:\\s)__1\nIF__(?:\\s)(if)(?:\\s)__1\nEXISTS__(?:\\s)(exists)(?:\\s)__1\nLIMIT__(?:\\s)(limit)(?:\\s)__1\nAND__(?:\\s)(and)(?:\\s)__1\n\n# Aggregations\nSUM__(?:\\s)(sum)(?:\\()__1\nCOUNT__(?:\\s)(count)(?:\\()__1\nMIN__(?:\\s)(min)(?:\\()__1\nMAX__(?:\\s)(max)(?:\\()__1\nAVG__(?:\\s)(avg)(?:\\()__1\n",
+      "tests/speed.txt": "func:test_read_python_file__var:(((), {'variable': ['sql']}))__took: 0.001466 sec\n\nfunc:test_read_file__var:(((), {}))__took: 0.007978 sec\n\nfunc:test_read_python_file__var:(((), {}))__took: 0.001903 sec\n\nfunc:test_double_select__var:(((), {}))__took: 0.000565 sec\n\nfunc:test_select_from_groub_by_where__var:(((), {}))__took: 0.000629 sec\n\nfunc:test_is_not_null__var:(((), {}))__took: 0.000516 sec\n\nfunc:test_distinct__var:(((), {}))__took: 0.000481 sec\n\nfunc:test_create_table_if_not_exists__var:(((), {}))__took: 0.001050 sec\n\nfunc:test_read_python_file__var:(((), {'variable': ['sql', 'query_template', 'query']}))__took: 0.001898 sec\n\nfunc:test_read_python_multifile__var:(((), {}))__took: 0.002254 sec\n\nfunc:test_command_line_string__var:(((), {}))__took: 0.000550 sec\n\nfunc:test_command_line_strings__var:(((), {}))__took: 0.000818 sec\n",
+      "tests/sql_example.sql": "select * from languages;\n\nselect * from games \n\twhere test=0;\n\nselect * from (select * FROM languages) t;\n\n  select 8 from gg;\n\n\nselect * from (select * FROM languages) as t\n  where gold is not null;\n\nselECT 1,2,3\nwhere bounty is null\n\nSELECT couNT(*), Sum(mass)\nfrom universe;\n\nselect distinct stars\nfrom universe\n\nSELECT sun from univere group by galaxy\n\n Create table if not exists `tblsample` (\n  `id` VARCHAR(100) NOT NULL auto_increment,\n  `name` VARCHAR(120) NOT NULL default 'unknown'\n)\n\nselect max(height), avg(mass), min(age)  from jungle group by forest where animal=elephant;\n",
+      "tests/sql_example_correct.sql": "SELECT * FROM languages;\n\nSELECT * FROM games \n\tWHERE test=0;\n\nSELECT * FROM (SELECT * FROM languages) t;\n\n  SELECT 8 FROM gg;\n\n\nSELECT * FROM (SELECT * FROM languages) AS t\n  WHERE gold IS NOT NULL;\n\nSELECT 1,2,3\nWHERE bounty IS NULL\n\nSELECT COUNT(*), SUM(mass)\nFROM universe;\n\nSELECT DISTINCT stars\nFROM universe\n\nSELECT sun FROM univere GROUP BY galaxy\n\n CREATE TABLE IF NOT EXISTS `tblsample` (\n  `id` VARCHAR(100) NOT NULL auto_increment,\n  `name` VARCHAR(120) NOT NULL default 'unknown'\n)\n\nSELECT MAX(height), AVG(mass), MIN(age)  FROM jungle GROUP BY forest WHERE animal=elephant;\n"
+    },
+    "head": {
+      "pyproject.toml": "[tool.poetry]\nname = \"readsql\"\nversion = \"0.1.0\"\ndescription = \"Convert SQL to most human readable format\"\nauthors = [\"Azis <azuolas.krusna@yahoo.com>\"]\nmaintainers = [\"Azis <azuolas.krusna@yahoo.com>\"]\nexclude = [\"tests\"]\nlicense = \"MIT\"\nreadme = \"README.md\"\nrepository = \"https://github.com/AzisK/readsql/\"\nkeywords = [\"SQL\",\n            \"Lint\",\n            \"Python\"]\n\n[tool.poetry.dependencies]\npython = \"^3.6\"\nargparse = \"^1.4.0\"\n\n[tool.poetry.dev-dependencies]\npytest = \"^5.4.1\"\nzimports = \"^0.2.0\"\n\n[tool.poetry.scripts]\nreadsql = \"readsql.__main__:command_line\"\n\n[build-system]\nrequires = [\"poetry>=0.12\"]\nbuild-backend = \"poetry.masonry.api\"\n",
+      "readsql/regexes.txt": "SELECT__(?:^|\\s|\\()(select)(?:\\s)__1\nFROM__(?:\\s)(from)(?:\\s)__1\nWHERE__(?:\\s)(where)(?:\\s)__1\nAS__(?:\\s)(as)(?:\\s)__1\nIS__(?:\\s)(is)(?:\\s)__1\nNOT__(?:\\s)(not)(?:\\s)__1\nNULL__(?:\\s)(null)(?:\\s|;|\\)|$)__1\nDISTINCT__(?:\\s)(distinct)(?:\\s)__1\nGROUP__(?:\\s)(group)(?:\\s)__1\nBY__(?:\\s)(by)(?:\\s)__1\nCREATE__(?:^|\\s|\\()(create)(?:\\s)__1\nTABLE__(?:\\s)(table)(?:\\s)__1\nIF__(?:\\s)(if)(?:\\s)__1\nEXISTS__(?:\\s)(exists)(?:\\s)__1\nLIMIT__(?:\\s)(limit)(?:\\s)__1\nAND__(?:\\s)(and)(?:\\s)__1\n\n# Aggregations\nSUM__(?:\\s)(sum)(?:\\()__1\nCOUNT__(?:\\s)(count)(?:\\()__1\nMIN__(?:\\s)(min)(?:\\()__1\nMAX__(?:\\s)(max)(?:\\()__1\nAVG__(?:\\s)(avg)(?:\\()__1\n",
+      "tests/speed.txt": "func:test_read_python_file__var:(((), {'variable': ['sql']}))__took: 0.004727 sec\n\nfunc:test_read_file__var:(((), {}))__took: 0.017644 sec\n\nfunc:test_read_python_file__var:(((), {}))__took: 0.006838 sec\n\nfunc:test_double_select__var:(((), {}))__took: 0.004012 sec\n\nfunc:test_select_from_groub_by_where__var:(((), {}))__took: 0.001036 sec\n\nfunc:test_is_not_null__var:(((), {}))__took: 0.000872 sec\n\nfunc:test_distinct__var:(((), {}))__took: 0.003875 sec\n\nfunc:test_create_table_if_not_exists__var:(((), {}))__took: 0.001258 sec\n\nfunc:test_read_python_file__var:(((), {'variable': ['sql', 'query_template', 'query']}))__took: 0.006183 sec\n\nfunc:test_read_python_multifile__var:(((), {}))__took: 0.009942 sec\n\nfunc:test_command_line_string__var:(((), {}))__took: 0.000986 sec\n\nfunc:test_command_line_strings__var:(((), {}))__took: 0.001889 sec\n",
+      "tests/sql_example.sql": "select * from languages;\n\nselect * from games \n\twhere test=0;\n\nselect * from (select * FROM languages) t;\n\n  select 8 from gg;\n\n\nselect * from (select * FROM languages) as t\n  where gold is not null;\n\nselECT 1,2,3\nwhere bounty is null\n\nSELECT couNT(*), Sum(mass)\nfrom universe;\n\nselect distinct stars\nfrom universe\n\nSELECT sun from univere group by galaxy\n\n Create table if not exists `tblsample` (\n  `id` VARCHAR(100) NOT NULL auto_increment,\n  `name` VARCHAR(120) NOT NULL default 'unknown'\n)\n\nselect max(height), avg(mass), min(age)  from jungle group by forest where animal=elephant;\n",
+      "tests/sql_example_correct.sql": "SELECT * FROM languages;\n\nSELECT * FROM games \n\tWHERE test=0;\n\nSELECT * FROM (SELECT * FROM languages) t;\n\n  SELECT 8 FROM gg;\n\n\nSELECT * FROM (SELECT * FROM languages) AS t\n  WHERE gold IS NOT NULL;\n\nSELECT 1,2,3\nWHERE bounty IS NULL\n\nSELECT COUNT(*), SUM(mass)\nFROM universe;\n\nSELECT DISTINCT stars\nFROM universe\n\nSELECT sun FROM univere GROUP BY galaxy\n\n CREATE TABLE IF NOT EXISTS `tblsample` (\n  `id` VARCHAR(100) NOT NULL auto_increment,\n  `name` VARCHAR(120) NOT NULL default 'unknown'\n)\n\nSELECT MAX(height), AVG(mass), MIN(age)  FROM jungle GROUP BY forest WHERE animal=elephant;\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA3NmYwMTNkNTYyMTc1OTFjOTU0M2I5OTZiNDY2NjBhNmU0NzkwYmM2CnBhcmVudCAwYWM0NDBjMTgzYWJhOGNhZDc3MjJiZjZjZmVhZDViZjY2ZTVjMDY4CmF1dGhvciBBemlzSyA8YXp1b2xhcy5rcnVzbmFAeWFob28uY29tPiAxNjA4OTk0MTA5ICswMjAwCmNvbW1pdHRlciBBemlzSyA8YXp1b2xhcy5rcnVzbmFAeWFob28uY29tPiAxNjA4OTk0MTA5ICswMjAwCgpBZGQgLnZzY29kZSB0byBnaXRpZ25vcmUK",
+      "receipt": {
+        "commit": {
+          "message": "Add .vscode to gitignore\n",
+          "parents": [
+            {
+              "sha": "0ac440c183aba8cad7722bf6cfead5bf66e5c068"
+            }
+          ],
+          "sha": "e3c968f15dcc3a217778a53dd5ab7d9dcbd89ca7",
+          "tree": {
+            "sha": "76f013d56217591c9543b996b46660a6e4790bc6"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "83e14437ddf282dffde9b119ff725421660ed2bc81038c88b2c6fd4d1cb290cd",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2020 azis\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "readsql/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "readsql/__main__.py": "e68bcf63c55d6eb6e39bf68e9ed92ea901b87ef95253687cfdd2242bfb1171c5",
+          "readsql/parse_args.py": "b6b304526e614cf5b554f164737c6897363c4aa6a0323d5401cf4b5251567045",
+          "setup.py": "62edefc96d6d07206742e8301ee8747843baabd7416b485e2223c494c21f7d32",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/check.py": "928cbe37c9097713914e742f93a481879e97161ca6bef1aa357dce1b8be657d1",
+          "tests/sql_in_python_example.py": "b071e44da5f84beaa914eab7074b48dc05bef1f6b6bce328e5b7a89529a30d2b",
+          "tests/sql_in_python_example_correct.py": "4db5e7caca8d0162e779d132e8c2862db14fb62f6b53d81a251789f384e70873",
+          "tests/sql_in_python_multifile1_example.py": "d3be9d9b019bc58a86b978b8742fc014ad164a405b3152e1886c56518ade8a5e",
+          "tests/sql_in_python_multifile1_example_correct.py": "b421200791a8c1446d9f61a63cf64c6bf9c23a16a1e1bf6954a24fdefbb9847e",
+          "tests/sql_in_python_multifile2_example.py": "d3be9d9b019bc58a86b978b8742fc014ad164a405b3152e1886c56518ade8a5e",
+          "tests/sql_in_python_multifile2_example_correct.py": "b421200791a8c1446d9f61a63cf64c6bf9c23a16a1e1bf6954a24fdefbb9847e",
+          "tests/sql_in_python_variable_example.py": "e98f69f8d3230d16cabeaf6dd72f5864575e1c0cfc8edf94b96675ae105ad4b9",
+          "tests/sql_in_python_variable_example_correct.py": "7e9f967934af4b0849cfb633359f8120c65625d88f7dc70c14dfc285fead33e3",
+          "tests/sql_in_python_variables_example.py": "ddeeda4c43fb2734753539e5f2d1ce66437402e65378162be3d5ced242125e24",
+          "tests/sql_in_python_variables_example_correct.py": "395837282a21d89715b2c6c0da4b8cf4c0500be0dfb4a447b73fbb98a5aed439",
+          "tests/test_files.py": "2b93c446af439dc2f2d843d2f7d51b6719aaa7c337b5005c565cbbbf74c0e935",
+          "tests/test_strings.py": "42fe2487dce3e8c2366ce6511e746db17dfc0b4bd89f9eb609e004ec4e18e7fc",
+          "tests/timing.py": "ab10124bb111ac75a78ab385d9f57365924ff0d3d0769315bf9dec37e3897134"
+        },
+        "tree": {
+          "sha": "76f013d56217591c9543b996b46660a6e4790bc6",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitattributes",
+              "sha": "dfe0770424b2a19faf507a501ebfc23be8f54e7b",
+              "size": 66,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "b19be01ff6e89c3fb6b90e20a2970593ae24ec19",
+              "size": 1738,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "ff525c5cbcad2d62d1d62a4c5673094e959d4af1",
+              "size": 478,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-hooks.yaml",
+              "sha": "a8a6d3edd677a0bb2e30571f267762223ec4ce32",
+              "size": 145,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "8767752c1e484bbf4622c3004b92c83dcc86895f",
+              "size": 1061,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "85e9dd61135087d8694667fb47f5ce5d82b8f632",
+              "size": 1860,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "2e93b3fd9e261c3803bbf44897dfd2e7bd82905d",
+              "size": 9802,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "ae1cdfac974aafbcae3c586abb7c3e5ded5efbe7",
+              "size": 650,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "readsql",
+              "sha": "70af15043cc4516ed1f6631ba0fb339fc21ebcaf",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "readsql/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "readsql/__main__.py",
+              "sha": "11f92a32538d853f77c41015ab85db13aaa86e03",
+              "size": 3281,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "readsql/parse_args.py",
+              "sha": "ceb5ad4a1cea3ae4c5b3a879a9f0dbf7d553b009",
+              "size": 899,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "readsql/regexes.txt",
+              "sha": "3008db877778165a7d6b41904688d5497109529d",
+              "size": 623,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "bdf94388828b8a54c908d80200c84d3501c5ed26",
+              "size": 2497,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "4561b69cf7fcea40bf6ca8a3b75eada5a8a04e2f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/check.py",
+              "sha": "e95c85fc9910f06fe6505df7ea3e78567617ab3d",
+              "size": 258,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/speed.txt",
+              "sha": "347c9569f2440be62c078e6585c294b97b6887d3",
+              "size": 841,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/sql_example.sql",
+              "sha": "9f2629e6e667fdf429b937aafd018a4562b17665",
+              "size": 588,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/sql_example_correct.sql",
+              "sha": "7b796113b85b45bec77884c32538441d8172ef55",
+              "size": 588,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/sql_in_python_example.py",
+              "sha": "f3cdacb93e16633afe560014b6f202eac90aad92",
+              "size": 397,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/sql_in_python_example_correct.py",
+              "sha": "8841d220b367970dc76228f15f7e204a042a8e5c",
+              "size": 397,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/sql_in_python_multifile1_example.py",
+              "sha": "a2e982562bfbcb3db0fabcce359a6bf38cb434e7",
+              "size": 437,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/sql_in_python_multifile1_example_correct.py",
+              "sha": "dff0e29af196e0ed22955cd71e1ad97b4af5c834",
+              "size": 437,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/sql_in_python_multifile2_example.py",
+              "sha": "a2e982562bfbcb3db0fabcce359a6bf38cb434e7",
+              "size": 437,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/sql_in_python_multifile2_example_correct.py",
+              "sha": "dff0e29af196e0ed22955cd71e1ad97b4af5c834",
+              "size": 437,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/sql_in_python_variable_example.py",
+              "sha": "f3cc1d3fa1847bbc67ab739ece2df24a1998374f",
+              "size": 120,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/sql_in_python_variable_example_correct.py",
+              "sha": "5a6b8ceecff33b093e83b2a7a6c28d758b788d70",
+              "size": 120,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/sql_in_python_variables_example.py",
+              "sha": "71996117aad08baad13c78005e99de5d470893ce",
+              "size": 467,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/sql_in_python_variables_example_correct.py",
+              "sha": "8a6fdf6e70146fd43a1b899dfa918557d9904b0b",
+              "size": 467,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_files.py",
+              "sha": "86fae637c479620b97a5be2af0e51687a02a76c4",
+              "size": 2407,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_strings.py",
+              "sha": "108b5d327e4ef58964597e583bda7d1feb5b2705",
+              "size": 2712,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/timing.py",
+              "sha": "a34b6cc361c67658b2dcdceed3f8cfdeb07b6517",
+              "size": 1174,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAwNGVjMDFjZGU1OGY4NWVjY2U4MDMwYzQ1NDc5N2U2ZTE5NDk3NDU3CnBhcmVudCBlM2M5NjhmMTVkY2MzYTIxNzc3OGE1M2RkNWFiN2Q5ZGNiZDg5Y2E3CmF1dGhvciBBemlzSyA8YXp1b2xhcy5rcnVzbmFAeWFob28uY29tPiAxNjA4OTk0Mjc2ICswMjAwCmNvbW1pdHRlciBBemlzSyA8YXp1b2xhcy5rcnVzbmFAeWFob28uY29tPiAxNjA4OTk0Mjc2ICswMjAwCgpSZWZhY3RvciBhbmQgc2ltcGxpZnkgY29kZQo=",
+      "receipt": {
+        "commit": {
+          "message": "Refactor and simplify code\n",
+          "parents": [
+            {
+              "sha": "e3c968f15dcc3a217778a53dd5ab7d9dcbd89ca7"
+            }
+          ],
+          "sha": "745d0f6702f5fd9a13dacd9aff7a05039878bf68",
+          "tree": {
+            "sha": "04ec01cde58f85ecce8030c454797e6e19497457"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "83e14437ddf282dffde9b119ff725421660ed2bc81038c88b2c6fd4d1cb290cd",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2020 azis\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "readsql/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "readsql/__main__.py": "210992f0b01bc8d96a804fb7fc04831a9263d3535f119dc2efb61627d9d8685b",
+          "readsql/parse_args.py": "b6b304526e614cf5b554f164737c6897363c4aa6a0323d5401cf4b5251567045",
+          "setup.py": "62edefc96d6d07206742e8301ee8747843baabd7416b485e2223c494c21f7d32",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/check.py": "928cbe37c9097713914e742f93a481879e97161ca6bef1aa357dce1b8be657d1",
+          "tests/sql_in_python_example.py": "b071e44da5f84beaa914eab7074b48dc05bef1f6b6bce328e5b7a89529a30d2b",
+          "tests/sql_in_python_example_correct.py": "4db5e7caca8d0162e779d132e8c2862db14fb62f6b53d81a251789f384e70873",
+          "tests/sql_in_python_multifile1_example.py": "d3be9d9b019bc58a86b978b8742fc014ad164a405b3152e1886c56518ade8a5e",
+          "tests/sql_in_python_multifile1_example_correct.py": "b421200791a8c1446d9f61a63cf64c6bf9c23a16a1e1bf6954a24fdefbb9847e",
+          "tests/sql_in_python_multifile2_example.py": "d3be9d9b019bc58a86b978b8742fc014ad164a405b3152e1886c56518ade8a5e",
+          "tests/sql_in_python_multifile2_example_correct.py": "b421200791a8c1446d9f61a63cf64c6bf9c23a16a1e1bf6954a24fdefbb9847e",
+          "tests/sql_in_python_variable_example.py": "e98f69f8d3230d16cabeaf6dd72f5864575e1c0cfc8edf94b96675ae105ad4b9",
+          "tests/sql_in_python_variable_example_correct.py": "7e9f967934af4b0849cfb633359f8120c65625d88f7dc70c14dfc285fead33e3",
+          "tests/sql_in_python_variables_example.py": "ddeeda4c43fb2734753539e5f2d1ce66437402e65378162be3d5ced242125e24",
+          "tests/sql_in_python_variables_example_correct.py": "395837282a21d89715b2c6c0da4b8cf4c0500be0dfb4a447b73fbb98a5aed439",
+          "tests/test_files.py": "2b93c446af439dc2f2d843d2f7d51b6719aaa7c337b5005c565cbbbf74c0e935",
+          "tests/test_strings.py": "42fe2487dce3e8c2366ce6511e746db17dfc0b4bd89f9eb609e004ec4e18e7fc",
+          "tests/timing.py": "ab10124bb111ac75a78ab385d9f57365924ff0d3d0769315bf9dec37e3897134"
+        },
+        "tree": {
+          "sha": "04ec01cde58f85ecce8030c454797e6e19497457",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitattributes",
+              "sha": "dfe0770424b2a19faf507a501ebfc23be8f54e7b",
+              "size": 66,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "b19be01ff6e89c3fb6b90e20a2970593ae24ec19",
+              "size": 1738,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "ff525c5cbcad2d62d1d62a4c5673094e959d4af1",
+              "size": 478,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-hooks.yaml",
+              "sha": "a8a6d3edd677a0bb2e30571f267762223ec4ce32",
+              "size": 145,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "8767752c1e484bbf4622c3004b92c83dcc86895f",
+              "size": 1061,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "85e9dd61135087d8694667fb47f5ce5d82b8f632",
+              "size": 1860,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "2e93b3fd9e261c3803bbf44897dfd2e7bd82905d",
+              "size": 9802,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "ae1cdfac974aafbcae3c586abb7c3e5ded5efbe7",
+              "size": 650,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "readsql",
+              "sha": "90b2e47426c380d4ea54f7d8e0e38a8bbaf01d05",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "readsql/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "readsql/__main__.py",
+              "sha": "82152b110d9773812783dfb6e9cbc7c8ebdd3bdb",
+              "size": 3293,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "readsql/parse_args.py",
+              "sha": "ceb5ad4a1cea3ae4c5b3a879a9f0dbf7d553b009",
+              "size": 899,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "readsql/regexes.txt",
+              "sha": "3008db877778165a7d6b41904688d5497109529d",
+              "size": 623,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "bdf94388828b8a54c908d80200c84d3501c5ed26",
+              "size": 2497,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "961282886d6675698ba387d33f8c474b6e2ceb97",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/check.py",
+              "sha": "e95c85fc9910f06fe6505df7ea3e78567617ab3d",
+              "size": 258,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/speed.txt",
+              "sha": "f39ad1e583f874585bf920a005930d25abb0f230",
+              "size": 841,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/sql_example.sql",
+              "sha": "9f2629e6e667fdf429b937aafd018a4562b17665",
+              "size": 588,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/sql_example_correct.sql",
+              "sha": "7b796113b85b45bec77884c32538441d8172ef55",
+              "size": 588,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/sql_in_python_example.py",
+              "sha": "f3cdacb93e16633afe560014b6f202eac90aad92",
+              "size": 397,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/sql_in_python_example_correct.py",
+              "sha": "8841d220b367970dc76228f15f7e204a042a8e5c",
+              "size": 397,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/sql_in_python_multifile1_example.py",
+              "sha": "a2e982562bfbcb3db0fabcce359a6bf38cb434e7",
+              "size": 437,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/sql_in_python_multifile1_example_correct.py",
+              "sha": "dff0e29af196e0ed22955cd71e1ad97b4af5c834",
+              "size": 437,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/sql_in_python_multifile2_example.py",
+              "sha": "a2e982562bfbcb3db0fabcce359a6bf38cb434e7",
+              "size": 437,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/sql_in_python_multifile2_example_correct.py",
+              "sha": "dff0e29af196e0ed22955cd71e1ad97b4af5c834",
+              "size": 437,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/sql_in_python_variable_example.py",
+              "sha": "f3cc1d3fa1847bbc67ab739ece2df24a1998374f",
+              "size": 120,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/sql_in_python_variable_example_correct.py",
+              "sha": "5a6b8ceecff33b093e83b2a7a6c28d758b788d70",
+              "size": 120,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/sql_in_python_variables_example.py",
+              "sha": "71996117aad08baad13c78005e99de5d470893ce",
+              "size": 467,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/sql_in_python_variables_example_correct.py",
+              "sha": "8a6fdf6e70146fd43a1b899dfa918557d9904b0b",
+              "size": 467,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_files.py",
+              "sha": "86fae637c479620b97a5be2af0e51687a02a76c4",
+              "size": 2407,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_strings.py",
+              "sha": "108b5d327e4ef58964597e583bda7d1feb5b2705",
+              "size": 2712,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/timing.py",
+              "sha": "a34b6cc361c67658b2dcdceed3f8cfdeb07b6517",
+              "size": 1174,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {
+      "readsql/regexes.txt": {
+        "blob": "3008db877778165a7d6b41904688d5497109529d",
+        "bytes": 623,
+        "sha256": "23d7c55fd2ea0b050bc0990da6e2431440376bd2435b0a2a5941e8930bfb6b55"
+      },
+      "tests/speed.txt": {
+        "blob": "347c9569f2440be62c078e6585c294b97b6887d3",
+        "bytes": 841,
+        "sha256": "3813908136af6dca4f080ef8d4c92cb6bb086f682f5cd8b96c287e61f7357b9c"
+      },
+      "tests/sql_example.sql": {
+        "blob": "9f2629e6e667fdf429b937aafd018a4562b17665",
+        "bytes": 588,
+        "sha256": "837c754b2a401e3cc75acf3885eb87dd72c036ced01f3006c7b26b9c4c077d32"
+      },
+      "tests/sql_example_correct.sql": {
+        "blob": "7b796113b85b45bec77884c32538441d8172ef55",
+        "bytes": 588,
+        "sha256": "859cbde76811b0930cdf2fe9d311301790a127d869d68629bd20e30b06577673"
+      }
+    },
+    "head": {
+      "readsql/regexes.txt": {
+        "blob": "3008db877778165a7d6b41904688d5497109529d",
+        "bytes": 623,
+        "sha256": "23d7c55fd2ea0b050bc0990da6e2431440376bd2435b0a2a5941e8930bfb6b55"
+      },
+      "tests/speed.txt": {
+        "blob": "f39ad1e583f874585bf920a005930d25abb0f230",
+        "bytes": 841,
+        "sha256": "ecb5508ed6fee604790432d6d1ad53ad9e746a39143e409ef3836a0cad4a2906"
+      },
+      "tests/sql_example.sql": {
+        "blob": "9f2629e6e667fdf429b937aafd018a4562b17665",
+        "bytes": 588,
+        "sha256": "837c754b2a401e3cc75acf3885eb87dd72c036ced01f3006c7b26b9c4c077d32"
+      },
+      "tests/sql_example_correct.sql": {
+        "blob": "7b796113b85b45bec77884c32538441d8172ef55",
+        "bytes": 588,
+        "sha256": "859cbde76811b0930cdf2fe9d311301790a127d869d68629bd20e30b06577673"
+      }
+    }
+  }
+}

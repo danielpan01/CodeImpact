@@ -1,0 +1,539 @@
+{
+  "change_url": "https://github.com/promplate/partial-json-parser/commit/7539dde18558e6520af9df6c00feabf7021a1e71",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_examples.py::test_arr",
+        "tests/test_examples.py::test_consistencies",
+        "tests/test_examples.py::test_consistency",
+        "tests/test_examples.py::test_error",
+        "tests/test_examples.py::test_fix",
+        "tests/test_examples.py::test_fix_fast",
+        "tests/test_examples.py::test_num",
+        "tests/test_examples.py::test_obj",
+        "tests/test_examples.py::test_singletons",
+        "tests/test_examples.py::test_str",
+        "tests/test_hypotheses.py::test_fine_json",
+        "tests/test_hypotheses.py::test_partial_json",
+        "tests/test_performance.py::test_complete_json_faster",
+        "tests/test_performance.py::test_incomplete_json_faster"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 14,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_examples.py::test_arr",
+        "tests/test_examples.py::test_consistencies",
+        "tests/test_examples.py::test_consistency",
+        "tests/test_examples.py::test_error",
+        "tests/test_examples.py::test_fix",
+        "tests/test_examples.py::test_fix_fast",
+        "tests/test_examples.py::test_num",
+        "tests/test_examples.py::test_obj",
+        "tests/test_examples.py::test_singletons",
+        "tests/test_examples.py::test_str",
+        "tests/test_hypotheses.py::test_fine_json",
+        "tests/test_hypotheses.py::test_partial_json",
+        "tests/test_performance.py::test_complete_json_faster",
+        "tests/test_performance.py::test_incomplete_json_faster"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 14,
+      "unparseable_files": []
+    }
+  },
+  "id": "helper_partial",
+  "inputs": {
+    "base": {
+      "files": {
+        "src/overrides.py": "from pathlib import Path\nfrom re import sub\nfrom sys import argv\n\nfile = Path(__file__).parent.parent / \"pyproject.toml\"\n\nfile.write_text(sub(r'requires-python = \".*?\"', f'requires-python = \">={argv[-1]}\"', file.read_text()))\n",
+        "src/partial_json_parser/__init__.py": "from .core.api import JSON, ensure_json, parse_json\nfrom .core.complete import fix\nfrom .core.exceptions import *\nfrom .core.myelin import fix_fast\nfrom .core.options import *\n\nloads = decode = parse_json\n",
+        "src/partial_json_parser/core/api.py": "from typing import Callable, Dict, List, Optional, Union\n\nfrom .complete import fix\nfrom .myelin import fix_fast\nfrom .options import *\n\nNumber = Union[int, float]\nJSON = Union[str, bool, Number, List[\"JSON\"], Dict[str, \"JSON\"], None]\n\n\ndef parse_json(json_string: str, allow_partial: Union[Allow, int] = ALL, parser: Optional[Callable[[str], JSON]] = None, use_fast_fix=True) -> JSON:\n    if parser is None:\n        from json import loads as parser\n\n    return parser(ensure_json(json_string, allow_partial, use_fast_fix))\n\n\ndef ensure_json(json_string: str, allow_partial: Union[Allow, int] = ALL, use_fast_fix=True) -> str:\n    \"\"\"get the completed JSON string\"\"\"\n\n    if use_fast_fix:\n        head, tail = fix_fast(json_string, allow_partial)\n    else:\n        head, tail = fix(json_string, allow_partial)\n\n    return head + tail\n",
+        "src/partial_json_parser/core/complete.py": "from typing import TYPE_CHECKING, Tuple, Union\n\nfrom .exceptions import MalformedJSON, PartialJSON\nfrom .options import *\n\nif TYPE_CHECKING:\n    from typing import Literal\n\nCompleteResult = Union[Tuple[int, Union[str, \"Literal[True]\"]], \"Literal[False]\"]  # (length, complete_string / already completed) / partial\n\n\ndef fix(json_string: str, allow_partial: Union[Allow, int] = ALL):\n    \"\"\"get the original slice and the trailing suffix separately\"\"\"\n\n    return _fix(json_string, Allow(allow_partial), True)\n\n\ndef _fix(json_string: str, allow: Allow, is_top_level=False):\n    try:\n        result = complete_any(json_string.strip(), allow, is_top_level)\n        if result is False:\n            raise PartialJSON\n\n        index, completion = result\n        return json_string[:index], (\"\" if completion is True else completion)\n\n    except (AssertionError, IndexError) as err:\n        raise MalformedJSON(*err.args) from err\n\n\ndef skip_blank(text: str, index: int):\n    try:\n        while text[index].isspace():\n            index += 1\n    finally:\n        return index\n\n\ndef complete_any(json_string: str, allow: Allow, is_top_level=False) -> CompleteResult:\n    i = skip_blank(json_string, 0)\n    char = json_string[i]\n\n    if char == '\"':\n        return complete_str(json_string, allow)\n\n    if char in \"1234567890\":\n        return complete_num(json_string, allow, is_top_level)\n\n    if char == \"[\":\n        return complete_arr(json_string, allow)\n\n    if char == \"{\":\n        return complete_obj(json_string, allow)\n\n    if json_string.startswith(\"null\"):\n        return (4, True)\n    if \"null\".startswith(json_string):\n        return (0, \"null\") if NULL in allow else False\n\n    if json_string.startswith(\"true\"):\n        return (4, True)\n    if \"true\".startswith(json_string):\n        return (0, \"true\") if BOOL in allow else False\n\n    if json_string.startswith(\"false\"):\n        return (5, True)\n    if \"false\".startswith(json_string):\n        return (0, \"false\") if BOOL in allow else False\n\n    if json_string.startswith(\"Infinity\"):\n        return (8, True)\n    if \"Infinity\".startswith(json_string):\n        return (0, \"Infinity\") if INFINITY in allow else False\n\n    if char == \"-\":\n        if len(json_string) == 1:\n            return False\n        elif json_string[1] != \"I\":\n            return complete_num(json_string, allow, is_top_level)\n\n    if json_string.startswith(\"-Infinity\"):\n        return (9, True)\n    if \"-Infinity\".startswith(json_string):\n        return (0, \"-Infinity\") if _INFINITY in allow else False\n\n    if json_string.startswith(\"NaN\"):\n        return (3, True)\n    if \"NaN\".startswith(json_string):\n        return (0, \"NaN\") if NAN in allow else False\n\n    raise MalformedJSON(f\"Unexpected character {char}\")\n\n\ndef complete_str(json_string: str, allow: Allow) -> CompleteResult:\n    assert json_string[0] == '\"'\n\n    length = len(json_string)\n\n    i = 1\n\n    try:\n        while True:\n            char = json_string[i]\n\n            if char == \"\\\\\":\n                if i + 1 == length:\n                    raise IndexError\n                i += 2\n                continue\n            if char == '\"':\n                return i + 1, True\n\n            i += 1\n\n    except IndexError:\n        if STR not in allow:\n            return False\n\n        def not_escaped(index: int):\n            text_before = json_string[:index]\n            count = index - len(text_before.rstrip(\"\\\\\"))\n            return count % 2 == 0\n\n        # \\uXXXX\n        _u = json_string.rfind(\"\\\\u\", max(0, i - 5), i)\n        if _u != -1 and not_escaped(_u):\n            return _u, '\"'\n\n        # \\UXXXXXXXX\n        _U = json_string.rfind(\"\\\\U\", max(0, i - 9), i)\n        if _U != -1 and not_escaped(_U):\n            return _U, '\"'\n\n        # \\xXX\n        _x = json_string.rfind(\"\\\\x\", max(0, i - 3), i)\n        if _x != -1 and not_escaped(_x):\n            return _x, '\"'\n\n        return i, '\"'\n\n\ndef complete_arr(json_string: str, allow: Allow) -> CompleteResult:\n    assert json_string[0] == \"[\"\n    i = j = 1\n\n    try:\n        while True:\n            j = skip_blank(json_string, j)\n\n            if json_string[j] == \"]\":\n                return j + 1, True\n\n            result = complete_any(json_string[j:], allow)\n\n            if result is False:  # incomplete\n                return (i, \"]\") if ARR in allow else False\n            if result[1] is True:  # complete\n                i = j = j + result[0]\n            else:  # incomplete\n                return (j + result[0], result[1] + \"]\") if ARR in allow else False\n\n            j = skip_blank(json_string, j)\n\n            if json_string[j] == \",\":\n                j += 1\n            elif json_string[j] == \"]\":\n                return j + 1, True\n            else:\n                raise MalformedJSON(f\"Expected ',' or ']', got {json_string[j]}\")\n    except IndexError:\n        return (i, \"]\") if ARR in allow else False\n\n\ndef complete_obj(json_string: str, allow: Allow) -> CompleteResult:\n    assert json_string[0] == \"{\"\n    i = j = 1\n\n    try:\n        while True:\n            j = skip_blank(json_string, j)\n\n            if json_string[j] == \"}\":\n                return j + 1, True\n\n            result = complete_str(json_string[j:], allow)\n            if result and result[1] is True:  # complete\n                j += result[0]\n            else:  # incomplete\n                return (i, \"}\") if OBJ in allow else False\n\n            j = skip_blank(json_string, j)\n\n            if json_string[j] != \":\":\n                raise MalformedJSON(f\"Expected ':', got {json_string[j]}\")\n            j += 1\n\n            j = skip_blank(json_string, j)\n\n            result = complete_any(json_string[j:], allow)\n            if result is False:  # incomplete\n                return (i, \"}\") if OBJ in allow else False\n            if result[1] is True:  # complete\n                i = j = j + result[0]\n            else:  # incomplete\n                return (j + result[0], result[1] + \"}\") if OBJ in allow else False\n\n            j = skip_blank(json_string, j)\n\n            if json_string[j] == \",\":\n                j += 1\n            elif json_string[j] == \"}\":\n                return j + 1, True\n            else:\n                raise MalformedJSON(f\"Expected ',' or '}}', got {json_string[j]}\")\n    except IndexError:\n        return (i, \"}\") if OBJ in allow else False\n\n\ndef complete_num(json_string: str, allow: Allow, is_top_level=False) -> CompleteResult:\n    i = 1\n    length = len(json_string)\n\n    # forward\n    while i < length and json_string[i] in \"1234567890.-+eE\":\n        i += 1\n\n    modified = False\n\n    # backward\n    while json_string[i - 1] in \".-+eE\":\n        modified = True\n        i -= 1\n\n    if modified or i == length and not is_top_level:\n        return (i, \"\") if NUM in allow else False\n    else:\n        return i, True\n",
+        "src/partial_json_parser/core/exceptions.py": "class JSONDecodeError(ValueError):\n    pass\n\n\nclass PartialJSON(JSONDecodeError):\n    pass\n\n\nclass MalformedJSON(JSONDecodeError):\n    pass\n",
+        "src/partial_json_parser/core/myelin.py": "\"\"\"Myelin acts as the highway among neurons, epitomizing the leapfrog methodology within this algorithm.\"\"\"\n\nfrom re import compile\nfrom typing import List, Tuple, Union\n\nfrom .complete import _fix\nfrom .exceptions import PartialJSON\nfrom .options import *\n\nfinditer = compile(r'[\"\\[\\]{}]').finditer\n\n\ndef scan(json_string: str):\n    return [(match.start(), match.group()) for match in finditer(json_string)]\n\n\ndef join_closing_tokens(stack: List[Tuple[int, str]]):\n    return \"\".join(\"}\" if char == \"{\" else \"]\" for _, char in reversed(stack))\n\n\ndef fix_fast(json_string: str, allow_partial: Union[Allow, int] = ALL):\n    allow = Allow(allow_partial)\n\n    def is_escaped(index: int):\n        text_before = json_string[:index]\n        count = index - len(text_before.rstrip(\"\\\\\"))\n        return count % 2\n\n    stack = []\n    in_string = False\n    last_string_start = -1\n    last_string_end = -1\n\n    tokens = scan(json_string)\n\n    if not tokens or tokens[0][1] == '\"':\n        return _fix(json_string, allow, True)\n\n    for i, char in tokens:\n        if char == '\"':\n            if not in_string:\n                in_string = True\n                last_string_start = i\n            elif not is_escaped(i):\n                in_string = False\n                last_string_end = i\n\n        elif not in_string:\n            if char == \"}\":\n                _i, _char = stack.pop()\n                assert _char == \"{\", f\"Expected '{{' at index {_i}, got '{_char}'\"\n            elif char == \"]\":\n                _i, _char = stack.pop()\n                assert _char == \"[\", f\"Expected '[' at index {_i}, got '{_char}'\"\n            else:\n                stack.append((i, char))\n\n    if not stack:\n        return json_string, \"\"\n\n    # check if the opening tokens are allowed\n\n    if (STR | COLLECTION) not in allow:\n\n        def truncate_before_last_key_start(container_start: int, last_string_end: int, stack):\n            last_key_start = last_string_end  # backtrace the last key's start and retry finding the last comma\n            while True:\n                last_key_start = json_string.rfind('\"', container_start, last_key_start)\n                if last_key_start == -1:  # this is the only key\n                    # { \"key\": \"v\n                    return json_string[: container_start + 1], join_closing_tokens(stack)\n                if is_escaped(last_key_start):\n                    last_key_start -= 1\n                else:\n                    last_comma = json_string.rfind(\",\", container_start, last_key_start)\n                    if last_comma == -1:\n                        # { \"key\": \"\n                        return json_string[: container_start + 1], join_closing_tokens(stack)\n                    # # { ... \"key\": ... , \"\n                    return json_string[:last_comma], join_closing_tokens(stack)\n\n    if COLLECTION not in allow:\n        for index, [_i, _char] in enumerate(stack):\n            if _char == \"{\" and OBJ not in allow or _char == \"[\" and ARR not in allow:\n                if index == 0:\n                    raise PartialJSON\n\n                # to truncate before the last container token and the last comma (if exists) of its parent container\n\n                # reset `last_string_end` to before `_i`\n                if _i < last_string_start:\n                    if last_string_start < _i:  # ... { \"k\n                        last_string_end = json_string.rfind('\"', last_string_end, _i)\n                    else:  # ... { \"\" ...\n                        last_string_end = json_string.rfind('\"', None, _i)\n\n                last_comma = json_string.rfind(\",\", max(stack[index - 1][0], last_string_end) + 1, _i)\n\n                if last_comma == -1:\n                    if stack[index - 1][1] == \"[\":\n                        # [ ... [\n                        return json_string[:_i], join_closing_tokens(stack[:index])\n\n                    # { \"key\": [ 1, 2, \"v\n                    # { \"key\": [ 1, 2, \"value\"\n                    if last_string_start > last_string_end:\n                        return truncate_before_last_key_start(stack[index - 1][0], last_string_end, stack[:index])\n\n                    last_comma = json_string.rfind(\",\", stack[index - 1][0] + 1, last_string_start)\n                    if last_comma == -1:\n                        return json_string[: stack[index - 1][0] + 1], join_closing_tokens(stack[:index])\n                    return json_string[:last_comma], join_closing_tokens(stack[:index])\n\n                # { ..., \"key\": {\n                # ..., {\n                return json_string[:last_comma], join_closing_tokens(stack[:index])\n\n    if STR not in allow and in_string:  # truncate before the last key\n        if stack[-1][0] > last_string_end and stack[-1][1] == \"{\":\n            # { \"k\n            return json_string[: stack[-1][0] + 1], join_closing_tokens(stack)\n\n        last_comma = json_string.rfind(\",\", max(stack[-1][0], last_string_end) + 1, last_string_start)\n        if last_comma != -1:\n            # { \"key\": \"v\", \"k\n            # { \"key\": 123, \"k\n            # [ 1, 2, 3, \"k\n            return json_string[:last_comma], join_closing_tokens(stack)\n\n        # { ... \"key\": \"v\n        return truncate_before_last_key_start(stack[-1][0], last_string_end, stack)\n\n    # only fix the rest of the container in O(1) time complexity\n\n    assert in_string == (last_string_end < last_string_start)\n\n    if in_string:\n        if stack[-1][1] == \"[\":  # [ ... \"val\n            head, tail = _fix(json_string[last_string_start:], allow)  # fix the last string\n            return json_string[:last_string_start] + head, tail + join_closing_tokens(stack)\n\n        assert stack[-1][1] == \"{\"  # { ... \"val\n\n        start = max(last_string_end, stack[-1][0])\n\n        if \",\" in json_string[start + 1 : last_string_start]:\n            # { ... \"k\": \"v\", \"key\n            # { ... \"k\": 123, \"key\n            last_comma = json_string.rindex(\",\", start, last_string_start)\n            head, tail = _fix(stack[-1][1] + json_string[last_comma + 1 :], allow)\n            return json_string[:last_comma] + head[1:], tail + join_closing_tokens(stack[:-1])\n\n        if \":\" in json_string[start + 1 : last_string_start]:\n            # { ... \": \"val\n            head, tail = _fix(json_string[last_string_start:], allow)  # fix the last string (same as array)\n            return json_string[:last_string_start] + head, tail + join_closing_tokens(stack)\n\n        # {\"key\n        return json_string[:last_string_start], join_closing_tokens(stack)\n\n    last_comma = json_string.rfind(\",\", max(last_string_end, i) + 1)\n\n    if last_comma != -1:\n        i, char = stack[-1]\n\n        if not json_string[last_comma + 1 :].strip():  # comma at the end\n            # { ... \"key\": \"value\",\n            return json_string[:last_comma], join_closing_tokens(stack)\n\n        assert char == \"[\", json_string  # array with many non-string literals\n\n        # [ ..., 1, 2, 3, 4\n\n        head, tail = _fix(char + json_string[last_comma + 1 :], allow)\n        if not head[1:] + tail[:-1].strip():  # empty, so trim the last comma\n            return json_string[:last_comma] + head[1:], tail + join_closing_tokens(stack[:-1])\n        return json_string[: last_comma + 1] + head[1:], tail + join_closing_tokens(stack[:-1])\n\n    # can't find comma after the last string and after the last container token\n\n    if char in \"]}\":\n        # ... [ ... ]\n        # ... { ... }\n        assert not json_string[i + 1 :].strip()\n        return json_string, join_closing_tokens(stack)\n\n    if char in \"[{\":\n        # ... [ ...\n        # ... { ...\n        head, tail = _fix(json_string[i:], allow)\n        return json_string[:i] + head, tail + join_closing_tokens(stack[:-1])\n\n    assert char == '\"'\n\n    i, char = stack[-1]\n\n    if char == \"[\":  # [ ... \"val\"\n        return json_string, join_closing_tokens(stack)\n\n    assert char == \"{\"\n    last_colon = json_string.rfind(\":\", last_string_end)\n    last_comma = json_string.rfind(\",\", i + 1, last_string_start)\n\n    if last_comma == -1:  # only 1 key\n        # ... { \"key\"\n        # ... { \"key\": \"value\"\n        head, tail = _fix(json_string[i:], allow)\n        return json_string[:i] + head, tail + join_closing_tokens(stack[:-1])\n\n    if last_colon == -1:\n        if json_string.rfind(\":\", max(i, last_comma) + 1, last_string_start) != -1:\n            # { ... , \"key\": \"value\"\n            return json_string, join_closing_tokens(stack)\n\n        # { ... , \"key\"\n        head, tail = _fix(\"{\" + json_string[last_comma + 1 :], allow)\n        if not head[1:] + tail[:-1].strip():\n            return json_string[:last_comma] + head[1:], tail + join_closing_tokens(stack[:-1])\n        return json_string[: last_comma + 1] + head[1:], tail + join_closing_tokens(stack)\n\n    assert last_colon > last_comma  # { ... , \"key\":\n\n    head, tail = _fix(\"{\" + json_string[last_comma + 1 :], allow)\n    if not head[1:] + tail[:-1].strip():\n        return json_string[:last_comma] + head[1:], tail + join_closing_tokens(stack[:-1])\n    return json_string[: last_comma + 1] + head[1:], tail + join_closing_tokens(stack[:-1])\n",
+        "src/partial_json_parser/core/options.py": "from enum import IntFlag, auto\n\n\nclass Allow(IntFlag):\n    \"\"\"Specify what kind of partialness is allowed during JSON parsing\"\"\"\n\n    STR = auto()\n    NUM = auto()\n    ARR = auto()\n    OBJ = auto()\n    NULL = auto()\n    BOOL = auto()\n    NAN = auto()\n    INFINITY = auto()\n    _INFINITY = auto()\n\n    INF = INFINITY | _INFINITY\n    SPECIAL = NULL | BOOL | INF | NAN\n    ATOM = STR | NUM | SPECIAL\n    COLLECTION = ARR | OBJ\n    ALL = ATOM | COLLECTION\n\n\nSTR = Allow.STR\nNUM = Allow.NUM\nARR = Allow.ARR\nOBJ = Allow.OBJ\nNULL = Allow.NULL\nBOOL = Allow.BOOL\nNAN = Allow.NAN\nINFINITY = Allow.INFINITY\n_INFINITY = Allow._INFINITY\nINF = Allow.INF\nSPECIAL = Allow.SPECIAL\nATOM = Allow.ATOM\nCOLLECTION = Allow.COLLECTION\nALL = Allow.ALL\n\n\n__all__ = [\n    \"Allow\",\n    \"STR\",\n    \"NUM\",\n    \"ARR\",\n    \"OBJ\",\n    \"NULL\",\n    \"BOOL\",\n    \"NAN\",\n    \"INFINITY\",\n    \"_INFINITY\",\n    \"INF\",\n    \"SPECIAL\",\n    \"ATOM\",\n    \"COLLECTION\",\n    \"ALL\",\n]\n",
+        "src/partial_json_parser/options.py": "\"\"\"For backward compatibility.\"\"\"\n\nfrom .core.options import *\n",
+        "src/partial_json_parser/playground.py": "from rich.console import Console\nfrom rich.highlighter import JSONHighlighter\nfrom rich.style import Style\nfrom rich.text import Span\n\nfrom partial_json_parser import fix_fast\n\nconsole = Console()\nhighlight = JSONHighlighter()\n\n\ndef main():\n    while True:\n        try:\n            input_str = console.input(\"[d]>>> \")\n\n            head, tail = fix_fast(input_str)\n            json = head + tail\n\n            rich_text = highlight(json)\n            if tail:\n                rich_text.spans.append(Span(len(head), len(json), Style(dim=True)))\n\n            console.print(\" \" * 3, rich_text)\n\n        except KeyboardInterrupt:\n            return\n        except Exception as err:\n            console.print(f\"{err.__class__.__name__}:\", style=\"bold red\", highlight=False, end=\" \")\n            console.print(\" \".join(map(str, err.args)), style=\"yellow\", highlight=False)\n",
+        "src/partial_json_parser/version.py": "__version__ = \"0.2.1.1.post6\"\n",
+        "tests/test_examples.py": "from itertools import accumulate\nfrom json import dumps\nfrom math import isnan\n\nfrom hypothesis import given, settings\nfrom hypothesis.strategies import integers\nfrom pytest import raises\nfrom test_hypotheses import json\n\nfrom partial_json_parser import *\nfrom partial_json_parser.core.options import *\n\n\ndef test_str():\n    assert parse_json('\"', STR) == \"\"\n    with raises(PartialJSON):\n        parse_json('\"', ~STR)\n\n    assert parse_json(r'\"\\\\') == \"\\\\\"\n    assert parse_json(r'\"\\\\u') == \"\\\\u\"\n    assert parse_json(r'\"\\\\U\\\\u') == \"\\\\U\\\\u\"\n\n\ndef test_arr():\n    assert parse_json('[\"', ARR) == []\n    assert parse_json('[\"', ARR | STR) == [\"\"]\n\n    with raises(PartialJSON):\n        parse_json(\"[\", STR)\n    with raises(PartialJSON):\n        parse_json('[\"', STR)\n    with raises(PartialJSON):\n        parse_json('[\"\"', STR)\n    with raises(PartialJSON):\n        parse_json('[\"\",', STR)\n\n\ndef test_obj():\n    assert parse_json('{\"\": \"', OBJ) == {}\n    assert parse_json('{\"\": \"', OBJ | STR) == {\"\": \"\"}\n\n    with raises(PartialJSON):\n        parse_json(\"{\", STR)\n    with raises(PartialJSON):\n        parse_json('{\"', STR)\n    with raises(PartialJSON):\n        parse_json('{\"\"', STR)\n    with raises(PartialJSON):\n        parse_json('{\"\":', STR)\n    with raises(PartialJSON):\n        parse_json('{\"\":\"', STR)\n    with raises(PartialJSON):\n        parse_json('{\"\":\"\"', STR)\n\n\ndef test_singletons():\n    assert parse_json(\"n\", NULL) is None\n    with raises(PartialJSON):\n        parse_json(\"n\", ~NULL)\n\n    assert parse_json(\"t\", BOOL) == True\n    with raises(PartialJSON):\n        parse_json(\"t\", ~BOOL)\n\n    assert parse_json(\"f\", BOOL) == False\n    with raises(PartialJSON):\n        parse_json(\"f\", ~BOOL)\n\n    assert parse_json(\"I\", INF) == float(\"inf\")\n    with raises(PartialJSON):\n        parse_json(\"I\", ~INFINITY)\n\n    assert parse_json(\"-I\", INF) == float(\"-inf\")\n    with raises(PartialJSON):\n        parse_json(\"-I\", ~_INFINITY)\n\n    assert isnan(parse_json(\"N\", NAN))  # type: ignore\n    with raises(PartialJSON):\n        parse_json(\"N\", ~NAN)\n\n\ndef test_num():\n    assert parse_json(\"0\", ~NUM) == 0\n    assert parse_json(\"-1.25e+4\", ~NUM) == -1.25e4\n    assert parse_json(\"-1.25e+\", NUM) == -1.25\n    assert parse_json(\"-1.25e\", NUM) == -1.25\n\n\ndef test_error():\n    with raises(MalformedJSON):\n        parse_json(\"a\")\n    with raises(MalformedJSON):\n        parse_json(\"{0\")\n    with raises(MalformedJSON):\n        parse_json(\"--\")\n\n\ndef test_fix():\n    assert fix(\"[\") == fix_fast(\"[\") == (\"[\", \"]\")\n    assert fix(\"[0.\") == fix_fast(\"[0.\") == (\"[0\", \"]\")\n    assert fix('{\"key\": ') == fix_fast('{\"key\": ') == (\"{\", \"}\")\n    assert fix(\"t\") == fix_fast(\"t\") == (\"\", \"true\")\n    assert fix(\"[1\", ~NUM) == fix_fast(\"[1\", ~NUM) == (\"[\", \"]\")\n    assert fix(\"1\", ~NUM) == fix_fast(\"1\", ~NUM) == (\"1\", \"\")\n    with raises(PartialJSON):\n        fix(\"-\")\n\n\ndef test_fix_fast():\n    assert fix_fast('[\"a\", \"b', ~STR) == ('[\"a\"', \"]\")\n    assert fix_fast('[\"a\",\"b', ~STR) == ('[\"a\"', \"]\")\n    assert fix_fast('[\"a\" ,\"b', ~STR) == ('[\"a\" ', \"]\")\n\n\ndef consistent(json_string, allow):\n    try:\n        res = fix(json_string, allow)\n        return res == fix_fast(json_string, allow)\n    except PartialJSON as err:\n        with raises(PartialJSON, match=str(err)):\n            fix_fast(json_string, allow)\n        return True\n\n\ndef test_consistency():\n    dict_example = {\"key1\": 123, \"key2\": \"value\"}\n    list_example = [1, 2, None, float(\"inf\"), float(\"-inf\"), float(\"nan\"), True, False, \"string\", dict_example]\n\n    dict_json = dumps(dict_example)\n    list_json = dumps(list_example)\n\n    for json_string in (*accumulate(dict_json), *accumulate(list_json)):\n        for allow in range(ALL + 1):\n            assert consistent(json_string, allow), f\"{Allow(allow)!r} - {json_string}\"\n\n\n@settings(deadline=None)\n@given(json.map(dumps), integers(0, ALL).map(Allow))\ndef test_consistencies(json_string, allow):\n    for json_string in accumulate(json_string):\n        assert consistent(json_string, allow), f\"{Allow(allow)!r} - {json_string}\"\n",
+        "tests/test_hypotheses.py": "from json import dumps\n\nfrom hypothesis import given, settings\nfrom hypothesis import strategies as st\nfrom tqdm import tqdm\n\nfrom partial_json_parser.core.api import parse_json\n\njson = st.recursive(\n    st.none() | st.booleans() | st.floats() | st.text(),\n    lambda children: st.lists(children) | st.dictionaries(st.text(), children),\n)\n\n\nbar = tqdm(ascii=True, ncols=200, leave=False)\nFINE_JSON_EXAMPLES = 333\nPARTIAL_JSON_EXAMPLES = 333\n\n\n@settings(max_examples=FINE_JSON_EXAMPLES, deadline=None)\n@given(json)\ndef test_fine_json(anything):\n    assert str(anything) == str(parse_json(dumps(anything, ensure_ascii=False)))\n    bar.update()\n\n\n@settings(max_examples=PARTIAL_JSON_EXAMPLES, deadline=None)\n@given(json)\ndef test_partial_json(anything):\n    json_string = dumps(anything, ensure_ascii=False)\n    for i in range(1, len(json_string), max(1, len(json_string) // 10)):\n        if json_string.startswith(\"-\", 0, i):\n            continue\n        parse_json(json_string[:i])\n    bar.update()\n\n\ndef main():\n    bar.set_description(\" Testing Partial JSON \", False)\n    bar.clear()\n    bar.reset(PARTIAL_JSON_EXAMPLES)\n    test_partial_json()\n\n    bar.set_description(\" Testing F i n e JSON \", False)\n    bar.clear()\n    bar.reset(FINE_JSON_EXAMPLES)\n    test_fine_json()\n\n    bar.close()\n",
+        "tests/test_performance.py": "from functools import partial\nfrom json import dumps\nfrom timeit import timeit\n\nfrom hypothesis import HealthCheck, given, settings\nfrom hypothesis import strategies as st\n\nfrom partial_json_parser import ALL, ARR, COLLECTION, OBJ, SPECIAL, STR, fix, fix_fast\n\n\ndef deep_json(depth: int):\n    strategy: st.SearchStrategy = st.none() | st.booleans() | st.floats() | st.text()\n    for _ in range(depth):\n        strategy = st.lists(strategy, min_size=5, max_size=20) | st.dictionaries(st.text(), strategy, min_size=5, max_size=20)\n    return strategy\n\n\ndumps = partial(dumps, ensure_ascii=False)\n\n\n@settings(deadline=None, suppress_health_check={HealthCheck.data_too_large, HealthCheck.too_slow})\n@given(deep_json(2).map(dumps))\ndef test_complete_json_faster(json_string: str):\n    t1 = timeit(lambda: fix(json_string, 0), number=500) * 1000\n    t2 = timeit(lambda: fix_fast(json_string, 0), number=500) * 1000\n\n    v1 = 1 / t1\n    v2 = 1 / t2\n    if t1 > t2:\n        print(f\" {len(json_string):>10} chars - {(v2 - v1) / v1:>6.1%} faster\")\n    else:\n        print()\n        print(json_string)\n        print()\n        print(f\" {len(json_string):>10} chars - {(v1 - v2) / v1:>6.1%} slower\")\n\n\n@settings(deadline=None, suppress_health_check={HealthCheck.data_too_large, HealthCheck.too_slow})\n@given(deep_json(2).map(dumps).map(lambda s: s[: -len(s) // 2]), st.integers(0, 3).map([ALL, COLLECTION, ARR | STR, OBJ | SPECIAL].__getitem__))\ndef test_incomplete_json_faster(json_string: str, allow):\n    if json_string.startswith(\"[\") and ARR not in allow or json_string.startswith(\"{\") and OBJ not in allow:\n        return\n\n    t1 = timeit(lambda: fix(json_string, allow), number=200) * 1000\n    t2 = timeit(lambda: fix_fast(json_string, allow), number=200) * 1000\n\n    v1 = 1 / t1\n    v2 = 1 / t2\n    if t1 > t2:\n        print(f\" {len(json_string):>10} chars - {(v2 - v1) / v1:>6.1%} faster : {allow!r}\")\n    else:\n        print()\n        print(json_string)\n        print()\n        print(f\" {len(json_string):>10} chars - {(v1 - v2) / v1:>6.1%} slower : {allow!r}\")\n\n\ndef main():\n    print()\n    test_incomplete_json_faster()\n    test_complete_json_faster()\n    print()\n"
+      }
+    },
+    "head": {
+      "files": {
+        "src/overrides.py": "from pathlib import Path\nfrom re import sub\nfrom sys import argv\n\nfile = Path(__file__).parent.parent / \"pyproject.toml\"\n\nfile.write_text(sub(r'requires-python = \".*?\"', f'requires-python = \">={argv[-1]}\"', file.read_text()))\n",
+        "src/partial_json_parser/__init__.py": "from .core.api import JSON, ensure_json, parse_json\nfrom .core.complete import fix\nfrom .core.exceptions import *\nfrom .core.myelin import fix_fast\nfrom .core.options import *\n\nloads = decode = parse_json\n",
+        "src/partial_json_parser/core/api.py": "from typing import Callable, Dict, List, Optional, Union\n\nfrom .complete import fix\nfrom .myelin import fix_fast\nfrom .options import *\n\nNumber = Union[int, float]\nJSON = Union[str, bool, Number, List[\"JSON\"], Dict[str, \"JSON\"], None]\n\n\ndef parse_json(json_string: str, allow_partial: Union[Allow, int] = ALL, parser: Optional[Callable[[str], JSON]] = None, use_fast_fix=True) -> JSON:\n    if parser is None:\n        from json import loads as parser\n\n    return parser(ensure_json(json_string, allow_partial, use_fast_fix))\n\n\ndef ensure_json(json_string: str, allow_partial: Union[Allow, int] = ALL, use_fast_fix=True) -> str:\n    \"\"\"get the completed JSON string\"\"\"\n\n    if use_fast_fix:\n        head, tail = fix_fast(json_string, allow_partial)\n    else:\n        head, tail = fix(json_string, allow_partial)\n\n    return head + tail\n",
+        "src/partial_json_parser/core/complete.py": "from typing import TYPE_CHECKING, Tuple, Union\n\nfrom .exceptions import MalformedJSON, PartialJSON\nfrom .options import *\n\nif TYPE_CHECKING:\n    from typing import Literal\n\nCompleteResult = Union[Tuple[int, Union[str, \"Literal[True]\"]], \"Literal[False]\"]  # (length, complete_string / already completed) / partial\n\n\ndef fix(json_string: str, allow_partial: Union[Allow, int] = ALL):\n    \"\"\"get the original slice and the trailing suffix separately\"\"\"\n\n    return _fix(json_string, Allow(allow_partial), True)\n\n\ndef _fix(json_string: str, allow: Allow, is_top_level=False):\n    try:\n        result = complete_any(json_string.strip(), allow, is_top_level)\n        if result is False:\n            raise PartialJSON\n\n        index, completion = result\n        return json_string[:index], (\"\" if completion is True else completion)\n\n    except (AssertionError, IndexError) as err:\n        raise MalformedJSON(*err.args) from err\n\n\ndef skip_blank(text: str, index: int):\n    try:\n        while text[index].isspace():\n            index += 1\n    except IndexError:\n        pass\n    return index\n\n\ndef complete_any(json_string: str, allow: Allow, is_top_level=False) -> CompleteResult:\n    i = skip_blank(json_string, 0)\n    char = json_string[i]\n\n    if char == '\"':\n        return complete_str(json_string, allow)\n\n    if char in \"1234567890\":\n        return complete_num(json_string, allow, is_top_level)\n\n    if char == \"[\":\n        return complete_arr(json_string, allow)\n\n    if char == \"{\":\n        return complete_obj(json_string, allow)\n\n    if json_string.startswith(\"null\"):\n        return (4, True)\n    if \"null\".startswith(json_string):\n        return (0, \"null\") if NULL in allow else False\n\n    if json_string.startswith(\"true\"):\n        return (4, True)\n    if \"true\".startswith(json_string):\n        return (0, \"true\") if BOOL in allow else False\n\n    if json_string.startswith(\"false\"):\n        return (5, True)\n    if \"false\".startswith(json_string):\n        return (0, \"false\") if BOOL in allow else False\n\n    if json_string.startswith(\"Infinity\"):\n        return (8, True)\n    if \"Infinity\".startswith(json_string):\n        return (0, \"Infinity\") if INFINITY in allow else False\n\n    if char == \"-\":\n        if len(json_string) == 1:\n            return False\n        elif json_string[1] != \"I\":\n            return complete_num(json_string, allow, is_top_level)\n\n    if json_string.startswith(\"-Infinity\"):\n        return (9, True)\n    if \"-Infinity\".startswith(json_string):\n        return (0, \"-Infinity\") if _INFINITY in allow else False\n\n    if json_string.startswith(\"NaN\"):\n        return (3, True)\n    if \"NaN\".startswith(json_string):\n        return (0, \"NaN\") if NAN in allow else False\n\n    raise MalformedJSON(f\"Unexpected character {char}\")\n\n\ndef complete_str(json_string: str, allow: Allow) -> CompleteResult:\n    assert json_string[0] == '\"'\n\n    length = len(json_string)\n\n    i = 1\n\n    try:\n        while True:\n            char = json_string[i]\n\n            if char == \"\\\\\":\n                if i + 1 == length:\n                    raise IndexError\n                i += 2\n                continue\n            if char == '\"':\n                return i + 1, True\n\n            i += 1\n\n    except IndexError:\n        if STR not in allow:\n            return False\n\n        def not_escaped(index: int):\n            text_before = json_string[:index]\n            count = index - len(text_before.rstrip(\"\\\\\"))\n            return count % 2 == 0\n\n        # \\uXXXX\n        _u = json_string.rfind(\"\\\\u\", max(0, i - 5), i)\n        if _u != -1 and not_escaped(_u):\n            return _u, '\"'\n\n        # \\UXXXXXXXX\n        _U = json_string.rfind(\"\\\\U\", max(0, i - 9), i)\n        if _U != -1 and not_escaped(_U):\n            return _U, '\"'\n\n        # \\xXX\n        _x = json_string.rfind(\"\\\\x\", max(0, i - 3), i)\n        if _x != -1 and not_escaped(_x):\n            return _x, '\"'\n\n        return i, '\"'\n\n\ndef complete_arr(json_string: str, allow: Allow) -> CompleteResult:\n    assert json_string[0] == \"[\"\n    i = j = 1\n\n    try:\n        while True:\n            j = skip_blank(json_string, j)\n\n            if json_string[j] == \"]\":\n                return j + 1, True\n\n            result = complete_any(json_string[j:], allow)\n\n            if result is False:  # incomplete\n                return (i, \"]\") if ARR in allow else False\n            if result[1] is True:  # complete\n                i = j = j + result[0]\n            else:  # incomplete\n                return (j + result[0], result[1] + \"]\") if ARR in allow else False\n\n            j = skip_blank(json_string, j)\n\n            if json_string[j] == \",\":\n                j += 1\n            elif json_string[j] == \"]\":\n                return j + 1, True\n            else:\n                raise MalformedJSON(f\"Expected ',' or ']', got {json_string[j]}\")\n    except IndexError:\n        return (i, \"]\") if ARR in allow else False\n\n\ndef complete_obj(json_string: str, allow: Allow) -> CompleteResult:\n    assert json_string[0] == \"{\"\n    i = j = 1\n\n    try:\n        while True:\n            j = skip_blank(json_string, j)\n\n            if json_string[j] == \"}\":\n                return j + 1, True\n\n            result = complete_str(json_string[j:], allow)\n            if result and result[1] is True:  # complete\n                j += result[0]\n            else:  # incomplete\n                return (i, \"}\") if OBJ in allow else False\n\n            j = skip_blank(json_string, j)\n\n            if json_string[j] != \":\":\n                raise MalformedJSON(f\"Expected ':', got {json_string[j]}\")\n            j += 1\n\n            j = skip_blank(json_string, j)\n\n            result = complete_any(json_string[j:], allow)\n            if result is False:  # incomplete\n                return (i, \"}\") if OBJ in allow else False\n            if result[1] is True:  # complete\n                i = j = j + result[0]\n            else:  # incomplete\n                return (j + result[0], result[1] + \"}\") if OBJ in allow else False\n\n            j = skip_blank(json_string, j)\n\n            if json_string[j] == \",\":\n                j += 1\n            elif json_string[j] == \"}\":\n                return j + 1, True\n            else:\n                raise MalformedJSON(f\"Expected ',' or '}}', got {json_string[j]}\")\n    except IndexError:\n        return (i, \"}\") if OBJ in allow else False\n\n\ndef complete_num(json_string: str, allow: Allow, is_top_level=False) -> CompleteResult:\n    i = 1\n    length = len(json_string)\n\n    # forward\n    while i < length and json_string[i] in \"1234567890.-+eE\":\n        i += 1\n\n    modified = False\n\n    # backward\n    while json_string[i - 1] in \".-+eE\":\n        modified = True\n        i -= 1\n\n    if modified or i == length and not is_top_level:\n        return (i, \"\") if NUM in allow else False\n    else:\n        return i, True\n",
+        "src/partial_json_parser/core/exceptions.py": "class JSONDecodeError(ValueError):\n    pass\n\n\nclass PartialJSON(JSONDecodeError):\n    pass\n\n\nclass MalformedJSON(JSONDecodeError):\n    pass\n",
+        "src/partial_json_parser/core/myelin.py": "\"\"\"Myelin acts as the highway among neurons, epitomizing the leapfrog methodology within this algorithm.\"\"\"\n\nfrom re import compile\nfrom typing import List, Tuple, Union\n\nfrom .complete import _fix\nfrom .exceptions import PartialJSON\nfrom .options import *\n\nfinditer = compile(r'[\"\\[\\]{}]').finditer\n\n\ndef scan(json_string: str):\n    return [(match.start(), match.group()) for match in finditer(json_string)]\n\n\ndef join_closing_tokens(stack: List[Tuple[int, str]]):\n    return \"\".join(\"}\" if char == \"{\" else \"]\" for _, char in reversed(stack))\n\n\ndef fix_fast(json_string: str, allow_partial: Union[Allow, int] = ALL):\n    allow = Allow(allow_partial)\n\n    def is_escaped(index: int):\n        text_before = json_string[:index]\n        count = index - len(text_before.rstrip(\"\\\\\"))\n        return count % 2\n\n    stack = []\n    in_string = False\n    last_string_start = -1\n    last_string_end = -1\n\n    tokens = scan(json_string)\n\n    if not tokens or tokens[0][1] == '\"':\n        return _fix(json_string, allow, True)\n\n    for i, char in tokens:\n        if char == '\"':\n            if not in_string:\n                in_string = True\n                last_string_start = i\n            elif not is_escaped(i):\n                in_string = False\n                last_string_end = i\n\n        elif not in_string:\n            if char == \"}\":\n                _i, _char = stack.pop()\n                assert _char == \"{\", f\"Expected '{{' at index {_i}, got '{_char}'\"\n            elif char == \"]\":\n                _i, _char = stack.pop()\n                assert _char == \"[\", f\"Expected '[' at index {_i}, got '{_char}'\"\n            else:\n                stack.append((i, char))\n\n    if not stack:\n        return json_string, \"\"\n\n    # check if the opening tokens are allowed\n\n    if (STR | COLLECTION) not in allow:\n\n        def truncate_before_last_key_start(container_start: int, last_string_end: int, stack):\n            last_key_start = last_string_end  # backtrace the last key's start and retry finding the last comma\n            while True:\n                last_key_start = json_string.rfind('\"', container_start, last_key_start)\n                if last_key_start == -1:  # this is the only key\n                    # { \"key\": \"v\n                    return json_string[: container_start + 1], join_closing_tokens(stack)\n                if is_escaped(last_key_start):\n                    last_key_start -= 1\n                else:\n                    last_comma = json_string.rfind(\",\", container_start, last_key_start)\n                    if last_comma == -1:\n                        # { \"key\": \"\n                        return json_string[: container_start + 1], join_closing_tokens(stack)\n                    # # { ... \"key\": ... , \"\n                    return json_string[:last_comma], join_closing_tokens(stack)\n\n    if COLLECTION not in allow:\n        for index, [_i, _char] in enumerate(stack):\n            if _char == \"{\" and OBJ not in allow or _char == \"[\" and ARR not in allow:\n                if index == 0:\n                    raise PartialJSON\n\n                # to truncate before the last container token and the last comma (if exists) of its parent container\n\n                # reset `last_string_end` to before `_i`\n                if _i < last_string_start:\n                    if last_string_start < _i:  # ... { \"k\n                        last_string_end = json_string.rfind('\"', last_string_end, _i)\n                    else:  # ... { \"\" ...\n                        last_string_end = json_string.rfind('\"', None, _i)\n\n                last_comma = json_string.rfind(\",\", max(stack[index - 1][0], last_string_end) + 1, _i)\n\n                if last_comma == -1:\n                    if stack[index - 1][1] == \"[\":\n                        # [ ... [\n                        return json_string[:_i], join_closing_tokens(stack[:index])\n\n                    # { \"key\": [ 1, 2, \"v\n                    # { \"key\": [ 1, 2, \"value\"\n                    if last_string_start > last_string_end:\n                        return truncate_before_last_key_start(stack[index - 1][0], last_string_end, stack[:index])\n\n                    last_comma = json_string.rfind(\",\", stack[index - 1][0] + 1, last_string_start)\n                    if last_comma == -1:\n                        return json_string[: stack[index - 1][0] + 1], join_closing_tokens(stack[:index])\n                    return json_string[:last_comma], join_closing_tokens(stack[:index])\n\n                # { ..., \"key\": {\n                # ..., {\n                return json_string[:last_comma], join_closing_tokens(stack[:index])\n\n    if STR not in allow and in_string:  # truncate before the last key\n        if stack[-1][0] > last_string_end and stack[-1][1] == \"{\":\n            # { \"k\n            return json_string[: stack[-1][0] + 1], join_closing_tokens(stack)\n\n        last_comma = json_string.rfind(\",\", max(stack[-1][0], last_string_end) + 1, last_string_start)\n        if last_comma != -1:\n            # { \"key\": \"v\", \"k\n            # { \"key\": 123, \"k\n            # [ 1, 2, 3, \"k\n            return json_string[:last_comma], join_closing_tokens(stack)\n\n        # { ... \"key\": \"v\n        return truncate_before_last_key_start(stack[-1][0], last_string_end, stack)\n\n    # only fix the rest of the container in O(1) time complexity\n\n    assert in_string == (last_string_end < last_string_start)\n\n    if in_string:\n        if stack[-1][1] == \"[\":  # [ ... \"val\n            head, tail = _fix(json_string[last_string_start:], allow)  # fix the last string\n            return json_string[:last_string_start] + head, tail + join_closing_tokens(stack)\n\n        assert stack[-1][1] == \"{\"  # { ... \"val\n\n        start = max(last_string_end, stack[-1][0])\n\n        if \",\" in json_string[start + 1 : last_string_start]:\n            # { ... \"k\": \"v\", \"key\n            # { ... \"k\": 123, \"key\n            last_comma = json_string.rindex(\",\", start, last_string_start)\n            head, tail = _fix(stack[-1][1] + json_string[last_comma + 1 :], allow)\n            return json_string[:last_comma] + head[1:], tail + join_closing_tokens(stack[:-1])\n\n        if \":\" in json_string[start + 1 : last_string_start]:\n            # { ... \": \"val\n            head, tail = _fix(json_string[last_string_start:], allow)  # fix the last string (same as array)\n            return json_string[:last_string_start] + head, tail + join_closing_tokens(stack)\n\n        # {\"key\n        return json_string[:last_string_start], join_closing_tokens(stack)\n\n    last_comma = json_string.rfind(\",\", max(last_string_end, i) + 1)\n\n    if last_comma != -1:\n        i, char = stack[-1]\n\n        if not json_string[last_comma + 1 :].strip():  # comma at the end\n            # { ... \"key\": \"value\",\n            return json_string[:last_comma], join_closing_tokens(stack)\n\n        assert char == \"[\", json_string  # array with many non-string literals\n\n        # [ ..., 1, 2, 3, 4\n\n        head, tail = _fix(char + json_string[last_comma + 1 :], allow)\n        if not head[1:] + tail[:-1].strip():  # empty, so trim the last comma\n            return json_string[:last_comma] + head[1:], tail + join_closing_tokens(stack[:-1])\n        return json_string[: last_comma + 1] + head[1:], tail + join_closing_tokens(stack[:-1])\n\n    # can't find comma after the last string and after the last container token\n\n    if char in \"]}\":\n        # ... [ ... ]\n        # ... { ... }\n        assert not json_string[i + 1 :].strip()\n        return json_string, join_closing_tokens(stack)\n\n    if char in \"[{\":\n        # ... [ ...\n        # ... { ...\n        head, tail = _fix(json_string[i:], allow)\n        return json_string[:i] + head, tail + join_closing_tokens(stack[:-1])\n\n    assert char == '\"'\n\n    i, char = stack[-1]\n\n    if char == \"[\":  # [ ... \"val\"\n        return json_string, join_closing_tokens(stack)\n\n    assert char == \"{\"\n    last_colon = json_string.rfind(\":\", last_string_end)\n    last_comma = json_string.rfind(\",\", i + 1, last_string_start)\n\n    if last_comma == -1:  # only 1 key\n        # ... { \"key\"\n        # ... { \"key\": \"value\"\n        head, tail = _fix(json_string[i:], allow)\n        return json_string[:i] + head, tail + join_closing_tokens(stack[:-1])\n\n    if last_colon == -1:\n        if json_string.rfind(\":\", max(i, last_comma) + 1, last_string_start) != -1:\n            # { ... , \"key\": \"value\"\n            return json_string, join_closing_tokens(stack)\n\n        # { ... , \"key\"\n        head, tail = _fix(\"{\" + json_string[last_comma + 1 :], allow)\n        if not head[1:] + tail[:-1].strip():\n            return json_string[:last_comma] + head[1:], tail + join_closing_tokens(stack[:-1])\n        return json_string[: last_comma + 1] + head[1:], tail + join_closing_tokens(stack)\n\n    assert last_colon > last_comma  # { ... , \"key\":\n\n    head, tail = _fix(\"{\" + json_string[last_comma + 1 :], allow)\n    if not head[1:] + tail[:-1].strip():\n        return json_string[:last_comma] + head[1:], tail + join_closing_tokens(stack[:-1])\n    return json_string[: last_comma + 1] + head[1:], tail + join_closing_tokens(stack[:-1])\n",
+        "src/partial_json_parser/core/options.py": "from enum import IntFlag, auto\n\n\nclass Allow(IntFlag):\n    \"\"\"Specify what kind of partialness is allowed during JSON parsing\"\"\"\n\n    STR = auto()\n    NUM = auto()\n    ARR = auto()\n    OBJ = auto()\n    NULL = auto()\n    BOOL = auto()\n    NAN = auto()\n    INFINITY = auto()\n    _INFINITY = auto()\n\n    INF = INFINITY | _INFINITY\n    SPECIAL = NULL | BOOL | INF | NAN\n    ATOM = STR | NUM | SPECIAL\n    COLLECTION = ARR | OBJ\n    ALL = ATOM | COLLECTION\n\n\nSTR = Allow.STR\nNUM = Allow.NUM\nARR = Allow.ARR\nOBJ = Allow.OBJ\nNULL = Allow.NULL\nBOOL = Allow.BOOL\nNAN = Allow.NAN\nINFINITY = Allow.INFINITY\n_INFINITY = Allow._INFINITY\nINF = Allow.INF\nSPECIAL = Allow.SPECIAL\nATOM = Allow.ATOM\nCOLLECTION = Allow.COLLECTION\nALL = Allow.ALL\n\n\n__all__ = [\n    \"Allow\",\n    \"STR\",\n    \"NUM\",\n    \"ARR\",\n    \"OBJ\",\n    \"NULL\",\n    \"BOOL\",\n    \"NAN\",\n    \"INFINITY\",\n    \"_INFINITY\",\n    \"INF\",\n    \"SPECIAL\",\n    \"ATOM\",\n    \"COLLECTION\",\n    \"ALL\",\n]\n",
+        "src/partial_json_parser/options.py": "\"\"\"For backward compatibility.\"\"\"\n\nfrom .core.options import *\n",
+        "src/partial_json_parser/playground.py": "from rich.console import Console\nfrom rich.highlighter import JSONHighlighter\nfrom rich.style import Style\nfrom rich.text import Span\n\nfrom partial_json_parser import fix_fast\n\nconsole = Console()\nhighlight = JSONHighlighter()\n\n\ndef main():\n    while True:\n        try:\n            input_str = console.input(\"[d]>>> \")\n\n            head, tail = fix_fast(input_str)\n            json = head + tail\n\n            rich_text = highlight(json)\n            if tail:\n                rich_text.spans.append(Span(len(head), len(json), Style(dim=True)))\n\n            console.print(\" \" * 3, rich_text)\n\n        except KeyboardInterrupt:\n            return\n        except Exception as err:\n            console.print(f\"{err.__class__.__name__}:\", style=\"bold red\", highlight=False, end=\" \")\n            console.print(\" \".join(map(str, err.args)), style=\"yellow\", highlight=False)\n",
+        "src/partial_json_parser/version.py": "__version__ = \"0.2.1.1.post7\"\n",
+        "tests/test_examples.py": "from itertools import accumulate\nfrom json import dumps\nfrom math import isnan\n\nfrom hypothesis import given, settings\nfrom hypothesis.strategies import integers\nfrom pytest import raises\nfrom test_hypotheses import json\n\nfrom partial_json_parser import *\nfrom partial_json_parser.core.options import *\n\n\ndef test_str():\n    assert parse_json('\"', STR) == \"\"\n    with raises(PartialJSON):\n        parse_json('\"', ~STR)\n\n    assert parse_json(r'\"\\\\') == \"\\\\\"\n    assert parse_json(r'\"\\\\u') == \"\\\\u\"\n    assert parse_json(r'\"\\\\U\\\\u') == \"\\\\U\\\\u\"\n\n\ndef test_arr():\n    assert parse_json('[\"', ARR) == []\n    assert parse_json('[\"', ARR | STR) == [\"\"]\n\n    with raises(PartialJSON):\n        parse_json(\"[\", STR)\n    with raises(PartialJSON):\n        parse_json('[\"', STR)\n    with raises(PartialJSON):\n        parse_json('[\"\"', STR)\n    with raises(PartialJSON):\n        parse_json('[\"\",', STR)\n\n\ndef test_obj():\n    assert parse_json('{\"\": \"', OBJ) == {}\n    assert parse_json('{\"\": \"', OBJ | STR) == {\"\": \"\"}\n\n    with raises(PartialJSON):\n        parse_json(\"{\", STR)\n    with raises(PartialJSON):\n        parse_json('{\"', STR)\n    with raises(PartialJSON):\n        parse_json('{\"\"', STR)\n    with raises(PartialJSON):\n        parse_json('{\"\":', STR)\n    with raises(PartialJSON):\n        parse_json('{\"\":\"', STR)\n    with raises(PartialJSON):\n        parse_json('{\"\":\"\"', STR)\n\n\ndef test_singletons():\n    assert parse_json(\"n\", NULL) is None\n    with raises(PartialJSON):\n        parse_json(\"n\", ~NULL)\n\n    assert parse_json(\"t\", BOOL) == True\n    with raises(PartialJSON):\n        parse_json(\"t\", ~BOOL)\n\n    assert parse_json(\"f\", BOOL) == False\n    with raises(PartialJSON):\n        parse_json(\"f\", ~BOOL)\n\n    assert parse_json(\"I\", INF) == float(\"inf\")\n    with raises(PartialJSON):\n        parse_json(\"I\", ~INFINITY)\n\n    assert parse_json(\"-I\", INF) == float(\"-inf\")\n    with raises(PartialJSON):\n        parse_json(\"-I\", ~_INFINITY)\n\n    assert isnan(parse_json(\"N\", NAN))  # type: ignore\n    with raises(PartialJSON):\n        parse_json(\"N\", ~NAN)\n\n\ndef test_num():\n    assert parse_json(\"0\", ~NUM) == 0\n    assert parse_json(\"-1.25e+4\", ~NUM) == -1.25e4\n    assert parse_json(\"-1.25e+\", NUM) == -1.25\n    assert parse_json(\"-1.25e\", NUM) == -1.25\n\n\ndef test_error():\n    with raises(MalformedJSON):\n        parse_json(\"a\")\n    with raises(MalformedJSON):\n        parse_json(\"{0\")\n    with raises(MalformedJSON):\n        parse_json(\"--\")\n\n\ndef test_fix():\n    assert fix(\"[\") == fix_fast(\"[\") == (\"[\", \"]\")\n    assert fix(\"[0.\") == fix_fast(\"[0.\") == (\"[0\", \"]\")\n    assert fix('{\"key\": ') == fix_fast('{\"key\": ') == (\"{\", \"}\")\n    assert fix(\"t\") == fix_fast(\"t\") == (\"\", \"true\")\n    assert fix(\"[1\", ~NUM) == fix_fast(\"[1\", ~NUM) == (\"[\", \"]\")\n    assert fix(\"1\", ~NUM) == fix_fast(\"1\", ~NUM) == (\"1\", \"\")\n    with raises(PartialJSON):\n        fix(\"-\")\n\n\ndef test_fix_fast():\n    assert fix_fast('[\"a\", \"b', ~STR) == ('[\"a\"', \"]\")\n    assert fix_fast('[\"a\",\"b', ~STR) == ('[\"a\"', \"]\")\n    assert fix_fast('[\"a\" ,\"b', ~STR) == ('[\"a\" ', \"]\")\n\n\ndef consistent(json_string, allow):\n    try:\n        res = fix(json_string, allow)\n        return res == fix_fast(json_string, allow)\n    except PartialJSON as err:\n        with raises(PartialJSON, match=str(err)):\n            fix_fast(json_string, allow)\n        return True\n\n\ndef test_consistency():\n    dict_example = {\"key1\": 123, \"key2\": \"value\"}\n    list_example = [1, 2, None, float(\"inf\"), float(\"-inf\"), float(\"nan\"), True, False, \"string\", dict_example]\n\n    dict_json = dumps(dict_example)\n    list_json = dumps(list_example)\n\n    for json_string in (*accumulate(dict_json), *accumulate(list_json)):\n        for allow in range(ALL + 1):\n            assert consistent(json_string, allow), f\"{Allow(allow)!r} - {json_string}\"\n\n\n@settings(deadline=None)\n@given(json.map(dumps), integers(0, ALL).map(Allow))\ndef test_consistencies(json_string, allow):\n    for json_string in accumulate(json_string):\n        assert consistent(json_string, allow), f\"{Allow(allow)!r} - {json_string}\"\n",
+        "tests/test_hypotheses.py": "from json import dumps\n\nfrom hypothesis import given, settings\nfrom hypothesis import strategies as st\nfrom tqdm import tqdm\n\nfrom partial_json_parser.core.api import parse_json\n\njson = st.recursive(\n    st.none() | st.booleans() | st.floats() | st.text(),\n    lambda children: st.lists(children) | st.dictionaries(st.text(), children),\n)\n\n\nbar = tqdm(ascii=True, ncols=200, leave=False)\nFINE_JSON_EXAMPLES = 333\nPARTIAL_JSON_EXAMPLES = 333\n\n\n@settings(max_examples=FINE_JSON_EXAMPLES, deadline=None)\n@given(json)\ndef test_fine_json(anything):\n    assert str(anything) == str(parse_json(dumps(anything, ensure_ascii=False)))\n    bar.update()\n\n\n@settings(max_examples=PARTIAL_JSON_EXAMPLES, deadline=None)\n@given(json)\ndef test_partial_json(anything):\n    json_string = dumps(anything, ensure_ascii=False)\n    for i in range(1, len(json_string), max(1, len(json_string) // 10)):\n        if json_string.startswith(\"-\", 0, i):\n            continue\n        parse_json(json_string[:i])\n    bar.update()\n\n\ndef main():\n    bar.set_description(\" Testing Partial JSON \", False)\n    bar.clear()\n    bar.reset(PARTIAL_JSON_EXAMPLES)\n    test_partial_json()\n\n    bar.set_description(\" Testing F i n e JSON \", False)\n    bar.clear()\n    bar.reset(FINE_JSON_EXAMPLES)\n    test_fine_json()\n\n    bar.close()\n",
+        "tests/test_performance.py": "from functools import partial\nfrom json import dumps\nfrom timeit import timeit\n\nfrom hypothesis import HealthCheck, given, settings\nfrom hypothesis import strategies as st\n\nfrom partial_json_parser import ALL, ARR, COLLECTION, OBJ, SPECIAL, STR, fix, fix_fast\n\n\ndef deep_json(depth: int):\n    strategy: st.SearchStrategy = st.none() | st.booleans() | st.floats() | st.text()\n    for _ in range(depth):\n        strategy = st.lists(strategy, min_size=5, max_size=20) | st.dictionaries(st.text(), strategy, min_size=5, max_size=20)\n    return strategy\n\n\ndumps = partial(dumps, ensure_ascii=False)\n\n\n@settings(deadline=None, suppress_health_check={HealthCheck.data_too_large, HealthCheck.too_slow})\n@given(deep_json(2).map(dumps))\ndef test_complete_json_faster(json_string: str):\n    t1 = timeit(lambda: fix(json_string, 0), number=500) * 1000\n    t2 = timeit(lambda: fix_fast(json_string, 0), number=500) * 1000\n\n    v1 = 1 / t1\n    v2 = 1 / t2\n    if t1 > t2:\n        print(f\" {len(json_string):>10} chars - {(v2 - v1) / v1:>6.1%} faster\")\n    else:\n        print()\n        print(json_string)\n        print()\n        print(f\" {len(json_string):>10} chars - {(v1 - v2) / v1:>6.1%} slower\")\n\n\n@settings(deadline=None, suppress_health_check={HealthCheck.data_too_large, HealthCheck.too_slow})\n@given(deep_json(2).map(dumps).map(lambda s: s[: -len(s) // 2]), st.integers(0, 3).map([ALL, COLLECTION, ARR | STR, OBJ | SPECIAL].__getitem__))\ndef test_incomplete_json_faster(json_string: str, allow):\n    if json_string.startswith(\"[\") and ARR not in allow or json_string.startswith(\"{\") and OBJ not in allow:\n        return\n\n    t1 = timeit(lambda: fix(json_string, allow), number=200) * 1000\n    t2 = timeit(lambda: fix_fast(json_string, allow), number=200) * 1000\n\n    v1 = 1 / t1\n    v2 = 1 / t2\n    if t1 > t2:\n        print(f\" {len(json_string):>10} chars - {(v2 - v1) / v1:>6.1%} faster : {allow!r}\")\n    else:\n        print()\n        print(json_string)\n        print()\n        print(f\" {len(json_string):>10} chars - {(v1 - v2) / v1:>6.1%} slower : {allow!r}\")\n\n\ndef main():\n    print()\n    test_incomplete_json_faster()\n    test_complete_json_faster()\n    print()\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "promplate/partial-json-parser",
+  "repository_url": "https://github.com/promplate/partial-json-parser",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[project]\nname = \"partial-json-parser\"\ndynamic = [\"version\"]\ndescription = \"Parse partial JSON generated by LLM\"\nauthors = [{ name = \"Muspi Merol\", email = \"me@promplate.dev\" }]\noptional-dependencies = { playground = [\"rich\"] }\nrequires-python = \">=3.7\" # 3.6 in production indeed\nreadme = \"README.md\"\nlicense = { text = \"MIT\" }\nscripts = { json-playground = \"partial_json_parser.playground:main\" }\nkeywords = [\"JSON\", \"parser\", \"LLM\", \"nlp\"]\nclassifiers = [\n    \"Development Status :: 5 - Production/Stable\",\n    \"Intended Audience :: Developers\",\n]\n\n[project.urls]\nrepository = \"https://github.com/promplate/partial-json-parser\"\nhomepage = \"https://promplate.dev/partial-json-parser\"\n\n[build-system]\nrequires = [\"pdm-backend\"]\nbuild-backend = \"pdm.backend\"\n\n[tool.pdm.build]\nexcludes = [\"tests\"]\n\n[tool.pdm.dev-dependencies]\ndev = [\"hypothesis\", \"tqdm\", \"pytest\"]\n\n[tool.pdm.scripts]\ntest-performance = { call = \"tests.test_performance:main\" }\ntest-hypotheses = { call = \"tests.test_hypotheses:main\" }\ntest-examples = \"pytest tests/test_examples.py\"\ntest = { composite = [\"test-examples\", \"test-hypotheses\", \"test-performance\"] }\nformat = { composite = [\"isort ./{args}\", \"black ./{args}\"] }\nplayground = { call = \"partial_json_parser.playground:main\" }\npre_build = { composite = [\"format\", \"python src/overrides.py 3.6\"] }\npost_build = \"python src/overrides.py 3.8\"\n\n[tool.pdm.version]\nsource = \"file\"\npath = \"src/partial_json_parser/version.py\"\n\n[tool.black]\nline-length = 160\n\n[tool.isort]\nprofile = \"black\"\n\n[tool.pyright]\nreportPossiblyUnboundVariable = false\n"
+    },
+    "head": {
+      "pyproject.toml": "[project]\nname = \"partial-json-parser\"\ndynamic = [\"version\"]\ndescription = \"Parse partial JSON generated by LLM\"\nauthors = [{ name = \"Muspi Merol\", email = \"me@promplate.dev\" }]\noptional-dependencies = { playground = [\"rich\"] }\nrequires-python = \">=3.7\" # 3.6 in production indeed\nreadme = \"README.md\"\nlicense = { text = \"MIT\" }\nscripts = { json-playground = \"partial_json_parser.playground:main\" }\nkeywords = [\"JSON\", \"parser\", \"LLM\", \"nlp\"]\nclassifiers = [\n    \"Development Status :: 5 - Production/Stable\",\n    \"Intended Audience :: Developers\",\n]\n\n[project.urls]\nrepository = \"https://github.com/promplate/partial-json-parser\"\nhomepage = \"https://promplate.dev/partial-json-parser\"\n\n[build-system]\nrequires = [\"pdm-backend\"]\nbuild-backend = \"pdm.backend\"\n\n[tool.pdm.build]\nexcludes = [\"tests\"]\n\n[tool.pdm.dev-dependencies]\ndev = [\"hypothesis\", \"tqdm\", \"pytest\"]\n\n[tool.pdm.scripts]\ntest-performance = { call = \"tests.test_performance:main\" }\ntest-hypotheses = { call = \"tests.test_hypotheses:main\" }\ntest-examples = \"pytest tests/test_examples.py\"\ntest = { composite = [\"test-examples\", \"test-hypotheses\", \"test-performance\"] }\nformat = { composite = [\"isort ./{args}\", \"black ./{args}\"] }\nplayground = { call = \"partial_json_parser.playground:main\" }\npre_build = { composite = [\"format\", \"python src/overrides.py 3.6\"] }\npost_build = \"python src/overrides.py 3.8\"\n\n[tool.pdm.version]\nsource = \"file\"\npath = \"src/partial_json_parser/version.py\"\n\n[tool.black]\nline-length = 160\n\n[tool.isort]\nprofile = \"black\"\n\n[tool.pyright]\nreportPossiblyUnboundVariable = false\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA4MjcwOTk2MDEyNTQ0OTFiODJiNGVkMTdlZGJiM2E0ZjllZjNjNmVkCnBhcmVudCBhN2NmOTNhNWNjNjExZDE5MTBjYzRlZTY0MzBmNTk2Yjk5Y2U2MGIzCmF1dGhvciBNdXNwaSBNZXJvbCA8bWVAcHJvbXBsYXRlLmRldj4gMTc1MDcwMTAxNCArMDgwMApjb21taXR0ZXIgTXVzcGkgTWVyb2wgPG1lQHByb21wbGF0ZS5kZXY+IDE3NTA3MDEwMTQgKzA4MDAKCltjaG9yZV0gcmVtb3ZlIHhmYWlsIGFuZCBidW1wIHZlcnNpb24K",
+      "receipt": {
+        "commit": {
+          "message": "[chore] remove xfail and bump version\n",
+          "parents": [
+            {
+              "sha": "a7cf93a5cc611d1910cc4ee6430f596b99ce60b3"
+            }
+          ],
+          "sha": "6b3a93f881f774b4d9cafbc153456c3347003884",
+          "tree": {
+            "sha": "827099601254491b82b4ed17edbb3a4f9ef3c6ed"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "f2ca3ffaa3b670c484f52b512edce67e018858071da5a6b0b5e5bdbcb17c21dc",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2025 Promplate\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/overrides.py": "5f6c4697b120605a33b01603b6e29c049dd4233cd64020a2076eb5e12bf99a35",
+          "src/partial_json_parser/__init__.py": "124630a74a07129628894aab76888a26726395cc5156c426db49756d74312ee2",
+          "src/partial_json_parser/core/api.py": "28b50285899cf5bd3fcb3209fb2e9d7444ebc3ee1a373566540b1d3d0a256501",
+          "src/partial_json_parser/core/complete.py": "189cfa43781c3fb0c16fe23ce66e4fc876211b298a7974d0ee9dd9c17003b5f8",
+          "src/partial_json_parser/core/exceptions.py": "9a6eb1d6eba0151bdeb1d0540eaf947e76ab8578dbbb09d1095ca80b3658474b",
+          "src/partial_json_parser/core/myelin.py": "5a2f7b36eb6a9bdd204d7917fd775f3f463ebe2300e9067c4e31e40de0440146",
+          "src/partial_json_parser/core/options.py": "ad76c27e6a8ffee38dbdf0a972bc5cf4166837f3242eb1169668a8c1d146fac6",
+          "src/partial_json_parser/options.py": "815d636915eb4545224b5150777c1f9d794b2e150100d0d1f9f8efd84ae1eb1a",
+          "src/partial_json_parser/playground.py": "eeb39c49601c7cdcbb95f47b9576dcad0859d3eef192823991520913fad79894",
+          "src/partial_json_parser/version.py": "82d19a51889beeb75ef6bbc92dfce2a030f74d2dcc7a0a6639dc7e1163c567aa",
+          "tests/test_examples.py": "4118d54be0220995f708bdd66256e7b04b6d9cdfbec4f7c475e0ff45938fd7e6",
+          "tests/test_hypotheses.py": "4036d0f8c09b831f1ff0518b995dd762cea0c46794e9d25dd995c8f3155d0b5a",
+          "tests/test_performance.py": "89d1a45ea5f3da8e9c25fa322d7ae89a6f31e976d7d01d75d65307a9647832f7"
+        },
+        "tree": {
+          "sha": "827099601254491b82b4ed17edbb3a4f9ef3c6ed",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "c8a0c3641fed0fd3ae2d2081bdc26a22b4240227",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "e019dfa3287f981a998063588b110a15a368a423",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish.yml",
+              "sha": "4ab8f362a22c28b72eeceb205b38ceecd1a6b3ff",
+              "size": 1033,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test.yml",
+              "sha": "b85043c4547f21e19cc897567193633eec0929a8",
+              "size": 1778,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "000951563e5ae9c21e64e5a8500a7c22777adb38",
+              "size": 94,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "bdb1a67c0a1cf079a7a4419cae14bc00ad98fe6f",
+              "size": 1066,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "8262f1da74041e0863a2153a2c3af9629dbcb7db",
+              "size": 5552,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "8676a23b82ac6df7ca4fac3c125a726a369647b2",
+              "size": 1567,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "4986ff127bf2b0bd2b27580c8d29551fa70774de",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/overrides.py",
+              "sha": "f196c57b23665cfe3b0ff811260da77b742158f9",
+              "size": 226,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/partial_json_parser",
+              "sha": "e0dc845b55fe03819dfa5fe0183ff5b9a07cbd13",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/partial_json_parser/__init__.py",
+              "sha": "72bfd3a9c9d13ea9ed8b9b0be4f265feaa036461",
+              "size": 205,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/partial_json_parser/core",
+              "sha": "b21b6e967cf2cfd48906e91b62164874cb266507",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/partial_json_parser/core/api.py",
+              "sha": "4587aff86b6aacb2d1c5ddd869755803795c3230",
+              "size": 834,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/partial_json_parser/core/complete.py",
+              "sha": "98dba5bcb864d94eb8be5cb45fbe15506158e5b9",
+              "size": 6796,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/partial_json_parser/core/exceptions.py",
+              "sha": "12f917e46abbad33b1a18e3408dd28866c20c5e6",
+              "size": 140,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/partial_json_parser/core/myelin.py",
+              "sha": "69bcd82c097caaf53c8a374818dacd06c290ac7a",
+              "size": 9065,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/partial_json_parser/core/options.py",
+              "sha": "4563bffbaa5f92ab7d12755f3f0fd635954935aa",
+              "size": 936,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/partial_json_parser/options.py",
+              "sha": "9f94c0f7f71382e82ac5bbfcf73a8be4c2a0d21f",
+              "size": 63,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/partial_json_parser/playground.py",
+              "sha": "3dd78a86d54a3bfcef5ab261dd55119d01e38a1a",
+              "size": 865,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/partial_json_parser/version.py",
+              "sha": "06f8c54a2e43ad2fb1637d0c74a45689df99dcaa",
+              "size": 30,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "05a1940888cd9d57668cfc5a31e3dfd6407f0ccb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_examples.py",
+              "sha": "1fcd02edc099de3c41b987730e2ffdf7e38538a4",
+              "size": 4046,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_hypotheses.py",
+              "sha": "14c7c110af7937c025a2a678343a881bfb1624ac",
+              "size": 1292,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_performance.py",
+              "sha": "0be7fd49337e0eb827f448174130c88341c38d22",
+              "size": 2163,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBkNDIxYjg3ZTUxODM1Yjc0YjQ4YzU0MmE5ZjQ5NWI1MWMwNmJkZWI1CnBhcmVudCA2YjNhOTNmODgxZjc3NGI0ZDljYWZiYzE1MzQ1NmMzMzQ3MDAzODg0CmF1dGhvciBNdXNwaSBNZXJvbCA8bWVAcHJvbXBsYXRlLmRldj4gMTc2MzM2NDMzMiArMDgwMApjb21taXR0ZXIgTXVzcGkgTWVyb2wgPG1lQHByb21wbGF0ZS5kZXY+IDE3NjMzNjQzMzIgKzA4MDAKCltjaG9yZV0gZml4ICMxMyBmb3IgUHl0aG9uIDMuMTQK",
+      "receipt": {
+        "commit": {
+          "message": "[chore] fix #13 for Python 3.14\n",
+          "parents": [
+            {
+              "sha": "6b3a93f881f774b4d9cafbc153456c3347003884"
+            }
+          ],
+          "sha": "7539dde18558e6520af9df6c00feabf7021a1e71",
+          "tree": {
+            "sha": "d421b87e51835b74b48c542a9f495b51c06bdeb5"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "f2ca3ffaa3b670c484f52b512edce67e018858071da5a6b0b5e5bdbcb17c21dc",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2025 Promplate\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/overrides.py": "5f6c4697b120605a33b01603b6e29c049dd4233cd64020a2076eb5e12bf99a35",
+          "src/partial_json_parser/__init__.py": "124630a74a07129628894aab76888a26726395cc5156c426db49756d74312ee2",
+          "src/partial_json_parser/core/api.py": "28b50285899cf5bd3fcb3209fb2e9d7444ebc3ee1a373566540b1d3d0a256501",
+          "src/partial_json_parser/core/complete.py": "84bb847878b21357a8775fe7e17f61a3b5cab4b9f7b55f1f87547091eafa438e",
+          "src/partial_json_parser/core/exceptions.py": "9a6eb1d6eba0151bdeb1d0540eaf947e76ab8578dbbb09d1095ca80b3658474b",
+          "src/partial_json_parser/core/myelin.py": "5a2f7b36eb6a9bdd204d7917fd775f3f463ebe2300e9067c4e31e40de0440146",
+          "src/partial_json_parser/core/options.py": "ad76c27e6a8ffee38dbdf0a972bc5cf4166837f3242eb1169668a8c1d146fac6",
+          "src/partial_json_parser/options.py": "815d636915eb4545224b5150777c1f9d794b2e150100d0d1f9f8efd84ae1eb1a",
+          "src/partial_json_parser/playground.py": "eeb39c49601c7cdcbb95f47b9576dcad0859d3eef192823991520913fad79894",
+          "src/partial_json_parser/version.py": "88c4c15f2990007c7bb933c7bff2e670f5b1e0ac88a07edb1b4a358df3bdbe8c",
+          "tests/test_examples.py": "4118d54be0220995f708bdd66256e7b04b6d9cdfbec4f7c475e0ff45938fd7e6",
+          "tests/test_hypotheses.py": "4036d0f8c09b831f1ff0518b995dd762cea0c46794e9d25dd995c8f3155d0b5a",
+          "tests/test_performance.py": "89d1a45ea5f3da8e9c25fa322d7ae89a6f31e976d7d01d75d65307a9647832f7"
+        },
+        "tree": {
+          "sha": "d421b87e51835b74b48c542a9f495b51c06bdeb5",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "c8a0c3641fed0fd3ae2d2081bdc26a22b4240227",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "e019dfa3287f981a998063588b110a15a368a423",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish.yml",
+              "sha": "4ab8f362a22c28b72eeceb205b38ceecd1a6b3ff",
+              "size": 1033,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test.yml",
+              "sha": "b85043c4547f21e19cc897567193633eec0929a8",
+              "size": 1778,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "000951563e5ae9c21e64e5a8500a7c22777adb38",
+              "size": 94,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "bdb1a67c0a1cf079a7a4419cae14bc00ad98fe6f",
+              "size": 1066,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "8262f1da74041e0863a2153a2c3af9629dbcb7db",
+              "size": 5552,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "8676a23b82ac6df7ca4fac3c125a726a369647b2",
+              "size": 1567,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "92d893f8d7daac7d0a0c1db17976e656be287bf2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/overrides.py",
+              "sha": "f196c57b23665cfe3b0ff811260da77b742158f9",
+              "size": 226,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/partial_json_parser",
+              "sha": "6d0e1538dfb6c183677802a77c569ac768a764a5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/partial_json_parser/__init__.py",
+              "sha": "72bfd3a9c9d13ea9ed8b9b0be4f265feaa036461",
+              "size": 205,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/partial_json_parser/core",
+              "sha": "7baec169928190d0808b906d504bf062cf3ef1d7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/partial_json_parser/core/api.py",
+              "sha": "4587aff86b6aacb2d1c5ddd869755803795c3230",
+              "size": 834,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/partial_json_parser/core/complete.py",
+              "sha": "ed9b99eecd190fe2a35600fcec3d4fa96ded9a42",
+              "size": 6815,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/partial_json_parser/core/exceptions.py",
+              "sha": "12f917e46abbad33b1a18e3408dd28866c20c5e6",
+              "size": 140,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/partial_json_parser/core/myelin.py",
+              "sha": "69bcd82c097caaf53c8a374818dacd06c290ac7a",
+              "size": 9065,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/partial_json_parser/core/options.py",
+              "sha": "4563bffbaa5f92ab7d12755f3f0fd635954935aa",
+              "size": 936,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/partial_json_parser/options.py",
+              "sha": "9f94c0f7f71382e82ac5bbfcf73a8be4c2a0d21f",
+              "size": 63,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/partial_json_parser/playground.py",
+              "sha": "3dd78a86d54a3bfcef5ab261dd55119d01e38a1a",
+              "size": 865,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/partial_json_parser/version.py",
+              "sha": "85e732332aebdaf9c5fa226a5365579a24a962f2",
+              "size": 30,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "05a1940888cd9d57668cfc5a31e3dfd6407f0ccb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_examples.py",
+              "sha": "1fcd02edc099de3c41b987730e2ffdf7e38538a4",
+              "size": 4046,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_hypotheses.py",
+              "sha": "14c7c110af7937c025a2a678343a881bfb1624ac",
+              "size": 1292,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_performance.py",
+              "sha": "0be7fd49337e0eb827f448174130c88341c38d22",
+              "size": 2163,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

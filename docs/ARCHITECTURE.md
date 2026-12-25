@@ -591,6 +591,53 @@ the earlier comparisons and verifies the old signatures. Both complete
 orders and budget tables are offline artifacts. Public schemas, APIs,
 the production ranker and browser behavior are unchanged.
 
+### Offline exported helpers and guarded loops
+
+[Each slice](../scripts/helper_engine.py) starts from the entire frozen
+batch order. The helper slice can add a missing first call from an
+unchanged test. It requires one modified top-level provider helper,
+an existing second call edge and a verified capture. Deleted symbols
+and tests subject to HTTP or scope vetoes cannot enter this way.
+
+1. [Bind the first eager invocation](../scripts/helper_calls.py)
+   independently per revision. Reuse the package resolver, binding
+   audit and argument binder. Allow the provider's isolated optional
+   progress import only after checking both outcomes. Reject conflicting
+   bindings, client wildcards, fixtures, hooks and unsupported setup.
+   Join literal segments relative to the caller and require cleanup
+   to operate on disjoint output. Limit the search to 64 test IDs.
+2. [Prove entry](../scripts/helper_guard.py) using the parent engine's
+   authenticated Git inventory. Check the validation sequence, the
+   listing and loop, the call and every statement before the edited
+   comparison. Consider **every possible first child**. Skip hidden
+   files according to the source. For grouping, require disjoint
+   prefix groups whose members independently choose the same group.
+   A false comparison still establishes reach. An unknown first
+   iteration withholds the proposal. The [bounds and assumptions](../datasets/exported-helper-v1/GUARD.md)
+   exclude arbitrary filesystem state and external effects.
+3. Retain the original helper edge, including its sites. Extend each
+   revision's index only with the caller's proved first hop. Append
+   new IDs in sorted order. The ordinary path validator checks the
+   extended graph. Independent reconstruction checks both sides of
+   the operation proof. During discovery only, callers may reuse syntax
+   preparation local to a pair, target, revision and provider. Arguments
+   and directory facts are always specific to the caller. Cold replay
+   and validation rebuild preparation too.
+
+The [factory diagnostic](../scripts/helper_factory.py) separately follows
+a test method through a static parser binding to a front-inserted list
+of factories. It records attempts in dispatch order and stops at first
+acceptance. A dispatch bypass cannot establish isolation of collection,
+fixtures, setup or import-time effects. This slice has no authority to
+change the graph or picks.
+
+The [evaluation](../scripts/helper_study.py) verifies the previous
+signatures, witnesses and ranks and seals the new source inventory
+separately from inference. [Budget projections](../scripts/helper_metrics.py)
+consume draft labels after analysis. The [local comparison tool](../scripts/compare_helper.py)
+shows operation evidence and retained graph paths separately. The
+production analyzer and public report format are unchanged.
+
 ## Impact and ranking
 
 Multi-source reverse breadth-first search starts at propagation seeds. A visited set

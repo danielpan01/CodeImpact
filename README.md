@@ -851,6 +851,33 @@ npm run quality:container -- visual
 npm run quality:container -- a11y
 ```
 
+### Inspect exported calls and loop entry
+
+The [401-case offline study](datasets/exported-helper-v1/README.md)
+recovers eight unchanged Split Folders tests. Pick a test to inspect
+its package binding, input validation and counts from both Git trees.
+The edited comparison is reached for every possible first directory.
+Its result stays the same on these inputs. A separate Valideer trace
+shows why a builtin type stops earlier than a predicate, while all
+52 draft false positives retain a separate collection path.
+
+```sh
+make evaluate-exported-helper
+make compare-helper BUDGET=3
+make compare-helper TEST=tests/test_split.py::test_split_fixed_oversample_unbalanced
+make compare-helper CASE=batch_factory CANDIDATE=factory TEST=valideer/tests/test_validators.py::TestValidator.test_int
+make compare-helper CASE=helper_partial TEST=tests/test_examples.py::test_fix FORMAT=json
+```
+
+All eleven orders tied on [four fresh changes](datasets/exported-helper-v1/FRESH.md).
+Uncapped whole-head classified precision was 39/45 and recall was 39/49.
+For unchanged tests these were 38/44 and 38/48. Ten affected definitions
+were missed and six draft false positives remained. Independent review
+is pending. There was no fresh gain, and the python-aioretry and
+Riprova timing limits failed. Production behavior stays unchanged.
+See the [comparison guide](datasets/exported-helper-v1/GUIDE.md) and
+[Riprova measurements](datasets/exported-helper-v1/PERFORMANCE.md).
+
 ### Inspect fixture-backed batch processing
 
 The [offline batch study](datasets/batch-pipeline-v1/README.md) adds

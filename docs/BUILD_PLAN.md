@@ -502,17 +502,35 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     Keep the candidate offline. All 397 cases are
     development data going forward.
 
-    **Next accuracy work.** Follow Split Folders' exported function
-    one call deeper, proving input validation and loop entry for the
-    eight missed callers. Keep the invalid-input and ratio controls.
-    In Valideer, separate callable schema dispatch from companion-test
-    registration before considering any of its 52 draft false positives.
-    Seek a new predeclared batch sample with a supported text fixture
-    and an independent bypass. Preserve the recorded exclusions and
-    require a strict fresh affected-count gain against every reference
-    at one common comparison point, no protected losses, separate
-    precision accounting, cold determinism and the existing safety
-    and resource limits.
+75. **Implemented offline exported-helper calls and guarded loop entry.**
+    [Eight Split Folders tests](../datasets/exported-helper-v1/GUARD.md)
+    reach the comparison in both revisions, including both prefix
+    cases. This brings the former batch sample to 19/19 whole-head
+    and 18/18 unchanged recall. No draft false positive is removed.
+    [Three Valideer traces](../datasets/exported-helper-v1/FACTORY.md)
+    distinguish first acceptance while leaving the separate companion
+    module path intact. See the [Riprova profile](../datasets/exported-helper-v1/PERFORMANCE.md)
+    for the cost of inherited proofs and ineligible calls.
+
+    The [fresh sample](../datasets/exported-helper-v1/FRESH.md) includes
+    two exported-helper changes and two file pipelines with pinned
+    text. All arms tie at 39/49 whole-head and 38/48 unchanged recall.
+    Worst time increases of 25.631% on python-aioretry and 24.635%
+    on Riprova also exceed the existing limits. Keep the candidate
+    offline. All 401 cases are now development data.
+
+    **Next accuracy work.** Start with the ten Partial JSON Parser misses.
+    Follow the test wildcard through the explicit package export,
+    distinguish delegation to the edited helper from early truncation
+    and keep the generated inputs uncertain. Test whether argument
+    and branch evidence can distinguish the two Readsql bypasses.
+    For Poyo, investigate how fixture input selects a bound parser
+    callback. A companion module path still needs independent review.
+    Predeclare a new source screen, retain exclusions and require
+    a strict fresh affected-count gain against every reference at one
+    common comparison point, no protected losses, separate precision
+    accounting, cold determinism and the existing safety and resource
+    limits.
 
     **Development and product work.** Use the
     [cost profile](../datasets/module-scope-v1/PERFORMANCE.md) before
