@@ -851,6 +851,30 @@ npm run quality:container -- visual
 npm run quality:container -- a11y
 ```
 
+### Inspect argument-sensitive helper dispatch
+
+The [405-case offline comparison](datasets/argument-dispatch-v1/README.md)
+recovers ten unchanged Partial JSON Parser definitions. A separate
+input check removes two Readsql and four Poyo draft false positives.
+Inspect the call on each side, the short-circuit control, or the
+original witness for a withheld recommendation.
+
+```sh
+make evaluate-argument-dispatch
+make compare-arguments CASE=helper_partial TEST=tests/test_examples.py::test_fix
+make compare-arguments CASE=helper_partial TEST=tests/test_examples.py::test_fix_fast
+make compare-arguments CASE=helper_poyo TEST=tests/test_parser.py::test_parse_list_objects
+make compare-arguments CASE=helper_poyo TEST=tests/test_parser.py::test_parse_string
+```
+
+On [four fresh changes](datasets/argument-dispatch-v1/FRESH.md) all
+13 orders tied. Uncapped classified precision was 12/49 whole-head
+and 10/47 unchanged. Recall was 12/13 and 10/11. Nine uncertain picks
+were excluded from precision in each pool. These are source judgments
+awaiting independent review. All [resource limits](datasets/argument-dispatch-v1/PERFORMANCE.md)
+passed this trial. The required strict fresh gain failed. The candidate
+remains offline with no production ranking or schema change.
+
 ### Inspect exported calls and loop entry
 
 The [401-case offline study](datasets/exported-helper-v1/README.md)

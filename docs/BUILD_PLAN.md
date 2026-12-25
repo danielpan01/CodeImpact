@@ -519,18 +519,33 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     on Riprova also exceed the existing limits. Keep the candidate
     offline. All 401 cases are now development data.
 
-    **Next accuracy work.** Start with the ten Partial JSON Parser misses.
-    Follow the test wildcard through the explicit package export,
-    distinguish delegation to the edited helper from early truncation
-    and keep the generated inputs uncertain. Test whether argument
-    and branch evidence can distinguish the two Readsql bypasses.
-    For Poyo, investigate how fixture input selects a bound parser
-    callback. A companion module path still needs independent review.
-    Predeclare a new source screen, retain exclusions and require
-    a strict fresh affected-count gain against every reference at one
-    common comparison point, no protected losses, separate precision
-    accounting, cold determinism and the existing safety and resource
-    limits.
+76. **Implemented bounded argument-sensitive helper dispatch offline.**
+    [Bilateral proofs](../datasets/argument-dispatch-v1/PATHS.md)
+    recover ten unchanged Partial JSON Parser IDs. The preview and
+    block-marker checks withhold two Readsql and four Poyo draft
+    false positives. The prior exported-helper sample now reaches
+    49/49 whole-head and 48/48 unchanged, with zero draft false
+    positives and the same three uncertain IDs unselected.
+    [All three timing gates](../datasets/argument-dispatch-v1/PERFORMANCE.md)
+    passed this trial. The [four fresh cases](../datasets/argument-dispatch-v1/FRESH.md)
+    tie across 13 arms. Whole-head recall is 12/13 and unchanged
+    recall is 10/11, with 37 false positives and nine uncertain
+    picks in both pools. No strict fresh gain. Stay offline.
+    Treat all 405 cases as development material going forward.
+
+    **Next accuracy work.** Start with the missed torrentool
+    `tests/test_bencode.py::test_decode_simple`. Follow a stored
+    bound class method through `cls.decode` and distinguish a list
+    terminator from a consumed integer delimiter or payload byte.
+    Preserve all six binary-input uncertainties. Separately examine
+    the twelve dedicated LocalizationKit validator controls against
+    the registry caller, then the four superclass argument-extraction
+    controls in tomlparse. Require independent setup, registration
+    and import checks in both revisions before removing any fallback.
+    Predeclare new source-only cases for stored method calls and
+    receiver-specific controls. Keep the strict fresh gain against
+    all frozen references, protected selections, evidence, two-pool
+    accounting, deterministic cold replay and current resource limits.
 
     **Development and product work.** Use the
     [cost profile](../datasets/module-scope-v1/PERFORMANCE.md) before

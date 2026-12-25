@@ -1,0 +1,776 @@
+{
+  "change_url": "https://github.com/idlesign/torrentool/commit/9079c1ddd436af5b969685e5a4cfda02a2ee8d0c",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_bencode.py::test_decode_errors",
+        "tests/test_bencode.py::test_decode_simple",
+        "tests/test_bencode.py::test_encode_complex",
+        "tests/test_bencode.py::test_encode_errors",
+        "tests/test_bencode.py::test_encode_simple",
+        "tests/test_bencode.py::test_non_utf_string",
+        "tests/test_bencode.py::test_read_file",
+        "tests/test_bencode.py::test_read_file_dir",
+        "tests/test_etc.py::test_cache_upload",
+        "tests/test_etc.py::test_filesize",
+        "tests/test_etc.py::test_get_app_version",
+        "tests/test_etc.py::test_get_opentrackers",
+        "tests/test_torrent.py::test_create",
+        "tests/test_torrent.py::test_from_string",
+        "tests/test_torrent.py::test_getters_dir",
+        "tests/test_torrent.py::test_getters_simple",
+        "tests/test_torrent.py::test_setters",
+        "tests/test_torrent.py::test_setters_httpseed",
+        "tests/test_torrent.py::test_setters_webseed",
+        "tests/test_torrent.py::test_str",
+        "tests/test_torrent.py::test_to_file"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 21,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_bencode.py::test_decode_errors",
+        "tests/test_bencode.py::test_decode_simple",
+        "tests/test_bencode.py::test_encode_complex",
+        "tests/test_bencode.py::test_encode_errors",
+        "tests/test_bencode.py::test_encode_simple",
+        "tests/test_bencode.py::test_non_utf_string",
+        "tests/test_bencode.py::test_read_file",
+        "tests/test_bencode.py::test_read_file_dir",
+        "tests/test_etc.py::test_cache_upload",
+        "tests/test_etc.py::test_filesize",
+        "tests/test_etc.py::test_get_app_version",
+        "tests/test_etc.py::test_get_opentrackers",
+        "tests/test_torrent.py::test_bogus",
+        "tests/test_torrent.py::test_create",
+        "tests/test_torrent.py::test_from_string",
+        "tests/test_torrent.py::test_getters_dir",
+        "tests/test_torrent.py::test_getters_simple",
+        "tests/test_torrent.py::test_setters",
+        "tests/test_torrent.py::test_setters_httpseed",
+        "tests/test_torrent.py::test_setters_webseed",
+        "tests/test_torrent.py::test_str",
+        "tests/test_torrent.py::test_to_file"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 22,
+      "unparseable_files": []
+    }
+  },
+  "id": "arg_bencode",
+  "inputs": {
+    "base": {
+      "files": {
+        "setup.py": "import sys\nimport os\nfrom setuptools import setup\nfrom torrentool import VERSION\n\n\nPATH_BASE = os.path.dirname(__file__)\nPYTEST_RUNNER = ['pytest-runner'] if 'test' in sys.argv else []\n\nf = open(os.path.join(PATH_BASE, 'README.rst'))\nREADME = f.read()\nf.close()\n\nsetup(\n    name='torrentool',\n    version='.'.join(map(str, VERSION)),\n    url='https://github.com/idlesign/torrentool',\n\n    description='The tool to work with torrent files.',\n    long_description=README,\n    license='BSD 3-Clause License',\n\n    author='Igor `idle sign` Starikov',\n    author_email='idlesign@yandex.ru',\n\n    packages=['torrentool'],\n    include_package_data=True,\n    zip_safe=False,\n\n    install_requires=[],\n    extras_require={'cli': ['click']},\n    setup_requires=[] + PYTEST_RUNNER,\n    tests_require=[\n        'pytest',\n        'pytest-datafixtures',\n        'pytest-responsemock',\n    ],\n\n    entry_points={\n        'console_scripts': ['torrentool = torrentool.cli:main'],\n    },\n\n    test_suite='tests',\n\n    classifiers=[\n        # As in https://pypi.python.org/pypi?:action=list_classifiers\n        'Development Status :: 5 - Production/Stable',\n        'Operating System :: OS Independent',\n        'Programming Language :: Python',\n        'Programming Language :: Python :: 3',\n        'Programming Language :: Python :: 3.7',\n        'Programming Language :: Python :: 3.8',\n        'Programming Language :: Python :: 3.9',\n        'Programming Language :: Python :: 3.10',\n        'License :: OSI Approved :: BSD License'\n    ],\n)\n",
+        "tests/conftest.py": "import pytest\n\n\n@pytest.fixture\ndef torr_test_file(datafix_dir):\n    return str(datafix_dir / 'test_file.torrent')\n\n\n@pytest.fixture\ndef torr_test_dir(datafix_dir):\n    return str(datafix_dir / 'test_dir.torrent')\n\n\n@pytest.fixture(scope='session')\ndef struct_torr_dir():\n    return {\n        'announce': 'http://track1.org/1/',\n        'announce-list': [\n            ['http://track1.org/1/', 'http://track2.org/2/']\n        ],\n        'comment': 'примечание',\n        'created by': 'Transmission/2.84 (14307)',\n        'creation date': 1445766124,\n        'encoding': 'UTF-8',\n        'info': {\n            'files': [\n                {'length': 4, 'path': ['root.txt']},\n                {'length': 4, 'path': ['sub1', 'sub11.txt']},\n                {'length': 11, 'path': ['sub1', 'sub2', 'кириллица.txt']},\n                {'length': 4, 'path': ['sub1', 'sub2', 'sub22.txt']}\n            ],\n            'name': 'torrtest',\n            'piece length': 32768,\n            'pieces': b'?\\x9ew\\xc1A\\x84\\x8d\\x8b\\xb7\\x91\\x19\\xe3(\\x1e\\x1ex\\x1e\\xde\\xa8\\xdc',\n            'private': 0,\n        }\n    }\n\n\n@pytest.fixture(scope='session')\ndef struct_torr_file():\n    return {\n        'announce': 'udp://123.123.123.123',\n        'created by': 'Transmission/2.84 (14307)',\n        'creation date': 1445449205,\n        'encoding': 'UTF-8',\n        'info': {\n            'length': 4,\n            'name': 'root.txt',\n            'piece length': 32768,\n            'pieces': b'\\xa8\\xfd\\xc2\\x05\\xa9\\xf1\\x9c\\xc1\\xc7Pz`\\xc4\\xf0\\x1b\\x13\\xd1\\x1d\\x7f\\xd0',\n            'private': 1,\n        }\n    }\n",
+        "tests/test_bencode.py": "import pytest\n\nfrom torrentool.api import Bencode\nfrom torrentool.exceptions import BencodeDecodingError, BencodeEncodingError\n\nenc = lambda v: v.encode()\n\ndecode = Bencode.read_string\nencode = Bencode.encode\n\n\ndef read_file(filepath):\n    with open(filepath, mode='rb') as f:\n        contents = f.read()\n    return contents\n\n\ndef test_non_utf_string():\n    bogus = b'32:J\\xf3ban Rosszban [2005] Bor\\xedt\\xf3.jpg'\n\n    assert decode(bogus) == bogus[3:]\n    assert decode(bogus, byte_keys={'some'}) == 'J�ban Rosszban [2005] Bor�t�.jpg'\n\n\ndef test_read_file_dir(torr_test_dir, struct_torr_dir):\n    decoded = Bencode.read_file(torr_test_dir)\n    assert decoded == struct_torr_dir\n\n\ndef test_read_file(torr_test_file, struct_torr_file):\n    decoded = Bencode.read_file(torr_test_file)\n    assert decoded == struct_torr_file\n\n\ndef test_decode_simple():\n    assert decode('4:spam') == 'spam'\n    assert decode('0:') == ''\n\n    assert decode('i3e') == 3\n    assert decode('i-3e') == -3\n    assert decode('i04e') == 4\n    assert decode('i0e') == 0\n\n    assert decode('l4:spam4:eggse') == ['spam', 'eggs']\n    assert decode('le') == []\n\n    assert decode('d3:cow3:moo4:spam4:eggse') == {'cow': 'moo', 'spam': 'eggs'}\n    assert decode('d4:spaml1:a1:bee') == {'spam': ['a', 'b']}\n    assert (\n        decode('d9:publisher3:bob17:publisher-webpage15:www.example.com18:publisher.location4:homee')  ==\n        {\n            'publisher': 'bob',\n            'publisher-webpage': 'www.example.com',\n            'publisher.location': 'home',\n        })\n    assert decode('de') == {}\n\n\ndef test_decode_errors():\n    with pytest.raises(BencodeDecodingError):\n        Bencode.read_string('u:some')\n\n\ndef test_encode_simple():\n    assert encode('spam') == enc('4:spam')\n    assert encode('') == enc('0:')\n\n    assert encode(b'spam') == enc('4:spam')\n    assert encode(b'\\xd0\\xb9') == b'2:\\xd0\\xb9'\n\n    assert encode(3) == enc('i3e')\n    assert encode(-3) == enc('i-3e')\n    assert encode(0) == enc('i0e')\n\n    assert encode(['spam', 'eggs']) == enc('l4:spam4:eggse')\n    assert encode([]) == enc('le')\n\n    assert encode({'cow': 'moo', 'spam': 'eggs'}) == enc('d3:cow3:moo4:spam4:eggse')\n    assert encode({'spam': ['a', 'b']}) == enc('d4:spaml1:a1:bee')\n    assert (\n        encode({\n            'publisher': 'bob',\n            'publisher-webpage': 'www.example.com',\n            'publisher.location': 'home',\n        }) ==\n        enc('d9:publisher3:bob17:publisher-webpage15:www.example.com18:publisher.location4:homee')\n    )\n    assert encode({}) == enc('de')\n\n\ndef test_encode_complex(struct_torr_file, struct_torr_dir, torr_test_file, torr_test_dir):\n    encoded = encode(struct_torr_file)\n    from_file = read_file(torr_test_file)\n    assert encoded == from_file\n\n    encoded = encode(struct_torr_dir)\n    from_file = read_file(torr_test_dir)\n    assert encoded == from_file\n\n\ndef test_encode_errors():\n    with pytest.raises(BencodeEncodingError):\n        Bencode.encode(object())\n",
+        "tests/test_etc.py": "import pytest\n\nfrom torrentool.exceptions import RemoteUploadError, RemoteDownloadError\nfrom torrentool.utils import get_app_version, humanize_filesize, get_open_trackers_from_local, \\\n    get_open_trackers_from_remote, upload_to_cache_server\n\n\ndef test_get_app_version():\n    assert 'torrentool' in get_app_version()\n\n\ndef test_filesize():\n    assert humanize_filesize(0) == '0 B'\n    assert humanize_filesize(1024) == '1.0 KB'\n    assert humanize_filesize(1024 * 1024) == '1.0 MB'\n\n\ndef test_get_opentrackers(monkeypatch, response_mock):\n\n    assert isinstance(get_open_trackers_from_local(), list)\n\n    url = 'https://raw.githubusercontent.com/idlesign/torrentool/master/torrentool/repo/open_trackers.ini'\n\n    with response_mock(f'GET  {url} -> 200:1\\n2\\n'):\n        assert get_open_trackers_from_remote() == ['1', '2']\n\n    with response_mock(f'GET  {url} -> 500:'):\n        with pytest.raises(RemoteDownloadError):\n            get_open_trackers_from_remote()\n\n\ndef test_cache_upload(monkeypatch, torr_test_file, response_mock):\n\n    url = 'http://torrage.info/autoupload.php'\n\n    with response_mock(f'POST {url} -> 200:somehash'):\n        assert upload_to_cache_server(torr_test_file) == 'http://torrage.info/torrent.php?h=somehash'\n\n    with response_mock(f'POST {url} -> 500:'):\n        with pytest.raises(RemoteUploadError):\n            upload_to_cache_server(torr_test_file)\n",
+        "tests/test_torrent.py": "from datetime import datetime\nfrom os.path import normpath, join\nfrom tempfile import mkdtemp\nfrom uuid import uuid4\n\nimport pytest\n\nfrom torrentool.api import Torrent\nfrom torrentool.exceptions import TorrentError\n\n\ndef test_create(datafix_dir, struct_torr_dir, struct_torr_file):\n    fp = datafix_dir / 'torrtest' / 'root.txt'\n    t = Torrent.create_from(str(fp))\n    t.private = True\n\n    assert t._struct['info'] == struct_torr_file['info']\n\n    # Note that STRUCT_TORRENT_WITH_DIR will probably\n    # differ from struct created during this test (due to different file ordering - Transmission-torrentool),\n    # so all we do is checking all files are present.\n    t = Torrent.create_from(str(datafix_dir / 'torrtest'))\n    info = t._struct['info']\n    expected_info = struct_torr_dir['info']\n\n    def get_fpaths(info):\n        return {'|'.join(f['path']) for f in info['files']}\n\n    assert get_fpaths(info) == get_fpaths(expected_info)\n\n\ndef test_getters_simple(torr_test_file):\n    t = Torrent.from_file(torr_test_file)\n\n    assert str(t._filepath) == torr_test_file\n\n    assert t.created_by == 'Transmission/2.84 (14307)'\n\n    files = t.files\n    assert len(files) == 1\n    assert files[0].name == files[0][0] == 'root.txt'\n    assert files[0].length == 4\n\n    assert t.total_size == 4\n    assert t.name == 'root.txt'\n    assert t.announce_urls == [['udp://123.123.123.123']]\n    assert t.creation_date.isoformat() == '2015-10-21T17:40:05'\n    assert t.comment is None\n\n    hash_expected = '238967c8417cc6ccc378df16687d1958277f270b'\n    assert t.info_hash == hash_expected\n\n    magnet = t.magnet_link\n    assert hash_expected in magnet\n    assert 'btih' in magnet\n    assert 'magnet:' in magnet\n\n\ndef test_getters_dir(torr_test_dir):\n    t = Torrent.from_file(torr_test_dir)\n\n    assert str(t._filepath) == torr_test_dir\n\n    assert t.created_by == 'Transmission/2.84 (14307)'\n    assert t.files == [\n        (normpath('torrtest/root.txt'), 4),\n        (normpath('torrtest/sub1/sub11.txt'), 4),\n        (normpath('torrtest/sub1/sub2/кириллица.txt'), 11),\n        (normpath('torrtest/sub1/sub2/sub22.txt'), 4)\n    ]\n    assert t.total_size == 23\n    assert t.announce_urls == [['http://track1.org/1/', 'http://track2.org/2/']]\n    assert t.creation_date.isoformat() == '2015-10-25T09:42:04'\n    assert t.comment == 'примечание'\n\n    hash_expected = 'c815be93f20bf8b12fed14bee35c14b19b1d1984'\n    assert t.info_hash == hash_expected\n\n    magnet = t.magnet_link\n    assert hash_expected in magnet\n    assert 'btih' in magnet\n    assert 'magnet:' in magnet\n\n    magnet = t.get_magnet(detailed=True)\n    assert (\n        magnet == 'magnet:?xt=urn:btih:c815be93f20bf8b12fed14bee35c14b19b1d1984'\n                  '&tr=http%3A%2F%2Ftrack1.org%2F1%2F&tr=http%3A%2F%2Ftrack2.org%2F2%2F'\n    )\n\n\ndef test_setters():\n    t = Torrent()\n\n    assert t.info_hash is None\n    assert t.comment is None\n    assert t.created_by is None\n    assert t.creation_date is None\n    assert t.total_size == 0\n    assert t.announce_urls == []\n    assert t.files == []\n\n    t.name = 'mytorrent'\n    assert t.name == 'mytorrent'\n\n    t.comment = 'mycomment'\n    assert t.comment == 'mycomment'\n\n    t.created_by = 'some/1.0'\n    assert t.created_by == 'some/1.0'\n\n    now = datetime.now()\n    t.creation_date = now\n    assert t.creation_date == now.replace(microsecond=0)\n\n    t.announce_urls = 'some1'\n    assert t.announce_urls == [['some1']]\n    assert t._struct['announce'] == 'some1'\n    assert 'announce-list' not in t._struct\n\n    t.announce_urls = ['some3', 'some4']\n    assert t.announce_urls == [['some3'], ['some4']]\n    assert t._struct['announce'] == 'some3'\n\n    t.announce_urls = ['some5']\n    assert t.announce_urls == [['some5']]\n    assert t._struct['announce'] == 'some5'\n    assert 'announce-list' not in t._struct\n\n    assert not t.private\n    t.private = False\n    assert not t.private\n    t.private = True\n    assert t.private\n    t.private = False\n    assert not t.private\n\n\ndef test_setters_webseed():\n    t = Torrent()\n    t.name = 'mytorrent'\n\n    t.webseeds = None\n    assert t.webseeds == []\n\n    t.webseeds = 'http://host.some/file'\n    assert t.webseeds == ['http://host.some/file']\n    assert (\n        t.get_magnet() == 'magnet:?xt=urn:btih:0f967b3f021421750069f93d256e319f13c404b1'\n                          '&ws=http%3A%2F%2Fhost.some%2Ffile')\n\n    seeds = ['seed1', 'seed2']\n    t.webseeds = seeds\n    assert t.webseeds == seeds\n    assert t.get_magnet() == 'magnet:?xt=urn:btih:0f967b3f021421750069f93d256e319f13c404b1&ws=seed1&ws=seed2'\n\n    t.webseeds = None\n    assert t.webseeds == []\n    assert 'url-list' not in t._struct\n\n\ndef test_setters_httpseed():\n    t = Torrent()\n    t.name = 'mytorrent'\n\n    t.httpseeds = None\n    assert t.httpseeds == []\n\n    t.httpseeds = 'http://host.some/file'\n    assert t.httpseeds == ['http://host.some/file']\n\n    seeds = ['seed1', 'seed2']\n    t.httpseeds = seeds\n    assert t.httpseeds == seeds\n\n    t.httpseeds = None\n    assert t.httpseeds == []\n    assert 'httpseeds' not in t._struct\n\n\ndef test_from_string():\n    torrstr = '4:spam'\n    t = Torrent.from_string(torrstr)\n    assert t._struct == 'spam'\n\n\ndef test_to_file(torr_test_file):\n    t0 = Torrent({})\n\n    with pytest.raises(TorrentError):\n        t0.to_file()\n\n    t1 = Torrent.from_file(torr_test_file)\n    fpath = join(mkdtemp(), str(uuid4()))\n    t1.to_file(fpath)\n\n    t2 = Torrent.from_file(fpath)\n    assert t1._struct == t2._struct\n\n\ndef test_str(torr_test_file):\n    \"\"\" Tests Torrent.__str__ method \"\"\"\n    t = Torrent.from_file(torr_test_file)\n    assert str(t) == 'Torrent: root.txt'\n\n    t.name = 'Мой торрент'\n    assert str(t) == 'Torrent: Мой торрент'\n",
+        "torrentool/__init__.py": "VERSION = (1, 1, 1)\n\nVERSION_STR = '.'.join(map(str, VERSION))\n\"\"\"Application version number string.\"\"\"",
+        "torrentool/api.py": "\"\"\"\nExposes commonly used classes and functions.\n\n\"\"\"\nfrom .bencode import Bencode  # noqa\nfrom .torrent import Torrent  # noqa\nfrom .utils import upload_to_cache_server, get_open_trackers_from_local, get_open_trackers_from_remote  # noqa\n",
+        "torrentool/bencode.py": "from codecs import encode\nfrom operator import itemgetter\nfrom pathlib import Path\nfrom typing import Union, Tuple, Set\n\nfrom .exceptions import BencodeDecodingError, BencodeEncodingError\n\nTypeEncodable = Union[str, int, list, set, tuple, dict, bytes, bytearray]\n\n\nclass Bencode:\n    \"\"\"Exposes utilities for bencoding.\"\"\"\n\n    @classmethod\n    def encode(cls, value: TypeEncodable) -> bytes:\n        \"\"\"Encodes a value into bencoded bytes.\n\n        :param value: Python object to be encoded (str, int, list, dict).\n\n        \"\"\"\n        val_encoding = 'utf-8'\n\n        def encode_str(v: str) -> bytes:\n            v_enc = encode(v, val_encoding)\n            prefix = encode(f'{len(v_enc)}:', val_encoding)\n            return prefix + v_enc\n\n        def encode_(val: TypeEncodable) -> bytes:\n            if isinstance(val, str):\n                result = encode_str(val)\n\n            elif isinstance(val, int):\n                result = encode(f'i{val}e', val_encoding)\n\n            elif isinstance(val, (list, set, tuple)):\n                result = encode('l', val_encoding)\n                for item in val:\n                    result += encode_(item)\n                result += encode('e', val_encoding)\n\n            elif isinstance(val, dict):\n                result = encode('d', val_encoding)\n\n                # Dictionaries are expected to be sorted by key.\n                for k, v in sorted(val.items(), key=itemgetter(0)):\n                    result += (encode_str(k) + encode_(v))\n\n                result += encode('e', val_encoding)\n\n            elif isinstance(val, (bytes, bytearray)):\n                result = encode(f'{len(val)}:', val_encoding)\n                result += val\n\n            else:\n                raise BencodeEncodingError(f'Unable to encode `{type(val)}` {val}')\n\n            return result\n\n        return encode_(value)\n\n    @classmethod\n    def decode(cls, encoded: bytes, *, byte_keys: Set[str] = None) -> TypeEncodable:\n        \"\"\"Decodes bencoded data introduced as bytes.\n\n        Returns decoded structure(s).\n\n        :param encoded:\n\n        :param byte_keys: Keys values for which should be treated\n            as bytes (as opposed to UTF-8 strings).\n\n        \"\"\"\n        def create_dict(items) -> dict:\n            # Let's guarantee that dictionaries are sorted.\n            k_v_pair = zip(*[iter(items)] * 2)\n            return dict(sorted(k_v_pair, key=itemgetter(0)))\n\n        def create_list(items) -> list:\n            return list(items)\n\n        stack_items = []\n        stack_containers = []\n\n        def compress_stack():\n            target_container = stack_containers.pop()\n            subitems = []\n\n            while True:\n                subitem = stack_items.pop()\n                subitems.append(subitem)\n                if subitem is target_container:\n                    break\n\n            container_creator = subitems.pop()\n            container = container_creator(reversed(subitems))\n            stack_items.append(container)\n\n        def parse_forward(till_char: str, sequence: bytes) -> Tuple[int, int]:\n            number = ''\n            char_sub_idx = 0\n\n            for char_sub_idx, char_sub in enumerate(sequence):\n                char_sub = chr(char_sub)\n                if char_sub == till_char:\n                    break\n\n                number += char_sub\n\n            number = int(number or 0)\n            char_sub_idx += 1\n\n            return number, char_sub_idx\n\n        while encoded:\n            char = encoded[0]\n            char = chr(char)\n\n            if char == 'd':  # Dictionary\n                stack_items.append(create_dict)\n                stack_containers.append(create_dict)\n                encoded = encoded[1:]\n\n            elif char == 'l':  # List\n                stack_items.append(create_list)\n                stack_containers.append(create_list)\n                encoded = encoded[1:]\n\n            elif char == 'i':  # Integer\n                number, char_sub_idx = parse_forward('e', encoded[1:])\n                char_sub_idx += 1\n\n                stack_items.append(number)\n                encoded = encoded[char_sub_idx:]\n\n            elif char.isdigit():  # String\n                str_len, char_sub_idx = parse_forward(':', encoded)\n                last_char_idx = char_sub_idx + str_len\n\n                string = encoded[char_sub_idx:last_char_idx]\n                try:\n                    string = string.decode()\n\n                except UnicodeDecodeError:\n\n                    if stack_items:\n                        latest_stack_item = stack_items[-1]\n                    else:\n                        latest_stack_item = None\n\n                    if byte_keys is None or str(latest_stack_item) in byte_keys:\n                        # Considered to be a bytestring (e.g. `pieces` hashes concatenation).\n                        pass\n\n                    else:\n                        # Try to decode from UTF-8 with fallback to replace\n                        # for non-standard .torrent files.\n                        string = string.decode(errors='replace')\n\n                stack_items.append(string)\n                encoded = encoded[last_char_idx:]\n\n            elif char == 'e':  # End of a dictionary or a list.\n                compress_stack()\n                encoded = encoded[1:]\n\n            else:\n                raise BencodeDecodingError(f'Unable to interpret `{char}` char.')\n\n        if len(stack_items) == 1:\n            stack_items = stack_items.pop()\n\n        return stack_items\n\n    @classmethod\n    def read_string(cls, string: Union[str, bytes], *, byte_keys: Set[str] = None) -> TypeEncodable:\n        \"\"\"Decodes a given bencoded string or bytestring.\n\n        Returns decoded structure(s).\n\n        :param string:\n\n        :param byte_keys: Keys values for which should be treated\n            as bytes (as opposed to UTF-8 strings).\n\n        \"\"\"\n        if not isinstance(string, (bytes, bytearray)):\n            string = string.encode()\n\n        return cls.decode(string, byte_keys=byte_keys)\n\n    @classmethod\n    def read_file(cls, filepath: Union[str, Path], *, byte_keys: Set[str] = None) -> TypeEncodable:\n        \"\"\"Decodes bencoded data of a given file.\n\n        Returns decoded structure(s).\n\n        :param filepath:\n\n        :param byte_keys: Keys values for which should be treated\n            as bytes (as opposed to UTF-8 strings).\n\n        \"\"\"\n        with open(str(filepath), mode='rb') as f:\n            contents = f.read()\n\n        return cls.decode(contents, byte_keys=byte_keys)\n",
+        "torrentool/cli.py": "from os import path, getcwd\n\nimport click\n\nfrom . import VERSION\nfrom .api import Torrent\nfrom .exceptions import RemoteUploadError, RemoteDownloadError\nfrom .utils import humanize_filesize, upload_to_cache_server, get_open_trackers_from_remote, \\\n    get_open_trackers_from_local\n\n\n@click.group()\n@click.version_option(version='.'.join(map(str, VERSION)))\ndef start():\n    \"\"\"Torrentool command line utilities.\"\"\"\n\n\n@start.group()\ndef torrent():\n    \"\"\"Torrent-related commands.\"\"\"\n\n\n@torrent.command()\n@click.argument('torrent_path', type=click.Path(exists=True, writable=False, dir_okay=False))\ndef info(torrent_path):\n    \"\"\"Print out information from .torrent file.\"\"\"\n\n    my_torrent = Torrent.from_file(torrent_path)\n\n    size = my_torrent.total_size\n\n    click.secho(f'Name: {my_torrent.name}', fg='blue')\n    click.secho('Files:')\n    for file_tuple in my_torrent.files:\n        click.secho(file_tuple.name)\n\n    click.secho(f'Hash: {my_torrent.info_hash}', fg='blue')\n    click.secho(f'Size: {humanize_filesize(size)} ({size})', fg='blue')\n    click.secho(f'Magnet: {my_torrent.get_magnet()}', fg='yellow')\n\n\n@torrent.command()\n@click.argument('source', type=click.Path(exists=True, writable=False))\n@click.option('--dest', default=getcwd, type=click.Path(file_okay=False), help='Destination path to put .torrent file into. Default: current directory.')\n@click.option('--tracker', default=None, help='Tracker announce URL (multiple comma-separated values supported).')\n@click.option('--open_trackers', default=False, is_flag=True, help='Add open trackers announce URLs.')\n@click.option('--comment', default=None, help='Arbitrary comment.')\n@click.option('--cache', default=False, is_flag=True, help='Upload file to torrent cache services.')\ndef create(source, dest, tracker, open_trackers, comment, cache):\n    \"\"\"Create torrent file from a single file or a directory.\"\"\"\n\n    source_title = path.basename(source).replace('.', '_').replace(' ', '_')\n    dest = f'{path.join(dest, source_title)}.torrent'\n\n    click.secho(f'Creating torrent from {source} ...')\n\n    my_torrent = Torrent.create_from(source)\n\n    if comment:\n        my_torrent.comment = comment\n\n    urls = []\n\n    if tracker:\n        urls = tracker.split(',')\n\n    if open_trackers:\n        click.secho('Fetching an up-to-date open tracker list ...')\n        try:\n            urls.extend(get_open_trackers_from_remote())\n        except RemoteDownloadError:\n            click.secho('Failed. Using built-in open tracker list.', fg='red', err=True)\n            urls.extend(get_open_trackers_from_local())\n\n    if urls:\n        my_torrent.announce_urls = urls\n\n    my_torrent.to_file(dest)\n\n    click.secho(f'Torrent file created: {dest}', fg='green')\n    click.secho(f'Torrent info hash: {my_torrent.info_hash}', fg='blue')\n\n    if cache:\n        click.secho('Uploading to cache service ...')\n        try:\n            result = upload_to_cache_server(dest)\n            click.secho(f'Cached torrent URL: {result}', fg='yellow')\n\n        except RemoteUploadError as e:\n            click.secho(f'Failed: {e}', fg='red', err=True)\n\n\ndef main():\n    start(obj={})\n",
+        "torrentool/exceptions.py": "\nclass TorrentoolException(Exception):\n    \"\"\"Base torrentool exception. All others are inherited from it.\"\"\"\n\n\nclass BencodeError(TorrentoolException):\n    \"\"\"Base exception for bencode related errors.\"\"\"\n\n\nclass BencodeDecodingError(BencodeError):\n    \"\"\"Raised when torrentool is unable to decode bencoded data.\"\"\"\n\n\nclass BencodeEncodingError(BencodeError):\n    \"\"\"Raised when torrentool is unable to encode data into bencode.\"\"\"\n\n\nclass TorrentError(TorrentoolException):\n    \"\"\"Base exception for Torrent object related errors.\"\"\"\n\n\nclass RemoteUploadError(TorrentoolException):\n    \"\"\"Base class for upload to remotes related issues.\"\"\"\n\n\nclass RemoteDownloadError(TorrentoolException):\n    \"\"\"Base class for issues related to downloads from remotes.\"\"\"\n",
+        "torrentool/torrent.py": "from calendar import timegm\nfrom datetime import datetime\nfrom functools import reduce\nfrom hashlib import sha1\nfrom os import walk, sep\nfrom os.path import join, getsize, normpath\nfrom pathlib import Path\nfrom typing import List, Union, Optional, Tuple, NamedTuple\nfrom urllib.parse import urlencode\n\nfrom .bencode import Bencode\nfrom .exceptions import TorrentError\nfrom .utils import get_app_version\n\n_ITERABLE_TYPES = (list, tuple, set)\n\n\nclass TorrentFile(NamedTuple):\n    \"\"\"Represents a file in torrent.\"\"\"\n\n    name: str\n    length: int\n\n\nclass Torrent:\n    \"\"\"Represents a torrent file, and exposes utilities to work with it.\"\"\"\n\n    def __init__(self, dict_struct: dict = None):\n        dict_struct: dict = dict_struct or {'info': {}}\n        self._struct = dict_struct\n        self._filepath: Optional[Path] = None\n\n    def __str__(self):\n        return f'Torrent: {self.name}'\n\n    def _list_getter(self, key) -> list:\n        return self._struct.get(key) or []\n\n    def _list_setter(self, key, val):\n        if val is None:\n            try:\n                del self._struct[key]\n                return\n            except KeyError:\n                return\n\n        if not isinstance(val, _ITERABLE_TYPES):\n            val = [val]\n\n        self._struct[key] = val\n\n    @property\n    def webseeds(self) -> List[str]:\n        \"\"\"A list of URLs where torrent data can be retrieved.\n\n        See also: Torrent.httpseeds\n\n        http://bittorrent.org/beps/bep_0019.html\n\n        \"\"\"\n        return self._list_getter('url-list')\n\n    @webseeds.setter\n    def webseeds(self, val: List[str]):\n        self._list_setter('url-list', val)\n\n    @property\n    def httpseeds(self) -> List[str]:\n        \"\"\"A list of URLs where torrent data can be retrieved.\n\n        See also and prefer Torrent.webseeds\n\n        http://bittorrent.org/beps/bep_0017.html\n\n        \"\"\"\n        return self._list_getter('httpseeds')\n\n    @httpseeds.setter\n    def httpseeds(self, val: List[str]):\n        self._list_setter('httpseeds', val)\n\n    @property\n    def files(self) -> List['TorrentFile']:\n        \"\"\"Files in torrent.\n\n        List of namedtuples (filepath, size).\n\n        \"\"\"\n        files = []\n        info = self._struct.get('info')\n\n        if not info:\n            return files\n\n        if 'files' in info:\n            base = info['name']\n\n            for f in info['files']:\n                files.append(TorrentFile(join(base, *f['path']), f['length']))\n\n        else:\n            files.append(TorrentFile(info['name'], info['length']))\n\n        return files\n\n    @property\n    def total_size(self) -> int:\n        \"\"\"Total size of all files in torrent.\"\"\"\n        return reduce(lambda prev, curr: prev + curr[1], self.files, 0)\n\n    @property\n    def info_hash(self) -> Optional[str]:\n        \"\"\"Hash of torrent file info section. Also known as torrent hash.\"\"\"\n        info = self._struct.get('info')\n\n        if not info:\n            return None\n\n        return sha1(Bencode.encode(info)).hexdigest()\n\n    @property\n    def magnet_link(self) -> str:\n        \"\"\"Magnet link using BTIH (BitTorrent Info Hash) URN.\"\"\"\n        return self.get_magnet(detailed=False)\n\n    @property\n    def announce_urls(self) -> Optional[List[List[str]]]:\n        \"\"\"List of lists of announce (tracker) URLs.\n\n        First inner list is considered as primary announcers list,\n        the following lists as back-ups.\n\n        http://bittorrent.org/beps/bep_0012.html\n\n        \"\"\"\n        urls = self._struct.get('announce-list')\n\n        if not urls:\n            urls = self._struct.get('announce')\n            if not urls:\n                return []\n            urls = [[urls]]\n\n        return urls\n\n    @announce_urls.setter\n    def announce_urls(self, val: List[str]):\n        self._struct['announce'] = ''\n        self._struct['announce-list'] = []\n\n        def set_single(val):\n            del self._struct['announce-list']\n            self._struct['announce'] = val\n\n        if isinstance(val, _ITERABLE_TYPES):\n            length = len(val)\n\n            if length:\n                if length == 1:\n                    set_single(val[0])\n                else:\n                    for item in val:\n                        if not isinstance(item, _ITERABLE_TYPES):\n                            item = [item]\n                        self._struct['announce-list'].append(item)\n                    self._struct['announce'] = val[0]\n\n        else:\n            set_single(val)\n\n    @property\n    def comment(self) -> Optional[str]:\n        \"\"\"Optional. Free-form textual comments of the author.\"\"\"\n        return self._struct.get('comment')\n\n    @comment.setter\n    def comment(self, val: str):\n        self._struct['comment'] = val\n\n    @property\n    def creation_date(self) -> Optional[datetime]:\n        \"\"\"Optional. The creation time of the torrent, in standard UNIX epoch format. UTC.\"\"\"\n\n        date = self._struct.get('creation date')\n        if date is not None:\n            date = datetime.utcfromtimestamp(int(date))\n\n        return date\n\n    @creation_date.setter\n    def creation_date(self, val: datetime):\n        self._struct['creation date'] = timegm(val.timetuple())\n\n    @property\n    def created_by(self) -> Optional[str]:\n        \"\"\"Optional. Name and version of the program used to create the .torrent\"\"\"\n        return self._struct.get('created by')\n\n    @created_by.setter\n    def created_by(self, val: str):\n        self._struct['created by'] = val\n\n    @property\n    def private(self) -> bool:\n        \"\"\"Optional. If True the client MUST publish its presence to get other peers\n        ONLY via the trackers explicitly described in the metainfo file. If False or is not present,\n        the client may obtain peer from other means, e.g. PEX peer exchange, dht.\n\n        \"\"\"\n        return self._struct.get('info', {}).get('private', False)\n\n    @private.setter\n    def private(self, val: bool):\n        if not val:\n            try:\n                del self._struct['info']['private']\n            except KeyError:\n                pass\n        else:\n            self._struct['info']['private'] = 1\n\n    @property\n    def name(self) -> Optional[str]:\n        \"\"\"Torrent name (title).\"\"\"\n        return self._struct.get('info', {}).get('name', None)\n\n    @name.setter\n    def name(self, val: str):\n        self._struct['info']['name'] = val\n\n    def get_magnet(self, detailed: Union[bool, list, tuple, set] = True) -> str:\n        \"\"\"Returns torrent magnet link, consisting of BTIH (BitTorrent Info Hash) URN\n        anr optional other information.\n\n        :param detailed:\n            For boolean - whether additional info (such as trackers) should be included.\n            For iterable - expected allowed parameter names:\n                tr - trackers\n                ws - webseeds\n\n        \"\"\"\n        result = 'magnet:?xt=urn:btih:' + self.info_hash\n\n        def add_tr():\n            urls = self.announce_urls\n            if not urls:\n                return\n\n            trackers = []\n\n            urls = urls[0]  # Only primary announcers are enough.\n            for url in urls:\n                trackers.append(('tr', url))\n\n            if trackers:\n                return urlencode(trackers)\n\n        def add_ws():\n            webseeds = [('ws', url) for url in self.webseeds]\n            if webseeds:\n                return urlencode(webseeds)\n\n        params_map = {\n            'tr': add_tr,\n            'ws': add_ws,\n        }\n\n        if detailed:\n            details = []\n\n            if isinstance(detailed, _ITERABLE_TYPES):\n                requested_params = detailed\n            else:\n                requested_params = params_map.keys()\n\n            for param in requested_params:\n                param_val = params_map[param]()\n                param_val and details.append(param_val)\n\n            if details:\n                result += f'&{\"&\".join(details)}'\n\n        return result\n\n    def to_file(self, filepath: str = None):\n        \"\"\"Writes Torrent object into file, either\n\n        :param filepath:\n\n        \"\"\"\n        if filepath is None and self._filepath is None:\n            raise TorrentError('Unable to save torrent to file: no filepath supplied.')\n\n        if filepath is not None:\n            self._filepath = filepath\n\n        with open(self._filepath, mode='wb') as f:\n            f.write(self.to_string())\n\n    def to_string(self) -> bytes:\n        \"\"\"Returns bytes representing torrent file.\"\"\"\n        return Bencode.encode(self._struct)\n\n    @classmethod\n    def _get_target_files_info(cls, src_path: Path) -> Tuple[List[Tuple[str, int, List[str]]], int]:\n        is_dir = src_path.is_dir()\n\n        src_path = f'{src_path}'  # Force walk() to return unicode names.\n        target_files = []\n\n        if is_dir:\n            for base, _, files in walk(src_path):\n                target_files.extend([join(base, fname) for fname in sorted(files)])\n\n        else:\n            target_files.append(src_path)\n\n        target_files_ = []\n        total_size = 0\n\n        for fpath in target_files:\n            file_size = getsize(fpath)\n\n            if not file_size:\n                continue\n\n            target_files_.append((fpath, file_size, normpath(fpath.replace(src_path, '')).strip(sep).split(sep)))\n            total_size += file_size\n\n        return target_files_, total_size\n\n    @classmethod\n    def create_from(cls, src_path: Union[str, Path]) -> 'Torrent':\n        \"\"\"Returns Torrent object created from a file or a directory.\n\n        :param src_path:\n\n        \"\"\"\n        if isinstance(src_path, str):\n            src_path = Path(src_path)\n\n        target_files, size_data = cls._get_target_files_info(src_path)\n\n        size_min = 32768  # 32 KiB\n        size_default = 262144  # 256 KiB\n        size_max = 1048576  # 1 MiB\n\n        # todo use those limits as advised\n        # chunks_min = 1000\n        # chunks_max = 2200\n\n        size_piece = size_min\n        if size_data > size_min:\n            size_piece = size_default\n\n        if size_piece > size_max:\n            size_piece = size_max\n\n        def read(filepath):\n            with open(filepath, 'rb') as f:\n                while True:\n                    chunk = f.read(size_piece - len(pieces_buffer))\n                    chunk_size = len(chunk)\n                    if chunk_size == 0:\n                        break\n                    yield chunk\n\n        pieces = bytearray()\n        pieces_buffer = bytearray()\n\n        for fpath, _, _ in target_files:\n            for chunk in read(fpath):\n                pieces_buffer += chunk\n\n                if len(pieces_buffer) == size_piece:\n                    pieces += sha1(pieces_buffer).digest()[:20]\n                    pieces_buffer = bytearray()\n\n        if len(pieces_buffer):\n            pieces += sha1(pieces_buffer).digest()[:20]\n            pieces_buffer = bytearray()\n\n        info = {\n            'name': src_path.name,\n            'pieces': bytes(pieces),\n            'piece length': size_piece,\n        }\n\n        if src_path.is_dir():\n            files = []\n\n            for _, length, path in target_files:\n                files.append({'length': length, 'path': path})\n\n            info['files'] = files\n\n        else:\n            try:\n                info['length'] = target_files[0][1]\n\n            except IndexError:\n                # Since empty files are skipped.\n                raise TorrentError('Unable to create torrent for an empty file.')\n\n        torrent = cls({'info': info})\n        torrent.created_by = get_app_version()\n        torrent.creation_date = datetime.utcnow()\n\n        return torrent\n\n    @classmethod\n    def from_string(cls, string: str) -> 'Torrent':\n        \"\"\"Alternative constructor to get Torrent object from string.\n\n        :param string:\n\n        \"\"\"\n        return cls(Bencode.read_string(string, byte_keys={'pieces'}))\n\n    @classmethod\n    def from_file(cls, filepath: Union[str, Path]) -> 'Torrent':\n        \"\"\"Alternative constructor to get Torrent object from file.\n\n        :param filepath:\n\n        \"\"\"\n        if isinstance(filepath, str):\n            filepath = Path(filepath)\n\n        torrent = cls(Bencode.read_file(filepath, byte_keys={'pieces'}))\n        torrent._filepath = filepath\n        return torrent\n",
+        "torrentool/utils.py": "import math\nfrom os import path\nfrom typing import List\n\nfrom .exceptions import RemoteUploadError, RemoteDownloadError\n\n\nOPEN_TRACKERS_FILENAME = 'open_trackers.ini'\nREMOTE_TIMEOUT = 4\n\n\ndef get_app_version() -> str:\n    \"\"\"Returns full version string including application name\n    suitable for putting into Torrent.created_by.\n\n    \"\"\"\n    from torrentool import VERSION_STR\n    return f'torrentool/{VERSION_STR}'\n\n\ndef humanize_filesize(bytes_size: int) -> str:\n    \"\"\"Returns human readable filesize.\n\n    :param bytes_size:\n\n    \"\"\"\n    if not bytes_size:\n        return '0 B'\n    \n    names = ('B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB')\n\n    name_idx = int(math.floor(math.log(bytes_size, 1024)))\n    size = round(bytes_size / math.pow(1024, name_idx), 2)\n\n    return f'{size} {names[name_idx]}'\n\n\ndef upload_to_cache_server(fpath: str) -> str:\n    \"\"\"Uploads .torrent file to a cache server.\n    Returns upload file URL.\n\n    :param fpath: File to upload\n\n    \"\"\"\n    url_base = 'http://torrage.info'\n    url_upload = f'{url_base}/autoupload.php'\n    url_download = f'{url_base}/torrent.php?h='\n    file_field = 'torrent'\n\n    try:\n        import requests\n\n        response = requests.post(url_upload, files={file_field: open(fpath, 'rb')}, timeout=REMOTE_TIMEOUT)\n        response.raise_for_status()\n\n        info_cache = response.text\n        return url_download + info_cache\n\n    except (ImportError, requests.RequestException) as e:\n\n        # Now trace is lost. `raise from` to consider.\n        raise RemoteUploadError(f'Unable to upload to {url_upload}: {e}')\n\n\ndef get_open_trackers_from_remote() -> List[str]:\n    \"\"\"Returns open trackers announce URLs list from remote repo.\"\"\"\n\n    url_base = 'https://raw.githubusercontent.com/idlesign/torrentool/master/torrentool/repo'\n    url = f'{url_base}/{OPEN_TRACKERS_FILENAME}'\n\n    try:\n        import requests\n\n        response = requests.get(url, timeout=REMOTE_TIMEOUT)\n        response.raise_for_status()\n\n        open_trackers = response.text.splitlines()\n\n    except (ImportError, requests.RequestException) as e:\n\n        # Now trace is lost. `raise from` to consider.\n        raise RemoteDownloadError(f'Unable to download from {url}: {e}')\n\n    return open_trackers\n\n\ndef get_open_trackers_from_local() -> List[str]:\n    \"\"\"Returns open trackers announce URLs list from local backup.\"\"\"\n\n    with open(path.join(path.dirname(__file__), 'repo', OPEN_TRACKERS_FILENAME)) as f:\n        open_trackers = map(str.strip, f.readlines())\n\n    return list(open_trackers)\n"
+      }
+    },
+    "head": {
+      "files": {
+        "setup.py": "import sys\nimport os\nfrom setuptools import setup\nfrom torrentool import VERSION\n\n\nPATH_BASE = os.path.dirname(__file__)\nPYTEST_RUNNER = ['pytest-runner'] if 'test' in sys.argv else []\n\nf = open(os.path.join(PATH_BASE, 'README.rst'))\nREADME = f.read()\nf.close()\n\nsetup(\n    name='torrentool',\n    version='.'.join(map(str, VERSION)),\n    url='https://github.com/idlesign/torrentool',\n\n    description='The tool to work with torrent files.',\n    long_description=README,\n    license='BSD 3-Clause License',\n\n    author='Igor `idle sign` Starikov',\n    author_email='idlesign@yandex.ru',\n\n    packages=['torrentool'],\n    include_package_data=True,\n    zip_safe=False,\n\n    install_requires=[],\n    extras_require={'cli': ['click']},\n    setup_requires=[] + PYTEST_RUNNER,\n    tests_require=[\n        'pytest',\n        'pytest-datafixtures',\n        'pytest-responsemock',\n    ],\n\n    entry_points={\n        'console_scripts': ['torrentool = torrentool.cli:main'],\n    },\n\n    test_suite='tests',\n\n    classifiers=[\n        # As in https://pypi.python.org/pypi?:action=list_classifiers\n        'Development Status :: 5 - Production/Stable',\n        'Operating System :: OS Independent',\n        'Programming Language :: Python',\n        'Programming Language :: Python :: 3',\n        'Programming Language :: Python :: 3.7',\n        'Programming Language :: Python :: 3.8',\n        'Programming Language :: Python :: 3.9',\n        'Programming Language :: Python :: 3.10',\n        'License :: OSI Approved :: BSD License'\n    ],\n)\n",
+        "tests/conftest.py": "import pytest\n\n\n@pytest.fixture\ndef torr_test_file(datafix_dir):\n    return str(datafix_dir / 'test_file.torrent')\n\n\n@pytest.fixture\ndef torr_test_dir(datafix_dir):\n    return str(datafix_dir / 'test_dir.torrent')\n\n\n@pytest.fixture(scope='session')\ndef struct_torr_dir():\n    return {\n        'announce': 'http://track1.org/1/',\n        'announce-list': [\n            ['http://track1.org/1/', 'http://track2.org/2/']\n        ],\n        'comment': 'примечание',\n        'created by': 'Transmission/2.84 (14307)',\n        'creation date': 1445766124,\n        'encoding': 'UTF-8',\n        'info': {\n            'files': [\n                {'length': 4, 'path': ['root.txt']},\n                {'length': 4, 'path': ['sub1', 'sub11.txt']},\n                {'length': 11, 'path': ['sub1', 'sub2', 'кириллица.txt']},\n                {'length': 4, 'path': ['sub1', 'sub2', 'sub22.txt']}\n            ],\n            'name': 'torrtest',\n            'piece length': 32768,\n            'pieces': b'?\\x9ew\\xc1A\\x84\\x8d\\x8b\\xb7\\x91\\x19\\xe3(\\x1e\\x1ex\\x1e\\xde\\xa8\\xdc',\n            'private': 0,\n        }\n    }\n\n\n@pytest.fixture(scope='session')\ndef struct_torr_file():\n    return {\n        'announce': 'udp://123.123.123.123',\n        'created by': 'Transmission/2.84 (14307)',\n        'creation date': 1445449205,\n        'encoding': 'UTF-8',\n        'info': {\n            'length': 4,\n            'name': 'root.txt',\n            'piece length': 32768,\n            'pieces': b'\\xa8\\xfd\\xc2\\x05\\xa9\\xf1\\x9c\\xc1\\xc7Pz`\\xc4\\xf0\\x1b\\x13\\xd1\\x1d\\x7f\\xd0',\n            'private': 1,\n        }\n    }\n",
+        "tests/test_bencode.py": "import pytest\n\nfrom torrentool.api import Bencode\nfrom torrentool.exceptions import BencodeDecodingError, BencodeEncodingError\n\nenc = lambda v: v.encode()\n\ndecode = Bencode.read_string\nencode = Bencode.encode\n\n\ndef read_file(filepath):\n    with open(filepath, mode='rb') as f:\n        contents = f.read()\n    return contents\n\n\ndef test_non_utf_string():\n    bogus = b'32:J\\xf3ban Rosszban [2005] Bor\\xedt\\xf3.jpg'\n\n    assert decode(bogus) == bogus[3:]\n    assert decode(bogus, byte_keys={'some'}) == 'J�ban Rosszban [2005] Bor�t�.jpg'\n\n\ndef test_read_file_dir(torr_test_dir, struct_torr_dir):\n    decoded = Bencode.read_file(torr_test_dir)\n    assert decoded == struct_torr_dir\n\n\ndef test_read_file(torr_test_file, struct_torr_file):\n    decoded = Bencode.read_file(torr_test_file)\n    assert decoded == struct_torr_file\n\n\ndef test_decode_simple():\n    assert decode('4:spam') == 'spam'\n    assert decode('0:') == ''\n\n    assert decode('i3e') == 3\n    assert decode('i-3e') == -3\n    assert decode('i04e') == 4\n    assert decode('i0e') == 0\n\n    assert decode('l4:spam4:eggse') == ['spam', 'eggs']\n    assert decode('le') == []\n\n    assert decode('d3:cow3:moo4:spam4:eggse') == {'cow': 'moo', 'spam': 'eggs'}\n    assert decode('d4:spaml1:a1:bee') == {'spam': ['a', 'b']}\n    assert (\n        decode('d9:publisher3:bob17:publisher-webpage15:www.example.com18:publisher.location4:homee')  ==\n        {\n            'publisher': 'bob',\n            'publisher-webpage': 'www.example.com',\n            'publisher.location': 'home',\n        })\n    assert decode('de') == {}\n\n\ndef test_decode_errors():\n    with pytest.raises(BencodeDecodingError):\n        Bencode.read_string('u:some')\n\n\ndef test_encode_simple():\n    assert encode('spam') == enc('4:spam')\n    assert encode('') == enc('0:')\n\n    assert encode(b'spam') == enc('4:spam')\n    assert encode(b'\\xd0\\xb9') == b'2:\\xd0\\xb9'\n\n    assert encode(3) == enc('i3e')\n    assert encode(-3) == enc('i-3e')\n    assert encode(0) == enc('i0e')\n\n    assert encode(['spam', 'eggs']) == enc('l4:spam4:eggse')\n    assert encode([]) == enc('le')\n\n    assert encode({'cow': 'moo', 'spam': 'eggs'}) == enc('d3:cow3:moo4:spam4:eggse')\n    assert encode({'spam': ['a', 'b']}) == enc('d4:spaml1:a1:bee')\n    assert (\n        encode({\n            'publisher': 'bob',\n            'publisher-webpage': 'www.example.com',\n            'publisher.location': 'home',\n        }) ==\n        enc('d9:publisher3:bob17:publisher-webpage15:www.example.com18:publisher.location4:homee')\n    )\n    assert encode({}) == enc('de')\n\n\ndef test_encode_complex(struct_torr_file, struct_torr_dir, torr_test_file, torr_test_dir):\n    encoded = encode(struct_torr_file)\n    from_file = read_file(torr_test_file)\n    assert encoded == from_file\n\n    encoded = encode(struct_torr_dir)\n    from_file = read_file(torr_test_dir)\n    assert encoded == from_file\n\n\ndef test_encode_errors():\n    with pytest.raises(BencodeEncodingError):\n        Bencode.encode(object())\n",
+        "tests/test_etc.py": "import pytest\n\nfrom torrentool.exceptions import RemoteUploadError, RemoteDownloadError\nfrom torrentool.utils import get_app_version, humanize_filesize, get_open_trackers_from_local, \\\n    get_open_trackers_from_remote, upload_to_cache_server\n\n\ndef test_get_app_version():\n    assert 'torrentool' in get_app_version()\n\n\ndef test_filesize():\n    assert humanize_filesize(0) == '0 B'\n    assert humanize_filesize(1024) == '1.0 KB'\n    assert humanize_filesize(1024 * 1024) == '1.0 MB'\n\n\ndef test_get_opentrackers(monkeypatch, response_mock):\n\n    assert isinstance(get_open_trackers_from_local(), list)\n\n    url = 'https://raw.githubusercontent.com/idlesign/torrentool/master/torrentool/repo/open_trackers.ini'\n\n    with response_mock(f'GET  {url} -> 200:1\\n2\\n'):\n        assert get_open_trackers_from_remote() == ['1', '2']\n\n    with response_mock(f'GET  {url} -> 500:'):\n        with pytest.raises(RemoteDownloadError):\n            get_open_trackers_from_remote()\n\n\ndef test_cache_upload(monkeypatch, torr_test_file, response_mock):\n\n    url = 'http://torrage.info/autoupload.php'\n\n    with response_mock(f'POST {url} -> 200:somehash'):\n        assert upload_to_cache_server(torr_test_file) == 'http://torrage.info/torrent.php?h=somehash'\n\n    with response_mock(f'POST {url} -> 500:'):\n        with pytest.raises(RemoteUploadError):\n            upload_to_cache_server(torr_test_file)\n",
+        "tests/test_torrent.py": "from datetime import datetime\nfrom os.path import normpath, join\nfrom tempfile import mkdtemp\nfrom uuid import uuid4\n\nimport pytest\n\nfrom torrentool.api import Torrent\nfrom torrentool.exceptions import TorrentError, BencodeDecodingError\n\n\ndef test_create(datafix_dir, struct_torr_dir, struct_torr_file):\n    fp = datafix_dir / 'torrtest' / 'root.txt'\n    t = Torrent.create_from(str(fp))\n    t.private = True\n\n    assert t._struct['info'] == struct_torr_file['info']\n\n    # Note that STRUCT_TORRENT_WITH_DIR will probably\n    # differ from struct created during this test (due to different file ordering - Transmission-torrentool),\n    # so all we do is checking all files are present.\n    t = Torrent.create_from(str(datafix_dir / 'torrtest'))\n    info = t._struct['info']\n    expected_info = struct_torr_dir['info']\n\n    def get_fpaths(info):\n        return {'|'.join(f['path']) for f in info['files']}\n\n    assert get_fpaths(info) == get_fpaths(expected_info)\n\n\ndef test_getters_simple(torr_test_file):\n    t = Torrent.from_file(torr_test_file)\n\n    assert str(t._filepath) == torr_test_file\n\n    assert t.created_by == 'Transmission/2.84 (14307)'\n\n    files = t.files\n    assert len(files) == 1\n    assert files[0].name == files[0][0] == 'root.txt'\n    assert files[0].length == 4\n\n    assert t.total_size == 4\n    assert t.name == 'root.txt'\n    assert t.announce_urls == [['udp://123.123.123.123']]\n    assert t.creation_date.isoformat() == '2015-10-21T17:40:05'\n    assert t.comment is None\n\n    hash_expected = '238967c8417cc6ccc378df16687d1958277f270b'\n    assert t.info_hash == hash_expected\n\n    magnet = t.magnet_link\n    assert hash_expected in magnet\n    assert 'btih' in magnet\n    assert 'magnet:' in magnet\n\n\ndef test_getters_dir(torr_test_dir):\n    t = Torrent.from_file(torr_test_dir)\n\n    assert str(t._filepath) == torr_test_dir\n\n    assert t.created_by == 'Transmission/2.84 (14307)'\n    assert t.files == [\n        (normpath('torrtest/root.txt'), 4),\n        (normpath('torrtest/sub1/sub11.txt'), 4),\n        (normpath('torrtest/sub1/sub2/кириллица.txt'), 11),\n        (normpath('torrtest/sub1/sub2/sub22.txt'), 4)\n    ]\n    assert t.total_size == 23\n    assert t.announce_urls == [['http://track1.org/1/', 'http://track2.org/2/']]\n    assert t.creation_date.isoformat() == '2015-10-25T09:42:04'\n    assert t.comment == 'примечание'\n\n    hash_expected = 'c815be93f20bf8b12fed14bee35c14b19b1d1984'\n    assert t.info_hash == hash_expected\n\n    magnet = t.magnet_link\n    assert hash_expected in magnet\n    assert 'btih' in magnet\n    assert 'magnet:' in magnet\n\n    magnet = t.get_magnet(detailed=True)\n    assert (\n        magnet == 'magnet:?xt=urn:btih:c815be93f20bf8b12fed14bee35c14b19b1d1984'\n                  '&tr=http%3A%2F%2Ftrack1.org%2F1%2F&tr=http%3A%2F%2Ftrack2.org%2F2%2F'\n    )\n\n\ndef test_setters():\n    t = Torrent()\n\n    assert t.info_hash is None\n    assert t.comment is None\n    assert t.created_by is None\n    assert t.creation_date is None\n    assert t.total_size == 0\n    assert t.announce_urls == []\n    assert t.files == []\n\n    t.name = 'mytorrent'\n    assert t.name == 'mytorrent'\n\n    t.comment = 'mycomment'\n    assert t.comment == 'mycomment'\n\n    t.created_by = 'some/1.0'\n    assert t.created_by == 'some/1.0'\n\n    now = datetime.now()\n    t.creation_date = now\n    assert t.creation_date == now.replace(microsecond=0)\n\n    t.announce_urls = 'some1'\n    assert t.announce_urls == [['some1']]\n    assert t._struct['announce'] == 'some1'\n    assert 'announce-list' not in t._struct\n\n    t.announce_urls = ['some3', 'some4']\n    assert t.announce_urls == [['some3'], ['some4']]\n    assert t._struct['announce'] == 'some3'\n\n    t.announce_urls = ['some5']\n    assert t.announce_urls == [['some5']]\n    assert t._struct['announce'] == 'some5'\n    assert 'announce-list' not in t._struct\n\n    assert not t.private\n    t.private = False\n    assert not t.private\n    t.private = True\n    assert t.private\n    t.private = False\n    assert not t.private\n\n\ndef test_setters_webseed():\n    t = Torrent()\n    t.name = 'mytorrent'\n\n    t.webseeds = None\n    assert t.webseeds == []\n\n    t.webseeds = 'http://host.some/file'\n    assert t.webseeds == ['http://host.some/file']\n    assert (\n        t.get_magnet() == 'magnet:?xt=urn:btih:0f967b3f021421750069f93d256e319f13c404b1'\n                          '&ws=http%3A%2F%2Fhost.some%2Ffile')\n\n    seeds = ['seed1', 'seed2']\n    t.webseeds = seeds\n    assert t.webseeds == seeds\n    assert t.get_magnet() == 'magnet:?xt=urn:btih:0f967b3f021421750069f93d256e319f13c404b1&ws=seed1&ws=seed2'\n\n    t.webseeds = None\n    assert t.webseeds == []\n    assert 'url-list' not in t._struct\n\n\ndef test_setters_httpseed():\n    t = Torrent()\n    t.name = 'mytorrent'\n\n    t.httpseeds = None\n    assert t.httpseeds == []\n\n    t.httpseeds = 'http://host.some/file'\n    assert t.httpseeds == ['http://host.some/file']\n\n    seeds = ['seed1', 'seed2']\n    t.httpseeds = seeds\n    assert t.httpseeds == seeds\n\n    t.httpseeds = None\n    assert t.httpseeds == []\n    assert 'httpseeds' not in t._struct\n\n\ndef test_from_string():\n    torrstr = '4:spam'\n    t = Torrent.from_string(torrstr)\n    assert t._struct == 'spam'\n\n\ndef test_bogus():\n\n    with pytest.raises(BencodeDecodingError) as e:\n        Torrent.from_string('4:spambogus: ending')\n    assert 'Unable to interpret `b` char.' in f'{e.value}'\n\n    with pytest.raises(BencodeDecodingError) as e:\n        Torrent.from_string('4:spamebogus: ending')\n    assert 'the rest of the data: \"ebogus: ending\"' in f'{e.value}'\n\n\ndef test_to_file(torr_test_file):\n    t0 = Torrent({})\n\n    with pytest.raises(TorrentError):\n        t0.to_file()\n\n    t1 = Torrent.from_file(torr_test_file)\n    fpath = join(mkdtemp(), str(uuid4()))\n    t1.to_file(fpath)\n\n    t2 = Torrent.from_file(fpath)\n    assert t1._struct == t2._struct\n\n\ndef test_str(torr_test_file):\n    \"\"\" Tests Torrent.__str__ method \"\"\"\n    t = Torrent.from_file(torr_test_file)\n    assert str(t) == 'Torrent: root.txt'\n\n    t.name = 'Мой торрент'\n    assert str(t) == 'Torrent: Мой торрент'\n",
+        "torrentool/__init__.py": "VERSION = (1, 1, 1)\n\nVERSION_STR = '.'.join(map(str, VERSION))\n\"\"\"Application version number string.\"\"\"",
+        "torrentool/api.py": "\"\"\"\nExposes commonly used classes and functions.\n\n\"\"\"\nfrom .bencode import Bencode  # noqa\nfrom .torrent import Torrent  # noqa\nfrom .utils import upload_to_cache_server, get_open_trackers_from_local, get_open_trackers_from_remote  # noqa\n",
+        "torrentool/bencode.py": "from codecs import encode\nfrom operator import itemgetter\nfrom pathlib import Path\nfrom typing import Union, Tuple, Set\n\nfrom .exceptions import BencodeDecodingError, BencodeEncodingError\n\nTypeEncodable = Union[str, int, list, set, tuple, dict, bytes, bytearray]\n\n\nclass Bencode:\n    \"\"\"Exposes utilities for bencoding.\"\"\"\n\n    @classmethod\n    def encode(cls, value: TypeEncodable) -> bytes:\n        \"\"\"Encodes a value into bencoded bytes.\n\n        :param value: Python object to be encoded (str, int, list, dict).\n\n        \"\"\"\n        val_encoding = 'utf-8'\n\n        def encode_str(v: str) -> bytes:\n            v_enc = encode(v, val_encoding)\n            prefix = encode(f'{len(v_enc)}:', val_encoding)\n            return prefix + v_enc\n\n        def encode_(val: TypeEncodable) -> bytes:\n            if isinstance(val, str):\n                result = encode_str(val)\n\n            elif isinstance(val, int):\n                result = encode(f'i{val}e', val_encoding)\n\n            elif isinstance(val, (list, set, tuple)):\n                result = encode('l', val_encoding)\n                for item in val:\n                    result += encode_(item)\n                result += encode('e', val_encoding)\n\n            elif isinstance(val, dict):\n                result = encode('d', val_encoding)\n\n                # Dictionaries are expected to be sorted by key.\n                for k, v in sorted(val.items(), key=itemgetter(0)):\n                    result += (encode_str(k) + encode_(v))\n\n                result += encode('e', val_encoding)\n\n            elif isinstance(val, (bytes, bytearray)):\n                result = encode(f'{len(val)}:', val_encoding)\n                result += val\n\n            else:\n                raise BencodeEncodingError(f'Unable to encode `{type(val)}` {val}')\n\n            return result\n\n        return encode_(value)\n\n    @classmethod\n    def decode(cls, encoded: bytes, *, byte_keys: Set[str] = None) -> TypeEncodable:\n        \"\"\"Decodes bencoded data introduced as bytes.\n\n        Returns decoded structure(s).\n\n        :param encoded:\n\n        :param byte_keys: Keys values for which should be treated\n            as bytes (as opposed to UTF-8 strings).\n\n        \"\"\"\n        def create_dict(items) -> dict:\n            # Let's guarantee that dictionaries are sorted.\n            k_v_pair = zip(*[iter(items)] * 2)\n            return dict(sorted(k_v_pair, key=itemgetter(0)))\n\n        def create_list(items) -> list:\n            return list(items)\n\n        stack_items = []\n        stack_containers = []\n\n        def compress_stack():\n            target_container = stack_containers.pop()\n            subitems = []\n\n            while True:\n                subitem = stack_items.pop()\n                subitems.append(subitem)\n                if subitem is target_container:\n                    break\n\n            container_creator = subitems.pop()\n            container = container_creator(reversed(subitems))\n            stack_items.append(container)\n\n        def parse_forward(till_char: str, sequence: bytes) -> Tuple[int, int]:\n            number = ''\n            char_sub_idx = 0\n\n            for char_sub_idx, char_sub in enumerate(sequence):\n                char_sub = chr(char_sub)\n                if char_sub == till_char:\n                    break\n\n                number += char_sub\n\n            number = int(number or 0)\n            char_sub_idx += 1\n\n            return number, char_sub_idx\n\n        while encoded:\n            char = encoded[0]\n            char = chr(char)\n\n            if char == 'd':  # Dictionary\n                stack_items.append(create_dict)\n                stack_containers.append(create_dict)\n                encoded = encoded[1:]\n\n            elif char == 'l':  # List\n                stack_items.append(create_list)\n                stack_containers.append(create_list)\n                encoded = encoded[1:]\n\n            elif char == 'i':  # Integer\n                number, char_sub_idx = parse_forward('e', encoded[1:])\n                char_sub_idx += 1\n\n                stack_items.append(number)\n                encoded = encoded[char_sub_idx:]\n\n            elif char.isdigit():  # String\n                str_len, char_sub_idx = parse_forward(':', encoded)\n                last_char_idx = char_sub_idx + str_len\n\n                string = encoded[char_sub_idx:last_char_idx]\n                try:\n                    string = string.decode()\n\n                except UnicodeDecodeError:\n\n                    if stack_items:\n                        latest_stack_item = stack_items[-1]\n                    else:\n                        latest_stack_item = None\n\n                    if byte_keys is None or str(latest_stack_item) in byte_keys:\n                        # Considered to be a bytestring (e.g. `pieces` hashes concatenation).\n                        pass\n\n                    else:\n                        # Try to decode from UTF-8 with fallback to replace\n                        # for non-standard .torrent files.\n                        string = string.decode(errors='replace')\n\n                stack_items.append(string)\n                encoded = encoded[last_char_idx:]\n\n            elif char == 'e':  # End of a dictionary or a list.\n                try:\n                    compress_stack()\n\n                except IndexError as e:\n                    raise BencodeDecodingError(\n                        f'Unable to parse the rest of the data: \"{encoded.decode(errors=\"replace\")[:60]}\"'\n                    ) from e\n\n                encoded = encoded[1:]\n\n            else:\n                raise BencodeDecodingError(f'Unable to interpret `{char}` char.')\n\n        if len(stack_items) == 1:\n            stack_items = stack_items.pop()\n\n        return stack_items\n\n    @classmethod\n    def read_string(cls, string: Union[str, bytes], *, byte_keys: Set[str] = None) -> TypeEncodable:\n        \"\"\"Decodes a given bencoded string or bytestring.\n\n        Returns decoded structure(s).\n\n        :param string:\n\n        :param byte_keys: Keys values for which should be treated\n            as bytes (as opposed to UTF-8 strings).\n\n        \"\"\"\n        if not isinstance(string, (bytes, bytearray)):\n            string = string.encode()\n\n        return cls.decode(string, byte_keys=byte_keys)\n\n    @classmethod\n    def read_file(cls, filepath: Union[str, Path], *, byte_keys: Set[str] = None) -> TypeEncodable:\n        \"\"\"Decodes bencoded data of a given file.\n\n        Returns decoded structure(s).\n\n        :param filepath:\n\n        :param byte_keys: Keys values for which should be treated\n            as bytes (as opposed to UTF-8 strings).\n\n        \"\"\"\n        with open(str(filepath), mode='rb') as f:\n            contents = f.read()\n\n        return cls.decode(contents, byte_keys=byte_keys)\n",
+        "torrentool/cli.py": "from os import path, getcwd\n\nimport click\n\nfrom . import VERSION\nfrom .api import Torrent\nfrom .exceptions import RemoteUploadError, RemoteDownloadError\nfrom .utils import humanize_filesize, upload_to_cache_server, get_open_trackers_from_remote, \\\n    get_open_trackers_from_local\n\n\n@click.group()\n@click.version_option(version='.'.join(map(str, VERSION)))\ndef start():\n    \"\"\"Torrentool command line utilities.\"\"\"\n\n\n@start.group()\ndef torrent():\n    \"\"\"Torrent-related commands.\"\"\"\n\n\n@torrent.command()\n@click.argument('torrent_path', type=click.Path(exists=True, writable=False, dir_okay=False))\ndef info(torrent_path):\n    \"\"\"Print out information from .torrent file.\"\"\"\n\n    my_torrent = Torrent.from_file(torrent_path)\n\n    size = my_torrent.total_size\n\n    click.secho(f'Name: {my_torrent.name}', fg='blue')\n    click.secho('Files:')\n    for file_tuple in my_torrent.files:\n        click.secho(file_tuple.name)\n\n    click.secho(f'Hash: {my_torrent.info_hash}', fg='blue')\n    click.secho(f'Size: {humanize_filesize(size)} ({size})', fg='blue')\n    click.secho(f'Magnet: {my_torrent.get_magnet()}', fg='yellow')\n\n\n@torrent.command()\n@click.argument('source', type=click.Path(exists=True, writable=False))\n@click.option('--dest', default=getcwd, type=click.Path(file_okay=False), help='Destination path to put .torrent file into. Default: current directory.')\n@click.option('--tracker', default=None, help='Tracker announce URL (multiple comma-separated values supported).')\n@click.option('--open_trackers', default=False, is_flag=True, help='Add open trackers announce URLs.')\n@click.option('--comment', default=None, help='Arbitrary comment.')\n@click.option('--cache', default=False, is_flag=True, help='Upload file to torrent cache services.')\ndef create(source, dest, tracker, open_trackers, comment, cache):\n    \"\"\"Create torrent file from a single file or a directory.\"\"\"\n\n    source_title = path.basename(source).replace('.', '_').replace(' ', '_')\n    dest = f'{path.join(dest, source_title)}.torrent'\n\n    click.secho(f'Creating torrent from {source} ...')\n\n    my_torrent = Torrent.create_from(source)\n\n    if comment:\n        my_torrent.comment = comment\n\n    urls = []\n\n    if tracker:\n        urls = tracker.split(',')\n\n    if open_trackers:\n        click.secho('Fetching an up-to-date open tracker list ...')\n        try:\n            urls.extend(get_open_trackers_from_remote())\n        except RemoteDownloadError:\n            click.secho('Failed. Using built-in open tracker list.', fg='red', err=True)\n            urls.extend(get_open_trackers_from_local())\n\n    if urls:\n        my_torrent.announce_urls = urls\n\n    my_torrent.to_file(dest)\n\n    click.secho(f'Torrent file created: {dest}', fg='green')\n    click.secho(f'Torrent info hash: {my_torrent.info_hash}', fg='blue')\n\n    if cache:\n        click.secho('Uploading to cache service ...')\n        try:\n            result = upload_to_cache_server(dest)\n            click.secho(f'Cached torrent URL: {result}', fg='yellow')\n\n        except RemoteUploadError as e:\n            click.secho(f'Failed: {e}', fg='red', err=True)\n\n\ndef main():\n    start(obj={})\n",
+        "torrentool/exceptions.py": "\nclass TorrentoolException(Exception):\n    \"\"\"Base torrentool exception. All others are inherited from it.\"\"\"\n\n\nclass BencodeError(TorrentoolException):\n    \"\"\"Base exception for bencode related errors.\"\"\"\n\n\nclass BencodeDecodingError(BencodeError):\n    \"\"\"Raised when torrentool is unable to decode bencoded data.\"\"\"\n\n\nclass BencodeEncodingError(BencodeError):\n    \"\"\"Raised when torrentool is unable to encode data into bencode.\"\"\"\n\n\nclass TorrentError(TorrentoolException):\n    \"\"\"Base exception for Torrent object related errors.\"\"\"\n\n\nclass RemoteUploadError(TorrentoolException):\n    \"\"\"Base class for upload to remotes related issues.\"\"\"\n\n\nclass RemoteDownloadError(TorrentoolException):\n    \"\"\"Base class for issues related to downloads from remotes.\"\"\"\n",
+        "torrentool/torrent.py": "from calendar import timegm\nfrom datetime import datetime\nfrom functools import reduce\nfrom hashlib import sha1\nfrom os import walk, sep\nfrom os.path import join, getsize, normpath\nfrom pathlib import Path\nfrom typing import List, Union, Optional, Tuple, NamedTuple\nfrom urllib.parse import urlencode\n\nfrom .bencode import Bencode\nfrom .exceptions import TorrentError\nfrom .utils import get_app_version\n\n_ITERABLE_TYPES = (list, tuple, set)\n\n\nclass TorrentFile(NamedTuple):\n    \"\"\"Represents a file in torrent.\"\"\"\n\n    name: str\n    length: int\n\n\nclass Torrent:\n    \"\"\"Represents a torrent file, and exposes utilities to work with it.\"\"\"\n\n    def __init__(self, dict_struct: dict = None):\n        dict_struct: dict = dict_struct or {'info': {}}\n        self._struct = dict_struct\n        self._filepath: Optional[Path] = None\n\n    def __str__(self):\n        return f'Torrent: {self.name}'\n\n    def _list_getter(self, key) -> list:\n        return self._struct.get(key) or []\n\n    def _list_setter(self, key, val):\n        if val is None:\n            try:\n                del self._struct[key]\n                return\n            except KeyError:\n                return\n\n        if not isinstance(val, _ITERABLE_TYPES):\n            val = [val]\n\n        self._struct[key] = val\n\n    @property\n    def webseeds(self) -> List[str]:\n        \"\"\"A list of URLs where torrent data can be retrieved.\n\n        See also: Torrent.httpseeds\n\n        http://bittorrent.org/beps/bep_0019.html\n\n        \"\"\"\n        return self._list_getter('url-list')\n\n    @webseeds.setter\n    def webseeds(self, val: List[str]):\n        self._list_setter('url-list', val)\n\n    @property\n    def httpseeds(self) -> List[str]:\n        \"\"\"A list of URLs where torrent data can be retrieved.\n\n        See also and prefer Torrent.webseeds\n\n        http://bittorrent.org/beps/bep_0017.html\n\n        \"\"\"\n        return self._list_getter('httpseeds')\n\n    @httpseeds.setter\n    def httpseeds(self, val: List[str]):\n        self._list_setter('httpseeds', val)\n\n    @property\n    def files(self) -> List['TorrentFile']:\n        \"\"\"Files in torrent.\n\n        List of namedtuples (filepath, size).\n\n        \"\"\"\n        files = []\n        info = self._struct.get('info')\n\n        if not info:\n            return files\n\n        if 'files' in info:\n            base = info['name']\n\n            for f in info['files']:\n                files.append(TorrentFile(join(base, *f['path']), f['length']))\n\n        else:\n            files.append(TorrentFile(info['name'], info['length']))\n\n        return files\n\n    @property\n    def total_size(self) -> int:\n        \"\"\"Total size of all files in torrent.\"\"\"\n        return reduce(lambda prev, curr: prev + curr[1], self.files, 0)\n\n    @property\n    def info_hash(self) -> Optional[str]:\n        \"\"\"Hash of torrent file info section. Also known as torrent hash.\"\"\"\n        info = self._struct.get('info')\n\n        if not info:\n            return None\n\n        return sha1(Bencode.encode(info)).hexdigest()\n\n    @property\n    def magnet_link(self) -> str:\n        \"\"\"Magnet link using BTIH (BitTorrent Info Hash) URN.\"\"\"\n        return self.get_magnet(detailed=False)\n\n    @property\n    def announce_urls(self) -> Optional[List[List[str]]]:\n        \"\"\"List of lists of announce (tracker) URLs.\n\n        First inner list is considered as primary announcers list,\n        the following lists as back-ups.\n\n        http://bittorrent.org/beps/bep_0012.html\n\n        \"\"\"\n        urls = self._struct.get('announce-list')\n\n        if not urls:\n            urls = self._struct.get('announce')\n            if not urls:\n                return []\n            urls = [[urls]]\n\n        return urls\n\n    @announce_urls.setter\n    def announce_urls(self, val: List[str]):\n        self._struct['announce'] = ''\n        self._struct['announce-list'] = []\n\n        def set_single(val):\n            del self._struct['announce-list']\n            self._struct['announce'] = val\n\n        if isinstance(val, _ITERABLE_TYPES):\n            length = len(val)\n\n            if length:\n                if length == 1:\n                    set_single(val[0])\n                else:\n                    for item in val:\n                        if not isinstance(item, _ITERABLE_TYPES):\n                            item = [item]\n                        self._struct['announce-list'].append(item)\n                    self._struct['announce'] = val[0]\n\n        else:\n            set_single(val)\n\n    @property\n    def comment(self) -> Optional[str]:\n        \"\"\"Optional. Free-form textual comments of the author.\"\"\"\n        return self._struct.get('comment')\n\n    @comment.setter\n    def comment(self, val: str):\n        self._struct['comment'] = val\n\n    @property\n    def creation_date(self) -> Optional[datetime]:\n        \"\"\"Optional. The creation time of the torrent, in standard UNIX epoch format. UTC.\"\"\"\n\n        date = self._struct.get('creation date')\n        if date is not None:\n            date = datetime.utcfromtimestamp(int(date))\n\n        return date\n\n    @creation_date.setter\n    def creation_date(self, val: datetime):\n        self._struct['creation date'] = timegm(val.timetuple())\n\n    @property\n    def created_by(self) -> Optional[str]:\n        \"\"\"Optional. Name and version of the program used to create the .torrent\"\"\"\n        return self._struct.get('created by')\n\n    @created_by.setter\n    def created_by(self, val: str):\n        self._struct['created by'] = val\n\n    @property\n    def private(self) -> bool:\n        \"\"\"Optional. If True the client MUST publish its presence to get other peers\n        ONLY via the trackers explicitly described in the metainfo file. If False or is not present,\n        the client may obtain peer from other means, e.g. PEX peer exchange, dht.\n\n        \"\"\"\n        return self._struct.get('info', {}).get('private', False)\n\n    @private.setter\n    def private(self, val: bool):\n        if not val:\n            try:\n                del self._struct['info']['private']\n            except KeyError:\n                pass\n        else:\n            self._struct['info']['private'] = 1\n\n    @property\n    def name(self) -> Optional[str]:\n        \"\"\"Torrent name (title).\"\"\"\n        return self._struct.get('info', {}).get('name', None)\n\n    @name.setter\n    def name(self, val: str):\n        self._struct['info']['name'] = val\n\n    def get_magnet(self, detailed: Union[bool, list, tuple, set] = True) -> str:\n        \"\"\"Returns torrent magnet link, consisting of BTIH (BitTorrent Info Hash) URN\n        anr optional other information.\n\n        :param detailed:\n            For boolean - whether additional info (such as trackers) should be included.\n            For iterable - expected allowed parameter names:\n                tr - trackers\n                ws - webseeds\n\n        \"\"\"\n        result = 'magnet:?xt=urn:btih:' + self.info_hash\n\n        def add_tr():\n            urls = self.announce_urls\n            if not urls:\n                return\n\n            trackers = []\n\n            urls = urls[0]  # Only primary announcers are enough.\n            for url in urls:\n                trackers.append(('tr', url))\n\n            if trackers:\n                return urlencode(trackers)\n\n        def add_ws():\n            webseeds = [('ws', url) for url in self.webseeds]\n            if webseeds:\n                return urlencode(webseeds)\n\n        params_map = {\n            'tr': add_tr,\n            'ws': add_ws,\n        }\n\n        if detailed:\n            details = []\n\n            if isinstance(detailed, _ITERABLE_TYPES):\n                requested_params = detailed\n            else:\n                requested_params = params_map.keys()\n\n            for param in requested_params:\n                param_val = params_map[param]()\n                param_val and details.append(param_val)\n\n            if details:\n                result += f'&{\"&\".join(details)}'\n\n        return result\n\n    def to_file(self, filepath: str = None):\n        \"\"\"Writes Torrent object into file, either\n\n        :param filepath:\n\n        \"\"\"\n        if filepath is None and self._filepath is None:\n            raise TorrentError('Unable to save torrent to file: no filepath supplied.')\n\n        if filepath is not None:\n            self._filepath = filepath\n\n        with open(self._filepath, mode='wb') as f:\n            f.write(self.to_string())\n\n    def to_string(self) -> bytes:\n        \"\"\"Returns bytes representing torrent file.\"\"\"\n        return Bencode.encode(self._struct)\n\n    @classmethod\n    def _get_target_files_info(cls, src_path: Path) -> Tuple[List[Tuple[str, int, List[str]]], int]:\n        is_dir = src_path.is_dir()\n\n        src_path = f'{src_path}'  # Force walk() to return unicode names.\n        target_files = []\n\n        if is_dir:\n            for base, _, files in walk(src_path):\n                target_files.extend([join(base, fname) for fname in sorted(files)])\n\n        else:\n            target_files.append(src_path)\n\n        target_files_ = []\n        total_size = 0\n\n        for fpath in target_files:\n            file_size = getsize(fpath)\n\n            if not file_size:\n                continue\n\n            target_files_.append((fpath, file_size, normpath(fpath.replace(src_path, '')).strip(sep).split(sep)))\n            total_size += file_size\n\n        return target_files_, total_size\n\n    @classmethod\n    def create_from(cls, src_path: Union[str, Path]) -> 'Torrent':\n        \"\"\"Returns Torrent object created from a file or a directory.\n\n        :param src_path:\n\n        \"\"\"\n        if isinstance(src_path, str):\n            src_path = Path(src_path)\n\n        target_files, size_data = cls._get_target_files_info(src_path)\n\n        size_min = 32768  # 32 KiB\n        size_default = 262144  # 256 KiB\n        size_max = 1048576  # 1 MiB\n\n        # todo use those limits as advised\n        # chunks_min = 1000\n        # chunks_max = 2200\n\n        size_piece = size_min\n        if size_data > size_min:\n            size_piece = size_default\n\n        if size_piece > size_max:\n            size_piece = size_max\n\n        def read(filepath):\n            with open(filepath, 'rb') as f:\n                while True:\n                    chunk = f.read(size_piece - len(pieces_buffer))\n                    chunk_size = len(chunk)\n                    if chunk_size == 0:\n                        break\n                    yield chunk\n\n        pieces = bytearray()\n        pieces_buffer = bytearray()\n\n        for fpath, _, _ in target_files:\n            for chunk in read(fpath):\n                pieces_buffer += chunk\n\n                if len(pieces_buffer) == size_piece:\n                    pieces += sha1(pieces_buffer).digest()[:20]\n                    pieces_buffer = bytearray()\n\n        if len(pieces_buffer):\n            pieces += sha1(pieces_buffer).digest()[:20]\n            pieces_buffer = bytearray()\n\n        info = {\n            'name': src_path.name,\n            'pieces': bytes(pieces),\n            'piece length': size_piece,\n        }\n\n        if src_path.is_dir():\n            files = []\n\n            for _, length, path in target_files:\n                files.append({'length': length, 'path': path})\n\n            info['files'] = files\n\n        else:\n            try:\n                info['length'] = target_files[0][1]\n\n            except IndexError:\n                # Since empty files are skipped.\n                raise TorrentError('Unable to create torrent for an empty file.')\n\n        torrent = cls({'info': info})\n        torrent.created_by = get_app_version()\n        torrent.creation_date = datetime.utcnow()\n\n        return torrent\n\n    @classmethod\n    def from_string(cls, string: str) -> 'Torrent':\n        \"\"\"Alternative constructor to get Torrent object from string.\n\n        :param string:\n\n        \"\"\"\n        return cls(Bencode.read_string(string, byte_keys={'pieces'}))\n\n    @classmethod\n    def from_file(cls, filepath: Union[str, Path]) -> 'Torrent':\n        \"\"\"Alternative constructor to get Torrent object from file.\n\n        :param filepath:\n\n        \"\"\"\n        if isinstance(filepath, str):\n            filepath = Path(filepath)\n\n        torrent = cls(Bencode.read_file(filepath, byte_keys={'pieces'}))\n        torrent._filepath = filepath\n        return torrent\n",
+        "torrentool/utils.py": "import math\nfrom os import path\nfrom typing import List\n\nfrom .exceptions import RemoteUploadError, RemoteDownloadError\n\n\nOPEN_TRACKERS_FILENAME = 'open_trackers.ini'\nREMOTE_TIMEOUT = 4\n\n\ndef get_app_version() -> str:\n    \"\"\"Returns full version string including application name\n    suitable for putting into Torrent.created_by.\n\n    \"\"\"\n    from torrentool import VERSION_STR\n    return f'torrentool/{VERSION_STR}'\n\n\ndef humanize_filesize(bytes_size: int) -> str:\n    \"\"\"Returns human readable filesize.\n\n    :param bytes_size:\n\n    \"\"\"\n    if not bytes_size:\n        return '0 B'\n    \n    names = ('B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB')\n\n    name_idx = int(math.floor(math.log(bytes_size, 1024)))\n    size = round(bytes_size / math.pow(1024, name_idx), 2)\n\n    return f'{size} {names[name_idx]}'\n\n\ndef upload_to_cache_server(fpath: str) -> str:\n    \"\"\"Uploads .torrent file to a cache server.\n    Returns upload file URL.\n\n    :param fpath: File to upload\n\n    \"\"\"\n    url_base = 'http://torrage.info'\n    url_upload = f'{url_base}/autoupload.php'\n    url_download = f'{url_base}/torrent.php?h='\n    file_field = 'torrent'\n\n    try:\n        import requests\n\n        response = requests.post(url_upload, files={file_field: open(fpath, 'rb')}, timeout=REMOTE_TIMEOUT)\n        response.raise_for_status()\n\n        info_cache = response.text\n        return url_download + info_cache\n\n    except (ImportError, requests.RequestException) as e:\n\n        # Now trace is lost. `raise from` to consider.\n        raise RemoteUploadError(f'Unable to upload to {url_upload}: {e}')\n\n\ndef get_open_trackers_from_remote() -> List[str]:\n    \"\"\"Returns open trackers announce URLs list from remote repo.\"\"\"\n\n    url_base = 'https://raw.githubusercontent.com/idlesign/torrentool/master/torrentool/repo'\n    url = f'{url_base}/{OPEN_TRACKERS_FILENAME}'\n\n    try:\n        import requests\n\n        response = requests.get(url, timeout=REMOTE_TIMEOUT)\n        response.raise_for_status()\n\n        open_trackers = response.text.splitlines()\n\n    except (ImportError, requests.RequestException) as e:\n\n        # Now trace is lost. `raise from` to consider.\n        raise RemoteDownloadError(f'Unable to download from {url}: {e}')\n\n    return open_trackers\n\n\ndef get_open_trackers_from_local() -> List[str]:\n    \"\"\"Returns open trackers announce URLs list from local backup.\"\"\"\n\n    with open(path.join(path.dirname(__file__), 'repo', OPEN_TRACKERS_FILENAME)) as f:\n        open_trackers = map(str.strip, f.readlines())\n\n    return list(open_trackers)\n"
+      }
+    }
+  },
+  "license": "BSD-3-Clause",
+  "repository": "idlesign/torrentool",
+  "repository_url": "https://github.com/idlesign/torrentool",
+  "review_data": {
+    "base": {
+      "setup.cfg": "[aliases]\nrelease = clean --all sdist bdist_wheel upload\ntest = pytest\n",
+      "tox.ini": "# See http://tox.readthedocs.org/en/latest/examples.html for samples.\n\n[tox]\nenvlist = py{37,38,39,310}\n\n[testenv]\ncommands = python setup.py test\n"
+    },
+    "head": {
+      "setup.cfg": "[aliases]\nrelease = clean --all sdist bdist_wheel upload\ntest = pytest\n",
+      "tox.ini": "# See http://tox.readthedocs.org/en/latest/examples.html for samples.\n\n[tox]\nenvlist = py{37,38,39,310}\n\n[testenv]\ncommands = python setup.py test\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBmMjJkMGRlZDEyZDY3MDVlMDBhNzlhY2JlMjFiZTdhZDk3MjFiYmNhCnBhcmVudCA1MWU0OWQwNzc3ODc0NDhiYzllNTlhMzAzMjcyYWRkZTAxMTljODM2CmF1dGhvciBpZGxlIHNpZ24gPGlkbGVzaWduQHlhbmRleC5ydT4gMTY1MjU5NTA4NSArMDcwMApjb21taXR0ZXIgaWRsZSBzaWduIDxpZGxlc2lnbkB5YW5kZXgucnU+IDE2NTI1OTUwODUgKzA3MDAKClJlYWRtZSB1cGRhdGUuCg==",
+      "receipt": {
+        "commit": {
+          "message": "Readme update.\n",
+          "parents": [
+            {
+              "sha": "51e49d077787448bc9e59a303272adde0119c836"
+            }
+          ],
+          "sha": "48c5e480900714803035f74528bb18ca8d2cbb57",
+          "tree": {
+            "sha": "f22d0ded12d6705e00a79acbe21be7ad9721bbca"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "293b07b07fdcf353ef0fec2b53e4e8b31c8caf07c5ecc58899a2a0033f47e7b0",
+          "spdx": "BSD-3-Clause",
+          "text": "Copyright (c) 2015-2022, Igor `idle sign` Starikov\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are met:\n\n* Redistributions of source code must retain the above copyright notice, this\n  list of conditions and the following disclaimer.\n\n* Redistributions in binary form must reproduce the above copyright notice,\n  this list of conditions and the following disclaimer in the documentation\n  and/or other materials provided with the distribution.\n\n* Neither the name of the torrentool nor the names of its\n  contributors may be used to endorse or promote products derived from\n  this software without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\nAND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\nIMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE\nFOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL\nDAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR\nSERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER\nCAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,\nOR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\nOF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\n"
+        },
+        "source_sha256": {
+          "setup.py": "b81b12859beef7af1dc8479f166bd6becac09936a152110c06c39cad22f1ce50",
+          "tests/conftest.py": "a1453ae150ffc24a481eebd70046d0ff05e06841873ce5a75abe6e8cbb17f0c2",
+          "tests/test_bencode.py": "b28b96d493177419c6167a5efb8968a78c96562f34b63cd03e5f4774b8886947",
+          "tests/test_etc.py": "1c334431bb7babc0d38819c99f4a4dd9d1e5f35605322c7279e469da3618b833",
+          "tests/test_torrent.py": "7b6406232eb5cd392af702b644b847f7249e6976d75545e151811bd2f82c9367",
+          "torrentool/__init__.py": "7fc4a0c1ffc571b5eeddba9a2a82dfe4d5cbe606ef09b90f52e8f48a9e4ffd2d",
+          "torrentool/api.py": "c600f9f273c03679913b74d7c9d502bb33d1fb3417b7c97fec8197348166ce63",
+          "torrentool/bencode.py": "f57eb1d51e76f34cdf56741e614c48bcc13cf719a09230a3522a76c0375729f8",
+          "torrentool/cli.py": "cd4a2bf90236322075262f8a591b837ca7cc8fd46565a077a2a7f4c03dbd0583",
+          "torrentool/exceptions.py": "2b277b94260a2d0dae6ca6a7dfbf689030f39986216253a280457a8f91a6ae96",
+          "torrentool/torrent.py": "f6bb7dd7e28d89bac2c416cb1979fccd3eed0e605bd09f931c5aa5a3c8896c49",
+          "torrentool/utils.py": "3cc761e1006fcad808a3d85623f23e565870a6ee8b2062f6a69b7f01324a5829"
+        },
+        "tree": {
+          "sha": "f22d0ded12d6705e00a79acbe21be7ad9721bbca",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "ac2fe95ff999565d3eae2ee929a9651c1346abf2",
+              "size": 52,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitattributes",
+              "sha": "a7794b9f0f9ade87020a8584ebb278d351dfb10f",
+              "size": 37,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "2d87520f6484e478b3270f1d912100475d014b66",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "065c7669e0b697b4b60900905163043254aacd05",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-package.yml",
+              "sha": "4c3ed42418869c7061270d67b87aee7eef1aed50",
+              "size": 744,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "a73f7e4d7de2542779ef670a0f773b6bb65c9df7",
+              "size": 98,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "AUTHORS",
+              "sha": "8d2afe3e5957c8cb1b719d29cbf9083572b45ddc",
+              "size": 233,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG",
+              "sha": "d69cf555d1623cbb2865ed45070072aa78c7c6a6",
+              "size": 1368,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "INSTALL",
+              "sha": "3ca010df70c04760eb26a2a7946f30372e4698c8",
+              "size": 464,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "a3f5e36145c2e142857d67f6b1bad5c94f4352c3",
+              "size": 1502,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "70b45c7ccef4ae4f1a52f6d2c6e9b0db8af01417",
+              "size": 342,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "6dbaba36495f256437d3758f10db2a955a505225",
+              "size": 2105,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "35316e7729e1be3dbad6f684386ac76382052310",
+              "size": 71,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "a66e613e452594fe4ed26b4b21acee5e29e452f2",
+              "size": 1529,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "e1599626101df758dc9af58b3b16a8a1fb7bbc04",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "e5403fe8124bb098c0b05090125549d83505fba2",
+              "size": 1597,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/datafixtures",
+              "sha": "d961827cb6badbbf0bad7d2cf562a7789b5501f6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/datafixtures/test_dir.torrent",
+              "sha": "ea9352acd9331b800ac77083fe59c1f2fe12f234",
+              "size": 489,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/datafixtures/test_file.torrent",
+              "sha": "397ead5ea898e40b08bdde57e7ab96081ee6ac42",
+              "size": 222,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/datafixtures/torrtest",
+              "sha": "ef0a4d549a5ab7acb9f85b4b28c5f49fd03cbbd3",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/datafixtures/torrtest/root.txt",
+              "sha": "190a18037c64c43e6b11489df4bf0b9eb6d2c9bf",
+              "size": 4,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/datafixtures/torrtest/sub1",
+              "sha": "437f448b47a41f12ba92c3d8e2192c7ee1c6efcc",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/datafixtures/torrtest/sub1/sub11.txt",
+              "sha": "190a18037c64c43e6b11489df4bf0b9eb6d2c9bf",
+              "size": 4,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/datafixtures/torrtest/sub1/sub2",
+              "sha": "48b7e5da63b783bd33aedbfeda2ecd61efb57ec1",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/datafixtures/torrtest/sub1/sub2/empty.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/datafixtures/torrtest/sub1/sub2/sub22.txt",
+              "sha": "190a18037c64c43e6b11489df4bf0b9eb6d2c9bf",
+              "size": 4,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/datafixtures/torrtest/sub1/sub2/кириллица.txt",
+              "sha": "ee4eec672bb894d24a6cc57f6e1b76d9f5b13bb4",
+              "size": 11,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_bencode.py",
+              "sha": "c6d357c6ad3c37576646b96d08eb64878c41769c",
+              "size": 2978,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_etc.py",
+              "sha": "569a27b62edaabd1fea564f2e1dfa7013efc90aa",
+              "size": 1386,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_torrent.py",
+              "sha": "d8ab2c0fcf145a8281e4aeb10d4101e5542e2ade",
+              "size": 5724,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "torrentool",
+              "sha": "eaac9e74c03ce38a69e6797607aecda8599896f4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "torrentool/__init__.py",
+              "sha": "d690bd9798da8a95ee98a22b3da7ee50fa35aa6a",
+              "size": 103,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "torrentool/api.py",
+              "sha": "d43c2e6c81f6008bf19f629ffa5f3e739a1bfadd",
+              "size": 239,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "torrentool/bencode.py",
+              "sha": "bd6e53e0c9fd142d8d0a13da9c71da8d99aaf8c2",
+              "size": 6525,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "torrentool/cli.py",
+              "sha": "8a4c6862731b71807aa42780ec9d97e92bce2133",
+              "size": 3131,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "torrentool/exceptions.py",
+              "sha": "531184823f4825ffc0a1a4f23adc0e21c513bfda",
+              "size": 761,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "torrentool/repo",
+              "sha": "305f94d4bece80197d415e19992bc11ed506d28f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "torrentool/repo/open_trackers.ini",
+              "sha": "c0ca0aa01e6b5b60f681d205da7749e91c4114ff",
+              "size": 350,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "torrentool/torrent.py",
+              "sha": "aa99f40e00c0242ed35d88abed99c2a28ca780ef",
+              "size": 12232,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "torrentool/utils.py",
+              "sha": "535029e787123f24296eb3c1f101cc14b61416ce",
+              "size": 2543,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "5ca8b96db2130cdb57171747d4976de5a43d9000",
+              "size": 147,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA1ZDhmYjk4NTM1NTQ0OWMxNmZlMDU3OWJmMjFjMGI1YzcyYmQ3ODdlCnBhcmVudCA0OGM1ZTQ4MDkwMDcxNDgwMzAzNWY3NDUyOGJiMThjYThkMmNiYjU3CmF1dGhvciBpZGxlIHNpZ24gPGlkbGVzaWduQHlhbmRleC5ydT4gMTY4MDMxNDg1NSArMDcwMApjb21taXR0ZXIgaWRsZSBzaWduIDxpZGxlc2lnbkB5YW5kZXgucnU+IDE2ODAzMTQ4NTUgKzA3MDAKCk1vcmUgZGVzY3JpcHRpdmUgZXJyb3IgbWVzc2FnZSBmb3IgcGFyc2UgZXJyb3JzIChzZWUgIzI1KS4K",
+      "receipt": {
+        "commit": {
+          "message": "More descriptive error message for parse errors (see #25).\n",
+          "parents": [
+            {
+              "sha": "48c5e480900714803035f74528bb18ca8d2cbb57"
+            }
+          ],
+          "sha": "9079c1ddd436af5b969685e5a4cfda02a2ee8d0c",
+          "tree": {
+            "sha": "5d8fb985355449c16fe0579bf21c0b5c72bd787e"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "293b07b07fdcf353ef0fec2b53e4e8b31c8caf07c5ecc58899a2a0033f47e7b0",
+          "spdx": "BSD-3-Clause",
+          "text": "Copyright (c) 2015-2022, Igor `idle sign` Starikov\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are met:\n\n* Redistributions of source code must retain the above copyright notice, this\n  list of conditions and the following disclaimer.\n\n* Redistributions in binary form must reproduce the above copyright notice,\n  this list of conditions and the following disclaimer in the documentation\n  and/or other materials provided with the distribution.\n\n* Neither the name of the torrentool nor the names of its\n  contributors may be used to endorse or promote products derived from\n  this software without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\nAND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\nIMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE\nFOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL\nDAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR\nSERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER\nCAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,\nOR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\nOF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\n"
+        },
+        "source_sha256": {
+          "setup.py": "b81b12859beef7af1dc8479f166bd6becac09936a152110c06c39cad22f1ce50",
+          "tests/conftest.py": "a1453ae150ffc24a481eebd70046d0ff05e06841873ce5a75abe6e8cbb17f0c2",
+          "tests/test_bencode.py": "b28b96d493177419c6167a5efb8968a78c96562f34b63cd03e5f4774b8886947",
+          "tests/test_etc.py": "1c334431bb7babc0d38819c99f4a4dd9d1e5f35605322c7279e469da3618b833",
+          "tests/test_torrent.py": "5fd319f4455c15ba76b33fcd27b1d2a271f5056b557d5df050207461fbdfbff4",
+          "torrentool/__init__.py": "7fc4a0c1ffc571b5eeddba9a2a82dfe4d5cbe606ef09b90f52e8f48a9e4ffd2d",
+          "torrentool/api.py": "c600f9f273c03679913b74d7c9d502bb33d1fb3417b7c97fec8197348166ce63",
+          "torrentool/bencode.py": "7fa9bffd962d5fe90d6fe56e4d85e03736f7032e7440d43701b994f742800d40",
+          "torrentool/cli.py": "cd4a2bf90236322075262f8a591b837ca7cc8fd46565a077a2a7f4c03dbd0583",
+          "torrentool/exceptions.py": "2b277b94260a2d0dae6ca6a7dfbf689030f39986216253a280457a8f91a6ae96",
+          "torrentool/torrent.py": "f6bb7dd7e28d89bac2c416cb1979fccd3eed0e605bd09f931c5aa5a3c8896c49",
+          "torrentool/utils.py": "3cc761e1006fcad808a3d85623f23e565870a6ee8b2062f6a69b7f01324a5829"
+        },
+        "tree": {
+          "sha": "5d8fb985355449c16fe0579bf21c0b5c72bd787e",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "ac2fe95ff999565d3eae2ee929a9651c1346abf2",
+              "size": 52,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitattributes",
+              "sha": "a7794b9f0f9ade87020a8584ebb278d351dfb10f",
+              "size": 37,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "2d87520f6484e478b3270f1d912100475d014b66",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "065c7669e0b697b4b60900905163043254aacd05",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-package.yml",
+              "sha": "4c3ed42418869c7061270d67b87aee7eef1aed50",
+              "size": 744,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "a73f7e4d7de2542779ef670a0f773b6bb65c9df7",
+              "size": 98,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "AUTHORS",
+              "sha": "8d2afe3e5957c8cb1b719d29cbf9083572b45ddc",
+              "size": 233,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG",
+              "sha": "d69cf555d1623cbb2865ed45070072aa78c7c6a6",
+              "size": 1368,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "INSTALL",
+              "sha": "3ca010df70c04760eb26a2a7946f30372e4698c8",
+              "size": 464,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "a3f5e36145c2e142857d67f6b1bad5c94f4352c3",
+              "size": 1502,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "70b45c7ccef4ae4f1a52f6d2c6e9b0db8af01417",
+              "size": 342,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "6dbaba36495f256437d3758f10db2a955a505225",
+              "size": 2105,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "35316e7729e1be3dbad6f684386ac76382052310",
+              "size": 71,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "a66e613e452594fe4ed26b4b21acee5e29e452f2",
+              "size": 1529,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "4f4c02855a54d2099c5059cbc24b1247b936713f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "e5403fe8124bb098c0b05090125549d83505fba2",
+              "size": 1597,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/datafixtures",
+              "sha": "d961827cb6badbbf0bad7d2cf562a7789b5501f6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/datafixtures/test_dir.torrent",
+              "sha": "ea9352acd9331b800ac77083fe59c1f2fe12f234",
+              "size": 489,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/datafixtures/test_file.torrent",
+              "sha": "397ead5ea898e40b08bdde57e7ab96081ee6ac42",
+              "size": 222,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/datafixtures/torrtest",
+              "sha": "ef0a4d549a5ab7acb9f85b4b28c5f49fd03cbbd3",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/datafixtures/torrtest/root.txt",
+              "sha": "190a18037c64c43e6b11489df4bf0b9eb6d2c9bf",
+              "size": 4,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/datafixtures/torrtest/sub1",
+              "sha": "437f448b47a41f12ba92c3d8e2192c7ee1c6efcc",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/datafixtures/torrtest/sub1/sub11.txt",
+              "sha": "190a18037c64c43e6b11489df4bf0b9eb6d2c9bf",
+              "size": 4,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/datafixtures/torrtest/sub1/sub2",
+              "sha": "48b7e5da63b783bd33aedbfeda2ecd61efb57ec1",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/datafixtures/torrtest/sub1/sub2/empty.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/datafixtures/torrtest/sub1/sub2/sub22.txt",
+              "sha": "190a18037c64c43e6b11489df4bf0b9eb6d2c9bf",
+              "size": 4,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/datafixtures/torrtest/sub1/sub2/кириллица.txt",
+              "sha": "ee4eec672bb894d24a6cc57f6e1b76d9f5b13bb4",
+              "size": 11,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_bencode.py",
+              "sha": "c6d357c6ad3c37576646b96d08eb64878c41769c",
+              "size": 2978,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_etc.py",
+              "sha": "569a27b62edaabd1fea564f2e1dfa7013efc90aa",
+              "size": 1386,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_torrent.py",
+              "sha": "c70d146cc06dabbe201dc55a5c2a444a3b65a658",
+              "size": 6100,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "torrentool",
+              "sha": "a4c73bd5333daa102c364f2ad093d1021dd3ece4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "torrentool/__init__.py",
+              "sha": "d690bd9798da8a95ee98a22b3da7ee50fa35aa6a",
+              "size": 103,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "torrentool/api.py",
+              "sha": "d43c2e6c81f6008bf19f629ffa5f3e739a1bfadd",
+              "size": 239,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "torrentool/bencode.py",
+              "sha": "ac104e655c664066d313996b037687aba575993c",
+              "size": 6776,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "torrentool/cli.py",
+              "sha": "8a4c6862731b71807aa42780ec9d97e92bce2133",
+              "size": 3131,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "torrentool/exceptions.py",
+              "sha": "531184823f4825ffc0a1a4f23adc0e21c513bfda",
+              "size": 761,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "torrentool/repo",
+              "sha": "305f94d4bece80197d415e19992bc11ed506d28f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "torrentool/repo/open_trackers.ini",
+              "sha": "c0ca0aa01e6b5b60f681d205da7749e91c4114ff",
+              "size": 350,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "torrentool/torrent.py",
+              "sha": "aa99f40e00c0242ed35d88abed99c2a28ca780ef",
+              "size": 12232,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "torrentool/utils.py",
+              "sha": "535029e787123f24296eb3c1f101cc14b61416ce",
+              "size": 2543,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "5ca8b96db2130cdb57171747d4976de5a43d9000",
+              "size": 147,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

@@ -1,0 +1,1153 @@
+{
+  "cases": {
+    "arg_bencode": {
+      "delivery": "none",
+      "kind": "literal",
+      "labels": {
+        "tests/test_bencode.py::test_decode_errors": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Invalid initial u before any compression.",
+          "spans": {
+            "base": [
+              59,
+              61
+            ],
+            "head": [
+              59,
+              61
+            ]
+          }
+        },
+        "tests/test_bencode.py::test_decode_simple": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Both sides bind decode to Bencode.read_string, which encodes and forwards to decode. At line 44 the leading l pushes a list. After two four-byte values e selects compression. The u prefix in the control exits as invalid before any e.",
+          "spans": {
+            "base": [
+              35,
+              56
+            ],
+            "head": [
+              35,
+              56
+            ]
+          }
+        },
+        "tests/test_bencode.py::test_encode_complex": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No call into the Bencode decoder. Construction, encoding, properties and raw file or network helpers bypass compression.",
+          "spans": {
+            "base": [
+              91,
+              98
+            ],
+            "head": [
+              91,
+              98
+            ]
+          }
+        },
+        "tests/test_bencode.py::test_encode_errors": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No call into the Bencode decoder. Construction, encoding, properties and raw file or network helpers bypass compression.",
+          "spans": {
+            "base": [
+              101,
+              103
+            ],
+            "head": [
+              101,
+              103
+            ]
+          }
+        },
+        "tests/test_bencode.py::test_encode_simple": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No call into the Bencode decoder. Construction, encoding, properties and raw file or network helpers bypass compression.",
+          "spans": {
+            "base": [
+              64,
+              88
+            ],
+            "head": [
+              64,
+              88
+            ]
+          }
+        },
+        "tests/test_bencode.py::test_non_utf_string": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "A single length-prefixed payload consumes the full buffer without a container terminator.",
+          "spans": {
+            "base": [
+              18,
+              22
+            ],
+            "head": [
+              18,
+              22
+            ]
+          }
+        },
+        "tests/test_bencode.py::test_read_file": {
+          "direct_edit": false,
+          "label": "uncertain",
+          "rationale": "Bencode dispatch depends on binary .torrent content outside the frozen text fixture contract.",
+          "spans": {
+            "base": [
+              30,
+              32
+            ],
+            "head": [
+              30,
+              32
+            ]
+          }
+        },
+        "tests/test_bencode.py::test_read_file_dir": {
+          "direct_edit": false,
+          "label": "uncertain",
+          "rationale": "Bencode dispatch depends on binary .torrent content outside the frozen text fixture contract.",
+          "spans": {
+            "base": [
+              25,
+              27
+            ],
+            "head": [
+              25,
+              27
+            ]
+          }
+        },
+        "tests/test_etc.py::test_cache_upload": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No call into the Bencode decoder. Construction, encoding, properties and raw file or network helpers bypass compression.",
+          "spans": {
+            "base": [
+              32,
+              41
+            ],
+            "head": [
+              32,
+              41
+            ]
+          }
+        },
+        "tests/test_etc.py::test_filesize": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No call into the Bencode decoder. Construction, encoding, properties and raw file or network helpers bypass compression.",
+          "spans": {
+            "base": [
+              12,
+              15
+            ],
+            "head": [
+              12,
+              15
+            ]
+          }
+        },
+        "tests/test_etc.py::test_get_app_version": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No call into the Bencode decoder. Construction, encoding, properties and raw file or network helpers bypass compression.",
+          "spans": {
+            "base": [
+              8,
+              9
+            ],
+            "head": [
+              8,
+              9
+            ]
+          }
+        },
+        "tests/test_etc.py::test_get_opentrackers": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No call into the Bencode decoder. Construction, encoding, properties and raw file or network helpers bypass compression.",
+          "spans": {
+            "base": [
+              18,
+              29
+            ],
+            "head": [
+              18,
+              29
+            ]
+          }
+        },
+        "tests/test_torrent.py::test_bogus": {
+          "direct_edit": true,
+          "label": "affected",
+          "rationale": "Added or edited directly in the head test definition.",
+          "spans": {
+            "base": null,
+            "head": [
+              186,
+              194
+            ]
+          }
+        },
+        "tests/test_torrent.py::test_create": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No call into the Bencode decoder. Construction, encoding, properties and raw file or network helpers bypass compression.",
+          "spans": {
+            "base": [
+              12,
+              29
+            ],
+            "head": [
+              12,
+              29
+            ]
+          }
+        },
+        "tests/test_torrent.py::test_from_string": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "A single length-prefixed payload consumes the full buffer without a container terminator.",
+          "spans": {
+            "base": [
+              180,
+              183
+            ],
+            "head": [
+              180,
+              183
+            ]
+          }
+        },
+        "tests/test_torrent.py::test_getters_dir": {
+          "direct_edit": false,
+          "label": "uncertain",
+          "rationale": "Bencode dispatch depends on binary .torrent content outside the frozen text fixture contract.",
+          "spans": {
+            "base": [
+              59,
+              88
+            ],
+            "head": [
+              59,
+              88
+            ]
+          }
+        },
+        "tests/test_torrent.py::test_getters_simple": {
+          "direct_edit": false,
+          "label": "uncertain",
+          "rationale": "Bencode dispatch depends on binary .torrent content outside the frozen text fixture contract.",
+          "spans": {
+            "base": [
+              32,
+              56
+            ],
+            "head": [
+              32,
+              56
+            ]
+          }
+        },
+        "tests/test_torrent.py::test_setters": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No call into the Bencode decoder. Construction, encoding, properties and raw file or network helpers bypass compression.",
+          "spans": {
+            "base": [
+              91,
+              135
+            ],
+            "head": [
+              91,
+              135
+            ]
+          }
+        },
+        "tests/test_torrent.py::test_setters_httpseed": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No call into the Bencode decoder. Construction, encoding, properties and raw file or network helpers bypass compression.",
+          "spans": {
+            "base": [
+              161,
+              177
+            ],
+            "head": [
+              161,
+              177
+            ]
+          }
+        },
+        "tests/test_torrent.py::test_setters_webseed": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No call into the Bencode decoder. Construction, encoding, properties and raw file or network helpers bypass compression.",
+          "spans": {
+            "base": [
+              138,
+              158
+            ],
+            "head": [
+              138,
+              158
+            ]
+          }
+        },
+        "tests/test_torrent.py::test_str": {
+          "direct_edit": false,
+          "label": "uncertain",
+          "rationale": "Bencode dispatch depends on binary .torrent content outside the frozen text fixture contract.",
+          "spans": {
+            "base": [
+              200,
+              206
+            ],
+            "head": [
+              211,
+              217
+            ]
+          }
+        },
+        "tests/test_torrent.py::test_to_file": {
+          "direct_edit": false,
+          "label": "uncertain",
+          "rationale": "Bencode dispatch depends on binary .torrent content outside the frozen text fixture contract.",
+          "spans": {
+            "base": [
+              186,
+              197
+            ],
+            "head": [
+              197,
+              208
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "literal"
+      ],
+      "operation": {
+        "base": [
+          "torrentool/bencode.py",
+          163,
+          163
+        ],
+        "bypasses": "tests/test_bencode.py::test_decode_errors",
+        "head": [
+          "torrentool/bencode.py",
+          163,
+          169
+        ],
+        "rationale": "Both sides bind decode to Bencode.read_string, which encodes and forwards to decode. At line 44 the leading l pushes a list. After two four-byte values e selects compression. The u prefix in the control exits as invalid before any e.",
+        "reaches": "tests/test_bencode.py::test_decode_simple"
+      }
+    },
+    "arg_config": {
+      "delivery": "direct_path",
+      "kind": "fixture",
+      "labels": {
+        "tests/test_argparse.py::TestArgparse.test_cmdl_with_args": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Only superclass argument extraction and change comparison. No configuration loading.",
+          "spans": {
+            "base": [
+              17,
+              28
+            ],
+            "head": [
+              17,
+              28
+            ]
+          }
+        },
+        "tests/test_argparse.py::TestArgparse.test_cmdl_with_args_as_param": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Only superclass argument extraction and change comparison. No configuration loading.",
+          "spans": {
+            "base": [
+              30,
+              40
+            ],
+            "head": [
+              30,
+              40
+            ]
+          }
+        },
+        "tests/test_argparse.py::TestArgparse.test_cmdl_with_namespace": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Only superclass argument extraction and change comparison. No configuration loading.",
+          "spans": {
+            "base": [
+              42,
+              58
+            ],
+            "head": [
+              42,
+              58
+            ]
+          }
+        },
+        "tests/test_argparse.py::TestArgparse.test_cmdl_without_args": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Only superclass argument extraction and change comparison. No configuration loading.",
+          "spans": {
+            "base": [
+              10,
+              15
+            ],
+            "head": [
+              10,
+              15
+            ]
+          }
+        },
+        "tests/test_argparse.py::TestArgparse.test_combined_section": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "A nonempty --config selects load_toml before any table lookup.",
+          "spans": {
+            "base": [
+              160,
+              176
+            ],
+            "head": [
+              160,
+              176
+            ]
+          }
+        },
+        "tests/test_argparse.py::TestArgparse.test_missing_section": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "A nonempty --config selects load_toml before any table lookup.",
+          "spans": {
+            "base": [
+              143,
+              158
+            ],
+            "head": [
+              143,
+              158
+            ]
+          }
+        },
+        "tests/test_argparse.py::TestArgparse.test_missing_toml": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The nonempty missing path selects the changed load attempt before error handling.",
+          "spans": {
+            "base": [
+              132,
+              141
+            ],
+            "head": [
+              132,
+              141
+            ]
+          }
+        },
+        "tests/test_argparse.py::TestArgparse.test_parse_args": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "A nonempty --config selects load_toml before any table lookup.",
+          "spans": {
+            "base": [
+              85,
+              112
+            ],
+            "head": [
+              85,
+              112
+            ]
+          }
+        },
+        "tests/test_argparse.py::TestArgparse.test_parse_args_with_namespace": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "A nonempty --config selects load_toml before any table lookup.",
+          "spans": {
+            "base": [
+              114,
+              130
+            ],
+            "head": [
+              114,
+              130
+            ]
+          }
+        },
+        "tests/test_argparse.py::TestArgparse.test_remove_nested_keys": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Explicit load_toml at 77 on the checked-in file.",
+          "spans": {
+            "base": [
+              60,
+              83
+            ],
+            "head": [
+              60,
+              83
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "fixture",
+        "literal"
+      ],
+      "operation": {
+        "base": [
+          "tomlparse/argparse.py",
+          93,
+          94
+        ],
+        "bypasses": "tests/test_argparse.py::TestArgparse.test_cmdl_with_args",
+        "head": [
+          "tomlparse/argparse.py",
+          93,
+          93
+        ],
+        "rationale": "In both snapshots explicit arguments at 124–127 pass through extract_args (67–75). A nonempty config skips the early return and selects load_toml (127 / 126). The control uses only superclass parsing.",
+        "reaches": "tests/test_argparse.py::TestArgparse.test_parse_args_with_namespace"
+      }
+    },
+    "arg_timezone": {
+      "delivery": "direct_path",
+      "kind": "literal",
+      "labels": {
+        "tests/test_api.py::test__dict": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No long unquoted timestamp-like value. This example only encodes, exits early, or decodes quoted data and short scalar values.",
+          "spans": {
+            "base": [
+              77,
+              82
+            ],
+            "head": [
+              77,
+              82
+            ]
+          }
+        },
+        "tests/test_api.py::test_array_sep": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No long unquoted timestamp-like value. This example only encodes, exits early, or decodes quoted data and short scalar values.",
+          "spans": {
+            "base": [
+              106,
+              110
+            ],
+            "head": [
+              106,
+              110
+            ]
+          }
+        },
+        "tests/test_api.py::test_bug_144": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No long unquoted timestamp-like value. This example only encodes, exits early, or decodes quoted data and short scalar values.",
+          "spans": {
+            "base": [
+              32,
+              41
+            ],
+            "head": [
+              32,
+              41
+            ]
+          }
+        },
+        "tests/test_api.py::test_bug_148": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No long unquoted timestamp-like value. This example only encodes, exits early, or decodes quoted data and short scalar values.",
+          "spans": {
+            "base": [
+              26,
+              29
+            ],
+            "head": [
+              26,
+              29
+            ]
+          }
+        },
+        "tests/test_api.py::test_bug_196": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Naive now has no offset. Either short or a dot at 19.",
+          "spans": {
+            "base": [
+              44,
+              50
+            ],
+            "head": [
+              44,
+              50
+            ]
+          }
+        },
+        "tests/test_api.py::test_bug_430": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Invalid input exits before long timestamp handling.",
+          "spans": {
+            "base": [
+              20,
+              23
+            ],
+            "head": [
+              20,
+              23
+            ]
+          }
+        },
+        "tests/test_api.py::test_circular_ref": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No long unquoted timestamp-like value. This example only encodes, exits early, or decodes quoted data and short scalar values.",
+          "spans": {
+            "base": [
+              64,
+              74
+            ],
+            "head": [
+              64,
+              74
+            ]
+          }
+        },
+        "tests/test_api.py::test_comment_preserve_decoder_encoder": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No long unquoted timestamp-like value. This example only encodes, exits early, or decodes quoted data and short scalar values.",
+          "spans": {
+            "base": [
+              255,
+              283
+            ],
+            "head": [
+              255,
+              283
+            ]
+          }
+        },
+        "tests/test_api.py::test_commutativity": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No long unquoted timestamp-like value. This example only encodes, exits early, or decodes quoted data and short scalar values.",
+          "spans": {
+            "base": [
+              240,
+              242
+            ],
+            "head": [
+              240,
+              242
+            ]
+          }
+        },
+        "tests/test_api.py::test_decimal": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No long unquoted timestamp-like value. This example only encodes, exits early, or decodes quoted data and short scalar values.",
+          "spans": {
+            "base": [
+              162,
+              168
+            ],
+            "head": [
+              162,
+              168
+            ]
+          }
+        },
+        "tests/test_api.py::test_deepcopy_timezone": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Both sides parse the offset literal at test_api:289 via loads → load_line → load_value:890 → _load_date. Length 25 and a minus at index 19 select the timezone call. TEST_STR only supplies short integers.",
+          "spans": {
+            "base": [
+              286,
+              292
+            ],
+            "head": [
+              286,
+              292
+            ]
+          }
+        },
+        "tests/test_api.py::test_dict_decoder": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No long unquoted timestamp-like value. This example only encodes, exits early, or decodes quoted data and short scalar values.",
+          "spans": {
+            "base": [
+              85,
+              91
+            ],
+            "head": [
+              85,
+              91
+            ]
+          }
+        },
+        "tests/test_api.py::test_dump": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No long unquoted timestamp-like value. This example only encodes, exits early, or decodes quoted data and short scalar values.",
+          "spans": {
+            "base": [
+              213,
+              221
+            ],
+            "head": [
+              213,
+              221
+            ]
+          }
+        },
+        "tests/test_api.py::test_exceptions": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Invalid input exits before long timestamp handling.",
+          "spans": {
+            "base": [
+              183,
+              197
+            ],
+            "head": [
+              183,
+              197
+            ]
+          }
+        },
+        "tests/test_api.py::test_inline_dict": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No long unquoted timestamp-like value. This example only encodes, exits early, or decodes quoted data and short scalar values.",
+          "spans": {
+            "base": [
+              94,
+              103
+            ],
+            "head": [
+              94,
+              103
+            ]
+          }
+        },
+        "tests/test_api.py::test_invalid_tests": {
+          "direct_edit": false,
+          "label": "uncertain",
+          "rationale": "External toml-test tree absent. No claim about separately provisioned examples.",
+          "spans": {
+            "base": [
+              171,
+              180
+            ],
+            "head": [
+              171,
+              180
+            ]
+          }
+        },
+        "tests/test_api.py::test_numpy_floats": {
+          "direct_edit": false,
+          "label": "uncertain",
+          "rationale": "The optional external numeric formatter controls length. No fixed width assumed.",
+          "spans": {
+            "base": [
+              113,
+              127
+            ],
+            "head": [
+              113,
+              127
+            ]
+          }
+        },
+        "tests/test_api.py::test_numpy_ints": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No long unquoted timestamp-like value. This example only encodes, exits early, or decodes quoted data and short scalar values.",
+          "spans": {
+            "base": [
+              130,
+              144
+            ],
+            "head": [
+              130,
+              144
+            ]
+          }
+        },
+        "tests/test_api.py::test_ordered": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No long unquoted timestamp-like value. This example only encodes, exits early, or decodes quoted data and short scalar values.",
+          "spans": {
+            "base": [
+              147,
+              153
+            ],
+            "head": [
+              147,
+              153
+            ]
+          }
+        },
+        "tests/test_api.py::test_pathlib": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No long unquoted timestamp-like value. This example only encodes, exits early, or decodes quoted data and short scalar values.",
+          "spans": {
+            "base": [
+              245,
+              252
+            ],
+            "head": [
+              245,
+              252
+            ]
+          }
+        },
+        "tests/test_api.py::test_paths": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Loading test.toml reaches the owner date. Its Z at index 19 selects the edited constructor.",
+          "spans": {
+            "base": [
+              224,
+              231
+            ],
+            "head": [
+              224,
+              231
+            ]
+          }
+        },
+        "tests/test_api.py::test_tuple": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "No long unquoted timestamp-like value. This example only encodes, exits early, or decodes quoted data and short scalar values.",
+          "spans": {
+            "base": [
+              156,
+              159
+            ],
+            "head": [
+              156,
+              159
+            ]
+          }
+        },
+        "tests/test_api.py::test_valid_tests": {
+          "direct_edit": false,
+          "label": "uncertain",
+          "rationale": "External toml-test tree absent. No claim about separately provisioned examples.",
+          "spans": {
+            "base": [
+              53,
+              61
+            ],
+            "head": [
+              53,
+              61
+            ]
+          }
+        },
+        "tests/test_api.py::test_warnings": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Loading test.toml reaches the owner date. Its Z at index 19 selects the edited constructor.",
+          "spans": {
+            "base": [
+              234,
+              237
+            ],
+            "head": [
+              234,
+              237
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "literal",
+        "fixture"
+      ],
+      "operation": {
+        "base": [
+          "toml/decoder.py",
+          547,
+          547
+        ],
+        "bypasses": "tests/test_api.py::test__dict",
+        "head": [
+          "toml/decoder.py",
+          547,
+          547
+        ],
+        "rationale": "Both sides parse the offset literal at test_api:289 via loads → load_line → load_value:890 → _load_date. Length 25 and a minus at index 19 select the timezone call. TEST_STR only supplies short integers.",
+        "reaches": "tests/test_api.py::test_deepcopy_timezone"
+      }
+    },
+    "arg_tokens": {
+      "delivery": "pytest_fixture",
+      "kind": "fixture",
+      "labels": {
+        "tests/test_base_calls.py::test_base_call": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Both revisions load tests/config.toml via conftest:12–18. The tests initializer imports invalid_tokens. The empty blacklist and default non-opt-in class allow run_tests:60–68 to call execute → run_test on InvalidTokens, compiling the regex before iteration. The control constructs only KeyLength.",
+          "spans": {
+            "base": [
+              10,
+              15
+            ],
+            "head": [
+              10,
+              15
+            ]
+          }
+        },
+        "tests/test_comment_linebreaks.py::test_comment_linebreaks": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Dedicated validator in tests/test_comment_linebreaks.py bypasses run_tests and InvalidTokens. Shared configuration and module imports do not run its method.",
+          "spans": {
+            "base": [
+              10,
+              48
+            ],
+            "head": [
+              10,
+              48
+            ]
+          }
+        },
+        "tests/test_comment_similarity.py::test_comment_similarity": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Dedicated validator in tests/test_comment_similarity.py bypasses run_tests and InvalidTokens. Shared configuration and module imports do not run its method.",
+          "spans": {
+            "base": [
+              11,
+              19
+            ],
+            "head": [
+              11,
+              19
+            ]
+          }
+        },
+        "tests/test_duplicate_keys.py::test_duplicate_keys": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Dedicated validator in tests/test_duplicate_keys.py bypasses run_tests and InvalidTokens. Shared configuration and module imports do not run its method.",
+          "spans": {
+            "base": [
+              10,
+              44
+            ],
+            "head": [
+              10,
+              44
+            ]
+          }
+        },
+        "tests/test_has_comments.py::test_has_comments": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Dedicated validator in tests/test_has_comments.py bypasses run_tests and InvalidTokens. Shared configuration and module imports do not run its method.",
+          "spans": {
+            "base": [
+              12,
+              32
+            ],
+            "head": [
+              12,
+              32
+            ]
+          }
+        },
+        "tests/test_has_value.py::test_has_value": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Dedicated validator in tests/test_has_value.py bypasses run_tests and InvalidTokens. Shared configuration and module imports do not run its method.",
+          "spans": {
+            "base": [
+              10,
+              29
+            ],
+            "head": [
+              10,
+              29
+            ]
+          }
+        },
+        "tests/test_invalid_tokens.py::test_invalid_tokens": {
+          "direct_edit": true,
+          "label": "affected",
+          "rationale": "Added or edited directly in the head test definition.",
+          "spans": {
+            "base": [
+              10,
+              41
+            ],
+            "head": [
+              10,
+              44
+            ]
+          }
+        },
+        "tests/test_key_length.py::test_key_length": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Dedicated validator in tests/test_key_length.py bypasses run_tests and InvalidTokens. Shared configuration and module imports do not run its method.",
+          "spans": {
+            "base": [
+              10,
+              37
+            ],
+            "head": [
+              10,
+              37
+            ]
+          }
+        },
+        "tests/test_objectivec_alternative_tokens.py::test_alternative_tokens": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Dedicated validator in tests/test_objectivec_alternative_tokens.py bypasses run_tests and InvalidTokens. Shared configuration and module imports do not run its method.",
+          "spans": {
+            "base": [
+              10,
+              33
+            ],
+            "head": [
+              10,
+              33
+            ]
+          }
+        },
+        "tests/test_placeholder_token_explanation.py::test_placeholder_token_explanation": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Dedicated validator in tests/test_placeholder_token_explanation.py bypasses run_tests and InvalidTokens. Shared configuration and module imports do not run its method.",
+          "spans": {
+            "base": [
+              10,
+              69
+            ],
+            "head": [
+              10,
+              69
+            ]
+          }
+        },
+        "tests/test_position_identifiers.py::test_token_position_identifiers": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Dedicated validator in tests/test_position_identifiers.py bypasses run_tests and InvalidTokens. Shared configuration and module imports do not run its method.",
+          "spans": {
+            "base": [
+              10,
+              57
+            ],
+            "head": [
+              10,
+              57
+            ]
+          }
+        },
+        "tests/test_swift_interpolation.py::test_alternative_tokens": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Dedicated validator in tests/test_swift_interpolation.py bypasses run_tests and InvalidTokens. Shared configuration and module imports do not run its method.",
+          "spans": {
+            "base": [
+              10,
+              42
+            ],
+            "head": [
+              10,
+              42
+            ]
+          }
+        },
+        "tests/test_token_adjacency.py::test_token_adjacency": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Dedicated validator in tests/test_token_adjacency.py bypasses run_tests and InvalidTokens. Shared configuration and module imports do not run its method.",
+          "spans": {
+            "base": [
+              12,
+              52
+            ],
+            "head": [
+              12,
+              52
+            ]
+          }
+        },
+        "tests/test_token_matching.py::test_token_matching": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Dedicated validator in tests/test_token_matching.py bypasses run_tests and InvalidTokens. Shared configuration and module imports do not run its method.",
+          "spans": {
+            "base": [
+              10,
+              78
+            ],
+            "head": [
+              10,
+              78
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "fixture"
+      ],
+      "operation": {
+        "base": [
+          "localizationkit/tests/invalid_tokens.py",
+          24,
+          24
+        ],
+        "bypasses": "tests/test_key_length.py::test_key_length",
+        "head": [
+          "localizationkit/tests/invalid_tokens.py",
+          31,
+          31
+        ],
+        "rationale": "Both revisions load tests/config.toml via conftest:12–18. The tests initializer imports invalid_tokens. The empty blacklist and default non-opt-in class allow run_tests:60–68 to call execute → run_test on InvalidTokens, compiling the regex before iteration. The control constructs only KeyLength.",
+        "reaches": "tests/test_base_calls.py::test_base_call"
+      }
+    }
+  },
+  "independent_review": "pending",
+  "status": "draft",
+  "unclassified": [],
+  "version": 1
+}
