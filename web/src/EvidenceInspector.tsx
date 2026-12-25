@@ -1,7 +1,57 @@
 import { useMemo, type RefObject } from "react";
-import type { Report } from "./types";
+import type { Recommendation, Report, SourceRange } from "./types";
+import { explanationCategory } from "./test-review";
 import { EdgeEvidence, PathRevision } from "./Evidence";
 import { Icon } from "./Icon";
+
+function lines(range: SourceRange | null) {
+  if (!range) return "—";
+  return range.line === range.end_line
+    ? `L${range.line}`
+    : `L${range.line}–${range.end_line}`;
+}
+
+function ChangeSummary({
+  report,
+  recommendation,
+}: {
+  report: Report;
+  recommendation: Recommendation;
+}) {
+  const target = recommendation.evidence_path.at(-1);
+  const change = report.changes.find((item) => item.symbol === target);
+  const category = explanationCategory(recommendation.reason);
+  const explanation = {
+    conservative:
+      "A module or import connects this test to the change. It does not establish that the test runs the edited code.",
+    changed: null,
+    fixture:
+      "This test requests a fixture whose setup depends on the changed definition.",
+    resolved: null,
+    other: "Inspect the source locations in the trail below.",
+  };
+  return (
+    <div className="recommendation-reason">
+      <span className="eyebrow">Why this test</span>
+      <h4>{recommendation.reason}</h4>
+      {explanation[category] && <p>{explanation[category]}</p>}
+      <PathRevision recommendation={recommendation} />
+      {change && (
+        <div className="change-summary">
+          <span>
+            {change.status} {category === "changed" ? "test" : "dependency"}
+          </span>
+          <code>
+            {change.symbol.endsWith("::<module>") ? change.path : change.symbol}
+          </code>
+          <small>
+            Before {lines(change.before)} · After {lines(change.after)}
+          </small>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function EvidenceInspector({
   report,
@@ -36,7 +86,7 @@ export function EvidenceInspector({
           <Icon name="back" /> Back to results
         </button>
       </div>
-      <div className="inspector-scroll">
+      <div className="inspector-scroll" key={selected}>
         {symbol ? (
           <div className="detail-content">
             <span className="eyebrow">Selected {symbol.kind}</span>
@@ -46,11 +96,10 @@ export function EvidenceInspector({
             </code>
             {recommendation ? (
               <>
-                <div className="recommendation-reason">
-                  <span className="eyebrow">Why this test</span>
-                  <h4>{recommendation.reason}</h4>
-                  <PathRevision recommendation={recommendation} />
-                </div>
+                <ChangeSummary
+                  report={report}
+                  recommendation={recommendation}
+                />
                 <button
                   className="primary open-code"
                   onClick={() => openCode(recommendation.evidence_path.at(-1)!)}
@@ -68,9 +117,8 @@ export function EvidenceInspector({
                   <small>
                     {recommendation.evidence_path.length}{" "}
                     {recommendation.evidence_path.length === 1
-                      ? "symbol"
-                      : "symbols"}{" "}
-                    · test → changed dependency
+                      ? "symbol · direct edit"
+                      : "symbols · test → changed dependency"}
                   </small>
                 </h4>
                 <ol className="evidence-path">
@@ -81,7 +129,9 @@ export function EvidenceInspector({
                       </span>
                       <span className="trail-role">
                         {i === 0
-                          ? "Test"
+                          ? recommendation.distance
+                            ? "Test"
+                            : "Changed test"
                           : i === recommendation.evidence_path.length - 1
                             ? "Changed dependency"
                             : "Depends on"}

@@ -87,7 +87,7 @@ const node = object<SymbolNode>({
   path: string,
   kind: oneOf("module", "class", "test", "function"),
 });
-const edge = object<DependencyEdge>({
+export const isDependencyEdge = object<DependencyEdge>({
   id: string,
   source: string,
   target: string,
@@ -129,7 +129,7 @@ const reportFields = object<Report>({
   schema_version: oneOf("2.0", "2.1"),
   label: string,
   nodes: array(node),
-  edges: array(edge),
+  edges: array(isDependencyEdge),
   changes: array(change),
   changed: strings,
   removed: strings,
@@ -186,6 +186,47 @@ function checkProvenance(source: NonNullable<Report["source"]>) {
   );
 }
 
+export function checkEvidencePath(
+  rec: Recommendation,
+  edges: Map<string, DependencyEdge>,
+  before: boolean,
+  definition: boolean,
+) {
+  const path = rec.evidence_path;
+  let after = true;
+  const kinds = rec.evidence_edges.map((id, i) => {
+    const edge = edges.get(id);
+    requireField(
+      edge && edge.source === path[i] && edge.target === path[i + 1],
+      "Recommendation evidence must follow its recorded edges from caller to dependency.",
+    );
+    before &&= edge.before.length > 0;
+    after &&= edge.after.length > 0;
+    return edge.kind;
+  });
+  const revision = presence(before, after);
+  requireField(
+    revision === rec.path_revision,
+    "Recommendation revision does not match its evidence.",
+  );
+  let reason = "Conservative module/import dependency";
+  if (!kinds.length) reason = "Test itself changed";
+  else if (kinds[0] === "fixture") {
+    requireField(
+      definition &&
+        revision !== "mixed" &&
+        kinds.slice(1).every((k) => k === "call"),
+      "Invalid fixture evidence path.",
+    );
+    reason = "Resolved fixture dependency";
+  } else if (definition && kinds.every((k) => k === "call"))
+    reason = "Resolved call path";
+  requireField(
+    rec.reason === reason,
+    "Recommendation reason does not match its typed evidence.",
+  );
+}
+
 function checkRecommendations(
   report: Report,
   nodes: Map<string, SymbolNode>,
@@ -215,39 +256,11 @@ function checkRecommendations(
         rec.evidence_edges.length === rec.distance,
       "Invalid recommendation evidence path, endpoint or distance.",
     );
-    let before = startChange?.status !== "added";
-    let after = true;
-    const kinds = rec.evidence_edges.map((id, i) => {
-      const edge = edges.get(id);
-      requireField(
-        edge && edge.source === path[i] && edge.target === path[i + 1],
-        "Recommendation evidence must follow its recorded edges from caller to dependency.",
-      );
-      before &&= edge.before.length > 0;
-      after &&= edge.after.length > 0;
-      return edge.kind;
-    });
-    const revision = presence(before, after);
-    requireField(
-      revision === rec.path_revision,
-      "Recommendation revision does not match its evidence.",
-    );
-    const definition = nodes.get(path.at(-1)!)?.kind !== "module";
-    let reason = "Conservative module/import dependency";
-    if (!kinds.length) reason = "Test itself changed";
-    else if (kinds[0] === "fixture") {
-      requireField(
-        definition &&
-          revision !== "mixed" &&
-          kinds.slice(1).every((k) => k === "call"),
-        "Invalid fixture evidence path.",
-      );
-      reason = "Resolved fixture dependency";
-    } else if (definition && kinds.every((k) => k === "call"))
-      reason = "Resolved call path";
-    requireField(
-      rec.reason === reason,
-      "Recommendation reason does not match its typed evidence.",
+    checkEvidencePath(
+      rec,
+      edges,
+      startChange?.status !== "added",
+      nodes.get(path.at(-1)!)?.kind !== "module",
     );
   }
 }

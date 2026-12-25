@@ -1,0 +1,95 @@
+{
+  "cases": {
+    "dagflow_jitter": {
+      "base": [
+        "src/dagflow/task.py",
+        44,
+        44
+      ],
+      "bypasses": "tests/test_workflow.py::test_retry_policy_filters_exceptions",
+      "head": [
+        "src/dagflow/task.py",
+        50,
+        51
+      ],
+      "operation": "Compute capped retry delay with optional jitter.",
+      "reaches": "tests/test_workflow.py::test_retry_policy_backoff"
+    },
+    "db_reason": {
+      "base": [
+        "db_retry/retry.py",
+        55,
+        55
+      ],
+      "bypasses": "tests/test_retriable.py::test_retriable_asyncpg_errors_contains_expected_classes",
+      "head": [
+        "db_retry/retry.py",
+        51,
+        55
+      ],
+      "operation": "Classify the failure and compare the attempt against the retry budget.",
+      "reaches": "tests/test_retry.py::test_a_retriable_first_failure_waits_once_then_succeeds"
+    },
+    "maps_quota": {
+      "base": [
+        "googlemaps/client.py",
+        175,
+        175
+      ],
+      "bypasses": "tests/test_client.py::ClientTest.test_invalid_api_key",
+      "head": [
+        "googlemaps/client.py",
+        198,
+        198
+      ],
+      "operation": "Initialize the request history used by the HTTP rate limiter.",
+      "reaches": "tests/test_client.py::ClientTest.test_queries_per_second"
+    },
+    "polite_headers": {
+      "base": [
+        "src/politeclient/retry.py",
+        104,
+        105
+      ],
+      "bypasses": "tests/test_client.py::test_retries_on_500_then_succeeds",
+      "head": [
+        "src/politeclient/retry.py",
+        122,
+        124
+      ],
+      "operation": "Parse a decimal Retry-After response header for delay calculation.",
+      "reaches": "tests/test_client.py::test_retries_on_429_then_succeeds_and_honours_retry_after"
+    },
+    "scrapedo_hooks": {
+      "base": [
+        "src/scrape_do/client.py",
+        314,
+        318
+      ],
+      "bypasses": "tests/unit/test_client.py::TestClientExecutionEngine.test_successful_request",
+      "head": [
+        "src/scrape_do/client.py",
+        405,
+        420
+      ],
+      "operation": "Enter the response retry block and check for a retry callback before delay.",
+      "reaches": "tests/unit/test_client.py::TestClientExecutionEngine.test_retry_on_gateway_errors_success"
+    },
+    "toolops_retry": {
+      "base": [
+        "toolops/middlewares.py",
+        293,
+        294
+      ],
+      "bypasses": "tests/test_middlewares.py::test_tool_executor_pipeline_execution",
+      "head": [
+        "toolops/middlewares.py",
+        309,
+        310
+      ],
+      "operation": "Check remaining attempts in RetryMiddleware after an exception.",
+      "reaches": "tests/test_middlewares.py::test_retry_middleware_logic"
+    }
+  },
+  "version": "1"
+}

@@ -8506,3 +8506,77 @@ accuracy.
 | Determinism | Seeds 11 and 73, each with forward and reversed snapshot order, matched byte for byte on the authored, fixed-budget, retry-cell, async-dispatch, retry-policy and policy-transfer gates. Four case comparisons also matched across seeds in both terminal and JSON form. |
 | Integrity | All 821 historical files in datasets, corpus and benchmarks matched the starting Git blobs. The original 281-case receipt remains SHA-256 `973e8415dc3ddb44991af445b88c0504d9d013e11f729300818b8d152b1fe023`. |
 | Full check | `make check` passed locally in 7,789.888 s. Ruff checked formatting on 503 files and mypy checked 144 source files. Pytest reported 4,785 passed, one skipped, 89 warnings and 92% coverage in 7,787.23 s. TypeScript and Vite built successfully. The dashboard was unchanged. Browser E2E and hosted CI were not run. [Commands, exits and elapsed times](../datasets/policy-transfer-v1/COMMANDS.md). |
+
+## HTTP dispatch v1 and local test review
+
+The [387-case comparison](../datasets/http-dispatch-v1/README.md) starts
+from PR #168. The [freeze](../datasets/http-dispatch-v1/freeze.json)
+is `c4467bf486e4106cf0b01236d3d0b8560d6063ff1d7d60d4fcce313f218ed049`.
+The new [first result](../datasets/http-dispatch-v1/first-result.json)
+is 4,118,638 bytes, SHA-256
+`86287ad00c7bd81b5b1ef3bd5934604dc9134625d365adb9c2f2d25e5999905a`.
+The 353 policy-transfer cases, their previous measurements and the
+earlier 281-case retry-policy report remain independently digest-checked.
+`make audit-accuracy` reconstructs the former inventory from local source,
+labels and witnesses. Its receipt hash is
+`b3b45f61f99b91a3a3f5385a6f98f1ae829ca2b7e88ca15f04644dcfcb6920ce`.
+
+The two original HTTP pairs are development cases. The combined arm
+recovers 25 of 27 additional unchanged aiohttp-retry definitions under
+the [stated assumptions](../datasets/http-dispatch-v1/PROOF.md).
+On HTTPX Retries it removes seven validation tests and preserves 50/50
+unchanged affected picks. The failed async request moves from 47 to 1,
+the successful one from 49 to 5. Both retain changed setup. Only the
+former reaches the reviewed delay. All original HTTPX budgets already
+contain exclusively affected picks. [Source ranges and exclusions](../datasets/http-dispatch-v1/PATHS.md)
+
+The four-case Stage A reference capture precedes development on that
+sample. The six-case Stage B source and draft annotations were opened
+only after the candidate freeze. All five arms on B retain 243/243
+unchanged affected tests, 130/147 unaffected tests and all 18 uncertain
+definitions. No unclassified IDs. No fixed budget or uncapped gain over
+all four references. The combined arm proves zero of twelve requested
+blind operation judgments. The two existing Humanize witness differences
+from shipped remain visible. The initial balanced resource trials exceed
+time limits on python-aioretry and Riprova. A separate lower-load
+repeat passed all three workloads with identical stable output hashes.
+The original gate remains binding. **Keep the candidate offline.**
+See [decision](../datasets/http-dispatch-v1/DECISION.md),
+[all picks and denominators](../datasets/http-dispatch-v1/METRICS.md)
+and [exclusions and source verification](../datasets/http-dispatch-v1/screen/README.md).
+
+The [dashboard walkthrough](DASHBOARD_REVIEW.md) documents local-only
+comparison import, review limits, navigation, contrast and the actual
+reviewed screenshots. In addition to browser coverage, 7,740 exports
+from the final pinned result parsed successfully in the compiled
+TypeScript validator in 29.069 seconds. That covers 387 cases, both
+pools, five budgets and two references, shipped and transfer, versus
+combined. The largest formatted file was 1,029,468 bytes. Parser agreement
+does not establish source validity. The Python gate verifies the source
+and prior receipts. No deployment or independent human review occurred.
+
+All 90 historical workflow evaluation targets passed locally after
+restoring the original project metadata pins. Seven historical reports
+and the new report matched byte for byte with seeds 11 and 73 and both
+snapshot orders. The new reversed seed 73 check also recomputed the
+references cold. The candidate remained frozen. `make verify-pilot`
+passed twice, most recently in 6.090 s.
+
+The default four-worker `make check` passed in 2,086.871 s before the
+last 40 tests were added. The expanded `make check TEST_WORKERS=6`
+passed in 1,064.662 s. Ruff checked 535 files for formatting, mypy
+checked 144 source files and the web app built. Pytest reported 5,038
+passed, one skipped, 116 warnings and 92% coverage in 1,061.30 s.
+The skipped Linux address-space test passed independently in a
+read-only Linux ARM64 container. `make check-fast` passed 281 tests
+and its other checks in 49.655 s.
+
+Web formatting and build passed separately. The default browser
+command passed all 333 tests after limiting parallelism to three
+workers. In the canonical Linux environment 23 visual comparisons
+matched and 72 axe scans reported zero violations. Thirty scans
+flagged contrast for manual review. No human assistive technology
+study or hosted CI run evaluated this local change.
+
+See [command exits and digests](../datasets/http-dispatch-v1/COMMANDS.md)
+and [profile, runtime and memory](../datasets/http-dispatch-v1/PERFORMANCE.md).

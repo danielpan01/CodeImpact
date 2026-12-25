@@ -1,0 +1,461 @@
+{
+  "change_url": "https://github.com/pgnikolov/resilient-http/commit/8beb931c4c248d1b8dcfa34e3bdc5c142015a70b",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_circuit.py::test_circuit_opens_and_closes",
+        "tests/test_http_errors.py::test_no_retry_on_400",
+        "tests/test_retry.py::test_retry_on_503"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 3,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_circuit.py::test_circuit_opens_and_closes",
+        "tests/test_http_errors.py::test_no_retry_on_400",
+        "tests/test_retry.py::test_retry_on_503"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 3,
+      "unparseable_files": []
+    }
+  },
+  "id": "resilient_delay",
+  "inputs": {
+    "base": {
+      "files": {
+        "examples/simple_demo.py": "from resilient_http.session import ResilientRequestsSession\n\ns = ResilientRequestsSession()\nr = s.get(\"https://httpbin.org/status/503\")\nprint(r.status_code)\n",
+        "resilient_http/__init__.py": "__version__ = \"0.1.0a0\"\n",
+        "resilient_http/backoff.py": "import random\nfrom typing import Callable\n\n\ndef exponential_backoff(\n    base: float = 0.25, factor: float = 2.0, max_delay: float = 30.0\n) -> Callable[[int], float]:\n    \"\"\"\n    Classic exponential backoff formula:\n        delay = base * (factor ^ attempt)\n    capped at max_delay.\n    \"\"\"\n\n    def _fn(attempt: int) -> float:\n        delay = base * (factor**attempt)\n        return min(delay, max_delay)\n\n    return _fn\n\n\ndef full_jitter(backoff_fn: Callable[[int], float]) -> Callable[[int], float]:\n    \"\"\"\n    AWS-style full jitter:\n        sleep(random(0, exponential))\n    \"\"\"\n\n    def _fn(attempt: int) -> float:\n        return random.uniform(0, backoff_fn(attempt))\n\n    return _fn\n\n\ndef equal_jitter(backoff_fn: Callable[[int], float]) -> Callable[[int], float]:\n    \"\"\"\n    Google SRE equal jitter:\n        sleep(backoff/2 + random(0, backoff/2))\n    \"\"\"\n\n    def _fn(attempt: int) -> float:\n        d = backoff_fn(attempt)\n        return d / 2 + random.uniform(0, d / 2)\n\n    return _fn\n",
+        "resilient_http/circuit_breaker.py": "import time\nfrom dataclasses import dataclass\nfrom typing import Dict\n\n\n@dataclass\nclass CircuitBreaker:\n    failure_threshold: int = 5\n    recovery_timeout: float = 30.0\n    half_open_max_calls: int = 1\n\n    _failures: Dict[str, int] = None\n    _open_until: Dict[str, float] = None\n    _half_open_calls: Dict[str, int] = None\n\n    def __post_init__(self):\n        self._failures = {}\n        self._open_until = {}\n        self._half_open_calls = {}\n\n    def state(self, key: str) -> str:\n        now = time.time()\n        if key in self._open_until:\n            if now >= self._open_until[key]:\n                return \"half-open\"\n            return \"open\"\n        return \"closed\"\n\n    def record_success(self, key: str):\n        self._failures[key] = 0\n        self._open_until.pop(key, None)\n        self._half_open_calls.pop(key, None)\n\n    def record_failure(self, key: str):\n        self._failures[key] = self._failures.get(key, 0) + 1\n        if self._failures[key] >= self.failure_threshold:\n            self._open_until[key] = time.time() + self.recovery_timeout\n\n    def allow_call(self, key: str) -> bool:\n        s = self.state(key)\n\n        if s == \"closed\":\n            return True\n\n        if s == \"open\":\n            return False\n\n        calls = self._half_open_calls.get(key, 0)\n        if calls < self.half_open_max_calls:\n            self._half_open_calls[key] = calls + 1\n            return True\n\n        return False\n",
+        "resilient_http/exceptions.py": "class ResilientHTTPError(Exception):\n    \"\"\"Base exception.\"\"\"\n\n\nclass CircuitOpenError(ResilientHTTPError):\n    def __init__(self, key: str):\n        super().__init__(f\"Circuit open for {key}\")\n        self.key = key\n",
+        "resilient_http/retry_policy.py": "from dataclasses import dataclass\nfrom typing import Iterable, Set, Callable, Optional\n\nfrom requests import Timeout, ConnectionError\n\n\n@dataclass\nclass RetryPolicy:\n    max_attempts: int = 3\n    retry_on_status: Set[int] = None\n    retry_on_exceptions: Iterable[type] = (Timeout, ConnectionError)\n    retry_on_methods: Set[str] = None  # default: only idempotent if None\n    backoff: Optional[Callable[[int], float]] = None\n    give_up_on_status: Set[int] = None  # permanent errors\n\n    def __post_init__(self):\n        if self.retry_on_status is None:\n            self.retry_on_status = {429, 500, 502, 503, 504}\n        if self.retry_on_methods is None:\n            self.retry_on_methods = {\"GET\", \"HEAD\", \"PUT\", \"DELETE\", \"OPTIONS\"}\n        if self.give_up_on_status is None:\n            self.give_up_on_status = {400, 401, 403, 404}\n\n        if self.backoff is None:\n            from .backoff import full_jitter, exponential_backoff\n\n            exp = exponential_backoff()\n            self.backoff = full_jitter(exp)\n\n    def should_retry(\n        self,\n        method: str,\n        attempt: int,\n        *,\n        status: Optional[int] = None,\n        exc: Optional[BaseException] = None,\n    ) -> bool:\n        if attempt >= self.max_attempts - 1:\n            return False\n\n        if method.upper() not in self.retry_on_methods:\n            return False\n\n        if exc is not None:\n            return any(isinstance(exc, t) for t in self.retry_on_exceptions)\n\n        if status is not None:\n            if status in self.give_up_on_status:\n                return False\n            return status in self.retry_on_status\n\n        return False\n\n    def next_delay(self, attempt: int) -> float:\n        return float(self.backoff(attempt))\n",
+        "resilient_http/session.py": "import time\nfrom typing import Optional\n\nimport requests\n\nfrom .retry_policy import RetryPolicy\nfrom .circuit_breaker import CircuitBreaker\nfrom .exceptions import CircuitOpenError\n\n\nclass ResilientRequestsSession:\n    \"\"\"\n    HTTP client wrapper providing:\n    - Smart retry (status/exception aware)\n    - Idempotency-safe retry behavior\n    - Exponential backoff w/ jitter\n    - Circuit breaker pattern\n    \"\"\"\n\n    def __init__(\n        self,\n        *,\n        retry_policy: Optional[RetryPolicy] = None,\n        circuit_breaker: Optional[CircuitBreaker] = None,\n        session: Optional[requests.Session] = None,\n    ):\n        self.retry_policy = retry_policy or RetryPolicy()\n        self.circuit = circuit_breaker or CircuitBreaker()\n        self.session = session or requests.Session()\n\n    def request(self, method: str, url: str, **kwargs):\n        key = self._circuit_key(method, url)\n\n        # Circuit breaker gate\n        if not self.circuit.allow_call(key):\n            raise CircuitOpenError(key)\n\n        attempt = 0\n\n        while True:\n            try:\n                resp = self.session.request(method, url, **kwargs)\n\n                # Success\n                if resp.status_code < 400:\n                    self.circuit.record_success(key)\n                    return resp\n\n                # Check retry by HTTP status\n                if not self.retry_policy.should_retry(\n                    method, attempt, status=resp.status_code\n                ):\n                    # Permanent or exhausted → failure\n                    if 400 <= resp.status_code < 600:\n                        self.circuit.record_failure(key)\n                    return resp\n\n                # Retry path\n                self._sleep_retry(attempt)\n                attempt += 1\n                continue\n\n            except Exception as e:\n                # Check retry by exception\n                if not self.retry_policy.should_retry(method, attempt, exc=e):\n                    self.circuit.record_failure(key)\n                    raise\n\n                self._sleep_retry(attempt)\n                attempt += 1\n\n    # Convenience helpers\n    def get(self, url, **kw):\n        return self.request(\"GET\", url, **kw)\n\n    def post(self, url, **kw):\n        return self.request(\"POST\", url, **kw)\n\n    def put(self, url, **kw):\n        return self.request(\"PUT\", url, **kw)\n\n    def delete(self, url, **kw):\n        return self.request(\"DELETE\", url, **kw)\n\n    # Helpers\n    def _circuit_key(self, method: str, url: str) -> str:\n        return f\"{method.upper()} {url}\"\n\n    def _sleep_retry(self, attempt: int):\n        delay = self.retry_policy.next_delay(attempt)\n        time.sleep(delay)\n",
+        "tests/test_circuit.py": "from resilient_http.circuit_breaker import CircuitBreaker\nimport time\n\n\ndef test_circuit_opens_and_closes():\n    cb = CircuitBreaker(failure_threshold=2, recovery_timeout=0.2)\n    key = \"GET http://x\"\n\n    # first failure\n    cb.record_failure(key)\n    assert cb.state(key) == \"closed\"\n\n    # second failure triggers open\n    cb.record_failure(key)\n    assert cb.state(key) == \"open\"\n\n    # wait for half-open\n    time.sleep(0.25)\n    assert cb.state(key) == \"half-open\"\n\n    # on success closes\n    cb.record_success(key)\n    assert cb.state(key) == \"closed\"\n",
+        "tests/test_http_errors.py": "from resilient_http.session import ResilientRequestsSession\nfrom resilient_http.retry_policy import RetryPolicy\n\n\ndef test_no_retry_on_400(monkeypatch):\n    class FakeResp:\n        status_code = 400\n\n    class FakeSession:\n        def request(self, *a, **k):\n            return FakeResp()\n\n    s = ResilientRequestsSession(\n        retry_policy=RetryPolicy(max_attempts=3), session=FakeSession()\n    )\n\n    resp = s.get(\"http://example.com\")\n    assert resp.status_code == 400\n",
+        "tests/test_retry.py": "from resilient_http.session import ResilientRequestsSession\nfrom resilient_http.retry_policy import RetryPolicy\n\n\ndef test_retry_on_503(monkeypatch):\n    # Fake response object\n    class FakeResp:\n        def __init__(self, status):\n            self.status_code = status\n\n    call_count = {\"n\": 0}\n\n    class FakeSession:\n        def request(self, *a, **k):\n            call_count[\"n\"] += 1\n            return FakeResp(503)\n\n    s = ResilientRequestsSession(\n        retry_policy=RetryPolicy(max_attempts=3), session=FakeSession()\n    )\n\n    resp = s.get(\"http://example.com\")\n\n    # Should retry 3 times then return response\n    assert resp.status_code == 503\n    assert call_count[\"n\"] == 3\n"
+      }
+    },
+    "head": {
+      "files": {
+        "examples/simple_demo.py": "from resilient_http.session import ResilientRequestsSession\n\ns = ResilientRequestsSession()\nr = s.get(\"https://httpbin.org/status/503\")\nprint(r.status_code)\n",
+        "resilient_http/__init__.py": "__version__ = \"0.1.0a0\"\n",
+        "resilient_http/backoff.py": "import random\nfrom typing import Callable\n\n\ndef exponential_backoff(\n    base: float = 0.25, factor: float = 2.0, max_delay: float = 30.0\n) -> Callable[[int], float]:\n    \"\"\"\n    Classic exponential backoff formula:\n        delay = base * (factor ^ attempt)\n    capped at max_delay.\n    \"\"\"\n\n    def _fn(attempt: int) -> float:\n        delay = base * (factor**attempt)\n        return min(delay, max_delay)\n\n    return _fn\n\n\ndef full_jitter(backoff_fn: Callable[[int], float]) -> Callable[[int], float]:\n    \"\"\"\n    AWS-style full jitter:\n        sleep(random(0, exponential))\n    \"\"\"\n\n    def _fn(attempt: int) -> float:\n        return random.uniform(0, backoff_fn(attempt))\n\n    return _fn\n\n\ndef equal_jitter(backoff_fn: Callable[[int], float]) -> Callable[[int], float]:\n    \"\"\"\n    Google SRE equal jitter:\n        sleep(backoff/2 + random(0, backoff/2))\n    \"\"\"\n\n    def _fn(attempt: int) -> float:\n        d = backoff_fn(attempt)\n        return d / 2 + random.uniform(0, d / 2)\n\n    return _fn\n",
+        "resilient_http/circuit_breaker.py": "import time\nfrom dataclasses import dataclass, field\nfrom typing import Dict, Optional\n\n\n@dataclass\nclass CircuitBreaker:\n    failure_threshold: int = 5\n    recovery_timeout: float = 30.0\n    half_open_max_calls: int = 1\n\n    _failures: Optional[Dict[str, int]] = field(default=None)\n    _open_until: Optional[Dict[str, float]] = field(default=None)\n    _half_open_calls: Optional[Dict[str, int]] = field(default=None)\n\n    def __post_init__(self):\n        # Initialize internal state dicts\n        self._failures = {}\n        self._open_until = {}\n        self._half_open_calls = {}\n\n    def state(self, key: str) -> str:\n        now = time.time()\n        assert self._open_until is not None  # mypy: guarantee not None\n\n        if key in self._open_until:\n            if now >= self._open_until[key]:\n                return \"half-open\"\n            return \"open\"\n        return \"closed\"\n\n    def record_success(self, key: str):\n        assert self._failures is not None\n        assert self._open_until is not None\n        assert self._half_open_calls is not None\n\n        self._failures[key] = 0\n        self._open_until.pop(key, None)\n        self._half_open_calls.pop(key, None)\n\n    def record_failure(self, key: str):\n        assert self._failures is not None\n        assert self._open_until is not None\n\n        self._failures[key] = self._failures.get(key, 0) + 1\n\n        if self._failures[key] >= self.failure_threshold:\n            self._open_until[key] = time.time() + self.recovery_timeout\n\n    def allow_call(self, key: str) -> bool:\n        assert self._half_open_calls is not None\n        s = self.state(key)\n\n        if s == \"closed\":\n            return True\n\n        if s == \"open\":\n            return False\n\n        calls = self._half_open_calls.get(key, 0)\n\n        if calls < self.half_open_max_calls:\n            self._half_open_calls[key] = calls + 1\n            return True\n\n        return False\n",
+        "resilient_http/exceptions.py": "class ResilientHTTPError(Exception):\n    \"\"\"Base exception.\"\"\"\n\n\nclass CircuitOpenError(ResilientHTTPError):\n    def __init__(self, key: str):\n        super().__init__(f\"Circuit open for {key}\")\n        self.key = key\n",
+        "resilient_http/retry_policy.py": "from dataclasses import dataclass, field\nfrom typing import Iterable, Set, Callable, Optional, Type\n\nfrom requests import Timeout, ConnectionError\n\n\n@dataclass\nclass RetryPolicy:\n    max_attempts: int = 3\n\n    retry_on_status: Optional[Set[int]] = field(default=None)\n    retry_on_exceptions: Iterable[Type[BaseException]] = (\n        Timeout,\n        ConnectionError,\n    )\n    retry_on_methods: Optional[Set[str]] = field(\n        default=None\n    )  # default: only idempotent if None\n    backoff: Optional[Callable[[int], float]] = field(default=None)\n    give_up_on_status: Optional[Set[int]] = field(default=None)\n\n    def __post_init__(self):\n        if self.retry_on_status is None:\n            self.retry_on_status = {429, 500, 502, 503, 504}\n\n        if self.retry_on_methods is None:\n            self.retry_on_methods = {\"GET\", \"HEAD\", \"PUT\", \"DELETE\", \"OPTIONS\"}\n\n        if self.give_up_on_status is None:\n            self.give_up_on_status = {400, 401, 403, 404}\n\n        if self.backoff is None:\n            from .backoff import full_jitter, exponential_backoff\n\n            exp = exponential_backoff()\n            self.backoff = full_jitter(exp)\n\n        # Let mypy know backoff is now definitely callable\n        assert self.retry_on_status is not None\n        assert self.retry_on_methods is not None\n        assert self.give_up_on_status is not None\n        assert self.backoff is not None\n\n    def should_retry(\n        self,\n        method: str,\n        attempt: int,\n        *,\n        status: Optional[int] = None,\n        exc: Optional[BaseException] = None,\n    ) -> bool:\n        # mypy: guarantee non-None sets\n        assert self.retry_on_methods is not None\n        assert self.retry_on_status is not None\n        assert self.give_up_on_status is not None\n\n        if attempt >= self.max_attempts - 1:\n            return False\n\n        if method.upper() not in self.retry_on_methods:\n            return False\n\n        if exc is not None:\n            return any(isinstance(exc, t) for t in self.retry_on_exceptions)\n\n        if status is not None:\n            if status in self.give_up_on_status:\n                return False\n            return status in self.retry_on_status\n\n        return False\n\n    def next_delay(self, attempt: int) -> float:\n        assert self.backoff is not None\n        return float(self.backoff(attempt))\n",
+        "resilient_http/session.py": "import time\nfrom typing import Optional\n\nimport requests\n\nfrom .retry_policy import RetryPolicy\nfrom .circuit_breaker import CircuitBreaker\nfrom .exceptions import CircuitOpenError\n\n\nclass ResilientRequestsSession:\n    \"\"\"\n    HTTP client wrapper providing:\n    - Smart retry (status/exception aware)\n    - Idempotency-safe retry behavior\n    - Exponential backoff w/ jitter\n    - Circuit breaker pattern\n    \"\"\"\n\n    def __init__(\n        self,\n        *,\n        retry_policy: Optional[RetryPolicy] = None,\n        circuit_breaker: Optional[CircuitBreaker] = None,\n        session: Optional[requests.Session] = None,\n    ):\n        self.retry_policy = retry_policy or RetryPolicy()\n        self.circuit = circuit_breaker or CircuitBreaker()\n        self.session = session or requests.Session()\n\n    def request(self, method: str, url: str, **kwargs):\n        key = self._circuit_key(method, url)\n\n        # Circuit breaker gate\n        if not self.circuit.allow_call(key):\n            raise CircuitOpenError(key)\n\n        attempt = 0\n\n        while True:\n            try:\n                resp = self.session.request(method, url, **kwargs)\n\n                # Success\n                if resp.status_code < 400:\n                    self.circuit.record_success(key)\n                    return resp\n\n                # Check retry by HTTP status\n                if not self.retry_policy.should_retry(\n                    method, attempt, status=resp.status_code\n                ):\n                    # Permanent or exhausted → failure\n                    if 400 <= resp.status_code < 600:\n                        self.circuit.record_failure(key)\n                    return resp\n\n                # Retry path\n                self._sleep_retry(attempt)\n                attempt += 1\n                continue\n\n            except Exception as e:\n                # Check retry by exception\n                if not self.retry_policy.should_retry(method, attempt, exc=e):\n                    self.circuit.record_failure(key)\n                    raise\n\n                self._sleep_retry(attempt)\n                attempt += 1\n\n    # Convenience helpers\n    def get(self, url, **kw):\n        return self.request(\"GET\", url, **kw)\n\n    def post(self, url, **kw):\n        return self.request(\"POST\", url, **kw)\n\n    def put(self, url, **kw):\n        return self.request(\"PUT\", url, **kw)\n\n    def delete(self, url, **kw):\n        return self.request(\"DELETE\", url, **kw)\n\n    # Helpers\n    def _circuit_key(self, method: str, url: str) -> str:\n        return f\"{method.upper()} {url}\"\n\n    def _sleep_retry(self, attempt: int):\n        delay = self.retry_policy.next_delay(attempt)\n        time.sleep(delay)\n",
+        "tests/test_circuit.py": "from resilient_http.circuit_breaker import CircuitBreaker\nimport time\n\n\ndef test_circuit_opens_and_closes():\n    cb = CircuitBreaker(failure_threshold=2, recovery_timeout=0.2)\n    key = \"GET http://x\"\n\n    # first failure\n    cb.record_failure(key)\n    assert cb.state(key) == \"closed\"\n\n    # second failure triggers open\n    cb.record_failure(key)\n    assert cb.state(key) == \"open\"\n\n    # wait for half-open\n    time.sleep(0.25)\n    assert cb.state(key) == \"half-open\"\n\n    # on success closes\n    cb.record_success(key)\n    assert cb.state(key) == \"closed\"\n",
+        "tests/test_http_errors.py": "from resilient_http.session import ResilientRequestsSession\nfrom resilient_http.retry_policy import RetryPolicy\n\n\ndef test_no_retry_on_400(monkeypatch):\n    class FakeResp:\n        status_code = 400\n\n    class FakeSession:\n        def request(self, *a, **k):\n            return FakeResp()\n\n    s = ResilientRequestsSession(\n        retry_policy=RetryPolicy(max_attempts=3), session=FakeSession()\n    )\n\n    resp = s.get(\"http://example.com\")\n    assert resp.status_code == 400\n",
+        "tests/test_retry.py": "from resilient_http.session import ResilientRequestsSession\nfrom resilient_http.retry_policy import RetryPolicy\n\n\ndef test_retry_on_503(monkeypatch):\n    # Fake response object\n    class FakeResp:\n        def __init__(self, status):\n            self.status_code = status\n\n    call_count = {\"n\": 0}\n\n    class FakeSession:\n        def request(self, *a, **k):\n            call_count[\"n\"] += 1\n            return FakeResp(503)\n\n    s = ResilientRequestsSession(\n        retry_policy=RetryPolicy(max_attempts=3), session=FakeSession()\n    )\n\n    resp = s.get(\"http://example.com\")\n\n    # Should retry 3 times then return response\n    assert resp.status_code == 503\n    assert call_count[\"n\"] == 3\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "pgnikolov/resilient-http",
+  "repository_url": "https://github.com/pgnikolov/resilient-http",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires=[\"setuptools>=68\",\"wheel\"]\nbuild-backend=\"setuptools.build_meta\"\n\n[project]\nname=\"resilient-http\"\nversion=\"0.1.0a0\"\ndescription=\"Resilience layer for Python HTTP clients\"\nreadme=\"README.md\"\nauthors=[{name=\"Your Name\"}]\nrequires-python=\">=3.9\"\ndependencies=[\"requests>=2.28\"]\n\n[project.optional-dependencies]\ndev = [\n  \"pytest>=7\",\n  \"black>=24\",\n  \"flake8>=7\",\n  \"mypy>=1.8\",\n  \"types-requests\",\n]\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires=[\"setuptools>=68\",\"wheel\"]\nbuild-backend=\"setuptools.build_meta\"\n\n[project]\nname=\"resilient-http\"\nversion=\"0.1.0a0\"\ndescription=\"Resilience layer for Python HTTP clients\"\nreadme=\"README.md\"\nauthors=[{name=\"Your Name\"}]\nrequires-python=\">=3.9\"\ndependencies=[\"requests>=2.28\"]\n\n[project.optional-dependencies]\ndev = [\n  \"pytest>=7\",\n  \"black>=24\",\n  \"flake8>=7\",\n  \"mypy>=1.8\",\n  \"types-requests\",\n]\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA1NmEzZmRjZDVlMzU4ZmI1MWFkOTc3YTI5M2UwNmFhMWZmZWUxZDFlCnBhcmVudCA2M2FiYjcxNTg2YmU0MTJlZjkxZDkxM2Q5M2ExNTkxMzA4ZmVkN2Q2CmF1dGhvciBwZ25pa29sb3YgPHBnbmlrb2xvdkBnbWFpbC5jb20+IDE3NjE5MjM3MjYgKzAxMDAKY29tbWl0dGVyIHBnbmlrb2xvdiA8cGduaWtvbG92QGdtYWlsLmNvbT4gMTc2MTkyMzcyNiArMDEwMAoKUmVmYWN0b3I6IFJlbW92ZSB1bnVzZWQgaW1wb3J0cyBhbmQgdmFyaWFibGVzLCBpbXByb3ZlIHR5cGUgaW1wb3J0cyBpbiByZXRyeSBsb2dpYwo=",
+      "receipt": {
+        "commit": {
+          "message": "Refactor: Remove unused imports and variables, improve type imports in retry logic\n",
+          "parents": [
+            {
+              "sha": "63abb71586be412ef91d913d93a1591308fed7d6"
+            }
+          ],
+          "sha": "913e95f397332bbf13f66ed837d5b517d8108b91",
+          "tree": {
+            "sha": "56a3fdcd5e358fb51ad977a293e06aa1ffee1d1e"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "0ac0ce1d2dc98652c2ae6f6328cc3d8565e4c47db432bdba8d071a8851de4afa",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2025 Plamen Nikolov\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "examples/simple_demo.py": "f49c4550c340c51f9d4f79dcc5e1ede6497047097d80ebf82b57215c866469b5",
+          "resilient_http/__init__.py": "1d187bb489a974fba12e6b8d51f94a273978cbf3323d7dab1623d7e5e1384575",
+          "resilient_http/backoff.py": "5eec090a0c0fbb55c1a5874f5db007b1b30f483a7b864bfa7c69e03bc8617f0a",
+          "resilient_http/circuit_breaker.py": "fbb55c192e918f4d8745289bb71537de98073cd697d118c7f07ef3c9d35924a3",
+          "resilient_http/exceptions.py": "f1544b5c4de2903392143d9c4fc8dd077f58d7b6fd3229f7966230bf48034617",
+          "resilient_http/retry_policy.py": "474e1f360914afb86d6f18d80dc62cb4f73da2d210da7c569f92a305e6bcd22d",
+          "resilient_http/session.py": "4d0e709f009360e514e33a97b02f1238ec589cf918266367f89757f427a15a1f",
+          "tests/test_circuit.py": "ad29576f40714b633e19600bdbf706e5fe2d57f7038f70b1cbbe41e9f1ba5442",
+          "tests/test_http_errors.py": "84137f5dc0874b21ce848e9e0dabffacb0337cbf3125d55c3282f2172d04e6c1",
+          "tests/test_retry.py": "271e039edd6d6cea5cc3ae2ba7e86d65d50effd75e080d764f7aaffe9a89d12b"
+        },
+        "tree": {
+          "sha": "56a3fdcd5e358fb51ad977a293e06aa1ffee1d1e",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "7d939c0b1f7e67f834cb9d91d910f8719c638ff4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "d0f1619ede5c37cd8db4deed77e9c41f48de3dc5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/ci.yml",
+              "sha": "d7dbf619d71679ae2aa3678afe7a6d57384ba87c",
+              "size": 1042,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "cf4907f1db4c6d8055fb8ecd25f44b6fccb25bdd",
+              "size": 230,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "48ffe28ee0febb02ff33adc737bbfa08d8f5db27",
+              "size": 1071,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "2df49a81fbf0a5adb4c9ddd6e9612ba69de9d6e3",
+              "size": 1654,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples",
+              "sha": "571b04e4ec3016e654dd4066b08542580d799989",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/simple_demo.py",
+              "sha": "defb92f84bc51f3dc8642683a0a4f5e2b41dc744",
+              "size": 157,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "f9dd724d709bf30fc3e84298e4d93f18c122fb59",
+              "size": 422,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "resilient_http",
+              "sha": "24969da572d3ba4849c69f71732343e4af289cf9",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "resilient_http/__init__.py",
+              "sha": "8f020351b162667f8bd93087467ed9ae053ab849",
+              "size": 24,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "resilient_http/backoff.py",
+              "sha": "038d9001bfd00d41da383c017382caf046e6de47",
+              "size": 999,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "resilient_http/circuit_breaker.py",
+              "sha": "d42d13ba2f75f227605791d2dffc3b2376ba3946",
+              "size": 1438,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "resilient_http/exceptions.py",
+              "sha": "e6842a59e38590a0de9337056b7100d8be4944f8",
+              "size": 218,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "resilient_http/retry_policy.py",
+              "sha": "a1aaf94ca7d636d082f41e634418cc2a14d1c112",
+              "size": 1747,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "resilient_http/session.py",
+              "sha": "5ae69456246e87dd46a89687cd72194df1a466cf",
+              "size": 2693,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "c6358e10f655cb8347ae593a19232f5c26bb114f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_circuit.py",
+              "sha": "d45426ff953ffebe13e1bc52c03151a4b90d840d",
+              "size": 560,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_http_errors.py",
+              "sha": "78b483e0e47a623ef54c86ced104800844f44b72",
+              "size": 477,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_retry.py",
+              "sha": "9c367bb5e1d7ad739f71f474abaaedec238bb1fe",
+              "size": 693,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBiOGJmNDcxZDYxZmU4ZmI0M2YzYzhhYmM2ZTBhMWFjYmQyZDYwMzFkCnBhcmVudCA5MTNlOTVmMzk3MzMyYmJmMTNmNjZlZDgzN2Q1YjUxN2Q4MTA4YjkxCmF1dGhvciBwZ25pa29sb3YgPHBnbmlrb2xvdkBnbWFpbC5jb20+IDE3NjE5MjQ1NjUgKzAxMDAKY29tbWl0dGVyIHBnbmlrb2xvdiA8cGduaWtvbG92QGdtYWlsLmNvbT4gMTc2MTkyNDU2NSArMDEwMAoKUmVmYWN0b3I6IFVzZSBgZGF0YWNsYXNzLmZpZWxkYCBmb3IgZGVmYXVsdCB2YWx1ZXMgYW5kIGFkZCBgT3B0aW9uYWxgIHR5cGUgaGludHMKCi0gUmVwbGFjZWQgbXV0YWJsZSBkZWZhdWx0IGFyZ3VtZW50cyB3aXRoIGBkYXRhY2xhc3MuZmllbGRgIGZvciBiZXR0ZXIgc2FmZXR5LgotIEFkZGVkIGV4cGxpY2l0IGBPcHRpb25hbGAgdHlwZSBoaW50cyB0byBhbGlnbiB3aXRoIGluaXRpYWxpemF0aW9uIGxvZ2ljLgotIEFkZGVkIGBhc3NlcnRgIHN0YXRlbWVudHMgdG8gY2xhcmlmeSBub24tYE5vbmVgIGFzc3VtcHRpb25zIGZvciBteXB5Lgo=",
+      "receipt": {
+        "commit": {
+          "message": "Refactor: Use `dataclass.field` for default values and add `Optional` type hints\n\n- Replaced mutable default arguments with `dataclass.field` for better safety.\n- Added explicit `Optional` type hints to align with initialization logic.\n- Added `assert` statements to clarify non-`None` assumptions for mypy.\n",
+          "parents": [
+            {
+              "sha": "913e95f397332bbf13f66ed837d5b517d8108b91"
+            }
+          ],
+          "sha": "8beb931c4c248d1b8dcfa34e3bdc5c142015a70b",
+          "tree": {
+            "sha": "b8bf471d61fe8fb43f3c8abc6e0a1acbd2d6031d"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "0ac0ce1d2dc98652c2ae6f6328cc3d8565e4c47db432bdba8d071a8851de4afa",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2025 Plamen Nikolov\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "examples/simple_demo.py": "f49c4550c340c51f9d4f79dcc5e1ede6497047097d80ebf82b57215c866469b5",
+          "resilient_http/__init__.py": "1d187bb489a974fba12e6b8d51f94a273978cbf3323d7dab1623d7e5e1384575",
+          "resilient_http/backoff.py": "5eec090a0c0fbb55c1a5874f5db007b1b30f483a7b864bfa7c69e03bc8617f0a",
+          "resilient_http/circuit_breaker.py": "a889171c7a2cf9205f978e60f14ce59558d58848cf8beb815cda2c307f42e614",
+          "resilient_http/exceptions.py": "f1544b5c4de2903392143d9c4fc8dd077f58d7b6fd3229f7966230bf48034617",
+          "resilient_http/retry_policy.py": "3f1262ea52c47aef3c0666d9438f9113c8239f0629fc8ae1219dc28b03d976e7",
+          "resilient_http/session.py": "4d0e709f009360e514e33a97b02f1238ec589cf918266367f89757f427a15a1f",
+          "tests/test_circuit.py": "ad29576f40714b633e19600bdbf706e5fe2d57f7038f70b1cbbe41e9f1ba5442",
+          "tests/test_http_errors.py": "84137f5dc0874b21ce848e9e0dabffacb0337cbf3125d55c3282f2172d04e6c1",
+          "tests/test_retry.py": "271e039edd6d6cea5cc3ae2ba7e86d65d50effd75e080d764f7aaffe9a89d12b"
+        },
+        "tree": {
+          "sha": "b8bf471d61fe8fb43f3c8abc6e0a1acbd2d6031d",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "7d939c0b1f7e67f834cb9d91d910f8719c638ff4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "d0f1619ede5c37cd8db4deed77e9c41f48de3dc5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/ci.yml",
+              "sha": "d7dbf619d71679ae2aa3678afe7a6d57384ba87c",
+              "size": 1042,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "cf4907f1db4c6d8055fb8ecd25f44b6fccb25bdd",
+              "size": 230,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "48ffe28ee0febb02ff33adc737bbfa08d8f5db27",
+              "size": 1071,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "2df49a81fbf0a5adb4c9ddd6e9612ba69de9d6e3",
+              "size": 1654,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples",
+              "sha": "571b04e4ec3016e654dd4066b08542580d799989",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/simple_demo.py",
+              "sha": "defb92f84bc51f3dc8642683a0a4f5e2b41dc744",
+              "size": 157,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "f9dd724d709bf30fc3e84298e4d93f18c122fb59",
+              "size": 422,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "resilient_http",
+              "sha": "0c529d3f8c04291e8a4b1550b5a680438ada3228",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "resilient_http/__init__.py",
+              "sha": "8f020351b162667f8bd93087467ed9ae053ab849",
+              "size": 24,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "resilient_http/backoff.py",
+              "sha": "038d9001bfd00d41da383c017382caf046e6de47",
+              "size": 999,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "resilient_http/circuit_breaker.py",
+              "sha": "291ffbd3760fd1af306287a8c5dfed57f0ed6f96",
+              "size": 1919,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "resilient_http/exceptions.py",
+              "sha": "e6842a59e38590a0de9337056b7100d8be4944f8",
+              "size": 218,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "resilient_http/retry_policy.py",
+              "sha": "5f75950ae57d8a77f8c0bfbc63668143f81230b9",
+              "size": 2360,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "resilient_http/session.py",
+              "sha": "5ae69456246e87dd46a89687cd72194df1a466cf",
+              "size": 2693,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "c6358e10f655cb8347ae593a19232f5c26bb114f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_circuit.py",
+              "sha": "d45426ff953ffebe13e1bc52c03151a4b90d840d",
+              "size": 560,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_http_errors.py",
+              "sha": "78b483e0e47a623ef54c86ced104800844f44b72",
+              "size": 477,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_retry.py",
+              "sha": "9c367bb5e1d7ad739f71f474abaaedec238bb1fe",
+              "size": 693,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "trace": {
+    "affected": {
+      "base": [
+        "resilient_http/retry_policy.py",
+        55,
+        55
+      ],
+      "head": [
+        "resilient_http/retry_policy.py",
+        74,
+        75
+      ],
+      "rationale": "FakeSession returns 503. GET and attempt zero of three allow session.py:59 to call _sleep_retry and next_delay at 90.",
+      "test": "tests/test_retry.py::test_retry_on_503"
+    },
+    "bypass": {
+      "base": [
+        "resilient_http/retry_policy.py",
+        47,
+        49
+      ],
+      "head": [
+        "resilient_http/retry_policy.py",
+        66,
+        68
+      ],
+      "rationale": "The explicit 400 is in the default give-up set. The decision returns False before the delay.",
+      "test": "tests/test_http_errors.py::test_no_retry_on_400"
+    }
+  }
+}

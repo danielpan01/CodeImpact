@@ -11,6 +11,23 @@ are inspectable in `corpus/cases/*.json`. No fixture source or fixture test is
 executed, imported, installed, or checked out. JSON is parsed into bounded snapshot
 models, and Python is read only through `ast.parse`.
 
+## Separate HTTP dispatch comparison
+
+The [HTTP dispatch study](../datasets/http-dispatch-v1/README.md)
+keeps the authored corpus and historical receipts intact. Its 353
+inherited cases cover several different populations, including two
+former blind HTTP changes now used in development. Count another 24
+authored response controls separately. The [54-project screen](../datasets/http-dispatch-v1/screen/README.md)
+reserves two distinct samples. Its complete accepted captures, first-parent
+exclusions, draft test labels, test definition locations and operation
+ranges live under the corresponding stage. Unchanged definitions exclude
+direct text edits including decorators even where the analyzer ignores a
+format-only change. Source labels describe dependencies. Separate operation
+annotations distinguish reaching a statement, taking a bypass and unknown
+execution. Use `make audit-accuracy` to verify the historical inventory
+and `make evaluate-http-dispatch` to compare the frozen successor.
+Never pool projections as independent evidence of transfer.
+
 ## Run and inspect
 
 From the repository root, using the existing pinned environment (`make setup` on a

@@ -1,0 +1,422 @@
+{
+  "change_url": "https://github.com/wpjunior/tornado-retry-client/commit/e485f50e147d3aad28971cd7067eb9609691d27f",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_retry_client.py::TestRetryClient.test_custom_http_client_error",
+        "tests/test_retry_client.py::TestRetryClient.test_http_error_with_retry",
+        "tests/test_retry_client.py::TestRetryClient.test_http_error_with_retry2",
+        "tests/test_retry_client.py::TestRetryClient.test_http_success",
+        "tests/test_retry_client.py::TestRetryClient.test_socket_error_with_retry",
+        "tests/test_retry_client.py::TestRetryClient.test_with_default_http_client",
+        "tests/test_retry_client_function.py::TestRetryFunction.test_custom_http_client_error",
+        "tests/test_retry_client_function.py::TestRetryFunction.test_error",
+        "tests/test_retry_client_function.py::TestRetryFunction.test_raise_error",
+        "tests/test_retry_client_function.py::TestRetryFunction.test_success",
+        "tests/test_retry_client_function.py::TestRetryFunction.test_success_after_retry",
+        "tests/test_retry_client_function.py::TestRetryFunction.test_timeout_error"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 12,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_retry_client.py::TestRetryClient.test_custom_http_client_error",
+        "tests/test_retry_client.py::TestRetryClient.test_http_error_with_retry",
+        "tests/test_retry_client.py::TestRetryClient.test_http_error_with_retry2",
+        "tests/test_retry_client.py::TestRetryClient.test_http_error_with_retry_with_custom_code",
+        "tests/test_retry_client.py::TestRetryClient.test_http_success",
+        "tests/test_retry_client.py::TestRetryClient.test_socket_error_with_retry",
+        "tests/test_retry_client.py::TestRetryClient.test_with_default_http_client",
+        "tests/test_retry_client_function.py::TestRetryFunction.test_custom_http_client_error",
+        "tests/test_retry_client_function.py::TestRetryFunction.test_error",
+        "tests/test_retry_client_function.py::TestRetryFunction.test_raise_error",
+        "tests/test_retry_client_function.py::TestRetryFunction.test_success",
+        "tests/test_retry_client_function.py::TestRetryFunction.test_success_after_retry",
+        "tests/test_retry_client_function.py::TestRetryFunction.test_timeout_error"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 13,
+      "unparseable_files": []
+    }
+  },
+  "id": "tornado_status",
+  "inputs": {
+    "base": {
+      "files": {
+        "example.py": "import logging\n\nfrom tornado.ioloop import IOLoop\nfrom tornado import gen\nfrom tornado_retry_client import RetryClient\nfrom tornado_retry_client import http_retry\nfrom tornado.httpclient import AsyncHTTPClient\n\nhttp_client = AsyncHTTPClient()\nretry_client = RetryClient(http_client, max_retries=2)\n\n\n@gen.coroutine\ndef do_my_request():\n    try:\n        response = yield http_retry(http_client, 'http://httpstat.us/500', request_timeout=1)\n        print(\"final: %s\" % response.body)\n    except Exception as e:\n        logging.exception(e)\n    else:\n        print('request done!')\n    IOLoop.current().stop()\n\nif __name__ == '__main__':\n    IOLoop.current().spawn_callback(do_my_request)\n    IOLoop.current().start()\n",
+        "setup.py": "# -*- coding:utf-8 -*-\n\nfrom setuptools import find_packages, setup\n\nsetup(\n    name='tornado-retry-client',\n    version='0.4.5',\n    description='Simple retry tornado http client',\n    long_description='',\n    classifiers=[],\n    keywords='tornado retry client',\n    author='Wilson Júnior',\n    author_email='wilsonpjunior@gmail.com',\n    url='https://github.com/wpjunior/tornado-retry-client',\n    license='MIT',\n    include_package_data=True,\n    packages=find_packages(exclude=[\"tests\", \"tests.*\"]),\n    platforms=['any'],\n    install_requires=[\n        'tornado',\n    ],\n    test_suite='nose.collector',\n    extras_require={\n        'tests': [\n            'mock',\n            'nose',\n            'coverage',\n            'flake8',\n            'yanc',\n            'bumpversion',\n        ]\n    }\n)\n",
+        "tests/__init__.py": "",
+        "tests/app.py": "import tornado.web\n\n\nCOUNTER = 0\n\n\nclass MainHandler(tornado.web.RequestHandler):\n    def get(self):\n        self.write(\"Hello, world\")\n\n\nclass ErrorHandler(tornado.web.RequestHandler):\n    def get(self):\n        self.set_status(500)\n\n\nclass NonRetryableErrorHandler(tornado.web.RequestHandler):\n    def get(self):\n        self.set_status(422, 'Unprocessable Entity')\n\n\nclass TimeoutHandler(tornado.web.RequestHandler):\n\n    @tornado.gen.coroutine\n    def get(self):\n        yield tornado.gen.sleep(10)\n\n\nclass ErrorSometimesHandler(tornado.web.RequestHandler):\n    def get(self):\n        global COUNTER\n        COUNTER += 1\n        if COUNTER == 5:\n            self.write(\"Hello, world\")\n            return self.set_status(200)\n        self.set_status(500)\n\n\ndef make_app():\n    global COUNTER\n    COUNTER = 0\n    return tornado.web.Application([\n        (r\"/\", MainHandler),\n        (r\"/error\", ErrorHandler),\n        (r\"/error_sometimes\", ErrorSometimesHandler),\n        (r\"/error_no_retry\", NonRetryableErrorHandler),\n        (r\"/timeout\", TimeoutHandler),\n    ])\n",
+        "tests/test_retry_client.py": "# -*- coding: utf-8 -*-\n\nfrom mock import patch, MagicMock\n\nimport tornado.httpclient\nfrom tornado.testing import AsyncHTTPTestCase, gen_test\nfrom tornado.httpclient import AsyncHTTPClient\nfrom tornado_retry_client import RetryClient\n\nfrom tests import app\n\n\nclass TestRetryClient(AsyncHTTPTestCase):\n\n    def setUp(self):\n        super(TestRetryClient, self).setUp()\n        self.logger = MagicMock()\n        self.retry_client = RetryClient(\n            self.http_client,\n            max_retries=5,\n            retry_start_timeout=0,\n            logger=self.logger,\n        )\n\n    def get_app(self):\n        return app.make_app()\n\n    def test_with_default_http_client(self):\n        self.assertEqual(\n            RetryClient().http_client,\n            AsyncHTTPClient()\n        )\n\n    @gen_test\n    def test_socket_error_with_retry(self):\n        self.retry_client.http_client = tornado.httpclient.AsyncHTTPClient(\n            force_instance=True,\n            defaults=dict(request_timeout=.1)\n        )\n\n        with patch.object(\n            self.retry_client.http_client,\n            'fetch',\n            wraps=self.retry_client.http_client.fetch\n        ) as fetch_mock:\n            with self.assertRaises(tornado.httpclient.HTTPError) as cm:\n                yield self.retry_client.fetch(self.get_url('/timeout'))\n\n        self.assertEqual(cm.exception.args[0], 599)\n        self.assertEqual(cm.exception.args[1], 'Timeout during request')\n        self.assertEqual(fetch_mock.call_count, 5)\n\n        self.assertTrue(self.logger.warning.called)\n        self.assertEqual(\n            self.logger.warning.call_args[0][0],\n            'attempt: %d, %s request failed: %s, body: %s'\n        )\n\n    @gen_test\n    def test_http_success(self):\n        response = yield self.retry_client.fetch(self.get_url('/'))\n        self.assertEqual(response.code, 200)\n        self.assertFalse(self.logger.warning.called)\n\n    @gen_test\n    def test_http_error_with_retry(self):\n        self.retry_client.http_client = tornado.httpclient.AsyncHTTPClient(\n            force_instance=True,\n            defaults=dict(request_timeout=.1)\n        )\n\n        with patch.object(\n            self.retry_client.http_client,\n            'fetch',\n            wraps=self.retry_client.http_client.fetch\n        ) as fetch_mock:\n            with self.assertRaises(tornado.httpclient.HTTPError) as cm:\n                yield self.retry_client.fetch(self.get_url('/error_no_retry'))\n\n        self.assertEqual(cm.exception.code, 422)\n        self.assertEqual(fetch_mock.call_count, 1)\n        self.assertTrue(self.logger.warning.called)\n\n    @gen_test\n    def test_http_error_with_retry2(self):\n        self.retry_client.http_client = tornado.httpclient.AsyncHTTPClient(\n            force_instance=True,\n            defaults=dict(request_timeout=.1)\n        )\n\n        with patch.object(\n            self.retry_client.http_client,\n            'fetch',\n            wraps=self.retry_client.http_client.fetch\n        ) as fetch_mock:\n            with self.assertRaises(tornado.httpclient.HTTPError) as cm:\n                yield self.retry_client.fetch(self.get_url('/error'))\n\n        self.assertEqual(cm.exception.code, 500)\n        self.assertEqual(fetch_mock.call_count, 5)\n        self.assertTrue(self.logger.warning.called)\n\n    @gen_test\n    def test_custom_http_client_error(self):\n        class TokenError(Exception):\n            pass\n\n        class MyHttpClient(object):\n            def __init__(self):\n                self.count = 0\n\n            def fetch(self, *args, **kwargs):\n                future = tornado.gen.Future()\n                future.set_exception(TokenError('my token error'))\n                self.count += 1\n                return future\n\n        http_client = MyHttpClient()\n\n        self.retry_client.http_client = http_client\n        self.retry_client.retry_exceptions = (TokenError,)\n\n        with self.assertRaises(TokenError):\n            yield self.retry_client.fetch(\n                self.get_url('/'),\n                retry_wait=.1,\n                retry_exceptions=(TokenError,)\n            )\n\n        self.assertEqual(http_client.count, 5)\n        self.assertTrue(self.logger.warning.called)\n",
+        "tests/test_retry_client_function.py": "import tornado.web\nimport tornado.gen\nfrom tornado.testing import AsyncHTTPTestCase\nfrom tornado.testing import gen_test\nimport tornado.httpclient\n\nfrom tests import app\n\nimport tornado_retry_client\n\n\nclass TestRetryFunction(AsyncHTTPTestCase):\n    def get_app(self):\n        return app.make_app()\n\n    @gen_test\n    def test_success(self):\n        response = yield tornado_retry_client.http_retry(\n            self.get_http_client(), self.get_url('/')\n        )\n        self.assertEqual(response.code, 200)\n\n    @gen_test\n    def test_success_after_retry(self):\n        response = yield tornado_retry_client.http_retry(\n            self.get_http_client(), self.get_url('/error_sometimes'),\n            retry_wait=.1\n        )\n        self.assertEqual(response.code, 200)\n        self.assertEqual(app.COUNTER, 5)\n\n    @gen_test\n    def test_error(self):\n        response = yield tornado_retry_client.http_retry(\n            self.get_http_client(), self.get_url('/error'),\n            retry_wait=.1,\n            raise_error=False\n        )\n        self.assertEqual(response.code, 500)\n\n    @gen_test\n    def test_timeout_error(self):\n        client = tornado.httpclient.AsyncHTTPClient(\n            force_instance=True,\n            defaults=dict(request_timeout=.1)\n        )\n        response = yield tornado_retry_client.http_retry(\n            client, self.get_url('/timeout'),\n            retry_wait=.1,\n            raise_error=False\n        )\n        self.assertEqual(response.code, 599)\n\n    @gen_test\n    def test_raise_error(self):\n        with self.assertRaises(tornado.httpclient.HTTPError):\n            yield tornado_retry_client.http_retry(\n                self.get_http_client(), self.get_url('/error'),\n                retry_wait=.1\n            )\n\n    @gen_test\n    def test_custom_http_client_error(self):\n        class TokenError(Exception):\n            pass\n\n        class MyHttpClient(object):\n            def __init__(self):\n                self.count = 0\n\n            def fetch(self, *args, **kwargs):\n                future = tornado.gen.Future()\n                future.set_exception(TokenError('my token error'))\n                self.count += 1\n                return future\n\n        http_client = MyHttpClient()\n\n        with self.assertRaises(TokenError):\n            yield tornado_retry_client.http_retry(\n                http_client, self.get_url('/'),\n                retry_wait=.1,\n                retry_exceptions=(TokenError,)\n            )\n\n        self.assertEqual(http_client.count, 5)\n",
+        "tornado_retry_client/__init__.py": "# -*- coding: utf-8 -*-\n\nimport os\nimport logging\n\nfrom tornado.httpclient import AsyncHTTPClient\nfrom tornado.concurrent import TracebackFuture\nfrom tornado.ioloop import IOLoop\nfrom functools import partial\n\n\nRETRY_START_TIMEOUT = int(os.environ.get('RETRY_START_TIMEOUT', '1'))\nMAX_RETRY_TIMEOUT = int(os.environ.get('MAX_RETRY_TIMEOUT', '30'))\nMAX_RETRIES = int(os.environ.get('MAX_RETRIES', '30'))\n\n\nclass RetryClient(object):\n\n    def __init__(self, http_client=None, max_retries=MAX_RETRIES,\n                 max_retry_timeout=MAX_RETRY_TIMEOUT,\n                 retry_start_timeout=RETRY_START_TIMEOUT,\n                 retry_exceptions=None,\n                 logger=None):\n\n        if http_client:\n            self.http_client = http_client\n        else:\n            self.http_client = AsyncHTTPClient()\n\n        self.max_retries = max_retries\n        self.max_retry_timeout = max_retry_timeout\n        self.retry_start_timeout = retry_start_timeout\n        self.retry_exceptions = retry_exceptions\n        self.logger = logger\n\n    def fetch(self, request, **kwargs):\n        kwargs.setdefault('retry_wait', self.retry_start_timeout)\n        kwargs.setdefault('attempts', self.max_retries)\n        kwargs.setdefault('retry_exceptions', self.retry_exceptions)\n        kwargs.setdefault('logger', self.logger)\n\n        return http_retry(self.http_client, request, **kwargs)\n\n\ndef http_retry(\n        client, request,\n        raise_error=True, attempts=5,\n        retry_wait=1, retry_exceptions=None, logger=None, **kwargs):\n    attempt = 0\n    future = TracebackFuture()\n    ioloop = IOLoop.current()\n\n    if not retry_exceptions:\n        retry_exceptions = ()\n\n    if not logger:\n        logger = logging.getLogger('RetryClient')\n\n    def _do_request(attempt):\n        http_future = client.fetch(request, raise_error=False, **kwargs)\n        http_future.add_done_callback(partial(handle_future, attempt))\n\n    def handle_future(attempt, future_response):\n        attempt += 1\n        exception = future_response.exception()\n        if exception:\n            return handle_exception(attempt, exception)\n\n        handle_response(attempt, future_response.result())\n\n    def handle_response(attempt, result):\n        if result.error:\n            logger.warning(\n                u'attempt: %d, %s request failed: %s, body: %s',\n                attempt, result.effective_url, result.error, repr(result.body))\n\n            if attempt < attempts and\\\n               result.code >= 500 and\\\n               result.code <= 599:\n                return ioloop.call_later(\n                    retry_wait, lambda: _do_request(attempt))\n\n        if raise_error and result.error:\n            return future.set_exception(result.error)\n\n        future.set_result(result)\n\n    def handle_exception(attempt, exception):\n        logger.warning(\n            u'attempt: %d, request failed with exception: %s',\n            attempt, exception)\n        if isinstance(exception, retry_exceptions) and attempt < attempts:\n            return ioloop.call_later(\n                retry_wait, lambda: _do_request(attempt))\n\n        return future.set_exception(exception)\n\n    _do_request(attempt)\n    return future\n"
+      }
+    },
+    "head": {
+      "files": {
+        "example.py": "import logging\n\nfrom tornado.ioloop import IOLoop\nfrom tornado import gen\nfrom tornado_retry_client import RetryClient\nfrom tornado_retry_client import http_retry\nfrom tornado.httpclient import AsyncHTTPClient\n\nhttp_client = AsyncHTTPClient()\nretry_client = RetryClient(http_client, max_retries=2)\n\n\n@gen.coroutine\ndef do_my_request():\n    try:\n        response = yield http_retry(http_client, 'http://httpstat.us/500', request_timeout=1)\n        print(\"final: %s\" % response.body)\n    except Exception as e:\n        logging.exception(e)\n    else:\n        print('request done!')\n    IOLoop.current().stop()\n\nif __name__ == '__main__':\n    IOLoop.current().spawn_callback(do_my_request)\n    IOLoop.current().start()\n",
+        "setup.py": "# -*- coding:utf-8 -*-\n\nfrom setuptools import find_packages, setup\n\nsetup(\n    name='tornado-retry-client',\n    version='0.4.5',\n    description='Simple retry tornado http client',\n    long_description='',\n    classifiers=[],\n    keywords='tornado retry client',\n    author='Wilson Júnior',\n    author_email='wilsonpjunior@gmail.com',\n    url='https://github.com/wpjunior/tornado-retry-client',\n    license='MIT',\n    include_package_data=True,\n    packages=find_packages(exclude=[\"tests\", \"tests.*\"]),\n    platforms=['any'],\n    install_requires=[\n        'tornado',\n    ],\n    test_suite='nose.collector',\n    extras_require={\n        'tests': [\n            'mock',\n            'nose',\n            'coverage',\n            'flake8',\n            'yanc',\n            'bumpversion',\n        ]\n    }\n)\n",
+        "tests/__init__.py": "",
+        "tests/app.py": "import tornado.web\n\n\nCOUNTER = 0\n\n\nclass MainHandler(tornado.web.RequestHandler):\n    def get(self):\n        self.write(\"Hello, world\")\n\n\nclass ErrorHandler(tornado.web.RequestHandler):\n    def get(self):\n        self.set_status(500)\n\n\nclass NonRetryableErrorHandler(tornado.web.RequestHandler):\n    def get(self):\n        self.set_status(422, 'Unprocessable Entity')\n\n\nclass CustomRetryableErrorHandler(tornado.web.RequestHandler):\n    def get(self):\n        self.set_status(408, 'Timeout')\n\n\nclass TimeoutHandler(tornado.web.RequestHandler):\n\n    @tornado.gen.coroutine\n    def get(self):\n        yield tornado.gen.sleep(10)\n\n\nclass ErrorSometimesHandler(tornado.web.RequestHandler):\n    def get(self):\n        global COUNTER\n        COUNTER += 1\n        if COUNTER == 5:\n            self.write(\"Hello, world\")\n            return self.set_status(200)\n        self.set_status(500)\n\n\ndef make_app():\n    global COUNTER\n    COUNTER = 0\n    return tornado.web.Application([\n        (r\"/\", MainHandler),\n        (r\"/error\", ErrorHandler),\n        (r\"/error_sometimes\", ErrorSometimesHandler),\n        (r\"/error_no_retry\", NonRetryableErrorHandler),\n        (r\"/timeout\", TimeoutHandler),\n        (r\"/custom_retry\", CustomRetryableErrorHandler),\n    ])\n",
+        "tests/test_retry_client.py": "# -*- coding: utf-8 -*-\n\nfrom mock import patch, MagicMock\n\nimport tornado.httpclient\nfrom tornado.testing import AsyncHTTPTestCase, gen_test\nfrom tornado.httpclient import AsyncHTTPClient\nfrom tornado_retry_client import RetryClient\n\nfrom tests import app\n\n\nclass TestRetryClient(AsyncHTTPTestCase):\n\n    def setUp(self):\n        super(TestRetryClient, self).setUp()\n        self.logger = MagicMock()\n        self.retry_client = RetryClient(\n            self.http_client,\n            max_retries=5,\n            retry_start_timeout=0,\n            logger=self.logger,\n            retry_for_statuses=(408,),\n        )\n\n    def get_app(self):\n        return app.make_app()\n\n    def test_with_default_http_client(self):\n        self.assertEqual(\n            RetryClient().http_client,\n            AsyncHTTPClient()\n        )\n\n    @gen_test\n    def test_socket_error_with_retry(self):\n        self.retry_client.http_client = tornado.httpclient.AsyncHTTPClient(\n            force_instance=True,\n            defaults=dict(request_timeout=.1)\n        )\n\n        with patch.object(\n            self.retry_client.http_client,\n            'fetch',\n            wraps=self.retry_client.http_client.fetch\n        ) as fetch_mock:\n            with self.assertRaises(tornado.httpclient.HTTPError) as cm:\n                yield self.retry_client.fetch(self.get_url('/timeout'))\n\n        self.assertEqual(cm.exception.args[0], 599)\n        self.assertEqual(cm.exception.args[1], 'Timeout during request')\n        self.assertEqual(fetch_mock.call_count, 5)\n\n        self.assertTrue(self.logger.warning.called)\n        self.assertEqual(\n            self.logger.warning.call_args[0][0],\n            'attempt: %d, %s request failed: %s, body: %s'\n        )\n\n    @gen_test\n    def test_http_success(self):\n        response = yield self.retry_client.fetch(self.get_url('/'))\n        self.assertEqual(response.code, 200)\n        self.assertFalse(self.logger.warning.called)\n\n    @gen_test\n    def test_http_error_with_retry(self):\n        self.retry_client.http_client = tornado.httpclient.AsyncHTTPClient(\n            force_instance=True,\n            defaults=dict(request_timeout=.1)\n        )\n\n        with patch.object(\n            self.retry_client.http_client,\n            'fetch',\n            wraps=self.retry_client.http_client.fetch\n        ) as fetch_mock:\n            with self.assertRaises(tornado.httpclient.HTTPError) as cm:\n                yield self.retry_client.fetch(self.get_url('/error_no_retry'))\n\n        self.assertEqual(cm.exception.code, 422)\n        self.assertEqual(fetch_mock.call_count, 1)\n\n    @gen_test\n    def test_http_error_with_retry_with_custom_code(self):\n        self.retry_client.http_client = tornado.httpclient.AsyncHTTPClient(\n            force_instance=True,\n            defaults=dict(request_timeout=.1)\n        )\n\n        with patch.object(\n            self.retry_client.http_client,\n            'fetch',\n            wraps=self.retry_client.http_client.fetch\n        ) as fetch_mock:\n            with self.assertRaises(tornado.httpclient.HTTPError) as cm:\n                yield self.retry_client.fetch(self.get_url('/custom_retry'))\n\n        self.assertEqual(cm.exception.code, 408)\n        self.assertEqual(fetch_mock.call_count, 5)\n\n    @gen_test\n    def test_http_error_with_retry2(self):\n        self.retry_client.http_client = tornado.httpclient.AsyncHTTPClient(\n            force_instance=True,\n            defaults=dict(request_timeout=.1)\n        )\n\n        with patch.object(\n            self.retry_client.http_client,\n            'fetch',\n            wraps=self.retry_client.http_client.fetch\n        ) as fetch_mock:\n            with self.assertRaises(tornado.httpclient.HTTPError) as cm:\n                yield self.retry_client.fetch(self.get_url('/error'))\n\n        self.assertEqual(cm.exception.code, 500)\n        self.assertEqual(fetch_mock.call_count, 5)\n        self.assertTrue(self.logger.warning.called)\n\n    @gen_test\n    def test_custom_http_client_error(self):\n        class TokenError(Exception):\n            pass\n\n        class MyHttpClient(object):\n            def __init__(self):\n                self.count = 0\n\n            def fetch(self, *args, **kwargs):\n                future = tornado.gen.Future()\n                future.set_exception(TokenError('my token error'))\n                self.count += 1\n                return future\n\n        http_client = MyHttpClient()\n\n        self.retry_client.http_client = http_client\n        self.retry_client.retry_exceptions = (TokenError,)\n\n        with self.assertRaises(TokenError):\n            yield self.retry_client.fetch(\n                self.get_url('/'),\n                retry_wait=.1,\n                retry_exceptions=(TokenError,)\n            )\n\n        self.assertEqual(http_client.count, 5)\n        self.assertTrue(self.logger.warning.called)\n",
+        "tests/test_retry_client_function.py": "import tornado.web\nimport tornado.gen\nfrom tornado.testing import AsyncHTTPTestCase\nfrom tornado.testing import gen_test\nimport tornado.httpclient\n\nfrom tests import app\n\nimport tornado_retry_client\n\n\nclass TestRetryFunction(AsyncHTTPTestCase):\n    def get_app(self):\n        return app.make_app()\n\n    @gen_test\n    def test_success(self):\n        response = yield tornado_retry_client.http_retry(\n            self.get_http_client(), self.get_url('/')\n        )\n        self.assertEqual(response.code, 200)\n\n    @gen_test\n    def test_success_after_retry(self):\n        response = yield tornado_retry_client.http_retry(\n            self.get_http_client(), self.get_url('/error_sometimes'),\n            retry_wait=.1\n        )\n        self.assertEqual(response.code, 200)\n        self.assertEqual(app.COUNTER, 5)\n\n    @gen_test\n    def test_error(self):\n        response = yield tornado_retry_client.http_retry(\n            self.get_http_client(), self.get_url('/error'),\n            retry_wait=.1,\n            raise_error=False\n        )\n        self.assertEqual(response.code, 500)\n\n    @gen_test\n    def test_timeout_error(self):\n        client = tornado.httpclient.AsyncHTTPClient(\n            force_instance=True,\n            defaults=dict(request_timeout=.1)\n        )\n        response = yield tornado_retry_client.http_retry(\n            client, self.get_url('/timeout'),\n            retry_wait=.1,\n            raise_error=False\n        )\n        self.assertEqual(response.code, 599)\n\n    @gen_test\n    def test_raise_error(self):\n        with self.assertRaises(tornado.httpclient.HTTPError):\n            yield tornado_retry_client.http_retry(\n                self.get_http_client(), self.get_url('/error'),\n                retry_wait=.1\n            )\n\n    @gen_test\n    def test_custom_http_client_error(self):\n        class TokenError(Exception):\n            pass\n\n        class MyHttpClient(object):\n            def __init__(self):\n                self.count = 0\n\n            def fetch(self, *args, **kwargs):\n                future = tornado.gen.Future()\n                future.set_exception(TokenError('my token error'))\n                self.count += 1\n                return future\n\n        http_client = MyHttpClient()\n\n        with self.assertRaises(TokenError):\n            yield tornado_retry_client.http_retry(\n                http_client, self.get_url('/'),\n                retry_wait=.1,\n                retry_exceptions=(TokenError,)\n            )\n\n        self.assertEqual(http_client.count, 5)\n",
+        "tornado_retry_client/__init__.py": "# -*- coding: utf-8 -*-\n\nimport os\nimport logging\n\nfrom tornado.httpclient import AsyncHTTPClient\nfrom tornado.concurrent import TracebackFuture\nfrom tornado.ioloop import IOLoop\nfrom functools import partial\n\n\nRETRY_START_TIMEOUT = int(os.environ.get('RETRY_START_TIMEOUT', '1'))\nMAX_RETRY_TIMEOUT = int(os.environ.get('MAX_RETRY_TIMEOUT', '30'))\nMAX_RETRIES = int(os.environ.get('MAX_RETRIES', '30'))\n\n\nclass RetryClient(object):\n\n    def __init__(self, http_client=None, max_retries=MAX_RETRIES,\n                 max_retry_timeout=MAX_RETRY_TIMEOUT,\n                 retry_start_timeout=RETRY_START_TIMEOUT,\n                 retry_for_statuses=None,\n                 retry_exceptions=None,\n                 logger=None):\n\n        if http_client:\n            self.http_client = http_client\n        else:\n            self.http_client = AsyncHTTPClient()\n\n        self.max_retries = max_retries\n        self.max_retry_timeout = max_retry_timeout\n        self.retry_start_timeout = retry_start_timeout\n        self.retry_exceptions = retry_exceptions\n        self.retry_for_statuses = retry_for_statuses\n        self.logger = logger\n\n    def fetch(self, request, **kwargs):\n        kwargs.setdefault('retry_wait', self.retry_start_timeout)\n        kwargs.setdefault('attempts', self.max_retries)\n        kwargs.setdefault('retry_exceptions', self.retry_exceptions)\n        kwargs.setdefault('logger', self.logger)\n        kwargs.setdefault('retry_for_statuses', self.retry_for_statuses)\n\n        return http_retry(self.http_client, request, **kwargs)\n\n\ndef http_retry(\n        client, request,\n        raise_error=True, attempts=5,\n        retry_wait=1, retry_exceptions=None,\n        retry_for_statuses=None,\n        logger=None, **kwargs):\n    attempt = 0\n    future = TracebackFuture()\n    ioloop = IOLoop.current()\n\n    if not retry_exceptions:\n        retry_exceptions = ()\n\n    if not retry_for_statuses:\n        retry_for_statuses = ()\n\n    if not logger:\n        logger = logging.getLogger('RetryClient')\n\n    def _do_request(attempt):\n        http_future = client.fetch(request, raise_error=False, **kwargs)\n        http_future.add_done_callback(partial(handle_future, attempt))\n\n    def handle_future(attempt, future_response):\n        attempt += 1\n        exception = future_response.exception()\n        if exception:\n            return handle_exception(attempt, exception)\n\n        handle_response(attempt, future_response.result())\n\n    def check_code(code):\n        return code >= 500 and code <= 599 or code in retry_for_statuses\n\n    def handle_response(attempt, result):\n        if result.error and attempt < attempts and check_code(result.code):\n            logger.warning(\n                u'attempt: %d, %s request failed: %s, body: %s',\n                attempt,\n                result.effective_url,\n                result.error,\n                repr(result.body),\n            )\n            return ioloop.call_later(\n                retry_wait, lambda: _do_request(attempt))\n\n        if raise_error and result.error:\n            return future.set_exception(result.error)\n\n        future.set_result(result)\n\n    def handle_exception(attempt, exception):\n        logger.warning(\n            u'attempt: %d, request failed with exception: %s',\n            attempt, exception)\n        if isinstance(exception, retry_exceptions) and attempt < attempts:\n            return ioloop.call_later(\n                retry_wait, lambda: _do_request(attempt))\n\n        return future.set_exception(exception)\n\n    _do_request(attempt)\n    return future\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "wpjunior/tornado-retry-client",
+  "repository_url": "https://github.com/wpjunior/tornado-retry-client",
+  "review_data": {
+    "base": {},
+    "head": {}
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA1NGJiMjQxNTYxMjVkODllMTQwYThhN2M3ODNlMjg4OTFiNTQwMWI3CnBhcmVudCAxZTUyZWY5YWI1MjExNTM0MmQ1YWI0MzFiNTM4ZmNkYzlkZDhmNzIwCmF1dGhvciBXaWxzb24gSsO6bmlvciA8d2lsc29ucGp1bmlvckBnbWFpbC5jb20+IDE1MDYwMTk3NjIgLTAzMDAKY29tbWl0dGVyIFdpbHNvbiBKw7puaW9yIDx3aWxzb25wanVuaW9yQGdtYWlsLmNvbT4gMTUwNjAxOTc2MiAtMDMwMAoKQnVtcCB2ZXJzaW9uOiAwLjQuNCDihpIgMC40LjUK",
+      "receipt": {
+        "commit": {
+          "message": "Bump version: 0.4.4 → 0.4.5\n",
+          "parents": [
+            {
+              "sha": "1e52ef9ab52115342d5ab431b538fcdc9dd8f720"
+            }
+          ],
+          "sha": "99259d1451a0888b274d31e7f57eb284618359b9",
+          "tree": {
+            "sha": "54bb24156125d89e140a8a7c783e28891b5401b7"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "42ca0841ea1bccd208ffd7b756269c68a31d7afdbbf76a126be4fed42107bd06",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\nCopyright (c) 2016 Tornado-retry-client Authors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "example.py": "24f5557e92dbb0b248a9b1077736e35b5d8e0ffb51ab42893b5ced0b90b3827c",
+          "setup.py": "c40d65e9ce5967117bf4ec1767320cd82812a0ce4f8bff8883c5933cce1d5e33",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/app.py": "c2be52bb540da8789620eab387120054c0a8e53fd3bc89b89bb2ea0122edae13",
+          "tests/test_retry_client.py": "8f7925eca2cb28bfc6e221f58e51441a58a38b057bc4b955af892adb9c50c626",
+          "tests/test_retry_client_function.py": "86945b02874dc81c10799a07f47a3f83e9fbcb658bc76482674c5ccfab6a8d95",
+          "tornado_retry_client/__init__.py": "0f077cd37e265dbe80528298ed515a126f8d9d09b5bea362ce117c756c2448dc"
+        },
+        "tree": {
+          "sha": "54bb24156125d89e140a8a7c783e28891b5401b7",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".bumpversion.cfg",
+              "sha": "10605d3aeaec828eeb8ad7a934eb755ae90a5511",
+              "size": 118,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "659873ee35a3f10637832b2e9706578d98619fa8",
+              "size": 75,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "ba74660506d90c514ee1d32bf4eb5ecb0af14075",
+              "size": 702,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "d8ad2f9e4f9cba4507ec40f973228cc52f586c11",
+              "size": 164,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "AUTHORS",
+              "sha": "545d6ae744d8c78651b8c04c54835aef66a7e80c",
+              "size": 121,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "c9bf524a3af88d2a5d5bca5c5c01f7ce4fba976d",
+              "size": 1094,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "d6478ad332a5acdcde68f98cb0f8bb48efb8e9c5",
+              "size": 632,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "6d702f892bbeca58f661c6f99766a1e59113925d",
+              "size": 1210,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "example.py",
+              "sha": "fa28db34b7f5ae72b7812d1742417f652c5d5b6f",
+              "size": 715,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "2a312249a1b984b3c16b22ce14b2478bc51b69df",
+              "size": 801,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "0581ddc06a51471b822a4643fe9a8fb80c7d8b48",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/app.py",
+              "sha": "febb79d068ac4ee3aceb8ed1f02190e31529f83f",
+              "size": 1068,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_retry_client.py",
+              "sha": "d65d699f3919e83aab447e34f7f1bcca97db75f6",
+              "size": 4196,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_retry_client_function.py",
+              "sha": "d4c6f4d3c6cdae0ecc6852607e63ffb39f304760",
+              "size": 2517,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tornado_retry_client",
+              "sha": "a4d649cc66eb4d183e4f3f6e3fe94572f56f0d79",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tornado_retry_client/__init__.py",
+              "sha": "7204bed2928d6bdc715e9e36b59cafd819c7a024",
+              "size": 3190,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAyNTc1MDZlYzUxZjQ5NWY3ZWEzM2E4ZmY1YTc0NjlkNWMzNGY4ZWQzCnBhcmVudCA5OTI1OWQxNDUxYTA4ODhiMjc0ZDMxZTdmNTdlYjI4NDYxODM1OWI5CmF1dGhvciBXaWxzb24gSsO6bmlvciA8d2lsc29ucGp1bmlvckBnbWFpbC5jb20+IDE1MTI0OTI3NDcgLTAyMDAKY29tbWl0dGVyIFdpbHNvbiBKw7puaW9yIDx3aWxzb25wanVuaW9yQGdtYWlsLmNvbT4gMTUxMjQ5Mjc0NyAtMDIwMAoKQWRkIHBhcmFtZXRlciB0byBzZXQgYW4gYWRkaXRpb25hbCBzdGF0dXMgY29kZSBmb3IgcmV0cnkK",
+      "receipt": {
+        "commit": {
+          "message": "Add parameter to set an additional status code for retry\n",
+          "parents": [
+            {
+              "sha": "99259d1451a0888b274d31e7f57eb284618359b9"
+            }
+          ],
+          "sha": "e485f50e147d3aad28971cd7067eb9609691d27f",
+          "tree": {
+            "sha": "257506ec51f495f7ea33a8ff5a7469d5c34f8ed3"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "42ca0841ea1bccd208ffd7b756269c68a31d7afdbbf76a126be4fed42107bd06",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\nCopyright (c) 2016 Tornado-retry-client Authors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "example.py": "24f5557e92dbb0b248a9b1077736e35b5d8e0ffb51ab42893b5ced0b90b3827c",
+          "setup.py": "c40d65e9ce5967117bf4ec1767320cd82812a0ce4f8bff8883c5933cce1d5e33",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/app.py": "80c51acaf9a10b7aa4d9143131e6af3f8cc9b0be6fb5a410c83d59b08c64cec8",
+          "tests/test_retry_client.py": "3fde2d8639682083f01ce6782931479c5180d3fd1ae2f91266acbea52c7fce26",
+          "tests/test_retry_client_function.py": "86945b02874dc81c10799a07f47a3f83e9fbcb658bc76482674c5ccfab6a8d95",
+          "tornado_retry_client/__init__.py": "81fee94f1150d300c8242459696a8941ca5ca10e4633ea38f6867dfc9fe86a48"
+        },
+        "tree": {
+          "sha": "257506ec51f495f7ea33a8ff5a7469d5c34f8ed3",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".bumpversion.cfg",
+              "sha": "10605d3aeaec828eeb8ad7a934eb755ae90a5511",
+              "size": 118,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "659873ee35a3f10637832b2e9706578d98619fa8",
+              "size": 75,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "ba74660506d90c514ee1d32bf4eb5ecb0af14075",
+              "size": 702,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "d8ad2f9e4f9cba4507ec40f973228cc52f586c11",
+              "size": 164,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "AUTHORS",
+              "sha": "545d6ae744d8c78651b8c04c54835aef66a7e80c",
+              "size": 121,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "c9bf524a3af88d2a5d5bca5c5c01f7ce4fba976d",
+              "size": 1094,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "d6478ad332a5acdcde68f98cb0f8bb48efb8e9c5",
+              "size": 632,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "6d702f892bbeca58f661c6f99766a1e59113925d",
+              "size": 1210,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "example.py",
+              "sha": "fa28db34b7f5ae72b7812d1742417f652c5d5b6f",
+              "size": 715,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "2a312249a1b984b3c16b22ce14b2478bc51b69df",
+              "size": 801,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "c7b98239164ec0deb78aa47b9bba1303d7efe9a1",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/app.py",
+              "sha": "5a9f1fc75d8c8e980a7a147c5ce15140cf9dca43",
+              "size": 1249,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_retry_client.py",
+              "sha": "18dd311fe48a6571789626d1f132cb8291d6879f",
+              "size": 4843,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_retry_client_function.py",
+              "sha": "d4c6f4d3c6cdae0ecc6852607e63ffb39f304760",
+              "size": 2517,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tornado_retry_client",
+              "sha": "705ff158a5368a861f06534a97737693c85df723",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tornado_retry_client/__init__.py",
+              "sha": "2055265bdb4e5ba747fb9e08f1f78c9c1012d72a",
+              "size": 3554,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "trace": {
+    "affected": {
+      "base": [
+        "tornado_retry_client/__init__.py",
+        77,
+        79
+      ],
+      "head": [
+        "tornado_retry_client/__init__.py",
+        83,
+        83
+      ],
+      "rationale": "The /error route sets 500. The first callback has an error and attempt one of five. Head calls check_code at 83 in place of the inline range.",
+      "test": "tests/test_retry_client_function.py::TestRetryFunction.test_error"
+    },
+    "bypass": {
+      "base": [
+        "tests/test_retry_client.py",
+        28,
+        32
+      ],
+      "head": [
+        "tests/test_retry_client.py",
+        29,
+        33
+      ],
+      "rationale": "Only constructs and compares clients. No fetch or future callback.",
+      "test": "tests/test_retry_client.py::TestRetryClient.test_with_default_http_client"
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Build plan and portfolio strategy
 
-## Active roadmap — updated December 23, 2026
+## Active roadmap — updated December 24, 2026
 
 **Recommendation accuracy is the current priority.** Milestones 1–6 match their
 implemented technical scope, including local deployment preparation. Live hosting
@@ -444,12 +444,30 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     [Results](../datasets/policy-transfer-v1/README.md) ·
     [Source traces](../datasets/policy-transfer-v1/PROOF.md)
 
-    Next, use both HTTP cases as regression controls. Separate retry
-    construction from response-driven dispatch. Start with an explicit
-    mock response sequence, the transport method bound by partial, and
-    the non-exhausted 429 → delay path. Keep 200, exhausted and invalid
-    construction controls. Require a new blind sample and a measured
-    gain over all references. Report saturated budgets separately.
+71. **Implemented offline HTTP dispatch and local evidence review.**
+    The [frozen comparison](../datasets/http-dispatch-v1/README.md)
+    recovers 25 additional unchanged aiohttp-retry tests and removes
+    seven isolated validation recommendations under explicit contracts.
+    HTTPX success bypasses the delay while reaching changed initialization.
+    The 429 caller moves to first among unchanged recommendations. These
+    two cases informed development. The [review UI](DASHBOARD_REVIEW.md)
+    adds display budgets, navigation back from changed code and a local
+    comparison reader. No analyzer default changed.
+
+    **Next accuracy milestone.** Separate initialization, registration
+    and executed method dependencies for unchanged callers that currently
+    share module evidence. Start with the 135 module and 23 companion
+    negatives in the [real regression inventory](../datasets/http-dispatch-v1/INVENTORY.md).
+    Preserve independent paths and unknowns. Extend only source-proved
+    driver contracts. Require an independently frozen transfer sample,
+    strict gains over each reference and the existing resource limits.
+
+    **Development and product work.** Profile repeated indexing during
+    evidence reconstruction before sharing immutable parse products.
+    Keep fresh-process benchmarks, deterministic cold verification and
+    complete coverage. Follow up with keyboard and phone review of
+    large imported comparisons. The new workflow has local verification
+    only. Independent human review and hosted release are still separate.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

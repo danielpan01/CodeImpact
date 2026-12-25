@@ -3,12 +3,16 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import type { Report } from "../../src/types";
 import { showEvidence } from "../helpers";
+import { exampleComparison } from "../comparison-example";
 
 export const states = [
   "entry",
   "saved-report",
   "saved-file-error",
   "tests",
+  "review-limit",
+  "comparison",
+  "comparison-error",
   "review-plan",
   "evidence",
   "map",
@@ -58,6 +62,33 @@ function readReport(name: string): Report {
 
 export async function renderState(page: Page, state: State, theme: Theme) {
   await page.emulateMedia({ colorScheme: theme });
+  if (state === "comparison" || state === "comparison-error") {
+    await page.route("**/*", async (route) => {
+      const url = new URL(route.request().url());
+      if (
+        url.origin !== "http://127.0.0.1:5176" ||
+        url.pathname.startsWith("/api/")
+      )
+        throw new Error("Unexpected request from offline viewer");
+      return route.continue();
+    });
+    await page.goto("/?compare");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    await page.getByLabel("Comparison JSON").setInputFiles({
+      name: "comparison.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(
+        state === "comparison" ? JSON.stringify(exampleComparison()) : "{}",
+      ),
+    });
+    if (state === "comparison") {
+      await page.locator(".comparison-row summary").first().click();
+      await expect(page.locator(".comparison-proof").first()).toBeVisible();
+    } else {
+      await expect(page.getByRole("alert")).toBeVisible();
+    }
+    return { release: () => {} };
+  }
   const fixture = ["mixed", "deleted"].includes(state)
     ? "mixed"
     : state === "diagnostics"
@@ -163,6 +194,11 @@ export async function renderState(page: Page, state: State, theme: Theme) {
   await expect(page.locator(".test-row")).toHaveCount(
     report.recommendations.length,
   );
+  if (state === "review-limit") {
+    await page.getByLabel("Review limit").selectOption("1");
+    await expect(page.locator(".test-row")).toHaveCount(1);
+    await expect(page.locator(".results-bar")).toContainText("2 hidden");
+  }
   if (state === "review-plan") {
     await page
       .getByRole("button", { name: "Review plan", exact: true })
