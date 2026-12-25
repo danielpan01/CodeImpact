@@ -851,6 +851,33 @@ npm run quality:container -- visual
 npm run quality:container -- a11y
 ```
 
+### Inspect package calls and ordered matchers
+
+The [offline package study](datasets/package-dispatch-v1/README.md)
+recovers five Persian converter tests and three Filetype tests on
+development data. The Filetype evidence shows when earlier matchers
+continue and whether the edited comparison runs. The formatter trace
+distinguishes the selected class but leaves 13 Colorlog draft false
+positives unresolved.
+
+On three previously unused changes every arm selected the same 14
+affected and five unaffected tests, missing two Cucco batch callers.
+The draft fresh result falls short of the promotion requirement.
+Production selection and ranking stay unchanged.
+
+```sh
+make evaluate-package-dispatch
+make compare-package CASE=scope_persian CANDIDATE=exports BUDGET=3
+make compare-package CASE=scope_image TEST=tests/test_types.py::TestFileType.test_guess_heic
+make compare-package CASE=scope_image TEST=tests/test_types.py::TestFileType.test_guess_jxl
+make compare-package CASE=pkg_cucco REFERENCE=shipped FORMAT=json
+```
+
+[Export paths](datasets/package-dispatch-v1/EXPORTS.md) ·
+[Matcher order](datasets/package-dispatch-v1/REGISTRY.md) ·
+[Formatter setup](datasets/package-dispatch-v1/FORMATTER.md) ·
+[Fresh comparison](datasets/package-dispatch-v1/FRESH.md)
+
 ### Review module fallbacks locally
 
 The [offline module study](datasets/module-scope-v1/README.md) asks

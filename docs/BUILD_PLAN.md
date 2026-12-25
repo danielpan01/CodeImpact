@@ -470,15 +470,30 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     Preserve its independent vetoes and use the new cases as development
     material from here on.
 
-    **Next accuracy work.** Investigate bounded package exports and
-    ordered registry dispatch. Five Persian calls lose their package
-    binding. Three Filetype tests also need a registry-to-method edge.
-    Contrast those with the 13 remaining Colorlog fallbacks, where
-    fixtures and formatter construction determine reach. Preserve bypass
-    controls, unresolved bindings, registration and independent setup.
-    Require a new source-selected transfer sample, strict affected gains
-    against every reference, independent precision reporting and the
-    existing safety, resource and cold replay gates.
+73. **Implemented offline package exports and ordered registry dispatch.**
+    The [bilateral proofs](../datasets/package-dispatch-v1/README.md)
+    recover five Persian calls and three Filetype comparisons with
+    no new development false positives. The raw JXL return, earlier
+    JPEG match and Persian bypasses stay excluded. Four Filetype
+    judgments remain uncertain. The separate formatter trace retains
+    the affected setup path, both edits and 13 Colorlog false positives.
+
+    The [first fresh result](../datasets/package-dispatch-v1/FRESH.md)
+    ties every reference at 14/19 classified precision and 14/16
+    recall. Keep this candidate offline. The sample contains no
+    qualifying wildcard change or edited first-match handler. Treat
+    these three changes as development material going forward.
+
+    **Next accuracy work.** Trace Cucco's two missed batch callers
+    from setup through file processing to the edited normalizer. Keep
+    watcher scheduling uncertain without a source guarantee. Test
+    whether the formatter analysis can close independent logging and
+    registration paths. Seek previously unused wildcard and ordered
+    predicate changes under a new predeclared screen. Preserve all
+    prior vetoes and require a strict fresh affected-count gain over
+    every reference at a common comparison point, no protected losses,
+    independent precision accounting, cold replay and the existing
+    safety and resource limits.
 
     **Development and product work.** Use the
     [cost profile](../datasets/module-scope-v1/PERFORMANCE.md) before
