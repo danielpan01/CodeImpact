@@ -8905,3 +8905,126 @@ previously tracked data files matched the merge. The local CLI is
 the only new reviewer interface. No dashboard behavior changed, so
 browser checks were outside this change. The unstaged changes have
 no hosted run.
+
+## Exported helper calls and guarded loops v1
+
+The baseline was the clean merge of PR #172 at
+`cf2af9e831b58c755d641607c04dfe2f951f6358`. Local and remote main
+matched and [baseline CI](https://github.com/danielpan01/CodeImpact/actions/runs/51733974166)
+passed all six jobs. Before edits, `PYTHONHASHSEED=11 make evaluate-batch-pipeline`
+reproduced the 397-case report with SHA-256
+`0b80f22199020710032cb492f0698bbca79d653dbafa93c05c8f83cf1df54a46`.
+All 397 cases entered the development set. Historical receipts remain
+separate from this [offline comparison](../datasets/exported-helper-v1/README.md).
+
+### Recovery and retained recommendations
+
+The [eight unchanged Split Folders tests](../datasets/exported-helper-v1/GUARD.md)
+gain their missing call to the package export. Every possible first
+class reaches the existing helper's comparison at line 249 in both
+revisions. The ordinary input provides 11 and 9 files, the prefix
+input 5 and 4 complete groups. The unbalanced request for 10 can
+fail on the first class. No comparison changes truth value on these
+inputs. The authored equality case distinguishes reach from a changed
+outcome. The invalid input and ratio controls gain no evidence.
+
+Relative to the frozen batch order, helper and combined gain
+1, 3, 5, 8 and 8 affected picks at 1, 3, 5, 10 and all in each pool.
+The former two-case batch sample goes from 11/63 classified precision
+and 11/19 recall to 19/71 and 19/19 for whole heads. Unchanged tests
+go from 10/62 and 10/18 to 18/70 and 18/18. The numerator increased.
+Zero draft false positives were removed or introduced. Earlier ranks
+and evidence are preserved, including both Cucco, five Persian and
+three Filetype recoveries. The two watcher and four Filetype uncertain
+judgments remain. The HTTP and scope vetoes remain in force.
+
+[Valideer's three traces](../datasets/exported-helper-v1/FACTORY.md)
+are diagnostic only. The front-inserted factory list accepts the local
+function at Condition, but accepts the classes int and float earlier
+at Type. In both revisions the parser path is independent of the
+companion test module. Its added import and registration of a new
+method leave collection and setup isolation unresolved. All 52 draft
+false positives remain, as do all 11 affected definitions.
+
+### First fresh result
+
+The [predeclared search](../datasets/exported-helper-v1/screen/PROTOCOL.md)
+covered 3,386 pairs across 80 pinned histories. Two exported-helper
+changes and two file pipelines qualified. Each has an unchanged
+source witness and independent bypass. Poyo uses a parametrized
+fixture. Readsql passes a file path through a nested helper. The
+[trace and exclusions](../datasets/exported-helper-v1/screen/TRACE.md)
+describe the source-only review, including the discarded overlapping
+history. Both groups filled. No new case replicated the particular
+directory-count shape. These are 100 draft source judgments pending
+independent review, with no target imports, installations, checkouts
+or executions.
+
+After the implementation, eight references, labels, protocol and
+decision rules were frozen, the [first result](../datasets/exported-helper-v1/FRESH.md)
+tied all eleven arms on all four cases at every cutoff. Whole-head
+precision and recall were 39/45 and 39/49 uncapped. Unchanged results
+were 38/44 and 38/48. Partial JSON Parser accounts for all ten affected
+misses and all three unselected uncertain definitions. Four Poyo and
+two Readsql draft false positives remained. There is no fresh recall,
+ranking, precision or operation evidence gain. See the [budget tables](../datasets/exported-helper-v1/METRICS.md)
+for denominators, saturated cutoffs and inherited substitutions.
+
+### Performance and decision
+
+The [fresh-process trial and profile](../datasets/exported-helper-v1/PERFORMANCE.md)
+preserve the earlier +27.679% Riprova observation. The prior package
+median already exceeded shipped by 47.531 ms. The batch projection
+on a fixed parent without a capture cost 14.310 µs of CPU and did
+no fixture proof work. Inherited analysis includes 162 AST parses
+versus 76 shipped. Validation independently rebuilds both indexes
+outside the timer. The substantial timing variation precludes assigning
+the entire old 19.819 ms package-to-batch difference to a particular
+cause. Local reuse of verified provider syntax reduced Split Folders
+inspection from 427.943 to 194.251 ms of CPU with identical proofs.
+Release trials remained uncached.
+
+| Workload | Combined median ms | Worst time increase | Limit | Largest RSS increase MiB |
+| --- | ---: | ---: | ---: | ---: |
+| python-aioretry | 81.351 | +25.631% vs async | +25% | 0.422 |
+| Riprova | 293.991 | +24.635% vs HTTP | +20% | 2.547 |
+| Traitlets | 1538.507 | +1.568% vs transfer | +10% | 4.562 |
+
+Riprova was +16.175% against shipped in this trial. The limit applies
+against every reference. All memory comparisons passed the +12 MiB
+cap. In the separate active Cucco trial, uncaptured batch took
+183.393 ms, captured batch 654.141 ms and combined 663.646 ms.
+**Keep the candidate offline.** The strict fresh gain and two time
+limits failed. Production selection, ranking and schemas are unchanged.
+
+### Local verification
+
+The [command log and hashes](../datasets/exported-helper-v1/COMMANDS.md)
+cover the baseline, accuracy audit and 23 other historical evaluations.
+The 290 focused checks and 1,209 tests in `make check-fast` passed.
+The fast target also ran both standard evaluations. Reproduce the new
+study and inspect the two traces from the repository root.
+
+```sh
+make evaluate-exported-helper
+make compare-helper TEST=tests/test_split.py::test_split_fixed_oversample_unbalanced FORMAT=json
+make compare-helper CASE=batch_factory CANDIDATE=factory TEST=valideer/tests/test_validators.py::TestValidator.test_int
+make benchmark-helper > /tmp/codeimpact-helper-trial.json
+make profile-helper > /tmp/codeimpact-helper-profile.json
+```
+
+The report SHA-256 is
+`6dbb108efdbe16e7cd555a24612f87edbec8772d679b1ecc482cec34f8ff8e3e`.
+Independent checks covered 44,110 scores, 96,240 comparisons, 1,898
+paths and 343 detail views. All 971 tracked historical data files
+matched their Git objects. The comparison tool is local. No dashboard
+behavior changed, so browser checks were outside this change.
+
+All four cold replays matched the report, budget matrix and first
+fresh result with seeds 11 and 73 in both file orders. The full
+`make check TEST_WORKERS=6` run passed 5,910 tests with 92% reported
+coverage and built the web application. The one macOS skip passed
+separately under Linux. The 116 warnings concerned the test client
+and invalid escape sequences in historical source. `make verify-pilot`
+passed before and after the rebuild. These changes have local checks
+only.
