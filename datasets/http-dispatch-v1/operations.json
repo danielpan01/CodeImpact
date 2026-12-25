@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "review": "draft",
+  "cases": {
+    "aiohttp_methods": [
+      {
+        "operation": "method membership",
+        "base": ["aiohttp_retry/client.py", 92, 92],
+        "head": ["aiohttp_retry/client.py", 92, 92],
+        "reach": ["tests/test_client.py::test_internal_error"],
+        "bypass": ["tests/test_client.py::test_pass_bad_urls"]
+      },
+      {
+        "operation": "method set assignment",
+        "base": ["aiohttp_retry/retry_options.py", 35, 35],
+        "head": ["aiohttp_retry/retry_options.py", 35, 35],
+        "reach": ["tests/test_client.py::test_internal_error", "tests/test_client.py::test_pass_bad_urls", "tests/test_retry_options.py::test_list_retry", "tests/test_retry_options.py::test_jitter_retry", "tests/test_retry_options.py::test_random_retry"],
+        "bypass": []
+      }
+    ],
+    "httpx_retry_sleep": [
+      {
+        "operation": "async delay argument",
+        "base": ["httpx_retries/retry.py", 208, 208],
+        "head": ["httpx_retries/retry.py", 223, 223],
+        "reach": ["tests/test_transport.py::test_async_failed_request"],
+        "bypass": ["tests/test_transport.py::test_async_successful_request"]
+      },
+      {
+        "operation": "exception policy insertion",
+        "base": null,
+        "head": ["httpx_retries/retry.py", 113, 115],
+        "reach": ["tests/test_transport.py::test_async_failed_request", "tests/test_transport.py::test_async_successful_request"],
+        "bypass": [
+          "tests/test_retry.py::test_retry_validation_invalid_jitter",
+          "tests/test_retry.py::test_retry_validation_negative_attempts",
+          "tests/test_retry.py::test_retry_validation_negative_backoff_factor",
+          "tests/test_retry.py::test_retry_validation_negative_jitter",
+          "tests/test_retry.py::test_retry_validation_negative_max_backoff_wait",
+          "tests/test_retry.py::test_retry_validation_negative_total",
+          "tests/test_retry.py::test_retry_validation_zero_max_backoff_wait"
+        ]
+      }
+    ]
+  }
+}

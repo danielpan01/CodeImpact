@@ -8,16 +8,24 @@ export const categories = {
   other: "Other explanation",
 } as const;
 export type Category = keyof typeof categories;
+export const reviewLimits = ["1", "3", "5", "10"] as const;
 export type TestControls = {
+  limit: "all" | (typeof reviewLimits)[number];
   query: string;
   category: "all" | Category;
   sort: "analysis" | "name" | "file" | "priority";
 };
 export const defaultTestControls: TestControls = {
+  limit: "all",
   query: "",
   category: "all",
   sort: "analysis",
 };
+
+export function targetName(recommendation: Recommendation) {
+  const [file, name] = recommendation.evidence_path.at(-1)!.split("::");
+  return name === "<module>" ? file : name;
+}
 
 export function explanationCategory(reason: string): Category {
   switch (reason) {
@@ -36,6 +44,18 @@ export function explanationCategory(reason: string): Category {
 
 // Code-point ordering and a stable symbol tie-breaker are locale independent.
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+export function rankedPool(
+  recommendations: Recommendation[],
+  limit: TestControls["limit"],
+) {
+  // Searching or sorting within the first K must never promote a
+  // lower-ranked result into the original analysis budget.
+  return limit === "all"
+    ? recommendations
+    : recommendations.slice(0, Number(limit));
+}
+
 export function reviewTests(
   recommendations: Recommendation[],
   controls: TestControls,
@@ -45,7 +65,7 @@ export function reviewTests(
     .toLowerCase()
     .split(/\s+/)
     .filter(Boolean);
-  const result = recommendations.filter(
+  const result = rankedPool(recommendations, controls.limit).filter(
     (r) =>
       (controls.category === "all" ||
         explanationCategory(r.reason) === controls.category) &&

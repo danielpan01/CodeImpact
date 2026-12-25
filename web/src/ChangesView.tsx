@@ -143,7 +143,9 @@ export function ChangesView({
             <summary>
               Changed files & symbols{" "}
               <span>
-                {groups.size} files · {report.changes.length} symbols
+                {groups.size} {groups.size === 1 ? "file" : "files"} ·{" "}
+                {report.changes.length}{" "}
+                {report.changes.length === 1 ? "symbol" : "symbols"}
               </span>
             </summary>
             <nav className="change-list" aria-label="Changed symbols by file">

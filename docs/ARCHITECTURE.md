@@ -443,6 +443,29 @@ the source definition as its target. Ordinary traversal and fan-in scoring
 apply, including before-only evidence for a removed target. The rule emits no
 new edge kind and uses the existing report schemas 2.0 and 2.1.
 
+## Offline HTTP dispatch and review
+
+[The HTTP comparison](../datasets/http-dispatch-v1/README.md) builds on
+the frozen policy-transfer implementation in a separate evaluator.
+Constructor reachability, response dispatch and validation exits have
+independent entry points and controls. Values carry source ranges.
+Every added hop points from caller to dependency. Both revisions must
+agree on the path. Diagnostic exits and exclusions have separate rules.
+Suppressing an isolated recommendation leaves the prior witness in the
+ledger and the original call in the graph. The evaluator rebuilds the
+source indexes and validates the resulting report. The ranking layer
+uses one semantic tier, then the heuristic score and stable ID. It never
+reads the draft labels. [Bounds and failure modes](../datasets/http-dispatch-v1/PROOF.md)
+
+The normal API, analyzer, report versions and ordered exports are
+unchanged. The Tests workspace applies a review limit to original ranks
+before search, filtering and display sorting. Navigation to Changes
+preserves the selected recommendation and return state. The separate
+[offline comparison](DASHBOARD_REVIEW.md) reads a bounded local JSON
+file. It validates its shape and witness chains without calling the
+analysis API. Receipt provenance and source correctness require the
+offline Python verifier. A locally edited file cannot certify itself.
+
 ## Impact and ranking
 
 Multi-source reverse breadth-first search starts at propagation seeds. A visited set

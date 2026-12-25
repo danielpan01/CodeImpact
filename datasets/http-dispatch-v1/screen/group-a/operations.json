@@ -1,0 +1,65 @@
+{
+  "cases": {
+    "reqstorm_rounds": {
+      "base": [
+        "reqt/_client.py",
+        347,
+        362
+      ],
+      "bypasses": "tests/test_stream.py::test_streams_results_as_they_complete",
+      "head": [
+        "reqt/_client.py",
+        540,
+        540
+      ],
+      "operation": "Dispatch the initial request stream through the new retry-round executor.",
+      "reaches": "tests/test_fetch_all.py::test_retries_retryable_status"
+    },
+    "resilient_delay": {
+      "base": [
+        "resilient_http/retry_policy.py",
+        55,
+        55
+      ],
+      "bypasses": "tests/test_http_errors.py::test_no_retry_on_400",
+      "head": [
+        "resilient_http/retry_policy.py",
+        74,
+        75
+      ],
+      "operation": "Evaluate the next delay with a new guard on the backoff callable.",
+      "reaches": "tests/test_retry.py::test_retry_on_503"
+    },
+    "rtry_context": {
+      "base": [
+        "rtry/_scheduler.py",
+        26,
+        27
+      ],
+      "bypasses": "tests/test_retry.py::TestRetry.test_single_attempt",
+      "head": [
+        "rtry/_scheduler.py",
+        28,
+        28
+      ],
+      "operation": "Compute the remaining interval for a scheduled retry timeout.",
+      "reaches": "tests/test_retry.py::TestRetry.test_timeout_without_delay"
+    },
+    "tornado_status": {
+      "base": [
+        "tornado_retry_client/__init__.py",
+        77,
+        79
+      ],
+      "bypasses": "tests/test_retry_client.py::TestRetryClient.test_with_default_http_client",
+      "head": [
+        "tornado_retry_client/__init__.py",
+        83,
+        83
+      ],
+      "operation": "Check the failed response code before scheduling another request.",
+      "reaches": "tests/test_retry_client_function.py::TestRetryFunction.test_error"
+    }
+  },
+  "version": "1"
+}

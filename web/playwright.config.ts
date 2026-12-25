@@ -1,3 +1,4 @@
+import { availableParallelism } from "node:os";
 import { defineConfig, devices } from "@playwright/test";
 
 // Isolated servers ensure tests exercise this checkout, not stale user processes.
@@ -5,6 +6,9 @@ const apiPort = 8002;
 const webPort = 5174;
 
 export default defineConfig({
+  // Heavy fixtures share the same bounded analysis service. Cap browser
+  // concurrency without increasing the production worker timeout.
+  workers: Math.min(3, Math.max(1, Math.floor(availableParallelism() / 2))),
   testDir: "./tests",
   testIgnore: "**/quality/**",
   outputDir: "test-results/e2e",
@@ -61,6 +65,7 @@ export default defineConfig({
       name: "firefox",
       testMatch: [
         "**/release.spec.ts",
+        "**/impact.spec.ts",
         "**/saved-report.spec.ts",
         "**/pilot.spec.ts",
         "**/diagnostics.spec.ts",
@@ -71,6 +76,7 @@ export default defineConfig({
       name: "webkit",
       testMatch: [
         "**/release.spec.ts",
+        "**/impact.spec.ts",
         "**/saved-report.spec.ts",
         "**/pilot.spec.ts",
         "**/diagnostics.spec.ts",
@@ -81,6 +87,7 @@ export default defineConfig({
       name: "webkit-phone",
       testMatch: [
         "**/release.spec.ts",
+        "**/impact.spec.ts",
         "**/saved-report.spec.ts",
         "**/pilot.spec.ts",
         "**/diagnostics.spec.ts",

@@ -2,30 +2,42 @@ import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { layouts, renderState, settle, type State, type Theme } from "./states";
 
-const cases: [State, keyof typeof layouts, Theme, string?][] = [
+// Reuse unchanged captures by name. Keep earlier generations intact when
+// introducing reviewed screenshots of the updated recommendation workspace.
+type VisualCase = [
+  state: State,
+  layout: keyof typeof layouts,
+  theme: Theme,
+  selector?: string,
+  prefix?: string,
+];
+const cases: VisualCase[] = [
   ["entry", "desktop", "light"],
-  ["entry", "phone", "dark"],
+  ["entry", "phone", "dark", undefined, "offline-"],
   ["saved-report", "desktop", "light"],
   ["saved-report", "phone", "dark"],
   ["tests", "desktop", "light"],
   ["tests", "desktop", "dark"],
   ["tests", "phone", "light"],
+  ["review-limit", "desktop", "light"],
+  ["comparison", "desktop", "dark"],
+  ["comparison", "phone", "light", ".comparison"],
   ["review-plan", "desktop", "light", ".review-plan-dialog"],
-  ["review-plan", "phone", "dark", ".review-plan-dialog"],
+  ["review-plan", "phone", "dark", ".review-plan-dialog", ""],
   ["evidence", "phone", "dark", ".detail-panel"],
   ["map", "desktop", "dark", ".explorer-layout"],
   ["changes", "desktop", "light", ".explorer-layout"],
   ["mixed", "phone", "dark", ".app-shell"],
   ["deleted", "phone", "light", ".graph-panel"],
-  ["diagnostics", "desktop", "light", ".diagnostics"],
+  ["diagnostics", "desktop", "light", ".diagnostics", ""],
   ["diagnostics", "phone", "dark", ".diagnostics"],
   ["empty", "phone", "light", ".app-shell"],
-  ["zero-discovery", "desktop", "dark"],
-  ["error", "phone", "dark"],
-  ["loading", "desktop", "light"],
+  ["zero-discovery", "desktop", "dark", undefined, "review-workspace-"],
+  ["error", "phone", "dark", undefined, "offline-"],
+  ["loading", "desktop", "light", undefined, "offline-"],
 ];
 
-for (const [state, layout, theme, selector] of cases) {
+for (const [state, layout, theme, selector, prefix = "impact-"] of cases) {
   test.describe(`${state}-${layout}-${theme}`, () => {
     test.use({
       viewport: layouts[layout],
@@ -65,17 +77,7 @@ for (const [state, layout, theme, selector] of cases) {
         });
       }
       const target = selector ? page.locator(selector) : page;
-      // Preserve the earlier screenshots for report screens with a new toolbar.
-      const prefix = ["tests", "mixed", "empty", "zero-discovery"].includes(
-        state,
-      )
-        ? "review-workspace-"
-        : "";
-      // Entry, loading and server-error screens now include the offline picker.
-      const entryPrefix = ["entry", "loading", "error"].includes(state)
-        ? "offline-"
-        : "";
-      const name = `${entryPrefix}${prefix}${state}-${layout}-${theme}.png`;
+      const name = `${prefix}${state}-${layout}-${theme}.png`;
       try {
         if (process.env.QUALITY_MODE === "preview") {
           await target.screenshot({

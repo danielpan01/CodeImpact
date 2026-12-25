@@ -12,7 +12,9 @@ CodeImpact turns a code change into an inspectable dependency graph and a priori
 
 ## See the impact
 
-![CodeImpact Tests workspace and evidence inspector](docs/media/milestone8a/after-desktop-light-tests.png)
+![Review limit and bilateral evidence](web/tests/quality/baselines/impact-review-limit-desktop-light.png)
+
+Limit the visible ranks for review, inspect each dependency, then return from changed code without losing your place. The complete report stays available. [Dashboard walkthrough](docs/DASHBOARD_REVIEW.md) · [Offline HTTP comparison](datasets/http-dispatch-v1/README.md) · [Engineering report](docs/HTTP_DISPATCH.md)
 
 *The refined workspace opens in Tests, with rounded shared controls, a distinct evidence surface and a saved light/dark preference. [Entry screen](docs/media/milestone8a/after-desktop-light-entry.png) · [Dark theme](docs/media/milestone8a/after-desktop-dark-tests.png) · [Focused map](docs/media/milestone8a/after-desktop-dark-map.png) · [Before/after and verification](docs/FRONTEND_MILESTONE8A.md). Milestone 8A merged in [PR #13](https://github.com/danielpan01/CodeImpact/pull/13). Milestone 8B adds searchable analysis diagnostics; see [grouping, counts and verification](docs/FRONTEND_MILESTONE8B.md).*
 
@@ -848,6 +850,30 @@ npm run format:check
 npm run quality:container -- visual
 npm run quality:container -- a11y
 ```
+
+### Inspect HTTP evidence locally
+
+The offline [HTTP dispatch study](datasets/http-dispatch-v1/README.md)
+recovers 25 of the previous 27 missed aiohttp-retry definitions under
+the documented setup assumptions. It removes seven HTTPX validation
+recommendations and moves the failed async request from rank 47 to 1
+among unchanged tests. These are development results against draft labels.
+The shipped analyzer and report schemas are unchanged.
+
+```sh
+make check-fast
+make audit-accuracy
+make evaluate-http-dispatch
+make compare-impact CASE=httpx_retry_sleep REFERENCE=transfer CANDIDATE=combined BUDGET=5 POOL=unchanged
+make explain-impact CASE=aiohttp_methods TEST=tests/test_client.py::test_additional_params ENGINE=combined
+make compare-impact FORMAT=json > reports/httpx-comparison.json
+```
+
+Open [the local comparison](http://127.0.0.1:5173/?compare) with
+`make dev` running and choose the exported JSON. The browser reads the file
+locally. [More commands and reproducibility](datasets/http-dispatch-v1/GUIDE.md).
+Run `make setup-python` once for an older virtual environment to install
+the locked test runners. `make check` remains the full release check.
 
 ### Compare a pinned test budget locally
 

@@ -26,16 +26,6 @@ export function PathRevision({
   return (
     <p className="path-revision">
       <span className={`revision-badge ${recommendation.path_revision}`}>
-        {
-          {
-            before: "Before only",
-            after: "After only",
-            both: "Both revisions",
-            mixed: "Mixed revisions",
-          }[recommendation.path_revision]
-        }
-      </span>
-      <span>
         {labels[recommendation.path_revision]}
         {recommendation.path_revision === "mixed" &&
           ". This combined path is a conservative estimate."}

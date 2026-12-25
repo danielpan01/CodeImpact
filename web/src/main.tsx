@@ -1,5 +1,7 @@
 import {
   StrictMode,
+  lazy,
+  Suspense,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -25,6 +27,86 @@ import { defaultTestControls } from "./test-review";
 import type { Viewport } from "@xyflow/react";
 import { useTheme } from "./theme";
 
+const ComparisonView = lazy(() => import("./ComparisonView"));
+function WorkspaceHeader({
+  theme,
+  toggleTheme,
+  comparison = false,
+  accessRequired = false,
+}: ReturnType<typeof useTheme> & {
+  comparison?: boolean;
+  accessRequired?: boolean;
+}) {
+  return (
+    <header className="topbar">
+      <a className="brand" href="/" aria-label="CodeImpact home">
+        <span className="brand-mark">
+          <Icon name="impact" />
+        </span>
+        <span>
+          Code<span className="brand-emphasis">Impact</span>
+        </span>
+      </a>
+      <span className="nav-context">
+        {comparison ? "Offline comparison" : "Developer workspace"}
+      </span>
+      <div className="top-actions">
+        <span className="local-status">
+          <i />{" "}
+          {comparison
+            ? "Read-only"
+            : accessRequired
+              ? "Pilot service"
+              : "Local analysis"}
+        </span>
+        <button
+          className="theme-toggle"
+          aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
+          title="Switch light or dark appearance"
+          onClick={toggleTheme}
+        >
+          <Icon name={theme === "light" ? "moon" : "sun"} />
+          <span>{theme === "light" ? "Dark" : "Light"}</span>
+        </button>
+        {comparison ? (
+          <a href="/">
+            {" "}
+            <Icon name="back" /> Dashboard
+          </a>
+        ) : (
+          <a
+            href="/docs"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="API reference"
+          >
+            <span className="top-link-label">API reference</span>{" "}
+            <Icon name="external" />
+          </a>
+        )}
+      </div>
+    </header>
+  );
+}
+
+function OfflineComparison() {
+  const theme = useTheme();
+  return (
+    <div className="app-shell">
+      <WorkspaceHeader {...theme} comparison />
+      <Suspense
+        fallback={
+          <main>
+            <p role="status">Loading comparison…</p>
+          </main>
+        }
+      >
+        <ComparisonView />
+      </Suspense>
+    </div>
+  );
+}
+
 type View = "tests" | "graph" | "changes";
 function App() {
   const { theme, toggleTheme } = useTheme();
@@ -47,6 +129,8 @@ function App() {
   const [openingFile, setOpeningFile] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [selectedChange, setSelectedChange] = useState<string | null>(null);
+  const [returnTest, setReturnTest] = useState<string | null>(null);
+  const testPosition = useRef({ list: 0, page: 0 });
   const [showModules, setShowModules] = useState(false);
   const [query, setQuery] = useState("");
   const [testControls, setTestControls] = useState(defaultTestControls);
@@ -79,6 +163,7 @@ function App() {
       | "snapshot"
       | "evidence"
       | "explorer"
+      | "test"
       | "back"
       | "error";
     force?: boolean;
@@ -123,6 +208,17 @@ function App() {
         else explorer.current?.focus();
         break;
       }
+      case "test": {
+        const panel = explorer.current;
+        if (!panel) break;
+        const list = panel.querySelector(".test-list");
+        if (list) list.scrollTop = testPosition.current.list;
+        window.scrollTo({ top: testPosition.current.page });
+        const row =
+          panel.querySelector<HTMLButtonElement>(".test-row.selected");
+        (row ?? panel).focus({ preventScroll: true });
+        break;
+      }
     }
   }, [focusRequest]);
   useEffect(() => {
@@ -165,6 +261,8 @@ function App() {
     setOrigin(origin);
     setReportSession((session) => session + 1);
     setEvidenceOpen(false);
+    setReturnTest(null);
+    testPosition.current = { list: 0, page: 0 };
     setSelected(next.recommendations[0]?.symbol ?? null);
     setSelectedChange(
       next.recommendations[0]?.evidence_path.at(-1) ?? next.changed[0] ?? null,
@@ -278,20 +376,49 @@ function App() {
       if (version === requestVersion.current) setBusy(false);
     }
   }
-  function showEvidence(id?: string, force = false) {
-    evidenceTrigger.current = document.activeElement as HTMLElement;
+  function rememberPosition() {
+    const list = explorer.current?.querySelector(".test-list");
+    // In compact layouts the inspector hides the list and reflows the page.
+    // Keep the last position from before the user opened the inspector.
+    if (list?.getClientRects().length) {
+      testPosition.current = { list: list.scrollTop, page: window.scrollY };
+    }
+  }
+  function showEvidence(id?: string, force = false, trigger?: HTMLElement) {
+    rememberPosition();
+    evidenceTrigger.current =
+      trigger ?? (document.activeElement as HTMLElement);
     if (id) setSelected(id);
     setEvidenceOpen(true);
     setFocusRequest({ target: "evidence", force });
   }
   function closeEvidence() {
     setEvidenceOpen(false);
-    setFocusRequest({ target: "back" });
+    setFocusRequest({
+      target: evidenceTrigger.current?.classList.contains("test-row")
+        ? "test"
+        : "back",
+    });
   }
 
   function changeView(next: View) {
+    if (next === "changes" && view === "tests") {
+      rememberPosition();
+      setReturnTest(
+        report?.recommendations.some((r) => r.symbol === selected)
+          ? selected
+          : null,
+      );
+    } else if (next !== "changes") {
+      setReturnTest(null);
+    }
     setView(next);
     setEvidenceOpen(false);
+  }
+  function backToTest() {
+    setSelected(returnTest);
+    changeView("tests");
+    setFocusRequest({ target: "test" });
   }
   function openCode(id: string | null) {
     setSelectedChange(id);
@@ -312,40 +439,11 @@ function App() {
       <a className="skip-link" href="#review-workspace">
         Skip to workspace
       </a>
-      <header className="topbar">
-        <a className="brand" href="/" aria-label="CodeImpact home">
-          <span className="brand-mark">
-            <Icon name="impact" />
-          </span>
-          <span>
-            Code<span className="brand-emphasis">Impact</span>
-          </span>
-        </a>
-        <span className="nav-context">Developer workspace</span>
-        <div className="top-actions">
-          <span className="local-status">
-            <i /> {accessRequired ? "Pilot service" : "Local analysis"}
-          </span>
-          <button
-            className="theme-toggle"
-            aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
-            title="Switch light or dark appearance"
-            onClick={toggleTheme}
-          >
-            <Icon name={theme === "light" ? "moon" : "sun"} />
-            <span>{theme === "light" ? "Dark" : "Light"}</span>
-          </button>
-          <a
-            href="/docs"
-            target="_blank"
-            rel="noreferrer"
-            aria-label="API reference"
-          >
-            <span className="top-link-label">API reference</span>{" "}
-            <Icon name="external" />
-          </a>
-        </div>
-      </header>
+      <WorkspaceHeader
+        theme={theme}
+        toggleTheme={toggleTheme}
+        accessRequired={accessRequired}
+      />
       <main>
         <div className="workspace-bar">
           <span>
@@ -492,7 +590,7 @@ function App() {
           />
         </div>
         {report ? (
-          <>
+          <div>
             <ReportContext report={report} origin={origin} />
             <div className="workspace-nav" id="review-workspace">
               <nav className="view-toggle" aria-label="Explorer view">
@@ -506,7 +604,11 @@ function App() {
                   <button
                     key={id}
                     aria-pressed={view === id}
-                    onClick={() => changeView(id)}
+                    onClick={() =>
+                      id === "tests" && returnTest
+                        ? backToTest()
+                        : changeView(id)
+                    }
                   >
                     <Icon name={icon} />
                     {label}
@@ -559,14 +661,24 @@ function App() {
                           ? "Dependency map"
                           : "Changed code"}
                     </h2>
-                    <p>
+                    <p id="review-scope">
                       {view === "tests"
-                        ? "Prioritized by static evidence. Scores are heuristics, not failure probabilities."
+                        ? report.recommendations.length > 1
+                          ? "Limit by analysis rank for review only. Filters apply within that limit. Keep running the full suite."
+                          : "Prioritized by static evidence. Scores are heuristics, not failure probabilities."
                         : view === "graph"
                           ? "Select a symbol to inspect its dependencies and revision evidence."
                           : "Before and after · exact analyzed source"}
                     </p>
                   </div>
+                  {view === "changes" && returnTest && (
+                    <button
+                      className="secondary back-to-test"
+                      onClick={backToTest}
+                    >
+                      <Icon name="back" /> Back to test
+                    </button>
+                  )}
                 </div>
                 {view === "tests" ? (
                   <TestsView
@@ -574,7 +686,7 @@ function App() {
                     setControls={setTestControls}
                     report={report}
                     selected={selected}
-                    onSelect={showEvidence}
+                    onSelect={(id, trigger) => showEvidence(id, false, trigger)}
                     onChanges={() =>
                       openCode(selectedChange ?? report.changed[0] ?? null)
                     }
@@ -619,16 +731,24 @@ function App() {
                 headingRef={evidenceHeading}
               />
             </div>
-            <AnalysisDiagnostics key={reportSession} report={report} />
-          </>
+          </div>
         ) : (
           <div id="review-workspace" />
         )}
+        {report && <AnalysisDiagnostics key={reportSession} report={report} />}
         <footer>
           <span>
             CodeImpact <span className="separator">/</span> Explainable
             change-impact analysis
           </span>
+          <a
+            href="/?compare"
+            className="comparison-link"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Compare experiments <Icon name="external" />
+          </a>
           <span>Python · source as data</span>
         </footer>
       </main>
@@ -637,6 +757,10 @@ function App() {
 }
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    {new URLSearchParams(location.search).has("compare") ? (
+      <OfflineComparison />
+    ) : (
+      <App />
+    )}
   </StrictMode>,
 );

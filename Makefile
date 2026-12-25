@@ -1,16 +1,23 @@
 .PHONY: setup dev check demo evaluate evaluate-real evaluate-real-v2 evaluate-real-v3 evaluate-real-v4 evaluate-real-v4-unittest evaluate-real-v4-variadic evaluate-real-v4-parameter-rows evaluate-real-v4-reexports evaluate-real-v5 evaluate-real-v5-equality evaluate-real-v5-factories evaluate-real-v5-first-assertion evaluate-real-v5-less-than evaluate-real-v5-inequality evaluate-real-v5-dictionary-inequality evaluate-real-v5-parameterized-less-than evaluate-real-v5-string-parameter-less-than evaluate-real-v5-raises-less-than evaluate-real-v5-raises-greater-than evaluate-real-v5-keyed-extrema evaluate-real-v5-keyed-parameters evaluate-real-v5-parameter-dictionary-equality evaluate-real-v5-parameter-replace-equality evaluate-real-v5-comparison-helper evaluate-real-v5-dictionary-comparison-helper evaluate-real-v5-namespace-callback evaluate-real-v5-warning-callback evaluate-real-v6 evaluate-real-v6-xml-declaration evaluate-real-v6-xml-formatting evaluate-real-v6-xml-attr-prefix evaluate-real-v6-xml-text-formatting evaluate-real-v6-xml-selective-cdata evaluate-real-v6-xml-cdata-callback evaluate-real-v6-xml-postprocessor evaluate-real-v6-dotenv-usecwd evaluate-real-v6-tokenize-middle evaluate-real-v6-pytest-registration evaluate-real-v6-regex-initializer evaluate-real-v6-token-operations evaluate-real-v6-regex-helpers evaluate-real-v6-token-pipelines evaluate-real-v6-token-string-parts evaluate-real-v6-token-adjacent-strings evaluate-real-v6-token-versioned-fstrings evaluate-real-v6-token-cli evaluate-real-v6-token-curly-escape evaluate-real-v6-token-roundtrip evaluate-real-v6-dotenv-values evaluate-real-v7 pilot benchmark serve verify-pilot
-setup:
-	python3 -m venv .venv
-	.venv/bin/python -m pip install -r requirements-dev.lock
-	.venv/bin/python -m pip install --no-deps -e .
+.PHONY: setup-python
+setup: setup-python
 	cd web && npm ci
+setup-python:
+	python3 -m venv .venv
+	.venv/bin/python -m pip install -r requirements-dev.lock -r requirements-check.lock
+	.venv/bin/python -m pip install --no-deps -e .
 dev:
 	.venv/bin/python scripts/dev.py
-check:
+# Keep each evaluator in its own process. Workers share no mutable analyzer state.
+TEST_WORKERS ?= 4
+COVERAGE_CORE ?= sysmon
+.PHONY: check-static check-fast
+check-static:
 	.venv/bin/ruff check src tests scripts
 	.venv/bin/ruff format --check src tests scripts
 	.venv/bin/mypy src
-	.venv/bin/pytest
+check: check-static
+	COVERAGE_CORE=$(COVERAGE_CORE) .venv/bin/pytest -n $(TEST_WORKERS) --dist worksteal --durations=20
 	cd web && npm run build
 demo:
 	.venv/bin/codeimpact --demo
@@ -473,3 +480,20 @@ evaluate-policy-transfer:
 
 compare-policy:
 	@.venv/bin/python -m scripts.compare_policy
+
+.PHONY: evaluate-http-dispatch audit-accuracy compare-impact explain-impact benchmark-impact profile-impact
+evaluate-http-dispatch:
+	.venv/bin/python -m scripts.evaluate_http_dispatch $(IMPACT_FLAGS)
+audit-accuracy:
+	.venv/bin/python -m scripts.impact_audit
+compare-impact:
+	@.venv/bin/python -m scripts.compare_impact
+explain-impact:
+	@.venv/bin/python -m scripts.compare_impact --explain
+benchmark-impact:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_impact
+profile-impact:
+	@.venv/bin/python -m scripts.profile_impact
+check-fast: check-static
+	.venv/bin/pytest --no-cov tests/test_http_*.py tests/test_impact_*.py tests/test_revision_evidence.py tests/test_transfer_replay.py
+	$(MAKE) evaluate evaluate-fixed-budget

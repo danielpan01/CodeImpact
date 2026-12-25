@@ -316,14 +316,14 @@ summary {
 }
 .skip-link {
   position: fixed;
-  top: -80px;
+  top: 8px;
   left: 16px;
   padding: 12px;
   z-index: 100;
   background: var(--panel);
 }
-.skip-link:focus {
-  top: 8px;
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
 }
 .topbar {
   min-height: 64px;
@@ -796,6 +796,22 @@ main {
   font-size: 13px;
   line-height: 1.4;
   color: var(--muted);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.reason-label code {
+  font-size: 0.95em;
+  font-weight: 600;
+  color: var(--ink);
+}
+.reason-label .revision-badge {
+  margin-left: 6px;
+}
+.reason-label.fixture {
+  color: var(--added);
+}
+.reason-label.changed {
+  color: var(--changed);
 }
 .reason-label .icon {
   width: 15px;
@@ -1035,6 +1051,34 @@ main {
   font-size: 16px;
   line-height: 1.4;
 }
+.recommendation-reason > p {
+  font-size: 13px;
+}
+.change-summary {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  padding: 10px 12px;
+  margin: 12px 0 6px;
+  background: var(--panel);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-badge);
+  overflow-wrap: anywhere;
+}
+.change-summary > span {
+  font-weight: 600;
+  color: var(--muted);
+}
+.change-summary > span::first-letter {
+  text-transform: uppercase;
+}
+.change-summary small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.back-to-test {
+  flex-shrink: 0;
+}
 .path-revision {
   font-size: 12px;
   line-height: 1.5;
@@ -1070,10 +1114,8 @@ main {
   border-color: var(--mixed-border);
 }
 .path-revision .revision-badge {
-  margin-bottom: 5px;
-}
-.path-revision > span:last-child {
-  display: block;
+  font-size: 12px;
+  font-weight: 500;
 }
 .open-code {
   width: 100%;
@@ -1892,6 +1934,17 @@ select:focus-visible {
     z-index: 5;
     margin-bottom: 4px;
   }
+  /* Only one sticky toolbar at a time. Keep the return action in the
+     inspector visible without covering its source locations. */
+  .workspace-nav:has(.evidence-toggle[aria-expanded="true"]) {
+    position: static;
+  }
+  .evidence-open .inspector-heading {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--inspector);
+  }
   .view-toggle {
     padding: 3px;
     width: 100%;
@@ -1943,7 +1996,7 @@ select:focus-visible {
     gap: 10px;
   }
   .test-order {
-    display: none;
+    font-size: 11px;
   }
   .test-identity strong {
     font-size: 14px;
@@ -2078,6 +2131,13 @@ select:focus-visible {
   gap: 12px;
   padding: 14px 24px 10px;
 }
+@media (min-width: 701px) {
+  .test-toolbar.with-limit {
+    grid-template-columns:
+      minmax(0, 1fr) minmax(104px, 0.48fr) minmax(150px, 0.87fr)
+      minmax(135px, 0.72fr);
+  }
+}
 .test-toolbar label,
 .path-navigation label {
   display: flex;
@@ -2100,6 +2160,12 @@ select:focus-visible {
   color: var(--ink);
   font: inherit;
   font-size: 14px;
+}
+.test-toolbar select[data-active="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--selected);
+  font-weight: 600;
 }
 .results-bar,
 .selection-notice,
@@ -2225,6 +2291,18 @@ select:focus-visible {
   .test-search {
     grid-column: 1 / -1;
   }
+  .with-limit .test-search {
+    grid-column: auto;
+  }
+  .with-limit label {
+    justify-content: flex-end;
+  }
+  .with-limit .test-search > span {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
   .test-toolbar input,
   .test-toolbar select,
   .path-navigation select {
@@ -2274,6 +2352,10 @@ select:focus-visible {
     clip-path: inset(50%);
   }
   .results-bar {
+    padding-bottom: 0;
+  }
+  .test-toolbar.with-limit {
+    gap: 8px 10px;
     padding-bottom: 0;
   }
   .map-top.focused .graph-toolbar {
@@ -2690,6 +2772,7 @@ input[aria-invalid="true"] {
 .discovery-scope p {
   margin: 8px 0;
   max-width: 70ch;
+  scroll-margin-block: 10px;
 }
 
 .saved-file-context {
@@ -2729,4 +2812,21 @@ input[aria-invalid="true"] {
     grid-column: 2;
     grid-row: auto;
   }
+}
+
+.comparison-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--accent);
+}
+.comparison-link .icon {
+  width: 14px;
+  height: 14px;
+}
+main > footer {
+  align-items: center;
+  flex-wrap: wrap;
 }
