@@ -8792,3 +8792,116 @@ separately on Linux. `make verify-pilot` passed after the build.
 All six jobs of the [merged baseline CI run](https://github.com/danielpan01/CodeImpact/actions/runs/51710637894)
 passed. Local changes have no hosted run. The CLI and offline
 replay are the only new interfaces. No browser behavior changed.
+
+## Fixture-backed batch pipelines v1
+
+The [batch study](../datasets/batch-pipeline-v1/README.md) starts at
+merged PR #171, `b9fe7ffbf214805d93c14ffc706233a728cf35cb`.
+All six [hosted jobs](https://github.com/danielpan01/CodeImpact/actions/runs/51720703284)
+passed on the baseline. The local main and remote main refs matched.
+Before changes, `PYTHONHASHSEED=11 make evaluate-package-dispatch`
+reproduced the 395-case report with SHA-256
+`6c5a4b836de1d81fbfb323f5cf1c6a9e64224fd365aebdff028345aa8a61c18a`.
+All old cases, including Cucco, are development data.
+
+### Recovery and controls
+
+[Both new selections](../datasets/batch-pipeline-v1/PATHS.md) have
+resolved caller-to-dependency evidence with matching stable IDs in
+both revisions. `tests/test_batch.py::TestConfig.test_process_file`
+enters at rank 4. `tests/test_batch.py::TestConfig.test_process_files`
+enters at rank 5. One authenticated 13-byte file supplies a line for
+each. The directory proof uses the first non-recursive call with no
+assumption about entry order. Both tests reach the dispatch at
+`cucco/cucco.py:131 → 132`. Reaching the protected operation leaves
+the exception outcome open. The worker in `test_watch` and
+`test_watch_recursive` has no guaranteed event delivery. Neither
+uncertain definition enters.
+
+In the earlier three-case sample, both pools move from 14/19 to
+16/21 classified precision and from 14/16 to 16/16 recall uncapped.
+At K = 1 and 3 nothing changes. At 5, 10 and all, two additional
+affected definitions enter in each pool. No existing ID moves or leaves
+the package order. No existing explanation changes. The false-positive
+count stays at five. The isolated arm shows the same effect against
+scope. Combined keeps all five Persian and three Filetype recoveries,
+the spacing, URL, JPEG and raw JXL bypasses and the four uncertain
+Filetype judgments. The [Colorlog check](../datasets/batch-pipeline-v1/FIXTURE.md#why-colorlog-stays-unchanged)
+retains 13 draft false positives. A stored receiver cannot establish
+independence from shared logging, initialization and registration.
+The explicit formatter path and two direct edits remain selected.
+
+The [metrics](../datasets/batch-pipeline-v1/METRICS.md) report all
+nine arms, two pools and five budgets for 397 cases. Comparing
+combined against the seven references gives zero uncapped protected
+losses, zero affected-count losses at any budget and no weaker
+witnesses. Capped substitutions inherited from older orders remain
+visible separately. The first report is
+`0b80f22199020710032cb492f0698bbca79d653dbafa93c05c8f83cf1df54a46`.
+The expanded comparison matrix is
+`28849f12e3643d1afdee7c13decd4aa5bb2a09ee55e244b48e39254821868600`.
+
+### First fresh comparison and release
+
+The [source screen](../datasets/batch-pipeline-v1/screen/TRACE.md)
+examined 3,580 pairs at 80 unused pins. The 51 leads yielded two
+wildcard cases. Valideer also exercises an edited first-match
+predicate. No eligible fixture-backed batch case survived. The
+[exclusion ledger](../datasets/batch-pipeline-v1/screen/search.json)
+remains frozen. The [first measurement](../datasets/batch-pipeline-v1/FRESH.md),
+SHA-256 `e8614635bed98d2915175bada6f8782d6e79a5145ad003dcb3eb5de8f3e0ae21`,
+contains draft source judgments. Independent human review is pending.
+No target ran. No conclusion about generalization of the batch rule
+follows from this sample.
+
+Every arm produced the same fresh order. Each cell below is classified
+precision followed by recall. There are no uncertain or unclassified
+fresh IDs. Valideer saturates K = 1 in both pools. No other fresh
+cutoff saturates.
+
+| Pool | 1 | 3 | 5 | 10 | All |
+| --- | --- | --- | --- | --- | --- |
+| Whole head | 1/1 · 1/19 | 2/3 · 2/19 | 2/5 · 2/19 | 3/10 · 3/19 | 11/63 · 11/19 |
+| Unchanged | 1/1 · 1/18 | 1/3 · 1/18 | 1/5 · 1/18 | 2/10 · 2/18 | 10/62 · 10/18 |
+
+All eight affected Split Folders callers are missed. All 52 Valideer
+draft false positives stay selected. The comparison records no fresh
+precision, recall, ranking or explanation gain. The [uncached trial](../datasets/batch-pipeline-v1/PERFORMANCE.md)
+also failed the Riprova time gate (+27.679% against shipped, cap 20%).
+Worst median overheads were +21.030% on python-aioretry and +5.425%
+on Traitlets, inside 25% and 10%. Maximum RSS differences were
++1.438, +1.719 and +3.156 MiB for python-aioretry, Riprova and
+Traitlets respectively, within +12 MiB. **Keep the candidate offline.**
+Both the strict fresh affected-count gain and the resource gate fail.
+
+### Local verification
+
+```sh
+.venv/bin/pytest --no-cov tests/test_batch_*.py
+make check-fast
+make check TEST_WORKERS=6
+make evaluate-batch-pipeline
+make compare-batch CASE=pkg_cucco BUDGET=5
+make compare-batch TEST=tests/test_batch.py::TestConfig.test_process_files FORMAT=json
+make compare-batch TEST=tests/test_batch.py::TestConfig.test_watch
+PYTHONHASHSEED=73 make evaluate-batch-pipeline BATCH_FLAGS='--cold --reverse --verify-only'
+make benchmark-batch
+make verify-pilot
+```
+
+The [command record](../datasets/batch-pipeline-v1/COMMANDS.md)
+includes all 24 historical checks and replays. The focused suite
+passed 253 tests. `make check-fast` passed 919 tests and both evaluation
+steps. `make check TEST_WORKERS=6` passed 5,620 tests at 92% reported
+coverage and built the web application. The one macOS skip passed
+separately in the read-only Linux environment. The suite reported 94
+warnings from the test client and escape sequences in historical
+source. The pilot passed again against rebuilt assets.
+
+All four cold replays matched the saved report, matrix and fresh receipt
+with seeds 11 and 73 and both snapshot file orders. Separate checks
+covered 35,730 scores, 55,580 comparisons and 1,845 paths. All 948
+previously tracked data files matched the merge. The local CLI is
+the only new reviewer interface. No dashboard behavior changed, so
+browser checks were outside this change. The unstaged changes have
+no hosted run.

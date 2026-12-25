@@ -546,6 +546,51 @@ earlier references and repeats the scope closure checks per test.
 All caches of parsed exports are local to one revision of one walk.
 No changes reach the analyzer, public schemas, API or viewer.
 
+### Offline fixture-backed batch processing
+
+The [batch engine](../scripts/batch_engine.py) preserves the complete
+package prefix. The isolated batch order starts from scope. Both
+append only missing bilateral proofs in stable ID order after the
+prior scope and HTTP vetoes. The engine considers a single modified
+method and up to 32 unchanged class tests. A verified supplemental
+capture is required. Missing facts leave the existing order intact.
+
+1. [Fixture resolution](../scripts/batch_fixture.py) reuses the source
+   index, binding audit, pytest decorator and argument checks to follow
+   a class fixture through local constructors and explicit field stores.
+   It distinguishes the processor's configuration from the stored
+   receiver's own defaults. Shadowing, ambiguous aliases or competing
+   writes prevent a proof.
+2. [Input resolution](../scripts/batch_paths.py) checks commit and
+   tree provenance, full supported snapshots, regular modes, sizes
+   and Git blob identities. Embedded data are limited to 16 entries,
+   32 KiB each and 128 KiB total per revision. A relative path is
+   only a key in that inventory. Restricted syntax with consistent
+   identifier bindings establishes cleanup, the selected directory
+   branch, path join, output suffix, generator yield and consumption.
+   Lexical choice of a nonempty ASCII witness implies neither runtime
+   order nor successful processing of every file.
+3. [Loop resolution](../scripts/batch_loop.py) checks the default
+   rule list and first generator item. The edit must add or remove
+   the supported exception wrapper around the same dispatch. Reaching
+   that operation leaves the exception outcome open. Both revisions
+   are proved separately under the source assumptions in the
+   [trace](../datasets/batch-pipeline-v1/PATHS.md).
+4. The graph uses witnessed caller-to-dependency calls. Setup and
+   iteration facts stay attached to their originating test. Each
+   added path must agree on caller and target IDs across revisions.
+   Validation reconstructs the parent, proof ledger and extended
+   indexes and checks call ranges and report paths. Worker starts
+   supply diagnostics only. The fixture proof cannot close independent
+   Colorlog initialization, collection or shared logging paths.
+
+The [study](../scripts/batch_study.py) seals references, code, scoring,
+the protocol, source inventory and draft annotations before inference.
+The engine receives only source and provenance. Cold replay recomputes
+the earlier comparisons and verifies the old signatures. Both complete
+orders and budget tables are offline artifacts. Public schemas, APIs,
+the production ranker and browser behavior are unchanged.
+
 ## Impact and ranking
 
 Multi-source reverse breadth-first search starts at propagation seeds. A visited set
