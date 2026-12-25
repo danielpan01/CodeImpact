@@ -1,0 +1,339 @@
+{
+  "change_url": "https://github.com/davisd/python-scriptures/commit/f83df2fdd25f076efc41dc8cd2aaf32ac508ba47",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "scriptures/tests/test_formatting.py::TestFormatting.test_multichapter_multiverse_ref",
+        "scriptures/tests/test_formatting.py::TestFormatting.test_multichapter_ref",
+        "scriptures/tests/test_formatting.py::TestFormatting.test_multiverse_ref",
+        "scriptures/tests/test_formatting.py::TestFormatting.test_single_chapter_ref",
+        "scriptures/tests/test_formatting.py::TestFormatting.test_single_reference",
+        "scriptures/tests/test_formatting.py::TestFormatting.test_singlechapter_book_multiverse_ref",
+        "scriptures/tests/test_formatting.py::TestFormatting.test_singlechapter_book_verse_ref",
+        "scriptures/tests/test_normalization.py::TestNormalization.test_multichapter_multiverse_ref",
+        "scriptures/tests/test_normalization.py::TestNormalization.test_multichapter_ref",
+        "scriptures/tests/test_normalization.py::TestNormalization.test_multiverse_ref",
+        "scriptures/tests/test_normalization.py::TestNormalization.test_single_chapter_ref",
+        "scriptures/tests/test_normalization.py::TestNormalization.test_single_reference",
+        "scriptures/tests/test_normalization.py::TestNormalization.test_singlechapter_book_multiverse_ref",
+        "scriptures/tests/test_normalization.py::TestNormalization.test_singlechapter_book_verse_ref"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 14,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "scriptures/tests/test_formatting.py::TestFormatting.test_multichapter_multiverse_ref",
+        "scriptures/tests/test_formatting.py::TestFormatting.test_multichapter_ref",
+        "scriptures/tests/test_formatting.py::TestFormatting.test_multiverse_ref",
+        "scriptures/tests/test_formatting.py::TestFormatting.test_single_chapter_ref",
+        "scriptures/tests/test_formatting.py::TestFormatting.test_single_reference",
+        "scriptures/tests/test_formatting.py::TestFormatting.test_singlechapter_book_multiverse_ref",
+        "scriptures/tests/test_formatting.py::TestFormatting.test_singlechapter_book_verse_ref",
+        "scriptures/tests/test_normalization.py::TestNormalization.test_multichapter_multiverse_ref",
+        "scriptures/tests/test_normalization.py::TestNormalization.test_multichapter_ref",
+        "scriptures/tests/test_normalization.py::TestNormalization.test_multiverse_ref",
+        "scriptures/tests/test_normalization.py::TestNormalization.test_single_chapter_ref",
+        "scriptures/tests/test_normalization.py::TestNormalization.test_single_reference",
+        "scriptures/tests/test_normalization.py::TestNormalization.test_singlechapter_book_multiverse_ref",
+        "scriptures/tests/test_normalization.py::TestNormalization.test_singlechapter_book_verse_ref"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 14,
+      "unparseable_files": []
+    }
+  },
+  "id": "pkg_references",
+  "inputs": {
+    "base": {
+      "files": {
+        "scriptures/__init__.py": "from .bible_re import book_re, scripture_re\n\nfrom .references import extract, reference_to_string, \\\n  normalize_reference, is_valid_reference\n\n",
+        "scriptures/bible_re.py": "from __future__ import unicode_literals\nimport re\n\n# Testaments, Book Name, Osis Abbreviation (Also preferred abbreviation), Regex,\n# Chapters with Verse counts\ntestaments = {'ot': (\n('Genesis', 'Gen', 'Gen(?:esis)?', [31, 25, 24, 26, 32, 22, 24, 22, 29, 32, 32, 20, 18, 24, 21, 16, 27, 33, 38, 18, 34, 24, 20, 67, 34, 35, 46, 22, 35, 43, 55, 32, 20, 31, 29, 43, 36, 30, 23, 23, 57, 38, 34, 34, 28, 34, 31, 22, 33, 26]),\n('Exodus', 'Exod', 'Exod(?:us)?', [22, 25, 22, 31, 23, 30, 25, 32, 35, 29, 10, 51, 22, 31, 27, 36, 16, 27, 25, 26, 36, 31, 33, 18, 40, 37, 21, 43, 46, 38, 18, 35, 23, 35, 35, 38, 29, 31, 43, 38]),\n('Leviticus', 'Lev', 'Lev(?:iticus)?', [17, 16, 17, 35, 19, 30, 38, 36, 24, 20, 47, 8, 59, 57, 33, 34, 16, 30, 37, 27, 24, 33, 44, 23, 55, 46, 34]),\n('Numbers', 'Num', 'Num(?:bers)?', [54, 34, 51, 49, 31, 27, 89, 26, 23, 36, 35, 16, 33, 45, 41, 50, 13, 32, 22, 29, 35, 41, 30, 25, 18, 65, 23, 31, 40, 16, 54, 42, 56, 29, 34, 13]),\n('Deuteronomy', 'Deut', 'Deut(?:eronomy)?', [46, 37, 29, 49, 33, 25, 26, 20, 29, 22, 32, 32, 18, 29, 23, 22, 20, 22, 21, 20, 23, 30, 25, 22, 19, 19, 26, 68, 29, 20, 30, 52, 29, 12]),\n('Joshua', 'Josh', 'Josh(?:ua)?', [18, 24, 17, 24, 15, 27, 26, 35, 27, 43, 23, 24, 33, 15, 63, 10, 18, 28, 51, 9, 45, 34, 16, 33]),\n('Judges', 'Judg', 'Judg(?:es)?', [36, 23, 31, 24, 31, 40, 25, 35, 57, 18, 40, 15, 25, 20, 20, 31, 13, 31, 30, 48, 25]),\n('Ruth', 'Ruth', 'Ruth', [22, 23, 18, 22]),\n('I Samuel', '1Sam', '(?:1|I)(?:\\s)?Sam(?:uel)?', [28, 36, 21, 22, 12, 21, 17, 22, 27, 27, 15, 25, 23, 52, 35, 23, 58, 30, 24, 42, 15, 23, 29, 22, 44, 25, 12, 25, 11, 31, 13]),\n('II Samuel', '2Sam', '(?:2|II)(?:\\s)?Sam(?:uel)?', [27, 32, 39, 12, 25, 23, 29, 18, 13, 19, 27, 31, 39, 33, 37, 23, 29, 33, 43, 26, 22, 51, 39, 25]),\n('I Kings', '1Kgs', '(?:1|I)(?:\\s)?K(?:in)?gs', [53, 46, 28, 34, 18, 38, 51, 66, 28, 29, 43, 33, 34, 31, 34, 34, 24, 46, 21, 43, 29, 53]),\n('II Kings', '2Kgs', '(?:2|II)(?:\\s)?K(?:in)?gs', [18, 25, 27, 44, 27, 33, 20, 29, 37, 36, 21, 21, 25, 29, 38, 20, 41, 37, 37, 21, 26, 20, 37, 20, 30]),\n('I Chronicles', '1Chr', '(?:1|I)(?:\\s)?Chr(?:o)?(?:nicles)?', [54, 55, 24, 43, 26, 81, 40, 40, 44, 14, 47, 40, 14, 17, 29, 43, 27, 17, 19, 8, 30, 19, 32, 31, 31, 32, 34, 21, 30]),\n('II Chronicles', '2Chr', '(?:2|II)(?:\\s)?Chr(?:o)?(?:nicles)?', [17, 18, 17, 22, 14, 42, 22, 18, 31, 19, 23, 16, 22, 15, 19, 14, 19, 34, 11, 37, 20, 12, 21, 27, 28, 23, 9, 27, 36, 27, 21, 33, 25, 33, 27, 23]),\n('Ezra', 'Ezra', 'Ezra', [11, 70, 13, 24, 17, 22, 28, 36, 15, 44]),\n('Nehemiah', 'Neh', 'Neh(?:emiah)?', [11, 20, 32, 23, 19, 19, 73, 18, 38, 39, 36, 47, 31]),\n('Esther', 'Esth', 'Esth(?:er)?', [22, 23, 15, 17, 14, 14, 10, 17, 32, 3]),\n('Job', 'Job', 'Job', [22, 13, 26, 21, 27, 30, 21, 22, 35, 22, 20, 25, 28, 22, 35, 22, 16, 21, 29, 29, 34, 30, 17, 25, 6, 14, 23, 28, 25, 31, 40, 22, 33, 37, 16, 33, 24, 41, 30, 24, 34, 17]),\n('Psalms', 'Ps', 'Ps(?:a)?(?:lm(?:s)?)?', [6, 12, 8, 8, 12, 10, 17, 9, 20, 18, 7, 8, 6, 7, 5, 11, 15, 50, 14, 9, 13, 31, 6, 10, 22, 12, 14, 9, 11, 12, 24, 11, 22, 22, 28, 12, 40, 22, 13, 17, 13, 11, 5, 26, 17, 11, 9, 14, 20, 23, 19, 9, 6, 7, 23, 13, 11, 11, 17, 12, 8, 12, 11, 10, 13, 20, 7, 35, 36, 5, 24, 20, 28, 23, 10, 12, 20, 72, 13, 19, 16, 8, 18, 12, 13, 17, 7, 18, 52, 17, 16, 15, 5, 23, 11, 13, 12, 9, 9, 5, 8, 28, 22, 35, 45, 48, 43, 13, 31, 7, 10, 10, 9, 8, 18, 19, 2, 29, 176, 7, 8, 9, 4, 8, 5, 6, 5, 6, 8, 8, 3, 18, 3, 3, 21, 26, 9, 8, 24, 13, 10, 7, 12, 15, 21, 10, 20, 14, 9, 6]),\n('Proverbs', 'Prov', 'Prov(?:erbs)?', [33, 22, 35, 27, 23, 35, 27, 36, 18, 32, 31, 28, 25, 35, 33, 33, 28, 24, 29, 30, 31, 29, 35, 34, 28, 28, 27, 28, 27, 33, 31]),\n('Ecclesiastes', 'Eccl', 'Ecc(?:l)?(?:esiastes)?', [18, 26, 22, 16, 20, 12, 29, 17, 18, 20, 10, 14]),\n('Song of Solomon', 'Song', 'Song(?: of Solomon)?', [17, 17, 11, 16, 16, 13, 13, 14]),\n('Isaiah', 'Isa', 'Isa(?:iah)?', [31, 22, 26, 6, 30, 13, 25, 22, 21, 34, 16, 6, 22, 32, 9, 14, 14, 7, 25, 6, 17, 25, 18, 23, 12, 21, 13, 29, 24, 33, 9, 20, 24, 17, 10, 22, 38, 22, 8, 31, 29, 25, 28, 28, 25, 13, 15, 22, 26, 11, 23, 15, 12, 17, 13, 12, 21, 14, 21, 22, 11, 12, 19, 12, 25, 24]),\n('Jeremiah', 'Jer', 'Jer(?:emiah)?', [19, 37, 25, 31, 31, 30, 34, 22, 26, 25, 23, 17, 27, 22, 21, 21, 27, 23, 15, 18, 14, 30, 40, 10, 38, 24, 22, 17, 32, 24, 40, 44, 26, 22, 19, 32, 21, 28, 18, 16, 18, 22, 13, 30, 5, 28, 7, 47, 39, 46, 64, 34]),\n('Lamentations', 'Lam', 'Lam(?:entations)?', [22, 22, 66, 22, 22]),\n('Ezekiel', 'Ezek', 'Ezek(?:iel)?', [28, 10, 27, 17, 17, 14, 27, 18, 11, 22, 25, 28, 23, 23, 8, 63, 24, 32, 14, 49, 32, 31, 49, 27, 17, 21, 36, 26, 21, 26, 18, 32, 33, 31, 15, 38, 28, 23, 29, 49, 26, 20, 27, 31, 25, 24, 23, 35]),\n('Daniel', 'Dan', 'Dan(?:iel)?', [21, 49, 30, 37, 31, 28, 28, 27, 27, 21, 45, 13]),\n('Hosea', 'Hos', 'Hos(?:ea)?', [11, 23, 5, 19, 15, 11, 16, 14, 17, 15, 12, 14, 16, 9]),\n('Joel', 'Joel', 'Joel', [20, 32, 21]),\n('Amos', 'Amos', 'Amos', [15, 16, 15, 13, 27, 14, 17, 14, 15]),\n('Obadiah', 'Obad', 'Obad(?:iah)?', [21]),\n('Jonah', 'Jonah', 'Jonah', [17, 10, 10, 11]),\n('Micah', 'Mic', 'Mic(?:ah)?', [16, 13, 12, 13, 15, 16, 20]),\n('Nahum', 'Nah', 'Nah(?:um)?', [15, 13, 19]),\n('Habakkuk', 'Hab', 'Hab(?:akkuk)?', [17, 20, 19]),\n('Zephaniah', 'Zeph', 'Zeph(?:aniah)?', [18, 15, 20]),\n('Haggai', 'Hag', 'Hag(?:gai)?', [15, 23]),\n('Zechariah', 'Zech', 'Zech(?:ariah)?', [21, 13, 10, 14, 11, 15, 14, 23, 17, 12, 17, 14, 9, 21]),\n('Malachi', 'Mal', 'Mal(?:achi)?', [14, 17, 18, 6]),\n),\n'nt': (\n('Matthew', 'Matt', 'Matt(?:hew)?', [25, 23, 17, 25, 48, 34, 29, 34, 38, 42, 30, 50, 58, 36, 39, 28, 27, 35, 30, 34, 46, 46, 39, 51, 46, 75, 66, 20]),\n('Mark', 'Mark', 'Mark', [45, 28, 35, 41, 43, 56, 37, 38, 50, 52, 33, 44, 37, 72, 47, 20]),\n('Luke', 'Luke', 'Luke', [80, 52, 38, 44, 39, 49, 50, 56, 62, 42, 54, 59, 35, 35, 32, 31, 37, 43, 48, 47, 38, 71, 56, 53]),\n('John', 'John', '(?<!(?:1|2|3|I)\\s)(?<!(?:1|2|3|I))John', [51, 25, 36, 54, 47, 71, 53, 59, 41, 42, 57, 50, 38, 31, 27, 33, 26, 40, 42, 31, 25]),\n('Acts', 'Acts', 'Acts', [26, 47, 26, 37, 42, 15, 60, 40, 43, 48, 30, 25, 52, 28, 41, 40, 34, 28, 41, 38, 40, 30, 35, 27, 27, 32, 44, 31]),\n('Romans', 'Rom', 'Rom(?:ans)?', [32, 29, 31, 25, 21, 23, 25, 39, 33, 21, 36, 21, 14, 23, 33, 27]),\n('I Corinthians', '1Cor', '(?:1|I)(?:\\s)?Cor(?:inthians)?', [31, 16, 23, 21, 13, 20, 40, 13, 27, 33, 34, 31, 13, 40, 58, 24]),\n('II Corinthians', '2Cor', '(?:2|II)(?:\\s)?Cor(?:inthians)?', [24, 17, 18, 18, 21, 18, 16, 24, 15, 18, 33, 21, 14]),\n('Galatians', 'Gal', 'Gal(?:atians)?', [24, 21, 29, 31, 26, 18]),\n('Ephesians', 'Eph', 'Eph(?:esians)?', [23, 22, 21, 32, 33, 24]),\n('Philippians', 'Phil', 'Phil(?:ippians)?', [30, 30, 21, 23]),\n('Colossians', 'Col', 'Col(?:ossians)?', [29, 23, 25, 18]),\n('I Thessalonians', '1Thess', '(?:1|I)(?:\\s)?Thess(?:alonians)?', [10, 20, 13, 18, 28]),\n('II Thessalonians', '2Thess', '(?:2|II)(?:\\s)?Thess(?:alonians)?', [12, 17, 18]),\n('I Timothy', '1Tim', '(?:1|I)(?:\\s)?Tim(?:othy)?', [20, 15, 16, 16, 25, 21]),\n('II Timothy', '2Tim', '(?:2|II)(?:\\s)?Tim(?:othy)?', [18, 26, 17, 22]),\n('Titus', 'Titus', 'Tit(?:us)?', [16, 15, 15]),\n('Philemon', 'Phlm', 'Phlm|Phile(?:mon)?', [25]),\n('Hebrews', 'Heb', 'Heb(?:rews)?', [14, 18, 19, 16, 14, 20, 28, 13, 28, 39, 40, 29, 25]),\n('James', 'Jas', 'Ja(?:me)?s', [27, 26, 18, 17, 20]),\n('I Peter', '1Pet', '(?:1|I)(?:\\s)?Pet(?:er)?', [25, 25, 22, 19, 14]),\n('II Peter', '2Pet', '(?:2|II)(?:\\s)?Pet(?:er)?', [21, 22, 18]),\n('I John', '1John', '(?:(?:1|I)(?:\\s)?)John', [10, 29, 24, 21, 21]),\n('II John', '2John', '(?:(?:2|II)(?:\\s)?)John', [13]),\n('III John', '3John', '(?:(?:3|III)(?:\\s)?)John', [14]),\n('Jude', 'Jude', 'Jude', [25]),\n('Revelation of Jesus Christ', 'Rev', 'Rev(?:elation)?(?:\\sof Jesus Christ)?', [20, 29, 22, 11, 14, 17, 17, 13, 21, 11, 19, 17, 18, 20, 8, 21, 18, 24, 21, 15, 27, 21]),\n),}\n\ndef get_book_re():\n    \"\"\"\n    Get a regular expression string that will match any book of the Bible\n    \"\"\"\n    return '|'.join(b[2] for b in testaments['ot'] + testaments['nt'])\n\n# assemble the book regex\nbook_re_string=get_book_re()\n\n# compiled book regular expression\nbook_re = re.compile(book_re_string, re.IGNORECASE | re.UNICODE)\n\n# compiled scripture reference regular expression\nscripture_re = re.compile(\n    r'\\b(?P<BookTitle>%s)\\s*' \\\n     '(?P<ChapterNumber>\\d{1,3})' \\\n     '(?:\\s*:\\s*(?P<VerseNumber>\\d{1,3}))?' \\\n     '(?:\\s*[-\\u2013\\u2014]\\s*' \\\n     '(?P<EndChapterNumber>\\d{1,3}(?=\\s*:\\s*))?' \\\n     '(?:\\s*:\\s*)?' \\\n     '(?P<EndVerseNumber>\\d{1,3})?' \\\n     ')?' % (book_re_string,), re.IGNORECASE | re.UNICODE)\n\n",
+        "scriptures/references.py": "import re\n\nfrom .bible_re import testaments, book_re, scripture_re\n\nclass InvalidReferenceException(Exception):\n    \"\"\"\n    Invalid Reference Exception\n    \"\"\"\n    pass\n\ndef get_book(name):\n    \"\"\"\n    Get a book from its name or None if not found\n    \"\"\"\n    for books in testaments.values():\n        for book in books:\n            if re.match('^%s$' % book[2], name, re.IGNORECASE):\n                return book\n    return None\n\ndef extract(text):\n    \"\"\"\n    Extract a list of tupled scripture references from a block of text\n    \"\"\"\n    references = []\n    for r in re.finditer(scripture_re, text):\n        try:\n            references.append(normalize_reference(*r.groups()))\n        except InvalidReferenceException:\n            pass\n    return references\n\ndef is_valid_reference(bookname, chapter, verse=None,\n                                 end_chapter=None, end_verse=None):\n    \"\"\"\n    Check to see if a scripture reference is valid\n    \"\"\"\n    try:\n        return normalize_reference(bookname, chapter, verse,\n            end_chapter, end_verse) is not None\n    except InvalidReferenceException:\n        return False\n\ndef reference_to_string(bookname, chapter, verse=None,\n                        end_chapter=None, end_verse=None):\n    \"\"\"\n    Get a display friendly string from a scripture reference\n    \"\"\"\n    book=None\n\n    normalized = normalize_reference(bookname, chapter, verse,\n        end_chapter, end_verse)\n\n    # if start and end chapters are the same\n    if normalized[1] == normalized[3]:\n        book = get_book(normalized[0])\n\n        if len(book[3]) == 1: # single chapter book\n            # If start and end verses are the same\n            if normalized[2] == normalized[4]:\n                return '{0} {1}'.format(*normalized[0::2])\n            else:\n                return '{0} {1}-{2}'.format(*normalized[0::2])\n        else: # multichapter book\n            # If the start verse is one and the end verse is the last verse in\n            # the chapter\n            if normalized[2] == 1 and normalized[4] == book[3][normalized[1]-1]:\n                return '{0} {1}'.format(*normalized[:2])\n            # If start and end verses are the same\n            elif normalized[2] == normalized[4]:\n                return '{0} {1}:{2}'.format(*normalized[:3])\n            else:\n                return '{0} {1}:{2}-{3}'.format(\n                    *(normalized[:3] + normalized[-1:]))\n    else: # start and end chapters are different\n        return '{0} {1}:{2}-{3}:{4}'.format(*normalized)\n\ndef normalize_reference(bookname, chapter, verse=None,\n                                  end_chapter=None, end_verse=None):\n    \"\"\"\n    Get a complete five value tuple scripture reference with full book name\n    from partial data\n    \"\"\"\n    book = get_book(bookname)\n\n    # SPECIAL CASES FOR: BOOKS WITH ONE CHAPTER AND MULTI-CHAPTER REFERENCES\n\n    # If the ref is in format: (Book, #, None, None, ?)\n    # This is a special case and indicates a reference in the format: Book 2-3\n    if chapter is not None and verse is None and end_chapter is None:\n        # If there is only one chapter in this book, set the chapter to one and\n        # treat the incoming chapter argument as though it were the verse.\n        # This normalizes references such as:\n        # Jude 2 and Jude 2-4\n        if len(book[3]) == 1:\n            verse=chapter\n            chapter=1\n        # If the ref is in format: (Book, ?, None, None, #)\n        # This normalizes references such as: Revelation 2-3\n        elif end_verse:\n            verse=1\n            end_chapter=end_verse\n            end_verse=None\n\n\n    # Convert to integers or leave as None\n    chapter = int(chapter) if chapter else None\n    verse = int(verse) if verse else None\n    end_chapter = int(end_chapter) if end_chapter else chapter\n    end_verse = int(end_verse) if end_verse else None\n    if not book \\\n    or (chapter is None or chapter < 1 or chapter > len(book[3])) \\\n    or (verse is not None and (verse < 1 or verse > book[3][chapter-1])) \\\n    or (end_chapter is not None and (\n        end_chapter < 1\n        or end_chapter < chapter\n        or end_chapter > len(book[3]))) \\\n    or (end_verse is not None and(\n        end_verse < 1\n        or (end_chapter and end_verse > book[3][end_chapter-1])\n        or (chapter == end_chapter and end_verse < verse))):\n        raise InvalidReferenceException()\n    \n    if not verse:\n        return (book[0], chapter, 1, chapter, book[3][chapter-1])\n    if not end_verse: \n        if end_chapter and end_chapter != chapter:\n            end_verse = book[3][end_chapter-1]\n        else:\n            end_verse = verse\n    if not end_chapter:\n        end_chapter = chapter\n    return (book[0], chapter, verse, end_chapter, end_verse)\n\n",
+        "scriptures/tests/__init__.py": "",
+        "scriptures/tests/test_formatting.py": "import unittest\n\nfrom scriptures import normalize_reference, scripture_re, reference_to_string\n\ndef f(txt):\n    \"\"\"\n    accept a string containing a scripture reference, normalize it, and then\n    return the reformatted string\n    \"\"\"\n    return reference_to_string(\n            *normalize_reference(*scripture_re.match(txt).groups()))\n\nclass TestFormatting(unittest.TestCase):\n    def setUp(self):\n        pass\n\n    def test_single_reference(self):\n        \"\"\"\n        format: book c:v\n        \"\"\"\n        # multi-chapter book\n        self.assertEqual(f('John 1:1'), 'John 1:1')\n        self.assertEqual(f('John 2:3'), 'John 2:3')\n\n        # single-chapter book\n        self.assertEqual(f('Jude 3'), 'Jude 3')\n        self.assertEqual(f('Jude 1:3'), 'Jude 3')\n\n    def test_single_chapter_ref(self):\n        \"\"\"\n        format: book c\n\n        This format is repeated in a different test for a single-chapter\n        book, where it is interpreted as: book v\n\n        \"\"\"\n        # multi-chapter book\n        self.assertEqual(f('John 1'), 'John 1')\n        self.assertEqual(f('John 2'), 'John 2')\n\n        # N/A for single-chapter book\n\n    def test_multiverse_ref(self):\n        \"\"\"\n        multi-chapter  format: book c:v-ev\n        single-chapter format: book v-ev\n        \"\"\"\n        # multi-chapter book\n        self.assertEqual(f('John 1:1-3'), 'John 1:1-3')\n        self.assertEqual(f('John 2:3-5'), 'John 2:3-5')\n\n        # single-chapter book\n        self.assertEqual(f('Jude 1:3-5'), 'Jude 3-5')\n\n    def test_multichapter_multiverse_ref(self):\n        \"\"\"\n        format: book c:v-ec:ev\n        \"\"\"\n        # multi-chapter book\n        self.assertEqual(f('John 2:3-4:5'), 'John 2:3-4:5')\n\n        # N/A for single-chapter book\n\n    def test_multichapter_ref(self):\n        \"\"\"\n        format: book c-ec\n\n        This format is repeated in a different test for a single-chapter\n        book, where it is interpreted as: book v-ev\n        \"\"\"\n        # multi-chapter book\n        self.assertEqual(f('John 1-5'), 'John 1-5')\n        self.assertEqual(f('John 2-6'), 'John 2-6')\n\n        # N/A for single-chapter book\n\n    def test_singlechapter_book_verse_ref(self):\n        \"\"\"\n        format: book v\n\n        This format is repeated in a different test for a multi-chapter\n        book, where it is interpreted as: book c\n        \"\"\"\n        # N/A for multi-chapter book\n\n        # single-chapter book\n        self.assertEqual(f('Jude 5'), 'Jude 5')\n\n\n    def test_singlechapter_book_multiverse_ref(self):\n        \"\"\"\n        format: book v-ev\n\n        This format is repeated in a different test for a multi-chapter\n        book, where it is interpreted as: book c-ec\n        \"\"\"\n        # N/A for multi-chapter book\n\n        # single-chapter book\n        self.assertEqual(f('Jude 2-6'), 'Jude 2-6')\n\n",
+        "scriptures/tests/test_normalization.py": "import unittest\n\nfrom scriptures import normalize_reference, scripture_re\n\ndef normalize(txt):\n    return normalize_reference(*scripture_re.match(txt).groups())\n\nclass TestNormalization(unittest.TestCase):\n    def setUp(self):\n        pass\n\n    def test_single_reference(self):\n        \"\"\"\n        format: book c:v\n        \"\"\"\n        # multi-chapter book\n        self.assertEqual(normalize('John 1:1'), ('John', 1, 1, 1, 1))\n        self.assertEqual(normalize('John 2:3'), ('John', 2, 3, 2, 3))\n\n        # single-chapter book\n        self.assertEqual(normalize('Jude 1:3'), ('Jude', 1, 3, 1, 3))\n\n    def test_single_chapter_ref(self):\n        \"\"\"\n        format: book c\n\n        This format is repeated in a different test for a single-chapter\n        book, where it is interpreted as: book v\n\n        \"\"\"\n        # multi-chapter book\n        self.assertEqual(normalize('John 1'), ('John', 1, 1, 1, 51))\n        self.assertEqual(normalize('John 2'), ('John', 2, 1, 2, 25))\n\n        # N/A for single-chapter book\n\n    def test_multiverse_ref(self):\n        \"\"\"\n        format: book c:v-ev\n        \"\"\"\n        # multi-chapter book\n        self.assertEqual(normalize('John 1:1-3'), ('John', 1, 1, 1, 3))\n        self.assertEqual(normalize('John 2:3-5'), ('John', 2, 3, 2, 5))\n\n        # single-chapter book\n        self.assertEqual(normalize('Jude 1:3-5'), ('Jude', 1, 3, 1, 5))\n\n    def test_multichapter_multiverse_ref(self):\n        \"\"\"\n        format: book c:v-ec:ev\n        \"\"\"\n        # multi-chapter book\n        self.assertEqual(normalize('John 2:2-2:7'), ('John', 2, 2, 2, 7))\n        self.assertEqual(normalize('John 2:3-4:5'), ('John', 2, 3, 4, 5))\n\n        # N/A for single-chapter book\n\n    def test_multichapter_ref(self):\n        \"\"\"\n        format: book c-ec\n\n        This format is repeated in a different test for a single-chapter\n        book, where it is interpreted as: book v-ev\n        \"\"\"\n        # multi-chapter book\n        self.assertEqual(normalize('John 1-5'), ('John', 1, 1, 5, 47))\n        self.assertEqual(normalize('John 2-6'), ('John', 2, 1, 6, 71))\n\n        # N/A for single-chapter book\n\n    def test_singlechapter_book_verse_ref(self):\n        \"\"\"\n        format: book v\n\n        This format is repeated in a different test for a multi-chapter\n        book, where it is interpreted as: book c\n        \"\"\"\n        # N/A for multi-chapter book\n\n        # single-chapter book\n        self.assertEqual(normalize('Jude 5'), ('Jude', 1, 5, 1, 5))\n\n\n    def test_singlechapter_book_multiverse_ref(self):\n        \"\"\"\n        format: book v-ev\n\n        This format is repeated in a different test for a multi-chapter\n        book, where it is interpreted as: book c-ec\n        \"\"\"\n        # N/A for multi-chapter book\n\n        # single-chapter book\n        self.assertEqual(normalize('Jude 2-6'), ('Jude', 1, 2, 1, 6))\n\n",
+        "setup.py": "from distutils.core import setup\n\nsetup(\n    name='python-scriptures',\n    version='2.2.0pre',\n    author='David Davis',\n    author_email='davisd@davisd.com',\n    packages=['scriptures',],\n    url='http://www.davisd.com/projects/python-scriptures/',\n    data_files=[('.',['LICENSE'])],\n    license='LICENSE',\n    description='python-scriptures is a Python package and regular ' \\\n        'expression library for validating, extracting, and normalizing ' \\\n        'biblical scripture references from blocks of text.',\n    long_description=open('README').read(),\n)\n\n"
+      }
+    },
+    "head": {
+      "files": {
+        "scriptures/__init__.py": "from .bible_re import book_re, scripture_re\n\nfrom .references import extract, reference_to_string, \\\n  normalize_reference, is_valid_reference\n\n",
+        "scriptures/bible_re.py": "from __future__ import unicode_literals\nimport re\n\n# Testaments, Book Name, Osis Abbreviation (Also preferred abbreviation), Regex,\n# Chapters with Verse counts\ntestaments = {'ot': (\n('Genesis', 'Gen', 'Gen(?:esis)?', [31, 25, 24, 26, 32, 22, 24, 22, 29, 32, 32, 20, 18, 24, 21, 16, 27, 33, 38, 18, 34, 24, 20, 67, 34, 35, 46, 22, 35, 43, 55, 32, 20, 31, 29, 43, 36, 30, 23, 23, 57, 38, 34, 34, 28, 34, 31, 22, 33, 26]),\n('Exodus', 'Exod', 'Exod(?:us)?', [22, 25, 22, 31, 23, 30, 25, 32, 35, 29, 10, 51, 22, 31, 27, 36, 16, 27, 25, 26, 36, 31, 33, 18, 40, 37, 21, 43, 46, 38, 18, 35, 23, 35, 35, 38, 29, 31, 43, 38]),\n('Leviticus', 'Lev', 'Lev(?:iticus)?', [17, 16, 17, 35, 19, 30, 38, 36, 24, 20, 47, 8, 59, 57, 33, 34, 16, 30, 37, 27, 24, 33, 44, 23, 55, 46, 34]),\n('Numbers', 'Num', 'Num(?:bers)?', [54, 34, 51, 49, 31, 27, 89, 26, 23, 36, 35, 16, 33, 45, 41, 50, 13, 32, 22, 29, 35, 41, 30, 25, 18, 65, 23, 31, 40, 16, 54, 42, 56, 29, 34, 13]),\n('Deuteronomy', 'Deut', 'Deut(?:eronomy)?', [46, 37, 29, 49, 33, 25, 26, 20, 29, 22, 32, 32, 18, 29, 23, 22, 20, 22, 21, 20, 23, 30, 25, 22, 19, 19, 26, 68, 29, 20, 30, 52, 29, 12]),\n('Joshua', 'Josh', 'Josh(?:ua)?', [18, 24, 17, 24, 15, 27, 26, 35, 27, 43, 23, 24, 33, 15, 63, 10, 18, 28, 51, 9, 45, 34, 16, 33]),\n('Judges', 'Judg', 'Judg(?:es)?', [36, 23, 31, 24, 31, 40, 25, 35, 57, 18, 40, 15, 25, 20, 20, 31, 13, 31, 30, 48, 25]),\n('Ruth', 'Ruth', 'Ruth', [22, 23, 18, 22]),\n('I Samuel', '1Sam', '(?:1|I)(?:\\s)?Sam(?:uel)?', [28, 36, 21, 22, 12, 21, 17, 22, 27, 27, 15, 25, 23, 52, 35, 23, 58, 30, 24, 42, 15, 23, 29, 22, 44, 25, 12, 25, 11, 31, 13]),\n('II Samuel', '2Sam', '(?:2|II)(?:\\s)?Sam(?:uel)?', [27, 32, 39, 12, 25, 23, 29, 18, 13, 19, 27, 31, 39, 33, 37, 23, 29, 33, 43, 26, 22, 51, 39, 25]),\n('I Kings', '1Kgs', '(?:1|I)(?:\\s)?K(?:in)?gs', [53, 46, 28, 34, 18, 38, 51, 66, 28, 29, 43, 33, 34, 31, 34, 34, 24, 46, 21, 43, 29, 53]),\n('II Kings', '2Kgs', '(?:2|II)(?:\\s)?K(?:in)?gs', [18, 25, 27, 44, 27, 33, 20, 29, 37, 36, 21, 21, 25, 29, 38, 20, 41, 37, 37, 21, 26, 20, 37, 20, 30]),\n('I Chronicles', '1Chr', '(?:1|I)(?:\\s)?Chr(?:o)?(?:nicles)?', [54, 55, 24, 43, 26, 81, 40, 40, 44, 14, 47, 40, 14, 17, 29, 43, 27, 17, 19, 8, 30, 19, 32, 31, 31, 32, 34, 21, 30]),\n('II Chronicles', '2Chr', '(?:2|II)(?:\\s)?Chr(?:o)?(?:nicles)?', [17, 18, 17, 22, 14, 42, 22, 18, 31, 19, 23, 16, 22, 15, 19, 14, 19, 34, 11, 37, 20, 12, 21, 27, 28, 23, 9, 27, 36, 27, 21, 33, 25, 33, 27, 23]),\n('Ezra', 'Ezra', 'Ezra', [11, 70, 13, 24, 17, 22, 28, 36, 15, 44]),\n('Nehemiah', 'Neh', 'Neh(?:emiah)?', [11, 20, 32, 23, 19, 19, 73, 18, 38, 39, 36, 47, 31]),\n('Esther', 'Esth', 'Esth(?:er)?', [22, 23, 15, 17, 14, 14, 10, 17, 32, 3]),\n('Job', 'Job', 'Job', [22, 13, 26, 21, 27, 30, 21, 22, 35, 22, 20, 25, 28, 22, 35, 22, 16, 21, 29, 29, 34, 30, 17, 25, 6, 14, 23, 28, 25, 31, 40, 22, 33, 37, 16, 33, 24, 41, 30, 24, 34, 17]),\n('Psalms', 'Ps', 'Ps(?:a)?(?:lm(?:s)?)?', [6, 12, 8, 8, 12, 10, 17, 9, 20, 18, 7, 8, 6, 7, 5, 11, 15, 50, 14, 9, 13, 31, 6, 10, 22, 12, 14, 9, 11, 12, 24, 11, 22, 22, 28, 12, 40, 22, 13, 17, 13, 11, 5, 26, 17, 11, 9, 14, 20, 23, 19, 9, 6, 7, 23, 13, 11, 11, 17, 12, 8, 12, 11, 10, 13, 20, 7, 35, 36, 5, 24, 20, 28, 23, 10, 12, 20, 72, 13, 19, 16, 8, 18, 12, 13, 17, 7, 18, 52, 17, 16, 15, 5, 23, 11, 13, 12, 9, 9, 5, 8, 28, 22, 35, 45, 48, 43, 13, 31, 7, 10, 10, 9, 8, 18, 19, 2, 29, 176, 7, 8, 9, 4, 8, 5, 6, 5, 6, 8, 8, 3, 18, 3, 3, 21, 26, 9, 8, 24, 13, 10, 7, 12, 15, 21, 10, 20, 14, 9, 6]),\n('Proverbs', 'Prov', 'Prov(?:erbs)?', [33, 22, 35, 27, 23, 35, 27, 36, 18, 32, 31, 28, 25, 35, 33, 33, 28, 24, 29, 30, 31, 29, 35, 34, 28, 28, 27, 28, 27, 33, 31]),\n('Ecclesiastes', 'Eccl', 'Ecc(?:l)?(?:esiastes)?', [18, 26, 22, 16, 20, 12, 29, 17, 18, 20, 10, 14]),\n('Song of Solomon', 'Song', 'Song(?: of Solomon)?', [17, 17, 11, 16, 16, 13, 13, 14]),\n('Isaiah', 'Isa', 'Isa(?:iah)?', [31, 22, 26, 6, 30, 13, 25, 22, 21, 34, 16, 6, 22, 32, 9, 14, 14, 7, 25, 6, 17, 25, 18, 23, 12, 21, 13, 29, 24, 33, 9, 20, 24, 17, 10, 22, 38, 22, 8, 31, 29, 25, 28, 28, 25, 13, 15, 22, 26, 11, 23, 15, 12, 17, 13, 12, 21, 14, 21, 22, 11, 12, 19, 12, 25, 24]),\n('Jeremiah', 'Jer', 'Jer(?:emiah)?', [19, 37, 25, 31, 31, 30, 34, 22, 26, 25, 23, 17, 27, 22, 21, 21, 27, 23, 15, 18, 14, 30, 40, 10, 38, 24, 22, 17, 32, 24, 40, 44, 26, 22, 19, 32, 21, 28, 18, 16, 18, 22, 13, 30, 5, 28, 7, 47, 39, 46, 64, 34]),\n('Lamentations', 'Lam', 'Lam(?:entations)?', [22, 22, 66, 22, 22]),\n('Ezekiel', 'Ezek', 'Ezek(?:iel)?', [28, 10, 27, 17, 17, 14, 27, 18, 11, 22, 25, 28, 23, 23, 8, 63, 24, 32, 14, 49, 32, 31, 49, 27, 17, 21, 36, 26, 21, 26, 18, 32, 33, 31, 15, 38, 28, 23, 29, 49, 26, 20, 27, 31, 25, 24, 23, 35]),\n('Daniel', 'Dan', 'Dan(?:iel)?', [21, 49, 30, 37, 31, 28, 28, 27, 27, 21, 45, 13]),\n('Hosea', 'Hos', 'Hos(?:ea)?', [11, 23, 5, 19, 15, 11, 16, 14, 17, 15, 12, 14, 16, 9]),\n('Joel', 'Joel', 'Joel', [20, 32, 21]),\n('Amos', 'Amos', 'Amos', [15, 16, 15, 13, 27, 14, 17, 14, 15]),\n('Obadiah', 'Obad', 'Obad(?:iah)?', [21]),\n('Jonah', 'Jonah', 'Jonah', [17, 10, 10, 11]),\n('Micah', 'Mic', 'Mic(?:ah)?', [16, 13, 12, 13, 15, 16, 20]),\n('Nahum', 'Nah', 'Nah(?:um)?', [15, 13, 19]),\n('Habakkuk', 'Hab', 'Hab(?:akkuk)?', [17, 20, 19]),\n('Zephaniah', 'Zeph', 'Zeph(?:aniah)?', [18, 15, 20]),\n('Haggai', 'Hag', 'Hag(?:gai)?', [15, 23]),\n('Zechariah', 'Zech', 'Zech(?:ariah)?', [21, 13, 10, 14, 11, 15, 14, 23, 17, 12, 17, 14, 9, 21]),\n('Malachi', 'Mal', 'Mal(?:achi)?', [14, 17, 18, 6]),\n),\n'nt': (\n('Matthew', 'Matt', 'Matt(?:hew)?', [25, 23, 17, 25, 48, 34, 29, 34, 38, 42, 30, 50, 58, 36, 39, 28, 27, 35, 30, 34, 46, 46, 39, 51, 46, 75, 66, 20]),\n('Mark', 'Mark', 'Mark', [45, 28, 35, 41, 43, 56, 37, 38, 50, 52, 33, 44, 37, 72, 47, 20]),\n('Luke', 'Luke', 'Luke', [80, 52, 38, 44, 39, 49, 50, 56, 62, 42, 54, 59, 35, 35, 32, 31, 37, 43, 48, 47, 38, 71, 56, 53]),\n('John', 'John', '(?<!(?:1|2|3|I)\\s)(?<!(?:1|2|3|I))John', [51, 25, 36, 54, 47, 71, 53, 59, 41, 42, 57, 50, 38, 31, 27, 33, 26, 40, 42, 31, 25]),\n('Acts', 'Acts', 'Acts', [26, 47, 26, 37, 42, 15, 60, 40, 43, 48, 30, 25, 52, 28, 41, 40, 34, 28, 41, 38, 40, 30, 35, 27, 27, 32, 44, 31]),\n('Romans', 'Rom', 'Rom(?:ans)?', [32, 29, 31, 25, 21, 23, 25, 39, 33, 21, 36, 21, 14, 23, 33, 27]),\n('I Corinthians', '1Cor', '(?:1|I)(?:\\s)?Cor(?:inthians)?', [31, 16, 23, 21, 13, 20, 40, 13, 27, 33, 34, 31, 13, 40, 58, 24]),\n('II Corinthians', '2Cor', '(?:2|II)(?:\\s)?Cor(?:inthians)?', [24, 17, 18, 18, 21, 18, 16, 24, 15, 18, 33, 21, 14]),\n('Galatians', 'Gal', 'Gal(?:atians)?', [24, 21, 29, 31, 26, 18]),\n('Ephesians', 'Eph', 'Eph(?:esians)?', [23, 22, 21, 32, 33, 24]),\n('Philippians', 'Phil', 'Phil(?:ippians)?', [30, 30, 21, 23]),\n('Colossians', 'Col', 'Col(?:ossians)?', [29, 23, 25, 18]),\n('I Thessalonians', '1Thess', '(?:1|I)(?:\\s)?Thess(?:alonians)?', [10, 20, 13, 18, 28]),\n('II Thessalonians', '2Thess', '(?:2|II)(?:\\s)?Thess(?:alonians)?', [12, 17, 18]),\n('I Timothy', '1Tim', '(?:1|I)(?:\\s)?Tim(?:othy)?', [20, 15, 16, 16, 25, 21]),\n('II Timothy', '2Tim', '(?:2|II)(?:\\s)?Tim(?:othy)?', [18, 26, 17, 22]),\n('Titus', 'Titus', 'Tit(?:us)?', [16, 15, 15]),\n('Philemon', 'Phlm', 'Phlm|Phile(?:mon)?', [25]),\n('Hebrews', 'Heb', 'Heb(?:rews)?', [14, 18, 19, 16, 14, 20, 28, 13, 28, 39, 40, 29, 25]),\n('James', 'Jas', 'Ja(?:me)?s', [27, 26, 18, 17, 20]),\n('I Peter', '1Pet', '(?:1|I)(?:\\s)?Pet(?:er)?', [25, 25, 22, 19, 14]),\n('II Peter', '2Pet', '(?:2|II)(?:\\s)?Pet(?:er)?', [21, 22, 18]),\n('I John', '1John', '(?:(?:1|I)(?:\\s)?)John', [10, 29, 24, 21, 21]),\n('II John', '2John', '(?:(?:2|II)(?:\\s)?)John', [13]),\n('III John', '3John', '(?:(?:3|III)(?:\\s)?)John', [14]),\n('Jude', 'Jude', 'Jude', [25]),\n('Revelation of Jesus Christ', 'Rev', 'Rev(?:elation)?(?:\\sof Jesus Christ)?', [20, 29, 22, 11, 14, 17, 17, 13, 21, 11, 19, 17, 18, 20, 8, 21, 18, 24, 21, 15, 27, 21]),\n),}\n\ndef get_book_re():\n    \"\"\"\n    Get a regular expression string that will match any book of the Bible\n    \"\"\"\n    return '|'.join(b[2] for b in testaments['ot'] + testaments['nt'])\n\n# assemble the book regex\nbook_re_string=get_book_re()\n\n# compiled book regular expression\nbook_re = re.compile(book_re_string, re.IGNORECASE | re.UNICODE)\n\n# compiled scripture reference regular expression\nscripture_re = re.compile(\n    r'\\b(?P<BookTitle>%s)\\s*' \\\n     '(?P<ChapterNumber>\\d{1,3})' \\\n     '(?:\\s*:\\s*(?P<VerseNumber>\\d{1,3}))?' \\\n     '(?:\\s*[-\\u2013\\u2014]\\s*' \\\n     '(?P<EndChapterNumber>\\d{1,3}(?=\\s*:\\s*))?' \\\n     '(?:\\s*:\\s*)?' \\\n     '(?P<EndVerseNumber>\\d{1,3})?' \\\n     ')?' % (book_re_string,), re.IGNORECASE | re.UNICODE)\n\n",
+        "scriptures/references.py": "import re\n\nfrom .bible_re import testaments, book_re, scripture_re\n\nclass InvalidReferenceException(Exception):\n    \"\"\"\n    Invalid Reference Exception\n    \"\"\"\n    pass\n\ndef get_book(name):\n    \"\"\"\n    Get a book from its name or None if not found\n    \"\"\"\n    for books in testaments.values():\n        for book in books:\n            if re.match('^%s$' % book[2], name, re.IGNORECASE):\n                return book\n    return None\n\ndef extract(text):\n    \"\"\"\n    Extract a list of tupled scripture references from a block of text\n    \"\"\"\n    references = []\n    for r in re.finditer(scripture_re, text):\n        try:\n            references.append(normalize_reference(*r.groups()))\n        except InvalidReferenceException:\n            pass\n    return references\n\ndef is_valid_reference(bookname, chapter, verse=None,\n                                 end_chapter=None, end_verse=None):\n    \"\"\"\n    Check to see if a scripture reference is valid\n    \"\"\"\n    try:\n        return normalize_reference(bookname, chapter, verse,\n            end_chapter, end_verse) is not None\n    except InvalidReferenceException:\n        return False\n\ndef reference_to_string(bookname, chapter, verse=None,\n                        end_chapter=None, end_verse=None):\n    \"\"\"\n    Get a display friendly string from a scripture reference\n    \"\"\"\n    book=None\n\n    bn, c, v, ec, ev = normalize_reference(bookname, chapter, verse,\n        end_chapter, end_verse)\n\n    book = get_book(bn)\n\n    if c == ec and len(book[3]) == 1: # single chapter book\n        if v == ev: # single verse\n            return '{0} {1}'.format(bn, v)\n        else: # multiple verses\n            return '{0} {1}-{2}'.format(bn, v, ev)\n    else: # multichapter book\n        if c == ec: # same start and end chapters\n            if v == 1 and ev == book[3][c-1]: # full chapter\n                return '{0} {1}'.format(bn, c)\n            elif v == ev: # single verse\n                return '{0} {1}:{2}'.format(bn, c, v)\n            else: # multiple verses\n                return '{0} {1}:{2}-{3}'.format(\n                    bn, c, v, ev)\n        else: # multiple chapters\n            if v == 1 and ev == book[3][ec-1]: # multichapter ref\n                return '{0} {1}-{2}'.format(bn, c, ec)\n            else: # multi-chapter, multi-verse ref\n                return '{0} {1}:{2}-{3}:{4}'.format(bn, c, v, ec, ev)\n\ndef normalize_reference(bookname, chapter, verse=None,\n                                  end_chapter=None, end_verse=None):\n    \"\"\"\n    Get a complete five value tuple scripture reference with full book name\n    from partial data\n    \"\"\"\n    book = get_book(bookname)\n\n    # SPECIAL CASES FOR: BOOKS WITH ONE CHAPTER AND MULTI-CHAPTER REFERENCES\n\n    # If the ref is in format: (Book, #, None, None, ?)\n    # This is a special case and indicates a reference in the format: Book 2-3\n    if chapter is not None and verse is None and end_chapter is None:\n        # If there is only one chapter in this book, set the chapter to one and\n        # treat the incoming chapter argument as though it were the verse.\n        # This normalizes references such as:\n        # Jude 2 and Jude 2-4\n        if len(book[3]) == 1:\n            verse=chapter\n            chapter=1\n        # If the ref is in format: (Book, ?, None, None, #)\n        # This normalizes references such as: Revelation 2-3\n        elif end_verse:\n            verse=1\n            end_chapter=end_verse\n            end_verse=None\n\n\n    # Convert to integers or leave as None\n    chapter = int(chapter) if chapter else None\n    verse = int(verse) if verse else None\n    end_chapter = int(end_chapter) if end_chapter else chapter\n    end_verse = int(end_verse) if end_verse else None\n    if not book \\\n    or (chapter is None or chapter < 1 or chapter > len(book[3])) \\\n    or (verse is not None and (verse < 1 or verse > book[3][chapter-1])) \\\n    or (end_chapter is not None and (\n        end_chapter < 1\n        or end_chapter < chapter\n        or end_chapter > len(book[3]))) \\\n    or (end_verse is not None and(\n        end_verse < 1\n        or (end_chapter and end_verse > book[3][end_chapter-1])\n        or (chapter == end_chapter and end_verse < verse))):\n        raise InvalidReferenceException()\n    \n    if not verse:\n        return (book[0], chapter, 1, chapter, book[3][chapter-1])\n    if not end_verse: \n        if end_chapter and end_chapter != chapter:\n            end_verse = book[3][end_chapter-1]\n        else:\n            end_verse = verse\n    if not end_chapter:\n        end_chapter = chapter\n    return (book[0], chapter, verse, end_chapter, end_verse)\n\n",
+        "scriptures/tests/__init__.py": "",
+        "scriptures/tests/test_formatting.py": "import unittest\n\nfrom scriptures import normalize_reference, scripture_re, reference_to_string\n\ndef f(txt):\n    \"\"\"\n    accept a string containing a scripture reference, normalize it, and then\n    return the reformatted string\n    \"\"\"\n    return reference_to_string(\n            *normalize_reference(*scripture_re.match(txt).groups()))\n\nclass TestFormatting(unittest.TestCase):\n    def setUp(self):\n        pass\n\n    def test_single_reference(self):\n        \"\"\"\n        format: book c:v\n        \"\"\"\n        # multi-chapter book\n        self.assertEqual(f('John 1:1'), 'John 1:1')\n        self.assertEqual(f('John 2:3'), 'John 2:3')\n\n        # single-chapter book\n        self.assertEqual(f('Jude 3'), 'Jude 3')\n        self.assertEqual(f('Jude 1:3'), 'Jude 3')\n\n    def test_single_chapter_ref(self):\n        \"\"\"\n        format: book c\n\n        This format is repeated in a different test for a single-chapter\n        book, where it is interpreted as: book v\n\n        \"\"\"\n        # multi-chapter book\n        self.assertEqual(f('John 1'), 'John 1')\n        self.assertEqual(f('John 2'), 'John 2')\n\n        # N/A for single-chapter book\n\n    def test_multiverse_ref(self):\n        \"\"\"\n        multi-chapter  format: book c:v-ev\n        single-chapter format: book v-ev\n        \"\"\"\n        # multi-chapter book\n        self.assertEqual(f('John 1:1-3'), 'John 1:1-3')\n        self.assertEqual(f('John 2:3-5'), 'John 2:3-5')\n\n        # single-chapter book\n        self.assertEqual(f('Jude 1:3-5'), 'Jude 3-5')\n\n    def test_multichapter_multiverse_ref(self):\n        \"\"\"\n        format: book c:v-ec:ev\n        \"\"\"\n        # multi-chapter book\n        self.assertEqual(f('John 2:3-4:5'), 'John 2:3-4:5')\n\n        # N/A for single-chapter book\n\n    def test_multichapter_ref(self):\n        \"\"\"\n        format: book c-ec\n\n        This format is repeated in a different test for a single-chapter\n        book, where it is interpreted as: book v-ev\n        \"\"\"\n        # multi-chapter book\n        self.assertEqual(f('John 1-5'), 'John 1-5')\n        self.assertEqual(f('John 2-6'), 'John 2-6')\n\n        # N/A for single-chapter book\n\n    def test_singlechapter_book_verse_ref(self):\n        \"\"\"\n        format: book v\n\n        This format is repeated in a different test for a multi-chapter\n        book, where it is interpreted as: book c\n        \"\"\"\n        # N/A for multi-chapter book\n\n        # single-chapter book\n        self.assertEqual(f('Jude 5'), 'Jude 5')\n\n\n    def test_singlechapter_book_multiverse_ref(self):\n        \"\"\"\n        format: book v-ev\n\n        This format is repeated in a different test for a multi-chapter\n        book, where it is interpreted as: book c-ec\n        \"\"\"\n        # N/A for multi-chapter book\n\n        # single-chapter book\n        self.assertEqual(f('Jude 2-6'), 'Jude 2-6')\n\n",
+        "scriptures/tests/test_normalization.py": "import unittest\n\nfrom scriptures import normalize_reference, scripture_re\n\ndef normalize(txt):\n    return normalize_reference(*scripture_re.match(txt).groups())\n\nclass TestNormalization(unittest.TestCase):\n    def setUp(self):\n        pass\n\n    def test_single_reference(self):\n        \"\"\"\n        format: book c:v\n        \"\"\"\n        # multi-chapter book\n        self.assertEqual(normalize('John 1:1'), ('John', 1, 1, 1, 1))\n        self.assertEqual(normalize('John 2:3'), ('John', 2, 3, 2, 3))\n\n        # single-chapter book\n        self.assertEqual(normalize('Jude 1:3'), ('Jude', 1, 3, 1, 3))\n\n    def test_single_chapter_ref(self):\n        \"\"\"\n        format: book c\n\n        This format is repeated in a different test for a single-chapter\n        book, where it is interpreted as: book v\n\n        \"\"\"\n        # multi-chapter book\n        self.assertEqual(normalize('John 1'), ('John', 1, 1, 1, 51))\n        self.assertEqual(normalize('John 2'), ('John', 2, 1, 2, 25))\n\n        # N/A for single-chapter book\n\n    def test_multiverse_ref(self):\n        \"\"\"\n        format: book c:v-ev\n        \"\"\"\n        # multi-chapter book\n        self.assertEqual(normalize('John 1:1-3'), ('John', 1, 1, 1, 3))\n        self.assertEqual(normalize('John 2:3-5'), ('John', 2, 3, 2, 5))\n\n        # single-chapter book\n        self.assertEqual(normalize('Jude 1:3-5'), ('Jude', 1, 3, 1, 5))\n\n    def test_multichapter_multiverse_ref(self):\n        \"\"\"\n        format: book c:v-ec:ev\n        \"\"\"\n        # multi-chapter book\n        self.assertEqual(normalize('John 2:2-2:7'), ('John', 2, 2, 2, 7))\n        self.assertEqual(normalize('John 2:3-4:5'), ('John', 2, 3, 4, 5))\n\n        # N/A for single-chapter book\n\n    def test_multichapter_ref(self):\n        \"\"\"\n        format: book c-ec\n\n        This format is repeated in a different test for a single-chapter\n        book, where it is interpreted as: book v-ev\n        \"\"\"\n        # multi-chapter book\n        self.assertEqual(normalize('John 1-5'), ('John', 1, 1, 5, 47))\n        self.assertEqual(normalize('John 2-6'), ('John', 2, 1, 6, 71))\n\n        # N/A for single-chapter book\n\n    def test_singlechapter_book_verse_ref(self):\n        \"\"\"\n        format: book v\n\n        This format is repeated in a different test for a multi-chapter\n        book, where it is interpreted as: book c\n        \"\"\"\n        # N/A for multi-chapter book\n\n        # single-chapter book\n        self.assertEqual(normalize('Jude 5'), ('Jude', 1, 5, 1, 5))\n\n\n    def test_singlechapter_book_multiverse_ref(self):\n        \"\"\"\n        format: book v-ev\n\n        This format is repeated in a different test for a multi-chapter\n        book, where it is interpreted as: book c-ec\n        \"\"\"\n        # N/A for multi-chapter book\n\n        # single-chapter book\n        self.assertEqual(normalize('Jude 2-6'), ('Jude', 1, 2, 1, 6))\n\n",
+        "setup.py": "from distutils.core import setup\n\nsetup(\n    name='python-scriptures',\n    version='2.2.0pre',\n    author='David Davis',\n    author_email='davisd@davisd.com',\n    packages=['scriptures',],\n    url='http://www.davisd.com/projects/python-scriptures/',\n    data_files=[('.',['LICENSE'])],\n    license='LICENSE',\n    description='python-scriptures is a Python package and regular ' \\\n        'expression library for validating, extracting, and normalizing ' \\\n        'biblical scripture references from blocks of text.',\n    long_description=open('README').read(),\n)\n\n"
+      }
+    }
+  },
+  "license": "BSD-3-Clause",
+  "repository": "davisd/python-scriptures",
+  "repository_url": "https://github.com/davisd/python-scriptures",
+  "review_data": {
+    "base": {},
+    "head": {}
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBjN2Q1NTU1NWZkYjkwYjhiYzAxMDZiOTFhZTRlYzc4ZjY1ZGY0MzA2CnBhcmVudCBhNzU2OWFkZGY0NzAxMWYxZTkzNWYwOTJkZjZlNzBmNGI0ZmRjNzJmCmF1dGhvciBEYXZpZCBEYXZpcyA8ZGF2aXNkQGRhdmlzZC5jb20+IDE0MjY4NTY0NjggLTA1MDAKY29tbWl0dGVyIERhdmlkIERhdmlzIDxkYXZpc2RAZGF2aXNkLmNvbT4gMTQyNjg1NjQ2OCAtMDUwMAoKZml4ZWQgZm9ybWF0dGluZyB0ZXN0cwo=",
+      "receipt": {
+        "commit": {
+          "message": "fixed formatting tests\n",
+          "parents": [
+            {
+              "sha": "a7569addf47011f1e935f092df6e70f4b4fdc72f"
+            }
+          ],
+          "sha": "5cc4feaed2053218855eae37869cfaa69225836c",
+          "tree": {
+            "sha": "c7d55555fdb90b8bc0106b91ae4ec78f65df4306"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "93401825de585786840e0a5bf31240881eefbc958f82f5162930d02ffc4034a9",
+          "spdx": "BSD-3-Clause",
+          "text": "Copyright (c) 2010-2015, David Davis <davisd@davisd.com>\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without modification,\nare permitted provided that the following conditions are met:\n\n    * Redistributions of source code must retain the above copyright notice,\nthis list of conditions and the following disclaimer.\n    * Redistributions in binary form must reproduce the above copyright notice,\nthis list of conditions and the following disclaimer in the documentation and/or\nother materials provided with the distribution.\n    * Neither the name of the copyright holder nor the names of its contributors\nmay be used to endorse or promote products derived from this software without\nspecific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\" AND\nANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED\nWARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR\nANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES\n(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;\nLOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON\nANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT\n(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS\nSOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\n"
+        },
+        "source_sha256": {
+          "scriptures/__init__.py": "ce92a9ca5c136f3a2eebb97c673c0bfb67d494f0119f4a6276e40e586b873fb8",
+          "scriptures/bible_re.py": "f61ae955a47955f372d6ab05e6bb81c6e742c99dd8d89c6da901317b4dbaa91f",
+          "scriptures/references.py": "51332db1c5ea3d2dd73e2ce8caf915ea30c357882130ca26820ce3c7ce53be95",
+          "scriptures/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "scriptures/tests/test_formatting.py": "52141c16f938f03e413c0362de78c561eb6b477453357a106aceacfd912d6904",
+          "scriptures/tests/test_normalization.py": "1c05753b311d6c5e32c6a1787547f4d8d221de7e234d3e91f2e49271dfa5a11d",
+          "setup.py": "692e150e1fb252b740461a35b45a004d5a617ed2f4a95df0c4d1c1a3db0e48e2"
+        },
+        "tree": {
+          "sha": "c7d55555fdb90b8bc0106b91ae4ec78f65df4306",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "9f25159f416dae02a65ad2f428986290e004f65b",
+              "size": 57,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG",
+              "sha": "e1ff827674527b75188b40420573b8445802b635",
+              "size": 2339,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "6b01d18581a83dbb3d18cd9b2fd50e29a32354df",
+              "size": 1514,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README",
+              "sha": "e338e6ac1a431aab5aea6c817ed3fa9cbcf2bcda",
+              "size": 5176,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "scriptures",
+              "sha": "09d099a9e4703ca3cb1fd13a199f7331c17c71c9",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "scriptures/__init__.py",
+              "sha": "b4e72b7d7e257719b8a5b6fd75a87bf70891fb2c",
+              "size": 144,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "scriptures/bible_re.py",
+              "sha": "abcfb92ea264566f1b0f4caec3189e2a1d944f07",
+              "size": 8518,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "scriptures/references.py",
+              "sha": "c26296f3efe7a3e4dab75f9787e9c8ae45dc1807",
+              "size": 4744,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "scriptures/tests",
+              "sha": "c70580d7be6246ecfdb3363d245962ba8b035a51",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "scriptures/tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "scriptures/tests/test_formatting.py",
+              "sha": "ba2480c41f38af466b2646bd529538733c2ae745",
+              "size": 2811,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "scriptures/tests/test_normalization.py",
+              "sha": "d8db2140787e66a19f0df598815a649a46274ba2",
+              "size": 2847,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "bb4c0eab4db2dc2a12f78020cc53d1318e8f75de",
+              "size": 565,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA4ZmRiMGQ2NDIyMDM0Njc2YjA4NTZlMGVhODMzZGYzODNiODlhOTRiCnBhcmVudCA1Y2M0ZmVhZWQyMDUzMjE4ODU1ZWFlMzc4NjljZmFhNjkyMjU4MzZjCmF1dGhvciBEYXZpZCBEYXZpcyA8ZGF2aXNkQGRhdmlzZC5jb20+IDE0MjY4NTY1NzggLTA1MDAKY29tbWl0dGVyIERhdmlkIERhdmlzIDxkYXZpc2RAZGF2aXNkLmNvbT4gMTQyNjg1NjU3OCAtMDUwMAoKcmVmYWN0b3JlZCByZWZlcmVuY2VfdG9fc3RyaW5nIGFuZCBhZGRlZCBtdWx0aS1jaGFwdGVyIG91dHB1dCBmb3JtYXR0aW5nCg==",
+      "receipt": {
+        "commit": {
+          "message": "refactored reference_to_string and added multi-chapter output formatting\n",
+          "parents": [
+            {
+              "sha": "5cc4feaed2053218855eae37869cfaa69225836c"
+            }
+          ],
+          "sha": "f83df2fdd25f076efc41dc8cd2aaf32ac508ba47",
+          "tree": {
+            "sha": "8fdb0d6422034676b0856e0ea833df383b89a94b"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "93401825de585786840e0a5bf31240881eefbc958f82f5162930d02ffc4034a9",
+          "spdx": "BSD-3-Clause",
+          "text": "Copyright (c) 2010-2015, David Davis <davisd@davisd.com>\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without modification,\nare permitted provided that the following conditions are met:\n\n    * Redistributions of source code must retain the above copyright notice,\nthis list of conditions and the following disclaimer.\n    * Redistributions in binary form must reproduce the above copyright notice,\nthis list of conditions and the following disclaimer in the documentation and/or\nother materials provided with the distribution.\n    * Neither the name of the copyright holder nor the names of its contributors\nmay be used to endorse or promote products derived from this software without\nspecific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\" AND\nANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED\nWARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR\nANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES\n(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;\nLOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON\nANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT\n(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS\nSOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\n"
+        },
+        "source_sha256": {
+          "scriptures/__init__.py": "ce92a9ca5c136f3a2eebb97c673c0bfb67d494f0119f4a6276e40e586b873fb8",
+          "scriptures/bible_re.py": "f61ae955a47955f372d6ab05e6bb81c6e742c99dd8d89c6da901317b4dbaa91f",
+          "scriptures/references.py": "4cab25cec9869099628fe8f0500848652e916614f7ce1f1a2d6aa799506dd058",
+          "scriptures/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "scriptures/tests/test_formatting.py": "52141c16f938f03e413c0362de78c561eb6b477453357a106aceacfd912d6904",
+          "scriptures/tests/test_normalization.py": "1c05753b311d6c5e32c6a1787547f4d8d221de7e234d3e91f2e49271dfa5a11d",
+          "setup.py": "692e150e1fb252b740461a35b45a004d5a617ed2f4a95df0c4d1c1a3db0e48e2"
+        },
+        "tree": {
+          "sha": "8fdb0d6422034676b0856e0ea833df383b89a94b",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "9f25159f416dae02a65ad2f428986290e004f65b",
+              "size": 57,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG",
+              "sha": "e1ff827674527b75188b40420573b8445802b635",
+              "size": 2339,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "6b01d18581a83dbb3d18cd9b2fd50e29a32354df",
+              "size": 1514,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README",
+              "sha": "e338e6ac1a431aab5aea6c817ed3fa9cbcf2bcda",
+              "size": 5176,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "scriptures",
+              "sha": "a6b5551fb922d033788ea770cc2d7aea4a27e0f7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "scriptures/__init__.py",
+              "sha": "b4e72b7d7e257719b8a5b6fd75a87bf70891fb2c",
+              "size": 144,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "scriptures/bible_re.py",
+              "sha": "abcfb92ea264566f1b0f4caec3189e2a1d944f07",
+              "size": 8518,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "scriptures/references.py",
+              "sha": "9fa81b54555486e8ac1a4a0f5f8ade93090d5371",
+              "size": 4592,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "scriptures/tests",
+              "sha": "c70580d7be6246ecfdb3363d245962ba8b035a51",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "scriptures/tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "scriptures/tests/test_formatting.py",
+              "sha": "ba2480c41f38af466b2646bd529538733c2ae745",
+              "size": 2811,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "scriptures/tests/test_normalization.py",
+              "sha": "d8db2140787e66a19f0df598815a649a46274ba2",
+              "size": 2847,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "bb4c0eab4db2dc2a12f78020cc53d1318e8f75de",
+              "size": 565,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  }
+}

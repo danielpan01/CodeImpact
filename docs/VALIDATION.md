@@ -8710,3 +8710,85 @@ build dependency that had previously been supplied by the Python job.
 On the release rerun, `make check-fast` passed all 443 tests. A cold
 `make evaluate-module-scope` rerun with seed 73 and reversed inputs
 reproduced the 392-case report and the extended budget table byte for byte.
+
+## Package exports and ordered registry dispatch v1
+
+This [offline comparison](../datasets/package-dispatch-v1/README.md)
+starts at merged PR #170, `c166c103339d0352fd7170f66490bfd911490ed3`.
+Before editing, `PYTHONHASHSEED=11 make evaluate-module-scope` reproduced
+all 392 cases at
+`3396021037e5614d68ffb2af9bac4d699a8b9f095c12f5c6d8f69a37fe830e82`.
+The earlier 387-case HTTP digest also reproduced at
+`86287ad00c7bd81b5b1ef3bd5934604dc9134625d365adb9c2f2d25e5999905a`.
+Those observations remain development data.
+
+### Development and transfer
+
+The [five converter calls](../datasets/package-dispatch-v1/EXPORTS.md)
+and [three ordered matches](../datasets/package-dispatch-v1/REGISTRY.md)
+all regain bilateral resolved evidence. The URL and spacing controls,
+earlier JPEG match and raw JXL return have no new selections. The
+four uncertain Filetype definitions remain uncertain and unselected.
+The separate [formatter review](../datasets/package-dispatch-v1/FORMATTER.md)
+keeps the affected setup, both direct edits and all 13 draft false
+positives. The default and TTY receivers alone cannot rule out shared
+setup or initialization.
+
+Across the five previous scope holdouts, unchanged recall improved
+from 17/25 to 25/25 and classified precision from 17/30 to 25/38.
+Whole-head recall improved from 19/27 to 27/27 and precision from
+19/32 to 27/40. No false positive was removed relative to scope.
+The two newly covered cases had empty orders. No previous scope pick
+moved or disappeared. The [all-budget results](../datasets/package-dispatch-v1/METRICS.md)
+include the 92 capped comparison cells where older orders select a
+different affected ID. There is no affected-count regression, weaker
+precise witness or uncapped protected loss against any reference.
+
+The [sealed screen](../datasets/package-dispatch-v1/screen/TRACE.md)
+covered 704 adjacent pairs from 20 previously unused projects.
+Three changes qualified, with 63 unchanged definitions, 16 affected,
+45 unaffected, two uncertain and none unclassified. The [first fresh
+comparison](../datasets/package-dispatch-v1/FRESH.md) tied all ten arms
+at 14/19 precision and 14/16 recall in both pools. Both missed IDs
+are Cucco batch callers. No slice established a fresh proof. None
+of the changes exercised a wildcard export or an edited first-match
+handler. These are source drafts pending independent review. There
+is no observation of runtime failures.
+
+### Reproduction and decision
+
+```sh
+make evaluate-package-dispatch
+make compare-package CASE=scope_image TEST=tests/test_types.py::TestFileType.test_guess_avif
+make compare-package CASE=scope_image TEST=tests/test_types.py::TestFileType.test_guess_jxl
+make compare-package CASE=scope_color CANDIDATE=formatter FORMAT=json
+PYTHONHASHSEED=73 make evaluate-package-dispatch PACKAGE_FLAGS='--cold --reverse --verify-only'
+```
+
+The fresh receipt has SHA-256
+`f57699ea6663a4744a2d4cdc39f5b2dac34119379de346b598e991059fb949d0`.
+The full 395-case report has
+`6c5a4b836de1d81fbfb323f5cf1c6a9e64224fd365aebdff028345aa8a61c18a`.
+The 39,500 scored views and 94,800 pairwise comparisons have
+`63680509991bd396efaab9453fa11ccfd66a73711b5e2676f0e97137925f612f`.
+A separate data-only check matched all 1,780 combined witnesses to
+their edge chains and checked the eight added paths in both revisions.
+
+The [first resource trial](../datasets/package-dispatch-v1/PERFORMANCE.md)
+ran 294 measured processes. Maximum median overhead across references
+was 20.216%, 8.605% and 0.613% on python-aioretry, Riprova and
+Traitlets respectively. The largest additional peak RSS was 1.547 MiB.
+All three pass. The predeclared fresh affected-count requirement fails.
+Keep the candidate offline and leave production selection unchanged.
+
+Both normal and reversed file order reproduced the sealed bytes in
+cold mode with each of seeds 11 and 73. The [command log](../datasets/package-dispatch-v1/COMMANDS.md)
+records the original fixture failure, corrected runs, offline replays
+and resource trial. The final focused run passed 223 tests.
+`make check-fast` passed 666 tests and both evaluation steps.
+`make check TEST_WORKERS=6` passed 5,367 tests at 92% reported
+coverage and built the web application. The one macOS skip passed
+separately on Linux. `make verify-pilot` passed after the build.
+All six jobs of the [merged baseline CI run](https://github.com/danielpan01/CodeImpact/actions/runs/51710637894)
+passed. Local changes have no hosted run. The CLI and offline
+replay are the only new interfaces. No browser behavior changed.

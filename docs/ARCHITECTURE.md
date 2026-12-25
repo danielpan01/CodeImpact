@@ -505,6 +505,47 @@ No production endpoint or schema reads these experiment files.
 The [comparison CLI](../datasets/module-scope-v1/GUIDE.md) verifies
 pinned records and displays source ranges and alternate paths locally.
 
+### Offline package exports and ordered dispatch
+
+The [package comparison](../datasets/package-dispatch-v1/README.md)
+runs `scope_safety.Experiment` as its parent and checks the frozen
+scope report, order, ledger and HTTP proof digests. The scope and HTTP
+exclusions remain ineligible. Only missing tests can enter. Isolated
+arms append their own proved IDs to the existing order. The combined
+arm appends their union in stable ID order. This review order is
+separate from the scores in the validated report.
+
+* [Package binding](../scripts/package_exports.py) reads explicit and
+  wildcard exports in source order, with a revision-local module map,
+  syntax trees, namespace audit and the existing argument binder.
+  Repeated exports must resolve to the same definition. Both revisions
+  need the same test and target sequence. The direct arm requires a
+  changed function as the target.
+* [Registry resolution](../scripts/package_registry_source.py) follows
+  the receiver constructors, default registry and iteration order.
+  [The predicate interpreter](../scripts/package_registry.py) tracks
+  known bytes and the unknown portion of a bounded read. An unknown
+  earlier outcome blocks the path. Both revisions must reach the
+  changed expression. Only the previous sealed capture can supply
+  recorded fixture prefixes. No binary file is opened during replay.
+* [Formatter setup](../scripts/package_formatter.py) records the
+  requested fixture, returned callable, chosen class and logging
+  setup. A different receiver cannot close the independent import,
+  collection and shared-handler paths. This arm is diagnostic only.
+
+[The offline engine](../scripts/package_engine.py) overlays witnessed
+caller-to-dependency edges using the HTTP experiment's graph builder.
+An edge inside a shared helper can support only a test with its own
+operation proof. Selection does not propagate from that edge to every
+caller. Reconstruction repeats the source walk, checks each call and
+target range and validates the extended graph on both snapshots.
+The engine never receives labels. The [study](../scripts/package_study.py)
+checks separate implementation and input seals, preserves the first
+fresh result and scores only complete orders. Cold mode recomputes the
+earlier references and repeats the scope closure checks per test.
+All caches of parsed exports are local to one revision of one walk.
+No changes reach the analyzer, public schemas, API or viewer.
+
 ## Impact and ranking
 
 Multi-source reverse breadth-first search starts at propagation seeds. A visited set

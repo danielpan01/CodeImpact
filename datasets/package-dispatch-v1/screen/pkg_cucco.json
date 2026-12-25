@@ -1,0 +1,1487 @@
+{
+  "change_url": "https://github.com/davidmogar/cucco/commit/972390f97f9b8dfa910aa512370f287ccfda9ad9",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_batch.py::TestConfig.test_files_generator",
+        "tests/test_batch.py::TestConfig.test_lines_generator",
+        "tests/test_batch.py::TestConfig.test_process_file",
+        "tests/test_batch.py::TestConfig.test_process_files",
+        "tests/test_batch.py::TestConfig.test_watch",
+        "tests/test_batch.py::TestConfig.test_watch_recursive",
+        "tests/test_config.py::TestConfig.test_init",
+        "tests/test_config.py::TestConfig.test_load_from_file",
+        "tests/test_config.py::TestConfig.test_parse_normalization",
+        "tests/test_config.py::TestConfig.test_parse_normalizations",
+        "tests/test_cucco.py::TestCucco.test_normalize",
+        "tests/test_cucco.py::TestCucco.test_remove_accent_marks",
+        "tests/test_cucco.py::TestCucco.test_remove_extra_whitespaces",
+        "tests/test_cucco.py::TestCucco.test_remove_stop_words",
+        "tests/test_cucco.py::TestCucco.test_replace_characters",
+        "tests/test_cucco.py::TestCucco.test_replace_emails",
+        "tests/test_cucco.py::TestCucco.test_replace_emojis",
+        "tests/test_cucco.py::TestCucco.test_replace_hyphens",
+        "tests/test_cucco.py::TestCucco.test_replace_punctuation",
+        "tests/test_cucco.py::TestCucco.test_replace_symbols",
+        "tests/test_cucco.py::TestCucco.test_replace_urls",
+        "tests/test_regex.py::TestRegex.test_find_emails",
+        "tests/test_regex.py::TestRegex.test_find_urls"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 23,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_batch.py::TestConfig.test_files_generator",
+        "tests/test_batch.py::TestConfig.test_lines_generator",
+        "tests/test_batch.py::TestConfig.test_process_file",
+        "tests/test_batch.py::TestConfig.test_process_files",
+        "tests/test_batch.py::TestConfig.test_watch",
+        "tests/test_batch.py::TestConfig.test_watch_recursive",
+        "tests/test_config.py::TestConfig.test_init",
+        "tests/test_config.py::TestConfig.test_load_from_file",
+        "tests/test_config.py::TestConfig.test_parse_normalization",
+        "tests/test_config.py::TestConfig.test_parse_normalizations",
+        "tests/test_cucco.py::TestCucco.test_normalize",
+        "tests/test_cucco.py::TestCucco.test_remove_accent_marks",
+        "tests/test_cucco.py::TestCucco.test_remove_extra_whitespaces",
+        "tests/test_cucco.py::TestCucco.test_remove_stop_words",
+        "tests/test_cucco.py::TestCucco.test_replace_characters",
+        "tests/test_cucco.py::TestCucco.test_replace_emails",
+        "tests/test_cucco.py::TestCucco.test_replace_emojis",
+        "tests/test_cucco.py::TestCucco.test_replace_hyphens",
+        "tests/test_cucco.py::TestCucco.test_replace_punctuation",
+        "tests/test_cucco.py::TestCucco.test_replace_symbols",
+        "tests/test_cucco.py::TestCucco.test_replace_urls",
+        "tests/test_regex.py::TestRegex.test_find_emails",
+        "tests/test_regex.py::TestRegex.test_find_urls"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 23,
+      "unparseable_files": []
+    }
+  },
+  "id": "pkg_cucco",
+  "inputs": {
+    "base": {
+      "files": {
+        "cucco/__init__.py": "\"\"\"\nThis module allows to normalize texts applying different normalizations.\n\"\"\"\n\nfrom __future__ import absolute_import\n\n__version__ = '2.1.0'\n\nfrom cucco.cucco import Cucco\n",
+        "cucco/batch.py": "from __future__ import absolute_import\n\nimport os\nimport time\n\nfrom watchdog.events import FileSystemEventHandler\nfrom watchdog.observers import Observer\n\nBATCH_EXTENSION = '.cucco'\n\ndef files_generator(path, recursive):\n    \"\"\"Yield files found in a given path.\n\n    Walk over a given path finding and yielding all\n    files found on it. This can be done only on the root\n    directory or recursively.\n\n    Args:\n        path: Path to the directory.\n        recursive: Whether to find files recursively or not.\n\n    Yields:\n        A tuple for each file in the given path containing\n        the path and the name of the file.\n    \"\"\"\n    if recursive:\n        for (path, _, files) in os.walk(path):\n            for file in files:\n                if not file.endswith(BATCH_EXTENSION):\n                    yield (path, file)\n    else:\n        for file in os.listdir(path):\n            if (os.path.isfile(os.path.join(path, file)) and\n                    not file.endswith(BATCH_EXTENSION)):\n                yield (path, file)\n\ndef lines_generator(path):\n    \"\"\"Yield lines in a given file.\n\n    Iterates over a file lines yielding them.\n\n    Args:\n        path: Path to the file.\n\n    Yields:\n        Lines on a given file.\n    \"\"\"\n    with open(path, 'r') as file:\n        for line in file:\n            yield line\n\n\nclass Batch(object):\n    \"\"\"Class to apply normalizations in batch mode.\n\n    This class permits to apply normalizations over a group\n    of files. It counts with two modes. The first one works\n    over all the files in a directory and the second one\n    watch for new files in a given path. Both modes generate\n    new files with the result of the normalizations, letting\n    the original files unchanged.\n\n    Attributes:\n        config: Config to use.\n        cucco: Reference to cucco object.\n   \"\"\"\n\n    def\t__init__(self, config, cucco):\n        \"\"\"Inits Batch class.\"\"\"\n        self._config = config\n        self._cucco = cucco\n        self._logger = config.logger\n        self._observer = None\n        self._watch = False\n\n    def _process_file(self, path):\n        \"\"\"Process a file applying normalizations.\n\n        Get a file as input and generate a new file with the\n        result of applying normalizations to every single line\n        in the original file. The extension for the new file\n        will be the one defined in BATCH_EXTENSION.\n\n        Args:\n            path: Path to the file.\n        \"\"\"\n        if self._config.verbose:\n            self._logger.info('Processing file \"%s\"', path)\n\n        output_path = '%s%s' % (path, BATCH_EXTENSION)\n\n        with open(output_path, 'w') as file:\n            for line in lines_generator(path):\n                file.write('%s\\n' % self._cucco.normalize(line))\n\n        if self._config.debug:\n            self._logger.debug('Created file \"%s\"', output_path)\n\n    def process_files(self, path, recursive=False):\n        \"\"\"Apply normalizations over all files in the given directory.\n\n        Iterate over all files in a given directory. Normalizations\n        will be applied to each file, storing the result in a new file.\n        The extension for the new file will be the one defined in\n        BATCH_EXTENSION.\n\n        Args:\n            path: Path to the directory.\n            recursive: Whether to find files recursively or not.\n        \"\"\"\n        self._logger.info('Processing files in \"%s\"', path)\n\n        for (path, file) in files_generator(path, recursive):\n            if not file.endswith(BATCH_EXTENSION):\n                self._process_file(os.path.join(path, file))\n\n    def stop_watching(self):\n        \"\"\"Stop watching for files.\n\n        Stop the observer started by watch function and finish\n        thread life.\n        \"\"\"\n        self._watch = False\n\n        if self._observer:\n            self._logger.info('Stopping watcher')\n            self._observer.stop()\n            self._logger.info('Watcher stopped')\n\n    def watch(self, path, recursive=False):\n        \"\"\"Watch for files in a directory and apply normalizations.\n\n        Watch for new or changed files in a directory and apply\n        normalizations over them.\n\n        Args:\n            path: Path to the directory.\n            recursive: Whether to find files recursively or not.\n        \"\"\"\n        self._logger.info('Initializing watcher for path \"%s\"', path)\n\n        handler = FileHandler(self)\n        self._observer = Observer()\n        self._observer.schedule(handler, path, recursive)\n\n        self._logger.info('Starting watcher')\n        self._observer.start()\n        self._watch = True\n\n        try:\n            self._logger.info('Waiting for file events')\n            while self._watch:\n                time.sleep(1)\n        except KeyboardInterrupt: # pragma: no cover\n            self.stop_watching()\n\n        self._observer.join()\n\n\nclass FileHandler(FileSystemEventHandler):\n    \"\"\"Handler to use by Batch watcher.\n\n    This class is used by Batch's watch mode. The handler will\n    listen for new and changed files.\n\n    Attributes:\n        batch: Reference to Batch object.\n    \"\"\"\n\n    def __init__(self, batch):\n        \"\"\"Inits Batch class.\"\"\"\n        self._batch = batch\n        self._debug = batch._config.debug\n        self._logger = batch._logger\n\n    def _process_event(self, event):\n        \"\"\"Process received events.\n\n        Process events received, applying normalization for those\n        events referencing a new or changed file and only if it's\n        not the result of a previous normalization.\n\n        Args:\n            event: Event to process.\n        \"\"\"\n        if (not event.is_directory and\n                not event.src_path.endswith(BATCH_EXTENSION)):\n            self._logger.info('Detected file change: %s', event.src_path)\n            self._batch._process_file(event.src_path)\n\n    def on_created(self, event):\n        \"\"\"Function called everytime a new file is created.\n\n        Args:\n            event: Event to process.\n        \"\"\"\n        if self._debug:\n            self._logger.debug('Detected create event on watched path: %s', event.src_path)\n\n        self._process_event(event)\n\n    def on_modified(self, event):\n        \"\"\"Function called everytime a new file is modified.\n\n        Args:\n            event: Event to process.\n        \"\"\"\n        if self._debug:\n            self._logger.debug('Detected modify event on watched path: %s', event.src_path)\n\n        self._process_event(event)\n",
+        "cucco/cli.py": "# -*- coding: utf-8 -*-\n\nfrom __future__ import absolute_import\n\nimport click\nimport sys\n\nimport cucco.logging as logging\n\nfrom cucco.batch import Batch\nfrom cucco.config import Config\nfrom cucco.cucco import Cucco\nfrom cucco.errors import ConfigError\n\n@click.command()\n@click.argument('path')\n@click.option('--recursive', '-r', is_flag=True,\n              help='Whether to search for files recursively.')\n@click.option('--watch', '-w', is_flag=True,\n              help='Watch for new files in the given path.')\n@click.pass_context\ndef batch(ctx, path, recursive, watch):\n    \"\"\"\n    Normalize files in a path.\n\n    Apply normalizations over all files found in a given path.\n    The normalizations applied will be those defined in the config\n    file. If no config is specified, the default normalizations will\n    be used.\n    \"\"\"\n    batch = Batch(ctx.obj['config'], ctx.obj['cucco'])\n\n    if watch:\n        batch.watch(path, recursive)\n    else:\n        batch.process_files(path, recursive)\n\n@click.command()\n@click.argument('text', required=False)\n@click.pass_context\ndef normalize(ctx, text):\n    \"\"\"\n    Normalize text or piped input.\n\n    Normalize text passed as an argument to this command using\n    the specified config (default values if --config option is\n    not used).\n\n    Pipes can be used along this command to process the output\n    of another cli. This is the default behaviour when no text\n    is defined.\n    \"\"\"\n    if text:\n        click.echo(ctx.obj['cucco'].normalize(text))\n    else:\n        for line in sys.stdin:\n            click.echo(ctx.obj['cucco'].normalize(line))\n\n@click.group()\n@click.option('--config', '-c',\n              help='Path to config file.')\n@click.option('--debug', '-d', is_flag=True,\n              help='Show debug messages.')\n@click.option('--language', '-l', default='en',\n              help='Language to use for the normalization.')\n@click.option('--verbose', '-v', is_flag=True,\n              help='Increase output verbosity.')\n@click.version_option()\n@click.pass_context\ndef cli(ctx, config, debug, language, verbose):\n    \"\"\"\n    Cucco allows to apply normalizations to a given text or file.\n    This normalizations include, among others, removal of accent\n    marks, stop words an extra white spaces, replacement of\n    punctuation symbols, emails, emojis, etc.\n\n    For more info on how to use and configure Cucco, check the\n    project website at https://cucco.io.\n    \"\"\"\n    ctx.obj = {}\n\n    try:\n        ctx.obj['config'] = Config(normalizations=config,\n                                   language=language,\n                                   debug=debug,\n                                   verbose=verbose)\n    except ConfigError as e:\n        click.echo(e.message)\n        sys.exit(-1)\n\n    ctx.obj['cucco'] = Cucco(ctx.obj['config'])\n\ncli.add_command(batch)\ncli.add_command(normalize)\n",
+        "cucco/config.py": "from __future__ import absolute_import\n\nimport sys\nimport yaml\n\nimport cucco.logging as logging\n\nfrom cucco.errors import ConfigError\n\nDEFAULT_NORMALIZATIONS = [\n    'replace_punctuation',\n    'remove_extra_whitespaces',\n    'replace_symbols',\n    'remove_stop_words'\n]\nSTR_TYPE = str if sys.version_info[0] > 2 else (str, unicode)\n\n\nclass Config(object):\n    \"\"\"Class to manage cucco configuration.\n\n    This class allows to handle all cucco configuration and is\n    used by the different modules.\n\n    Attributes:\n        debug: Whether to show debug messages or not.\n        language: Language to be used for the normalizations.\n        normalizations: List or path to config file.\n        verbose: Level of output verbosity.\n    \"\"\"\n\n    normalizations = DEFAULT_NORMALIZATIONS\n\n    def\t__init__(self,\n                 normalizations=None,\n                 language='en',\n                 logger=None,\n                 debug=False,\n                 verbose=False):\n        \"\"\"Inits Config class.\"\"\"\n        self.debug = debug\n        self.language = language\n        self.logger = logger or logging.initialize_logger(debug)\n        self.verbose = verbose or debug\n\n        if normalizations:\n            if isinstance(normalizations, STR_TYPE):\n                normalizations = self._load_from_file(normalizations)\n\n            self.normalizations = self._parse_normalizations(normalizations)\n\n    @staticmethod\n    def _load_from_file(path):\n        \"\"\"Load a config file from the given path.\n\n        Load all normalizations from the config file received as\n        argument. It expects to find a YAML file with a list of\n        normalizations and arguments under the key 'normalizations'.\n\n        Args:\n            path: Path to YAML file.\n        \"\"\"\n        config = []\n\n        try:\n            with open(path, 'r') as config_file:\n                config = yaml.load(config_file)['normalizations']\n        except EnvironmentError as e:\n            raise ConfigError('Problem while loading file: %s' %\n                              e.args[1] if len(e.args) > 1 else e)\n        except (TypeError, KeyError) as e:\n            raise ConfigError('Config file has an unexpected structure: %s' % e)\n        except yaml.YAMLError:\n            raise ConfigError('Invalid YAML file syntax')\n\n        return config\n\n    @staticmethod\n    def _parse_normalization(normalization):\n        \"\"\"Parse a normalization item.\n\n        Transform dicts into a tuple containing the normalization\n        options. If a string is found, the actual value is used.\n\n        Args:\n            normalization: Normalization to parse.\n\n        Returns:\n            Tuple or string containing the parsed normalization.\n        \"\"\"\n        parsed_normalization = None\n\n        if isinstance(normalization, dict):\n            if len(normalization.keys()) == 1:\n                items = list(normalization.items())[0]\n                if len(items) == 2: # Two elements tuple\n                    # Convert to string if no normalization options\n                    if items[1] and isinstance(items[1], dict):\n                        parsed_normalization = items\n                    else:\n                        parsed_normalization = items[0]\n        elif isinstance(normalization, STR_TYPE):\n            parsed_normalization = normalization\n\n        return parsed_normalization\n\n    def _parse_normalizations(self, normalizations):\n        \"\"\"Returns a list of parsed normalizations.\n\n        Iterates over a list of normalizations, removing those\n        not correctly defined. It also transform complex items\n        to have a common format (list of tuples and strings).\n\n        Args:\n            normalizations: List of normalizations to parse.\n\n        Returns:\n            A list of normalizations after being parsed and curated.\n        \"\"\"\n        parsed_normalizations = []\n\n        if isinstance(normalizations, list):\n            for item in normalizations:\n                normalization = self._parse_normalization(item)\n                if normalization:\n                    parsed_normalizations.append(normalization)\n        else:\n            raise ConfigError('List expected. Found %s' % type(normalizations))\n\n        return parsed_normalizations\n",
+        "cucco/cucco.py": "from __future__ import absolute_import, unicode_literals\n\nimport codecs\nimport os\nimport re\nimport string\nimport sys\nimport unicodedata\n\nimport cucco.regex as regex\n\nfrom cucco.config import Config\n\nPATH = os.path.dirname(__file__)\n\n\nclass Cucco(object):\n    \"\"\"This class offers methods for text normalization.\n\n    Attributes:\n        config: Config to use.\n        lazy_load: Whether or not to lazy load files.\n    \"\"\"\n    __punctuation = set(string.punctuation)\n\n    def __init__(\n            self,\n            config=None,\n            lazy_load=False):\n        self._config = config if config else Config()\n\n        self._characters_regexes = dict()\n        self._logger = self._config.logger\n        self.__stop_words = dict()\n\n        # Load stop words\n        self._load_stop_words(self._config.language if lazy_load else None)\n\n    def _load_stop_words(self, language=None):\n        \"\"\"Load stop words into __stop_words set.\n\n        Stop words will be loaded according to the language code\n        received during instantiation.\n\n        Args:\n            language: Language code.\n\n        Returns:\n            A boolean indicating if the file was loaded.\n        \"\"\"\n        self._logger.debug('Loading stop words')\n\n        loaded = False\n\n        if language:\n            file_path = 'data/stop-' + language\n            loaded = self._parse_stop_words_file(os.path.join(PATH, file_path))\n        else:\n            for file in os.listdir(os.path.join(PATH, 'data')):\n                loaded = self._parse_stop_words_file(os.path.join(PATH, 'data', file)) or loaded\n\n        return loaded\n\n    @staticmethod\n    def _parse_normalizations(normalizations):\n        \"\"\"Parse and yield normalizations.\n\n        Parse normalizations parameter yielding all normalizations and\n        arguments found on it.\n\n        Args:\n            normalizations: List of normalizations.\n\n        Yields:\n            A tuple with a parsed normalization. The first item will\n            contain the normalization name and the second will be a dict\n            with the arguments to use for the normalization.\n        \"\"\"\n        str_type = str if sys.version_info[0] > 2 else (str, unicode)\n\n        for normalization in normalizations:\n            yield (normalization, {}) if isinstance(normalization, str_type) else normalization\n\n    def _parse_stop_words_file(self, path):\n        \"\"\"Load stop words from the given path.\n\n        Parse an stop words file, saving each word found in it in a set\n        for the languaage of the file. This language is obtained from\n        the file name. If the file doesn't exist, the method will have\n        no effect.\n\n        Args:\n            path: Path to the stop words file.\n\n        Returns:\n            A boolean indicating if the file was loaded.\n        \"\"\"\n        language = None\n        loaded = False\n\n        if os.path.isfile(path):\n            self._logger.debug('Loading stop words in %s', path)\n\n            language = path.split('-')[-1]\n\n            if not language in self.__stop_words:\n                self.__stop_words[language] = set()\n\n            with codecs.open(path, 'r', 'UTF-8') as file:\n                loaded = True\n                for word in file:\n                    self.__stop_words[language].add(word.strip())\n\n        return loaded\n\n    def normalize(self, text, normalizations=None):\n        \"\"\"Normalize a given text applying all normalizations.\n\n        Normalizations to apply can be specified through a list\n        parameter and will be executed in the same order.\n\n        Args:\n            text: The text to be processed.\n            normalizations: List of normalizations to apply.\n\n        Returns:\n            The text normalized.\n        \"\"\"\n        for normalization, kwargs in self._parse_normalizations(\n                normalizations or self._config.normalizations):\n            text = getattr(self, normalization)(text, **kwargs)\n\n        return text\n\n    @staticmethod\n    def remove_accent_marks(text, excluded=None):\n        \"\"\"Remove accent marks from input text.\n\n        This function remove accent marks in the text, leaving\n        untouched unicode characters defined in the 'excluded'\n        parameter.\n\n        Args:\n            text: The text to be processed.\n            excluded: Set of unicode characters to exclude.\n\n        Returns:\n            The text without accent marks.\n        \"\"\"\n        if excluded is None:\n            excluded = set()\n\n        return unicodedata.normalize(\n            'NFKC', ''.join(\n                c for c in unicodedata.normalize(\n                    'NFKD', text) if unicodedata.category(c) != 'Mn' or c in excluded))\n\n    @staticmethod\n    def remove_extra_whitespaces(text):\n        \"\"\"Remove extra white spaces from input text.\n\n        This function removes white spaces from the beginning and\n        the end of the string, but also duplicated white spaces\n        between words.\n\n        Args:\n            text: The text to be processed.\n\n        Returns:\n            The text without extra white spaces.\n        \"\"\"\n        return ' '.join(text.split())\n\n    def remove_stop_words(self, text, ignore_case=True, language=None):\n        \"\"\"Remove stop words.\n\n        Stop words are loaded on class instantiation according\n        with the specified language.\n\n        Args:\n            text: The text to be processed.\n            ignore_case: Whether or not ignore case.\n            language: Code of the language to use.\n\n        Returns:\n            The text without stop words.\n        \"\"\"\n        if not language:\n            language = self._config.language\n\n        if language not in self.__stop_words:\n            if not self._load_stop_words(language):\n                self._logger.error('No stop words file for the given language')\n                return text\n\n        return ' '.join(word for word in text.split(' ') if (\n            word.lower() if ignore_case else word) not in self.__stop_words[language])\n\n    def replace_characters(self, text, characters, replacement=''):\n        \"\"\"Remove characters from text.\n\n        Remove custom characters from input text or replace them\n        with a string if specified.\n\n        Args:\n            text: The text to be processed.\n            characters: Characters that will be replaced.\n            replacement: New text that will replace the custom characters.\n\n        Returns:\n            The text without the given characters.\n        \"\"\"\n        if not characters:\n            return text\n\n        characters = ''.join(sorted(characters))\n        if characters in self._characters_regexes:\n            characters_regex = self._characters_regexes[characters]\n        else:\n            characters_regex = re.compile(\"[%s]\" % re.escape(characters))\n            self._characters_regexes[characters] = characters_regex\n\n        return characters_regex.sub(replacement, text)\n\n    @staticmethod\n    def replace_emails(text, replacement=''):\n        \"\"\"Remove emails address from text.\n\n        Remove email addresses from input text or replace them\n        with a string if specified.\n\n        Args:\n            text: The text to be processed.\n            replacement: New text that will replace email addresses.\n\n        Returns:\n            The text without email addresses.\n        \"\"\"\n        return re.sub(regex.EMAIL_REGEX, replacement, text)\n\n    @staticmethod\n    def replace_emojis(text, replacement=''):\n        \"\"\"Remove emojis from text.\n\n        Remove emojis from input text or replace them with a\n        string if specified.\n\n        Args:\n            text: The text to be processed.\n            replacement: New text that will replace emojis.\n\n        Returns:\n            The text without hyphens.\n        \"\"\"\n        return regex.EMOJI_REGEX.sub(replacement, text)\n\n    @staticmethod\n    def replace_hyphens(text, replacement=' '):\n        \"\"\"Replace hyphens in text.\n\n        Replace hyphens from input text with a whitespace or a\n        string if specified.\n\n        Args:\n            text: The text to be processed.\n            replacement: New text that will replace hyphens.\n\n        Returns:\n            The text without hyphens.\n        \"\"\"\n        return text.replace('-', replacement)\n\n    def replace_punctuation(self, text, excluded=None, replacement=''):\n        \"\"\"Replace punctuation symbols in text.\n\n        Remove punctuation from input text or replace them with a\n        string if specified. Characters replaces will be those\n        in string.punctuation.\n\n        Args:\n            text: The text to be processed.\n            excluded: Set of characters to exclude.\n            replacement: New text that will replace punctuation.\n\n        Returns:\n            The text without punctuation.\n        \"\"\"\n        if excluded is None:\n            excluded = set()\n        elif not isinstance(excluded, set):\n            excluded = set(excluded)\n        punct = ''.join(self.__punctuation.difference(excluded))\n\n        return self.replace_characters(\n            text, characters=punct, replacement=replacement)\n\n    @staticmethod\n    def replace_symbols(\n            text,\n            form='NFKD',\n            excluded=None,\n            replacement=''):\n        \"\"\"Replace symbols in text.\n\n        Remove symbols from input text or replace them with a\n        string if specified.\n\n        Args:\n            text: The text to be processed.\n            form: Unicode form.\n            excluded: Set of unicode characters to exclude.\n            replacement: New text that will replace symbols.\n\n        Returns:\n            The text without symbols.\n        \"\"\"\n        if excluded is None:\n            excluded = set()\n\n        categories = set(['Mn', 'Sc', 'Sk', 'Sm', 'So'])\n\n        return ''.join(c if unicodedata.category(c) not in categories or c in excluded\n                       else replacement for c in unicodedata.normalize(form, text))\n\n    @staticmethod\n    def replace_urls(text, replacement=''):\n        \"\"\"Replace URLs in text.\n\n        Remove URLs from input text or replace them with a\n        string if specified.\n\n        Args:\n            text: The text to be processed.\n            replacement: New text that will replace URLs.\n\n        Returns:\n            The text without URLs.\n        \"\"\"\n        return re.sub(regex.URL_REGEX, replacement, text)\n",
+        "cucco/errors.py": "class Error(Exception):\n    \"\"\"Base class for exceptions in this module.\"\"\"\n    pass\n\nclass ConfigError(Error):\n    \"\"\"Exception raised for errors loading config file.\n\n    Attributes:\n        message: Explanation of the error.\n    \"\"\"\n\n    def __init__(self, message):\n        self.message = message\n",
+        "cucco/logging.py": "from __future__ import absolute_import\n\nimport logging\n\ndef initialize_logger(debug):\n    \"\"\"Set up logger to be used by the library.\n\n    Args:\n        debug: Wheter to use debug level or not.\n\n    Returns:\n        A logger ready to be used.\n    \"\"\"\n    level = logging.DEBUG if debug else logging.INFO\n    logger = logging.getLogger('cucco')\n    logger.setLevel(level)\n    formatter = logging.Formatter('%(asctime)s %(levelname).1s %(message)s')\n    console_handler = logging.StreamHandler()\n    console_handler.setLevel(level)\n    console_handler.setFormatter(formatter)\n    logger.addHandler(console_handler)\n\n    return logger\n",
+        "cucco/regex.py": "#-*- coding: utf-8 -*-\nfrom __future__ import absolute_import, unicode_literals\n\nimport re\n\n\"\"\"\nRegular expression to match URLs as seen on http://daringfireball.net/2010/07/improved_regex_for_matching_urls\n\"\"\"\nURL_REGEX = re.compile(\n    r'(?i)\\b((?:https?://|www\\d{0,3}[.]|[a-z0-9.\\-]+[.][a-z]{2,4}/)(?:[^\\s()<>]+|\\(([^\\s()<>]+|(\\([^\\s()<>]+\\)))*\\))+(?:\\(([^\\s()<>]+|(\\([^\\s()<>]+\\)))*\\)|[^\\s`!()\\[\\]{};:\\'\".,<>?«»“”‘’]))',\n    re.IGNORECASE)\n\n\"\"\"\nRegular expression to match email addresses as seen on http://www.wellho.net/resources/ex.php4?item=y115/relib.py\n\"\"\"\nEMAIL_REGEX = re.compile(r\"[-a-z0-9_.]+@(?:[-a-z0-9]+\\.)+[a-z]{2,6}\", re.IGNORECASE)\n\ntry:\n    EMOJI_REGEX = re.compile(u'([\\U00002600-\\U000027BF])|([\\U0001f300-\\U0001f64F])|([\\U0001f680-\\U0001f6FF])')\nexcept re.error: # pragma: no cover\n    EMOJI_REGEX = re.compile(u'([\\u2600-\\u27BF])|([\\uD83C][\\uDF00-\\uDFFF])|([\\uD83D][\\uDC00-\\uDE4F])|([\\uD83D][\\uDE80-\\uDEFF])')\n",
+        "setup.py": "#!/user/bin/env python\n\nimport re\n\nfrom setuptools import setup, find_packages\n\nversion = re.search(\n    '^__version__\\s*=\\s*\\'(.*)\\'',\n    open('cucco/__init__.py').read(),\n    re.M).group(1)\n\nsetup(name='cucco',\n      version=version,\n      description='Python library for text normalization',\n      author='David Moreno-Garcia',\n      author_email='david.mogar@gmail.com',\n      license='MIT',\n      url='https://github.com/davidmogar/cucco',\n      download_url='https://github.com/davidmogar/cucco/tarball/' + version,\n      keywords=['normalization', 'language', 'text', 'manipulation'],\n      packages=find_packages(exclude=['tests']),\n      entry_points={\n          'console_scripts': [\n              'cucco=cucco.cli:cli'\n          ]\n      },\n      include_package_data=True,\n      classifiers=[\n          'Development Status :: 5 - Production/Stable',\n          'Topic :: Software Development :: Libraries',\n          'Intended Audience :: Developers',\n          'Intended Audience :: Education',\n          'Intended Audience :: Information Technology',\n          'License :: OSI Approved :: MIT License',\n          'Programming Language :: Python',\n          'Programming Language :: Python :: 3',\n      ]\n)\n",
+        "tests/test_batch.py": "# -*- coding: utf-8 -*-\n\nfrom __future__ import absolute_import, unicode_literals\n\nimport datetime\nimport os\nimport pytest\nimport shutil\nimport sys\nimport time\n\nfrom threading import Thread\n\n# Add sources to path\nPATH = os.path.dirname(os.path.abspath(__file__))\nsys.path.insert(0, PATH + '/../')\n\nfrom cucco.batch import Batch\nfrom cucco.batch import BATCH_EXTENSION\nfrom cucco.batch import files_generator\nfrom cucco.batch import lines_generator\nfrom cucco.config import Config\nfrom cucco.cucco import Cucco\n\nBATCH_PATH = 'tests/files/batch'\nWATCH_PATH = 'tests/files/watch'\n\ndef clean_up_files():\n    if os.path.isdir(BATCH_PATH):\n        for (path, dirs, files) in os.walk(BATCH_PATH):\n            for file in files:\n                if file.endswith(BATCH_EXTENSION):\n                    os.remove(os.path.join(path, file))\n\n    if os.path.isdir(WATCH_PATH):\n        shutil.rmtree(WATCH_PATH)\n\ndef watch_directory(watched_file, recursive, batch):\n    thread = Thread(target = batch.watch, args = (WATCH_PATH, recursive))\n    thread.start()\n\n    # Create a file once the watcher is ready\n    time.sleep(1)\n    with open(watched_file, 'w') as f:\n        f.write('The line  1')\n\n    current = datetime.datetime.now()\n    limit = current + datetime.timedelta(seconds=20)\n\n    while current < limit:\n        if os.path.isfile('%s%s' % (watched_file, BATCH_EXTENSION)):\n            break\n\n        time.sleep(0.1)\n        current = datetime.datetime.now()\n\n    batch.stop_watching()\n\n\nclass TestConfig(object):\n\n    @pytest.fixture\n    def batch(cls):\n        config = Config(debug=True, verbose=True)\n        cucco = Cucco()\n\n        return Batch(config, cucco)\n\n    @classmethod\n    def setup_class(cls):\n        clean_up_files()\n\n    @classmethod\n    def teardown_class(cls):\n        clean_up_files()\n\n    def test_files_generator(self, batch):\n        result = [ file for file in files_generator(BATCH_PATH, False) ]\n        assert len(result) == 3, \\\n                'target directory should contain only three files'\n\n        result = [ file for file in files_generator(BATCH_PATH, True) ]\n        assert len(result) == 4, \\\n                'target directory should contain only four files'\n\n    def test_lines_generator(self, batch):\n        result = [ line for line in lines_generator('%s/batch_one_line' % BATCH_PATH) ]\n        assert len(result) == 1, \\\n                'target file should contain exactly one line'\n\n        result = [ line for line in lines_generator('%s/subdirectory/batch_four_lines' % BATCH_PATH) ]\n        assert len(result) == 4, \\\n                'target file should contain exactly four lines'\n        assert 'Line 3\\n' in result, \\\n                'target file should contain \"Line 3\"'\n\n    def test_process_file(self, batch):\n        batch._process_file('%s/batch_one_line' % BATCH_PATH)\n        assert os.path.isfile('%s/batch_one_line.cucco' % BATCH_PATH), \\\n                'normalized file should have been created'\n\n        with open('%s/batch_one_line.cucco' % BATCH_PATH) as file:\n            assert file.read() == 'line 1\\n', \\\n                    'normalized file content should be \" line 1\"'\n\n    def test_process_files(self, batch):\n        batch.process_files(BATCH_PATH, False)\n        result = [ file for file in os.listdir(BATCH_PATH) if file.endswith(BATCH_EXTENSION) ]\n        assert len(result) == 3, \\\n                'target directory should contain only three files'\n\n        batch.process_files(BATCH_PATH, True)\n        result = []\n        for (path, dirs, files) in os.walk(BATCH_PATH):\n            for file in files:\n                if file.endswith('.cucco'):\n                    result.append(file)\n        assert len(result) == 4, \\\n                'target directory should contain only four files'\n\n\n    def test_watch(self, batch):\n        if not os.path.isdir(WATCH_PATH):\n            os.makedirs(WATCH_PATH)\n\n        watch_directory('%s/watched_file' % WATCH_PATH, False, batch)\n\n        assert os.path.isfile('%s/watched_file.cucco' % WATCH_PATH), \\\n                'normalized file should have been created'\n\n        with open('%s/watched_file.cucco' % WATCH_PATH) as file:\n            assert file.read() == 'line 1\\n', \\\n                    'normalized file content should be \" line 1\"'\n\n    def test_watch_recursive(self, batch):\n        if not os.path.isdir(WATCH_PATH):\n            os.makedirs(WATCH_PATH)\n        subdirectory = '%s/subdirectory' % WATCH_PATH\n        if not os.path.isdir(subdirectory):\n            os.makedirs(subdirectory)\n\n        watch_directory('%s/watched_file' % subdirectory, True, batch)\n\n        assert os.path.isfile('%s/watched_file.cucco' % subdirectory), \\\n                'normalized file should have been created'\n\n        with open('%s/watched_file.cucco' % subdirectory) as file:\n            assert file.read() == 'line 1\\n', \\\n                    'normalized file content should be \" line 1\"'\n",
+        "tests/test_config.py": "# -*- coding: utf-8 -*-\n\nfrom __future__ import absolute_import, unicode_literals\n\nimport os\nimport pytest\nimport sys\n\n# Add sources to path\nPATH = os.path.dirname(os.path.abspath(__file__))\nsys.path.insert(0, PATH + '/../')\n\nfrom cucco.config import Config\nfrom cucco.config import DEFAULT_NORMALIZATIONS\nfrom cucco.errors import ConfigError\n\nSTR_TYPE = str if sys.version_info[0] > 2 else (str, unicode)\n\nclass TestConfig(object):\n\n    @pytest.fixture\n    def config(cls):\n        return Config()\n\n    def test_init(self):\n        config = Config(normalizations=DEFAULT_NORMALIZATIONS)\n        assert isinstance(config.normalizations, list), \\\n                'normalizations should be a list'\n        assert len(config.normalizations) == 4, \\\n                'normalizations should be a list of 4 elements'\n\n        config = Config(normalizations='tests/files/config/config_valid.yaml')\n        assert isinstance(config.normalizations, list), \\\n                'normalizations should be a list'\n        assert len(config.normalizations) == 3, \\\n                'normalizations should be a list of 3 elements'\n\n    def test_load_from_file(self, config):\n        with pytest.raises(ConfigError) as e:\n            config._load_from_file('invalid path')\n        assert 'Problem while loading file' in str(e.value.message)\n\n        with pytest.raises(ConfigError) as e:\n            config._load_from_file('tests/files/config/config_empty.yaml')\n        assert 'unexpected structure' in str(e.value.message)\n\n        with pytest.raises(ConfigError) as e:\n            config._load_from_file('tests/files/config/config_invalid_key.yaml')\n        assert 'unexpected structure' in str(e.value.message)\n\n        with pytest.raises(ConfigError) as e:\n            config._load_from_file('tests/files/config/config_invalid.yaml')\n        assert 'Invalid YAML' in str(e.value.message)\n\n        result = config._load_from_file('tests/files/config/config_valid.yaml')\n        assert isinstance(result, list), \\\n                'normalizations should be a list'\n        assert len(result) == 3, \\\n                'normalizations should be a list of 3 elements'\n\n        for normalization in result:\n            assert (isinstance(normalization, dict) or\n                    isinstance(normalization, STR_TYPE)), \\\n                'all normalizations should be dictionaries'\n\n        assert list(result[0].keys())[0] == 'remove_extra_whitespaces', \\\n                'first normalization should be remove_extra_whitespaces'\n\n    def test_parse_normalization(self, config):\n        assert config._parse_normalization(None) == None, \\\n                'normalization should be None when passing None'\n        assert config._parse_normalization(('foo', 'bar')) == None, \\\n                'normalization should be None when passing a tuple'\n        assert isinstance(config._parse_normalization('string'), STR_TYPE), \\\n                'normalization should be string when passing an string'\n        assert isinstance(config._parse_normalization({ 'foo': 'bar' }), STR_TYPE), \\\n                'normalization should be string when passing a simple dict'\n        assert isinstance(config._parse_normalization({ 'foo': ['bar'] }), STR_TYPE), \\\n                'normalization should be string when passing invalid options structures'\n\n        # Normalization with options\n        result = config._parse_normalization({ 'foo': {'bar': 'baz', 'baz': 'bar'} })\n        assert isinstance(result, tuple), \\\n                'options normalization should be tuple when passing a dict'\n        assert len(result) == 2, \\\n                'options normalization tuple should have 2 elements'\n        assert isinstance(result[1], dict), \\\n                'options normalization second element should be a dict'\n        assert len(result[1]) == 2, \\\n                'options normalization should have two options'\n\n    def test_parse_normalizations(self, config):\n        with pytest.raises(ConfigError):\n            config._parse_normalizations('not list')\n\n        result = config._parse_normalizations(\n                [ 'foo', { 'bar': {'bar': 'baz', 'baz': 'bar'} }, 'baz' ])\n        assert isinstance(result, list), \\\n                'normalizations should be a list'\n        assert len(result) == 3, \\\n                'normalizations list should have 3 elements'\n        assert isinstance(result[0], STR_TYPE), \\\n                'normalizations first element should be a string'\n        assert isinstance(result[1], tuple), \\\n                'normalizations second element should be a tuple'\n        assert len(result[1]) == 2, \\\n                'normalizations second element should have two options'\n        assert isinstance(result[2], STR_TYPE), \\\n                'normalizations third element should be a string'\n\n\n",
+        "tests/test_cucco.py": "# -*- coding: utf-8 -*-\n\nfrom __future__ import absolute_import, unicode_literals\n\nimport json\nimport os\nimport sys\n\n# Add sources to path\nPATH = os.path.dirname(os.path.abspath(__file__))\nsys.path.insert(0, PATH + '/../')\n\nfrom cucco import Cucco\n\nwith open('tests/test_cases.json', 'r') as data:\n    TESTS_DATA = json.load(data)\n\nclass TestCucco(object):\n\n    _cucco = None\n\n    @staticmethod\n    def _tests_generator(test):\n        for test in TESTS_DATA['tests'][test[5:]]:\n            yield (test['after'],\n                   test['before'],\n                   test['characters'] if 'characters' in test else '',\n                   test['kwargs'] if 'kwargs' in test else dict(),\n                   test['message'])\n\n    def setup_method(self):\n        self._cucco = Cucco()\n\n    def test_normalize(self, request):\n        for after, before, _, kwargs, message in self._tests_generator(request.node.name):\n            assert self._cucco.normalize(before, **kwargs) == after, message\n\n    def test_remove_accent_marks(self, request):\n        for after, before, _, _, message in self._tests_generator(request.node.name):\n            assert self._cucco.remove_accent_marks(before) == after, message\n\n    def test_remove_stop_words(self, request):\n        for after, before, _, kwargs, message in self._tests_generator(request.node.name):\n            assert self._cucco.remove_stop_words(before, **kwargs) == after, message\n\n        # Force language\n        self._cucco = Cucco()\n        for after, before, _, kwargs, message in self._tests_generator(request.node.name):\n            kwargs['language'] = 'en'\n            assert self._cucco.remove_stop_words(before, **kwargs) == after, message\n\n        # Force invalid language\n        self._cucco = Cucco()\n        for after, before, _, kwargs, message in self._tests_generator(request.node.name):\n            kwargs['language'] = 'invalid'\n            assert self._cucco.remove_stop_words(before, **kwargs) == before, message\n\n        # Test lazy load\n        self._cucco = Cucco(lazy_load=True)\n        for after, before, _, kwargs, message in self._tests_generator(request.node.name):\n            kwargs['language'] = 'en'\n            assert self._cucco.remove_stop_words(before, **kwargs) == after, message\n\n    def test_replace_characters(self, request):\n        for after, before, characters, kwargs, message in self._tests_generator(request.node.name):\n            assert self._cucco.replace_characters(text=before, characters=characters, **kwargs) == after, message\n\n    def test_replace_emails(self, request):\n        for after, before, _, kwargs, message in self._tests_generator(request.node.name):\n            assert self._cucco.replace_emails(text=before, **kwargs) == after, message\n\n    def test_replace_emojis(self, request):\n        for after, before, _, kwargs, message in self._tests_generator(request.node.name):\n            assert self._cucco.replace_emojis(text=before, **kwargs) == after, message\n\n    def test_remove_extra_whitespaces(self, request):\n        for after, before, _, _, message in self._tests_generator(request.node.name):\n            assert self._cucco.remove_extra_whitespaces(before) == after, message\n\n    def test_replace_hyphens(self, request):\n        for after, before, _,  kwargs, message in self._tests_generator(request.node.name):\n            assert self._cucco.replace_hyphens(text=before, **kwargs) == after, message\n\n    def test_replace_punctuation(self, request):\n        for after, before, _, kwargs, message in self._tests_generator(request.node.name):\n            assert self._cucco.replace_punctuation(text=before, **kwargs) == after, message\n\n    def test_replace_symbols(self, request):\n        for after, before, _, kwargs, message in self._tests_generator(request.node.name):\n            assert self._cucco.replace_symbols(text=before, **kwargs) == after, message\n\n    def test_replace_urls(self, request):\n        for after, before, _, kwargs, message in self._tests_generator(request.node.name):\n            assert self._cucco.replace_urls(text=before, **kwargs) == after, message\n",
+        "tests/test_regex.py": "# -*- coding: utf-8 -*-\n\nfrom __future__ import absolute_import, unicode_literals\n\nimport json\nimport os\nimport re\nimport sys\n\n# Add sources to path\nPATH = os.path.dirname(os.path.abspath(__file__))\nsys.path.insert(0, PATH + '/../')\n\nfrom cucco import regex\n\nwith open('tests/test_cases.json', 'r') as data:\n    TESTS_DATA = json.load(data)\n\nclass TestRegex(object):\n\n    @staticmethod\n    def _find_all(pattern, string):\n        return [x[0] if isinstance(x, tuple) else x for x in re.findall(pattern=pattern, string=string)]\n\n    @staticmethod\n    def _tests_generator(test):\n        for test in TESTS_DATA['tests'][test[5:]]:\n            yield test['message'], test['text'], test['values']\n\n    def test_find_urls(self, request):\n        for message, text, values in self._tests_generator(request.node.name):\n            assert self._find_all(regex.URL_REGEX, text) == values, message\n\n    def test_find_emails(self, request):\n        for message, text, values in self._tests_generator(request.node.name):\n            assert self._find_all(regex.EMAIL_REGEX, text) == values, message\n"
+      }
+    },
+    "head": {
+      "files": {
+        "cucco/__init__.py": "\"\"\"\nThis module allows to normalize texts applying different normalizations.\n\"\"\"\n\nfrom __future__ import absolute_import\n\n__version__ = '2.1.0'\n\nfrom cucco.cucco import Cucco\n",
+        "cucco/batch.py": "from __future__ import absolute_import\n\nimport os\nimport time\n\nfrom watchdog.events import FileSystemEventHandler\nfrom watchdog.observers import Observer\n\nBATCH_EXTENSION = '.cucco'\n\ndef files_generator(path, recursive):\n    \"\"\"Yield files found in a given path.\n\n    Walk over a given path finding and yielding all\n    files found on it. This can be done only on the root\n    directory or recursively.\n\n    Args:\n        path: Path to the directory.\n        recursive: Whether to find files recursively or not.\n\n    Yields:\n        A tuple for each file in the given path containing\n        the path and the name of the file.\n    \"\"\"\n    if recursive:\n        for (path, _, files) in os.walk(path):\n            for file in files:\n                if not file.endswith(BATCH_EXTENSION):\n                    yield (path, file)\n    else:\n        for file in os.listdir(path):\n            if (os.path.isfile(os.path.join(path, file)) and\n                    not file.endswith(BATCH_EXTENSION)):\n                yield (path, file)\n\ndef lines_generator(path):\n    \"\"\"Yield lines in a given file.\n\n    Iterates over a file lines yielding them.\n\n    Args:\n        path: Path to the file.\n\n    Yields:\n        Lines on a given file.\n    \"\"\"\n    with open(path, 'r') as file:\n        for line in file:\n            yield line\n\n\nclass Batch(object):\n    \"\"\"Class to apply normalizations in batch mode.\n\n    This class permits to apply normalizations over a group\n    of files. It counts with two modes. The first one works\n    over all the files in a directory and the second one\n    watch for new files in a given path. Both modes generate\n    new files with the result of the normalizations, letting\n    the original files unchanged.\n\n    Attributes:\n        config: Config to use.\n        cucco: Reference to cucco object.\n   \"\"\"\n\n    def\t__init__(self, config, cucco):\n        \"\"\"Inits Batch class.\"\"\"\n        self._config = config\n        self._cucco = cucco\n        self._logger = config.logger\n        self._observer = None\n        self._watch = False\n\n    def _process_file(self, path):\n        \"\"\"Process a file applying normalizations.\n\n        Get a file as input and generate a new file with the\n        result of applying normalizations to every single line\n        in the original file. The extension for the new file\n        will be the one defined in BATCH_EXTENSION.\n\n        Args:\n            path: Path to the file.\n        \"\"\"\n        if self._config.verbose:\n            self._logger.info('Processing file \"%s\"', path)\n\n        output_path = '%s%s' % (path, BATCH_EXTENSION)\n\n        with open(output_path, 'w') as file:\n            for line in lines_generator(path):\n                file.write('%s\\n' % self._cucco.normalize(line))\n\n        if self._config.debug:\n            self._logger.debug('Created file \"%s\"', output_path)\n\n    def process_files(self, path, recursive=False):\n        \"\"\"Apply normalizations over all files in the given directory.\n\n        Iterate over all files in a given directory. Normalizations\n        will be applied to each file, storing the result in a new file.\n        The extension for the new file will be the one defined in\n        BATCH_EXTENSION.\n\n        Args:\n            path: Path to the directory.\n            recursive: Whether to find files recursively or not.\n        \"\"\"\n        self._logger.info('Processing files in \"%s\"', path)\n\n        for (path, file) in files_generator(path, recursive):\n            if not file.endswith(BATCH_EXTENSION):\n                self._process_file(os.path.join(path, file))\n\n    def stop_watching(self):\n        \"\"\"Stop watching for files.\n\n        Stop the observer started by watch function and finish\n        thread life.\n        \"\"\"\n        self._watch = False\n\n        if self._observer:\n            self._logger.info('Stopping watcher')\n            self._observer.stop()\n            self._logger.info('Watcher stopped')\n\n    def watch(self, path, recursive=False):\n        \"\"\"Watch for files in a directory and apply normalizations.\n\n        Watch for new or changed files in a directory and apply\n        normalizations over them.\n\n        Args:\n            path: Path to the directory.\n            recursive: Whether to find files recursively or not.\n        \"\"\"\n        self._logger.info('Initializing watcher for path \"%s\"', path)\n\n        handler = FileHandler(self)\n        self._observer = Observer()\n        self._observer.schedule(handler, path, recursive)\n\n        self._logger.info('Starting watcher')\n        self._observer.start()\n        self._watch = True\n\n        try:\n            self._logger.info('Waiting for file events')\n            while self._watch:\n                time.sleep(1)\n        except KeyboardInterrupt: # pragma: no cover\n            self.stop_watching()\n\n        self._observer.join()\n\n\nclass FileHandler(FileSystemEventHandler):\n    \"\"\"Handler to use by Batch watcher.\n\n    This class is used by Batch's watch mode. The handler will\n    listen for new and changed files.\n\n    Attributes:\n        batch: Reference to Batch object.\n    \"\"\"\n\n    def __init__(self, batch):\n        \"\"\"Inits Batch class.\"\"\"\n        self._batch = batch\n        self._debug = batch._config.debug\n        self._logger = batch._logger\n\n    def _process_event(self, event):\n        \"\"\"Process received events.\n\n        Process events received, applying normalization for those\n        events referencing a new or changed file and only if it's\n        not the result of a previous normalization.\n\n        Args:\n            event: Event to process.\n        \"\"\"\n        if (not event.is_directory and\n                not event.src_path.endswith(BATCH_EXTENSION)):\n            self._logger.info('Detected file change: %s', event.src_path)\n            self._batch._process_file(event.src_path)\n\n    def on_created(self, event):\n        \"\"\"Function called everytime a new file is created.\n\n        Args:\n            event: Event to process.\n        \"\"\"\n        if self._debug:\n            self._logger.debug('Detected create event on watched path: %s', event.src_path)\n\n        self._process_event(event)\n\n    def on_modified(self, event):\n        \"\"\"Function called everytime a new file is modified.\n\n        Args:\n            event: Event to process.\n        \"\"\"\n        if self._debug:\n            self._logger.debug('Detected modify event on watched path: %s', event.src_path)\n\n        self._process_event(event)\n",
+        "cucco/cli.py": "# -*- coding: utf-8 -*-\n\nfrom __future__ import absolute_import\n\nimport click\nimport sys\n\nimport cucco.logging as logging\n\nfrom cucco.batch import Batch\nfrom cucco.config import Config\nfrom cucco.cucco import Cucco\nfrom cucco.errors import ConfigError\n\n@click.command()\n@click.argument('path')\n@click.option('--recursive', '-r', is_flag=True,\n              help='Whether to search for files recursively.')\n@click.option('--watch', '-w', is_flag=True,\n              help='Watch for new files in the given path.')\n@click.pass_context\ndef batch(ctx, path, recursive, watch):\n    \"\"\"\n    Normalize files in a path.\n\n    Apply normalizations over all files found in a given path.\n    The normalizations applied will be those defined in the config\n    file. If no config is specified, the default normalizations will\n    be used.\n    \"\"\"\n    batch = Batch(ctx.obj['config'], ctx.obj['cucco'])\n\n    if watch:\n        batch.watch(path, recursive)\n    else:\n        batch.process_files(path, recursive)\n\n@click.command()\n@click.argument('text', required=False)\n@click.pass_context\ndef normalize(ctx, text):\n    \"\"\"\n    Normalize text or piped input.\n\n    Normalize text passed as an argument to this command using\n    the specified config (default values if --config option is\n    not used).\n\n    Pipes can be used along this command to process the output\n    of another cli. This is the default behaviour when no text\n    is defined.\n    \"\"\"\n    if text:\n        click.echo(ctx.obj['cucco'].normalize(text))\n    else:\n        for line in sys.stdin:\n            click.echo(ctx.obj['cucco'].normalize(line))\n\n@click.group()\n@click.option('--config', '-c',\n              help='Path to config file.')\n@click.option('--debug', '-d', is_flag=True,\n              help='Show debug messages.')\n@click.option('--language', '-l', default='en',\n              help='Language to use for the normalization.')\n@click.option('--verbose', '-v', is_flag=True,\n              help='Increase output verbosity.')\n@click.version_option()\n@click.pass_context\ndef cli(ctx, config, debug, language, verbose):\n    \"\"\"\n    Cucco allows to apply normalizations to a given text or file.\n    This normalizations include, among others, removal of accent\n    marks, stop words an extra white spaces, replacement of\n    punctuation symbols, emails, emojis, etc.\n\n    For more info on how to use and configure Cucco, check the\n    project website at https://cucco.io.\n    \"\"\"\n    ctx.obj = {}\n\n    try:\n        ctx.obj['config'] = Config(normalizations=config,\n                                   language=language,\n                                   debug=debug,\n                                   verbose=verbose)\n    except ConfigError as e:\n        click.echo(e.message)\n        sys.exit(-1)\n\n    ctx.obj['cucco'] = Cucco(ctx.obj['config'])\n\ncli.add_command(batch)\ncli.add_command(normalize)\n",
+        "cucco/config.py": "from __future__ import absolute_import\n\nimport sys\nimport yaml\n\nimport cucco.logging as logging\n\nfrom cucco.errors import ConfigError\n\nDEFAULT_NORMALIZATIONS = [\n    'replace_punctuation',\n    'remove_extra_whitespaces',\n    'replace_symbols',\n    'remove_stop_words'\n]\nSTR_TYPE = str if sys.version_info[0] > 2 else (str, unicode)\n\n\nclass Config(object):\n    \"\"\"Class to manage cucco configuration.\n\n    This class allows to handle all cucco configuration and is\n    used by the different modules.\n\n    Attributes:\n        debug: Whether to show debug messages or not.\n        language: Language to be used for the normalizations.\n        normalizations: List or path to config file.\n        verbose: Level of output verbosity.\n    \"\"\"\n\n    normalizations = DEFAULT_NORMALIZATIONS\n\n    def\t__init__(self,\n                 normalizations=None,\n                 language='en',\n                 logger=None,\n                 debug=False,\n                 verbose=False):\n        \"\"\"Inits Config class.\"\"\"\n        self.debug = debug\n        self.language = language\n        self.logger = logger or logging.initialize_logger(debug)\n        self.verbose = verbose or debug\n\n        if normalizations:\n            if isinstance(normalizations, STR_TYPE):\n                normalizations = self._load_from_file(normalizations)\n\n            self.normalizations = self._parse_normalizations(normalizations)\n\n    @staticmethod\n    def _load_from_file(path):\n        \"\"\"Load a config file from the given path.\n\n        Load all normalizations from the config file received as\n        argument. It expects to find a YAML file with a list of\n        normalizations and arguments under the key 'normalizations'.\n\n        Args:\n            path: Path to YAML file.\n        \"\"\"\n        config = []\n\n        try:\n            with open(path, 'r') as config_file:\n                config = yaml.load(config_file)['normalizations']\n        except EnvironmentError as e:\n            raise ConfigError('Problem while loading file: %s' %\n                              e.args[1] if len(e.args) > 1 else e)\n        except (TypeError, KeyError) as e:\n            raise ConfigError('Config file has an unexpected structure: %s' % e)\n        except yaml.YAMLError:\n            raise ConfigError('Invalid YAML file syntax')\n\n        return config\n\n    @staticmethod\n    def _parse_normalization(normalization):\n        \"\"\"Parse a normalization item.\n\n        Transform dicts into a tuple containing the normalization\n        options. If a string is found, the actual value is used.\n\n        Args:\n            normalization: Normalization to parse.\n\n        Returns:\n            Tuple or string containing the parsed normalization.\n        \"\"\"\n        parsed_normalization = None\n\n        if isinstance(normalization, dict):\n            if len(normalization.keys()) == 1:\n                items = list(normalization.items())[0]\n                if len(items) == 2: # Two elements tuple\n                    # Convert to string if no normalization options\n                    if items[1] and isinstance(items[1], dict):\n                        parsed_normalization = items\n                    else:\n                        parsed_normalization = items[0]\n        elif isinstance(normalization, STR_TYPE):\n            parsed_normalization = normalization\n\n        return parsed_normalization\n\n    def _parse_normalizations(self, normalizations):\n        \"\"\"Returns a list of parsed normalizations.\n\n        Iterates over a list of normalizations, removing those\n        not correctly defined. It also transform complex items\n        to have a common format (list of tuples and strings).\n\n        Args:\n            normalizations: List of normalizations to parse.\n\n        Returns:\n            A list of normalizations after being parsed and curated.\n        \"\"\"\n        parsed_normalizations = []\n\n        if isinstance(normalizations, list):\n            for item in normalizations:\n                normalization = self._parse_normalization(item)\n                if normalization:\n                    parsed_normalizations.append(normalization)\n        else:\n            raise ConfigError('List expected. Found %s' % type(normalizations))\n\n        return parsed_normalizations\n",
+        "cucco/cucco.py": "from __future__ import absolute_import, unicode_literals\n\nimport codecs\nimport os\nimport re\nimport string\nimport sys\nimport unicodedata\n\nimport cucco.regex as regex\n\nfrom cucco.config import Config\n\nPATH = os.path.dirname(__file__)\n\n\nclass Cucco(object):\n    \"\"\"This class offers methods for text normalization.\n\n    Attributes:\n        config: Config to use.\n        lazy_load: Whether or not to lazy load files.\n    \"\"\"\n    __punctuation = set(string.punctuation)\n\n    def __init__(\n            self,\n            config=None,\n            lazy_load=False):\n        self._config = config if config else Config()\n\n        self._characters_regexes = dict()\n        self._logger = self._config.logger\n        self.__stop_words = dict()\n\n        # Load stop words\n        self._load_stop_words(self._config.language if lazy_load else None)\n\n    def _load_stop_words(self, language=None):\n        \"\"\"Load stop words into __stop_words set.\n\n        Stop words will be loaded according to the language code\n        received during instantiation.\n\n        Args:\n            language: Language code.\n\n        Returns:\n            A boolean indicating if the file was loaded.\n        \"\"\"\n        self._logger.debug('Loading stop words')\n\n        loaded = False\n\n        if language:\n            file_path = 'data/stop-' + language\n            loaded = self._parse_stop_words_file(os.path.join(PATH, file_path))\n        else:\n            for file in os.listdir(os.path.join(PATH, 'data')):\n                loaded = self._parse_stop_words_file(os.path.join(PATH, 'data', file)) or loaded\n\n        return loaded\n\n    @staticmethod\n    def _parse_normalizations(normalizations):\n        \"\"\"Parse and yield normalizations.\n\n        Parse normalizations parameter yielding all normalizations and\n        arguments found on it.\n\n        Args:\n            normalizations: List of normalizations.\n\n        Yields:\n            A tuple with a parsed normalization. The first item will\n            contain the normalization name and the second will be a dict\n            with the arguments to use for the normalization.\n        \"\"\"\n        str_type = str if sys.version_info[0] > 2 else (str, unicode)\n\n        for normalization in normalizations:\n            yield (normalization, {}) if isinstance(normalization, str_type) else normalization\n\n    def _parse_stop_words_file(self, path):\n        \"\"\"Load stop words from the given path.\n\n        Parse an stop words file, saving each word found in it in a set\n        for the languaage of the file. This language is obtained from\n        the file name. If the file doesn't exist, the method will have\n        no effect.\n\n        Args:\n            path: Path to the stop words file.\n\n        Returns:\n            A boolean indicating if the file was loaded.\n        \"\"\"\n        language = None\n        loaded = False\n\n        if os.path.isfile(path):\n            self._logger.debug('Loading stop words in %s', path)\n\n            language = path.split('-')[-1]\n\n            if not language in self.__stop_words:\n                self.__stop_words[language] = set()\n\n            with codecs.open(path, 'r', 'UTF-8') as file:\n                loaded = True\n                for word in file:\n                    self.__stop_words[language].add(word.strip())\n\n        return loaded\n\n    def normalize(self, text, normalizations=None):\n        \"\"\"Normalize a given text applying all normalizations.\n\n        Normalizations to apply can be specified through a list\n        parameter and will be executed in the same order.\n\n        Args:\n            text: The text to be processed.\n            normalizations: List of normalizations to apply.\n\n        Returns:\n            The text normalized.\n        \"\"\"\n        for normalization, kwargs in self._parse_normalizations(\n                normalizations or self._config.normalizations):\n            try:\n                text = getattr(self, normalization)(text, **kwargs)\n            except AttributeError as e:\n                self._logger.debug('Invalid normalization: %s', e)\n\n\n        return text\n\n    @staticmethod\n    def remove_accent_marks(text, excluded=None):\n        \"\"\"Remove accent marks from input text.\n\n        This function remove accent marks in the text, leaving\n        untouched unicode characters defined in the 'excluded'\n        parameter.\n\n        Args:\n            text: The text to be processed.\n            excluded: Set of unicode characters to exclude.\n\n        Returns:\n            The text without accent marks.\n        \"\"\"\n        if excluded is None:\n            excluded = set()\n\n        return unicodedata.normalize(\n            'NFKC', ''.join(\n                c for c in unicodedata.normalize(\n                    'NFKD', text) if unicodedata.category(c) != 'Mn' or c in excluded))\n\n    @staticmethod\n    def remove_extra_whitespaces(text):\n        \"\"\"Remove extra white spaces from input text.\n\n        This function removes white spaces from the beginning and\n        the end of the string, but also duplicated white spaces\n        between words.\n\n        Args:\n            text: The text to be processed.\n\n        Returns:\n            The text without extra white spaces.\n        \"\"\"\n        return ' '.join(text.split())\n\n    def remove_stop_words(self, text, ignore_case=True, language=None):\n        \"\"\"Remove stop words.\n\n        Stop words are loaded on class instantiation according\n        with the specified language.\n\n        Args:\n            text: The text to be processed.\n            ignore_case: Whether or not ignore case.\n            language: Code of the language to use.\n\n        Returns:\n            The text without stop words.\n        \"\"\"\n        if not language:\n            language = self._config.language\n\n        if language not in self.__stop_words:\n            if not self._load_stop_words(language):\n                self._logger.error('No stop words file for the given language')\n                return text\n\n        return ' '.join(word for word in text.split(' ') if (\n            word.lower() if ignore_case else word) not in self.__stop_words[language])\n\n    def replace_characters(self, text, characters, replacement=''):\n        \"\"\"Remove characters from text.\n\n        Remove custom characters from input text or replace them\n        with a string if specified.\n\n        Args:\n            text: The text to be processed.\n            characters: Characters that will be replaced.\n            replacement: New text that will replace the custom characters.\n\n        Returns:\n            The text without the given characters.\n        \"\"\"\n        if not characters:\n            return text\n\n        characters = ''.join(sorted(characters))\n        if characters in self._characters_regexes:\n            characters_regex = self._characters_regexes[characters]\n        else:\n            characters_regex = re.compile(\"[%s]\" % re.escape(characters))\n            self._characters_regexes[characters] = characters_regex\n\n        return characters_regex.sub(replacement, text)\n\n    @staticmethod\n    def replace_emails(text, replacement=''):\n        \"\"\"Remove emails address from text.\n\n        Remove email addresses from input text or replace them\n        with a string if specified.\n\n        Args:\n            text: The text to be processed.\n            replacement: New text that will replace email addresses.\n\n        Returns:\n            The text without email addresses.\n        \"\"\"\n        return re.sub(regex.EMAIL_REGEX, replacement, text)\n\n    @staticmethod\n    def replace_emojis(text, replacement=''):\n        \"\"\"Remove emojis from text.\n\n        Remove emojis from input text or replace them with a\n        string if specified.\n\n        Args:\n            text: The text to be processed.\n            replacement: New text that will replace emojis.\n\n        Returns:\n            The text without hyphens.\n        \"\"\"\n        return regex.EMOJI_REGEX.sub(replacement, text)\n\n    @staticmethod\n    def replace_hyphens(text, replacement=' '):\n        \"\"\"Replace hyphens in text.\n\n        Replace hyphens from input text with a whitespace or a\n        string if specified.\n\n        Args:\n            text: The text to be processed.\n            replacement: New text that will replace hyphens.\n\n        Returns:\n            The text without hyphens.\n        \"\"\"\n        return text.replace('-', replacement)\n\n    def replace_punctuation(self, text, excluded=None, replacement=''):\n        \"\"\"Replace punctuation symbols in text.\n\n        Remove punctuation from input text or replace them with a\n        string if specified. Characters replaces will be those\n        in string.punctuation.\n\n        Args:\n            text: The text to be processed.\n            excluded: Set of characters to exclude.\n            replacement: New text that will replace punctuation.\n\n        Returns:\n            The text without punctuation.\n        \"\"\"\n        if excluded is None:\n            excluded = set()\n        elif not isinstance(excluded, set):\n            excluded = set(excluded)\n        punct = ''.join(self.__punctuation.difference(excluded))\n\n        return self.replace_characters(\n            text, characters=punct, replacement=replacement)\n\n    @staticmethod\n    def replace_symbols(\n            text,\n            form='NFKD',\n            excluded=None,\n            replacement=''):\n        \"\"\"Replace symbols in text.\n\n        Remove symbols from input text or replace them with a\n        string if specified.\n\n        Args:\n            text: The text to be processed.\n            form: Unicode form.\n            excluded: Set of unicode characters to exclude.\n            replacement: New text that will replace symbols.\n\n        Returns:\n            The text without symbols.\n        \"\"\"\n        if excluded is None:\n            excluded = set()\n\n        categories = set(['Mn', 'Sc', 'Sk', 'Sm', 'So'])\n\n        return ''.join(c if unicodedata.category(c) not in categories or c in excluded\n                       else replacement for c in unicodedata.normalize(form, text))\n\n    @staticmethod\n    def replace_urls(text, replacement=''):\n        \"\"\"Replace URLs in text.\n\n        Remove URLs from input text or replace them with a\n        string if specified.\n\n        Args:\n            text: The text to be processed.\n            replacement: New text that will replace URLs.\n\n        Returns:\n            The text without URLs.\n        \"\"\"\n        return re.sub(regex.URL_REGEX, replacement, text)\n",
+        "cucco/errors.py": "class Error(Exception):\n    \"\"\"Base class for exceptions in this module.\"\"\"\n    pass\n\nclass ConfigError(Error):\n    \"\"\"Exception raised for errors loading config file.\n\n    Attributes:\n        message: Explanation of the error.\n    \"\"\"\n\n    def __init__(self, message):\n        self.message = message\n",
+        "cucco/logging.py": "from __future__ import absolute_import\n\nimport logging\n\ndef initialize_logger(debug):\n    \"\"\"Set up logger to be used by the library.\n\n    Args:\n        debug: Wheter to use debug level or not.\n\n    Returns:\n        A logger ready to be used.\n    \"\"\"\n    level = logging.DEBUG if debug else logging.INFO\n    logger = logging.getLogger('cucco')\n    logger.setLevel(level)\n    formatter = logging.Formatter('%(asctime)s %(levelname).1s %(message)s')\n    console_handler = logging.StreamHandler()\n    console_handler.setLevel(level)\n    console_handler.setFormatter(formatter)\n    logger.addHandler(console_handler)\n\n    return logger\n",
+        "cucco/regex.py": "#-*- coding: utf-8 -*-\nfrom __future__ import absolute_import, unicode_literals\n\nimport re\n\n\"\"\"\nRegular expression to match URLs as seen on http://daringfireball.net/2010/07/improved_regex_for_matching_urls\n\"\"\"\nURL_REGEX = re.compile(\n    r'(?i)\\b((?:https?://|www\\d{0,3}[.]|[a-z0-9.\\-]+[.][a-z]{2,4}/)(?:[^\\s()<>]+|\\(([^\\s()<>]+|(\\([^\\s()<>]+\\)))*\\))+(?:\\(([^\\s()<>]+|(\\([^\\s()<>]+\\)))*\\)|[^\\s`!()\\[\\]{};:\\'\".,<>?«»“”‘’]))',\n    re.IGNORECASE)\n\n\"\"\"\nRegular expression to match email addresses as seen on http://www.wellho.net/resources/ex.php4?item=y115/relib.py\n\"\"\"\nEMAIL_REGEX = re.compile(r\"[-a-z0-9_.]+@(?:[-a-z0-9]+\\.)+[a-z]{2,6}\", re.IGNORECASE)\n\ntry:\n    EMOJI_REGEX = re.compile(u'([\\U00002600-\\U000027BF])|([\\U0001f300-\\U0001f64F])|([\\U0001f680-\\U0001f6FF])')\nexcept re.error: # pragma: no cover\n    EMOJI_REGEX = re.compile(u'([\\u2600-\\u27BF])|([\\uD83C][\\uDF00-\\uDFFF])|([\\uD83D][\\uDC00-\\uDE4F])|([\\uD83D][\\uDE80-\\uDEFF])')\n",
+        "setup.py": "#!/user/bin/env python\n\nimport re\n\nfrom setuptools import setup, find_packages\n\nversion = re.search(\n    '^__version__\\s*=\\s*\\'(.*)\\'',\n    open('cucco/__init__.py').read(),\n    re.M).group(1)\n\nsetup(name='cucco',\n      version=version,\n      description='Python library for text normalization',\n      author='David Moreno-Garcia',\n      author_email='david.mogar@gmail.com',\n      license='MIT',\n      url='https://github.com/davidmogar/cucco',\n      download_url='https://github.com/davidmogar/cucco/tarball/' + version,\n      keywords=['normalization', 'language', 'text', 'manipulation'],\n      packages=find_packages(exclude=['tests']),\n      entry_points={\n          'console_scripts': [\n              'cucco=cucco.cli:cli'\n          ]\n      },\n      include_package_data=True,\n      classifiers=[\n          'Development Status :: 5 - Production/Stable',\n          'Topic :: Software Development :: Libraries',\n          'Intended Audience :: Developers',\n          'Intended Audience :: Education',\n          'Intended Audience :: Information Technology',\n          'License :: OSI Approved :: MIT License',\n          'Programming Language :: Python',\n          'Programming Language :: Python :: 3',\n      ]\n)\n",
+        "tests/test_batch.py": "# -*- coding: utf-8 -*-\n\nfrom __future__ import absolute_import, unicode_literals\n\nimport datetime\nimport os\nimport pytest\nimport shutil\nimport sys\nimport time\n\nfrom threading import Thread\n\n# Add sources to path\nPATH = os.path.dirname(os.path.abspath(__file__))\nsys.path.insert(0, PATH + '/../')\n\nfrom cucco.batch import Batch\nfrom cucco.batch import BATCH_EXTENSION\nfrom cucco.batch import files_generator\nfrom cucco.batch import lines_generator\nfrom cucco.config import Config\nfrom cucco.cucco import Cucco\n\nBATCH_PATH = 'tests/files/batch'\nWATCH_PATH = 'tests/files/watch'\n\ndef clean_up_files():\n    if os.path.isdir(BATCH_PATH):\n        for (path, dirs, files) in os.walk(BATCH_PATH):\n            for file in files:\n                if file.endswith(BATCH_EXTENSION):\n                    os.remove(os.path.join(path, file))\n\n    if os.path.isdir(WATCH_PATH):\n        shutil.rmtree(WATCH_PATH)\n\ndef watch_directory(watched_file, recursive, batch):\n    thread = Thread(target = batch.watch, args = (WATCH_PATH, recursive))\n    thread.start()\n\n    # Create a file once the watcher is ready\n    time.sleep(1)\n    with open(watched_file, 'w') as f:\n        f.write('The line  1')\n\n    current = datetime.datetime.now()\n    limit = current + datetime.timedelta(seconds=20)\n\n    while current < limit:\n        if os.path.isfile('%s%s' % (watched_file, BATCH_EXTENSION)):\n            break\n\n        time.sleep(0.1)\n        current = datetime.datetime.now()\n\n    batch.stop_watching()\n\n\nclass TestConfig(object):\n\n    @pytest.fixture\n    def batch(cls):\n        config = Config(debug=True, verbose=True)\n        cucco = Cucco()\n\n        return Batch(config, cucco)\n\n    @classmethod\n    def setup_class(cls):\n        clean_up_files()\n\n    @classmethod\n    def teardown_class(cls):\n        clean_up_files()\n\n    def test_files_generator(self, batch):\n        result = [ file for file in files_generator(BATCH_PATH, False) ]\n        assert len(result) == 3, \\\n                'target directory should contain only three files'\n\n        result = [ file for file in files_generator(BATCH_PATH, True) ]\n        assert len(result) == 4, \\\n                'target directory should contain only four files'\n\n    def test_lines_generator(self, batch):\n        result = [ line for line in lines_generator('%s/batch_one_line' % BATCH_PATH) ]\n        assert len(result) == 1, \\\n                'target file should contain exactly one line'\n\n        result = [ line for line in lines_generator('%s/subdirectory/batch_four_lines' % BATCH_PATH) ]\n        assert len(result) == 4, \\\n                'target file should contain exactly four lines'\n        assert 'Line 3\\n' in result, \\\n                'target file should contain \"Line 3\"'\n\n    def test_process_file(self, batch):\n        batch._process_file('%s/batch_one_line' % BATCH_PATH)\n        assert os.path.isfile('%s/batch_one_line.cucco' % BATCH_PATH), \\\n                'normalized file should have been created'\n\n        with open('%s/batch_one_line.cucco' % BATCH_PATH) as file:\n            assert file.read() == 'line 1\\n', \\\n                    'normalized file content should be \" line 1\"'\n\n    def test_process_files(self, batch):\n        batch.process_files(BATCH_PATH, False)\n        result = [ file for file in os.listdir(BATCH_PATH) if file.endswith(BATCH_EXTENSION) ]\n        assert len(result) == 3, \\\n                'target directory should contain only three files'\n\n        batch.process_files(BATCH_PATH, True)\n        result = []\n        for (path, dirs, files) in os.walk(BATCH_PATH):\n            for file in files:\n                if file.endswith('.cucco'):\n                    result.append(file)\n        assert len(result) == 4, \\\n                'target directory should contain only four files'\n\n\n    def test_watch(self, batch):\n        if not os.path.isdir(WATCH_PATH):\n            os.makedirs(WATCH_PATH)\n\n        watch_directory('%s/watched_file' % WATCH_PATH, False, batch)\n\n        assert os.path.isfile('%s/watched_file.cucco' % WATCH_PATH), \\\n                'normalized file should have been created'\n\n        with open('%s/watched_file.cucco' % WATCH_PATH) as file:\n            assert file.read() == 'line 1\\n', \\\n                    'normalized file content should be \" line 1\"'\n\n    def test_watch_recursive(self, batch):\n        if not os.path.isdir(WATCH_PATH):\n            os.makedirs(WATCH_PATH)\n        subdirectory = '%s/subdirectory' % WATCH_PATH\n        if not os.path.isdir(subdirectory):\n            os.makedirs(subdirectory)\n\n        watch_directory('%s/watched_file' % subdirectory, True, batch)\n\n        assert os.path.isfile('%s/watched_file.cucco' % subdirectory), \\\n                'normalized file should have been created'\n\n        with open('%s/watched_file.cucco' % subdirectory) as file:\n            assert file.read() == 'line 1\\n', \\\n                    'normalized file content should be \" line 1\"'\n",
+        "tests/test_config.py": "# -*- coding: utf-8 -*-\n\nfrom __future__ import absolute_import, unicode_literals\n\nimport os\nimport pytest\nimport sys\n\n# Add sources to path\nPATH = os.path.dirname(os.path.abspath(__file__))\nsys.path.insert(0, PATH + '/../')\n\nfrom cucco.config import Config\nfrom cucco.config import DEFAULT_NORMALIZATIONS\nfrom cucco.errors import ConfigError\n\nSTR_TYPE = str if sys.version_info[0] > 2 else (str, unicode)\n\nclass TestConfig(object):\n\n    @pytest.fixture\n    def config(cls):\n        return Config()\n\n    def test_init(self):\n        config = Config(normalizations=DEFAULT_NORMALIZATIONS)\n        assert isinstance(config.normalizations, list), \\\n                'normalizations should be a list'\n        assert len(config.normalizations) == 4, \\\n                'normalizations should be a list of 4 elements'\n\n        config = Config(normalizations='tests/files/config/config_valid.yaml')\n        assert isinstance(config.normalizations, list), \\\n                'normalizations should be a list'\n        assert len(config.normalizations) == 3, \\\n                'normalizations should be a list of 3 elements'\n\n    def test_load_from_file(self, config):\n        with pytest.raises(ConfigError) as e:\n            config._load_from_file('invalid path')\n        assert 'Problem while loading file' in str(e.value.message)\n\n        with pytest.raises(ConfigError) as e:\n            config._load_from_file('tests/files/config/config_empty.yaml')\n        assert 'unexpected structure' in str(e.value.message)\n\n        with pytest.raises(ConfigError) as e:\n            config._load_from_file('tests/files/config/config_invalid_key.yaml')\n        assert 'unexpected structure' in str(e.value.message)\n\n        with pytest.raises(ConfigError) as e:\n            config._load_from_file('tests/files/config/config_invalid.yaml')\n        assert 'Invalid YAML' in str(e.value.message)\n\n        result = config._load_from_file('tests/files/config/config_valid.yaml')\n        assert isinstance(result, list), \\\n                'normalizations should be a list'\n        assert len(result) == 3, \\\n                'normalizations should be a list of 3 elements'\n\n        for normalization in result:\n            assert (isinstance(normalization, dict) or\n                    isinstance(normalization, STR_TYPE)), \\\n                'all normalizations should be dictionaries'\n\n        assert list(result[0].keys())[0] == 'remove_extra_whitespaces', \\\n                'first normalization should be remove_extra_whitespaces'\n\n    def test_parse_normalization(self, config):\n        assert config._parse_normalization(None) == None, \\\n                'normalization should be None when passing None'\n        assert config._parse_normalization(('foo', 'bar')) == None, \\\n                'normalization should be None when passing a tuple'\n        assert isinstance(config._parse_normalization('string'), STR_TYPE), \\\n                'normalization should be string when passing an string'\n        assert isinstance(config._parse_normalization({ 'foo': 'bar' }), STR_TYPE), \\\n                'normalization should be string when passing a simple dict'\n        assert isinstance(config._parse_normalization({ 'foo': ['bar'] }), STR_TYPE), \\\n                'normalization should be string when passing invalid options structures'\n\n        # Normalization with options\n        result = config._parse_normalization({ 'foo': {'bar': 'baz', 'baz': 'bar'} })\n        assert isinstance(result, tuple), \\\n                'options normalization should be tuple when passing a dict'\n        assert len(result) == 2, \\\n                'options normalization tuple should have 2 elements'\n        assert isinstance(result[1], dict), \\\n                'options normalization second element should be a dict'\n        assert len(result[1]) == 2, \\\n                'options normalization should have two options'\n\n    def test_parse_normalizations(self, config):\n        with pytest.raises(ConfigError):\n            config._parse_normalizations('not list')\n\n        result = config._parse_normalizations(\n                [ 'foo', { 'bar': {'bar': 'baz', 'baz': 'bar'} }, 'baz' ])\n        assert isinstance(result, list), \\\n                'normalizations should be a list'\n        assert len(result) == 3, \\\n                'normalizations list should have 3 elements'\n        assert isinstance(result[0], STR_TYPE), \\\n                'normalizations first element should be a string'\n        assert isinstance(result[1], tuple), \\\n                'normalizations second element should be a tuple'\n        assert len(result[1]) == 2, \\\n                'normalizations second element should have two options'\n        assert isinstance(result[2], STR_TYPE), \\\n                'normalizations third element should be a string'\n\n\n",
+        "tests/test_cucco.py": "# -*- coding: utf-8 -*-\n\nfrom __future__ import absolute_import, unicode_literals\n\nimport json\nimport os\nimport sys\n\n# Add sources to path\nPATH = os.path.dirname(os.path.abspath(__file__))\nsys.path.insert(0, PATH + '/../')\n\nfrom cucco import Cucco\n\nwith open('tests/test_cases.json', 'r') as data:\n    TESTS_DATA = json.load(data)\n\nclass TestCucco(object):\n\n    _cucco = None\n\n    @staticmethod\n    def _tests_generator(test):\n        for test in TESTS_DATA['tests'][test[5:]]:\n            yield (test['after'],\n                   test['before'],\n                   test['characters'] if 'characters' in test else '',\n                   test['kwargs'] if 'kwargs' in test else dict(),\n                   test['message'])\n\n    def setup_method(self):\n        self._cucco = Cucco()\n\n    def test_normalize(self, request):\n        for after, before, _, kwargs, message in self._tests_generator(request.node.name):\n            assert self._cucco.normalize(before, **kwargs) == after, message\n\n    def test_remove_accent_marks(self, request):\n        for after, before, _, _, message in self._tests_generator(request.node.name):\n            assert self._cucco.remove_accent_marks(before) == after, message\n\n    def test_remove_stop_words(self, request):\n        for after, before, _, kwargs, message in self._tests_generator(request.node.name):\n            assert self._cucco.remove_stop_words(before, **kwargs) == after, message\n\n        # Force language\n        self._cucco = Cucco()\n        for after, before, _, kwargs, message in self._tests_generator(request.node.name):\n            kwargs['language'] = 'en'\n            assert self._cucco.remove_stop_words(before, **kwargs) == after, message\n\n        # Force invalid language\n        self._cucco = Cucco()\n        for after, before, _, kwargs, message in self._tests_generator(request.node.name):\n            kwargs['language'] = 'invalid'\n            assert self._cucco.remove_stop_words(before, **kwargs) == before, message\n\n        # Test lazy load\n        self._cucco = Cucco(lazy_load=True)\n        for after, before, _, kwargs, message in self._tests_generator(request.node.name):\n            kwargs['language'] = 'en'\n            assert self._cucco.remove_stop_words(before, **kwargs) == after, message\n\n    def test_replace_characters(self, request):\n        for after, before, characters, kwargs, message in self._tests_generator(request.node.name):\n            assert self._cucco.replace_characters(text=before, characters=characters, **kwargs) == after, message\n\n    def test_replace_emails(self, request):\n        for after, before, _, kwargs, message in self._tests_generator(request.node.name):\n            assert self._cucco.replace_emails(text=before, **kwargs) == after, message\n\n    def test_replace_emojis(self, request):\n        for after, before, _, kwargs, message in self._tests_generator(request.node.name):\n            assert self._cucco.replace_emojis(text=before, **kwargs) == after, message\n\n    def test_remove_extra_whitespaces(self, request):\n        for after, before, _, _, message in self._tests_generator(request.node.name):\n            assert self._cucco.remove_extra_whitespaces(before) == after, message\n\n    def test_replace_hyphens(self, request):\n        for after, before, _,  kwargs, message in self._tests_generator(request.node.name):\n            assert self._cucco.replace_hyphens(text=before, **kwargs) == after, message\n\n    def test_replace_punctuation(self, request):\n        for after, before, _, kwargs, message in self._tests_generator(request.node.name):\n            assert self._cucco.replace_punctuation(text=before, **kwargs) == after, message\n\n    def test_replace_symbols(self, request):\n        for after, before, _, kwargs, message in self._tests_generator(request.node.name):\n            assert self._cucco.replace_symbols(text=before, **kwargs) == after, message\n\n    def test_replace_urls(self, request):\n        for after, before, _, kwargs, message in self._tests_generator(request.node.name):\n            assert self._cucco.replace_urls(text=before, **kwargs) == after, message\n",
+        "tests/test_regex.py": "# -*- coding: utf-8 -*-\n\nfrom __future__ import absolute_import, unicode_literals\n\nimport json\nimport os\nimport re\nimport sys\n\n# Add sources to path\nPATH = os.path.dirname(os.path.abspath(__file__))\nsys.path.insert(0, PATH + '/../')\n\nfrom cucco import regex\n\nwith open('tests/test_cases.json', 'r') as data:\n    TESTS_DATA = json.load(data)\n\nclass TestRegex(object):\n\n    @staticmethod\n    def _find_all(pattern, string):\n        return [x[0] if isinstance(x, tuple) else x for x in re.findall(pattern=pattern, string=string)]\n\n    @staticmethod\n    def _tests_generator(test):\n        for test in TESTS_DATA['tests'][test[5:]]:\n            yield test['message'], test['text'], test['values']\n\n    def test_find_urls(self, request):\n        for message, text, values in self._tests_generator(request.node.name):\n            assert self._find_all(regex.URL_REGEX, text) == values, message\n\n    def test_find_emails(self, request):\n        for message, text, values in self._tests_generator(request.node.name):\n            assert self._find_all(regex.EMAIL_REGEX, text) == values, message\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "davidmogar/cucco",
+  "repository_url": "https://github.com/davidmogar/cucco",
+  "review_data": {
+    "base": {
+      "requirements.txt": "click\ncodeclimate-test-reporter\npyyaml\nwatchdog\n",
+      "tests/files/batch/batch_one_line": "The line   1\n",
+      "tests/files/batch/batch_three_lines": "Line 1\nLine 2\nLine 3\n",
+      "tests/files/batch/batch_two_lines": "Line 1\nLine 2\n",
+      "tests/files/batch/subdirectory/batch_four_lines": "Line 1\nLine 2\nLine 3\nLine 4\n",
+      "tests/test_cases.json": "{\n  \"tests\": {\n    \"normalize\": [\n      {\n        \"after\": \"\",\n        \"before\": \"\",\n        \"message\": \"should be empty\"\n      },\n      {\n        \"after\": \"cucco appeared backyard\",\n        \"before\": \" The   cucco appeared in the backyard? \",\n        \"message\": \"should apply default normalizations\"\n      },\n      {\n        \"after\": \"The cucco appeared in the backyard?\",\n        \"before\": \" The   cucco appeared in the backyard? \",\n        \"kwargs\": {\n          \"normalizations\": [ \"remove_extra_whitespaces\" ]\n        },\n        \"message\": \"should apply only custom normalizations\"\n      },\n      {\n        \"after\": \"The cucco appeared in the backyard?\",\n        \"before\": \" The   cucco appeared in the backyard? \",\n        \"kwargs\": {\n          \"normalizations\": [ \"remove_extra_whitespaces\" ]\n        },\n        \"message\": \"should apply only custom normalizations\"\n      }\n    ],\n    \"remove_accent_marks\": [\n      {\n        \"after\": \"\",\n        \"before\": \"\",\n        \"message\": \"should be empty\"\n      },\n      {\n        \"after\": \"programacion ingles version codigo estandar filosofia\",\n        \"before\": \"programación inglés versión código estándar filosofía\",\n        \"message\": \"should remove accents in a lowercase text\"\n      },\n      {\n        \"after\": \"PROGRAMACION INGLES VERSION CODIGO ESTANDAR FILOSOFIA\",\n        \"before\": \"PROGRAMACIÓN INGLÉS VERSIÓN CÓDIGO ESTÁNDAR FILOSOFÍA\",\n        \"message\": \"should remove accents in an uppercase text\"\n      }\n    ],\n    \"remove_stop_words\": [\n      {\n        \"after\": \"\",\n        \"before\": \"\",\n        \"message\": \"should be empty\"\n      },\n      {\n        \"after\": \"cucco appeared backyard\",\n        \"before\": \"The cucco appeared in the backyard\",\n        \"message\": \"should remove stop words\"\n      },\n      {\n        \"after\": \"The cucco appeared backyard\",\n        \"before\": \"The cucco appeared in the backyard\",\n        \"kwargs\": {\n          \"ignore_case\": false\n        },\n        \"message\": \"should remove lowercase stop words\"\n      }\n    ],\n    \"replace_characters\": [\n      {\n        \"after\": \"\",\n        \"before\": \"\",\n        \"message\": \"should be empty\"\n      },\n      {\n        \"after\": \"Who let the cucco out?\",\n        \"before\": \"Who let the cucco out?\",\n        \"characters\": \"\",\n        \"message\": \"should be equal\"\n      },\n      {\n        \"after\": \"Wh lt th ccc t?\",\n        \"before\": \"Who let the cucco out?\",\n        \"characters\": \"aeiouAEIOU\",\n        \"message\": \"should remove vowels\"\n      },\n      {\n        \"after\": \"Wh_ l_t th_ c_cc_ __t?\",\n        \"before\": \"Who let the cucco out?\",\n        \"characters\": \"aeiouAEIOU\",\n        \"kwargs\": {\n          \"replacement\": \"_\"\n        },\n        \"message\": \"should replace vowels with underscores\"\n      },\n      {\n        \"after\": \"Who let the cucco out\",\n        \"before\": \"Who let the cucco out?\",\n        \"characters\": \"?\",\n        \"message\": \"should remove the question mark\"\n      },\n      {\n        \"after\": \"Who let the cucco out!\",\n        \"before\": \"Who let the cucco out?\",\n        \"characters\": \"?\",\n        \"kwargs\": {\n          \"replacement\": \"!\"\n        },\n        \"message\": \"should replace the question mark with an exclamation mark\"\n      }\n    ],\n    \"replace_emails\": [\n      {\n        \"after\": \"\",\n        \"before\": \"\",\n        \"message\": \"should be empty\"\n      },\n      {\n        \"after\": \"Author: \",\n        \"before\": \"Author: david.mogar@gmail.com\",\n        \"message\": \"should remove email\"\n      },\n      {\n        \"after\": \"Cucco EMAIL\",\n        \"before\": \"Cucco david.mogar@gmail.com\",\n        \"kwargs\": {\n          \"replacement\": \"EMAIL\"\n        },\n        \"message\": \"should replace email with EMAIL\"\n      }\n    ],\n    \"replace_emojis\": [\n      {\n        \"after\": \"\",\n        \"before\": \"\",\n        \"message\": \"should be empty\"\n      },\n      {\n        \"after\": \"No emoji\",\n        \"before\": \"No emoji\",\n        \"message\": \"should be equal\"\n      },\n      {\n        \"after\": \" Grinning face\",\n        \"before\": \"😀 Grinning face\",\n        \"message\": \"should remove the smiley\"\n      },\n      {\n        \"after\": \":-) Grinning face\",\n        \"before\": \"😀 Grinning face\",\n        \"kwargs\": {\n          \"replacement\": \":-)\"\n        },\n        \"message\": \"should replace the smiley\"\n      }\n    ],\n    \"remove_extra_whitespaces\": [\n      {\n        \"after\": \"\",\n        \"before\": \"\",\n        \"message\": \"should be empty\"\n      },\n      {\n        \"after\": \"Who let the cucco out?\",\n        \"before\": \"Who let the cucco out?\",\n        \"message\": \"should be equal\"\n      },\n      {\n        \"after\": \"Who let the cucco out?\",\n        \"before\": \"Who let\\nthe cucco out?\",\n        \"message\": \"should remove newlines\"\n      },\n      {\n        \"after\": \"Who let the dog out?\",\n        \"before\": \"Who let  the dog out?\",\n        \"message\": \"should remove double whitespaces\"\n      },\n      {\n        \"after\": \"Who let the dog out?\",\n        \"before\": \" Who let the dog out? \",\n        \"message\": \"should strip the text\"\n      },\n      {\n        \"after\": \"Who let the dog out?\",\n        \"before\": \" Who\\tlet \\n the dog out?\\n\\n\\n\\t\",\n        \"message\": \"should remove all extra whitespaces\"\n      }\n    ],\n    \"replace_hyphens\": [\n      {\n        \"after\": \"\",\n        \"before\": \"\",\n        \"message\": \"should be empty\"\n      },\n      {\n        \"after\": \"Cucco cucco\",\n        \"before\": \"Cucco cucco\",\n        \"message\": \"should be equal\"\n      },\n      {\n        \"after\": \"Cucco cucco\",\n        \"before\": \"Cucco-cucco\",\n        \"message\": \"should replace hyphen with whitespace\"\n      },\n      {\n        \"after\": \"Cucco_cucco\",\n        \"before\": \"Cucco-cucco\",\n        \"kwargs\": {\n          \"replacement\": \"_\"\n        },\n        \"message\": \"should replace hyphen with underscore\"\n      }\n    ],\n    \"replace_punctuation\": [\n      {\n        \"after\": \"\",\n        \"before\": \"\",\n        \"message\": \"should be empty\"\n      },\n      {\n        \"after\": \"Who let the cucco out\",\n        \"before\": \"Who let the cucco out\",\n        \"message\": \"should be equal\"\n      },\n      {\n        \"after\": \"Who let the cucco out\",\n        \"before\": \"Who let the cucco out?\",\n        \"message\": \"should remove the question mark\"\n      },\n      {\n        \"after\": \"Who let the cucco out \",\n        \"before\": \"Who let the cucco out?\",\n        \"kwargs\": {\n          \"replacement\": \" \"\n        },\n        \"message\": \"should replace the question mark with a whitespace\"\n      },\n      {\n        \"after\": \"Is that is that a Cucco Sure it is\",\n        \"before\": \"Is that... is that a Cucco? Sure it is!\",\n        \"message\": \"should remove all punctuation\"\n      },\n      {\n        \"after\": \"Is that___ is that a Cucco_ Sure it is_\",\n        \"before\": \"Is that... is that a Cucco? Sure it is!\",\n        \"kwargs\": {\n          \"replacement\": \"_\"\n        },\n        \"message\": \"should replace punctuation with underscores\"\n      },\n      {\n        \"after\": \"Is that... is that a Cucco Sure it is\",\n        \"before\": \"Is that... is that a Cucco? Sure it is!\",\n        \"kwargs\": {\n          \"excluded\": [ \".\" ]\n        },\n        \"message\": \"should exclude periods\"\n      }\n    ],\n    \"replace_symbols\": [\n      {\n        \"after\": \"\",\n        \"before\": \"\",\n        \"message\": \"should be empty\"\n      },\n      {\n        \"after\": \"Cucco (nene)\",\n        \"before\": \"Cucco (ñeñé)\",\n        \"message\": \"should normalize symbols\"\n      },\n      {\n        \"after\": \"Cucco (n[weird n])\",\n        \"before\": \"Cucco (ñ)\",\n        \"kwargs\": {\n          \"replacement\": \"[weird n]\"\n        },\n        \"message\": \"should replace symbol with [weird n]\"\n      },\n      {\n        \"after\": \"Cucco (ñ)\",\n        \"before\": \"Cucco (ñ)\",\n        \"kwargs\": {\n          \"excluded\": [ \"\\u0303\" ],\n          \"form\": \"NFKC\"\n        },\n        \"message\": \"should keep ñ\"\n      }\n    ],\n    \"replace_urls\": [\n      {\n        \"after\": \"\",\n        \"before\": \"\",\n        \"message\": \"should be empty\"\n      },\n      {\n        \"after\": \"Cucco \",\n        \"before\": \"Cucco https://github.com/davidmogar/normalizr\",\n        \"message\": \"should remove url\"\n      },\n      {\n        \"after\": \"Cucco URL\",\n        \"before\": \"Cucco https://github.com/davidmogar/normalizr\",\n        \"kwargs\": {\n          \"replacement\": \"URL\"\n        },\n        \"message\": \"should replace url with URL\"\n      }\n    ],\n    \"find_urls\": [\n      {\n        \"message\": \"should do nothing\",\n        \"text\": \"\",\n        \"values\": []\n      },\n      {\n        \"message\": \"should match url\",\n        \"text\": \"http://github.com/davidmogar/cucco\",\n        \"values\": [\n          \"http://github.com/davidmogar/cucco\"\n        ]\n      }\n    ],\n    \"find_emails\": [\n      {\n        \"message\": \"should do nothing\",\n        \"text\": \"\",\n        \"values\": []\n      },\n      {\n        \"message\": \"should match email\",\n        \"text\": \"david.mogar@gmail.com\",\n        \"values\": [\n          \"david.mogar@gmail.com\"\n        ]\n      }\n    ]\n  }\n}\n"
+    },
+    "head": {
+      "requirements.txt": "click\ncodeclimate-test-reporter\npyyaml\nwatchdog\n",
+      "tests/files/batch/batch_one_line": "The line   1\n",
+      "tests/files/batch/batch_three_lines": "Line 1\nLine 2\nLine 3\n",
+      "tests/files/batch/batch_two_lines": "Line 1\nLine 2\n",
+      "tests/files/batch/subdirectory/batch_four_lines": "Line 1\nLine 2\nLine 3\nLine 4\n",
+      "tests/test_cases.json": "{\n  \"tests\": {\n    \"normalize\": [\n      {\n        \"after\": \"\",\n        \"before\": \"\",\n        \"message\": \"should be empty\"\n      },\n      {\n        \"after\": \"cucco appeared backyard\",\n        \"before\": \" The   cucco appeared in the backyard? \",\n        \"message\": \"should apply default normalizations\"\n      },\n      {\n        \"after\": \"The cucco appeared in the backyard?\",\n        \"before\": \" The   cucco appeared in the backyard? \",\n        \"kwargs\": {\n          \"normalizations\": [ \"remove_extra_whitespaces\" ]\n        },\n        \"message\": \"should apply only custom normalizations\"\n      },\n      {\n        \"after\": \"The cucco appeared in the backyard?\",\n        \"before\": \" The   cucco appeared in the backyard? \",\n        \"kwargs\": {\n          \"normalizations\": [ \"remove_extra_whitespaces\" ]\n        },\n        \"message\": \"should apply only custom normalizations\"\n      }\n    ],\n    \"remove_accent_marks\": [\n      {\n        \"after\": \"\",\n        \"before\": \"\",\n        \"message\": \"should be empty\"\n      },\n      {\n        \"after\": \"programacion ingles version codigo estandar filosofia\",\n        \"before\": \"programación inglés versión código estándar filosofía\",\n        \"message\": \"should remove accents in a lowercase text\"\n      },\n      {\n        \"after\": \"PROGRAMACION INGLES VERSION CODIGO ESTANDAR FILOSOFIA\",\n        \"before\": \"PROGRAMACIÓN INGLÉS VERSIÓN CÓDIGO ESTÁNDAR FILOSOFÍA\",\n        \"message\": \"should remove accents in an uppercase text\"\n      }\n    ],\n    \"remove_stop_words\": [\n      {\n        \"after\": \"\",\n        \"before\": \"\",\n        \"message\": \"should be empty\"\n      },\n      {\n        \"after\": \"cucco appeared backyard\",\n        \"before\": \"The cucco appeared in the backyard\",\n        \"message\": \"should remove stop words\"\n      },\n      {\n        \"after\": \"The cucco appeared backyard\",\n        \"before\": \"The cucco appeared in the backyard\",\n        \"kwargs\": {\n          \"ignore_case\": false\n        },\n        \"message\": \"should remove lowercase stop words\"\n      }\n    ],\n    \"replace_characters\": [\n      {\n        \"after\": \"\",\n        \"before\": \"\",\n        \"message\": \"should be empty\"\n      },\n      {\n        \"after\": \"Who let the cucco out?\",\n        \"before\": \"Who let the cucco out?\",\n        \"characters\": \"\",\n        \"message\": \"should be equal\"\n      },\n      {\n        \"after\": \"Wh lt th ccc t?\",\n        \"before\": \"Who let the cucco out?\",\n        \"characters\": \"aeiouAEIOU\",\n        \"message\": \"should remove vowels\"\n      },\n      {\n        \"after\": \"Wh_ l_t th_ c_cc_ __t?\",\n        \"before\": \"Who let the cucco out?\",\n        \"characters\": \"aeiouAEIOU\",\n        \"kwargs\": {\n          \"replacement\": \"_\"\n        },\n        \"message\": \"should replace vowels with underscores\"\n      },\n      {\n        \"after\": \"Who let the cucco out\",\n        \"before\": \"Who let the cucco out?\",\n        \"characters\": \"?\",\n        \"message\": \"should remove the question mark\"\n      },\n      {\n        \"after\": \"Who let the cucco out!\",\n        \"before\": \"Who let the cucco out?\",\n        \"characters\": \"?\",\n        \"kwargs\": {\n          \"replacement\": \"!\"\n        },\n        \"message\": \"should replace the question mark with an exclamation mark\"\n      }\n    ],\n    \"replace_emails\": [\n      {\n        \"after\": \"\",\n        \"before\": \"\",\n        \"message\": \"should be empty\"\n      },\n      {\n        \"after\": \"Author: \",\n        \"before\": \"Author: david.mogar@gmail.com\",\n        \"message\": \"should remove email\"\n      },\n      {\n        \"after\": \"Cucco EMAIL\",\n        \"before\": \"Cucco david.mogar@gmail.com\",\n        \"kwargs\": {\n          \"replacement\": \"EMAIL\"\n        },\n        \"message\": \"should replace email with EMAIL\"\n      }\n    ],\n    \"replace_emojis\": [\n      {\n        \"after\": \"\",\n        \"before\": \"\",\n        \"message\": \"should be empty\"\n      },\n      {\n        \"after\": \"No emoji\",\n        \"before\": \"No emoji\",\n        \"message\": \"should be equal\"\n      },\n      {\n        \"after\": \" Grinning face\",\n        \"before\": \"😀 Grinning face\",\n        \"message\": \"should remove the smiley\"\n      },\n      {\n        \"after\": \":-) Grinning face\",\n        \"before\": \"😀 Grinning face\",\n        \"kwargs\": {\n          \"replacement\": \":-)\"\n        },\n        \"message\": \"should replace the smiley\"\n      }\n    ],\n    \"remove_extra_whitespaces\": [\n      {\n        \"after\": \"\",\n        \"before\": \"\",\n        \"message\": \"should be empty\"\n      },\n      {\n        \"after\": \"Who let the cucco out?\",\n        \"before\": \"Who let the cucco out?\",\n        \"message\": \"should be equal\"\n      },\n      {\n        \"after\": \"Who let the cucco out?\",\n        \"before\": \"Who let\\nthe cucco out?\",\n        \"message\": \"should remove newlines\"\n      },\n      {\n        \"after\": \"Who let the dog out?\",\n        \"before\": \"Who let  the dog out?\",\n        \"message\": \"should remove double whitespaces\"\n      },\n      {\n        \"after\": \"Who let the dog out?\",\n        \"before\": \" Who let the dog out? \",\n        \"message\": \"should strip the text\"\n      },\n      {\n        \"after\": \"Who let the dog out?\",\n        \"before\": \" Who\\tlet \\n the dog out?\\n\\n\\n\\t\",\n        \"message\": \"should remove all extra whitespaces\"\n      }\n    ],\n    \"replace_hyphens\": [\n      {\n        \"after\": \"\",\n        \"before\": \"\",\n        \"message\": \"should be empty\"\n      },\n      {\n        \"after\": \"Cucco cucco\",\n        \"before\": \"Cucco cucco\",\n        \"message\": \"should be equal\"\n      },\n      {\n        \"after\": \"Cucco cucco\",\n        \"before\": \"Cucco-cucco\",\n        \"message\": \"should replace hyphen with whitespace\"\n      },\n      {\n        \"after\": \"Cucco_cucco\",\n        \"before\": \"Cucco-cucco\",\n        \"kwargs\": {\n          \"replacement\": \"_\"\n        },\n        \"message\": \"should replace hyphen with underscore\"\n      }\n    ],\n    \"replace_punctuation\": [\n      {\n        \"after\": \"\",\n        \"before\": \"\",\n        \"message\": \"should be empty\"\n      },\n      {\n        \"after\": \"Who let the cucco out\",\n        \"before\": \"Who let the cucco out\",\n        \"message\": \"should be equal\"\n      },\n      {\n        \"after\": \"Who let the cucco out\",\n        \"before\": \"Who let the cucco out?\",\n        \"message\": \"should remove the question mark\"\n      },\n      {\n        \"after\": \"Who let the cucco out \",\n        \"before\": \"Who let the cucco out?\",\n        \"kwargs\": {\n          \"replacement\": \" \"\n        },\n        \"message\": \"should replace the question mark with a whitespace\"\n      },\n      {\n        \"after\": \"Is that is that a Cucco Sure it is\",\n        \"before\": \"Is that... is that a Cucco? Sure it is!\",\n        \"message\": \"should remove all punctuation\"\n      },\n      {\n        \"after\": \"Is that___ is that a Cucco_ Sure it is_\",\n        \"before\": \"Is that... is that a Cucco? Sure it is!\",\n        \"kwargs\": {\n          \"replacement\": \"_\"\n        },\n        \"message\": \"should replace punctuation with underscores\"\n      },\n      {\n        \"after\": \"Is that... is that a Cucco Sure it is\",\n        \"before\": \"Is that... is that a Cucco? Sure it is!\",\n        \"kwargs\": {\n          \"excluded\": [ \".\" ]\n        },\n        \"message\": \"should exclude periods\"\n      }\n    ],\n    \"replace_symbols\": [\n      {\n        \"after\": \"\",\n        \"before\": \"\",\n        \"message\": \"should be empty\"\n      },\n      {\n        \"after\": \"Cucco (nene)\",\n        \"before\": \"Cucco (ñeñé)\",\n        \"message\": \"should normalize symbols\"\n      },\n      {\n        \"after\": \"Cucco (n[weird n])\",\n        \"before\": \"Cucco (ñ)\",\n        \"kwargs\": {\n          \"replacement\": \"[weird n]\"\n        },\n        \"message\": \"should replace symbol with [weird n]\"\n      },\n      {\n        \"after\": \"Cucco (ñ)\",\n        \"before\": \"Cucco (ñ)\",\n        \"kwargs\": {\n          \"excluded\": [ \"\\u0303\" ],\n          \"form\": \"NFKC\"\n        },\n        \"message\": \"should keep ñ\"\n      }\n    ],\n    \"replace_urls\": [\n      {\n        \"after\": \"\",\n        \"before\": \"\",\n        \"message\": \"should be empty\"\n      },\n      {\n        \"after\": \"Cucco \",\n        \"before\": \"Cucco https://github.com/davidmogar/normalizr\",\n        \"message\": \"should remove url\"\n      },\n      {\n        \"after\": \"Cucco URL\",\n        \"before\": \"Cucco https://github.com/davidmogar/normalizr\",\n        \"kwargs\": {\n          \"replacement\": \"URL\"\n        },\n        \"message\": \"should replace url with URL\"\n      }\n    ],\n    \"find_urls\": [\n      {\n        \"message\": \"should do nothing\",\n        \"text\": \"\",\n        \"values\": []\n      },\n      {\n        \"message\": \"should match url\",\n        \"text\": \"http://github.com/davidmogar/cucco\",\n        \"values\": [\n          \"http://github.com/davidmogar/cucco\"\n        ]\n      }\n    ],\n    \"find_emails\": [\n      {\n        \"message\": \"should do nothing\",\n        \"text\": \"\",\n        \"values\": []\n      },\n      {\n        \"message\": \"should match email\",\n        \"text\": \"david.mogar@gmail.com\",\n        \"values\": [\n          \"david.mogar@gmail.com\"\n        ]\n      }\n    ]\n  }\n}\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBmYzkxOTFkNmZmOTBjMDQ5ZmI4MThiMjAxNGJkMzBiMzViNjFkZmNiCnBhcmVudCAwN2QyMTdjNzU1YzYzYjNmYzRkZTQ0MGJjNjljNjA3ZjUyOWM0MTdiCmF1dGhvciBEYXZpZCBNb3Jlbm8gR2FyY8OtYSA8ZGF2aWQubW9nYXJAZ21haWwuY29tPiAxNDk4NTk1MzIzICswMjAwCmNvbW1pdHRlciBEYXZpZCBNb3Jlbm8gR2FyY8OtYSA8ZGF2aWQubW9nYXJAZ21haWwuY29tPiAxNDk4NTk1MzIzICswMjAwCgpGaXggdHlwbwo=",
+      "receipt": {
+        "commit": {
+          "message": "Fix typo\n",
+          "parents": [
+            {
+              "sha": "07d217c755c63b3fc4de440bc69c607f529c417b"
+            }
+          ],
+          "sha": "b83d4420de01810230b95f94aff13c6b0ff86800",
+          "tree": {
+            "sha": "fc9191d6ff90c049fb818b2014bd30b35b61dfcb"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "eb25d2b0ed4d786a226619a5f9cb26b49a1a66ee3cf0b611eee226486642f1f3",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright (c) 2015 David Moreno García\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."
+        },
+        "source_sha256": {
+          "cucco/__init__.py": "db9227df548809a1ae2af354a213fedd53b2a069177ec764a2f62dc4f84f01a9",
+          "cucco/batch.py": "e25a045185df924e3bbb74ba6e336b555e62625f78caf48cd4a5b16a2a1ff177",
+          "cucco/cli.py": "30970cf4480069236be2ca1e183eef485e6ccadd15671b0d2236dc57557fe00e",
+          "cucco/config.py": "845570df674cef53d4d0c6a92334b03dc2ad64f45d26bd5535db2adc44ff1663",
+          "cucco/cucco.py": "c8670ae40870cb1c9612bd13346994a8a6e3e3771aa05bf97080430e923e3841",
+          "cucco/errors.py": "e771f0772795d1298a671dcc8ce22a66d97c9e8903b56890b83ccb4866cb1594",
+          "cucco/logging.py": "55b0c58df7c38226604cd5c20052aa0f5d1bafbde64ca8d0a05c4965f16739a8",
+          "cucco/regex.py": "64fff3e1c136cb1f35a1622fb75250d21b6e1d496e9569fd36fdcd4795785999",
+          "setup.py": "bdf978d374eaa654ac32585b62be717688b9be446f24558c806b229efb86f972",
+          "tests/test_batch.py": "7208abb636b99cfe6dc1310eb3a0f1129e875dfb2a804bfda8f8981a5a1fed2f",
+          "tests/test_config.py": "70fc6e262e00f72f93504047879863f6ee4e177c4df5122158145997880d5f0c",
+          "tests/test_cucco.py": "0e0ce040e8ff523ecf73c5fb08864b20dace6b45a9a5b866aff06b791a44282f",
+          "tests/test_regex.py": "0624f19057cea8ec24493646369d18e38f0398f483f9ffae5b6aee01d917a5e5"
+        },
+        "tree": {
+          "sha": "fc9191d6ff90c049fb818b2014bd30b35b61dfcb",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".codeclimate.yml",
+              "sha": "9561ea1b14277b306b0686ad21cca06acc48def2",
+              "size": 419,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".codecov.yml",
+              "sha": "0c7f4bed8b16e4eb339c5cb56544d152536ca514",
+              "size": 74,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "fddb5b1eaa42d31de8664b22646eda9b5e08b934",
+              "size": 1637,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "a96437275ee8922a3246d33d57ae3fb2323fb9e0",
+              "size": 340,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "eeb6ef77faaab036fc8990d457a558d68e1c6023",
+              "size": 931,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "e71fad3f475f312fee38a021b28ca892586c77c4",
+              "size": 1086,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "8f7f223025c308cf781b14ddacb5af33b8d8d1ab",
+              "size": 39,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "55b45a9ce2d353499d361a206a65864f1e756f86",
+              "size": 3433,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "cucco",
+              "sha": "4343df7a8365b61b550a249018c40c095e303e92",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/__init__.py",
+              "sha": "7e612b5d0010ad28edf2883d742a54f01818fa87",
+              "size": 175,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/batch.py",
+              "sha": "16a0d410d1aed107718bd979f65353e56960b2e1",
+              "size": 6416,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/cli.py",
+              "sha": "8d936b734260aa530cf60c0203ff5b71693f1971",
+              "size": 2851,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/config.py",
+              "sha": "ff4717ef2b1b3a028eb3a8a241c7422597825e5f",
+              "size": 4240,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/cucco.py",
+              "sha": "53fd316908895ef09e22ab3b5ae9bd0d43a1ce77",
+              "size": 10319,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "cucco/data",
+              "sha": "2f0f1cdf85bf2bf0c3100aa3a33d2bd74aa4ad16",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-af",
+              "sha": "dda43e60efc223f25424948f15463d6007a2d375",
+              "size": 194,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-ar",
+              "sha": "e842dd3d8941c6860fa038a1ee043f41200ba22d",
+              "size": 1287,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-bg",
+              "sha": "4e787c00dbce86ec91ac1ad4468312dcd7d539ba",
+              "size": 2409,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-bn",
+              "sha": "d2ba53a3b95d8aac5cbc182bd96814135aef724a",
+              "size": 1310,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-br",
+              "sha": "2d4ba532a17db7f6559eaf58a26ac1c11a804484",
+              "size": 677,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-ca",
+              "sha": "e85d86c8554c8843478b2355c7cc54199cc19403",
+              "size": 1203,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-cs",
+              "sha": "47d3e3074f88e6b12d316651550030f36d5cb7c4",
+              "size": 1994,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-da",
+              "sha": "e8522ef069a9c0360579acd078598d3d55bdfc5d",
+              "size": 484,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-de",
+              "sha": "2bd0827256bbe680909c204dadc688cddc2b6a7d",
+              "size": 3797,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-el",
+              "sha": "2e6d400eff3fbb3abbd4699e619f35a8fd55d1d9",
+              "size": 649,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-en",
+              "sha": "b430223831b16a202d7bb01b7faa2f814b69dec6",
+              "size": 3583,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-eo",
+              "sha": "86e890aee25b260397d8e4f695ec4e693ba0f481",
+              "size": 854,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-es",
+              "sha": "ce273a3245ffadafdef6c3d7ecbc174fb622c51c",
+              "size": 3664,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-et",
+              "sha": "c8c26be7c32e864fb9c33a066302a814aa15fef3",
+              "size": 149,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-eu",
+              "sha": "f4e9159a112e4447bcc77697d9cf08c0418346d4",
+              "size": 576,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-fa",
+              "sha": "ad91cafaa83286c3c644d06f6ab46a0b9063e563",
+              "size": 2942,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-fi",
+              "sha": "eb91a81b561f8497d53afd98de0c0dde16a45d30",
+              "size": 5916,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-fr",
+              "sha": "ee997747012f52d41aa907986f363dc1ff098d7c",
+              "size": 4020,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-ga",
+              "sha": "a7810f362874849eeb4d1d926425c568e914a1c7",
+              "size": 552,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-gl",
+              "sha": "182d8857d1c19c52f3d8e41ae598df0f20b48526",
+              "size": 799,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-ha",
+              "sha": "0094667db3f5ef54709aee11247a230d7a0f31f1",
+              "size": 156,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-he",
+              "sha": "e2f84fd3f16bb2c4adaa926dc1466033b6e115b0",
+              "size": 1656,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-hi",
+              "sha": "d6af7b6c1ef6fcf3014ab2bcbcde69657ca4b39c",
+              "size": 2664,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-hr",
+              "sha": "4921277b2a963a38088e5151cc44fb7c7d8c4993",
+              "size": 871,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-hu",
+              "sha": "22e41068e2cc092ec0b8cc8b1c5c664d41d8325f",
+              "size": 5836,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-hy",
+              "sha": "5c616918c676699f910c15133e0700f0307b3efe",
+              "size": 297,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-id",
+              "sha": "37e2c14ad106a811780b9578625a4c16adb82237",
+              "size": 2680,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-it",
+              "sha": "3b2a0871b16bb8340b32ebd562ac804a61e4998a",
+              "size": 4031,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-ja",
+              "sha": "a976099722a65d7100e77732b55891c604b20277",
+              "size": 808,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-ko",
+              "sha": "416de58467c57c2ec177484856e62ed38f6ba38f",
+              "size": 6532,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-la",
+              "sha": "40281fa8b58a8e6f3341769b3fc9e0a1de9cadf4",
+              "size": 208,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-lv",
+              "sha": "995ccc0aea036d719a2db6b0f6c0b33c25b69b66",
+              "size": 988,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-mr",
+              "sha": "29bc819bd57bcbbed78cf629d9afe0bcad9dd30b",
+              "size": 1266,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-nl",
+              "sha": "683a83ebd55534802dd052dc5f92137c129eac13",
+              "size": 1599,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-no",
+              "sha": "a514bd3f5c01a87adf59b8b4d146d3730e8e32e3",
+              "size": 832,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-pl",
+              "sha": "94fcf7b97d90e7df59396cfe58d5df3e9488ea5a",
+              "size": 1326,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-pt",
+              "sha": "2a1acccdc339e3a2b3370bbd49ecdf087c636e43",
+              "size": 2454,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-ro",
+              "sha": "70c9d49f16945e9a24dbab3165fe52c42d3cd62a",
+              "size": 1643,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-ru",
+              "sha": "059cb92b21bd6c16fecc186dedc6892b334d8982",
+              "size": 6011,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-sk",
+              "sha": "1faa1647fdbea0a145ba2142e9635f3da406d344",
+              "size": 457,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-sl",
+              "sha": "88bb72b1e007531f26f15d2a3c2d496712e04c5a",
+              "size": 2436,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-so",
+              "sha": "a25ce725e09e31cf15ecfb450f13e5492d502b13",
+              "size": 146,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-st",
+              "sha": "c80b9d1e7fab19956f55cc100a4d9873a8777660",
+              "size": 110,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-sv",
+              "sha": "76f494ead3d75032ef50532936cdbd064473c382",
+              "size": 2571,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-sw",
+              "sha": "3d74b845c6cd053bf6441733f57c9a99ef6b5b3c",
+              "size": 407,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-th",
+              "sha": "34cc248fe20ac6544667fcb932663959351877c1",
+              "size": 1420,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-tr",
+              "sha": "d2fdeb8624d51ee4169e2c078559c63032d56fe4",
+              "size": 1809,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-yo",
+              "sha": "43805ace6d9cc3536d3ad1c663885b2aae89aaea",
+              "size": 348,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-zh",
+              "sha": "8cd89a5c051d939806f3dc7b06094d5329b8186f",
+              "size": 3296,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-zu",
+              "sha": "7f1ac6988d9dfbc2640140c69d29a76497f5410e",
+              "size": 176,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/errors.py",
+              "sha": "c86ab8908f1f3b1e1133f368d0124bf448e48f9d",
+              "size": 301,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/logging.py",
+              "sha": "ce570220cf2a58798b427effd3dd46ba237dab7c",
+              "size": 632,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/regex.py",
+              "sha": "ba765ed41d63d6cd96a32d1a398b98384f386b92",
+              "size": 945,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "38df22dff66ad4901b1ed02b83a9075b7603ba63",
+              "size": 48,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "scripts",
+              "sha": "23b468723d733d53f27c25e228ebed2516044ef2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100755",
+              "path": "scripts/after_success.sh",
+              "sha": "027212bba03a04140968751fc02342d8116fca83",
+              "size": 304,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "fa488df7ca3f20d5cafe8ce65e3cba9347a337f6",
+              "size": 1218,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test-requirements.txt",
+              "sha": "d4475d5a73358b1a45df9583cdef304d8ba6a36d",
+              "size": 52,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "c4a40c588c17770b4f6b14f60393b4bd98237898",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/files",
+              "sha": "2a96dca5048f0d84f0842145fe5b6a26a456dbdd",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/files/batch",
+              "sha": "d8a17d1a44c340aa06e56ab45a0bcdc56ae8a06d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/files/batch/batch_one_line",
+              "sha": "827aec2a4cc912ba723da9caee32e2a45c2d5e73",
+              "size": 13,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/files/batch/batch_three_lines",
+              "sha": "6ad36e52f0002937ed2de6a1c15d8a0ae5df056a",
+              "size": 21,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/files/batch/batch_two_lines",
+              "sha": "c82de6a6a54fe9b7d6a57f7ef50747876ee7bb69",
+              "size": 14,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/files/batch/subdirectory",
+              "sha": "6e0dc2a23fa314840aa82f1520ea41a805bef8ed",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/files/batch/subdirectory/batch_four_lines",
+              "sha": "e5791419fa06dbc7637fd229a040a1f7e058e734",
+              "size": 28,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/files/config",
+              "sha": "682ecb5b139ac2c4d114ee7c271e7b1e821090c4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/files/config/config_empty.yaml",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/files/config/config_invalid.yaml",
+              "sha": "2b866b4f1480f9d17dcf4ec99dff35ef014ad6ca",
+              "size": 122,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/files/config/config_invalid_key.yaml",
+              "sha": "9a5a2a49bd99417fb26a0feca3d2ab3581de3282",
+              "size": 125,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/files/config/config_valid.yaml",
+              "sha": "ce6cf1daee5de5e2a161b32c81119859b04f64ee",
+              "size": 113,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_batch.py",
+              "sha": "c9eab7f0ebfbe4e8a7529012437954e24484426b",
+              "size": 4901,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_cases.json",
+              "sha": "6043bba1159f0e829d3efe7154a2cb1e2d77ed01",
+              "size": 8892,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_config.py",
+              "sha": "429269f90999ea8641fc345cefec72ec8d69fd61",
+              "size": 4789,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_cucco.py",
+              "sha": "e48f6f126c65b536d97387a852b80d6aaaf46df1",
+              "size": 4098,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_regex.py",
+              "sha": "f88cb3fa3a513c1b4ce799ffba2df48ea3499850",
+              "size": 1087,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAzNDljYzBjN2QxYmQ4OTc3Y2U2MjUwZWM5ZGFkNWI1N2ZmMzI2Y2Q4CnBhcmVudCBiODNkNDQyMGRlMDE4MTAyMzBiOTVmOTRhZmYxM2M2YjBmZjg2ODAwCmF1dGhvciBEYXZpZCBNb3Jlbm8gR2FyY8OtYSA8ZGF2aWQubW9nYXJAZ21haWwuY29tPiAxNDk4NTk1Mzg3ICswMjAwCmNvbW1pdHRlciBEYXZpZCBNb3Jlbm8gR2FyY8OtYSA8ZGF2aWQubW9nYXJAZ21haWwuY29tPiAxNDk4NTk1Mzg3ICswMjAwCgpDYXRjaCBleGNlcHRpb24gd2hlbiBub3JtYWxpemF0aW9uIGRvZXNuJ3QgZXhpc3QK",
+      "receipt": {
+        "commit": {
+          "message": "Catch exception when normalization doesn't exist\n",
+          "parents": [
+            {
+              "sha": "b83d4420de01810230b95f94aff13c6b0ff86800"
+            }
+          ],
+          "sha": "972390f97f9b8dfa910aa512370f287ccfda9ad9",
+          "tree": {
+            "sha": "349cc0c7d1bd8977ce6250ec9dad5b57ff326cd8"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "eb25d2b0ed4d786a226619a5f9cb26b49a1a66ee3cf0b611eee226486642f1f3",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright (c) 2015 David Moreno García\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."
+        },
+        "source_sha256": {
+          "cucco/__init__.py": "db9227df548809a1ae2af354a213fedd53b2a069177ec764a2f62dc4f84f01a9",
+          "cucco/batch.py": "e25a045185df924e3bbb74ba6e336b555e62625f78caf48cd4a5b16a2a1ff177",
+          "cucco/cli.py": "30970cf4480069236be2ca1e183eef485e6ccadd15671b0d2236dc57557fe00e",
+          "cucco/config.py": "845570df674cef53d4d0c6a92334b03dc2ad64f45d26bd5535db2adc44ff1663",
+          "cucco/cucco.py": "1327e2efa388653f5a48720a2e303a8203ca9521620a344369700e5db056e333",
+          "cucco/errors.py": "e771f0772795d1298a671dcc8ce22a66d97c9e8903b56890b83ccb4866cb1594",
+          "cucco/logging.py": "55b0c58df7c38226604cd5c20052aa0f5d1bafbde64ca8d0a05c4965f16739a8",
+          "cucco/regex.py": "64fff3e1c136cb1f35a1622fb75250d21b6e1d496e9569fd36fdcd4795785999",
+          "setup.py": "bdf978d374eaa654ac32585b62be717688b9be446f24558c806b229efb86f972",
+          "tests/test_batch.py": "7208abb636b99cfe6dc1310eb3a0f1129e875dfb2a804bfda8f8981a5a1fed2f",
+          "tests/test_config.py": "70fc6e262e00f72f93504047879863f6ee4e177c4df5122158145997880d5f0c",
+          "tests/test_cucco.py": "0e0ce040e8ff523ecf73c5fb08864b20dace6b45a9a5b866aff06b791a44282f",
+          "tests/test_regex.py": "0624f19057cea8ec24493646369d18e38f0398f483f9ffae5b6aee01d917a5e5"
+        },
+        "tree": {
+          "sha": "349cc0c7d1bd8977ce6250ec9dad5b57ff326cd8",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".codeclimate.yml",
+              "sha": "9561ea1b14277b306b0686ad21cca06acc48def2",
+              "size": 419,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".codecov.yml",
+              "sha": "0c7f4bed8b16e4eb339c5cb56544d152536ca514",
+              "size": 74,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "fddb5b1eaa42d31de8664b22646eda9b5e08b934",
+              "size": 1637,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "a96437275ee8922a3246d33d57ae3fb2323fb9e0",
+              "size": 340,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "eeb6ef77faaab036fc8990d457a558d68e1c6023",
+              "size": 931,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "e71fad3f475f312fee38a021b28ca892586c77c4",
+              "size": 1086,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "8f7f223025c308cf781b14ddacb5af33b8d8d1ab",
+              "size": 39,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "55b45a9ce2d353499d361a206a65864f1e756f86",
+              "size": 3433,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "cucco",
+              "sha": "997df3ffd45c7c02e84ffed46a4aee6de89554fd",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/__init__.py",
+              "sha": "7e612b5d0010ad28edf2883d742a54f01818fa87",
+              "size": 175,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/batch.py",
+              "sha": "16a0d410d1aed107718bd979f65353e56960b2e1",
+              "size": 6416,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/cli.py",
+              "sha": "8d936b734260aa530cf60c0203ff5b71693f1971",
+              "size": 2851,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/config.py",
+              "sha": "ff4717ef2b1b3a028eb3a8a241c7422597825e5f",
+              "size": 4240,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/cucco.py",
+              "sha": "0963105401acb7f786e213617795903986265aca",
+              "size": 10448,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "cucco/data",
+              "sha": "2f0f1cdf85bf2bf0c3100aa3a33d2bd74aa4ad16",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-af",
+              "sha": "dda43e60efc223f25424948f15463d6007a2d375",
+              "size": 194,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-ar",
+              "sha": "e842dd3d8941c6860fa038a1ee043f41200ba22d",
+              "size": 1287,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-bg",
+              "sha": "4e787c00dbce86ec91ac1ad4468312dcd7d539ba",
+              "size": 2409,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-bn",
+              "sha": "d2ba53a3b95d8aac5cbc182bd96814135aef724a",
+              "size": 1310,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-br",
+              "sha": "2d4ba532a17db7f6559eaf58a26ac1c11a804484",
+              "size": 677,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-ca",
+              "sha": "e85d86c8554c8843478b2355c7cc54199cc19403",
+              "size": 1203,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-cs",
+              "sha": "47d3e3074f88e6b12d316651550030f36d5cb7c4",
+              "size": 1994,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-da",
+              "sha": "e8522ef069a9c0360579acd078598d3d55bdfc5d",
+              "size": 484,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-de",
+              "sha": "2bd0827256bbe680909c204dadc688cddc2b6a7d",
+              "size": 3797,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-el",
+              "sha": "2e6d400eff3fbb3abbd4699e619f35a8fd55d1d9",
+              "size": 649,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-en",
+              "sha": "b430223831b16a202d7bb01b7faa2f814b69dec6",
+              "size": 3583,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-eo",
+              "sha": "86e890aee25b260397d8e4f695ec4e693ba0f481",
+              "size": 854,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-es",
+              "sha": "ce273a3245ffadafdef6c3d7ecbc174fb622c51c",
+              "size": 3664,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-et",
+              "sha": "c8c26be7c32e864fb9c33a066302a814aa15fef3",
+              "size": 149,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-eu",
+              "sha": "f4e9159a112e4447bcc77697d9cf08c0418346d4",
+              "size": 576,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-fa",
+              "sha": "ad91cafaa83286c3c644d06f6ab46a0b9063e563",
+              "size": 2942,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-fi",
+              "sha": "eb91a81b561f8497d53afd98de0c0dde16a45d30",
+              "size": 5916,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-fr",
+              "sha": "ee997747012f52d41aa907986f363dc1ff098d7c",
+              "size": 4020,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-ga",
+              "sha": "a7810f362874849eeb4d1d926425c568e914a1c7",
+              "size": 552,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-gl",
+              "sha": "182d8857d1c19c52f3d8e41ae598df0f20b48526",
+              "size": 799,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-ha",
+              "sha": "0094667db3f5ef54709aee11247a230d7a0f31f1",
+              "size": 156,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-he",
+              "sha": "e2f84fd3f16bb2c4adaa926dc1466033b6e115b0",
+              "size": 1656,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-hi",
+              "sha": "d6af7b6c1ef6fcf3014ab2bcbcde69657ca4b39c",
+              "size": 2664,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-hr",
+              "sha": "4921277b2a963a38088e5151cc44fb7c7d8c4993",
+              "size": 871,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-hu",
+              "sha": "22e41068e2cc092ec0b8cc8b1c5c664d41d8325f",
+              "size": 5836,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-hy",
+              "sha": "5c616918c676699f910c15133e0700f0307b3efe",
+              "size": 297,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-id",
+              "sha": "37e2c14ad106a811780b9578625a4c16adb82237",
+              "size": 2680,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-it",
+              "sha": "3b2a0871b16bb8340b32ebd562ac804a61e4998a",
+              "size": 4031,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-ja",
+              "sha": "a976099722a65d7100e77732b55891c604b20277",
+              "size": 808,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-ko",
+              "sha": "416de58467c57c2ec177484856e62ed38f6ba38f",
+              "size": 6532,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-la",
+              "sha": "40281fa8b58a8e6f3341769b3fc9e0a1de9cadf4",
+              "size": 208,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-lv",
+              "sha": "995ccc0aea036d719a2db6b0f6c0b33c25b69b66",
+              "size": 988,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-mr",
+              "sha": "29bc819bd57bcbbed78cf629d9afe0bcad9dd30b",
+              "size": 1266,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-nl",
+              "sha": "683a83ebd55534802dd052dc5f92137c129eac13",
+              "size": 1599,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-no",
+              "sha": "a514bd3f5c01a87adf59b8b4d146d3730e8e32e3",
+              "size": 832,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-pl",
+              "sha": "94fcf7b97d90e7df59396cfe58d5df3e9488ea5a",
+              "size": 1326,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-pt",
+              "sha": "2a1acccdc339e3a2b3370bbd49ecdf087c636e43",
+              "size": 2454,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-ro",
+              "sha": "70c9d49f16945e9a24dbab3165fe52c42d3cd62a",
+              "size": 1643,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-ru",
+              "sha": "059cb92b21bd6c16fecc186dedc6892b334d8982",
+              "size": 6011,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-sk",
+              "sha": "1faa1647fdbea0a145ba2142e9635f3da406d344",
+              "size": 457,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-sl",
+              "sha": "88bb72b1e007531f26f15d2a3c2d496712e04c5a",
+              "size": 2436,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-so",
+              "sha": "a25ce725e09e31cf15ecfb450f13e5492d502b13",
+              "size": 146,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-st",
+              "sha": "c80b9d1e7fab19956f55cc100a4d9873a8777660",
+              "size": 110,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-sv",
+              "sha": "76f494ead3d75032ef50532936cdbd064473c382",
+              "size": 2571,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-sw",
+              "sha": "3d74b845c6cd053bf6441733f57c9a99ef6b5b3c",
+              "size": 407,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-th",
+              "sha": "34cc248fe20ac6544667fcb932663959351877c1",
+              "size": 1420,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-tr",
+              "sha": "d2fdeb8624d51ee4169e2c078559c63032d56fe4",
+              "size": 1809,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-yo",
+              "sha": "43805ace6d9cc3536d3ad1c663885b2aae89aaea",
+              "size": 348,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-zh",
+              "sha": "8cd89a5c051d939806f3dc7b06094d5329b8186f",
+              "size": 3296,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/data/stop-zu",
+              "sha": "7f1ac6988d9dfbc2640140c69d29a76497f5410e",
+              "size": 176,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/errors.py",
+              "sha": "c86ab8908f1f3b1e1133f368d0124bf448e48f9d",
+              "size": 301,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/logging.py",
+              "sha": "ce570220cf2a58798b427effd3dd46ba237dab7c",
+              "size": 632,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cucco/regex.py",
+              "sha": "ba765ed41d63d6cd96a32d1a398b98384f386b92",
+              "size": 945,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "38df22dff66ad4901b1ed02b83a9075b7603ba63",
+              "size": 48,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "scripts",
+              "sha": "23b468723d733d53f27c25e228ebed2516044ef2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100755",
+              "path": "scripts/after_success.sh",
+              "sha": "027212bba03a04140968751fc02342d8116fca83",
+              "size": 304,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "fa488df7ca3f20d5cafe8ce65e3cba9347a337f6",
+              "size": 1218,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test-requirements.txt",
+              "sha": "d4475d5a73358b1a45df9583cdef304d8ba6a36d",
+              "size": 52,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "c4a40c588c17770b4f6b14f60393b4bd98237898",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/files",
+              "sha": "2a96dca5048f0d84f0842145fe5b6a26a456dbdd",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/files/batch",
+              "sha": "d8a17d1a44c340aa06e56ab45a0bcdc56ae8a06d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/files/batch/batch_one_line",
+              "sha": "827aec2a4cc912ba723da9caee32e2a45c2d5e73",
+              "size": 13,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/files/batch/batch_three_lines",
+              "sha": "6ad36e52f0002937ed2de6a1c15d8a0ae5df056a",
+              "size": 21,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/files/batch/batch_two_lines",
+              "sha": "c82de6a6a54fe9b7d6a57f7ef50747876ee7bb69",
+              "size": 14,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/files/batch/subdirectory",
+              "sha": "6e0dc2a23fa314840aa82f1520ea41a805bef8ed",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/files/batch/subdirectory/batch_four_lines",
+              "sha": "e5791419fa06dbc7637fd229a040a1f7e058e734",
+              "size": 28,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/files/config",
+              "sha": "682ecb5b139ac2c4d114ee7c271e7b1e821090c4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/files/config/config_empty.yaml",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/files/config/config_invalid.yaml",
+              "sha": "2b866b4f1480f9d17dcf4ec99dff35ef014ad6ca",
+              "size": 122,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/files/config/config_invalid_key.yaml",
+              "sha": "9a5a2a49bd99417fb26a0feca3d2ab3581de3282",
+              "size": 125,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/files/config/config_valid.yaml",
+              "sha": "ce6cf1daee5de5e2a161b32c81119859b04f64ee",
+              "size": 113,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_batch.py",
+              "sha": "c9eab7f0ebfbe4e8a7529012437954e24484426b",
+              "size": 4901,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_cases.json",
+              "sha": "6043bba1159f0e829d3efe7154a2cb1e2d77ed01",
+              "size": 8892,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_config.py",
+              "sha": "429269f90999ea8641fc345cefec72ec8d69fd61",
+              "size": 4789,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_cucco.py",
+              "sha": "e48f6f126c65b536d97387a852b80d6aaaf46df1",
+              "size": 4098,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_regex.py",
+              "sha": "f88cb3fa3a513c1b4ce799ffba2df48ea3499850",
+              "size": 1087,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  }
+}

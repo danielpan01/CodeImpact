@@ -1,0 +1,1013 @@
+{
+  "cases": {
+    "pkg_cucco": {
+      "kind": "registry",
+      "labels": {
+        "tests/test_batch.py::TestConfig.test_files_generator": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The batch fixture creates Cucco but only the file or line generator runs. It never calls normalize.",
+          "spans": {
+            "base": [
+              77,
+              84
+            ],
+            "head": [
+              77,
+              84
+            ]
+          }
+        },
+        "tests/test_batch.py::TestConfig.test_lines_generator": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The batch fixture creates Cucco but only the file or line generator runs. It never calls normalize.",
+          "spans": {
+            "base": [
+              86,
+              95
+            ],
+            "head": [
+              86,
+              95
+            ]
+          }
+        },
+        "tests/test_batch.py::TestConfig.test_process_file": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The pinned nonempty batch input supplies a line to batch.py:93–94. The fixture creates Cucco with default rules and the call enters the edited dispatch loop.",
+          "spans": {
+            "base": [
+              97,
+              104
+            ],
+            "head": [
+              97,
+              104
+            ]
+          }
+        },
+        "tests/test_batch.py::TestConfig.test_process_files": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The pinned nonempty batch input supplies a line to batch.py:93–94. The fixture creates Cucco with default rules and the call enters the edited dispatch loop.",
+          "spans": {
+            "base": [
+              106,
+              119
+            ],
+            "head": [
+              106,
+              119
+            ]
+          }
+        },
+        "tests/test_batch.py::TestConfig.test_watch": {
+          "direct_edit": false,
+          "label": "uncertain",
+          "rationale": "Watchdog delivery and thread timing determine whether the callback sees a nonempty file. Only then can batch.py:189 lead to the dispatch loop.",
+          "spans": {
+            "base": [
+              122,
+              133
+            ],
+            "head": [
+              122,
+              133
+            ]
+          }
+        },
+        "tests/test_batch.py::TestConfig.test_watch_recursive": {
+          "direct_edit": false,
+          "label": "uncertain",
+          "rationale": "Watchdog delivery and thread timing determine whether the callback sees a nonempty file. Only then can batch.py:189 lead to the dispatch loop.",
+          "spans": {
+            "base": [
+              135,
+              149
+            ],
+            "head": [
+              135,
+              149
+            ]
+          }
+        },
+        "tests/test_config.py::TestConfig.test_init": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The test constructs or parses configuration without calling Cucco.normalize.",
+          "spans": {
+            "base": [
+              25,
+              36
+            ],
+            "head": [
+              25,
+              36
+            ]
+          }
+        },
+        "tests/test_config.py::TestConfig.test_load_from_file": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The test constructs or parses configuration without calling Cucco.normalize.",
+          "spans": {
+            "base": [
+              38,
+              67
+            ],
+            "head": [
+              38,
+              67
+            ]
+          }
+        },
+        "tests/test_config.py::TestConfig.test_parse_normalization": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The test constructs or parses configuration without calling Cucco.normalize.",
+          "spans": {
+            "base": [
+              69,
+              90
+            ],
+            "head": [
+              69,
+              90
+            ]
+          }
+        },
+        "tests/test_config.py::TestConfig.test_parse_normalizations": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The test constructs or parses configuration without calling Cucco.normalize.",
+          "spans": {
+            "base": [
+              92,
+              109
+            ],
+            "head": [
+              92,
+              109
+            ]
+          }
+        },
+        "tests/test_cucco.py::TestCucco.test_normalize": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first JSON normalization row has no overrides. The ordered default list starts with replace_punctuation. The loop now wraps its dynamic rule lookup and call in a try block. Direct accent removal does not call normalize.",
+          "spans": {
+            "base": [
+              34,
+              36
+            ],
+            "head": [
+              34,
+              36
+            ]
+          }
+        },
+        "tests/test_cucco.py::TestCucco.test_remove_accent_marks": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The setup creates Cucco and reads stop words. The test calls an individual transformation directly, bypassing the ordered dispatch in normalize.",
+          "spans": {
+            "base": [
+              38,
+              40
+            ],
+            "head": [
+              38,
+              40
+            ]
+          }
+        },
+        "tests/test_cucco.py::TestCucco.test_remove_extra_whitespaces": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The setup creates Cucco and reads stop words. The test calls an individual transformation directly, bypassing the ordered dispatch in normalize.",
+          "spans": {
+            "base": [
+              76,
+              78
+            ],
+            "head": [
+              76,
+              78
+            ]
+          }
+        },
+        "tests/test_cucco.py::TestCucco.test_remove_stop_words": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The setup creates Cucco and reads stop words. The test calls an individual transformation directly, bypassing the ordered dispatch in normalize.",
+          "spans": {
+            "base": [
+              42,
+              62
+            ],
+            "head": [
+              42,
+              62
+            ]
+          }
+        },
+        "tests/test_cucco.py::TestCucco.test_replace_characters": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The setup creates Cucco and reads stop words. The test calls an individual transformation directly, bypassing the ordered dispatch in normalize.",
+          "spans": {
+            "base": [
+              64,
+              66
+            ],
+            "head": [
+              64,
+              66
+            ]
+          }
+        },
+        "tests/test_cucco.py::TestCucco.test_replace_emails": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The setup creates Cucco and reads stop words. The test calls an individual transformation directly, bypassing the ordered dispatch in normalize.",
+          "spans": {
+            "base": [
+              68,
+              70
+            ],
+            "head": [
+              68,
+              70
+            ]
+          }
+        },
+        "tests/test_cucco.py::TestCucco.test_replace_emojis": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The setup creates Cucco and reads stop words. The test calls an individual transformation directly, bypassing the ordered dispatch in normalize.",
+          "spans": {
+            "base": [
+              72,
+              74
+            ],
+            "head": [
+              72,
+              74
+            ]
+          }
+        },
+        "tests/test_cucco.py::TestCucco.test_replace_hyphens": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The setup creates Cucco and reads stop words. The test calls an individual transformation directly, bypassing the ordered dispatch in normalize.",
+          "spans": {
+            "base": [
+              80,
+              82
+            ],
+            "head": [
+              80,
+              82
+            ]
+          }
+        },
+        "tests/test_cucco.py::TestCucco.test_replace_punctuation": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The setup creates Cucco and reads stop words. The test calls an individual transformation directly, bypassing the ordered dispatch in normalize.",
+          "spans": {
+            "base": [
+              84,
+              86
+            ],
+            "head": [
+              84,
+              86
+            ]
+          }
+        },
+        "tests/test_cucco.py::TestCucco.test_replace_symbols": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The setup creates Cucco and reads stop words. The test calls an individual transformation directly, bypassing the ordered dispatch in normalize.",
+          "spans": {
+            "base": [
+              88,
+              90
+            ],
+            "head": [
+              88,
+              90
+            ]
+          }
+        },
+        "tests/test_cucco.py::TestCucco.test_replace_urls": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The setup creates Cucco and reads stop words. The test calls an individual transformation directly, bypassing the ordered dispatch in normalize.",
+          "spans": {
+            "base": [
+              92,
+              94
+            ],
+            "head": [
+              92,
+              94
+            ]
+          }
+        },
+        "tests/test_regex.py::TestRegex.test_find_emails": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The helper invokes re.findall on a regex constant without dispatching normalization rules.",
+          "spans": {
+            "base": [
+              34,
+              36
+            ],
+            "head": [
+              34,
+              36
+            ]
+          }
+        },
+        "tests/test_regex.py::TestRegex.test_find_urls": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The helper invokes re.findall on a regex constant without dispatching normalization rules.",
+          "spans": {
+            "base": [
+              30,
+              32
+            ],
+            "head": [
+              30,
+              32
+            ]
+          }
+        }
+      },
+      "operation": {
+        "base": [
+          "cucco/cucco.py",
+          131,
+          131
+        ],
+        "bypasses": "tests/test_cucco.py::TestCucco.test_remove_accent_marks",
+        "head": [
+          "cucco/cucco.py",
+          131,
+          134
+        ],
+        "rationale": "The first JSON normalization row has no overrides. The ordered default list starts with replace_punctuation. The loop now wraps its dynamic rule lookup and call in a try block. Direct accent removal does not call normalize.",
+        "reaches": "tests/test_cucco.py::TestCucco.test_normalize"
+      }
+    },
+    "pkg_normality": {
+      "kind": "explicit",
+      "labels": {
+        "tests/test_cleaning.py::test_collapse_spaces": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The cleaning helpers operate on whitespace and unsafe characters. They do not call the edited transliteration helper.",
+          "spans": {
+            "base": [
+              52,
+              62
+            ],
+            "head": [
+              52,
+              62
+            ]
+          }
+        },
+        "tests/test_cleaning.py::test_remove_unsafe_chars": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The cleaning helpers operate on whitespace and unsafe characters. They do not call the edited transliteration helper.",
+          "spans": {
+            "base": [
+              4,
+              10
+            ],
+            "head": [
+              4,
+              10
+            ]
+          }
+        },
+        "tests/test_cleaning.py::test_remove_unsafe_chars_clean_passthrough": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The cleaning helpers operate on whitespace and unsafe characters. They do not call the edited transliteration helper.",
+          "spans": {
+            "base": [
+              46,
+              49
+            ],
+            "head": [
+              46,
+              49
+            ]
+          }
+        },
+        "tests/test_cleaning.py::test_remove_unsafe_chars_controls": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The cleaning helpers operate on whitespace and unsafe characters. They do not call the edited transliteration helper.",
+          "spans": {
+            "base": [
+              13,
+              19
+            ],
+            "head": [
+              13,
+              19
+            ]
+          }
+        },
+        "tests/test_cleaning.py::test_remove_unsafe_chars_invisible": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The cleaning helpers operate on whitespace and unsafe characters. They do not call the edited transliteration helper.",
+          "spans": {
+            "base": [
+              37,
+              43
+            ],
+            "head": [
+              37,
+              43
+            ]
+          }
+        },
+        "tests/test_cleaning.py::test_remove_unsafe_chars_spaces": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The cleaning helpers operate on whitespace and unsafe characters. They do not call the edited transliteration helper.",
+          "spans": {
+            "base": [
+              22,
+              34
+            ],
+            "head": [
+              22,
+              34
+            ]
+          }
+        },
+        "tests/test_cleaning.py::test_squash_spaces": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The cleaning helpers operate on whitespace and unsafe characters. They do not call the edited transliteration helper.",
+          "spans": {
+            "base": [
+              65,
+              88
+            ],
+            "head": [
+              65,
+              88
+            ]
+          }
+        },
+        "tests/test_normality.py::test_ahmad": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The explicit package import resolves ascii_text. The supplied non-ASCII text passes transliteration.py:61 and reaches the changed conditional via line 64 on a cold cache.",
+          "spans": {
+            "base": [
+              30,
+              32
+            ],
+            "head": [
+              30,
+              32
+            ]
+          }
+        },
+        "tests/test_normality.py::test_azeri": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The explicit package import resolves ascii_text. The supplied non-ASCII text passes transliteration.py:61 and reaches the changed conditional via line 64 on a cold cache.",
+          "spans": {
+            "base": [
+              35,
+              37
+            ],
+            "head": [
+              35,
+              37
+            ]
+          }
+        },
+        "tests/test_normality.py::test_empty": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Empty ASCII returns at transliteration.py:63. Missing slug input and normalize with default flags skip the helper.",
+          "spans": {
+            "base": [
+              14,
+              19
+            ],
+            "head": [
+              14,
+              19
+            ]
+          }
+        },
+        "tests/test_normality.py::test_georgian": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The explicit package import resolves ascii_text. The supplied non-ASCII text passes transliteration.py:61 and reaches the changed conditional via line 64 on a cold cache.",
+          "spans": {
+            "base": [
+              51,
+              53
+            ],
+            "head": [
+              51,
+              53
+            ]
+          }
+        },
+        "tests/test_normality.py::test_german": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The explicit package import resolves ascii_text. The supplied non-ASCII text passes transliteration.py:61 and reaches the changed conditional via line 64 on a cold cache.",
+          "spans": {
+            "base": [
+              56,
+              59
+            ],
+            "head": [
+              56,
+              59
+            ]
+          }
+        },
+        "tests/test_normality.py::test_guess_encoding": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The encoding helpers inspect bytes or file streams independently of transliteration.",
+          "spans": {
+            "base": [
+              75,
+              79
+            ],
+            "head": [
+              75,
+              79
+            ]
+          }
+        },
+        "tests/test_normality.py::test_guess_file_encoding": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The encoding helpers inspect bytes or file streams independently of transliteration.",
+          "spans": {
+            "base": [
+              89,
+              92
+            ],
+            "head": [
+              89,
+              92
+            ]
+          }
+        },
+        "tests/test_normality.py::test_petro": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The explicit package import resolves ascii_text. The supplied non-ASCII text passes transliteration.py:61 and reaches the changed conditional via line 64 on a cold cache.",
+          "spans": {
+            "base": [
+              22,
+              27
+            ],
+            "head": [
+              22,
+              27
+            ]
+          }
+        },
+        "tests/test_normality.py::test_petro_iso_encoded": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "String conversion or decoding uses stringify and its encoding helpers. No call to ascii_text.",
+          "spans": {
+            "base": [
+              101,
+              105
+            ],
+            "head": [
+              101,
+              105
+            ]
+          }
+        },
+        "tests/test_normality.py::test_petro_utf16_encoded": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "String conversion or decoding uses stringify and its encoding helpers. No call to ascii_text.",
+          "spans": {
+            "base": [
+              108,
+              112
+            ],
+            "head": [
+              108,
+              112
+            ]
+          }
+        },
+        "tests/test_normality.py::test_predict_encoding": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The encoding helpers inspect bytes or file streams independently of transliteration.",
+          "spans": {
+            "base": [
+              82,
+              86
+            ],
+            "head": [
+              82,
+              86
+            ]
+          }
+        },
+        "tests/test_normality.py::test_predict_file_encoding": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The encoding helpers inspect bytes or file streams independently of transliteration.",
+          "spans": {
+            "base": [
+              95,
+              98
+            ],
+            "head": [
+              95,
+              98
+            ]
+          }
+        },
+        "tests/test_normality.py::test_slugify": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The second example at line 43 contains U+02BC. Category Lm survives SLUG_CATEGORIES and slugify.py:33 passes non-ASCII text into the edited guard.",
+          "spans": {
+            "base": [
+              40,
+              48
+            ],
+            "head": [
+              40,
+              48
+            ]
+          }
+        },
+        "tests/test_normality.py::test_stringify": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "String conversion or decoding uses stringify and its encoding helpers. No call to ascii_text.",
+          "spans": {
+            "base": [
+              62,
+              65
+            ],
+            "head": [
+              62,
+              65
+            ]
+          }
+        },
+        "tests/test_normality.py::test_stringify_datetime": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "String conversion or decoding uses stringify and its encoding helpers. No call to ascii_text.",
+          "spans": {
+            "base": [
+              68,
+              72
+            ],
+            "head": [
+              68,
+              72
+            ]
+          }
+        },
+        "tests/test_paths.py::test_long_filename": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The filename, extension and separators are ASCII. All calls at paths.py:17 return at transliteration.py:63 or are skipped for missing names.",
+          "spans": {
+            "base": [
+              14,
+              32
+            ],
+            "head": [
+              14,
+              32
+            ]
+          }
+        },
+        "tests/test_paths.py::test_safe_filename": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The filename, extension and separators are ASCII. All calls at paths.py:17 return at transliteration.py:63 or are skipped for missing names.",
+          "spans": {
+            "base": [
+              4,
+              11
+            ],
+            "head": [
+              4,
+              11
+            ]
+          }
+        },
+        "tests/test_scripts.py::test_char_tags": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Script tagging and alphabet checks have their own character tables and omit transliteration.",
+          "spans": {
+            "base": [
+              5,
+              10
+            ],
+            "head": [
+              5,
+              10
+            ]
+          }
+        },
+        "tests/test_scripts.py::test_is_modern_alphabet": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Script tagging and alphabet checks have their own character tables and omit transliteration.",
+          "spans": {
+            "base": [
+              13,
+              18
+            ],
+            "head": [
+              13,
+              18
+            ]
+          }
+        }
+      },
+      "operation": {
+        "base": [
+          "normality/transliteration.py",
+          70,
+          71
+        ],
+        "bypasses": "tests/test_normality.py::test_stringify",
+        "head": [
+          "normality/transliteration.py",
+          70,
+          71
+        ],
+        "rationale": "The literal əhməd is non-ASCII. On the first call the exported ascii_text enters _ascii_text and tests the result of ICU transliteration. The if condition is inverted in the head. Stringification of a string, integer and float skips transliteration.",
+        "reaches": "tests/test_normality.py::test_ahmad"
+      }
+    },
+    "pkg_references": {
+      "kind": "explicit",
+      "labels": {
+        "scriptures/tests/test_formatting.py::TestFormatting.test_multichapter_multiverse_ref": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The test calls f at test_formatting.py:5–11, which uses the package export reference_to_string and its edited assignment at references.py:51–52.",
+          "spans": {
+            "base": [
+              55,
+              60
+            ],
+            "head": [
+              55,
+              60
+            ]
+          }
+        },
+        "scriptures/tests/test_formatting.py::TestFormatting.test_multichapter_ref": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The test calls f at test_formatting.py:5–11, which uses the package export reference_to_string and its edited assignment at references.py:51–52.",
+          "spans": {
+            "base": [
+              64,
+              73
+            ],
+            "head": [
+              64,
+              73
+            ]
+          }
+        },
+        "scriptures/tests/test_formatting.py::TestFormatting.test_multiverse_ref": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The test calls f at test_formatting.py:5–11, which uses the package export reference_to_string and its edited assignment at references.py:51–52.",
+          "spans": {
+            "base": [
+              43,
+              53
+            ],
+            "head": [
+              43,
+              53
+            ]
+          }
+        },
+        "scriptures/tests/test_formatting.py::TestFormatting.test_single_chapter_ref": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The test calls f at test_formatting.py:5–11, which uses the package export reference_to_string and its edited assignment at references.py:51–52.",
+          "spans": {
+            "base": [
+              29,
+              39
+            ],
+            "head": [
+              29,
+              39
+            ]
+          }
+        },
+        "scriptures/tests/test_formatting.py::TestFormatting.test_single_reference": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The test calls f at test_formatting.py:5–11, which uses the package export reference_to_string and its edited assignment at references.py:51–52.",
+          "spans": {
+            "base": [
+              17,
+              27
+            ],
+            "head": [
+              17,
+              27
+            ]
+          }
+        },
+        "scriptures/tests/test_formatting.py::TestFormatting.test_singlechapter_book_multiverse_ref": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The test calls f at test_formatting.py:5–11, which uses the package export reference_to_string and its edited assignment at references.py:51–52.",
+          "spans": {
+            "base": [
+              90,
+              100
+            ],
+            "head": [
+              90,
+              100
+            ]
+          }
+        },
+        "scriptures/tests/test_formatting.py::TestFormatting.test_singlechapter_book_verse_ref": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The test calls f at test_formatting.py:5–11, which uses the package export reference_to_string and its edited assignment at references.py:51–52.",
+          "spans": {
+            "base": [
+              77,
+              87
+            ],
+            "head": [
+              77,
+              87
+            ]
+          }
+        },
+        "scriptures/tests/test_normalization.py::TestNormalization.test_multichapter_multiverse_ref": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The normalize helper at test_normalization.py:5–6 stops after normalize_reference. It never calls the formatter that consumes its output.",
+          "spans": {
+            "base": [
+              48,
+              54
+            ],
+            "head": [
+              48,
+              54
+            ]
+          }
+        },
+        "scriptures/tests/test_normalization.py::TestNormalization.test_multichapter_ref": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The normalize helper at test_normalization.py:5–6 stops after normalize_reference. It never calls the formatter that consumes its output.",
+          "spans": {
+            "base": [
+              58,
+              67
+            ],
+            "head": [
+              58,
+              67
+            ]
+          }
+        },
+        "scriptures/tests/test_normalization.py::TestNormalization.test_multiverse_ref": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The normalize helper at test_normalization.py:5–6 stops after normalize_reference. It never calls the formatter that consumes its output.",
+          "spans": {
+            "base": [
+              37,
+              46
+            ],
+            "head": [
+              37,
+              46
+            ]
+          }
+        },
+        "scriptures/tests/test_normalization.py::TestNormalization.test_single_chapter_ref": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The normalize helper at test_normalization.py:5–6 stops after normalize_reference. It never calls the formatter that consumes its output.",
+          "spans": {
+            "base": [
+              23,
+              33
+            ],
+            "head": [
+              23,
+              33
+            ]
+          }
+        },
+        "scriptures/tests/test_normalization.py::TestNormalization.test_single_reference": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The normalize helper at test_normalization.py:5–6 stops after normalize_reference. It never calls the formatter that consumes its output.",
+          "spans": {
+            "base": [
+              12,
+              21
+            ],
+            "head": [
+              12,
+              21
+            ]
+          }
+        },
+        "scriptures/tests/test_normalization.py::TestNormalization.test_singlechapter_book_multiverse_ref": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The normalize helper at test_normalization.py:5–6 stops after normalize_reference. It never calls the formatter that consumes its output.",
+          "spans": {
+            "base": [
+              84,
+              94
+            ],
+            "head": [
+              84,
+              94
+            ]
+          }
+        },
+        "scriptures/tests/test_normalization.py::TestNormalization.test_singlechapter_book_verse_ref": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The normalize helper at test_normalization.py:5–6 stops after normalize_reference. It never calls the formatter that consumes its output.",
+          "spans": {
+            "base": [
+              71,
+              81
+            ],
+            "head": [
+              71,
+              81
+            ]
+          }
+        }
+      },
+      "operation": {
+        "base": [
+          "scriptures/references.py",
+          51,
+          52
+        ],
+        "bypasses": "scriptures/tests/test_normalization.py::TestNormalization.test_single_reference",
+        "head": [
+          "scriptures/references.py",
+          51,
+          52
+        ],
+        "rationale": "The first John 1:1 example enters reference_to_string via the package. The assignment now unpacks the normalization result. The normalization control uses the same input but stops after normalizing it.",
+        "reaches": "scriptures/tests/test_formatting.py::TestFormatting.test_single_reference"
+      }
+    }
+  },
+  "independent_review": "pending",
+  "status": "draft",
+  "unclassified": [],
+  "version": 1
+}
