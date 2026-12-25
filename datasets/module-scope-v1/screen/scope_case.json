@@ -1,0 +1,324 @@
+{
+  "change_url": "https://github.com/chrisdoherty4/python-case-converter/commit/3def2a557afe42da801b945464bbee7fe23a94c3",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "caseconverter/caseconverter_test.py::test_camel_with_default_args",
+        "caseconverter/caseconverter_test.py::test_cobol_with_default_args",
+        "caseconverter/caseconverter_test.py::test_flat_with_default_args",
+        "caseconverter/caseconverter_test.py::test_kebab_with_default_args",
+        "caseconverter/caseconverter_test.py::test_macro_with_default_args",
+        "caseconverter/caseconverter_test.py::test_no_strip_punctuation",
+        "caseconverter/caseconverter_test.py::test_pascal_with_default_args",
+        "caseconverter/caseconverter_test.py::test_snake_with_default_args",
+        "caseconverter/caseconverter_test.py::test_with_numbers"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 9,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "caseconverter/caseconverter_test.py::test_camel_with_default_args",
+        "caseconverter/caseconverter_test.py::test_cobol_with_default_args",
+        "caseconverter/caseconverter_test.py::test_flat_with_default_args",
+        "caseconverter/caseconverter_test.py::test_kebab_with_default_args",
+        "caseconverter/caseconverter_test.py::test_macro_with_default_args",
+        "caseconverter/caseconverter_test.py::test_no_strip_punctuation",
+        "caseconverter/caseconverter_test.py::test_pascal_with_default_args",
+        "caseconverter/caseconverter_test.py::test_snake_with_default_args",
+        "caseconverter/caseconverter_test.py::test_with_numbers"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 9,
+      "unparseable_files": []
+    }
+  },
+  "fixture_signatures": {
+    "base": {},
+    "head": {}
+  },
+  "id": "scope_case",
+  "inputs": {
+    "base": {
+      "files": {
+        "caseconverter/__init__.py": "from .caseconverter import (\n    CaseConverter,\n    Camel,\n    Cobol,\n    Kebab,\n    Flat,\n    Snake,\n    Macro,\n    Pascal,\n    camelcase,\n    cobolcase,\n    kebabcase,\n    flatcase,\n    snakecase,\n    macrocase,\n    pascalcase,\n    DELIMITERS,\n)\n",
+        "caseconverter/caseconverter.py": "import re\nimport string\nimport logging\nfrom io import StringIO\n\nlogger = logging.getLogger(__name__)\nlogger.setLevel(logging.DEBUG)\n\nch = logging.StreamHandler()\nch.setLevel(logging.DEBUG)\nch.setFormatter(logging.Formatter(\"%(asctime)s : %(name)s : %(levelname)s : %(message)s\"))\nlogger.addHandler(ch)\n\nclass StringBuffer(StringIO):\n    \"\"\"StringBuffer is a wrapper around StringIO.\n\n    By wrapping StringIO, adding debugging information is easy.\n    \"\"\"\n\n    def write(self, s):\n        super(StringBuffer, self).write(s)\n\n\nDELIMITERS = \" -_\"\n\n\ndef stripable_punctuation(delimiters):\n    \"\"\"Construct a string of stripable punctuation based on delimiters.\n\n    Stripable punctuation is defined as all punctuation that is not a delimeter.\n    \"\"\"\n    return \"\".join([c for c in string.punctuation if c not in delimiters])\n\n\nclass BoundaryHandler(object):\n    \"\"\"Detect and handle boundaries in a string.\n\n    The BoundaryHandler is an interface for a CaseConverter instance. It provides\n    methods for detecting a boundary in a string as well as how to handle\n    the boundary.\n    \"\"\"\n\n    def is_boundary(self, pc, c):\n        \"\"\"Determine if we're on a boundary.\n\n        :param pc: Previous character\n        :param cc: Current character\n        :return: True if a boundary is found, else false.\n        :rtype: boolean\n        \"\"\"\n        raise NotImplementedError()\n\n    def handle(self, pc, cc, input_buffer, output_buffer):\n        \"\"\"Handle a detected boundary.\n\n        :param pc: Previous character\n        :type pc: str\n        :param cc: Current character\n        :type cc: str\n        :param input_buffer: The raw string wrapped in a buffer.\n        :type input_buffer: StringBuffer\n        :param output_buffer: The output buffer that stores the new string as\n            it's constructed.\n        :type output_buffer: StringBuffer\n        \"\"\"\n        raise NotImplementedError()\n\n\nclass CaseConverter(object):\n    def __init__(self, s, delimiters=DELIMITERS, strip_punctuation=True):\n        \"\"\"Initialize a case conversion.\n\n        On initialization, punctuation can be optionally stripped. If\n        punctuation is not stripped, it will appear in the output at the\n        same position as the input.\n\n        BoundaryHandlers should take into consideration whether or not\n        they are evaluating the first character in a string and whether or\n        not a character is punctuation.\n\n        Delimeters are taken into consideration when defining stripable\n        punctuation.\n\n        Delimeters will be reduced to single instances of a delimeter. This \n        includes transforming `   -_-__  `  to `-`.\n\n        During initialization, the raw input string will be passed through \n        the prepare_string() method. Child classes should override this \n        method if they wish to perform pre-conversion checks and manipulate\n        the string accordingly.\n\n        :param s: The raw string to convert.\n        :type s: str\n        :param delimiters: A set of delimiters used to identify boundaries.\n            Defaults to DELIMITERS\n        :type delimiters: str\n        \"\"\"\n        self._delimiters = delimiters\n\n        s = s.strip(delimiters)\n\n        if strip_punctuation:\n            punctuation = stripable_punctuation(delimiters)\n            s = re.sub(\"[{}]+\".format(re.escape(punctuation)), \"\", s)\n\n        # Change recurring delimiters into single delimiters.\n        s = re.sub(\"[{}]+\".format(re.escape(delimiters)), delimiters[0], s)\n\n        self._raw_input = s\n        self._input_buffer = StringBuffer(self.prepare_string(s))\n        self._output_buffer = StringBuffer()\n        self._boundary_handlers = []\n\n        self.define_boundaries()\n\n    def add_boundary_handler(self, handler):\n        \"\"\"Add a boundary handler.\n\n        :type handler: BoundaryHandler\n        \"\"\"\n        self._boundary_handlers.append(handler)\n\n    def define_boundaries(self):\n        \"\"\"Define boundary handlers.\n\n        define_boundaries() is called when a CaseConverter is initialized.\n        define_boundaries() should be overridden in a child class to add\n        boundary handlers.\n\n        A CaseConverter without boundary handlers makes little sense.\n        \"\"\"\n        logger.warn(\"No boundaries defined\")\n        return\n\n    def delimiters(self):\n        \"\"\"Retrieve the delimiters.\n\n        :rtype: str\n        \"\"\"\n        return self._delimiters\n\n    def raw(self):\n        \"\"\"Retrieve the raw string to be converted.\n\n        :rtype: str\n        \"\"\"\n        return self._raw_input\n\n    def init(self, input_buffer, output_buffer):\n        \"\"\"Initialize the output buffer.\n\n        Can be overridden.\n\n        See convert() for call order.\n        \"\"\"\n        return\n\n    def mutate(self, c):\n        \"\"\"Mutate a character not on a boundary.\n\n        Can be overridden.\n\n        See convert() for call order.\n        \"\"\"\n        return c\n\n    def prepare_string(self, s) -> str:\n        \"\"\"Prepare the raw intput string for conversion.\n\n        Executed during CaseConverter initialization providing an opportunity\n        for child classes to manipulate the string. By default, the string\n        is not manipulated.\n\n        Can be overridden.\n\n        :param s: The raw string supplied to the CaseConverter constructor.\n        :type s: str\n        :return: A raw string to be used in conversion.\n        :rtype: str\n        \"\"\"\n        return s\n\n    def _is_boundary(self, pc, c):\n        \"\"\"Determine if we've hit a boundary or not.\n\n        :rtype: BoundaryHandler\n        \"\"\"\n        for bh in self._boundary_handlers:\n            if bh.is_boundary(pc, c):\n                return bh\n\n        return None\n\n    def convert(self) -> str:\n        \"\"\"Convert the raw string.\n\n        convert() follows a series of steps.\n\n            1. Initialize the output buffer using `init()`.\n            For every character in the input buffer:\n            2. Check if the current position lies on a boundary as defined\n               by the BoundaryHandler instances.\n            3. If on a boundary, execute the handler.\n            4. Else apply a mutation to the character via `mutate()` and add\n               the mutated character to the output buffer.\n    \n        :return: The converted string.\n        :rtype: str\n        \"\"\"\n        self.init(self._input_buffer, self._output_buffer)\n\n        logger.debug(\"input_buffer = {}\".format(self._input_buffer.getvalue()))\n\n        # Previous character (pc) and current character (cc)\n        pc = None\n        cc = self._input_buffer.read(1)\n\n        while cc:\n            logger.debug(\n                \"pc = '{}'; cc = '{}'; input_buffer.tell() = {}; output_buffer = '{}'\".format(\n                    pc, cc, self._input_buffer.tell(), self._output_buffer.getvalue()\n                )\n            )\n            bh = self._is_boundary(pc, cc)\n            if bh:\n                bh.handle(pc, cc, self._input_buffer, self._output_buffer)\n            else:\n                self._output_buffer.write(self.mutate(cc))\n\n            pc = cc\n            cc = self._input_buffer.read(1)\n\n        return self._output_buffer.getvalue()\n\n\nclass OnDelimeterUppercaseNext(BoundaryHandler):\n    def __init__(self, delimiters, join_char=\"\"):\n        self._delimiters = delimiters\n        self._join_char = join_char\n\n    def is_boundary(self, pc, c):\n        return c in self._delimiters\n\n    def handle(self, pc, cc, input_buffer, output_buffer):\n        output_buffer.write(self._join_char)\n        output_buffer.write(input_buffer.read(1).upper())\n\n\nclass OnDelimeterLowercaseNext(BoundaryHandler):\n    def __init__(self, delimiters, join_char=\"\"):\n        self._delimiters = delimiters\n        self._join_char = join_char\n\n    def is_boundary(self, pc, c):\n        return c in self._delimiters\n\n    def handle(self, pc, cc, input_buffer, output_buffer):\n        output_buffer.write(self._join_char)\n        output_buffer.write(input_buffer.read(1).lower())\n\n\nclass OnUpperPrecededByLowerAppendUpper(BoundaryHandler):\n    def __init__(self, join_char=\"\"):\n        self._join_char = join_char\n\n    def is_boundary(self, pc, c):\n        return pc != None and pc.isalpha() and pc.islower() and c.isupper()\n\n    def handle(self, pc, cc, input_buffer, output_buffer):\n        output_buffer.write(self._join_char)\n        output_buffer.write(cc)\n\n\nclass OnUpperPrecededByLowerAppendLower(BoundaryHandler):\n    def __init__(self, join_char=\"\"):\n        self._join_char = join_char\n\n    def is_boundary(self, pc, c):\n        return pc != None and pc.isalpha() and pc.islower() and c.isupper()\n\n    def handle(self, pc, cc, input_buffer, output_buffer):\n        output_buffer.write(self._join_char)\n        output_buffer.write(cc.lower())\n\n\nclass OnUpperPrecededByUpperAppendJoin(BoundaryHandler):\n    def __init__(self, join_char=\"\"):\n        self._join_char = join_char\n\n    def is_boundary(self, pc, c):\n        return pc != None and pc.isalpha() and pc.isupper() and c.isupper()\n\n    def handle(self, pc, cc, input_buffer, output_buffer):\n        output_buffer.write(self._join_char)\n        output_buffer.write(cc)\n\n\nclass OnUpperPrecededByUpperAppendCurrent(BoundaryHandler):\n    def __init__(self, join_char=\"\"):\n        self._join_char = join_char\n\n    def is_boundary(self, pc, c):\n        return pc != None and pc.isalpha() and pc.isupper() and c.isupper()\n\n    def handle(self, pc, cc, input_buffer, output_buffer):\n        output_buffer.write(cc)\n\n\nclass Camel(CaseConverter):\n    def define_boundaries(self):\n        self.add_boundary_handler(OnDelimeterUppercaseNext(self.delimiters()))\n        self.add_boundary_handler(OnUpperPrecededByLowerAppendUpper())\n\n    def prepare_string(self, s):\n        if s.isupper():\n            return s.lower()\n\n        return s\n\n    def mutate(self, c):\n        return c.lower()\n\n\nclass Pascal(Camel):\n    def init(self, input_buffer, output_buffer):\n        output_buffer.write(input_buffer.read(1).upper())\n\n    def define_boundaries(self):\n        super(Pascal, self).define_boundaries()\n        self.add_boundary_handler(OnUpperPrecededByUpperAppendCurrent())\n\n\nclass Snake(CaseConverter):\n\n    JOIN_CHAR = \"_\"\n\n    def define_boundaries(self):\n        self.add_boundary_handler(\n            OnDelimeterLowercaseNext(self.delimiters(), self.JOIN_CHAR)\n        )\n        self.add_boundary_handler(OnUpperPrecededByLowerAppendLower(self.JOIN_CHAR))\n\n    def prepare_string(self, s):\n        if s.isupper():\n            return s.lower()\n\n        return s\n\n    def mutate(self, c):\n        return c.lower()\n\n\nclass Flat(Snake):\n\n    JOIN_CHAR = \"\"\n\n\nclass Kebab(Snake):\n\n    JOIN_CHAR = \"-\"\n\n\nclass Cobol(CaseConverter):\n\n    JOIN_CHAR = \"-\"\n\n    def define_boundaries(self):\n        self.add_boundary_handler(\n            OnDelimeterUppercaseNext(self.delimiters(), self.JOIN_CHAR)\n        )\n        self.add_boundary_handler(OnUpperPrecededByLowerAppendUpper(self.JOIN_CHAR))\n\n    def convert(self):\n        if self.raw().isupper():\n            return re.sub(\n                \"[{}]+\".format(re.escape(self.delimiters())),\n                self.JOIN_CHAR,\n                self.raw(),\n            )\n\n        return super(Cobol, self).convert()\n\n    def mutate(self, c):\n        return c.upper()\n\n\nclass Macro(Cobol):\n\n    JOIN_CHAR = \"_\"\n\n    def define_boundaries(self):\n        super(Macro, self).define_boundaries()\n        self.add_boundary_handler(OnUpperPrecededByUpperAppendJoin(self.JOIN_CHAR))\n\n\ndef camelcase(s, **kwargs):\n    \"\"\"Convert a string to camel case.\n\n    Example\n    \n      Hello World => helloWorld\n\n    \"\"\"\n    return Camel(s, **kwargs).convert()\n\n\ndef cobolcase(s, **kwargs):\n    \"\"\"Convert a string to cobol case\n\n    Example\n\n      Hello World => HELLO-WORLD\n\n    \"\"\"\n    return Cobol(s, **kwargs).convert()\n\n\ndef macrocase(s, **kwargs):\n    \"\"\"Convert a string to macro case\n\n    Example\n\n        Hello World => HELLO_WORLD\n\n    \"\"\"\n    return Macro(s, **kwargs).convert()\n\n\ndef snakecase(s, **kwargs):\n    \"\"\"Convert a string to snake case.\n\n    Example\n\n        Hello World => hello_world\n\n    \"\"\"\n    return Snake(s, **kwargs).convert()\n\n\ndef pascalcase(s, **kwargs):\n    \"\"\"Convert a string to pascal case\n\n    Example\n\n        Hello World => HelloWorld\n        hello world => HelloWorld\n\n    \"\"\"\n    return Pascal(s, **kwargs).convert()\n\n\ndef flatcase(s, **kwargs):\n    \"\"\"Convert a string to flat case\n\n    Example\n\n        Hello World => helloworld\n\n    \"\"\"\n    return Flat(s, **kwargs).convert()\n\n\ndef kebabcase(s, **kwargs):\n    \"\"\"Convert a string to kebab case\n\n    Example\n\n        Hello World => hello-world\n\n    \"\"\"\n    return Kebab(s, **kwargs).convert()\n",
+        "caseconverter/caseconverter_test.py": "import pytest\nfrom .caseconverter import *\n\n\n@pytest.mark.parametrize(\n    \"input, output\",\n    [\n        # With punctuation.\n        (\"Hello, world!\", \"helloWorld\"),\n        # Camel cased\n        (\"helloWorld\", \"helloWorld\"),\n        # Joined by delimeter.\n        (\"Hello-World\", \"helloWorld\"),\n        # Cobol cased\n        (\"HELLO-WORLD\", \"helloWorld\"),\n        # Without punctuation.\n        (\"Hello world\", \"helloWorld\"),\n        # Repeating single delimeter\n        (\"Hello   World\", \"helloWorld\"),\n        # Repeating delimeters of different types\n        (\"Hello -__  World\", \"helloWorld\"),\n        # Wrapped in delimeter\n        (\" hello world \", \"helloWorld\"),\n        # End in capital letter\n        (\"hellO\", \"hellO\"),\n        # Long sentence with punctuation\n        (\n            r\"the quick !b@rown fo%x jumped over the laZy Do'G\",\n            \"theQuickBrownFoxJumpedOverTheLaZyDoG\",\n        ),\n        # Alternating character cases\n        (\"heLlo WoRld\", \"heLloWoRld\"),\n    ],\n)\ndef test_camel_with_default_args(input, output):\n    assert camelcase(input) == output\n\n\n@pytest.mark.parametrize(\n    \"input, output\",\n    [\n        # With punctuation.\n        (\"Hello, world!\", \"HELLO-WORLD\"),\n        # Camel cased\n        (\"helloWorld\", \"HELLO-WORLD\"),\n        # Joined by delimeter.\n        (\"Hello-World\", \"HELLO-WORLD\"),\n        # Cobol cased\n        (\"HELLO-WORLD\", \"HELLO-WORLD\"),\n        # Without punctuation.\n        (\"Hello world\", \"HELLO-WORLD\"),\n        # Repeating single delimeter\n        (\"Hello   World\", \"HELLO-WORLD\"),\n        # Repeating delimeters of different types\n        (\"Hello -__  World\", \"HELLO-WORLD\"),\n        # Wrapped in delimeter\n        (\" hello world \", \"HELLO-WORLD\"),\n        # End in capital letter\n        (\"hellO\", \"HELL-O\"),\n        # Long sentence with punctuation\n        (\n            r\"the quick !b@rown fo%x jumped over the laZy Do'G\",\n            \"THE-QUICK-BROWN-FOX-JUMPED-OVER-THE-LA-ZY-DO-G\",\n        ),\n        # Alternating character cases\n        (\"heLlo WoRld\", \"HE-LLO-WO-RLD\"),\n    ],\n)\ndef test_cobol_with_default_args(input, output):\n    assert cobolcase(input) == output\n\n\n@pytest.mark.parametrize(\n    \"input, output\",\n    [\n        # With punctuation.\n        (\"Hello, world!\", \"HELLO_WORLD\"),\n        # Camel cased\n        (\"helloWorld\", \"HELLO_WORLD\"),\n        # Joined by delimeter.\n        (\"Hello-World\", \"HELLO_WORLD\"),\n        # Cobol cased\n        (\"HELLO-WORLD\", \"HELLO_WORLD\"),\n        # Without punctuation.\n        (\"Hello world\", \"HELLO_WORLD\"),\n        # Repeating single delimeter\n        (\"Hello   World\", \"HELLO_WORLD\"),\n        # Repeating delimeters of different types\n        (\"Hello -__  World\", \"HELLO_WORLD\"),\n        # Wrapped in delimeter\n        (\" hello world \", \"HELLO_WORLD\"),\n        # End in capital letter\n        (\"hellO\", \"HELL_O\"),\n        # Long sentence with punctuation\n        (\n            r\"the quick !b@rown fo%x jumped over the laZy Do'G\",\n            \"THE_QUICK_BROWN_FOX_JUMPED_OVER_THE_LA_ZY_DO_G\",\n        ),\n        # Alternating character cases\n        (\"heLlo WoRld\", \"HE_LLO_WO_RLD\"),\n        (\"HelloXWorld\", \"HELLO_X_WORLD\"),\n    ],\n)\ndef test_macro_with_default_args(input, output):\n    assert macrocase(input) == output\n\n\n@pytest.mark.parametrize(\n    \"input, output\",\n    [\n        # With punctuation.\n        (\"Hello, world!\", \"hello_world\"),\n        # Camel cased\n        (\"helloWorld\", \"hello_world\"),\n        # Joined by delimeter.\n        (\"Hello-World\", \"hello_world\"),\n        # Cobol cased\n        (\"HELLO-WORLD\", \"hello_world\"),\n        # Without punctuation.\n        (\"Hello world\", \"hello_world\"),\n        # Repeating single delimeter\n        (\"Hello   World\", \"hello_world\"),\n        # Repeating delimeters of different types\n        (\"Hello -__  World\", \"hello_world\"),\n        # Wrapped in delimeter\n        (\" hello world \", \"hello_world\"),\n        # End in capital letter\n        (\"hellO\", \"hell_o\"),\n        # Long sentence with punctuation\n        (\n            r\"the quick !b@rown fo%x jumped over the laZy Do'G\",\n            \"the_quick_brown_fox_jumped_over_the_la_zy_do_g\",\n        ),\n        # Alternating character cases\n        (\"heLlo WoRld\", \"he_llo_wo_rld\"),\n    ],\n)\ndef test_snake_with_default_args(input, output):\n    assert snakecase(input) == output\n\n\n@pytest.mark.parametrize(\n    \"input, output\",\n    [\n        # With punctuation.\n        (\"Hello, world!\", \"HelloWorld\"),\n        # Camel cased\n        (\"helloWorld\", \"HelloWorld\"),\n        # Joined by delimeter.\n        (\"Hello-World\", \"HelloWorld\"),\n        # Cobol cased\n        (\"HELLO-WORLD\", \"HelloWorld\"),\n        # Without punctuation.\n        (\"Hello world\", \"HelloWorld\"),\n        # Repeating single delimeter\n        (\"Hello   World\", \"HelloWorld\"),\n        # Repeating delimeters of different types\n        (\"Hello -__  World\", \"HelloWorld\"),\n        # Wrapped in delimeter\n        (\" hello world \", \"HelloWorld\"),\n        # End in capital letter\n        (\"hellO\", \"HellO\"),\n        # Long sentence with punctuation\n        (\n            r\"the quick !b@rown fo%x jumped over the laZy Do'G\",\n            \"TheQuickBrownFoxJumpedOverTheLaZyDoG\",\n        ),\n        # Alternating character cases\n        (\"heLlo WoRld\", \"HeLloWoRld\"),\n        (\"helloWORLD\", \"HelloWORLD\"),\n    ],\n)\ndef test_pascal_with_default_args(input, output):\n    assert pascalcase(input) == output\n\n\n@pytest.mark.parametrize(\n    \"input, output\",\n    [\n        # With punctuation.\n        (\"Hello, world!\", \"helloworld\"),\n        # Camel cased\n        (\"helloWorld\", \"helloworld\"),\n        # Joined by delimeter.\n        (\"Hello-World\", \"helloworld\"),\n        # Cobol cased\n        (\"HELLO-WORLD\", \"helloworld\"),\n        # Without punctuation.\n        (\"Hello world\", \"helloworld\"),\n        # Repeating single delimeter\n        (\"Hello   World\", \"helloworld\"),\n        # Repeating delimeters of different types\n        (\"Hello -__  World\", \"helloworld\"),\n        # Wrapped in delimeter\n        (\" hello world \", \"helloworld\"),\n        # End in capital letter\n        (\"hellO\", \"hello\"),\n        # Long sentence with punctuation\n        (\n            r\"the quick !b@rown fo%x jumped over the laZy Do'G\",\n            \"thequickbrownfoxjumpedoverthelazydog\",\n        ),\n        # Alternating character cases\n        (\"heLlo WoRld\", \"helloworld\"),\n    ],\n)\ndef test_flat_with_default_args(input, output):\n    assert flatcase(input) == output\n\n\n@pytest.mark.parametrize(\n    \"input, output\",\n    [\n        # With punctuation.\n        (\"Hello, world!\", \"hello-world\"),\n        # Camel cased\n        (\"helloWorld\", \"hello-world\"),\n        # Joined by delimeter.\n        (\"Hello-World\", \"hello-world\"),\n        # Cobol cased\n        (\"HELLO-WORLD\", \"hello-world\"),\n        # Without punctuation.\n        (\"Hello world\", \"hello-world\"),\n        # Repeating single delimeter\n        (\"Hello   World\", \"hello-world\"),\n        # Repeating delimeters of different types\n        (\"Hello -__  World\", \"hello-world\"),\n        # Wrapped in delimeter\n        (\" hello world \", \"hello-world\"),\n        # End in capital letter\n        (\"hellO\", \"hell-o\"),\n        # Long sentence with punctuation\n        (\n            r\"the quick !b@rown fo%x jumped over the laZy Do'G\",\n            \"the-quick-brown-fox-jumped-over-the-la-zy-do-g\",\n        ),\n        # Alternating character cases\n        (\"heLlo WoRld\", \"he-llo-wo-rld\"),\n    ],\n)\ndef test_kebab_with_default_args(input, output):\n    assert kebabcase(input) == output\n\n\n@pytest.mark.parametrize(\n    \"input, output\",\n    [\n        # With punctuation.\n        (\"Hell9o, world!\", \"hell9oWorld\"),\n        (\"0Hello, world!\", \"0helloWorld\"),\n        (\"Hello, world!0\", \"helloWorld0\"),\n    ],\n)\ndef test_with_numbers(input, output):\n    assert camelcase(input) == output\n\n\n@pytest.mark.parametrize(\n    \"input, output\",\n    [\n        # With punctuation.\n        (\"Hello, world!\", \"hello,World!\"),\n    ],\n)\ndef test_no_strip_punctuation(input, output):\n    assert camelcase(input, strip_punctuation=False) == output\n",
+        "setup.py": "from setuptools import setup, find_packages\n\nfrom os import path\n\nthis_directory = path.abspath(path.dirname(__file__))\nwith open(path.join(this_directory, \"README.md\"), encoding=\"utf-8\") as f:\n    long_description = f.read()\n\nsetup(\n    name=\"case-converter\",\n    version=\"1.0.3\",\n    url=\"https://github.com/chrisdoherty4/python-case-converter\",\n    packages=find_packages(exclude=[\"*_test.py\"]),\n    author=\"Chris Doherty\",\n    author_email=\"chris@chrisdoherty.io\",\n    description=\"A string case conversion package.\",\n    long_description=long_description,\n    long_description_content_type=\"text/markdown\",\n    keywords=[\"case\", \"convert\", \"converter\", \"string\"],\n    classifiers=[\n        \"Development Status :: 5 - Production/Stable\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Natural Language :: English\",\n        \"Topic :: Utilities\",\n        \"Topic :: Text Processing\",\n        \"Programming Language :: Python :: 3\",\n    ],\n)\n"
+      }
+    },
+    "head": {
+      "files": {
+        "caseconverter/__init__.py": "from .caseconverter import (\n    CaseConverter,\n    Camel,\n    Cobol,\n    Kebab,\n    Flat,\n    Snake,\n    Macro,\n    Pascal,\n    camelcase,\n    cobolcase,\n    kebabcase,\n    flatcase,\n    snakecase,\n    macrocase,\n    pascalcase,\n    DELIMITERS,\n)\n",
+        "caseconverter/caseconverter.py": "import re\nimport string\nimport logging\nfrom io import StringIO\n\nlogger = logging.getLogger(__name__)\nlogger.setLevel(logging.INFO)\n\nch = logging.StreamHandler()\nch.setLevel(logging.DEBUG)\nch.setFormatter(logging.Formatter(\"%(asctime)s : %(name)s : %(levelname)s : %(message)s\"))\nlogger.addHandler(ch)\n\nclass StringBuffer(StringIO):\n    \"\"\"StringBuffer is a wrapper around StringIO.\n\n    By wrapping StringIO, adding debugging information is easy.\n    \"\"\"\n\n    def write(self, s):\n        super(StringBuffer, self).write(s)\n\n\nDELIMITERS = \" -_\"\n\n\ndef stripable_punctuation(delimiters):\n    \"\"\"Construct a string of stripable punctuation based on delimiters.\n\n    Stripable punctuation is defined as all punctuation that is not a delimeter.\n    \"\"\"\n    return \"\".join([c for c in string.punctuation if c not in delimiters])\n\n\nclass BoundaryHandler(object):\n    \"\"\"Detect and handle boundaries in a string.\n\n    The BoundaryHandler is an interface for a CaseConverter instance. It provides\n    methods for detecting a boundary in a string as well as how to handle\n    the boundary.\n    \"\"\"\n\n    def is_boundary(self, pc, c):\n        \"\"\"Determine if we're on a boundary.\n\n        :param pc: Previous character\n        :param cc: Current character\n        :return: True if a boundary is found, else false.\n        :rtype: boolean\n        \"\"\"\n        raise NotImplementedError()\n\n    def handle(self, pc, cc, input_buffer, output_buffer):\n        \"\"\"Handle a detected boundary.\n\n        :param pc: Previous character\n        :type pc: str\n        :param cc: Current character\n        :type cc: str\n        :param input_buffer: The raw string wrapped in a buffer.\n        :type input_buffer: StringBuffer\n        :param output_buffer: The output buffer that stores the new string as\n            it's constructed.\n        :type output_buffer: StringBuffer\n        \"\"\"\n        raise NotImplementedError()\n\n\nclass CaseConverter(object):\n    def __init__(self, s, delimiters=DELIMITERS, strip_punctuation=True):\n        \"\"\"Initialize a case conversion.\n\n        On initialization, punctuation can be optionally stripped. If\n        punctuation is not stripped, it will appear in the output at the\n        same position as the input.\n\n        BoundaryHandlers should take into consideration whether or not\n        they are evaluating the first character in a string and whether or\n        not a character is punctuation.\n\n        Delimeters are taken into consideration when defining stripable\n        punctuation.\n\n        Delimeters will be reduced to single instances of a delimeter. This \n        includes transforming `   -_-__  `  to `-`.\n\n        During initialization, the raw input string will be passed through \n        the prepare_string() method. Child classes should override this \n        method if they wish to perform pre-conversion checks and manipulate\n        the string accordingly.\n\n        :param s: The raw string to convert.\n        :type s: str\n        :param delimiters: A set of delimiters used to identify boundaries.\n            Defaults to DELIMITERS\n        :type delimiters: str\n        \"\"\"\n        self._delimiters = delimiters\n\n        s = s.strip(delimiters)\n\n        if strip_punctuation:\n            punctuation = stripable_punctuation(delimiters)\n            s = re.sub(\"[{}]+\".format(re.escape(punctuation)), \"\", s)\n\n        # Change recurring delimiters into single delimiters.\n        s = re.sub(\"[{}]+\".format(re.escape(delimiters)), delimiters[0], s)\n\n        self._raw_input = s\n        self._input_buffer = StringBuffer(self.prepare_string(s))\n        self._output_buffer = StringBuffer()\n        self._boundary_handlers = []\n\n        self.define_boundaries()\n\n    def add_boundary_handler(self, handler):\n        \"\"\"Add a boundary handler.\n\n        :type handler: BoundaryHandler\n        \"\"\"\n        self._boundary_handlers.append(handler)\n\n    def define_boundaries(self):\n        \"\"\"Define boundary handlers.\n\n        define_boundaries() is called when a CaseConverter is initialized.\n        define_boundaries() should be overridden in a child class to add\n        boundary handlers.\n\n        A CaseConverter without boundary handlers makes little sense.\n        \"\"\"\n        logger.warn(\"No boundaries defined\")\n        return\n\n    def delimiters(self):\n        \"\"\"Retrieve the delimiters.\n\n        :rtype: str\n        \"\"\"\n        return self._delimiters\n\n    def raw(self):\n        \"\"\"Retrieve the raw string to be converted.\n\n        :rtype: str\n        \"\"\"\n        return self._raw_input\n\n    def init(self, input_buffer, output_buffer):\n        \"\"\"Initialize the output buffer.\n\n        Can be overridden.\n\n        See convert() for call order.\n        \"\"\"\n        return\n\n    def mutate(self, c):\n        \"\"\"Mutate a character not on a boundary.\n\n        Can be overridden.\n\n        See convert() for call order.\n        \"\"\"\n        return c\n\n    def prepare_string(self, s) -> str:\n        \"\"\"Prepare the raw intput string for conversion.\n\n        Executed during CaseConverter initialization providing an opportunity\n        for child classes to manipulate the string. By default, the string\n        is not manipulated.\n\n        Can be overridden.\n\n        :param s: The raw string supplied to the CaseConverter constructor.\n        :type s: str\n        :return: A raw string to be used in conversion.\n        :rtype: str\n        \"\"\"\n        return s\n\n    def _is_boundary(self, pc, c):\n        \"\"\"Determine if we've hit a boundary or not.\n\n        :rtype: BoundaryHandler\n        \"\"\"\n        for bh in self._boundary_handlers:\n            if bh.is_boundary(pc, c):\n                return bh\n\n        return None\n\n    def convert(self) -> str:\n        \"\"\"Convert the raw string.\n\n        convert() follows a series of steps.\n\n            1. Initialize the output buffer using `init()`.\n            For every character in the input buffer:\n            2. Check if the current position lies on a boundary as defined\n               by the BoundaryHandler instances.\n            3. If on a boundary, execute the handler.\n            4. Else apply a mutation to the character via `mutate()` and add\n               the mutated character to the output buffer.\n    \n        :return: The converted string.\n        :rtype: str\n        \"\"\"\n        self.init(self._input_buffer, self._output_buffer)\n\n        logger.debug(\"input_buffer = {}\".format(self._input_buffer.getvalue()))\n\n        # Previous character (pc) and current character (cc)\n        pc = None\n        cc = self._input_buffer.read(1)\n\n        while cc:\n            logger.debug(\n                \"pc = '{}'; cc = '{}'; input_buffer.tell() = {}; output_buffer = '{}'\".format(\n                    pc, cc, self._input_buffer.tell(), self._output_buffer.getvalue()\n                )\n            )\n            bh = self._is_boundary(pc, cc)\n            if bh:\n                bh.handle(pc, cc, self._input_buffer, self._output_buffer)\n            else:\n                self._output_buffer.write(self.mutate(cc))\n\n            pc = cc\n            cc = self._input_buffer.read(1)\n\n        return self._output_buffer.getvalue()\n\n\nclass OnDelimeterUppercaseNext(BoundaryHandler):\n    def __init__(self, delimiters, join_char=\"\"):\n        self._delimiters = delimiters\n        self._join_char = join_char\n\n    def is_boundary(self, pc, c):\n        return c in self._delimiters\n\n    def handle(self, pc, cc, input_buffer, output_buffer):\n        output_buffer.write(self._join_char)\n        output_buffer.write(input_buffer.read(1).upper())\n\n\nclass OnDelimeterLowercaseNext(BoundaryHandler):\n    def __init__(self, delimiters, join_char=\"\"):\n        self._delimiters = delimiters\n        self._join_char = join_char\n\n    def is_boundary(self, pc, c):\n        return c in self._delimiters\n\n    def handle(self, pc, cc, input_buffer, output_buffer):\n        output_buffer.write(self._join_char)\n        output_buffer.write(input_buffer.read(1).lower())\n\n\nclass OnUpperPrecededByLowerAppendUpper(BoundaryHandler):\n    def __init__(self, join_char=\"\"):\n        self._join_char = join_char\n\n    def is_boundary(self, pc, c):\n        return pc != None and pc.isalpha() and pc.islower() and c.isupper()\n\n    def handle(self, pc, cc, input_buffer, output_buffer):\n        output_buffer.write(self._join_char)\n        output_buffer.write(cc)\n\n\nclass OnUpperPrecededByLowerAppendLower(BoundaryHandler):\n    def __init__(self, join_char=\"\"):\n        self._join_char = join_char\n\n    def is_boundary(self, pc, c):\n        return pc != None and pc.isalpha() and pc.islower() and c.isupper()\n\n    def handle(self, pc, cc, input_buffer, output_buffer):\n        output_buffer.write(self._join_char)\n        output_buffer.write(cc.lower())\n\n\nclass OnUpperPrecededByUpperAppendJoin(BoundaryHandler):\n    def __init__(self, join_char=\"\"):\n        self._join_char = join_char\n\n    def is_boundary(self, pc, c):\n        return pc != None and pc.isalpha() and pc.isupper() and c.isupper()\n\n    def handle(self, pc, cc, input_buffer, output_buffer):\n        output_buffer.write(self._join_char)\n        output_buffer.write(cc)\n\n\nclass OnUpperPrecededByUpperAppendCurrent(BoundaryHandler):\n    def __init__(self, join_char=\"\"):\n        self._join_char = join_char\n\n    def is_boundary(self, pc, c):\n        return pc != None and pc.isalpha() and pc.isupper() and c.isupper()\n\n    def handle(self, pc, cc, input_buffer, output_buffer):\n        output_buffer.write(cc)\n\n\nclass Camel(CaseConverter):\n    def define_boundaries(self):\n        self.add_boundary_handler(OnDelimeterUppercaseNext(self.delimiters()))\n        self.add_boundary_handler(OnUpperPrecededByLowerAppendUpper())\n\n    def prepare_string(self, s):\n        if s.isupper():\n            return s.lower()\n\n        return s\n\n    def mutate(self, c):\n        return c.lower()\n\n\nclass Pascal(Camel):\n    def init(self, input_buffer, output_buffer):\n        output_buffer.write(input_buffer.read(1).upper())\n\n    def define_boundaries(self):\n        super(Pascal, self).define_boundaries()\n        self.add_boundary_handler(OnUpperPrecededByUpperAppendCurrent())\n\n\nclass Snake(CaseConverter):\n\n    JOIN_CHAR = \"_\"\n\n    def define_boundaries(self):\n        self.add_boundary_handler(\n            OnDelimeterLowercaseNext(self.delimiters(), self.JOIN_CHAR)\n        )\n        self.add_boundary_handler(OnUpperPrecededByLowerAppendLower(self.JOIN_CHAR))\n\n    def prepare_string(self, s):\n        if s.isupper():\n            return s.lower()\n\n        return s\n\n    def mutate(self, c):\n        return c.lower()\n\n\nclass Flat(Snake):\n\n    JOIN_CHAR = \"\"\n\n\nclass Kebab(Snake):\n\n    JOIN_CHAR = \"-\"\n\n\nclass Cobol(CaseConverter):\n\n    JOIN_CHAR = \"-\"\n\n    def define_boundaries(self):\n        self.add_boundary_handler(\n            OnDelimeterUppercaseNext(self.delimiters(), self.JOIN_CHAR)\n        )\n        self.add_boundary_handler(OnUpperPrecededByLowerAppendUpper(self.JOIN_CHAR))\n\n    def convert(self):\n        if self.raw().isupper():\n            return re.sub(\n                \"[{}]+\".format(re.escape(self.delimiters())),\n                self.JOIN_CHAR,\n                self.raw(),\n            )\n\n        return super(Cobol, self).convert()\n\n    def mutate(self, c):\n        return c.upper()\n\n\nclass Macro(Cobol):\n\n    JOIN_CHAR = \"_\"\n\n    def define_boundaries(self):\n        super(Macro, self).define_boundaries()\n        self.add_boundary_handler(OnUpperPrecededByUpperAppendJoin(self.JOIN_CHAR))\n\n\ndef camelcase(s, **kwargs):\n    \"\"\"Convert a string to camel case.\n\n    Example\n    \n      Hello World => helloWorld\n\n    \"\"\"\n    return Camel(s, **kwargs).convert()\n\n\ndef cobolcase(s, **kwargs):\n    \"\"\"Convert a string to cobol case\n\n    Example\n\n      Hello World => HELLO-WORLD\n\n    \"\"\"\n    return Cobol(s, **kwargs).convert()\n\n\ndef macrocase(s, **kwargs):\n    \"\"\"Convert a string to macro case\n\n    Example\n\n        Hello World => HELLO_WORLD\n\n    \"\"\"\n    return Macro(s, **kwargs).convert()\n\n\ndef snakecase(s, **kwargs):\n    \"\"\"Convert a string to snake case.\n\n    Example\n\n        Hello World => hello_world\n\n    \"\"\"\n    return Snake(s, **kwargs).convert()\n\n\ndef pascalcase(s, **kwargs):\n    \"\"\"Convert a string to pascal case\n\n    Example\n\n        Hello World => HelloWorld\n        hello world => HelloWorld\n\n    \"\"\"\n    return Pascal(s, **kwargs).convert()\n\n\ndef flatcase(s, **kwargs):\n    \"\"\"Convert a string to flat case\n\n    Example\n\n        Hello World => helloworld\n\n    \"\"\"\n    return Flat(s, **kwargs).convert()\n\n\ndef kebabcase(s, **kwargs):\n    \"\"\"Convert a string to kebab case\n\n    Example\n\n        Hello World => hello-world\n\n    \"\"\"\n    return Kebab(s, **kwargs).convert()\n",
+        "caseconverter/caseconverter_test.py": "import pytest\nfrom .caseconverter import *\n\n\n@pytest.mark.parametrize(\n    \"input, output\",\n    [\n        # With punctuation.\n        (\"Hello, world!\", \"helloWorld\"),\n        # Camel cased\n        (\"helloWorld\", \"helloWorld\"),\n        # Joined by delimeter.\n        (\"Hello-World\", \"helloWorld\"),\n        # Cobol cased\n        (\"HELLO-WORLD\", \"helloWorld\"),\n        # Without punctuation.\n        (\"Hello world\", \"helloWorld\"),\n        # Repeating single delimeter\n        (\"Hello   World\", \"helloWorld\"),\n        # Repeating delimeters of different types\n        (\"Hello -__  World\", \"helloWorld\"),\n        # Wrapped in delimeter\n        (\" hello world \", \"helloWorld\"),\n        # End in capital letter\n        (\"hellO\", \"hellO\"),\n        # Long sentence with punctuation\n        (\n            r\"the quick !b@rown fo%x jumped over the laZy Do'G\",\n            \"theQuickBrownFoxJumpedOverTheLaZyDoG\",\n        ),\n        # Alternating character cases\n        (\"heLlo WoRld\", \"heLloWoRld\"),\n    ],\n)\ndef test_camel_with_default_args(input, output):\n    assert camelcase(input) == output\n\n\n@pytest.mark.parametrize(\n    \"input, output\",\n    [\n        # With punctuation.\n        (\"Hello, world!\", \"HELLO-WORLD\"),\n        # Camel cased\n        (\"helloWorld\", \"HELLO-WORLD\"),\n        # Joined by delimeter.\n        (\"Hello-World\", \"HELLO-WORLD\"),\n        # Cobol cased\n        (\"HELLO-WORLD\", \"HELLO-WORLD\"),\n        # Without punctuation.\n        (\"Hello world\", \"HELLO-WORLD\"),\n        # Repeating single delimeter\n        (\"Hello   World\", \"HELLO-WORLD\"),\n        # Repeating delimeters of different types\n        (\"Hello -__  World\", \"HELLO-WORLD\"),\n        # Wrapped in delimeter\n        (\" hello world \", \"HELLO-WORLD\"),\n        # End in capital letter\n        (\"hellO\", \"HELL-O\"),\n        # Long sentence with punctuation\n        (\n            r\"the quick !b@rown fo%x jumped over the laZy Do'G\",\n            \"THE-QUICK-BROWN-FOX-JUMPED-OVER-THE-LA-ZY-DO-G\",\n        ),\n        # Alternating character cases\n        (\"heLlo WoRld\", \"HE-LLO-WO-RLD\"),\n    ],\n)\ndef test_cobol_with_default_args(input, output):\n    assert cobolcase(input) == output\n\n\n@pytest.mark.parametrize(\n    \"input, output\",\n    [\n        # With punctuation.\n        (\"Hello, world!\", \"HELLO_WORLD\"),\n        # Camel cased\n        (\"helloWorld\", \"HELLO_WORLD\"),\n        # Joined by delimeter.\n        (\"Hello-World\", \"HELLO_WORLD\"),\n        # Cobol cased\n        (\"HELLO-WORLD\", \"HELLO_WORLD\"),\n        # Without punctuation.\n        (\"Hello world\", \"HELLO_WORLD\"),\n        # Repeating single delimeter\n        (\"Hello   World\", \"HELLO_WORLD\"),\n        # Repeating delimeters of different types\n        (\"Hello -__  World\", \"HELLO_WORLD\"),\n        # Wrapped in delimeter\n        (\" hello world \", \"HELLO_WORLD\"),\n        # End in capital letter\n        (\"hellO\", \"HELL_O\"),\n        # Long sentence with punctuation\n        (\n            r\"the quick !b@rown fo%x jumped over the laZy Do'G\",\n            \"THE_QUICK_BROWN_FOX_JUMPED_OVER_THE_LA_ZY_DO_G\",\n        ),\n        # Alternating character cases\n        (\"heLlo WoRld\", \"HE_LLO_WO_RLD\"),\n        (\"HelloXWorld\", \"HELLO_X_WORLD\"),\n    ],\n)\ndef test_macro_with_default_args(input, output):\n    assert macrocase(input) == output\n\n\n@pytest.mark.parametrize(\n    \"input, output\",\n    [\n        # With punctuation.\n        (\"Hello, world!\", \"hello_world\"),\n        # Camel cased\n        (\"helloWorld\", \"hello_world\"),\n        # Joined by delimeter.\n        (\"Hello-World\", \"hello_world\"),\n        # Cobol cased\n        (\"HELLO-WORLD\", \"hello_world\"),\n        # Without punctuation.\n        (\"Hello world\", \"hello_world\"),\n        # Repeating single delimeter\n        (\"Hello   World\", \"hello_world\"),\n        # Repeating delimeters of different types\n        (\"Hello -__  World\", \"hello_world\"),\n        # Wrapped in delimeter\n        (\" hello world \", \"hello_world\"),\n        # End in capital letter\n        (\"hellO\", \"hell_o\"),\n        # Long sentence with punctuation\n        (\n            r\"the quick !b@rown fo%x jumped over the laZy Do'G\",\n            \"the_quick_brown_fox_jumped_over_the_la_zy_do_g\",\n        ),\n        # Alternating character cases\n        (\"heLlo WoRld\", \"he_llo_wo_rld\"),\n    ],\n)\ndef test_snake_with_default_args(input, output):\n    assert snakecase(input) == output\n\n\n@pytest.mark.parametrize(\n    \"input, output\",\n    [\n        # With punctuation.\n        (\"Hello, world!\", \"HelloWorld\"),\n        # Camel cased\n        (\"helloWorld\", \"HelloWorld\"),\n        # Joined by delimeter.\n        (\"Hello-World\", \"HelloWorld\"),\n        # Cobol cased\n        (\"HELLO-WORLD\", \"HelloWorld\"),\n        # Without punctuation.\n        (\"Hello world\", \"HelloWorld\"),\n        # Repeating single delimeter\n        (\"Hello   World\", \"HelloWorld\"),\n        # Repeating delimeters of different types\n        (\"Hello -__  World\", \"HelloWorld\"),\n        # Wrapped in delimeter\n        (\" hello world \", \"HelloWorld\"),\n        # End in capital letter\n        (\"hellO\", \"HellO\"),\n        # Long sentence with punctuation\n        (\n            r\"the quick !b@rown fo%x jumped over the laZy Do'G\",\n            \"TheQuickBrownFoxJumpedOverTheLaZyDoG\",\n        ),\n        # Alternating character cases\n        (\"heLlo WoRld\", \"HeLloWoRld\"),\n        (\"helloWORLD\", \"HelloWORLD\"),\n    ],\n)\ndef test_pascal_with_default_args(input, output):\n    assert pascalcase(input) == output\n\n\n@pytest.mark.parametrize(\n    \"input, output\",\n    [\n        # With punctuation.\n        (\"Hello, world!\", \"helloworld\"),\n        # Camel cased\n        (\"helloWorld\", \"helloworld\"),\n        # Joined by delimeter.\n        (\"Hello-World\", \"helloworld\"),\n        # Cobol cased\n        (\"HELLO-WORLD\", \"helloworld\"),\n        # Without punctuation.\n        (\"Hello world\", \"helloworld\"),\n        # Repeating single delimeter\n        (\"Hello   World\", \"helloworld\"),\n        # Repeating delimeters of different types\n        (\"Hello -__  World\", \"helloworld\"),\n        # Wrapped in delimeter\n        (\" hello world \", \"helloworld\"),\n        # End in capital letter\n        (\"hellO\", \"hello\"),\n        # Long sentence with punctuation\n        (\n            r\"the quick !b@rown fo%x jumped over the laZy Do'G\",\n            \"thequickbrownfoxjumpedoverthelazydog\",\n        ),\n        # Alternating character cases\n        (\"heLlo WoRld\", \"helloworld\"),\n    ],\n)\ndef test_flat_with_default_args(input, output):\n    assert flatcase(input) == output\n\n\n@pytest.mark.parametrize(\n    \"input, output\",\n    [\n        # With punctuation.\n        (\"Hello, world!\", \"hello-world\"),\n        # Camel cased\n        (\"helloWorld\", \"hello-world\"),\n        # Joined by delimeter.\n        (\"Hello-World\", \"hello-world\"),\n        # Cobol cased\n        (\"HELLO-WORLD\", \"hello-world\"),\n        # Without punctuation.\n        (\"Hello world\", \"hello-world\"),\n        # Repeating single delimeter\n        (\"Hello   World\", \"hello-world\"),\n        # Repeating delimeters of different types\n        (\"Hello -__  World\", \"hello-world\"),\n        # Wrapped in delimeter\n        (\" hello world \", \"hello-world\"),\n        # End in capital letter\n        (\"hellO\", \"hell-o\"),\n        # Long sentence with punctuation\n        (\n            r\"the quick !b@rown fo%x jumped over the laZy Do'G\",\n            \"the-quick-brown-fox-jumped-over-the-la-zy-do-g\",\n        ),\n        # Alternating character cases\n        (\"heLlo WoRld\", \"he-llo-wo-rld\"),\n    ],\n)\ndef test_kebab_with_default_args(input, output):\n    assert kebabcase(input) == output\n\n\n@pytest.mark.parametrize(\n    \"input, output\",\n    [\n        # With punctuation.\n        (\"Hell9o, world!\", \"hell9oWorld\"),\n        (\"0Hello, world!\", \"0helloWorld\"),\n        (\"Hello, world!0\", \"helloWorld0\"),\n    ],\n)\ndef test_with_numbers(input, output):\n    assert camelcase(input) == output\n\n\n@pytest.mark.parametrize(\n    \"input, output\",\n    [\n        # With punctuation.\n        (\"Hello, world!\", \"hello,World!\"),\n    ],\n)\ndef test_no_strip_punctuation(input, output):\n    assert camelcase(input, strip_punctuation=False) == output\n",
+        "setup.py": "from setuptools import setup, find_packages\n\nfrom os import path\n\nthis_directory = path.abspath(path.dirname(__file__))\nwith open(path.join(this_directory, \"README.md\"), encoding=\"utf-8\") as f:\n    long_description = f.read()\n\nsetup(\n    name=\"case-converter\",\n    version=\"1.0.3\",\n    url=\"https://github.com/chrisdoherty4/python-case-converter\",\n    packages=find_packages(exclude=[\"*_test.py\"]),\n    author=\"Chris Doherty\",\n    author_email=\"chris@chrisdoherty.io\",\n    description=\"A string case conversion package.\",\n    long_description=long_description,\n    long_description_content_type=\"text/markdown\",\n    keywords=[\"case\", \"convert\", \"converter\", \"string\"],\n    classifiers=[\n        \"Development Status :: 5 - Production/Stable\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Natural Language :: English\",\n        \"Topic :: Utilities\",\n        \"Topic :: Text Processing\",\n        \"Programming Language :: Python :: 3\",\n    ],\n)\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "chrisdoherty4/python-case-converter",
+  "repository_url": "https://github.com/chrisdoherty4/python-case-converter",
+  "review_data": {
+    "base": {},
+    "head": {}
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBlNWFlY2Q0ODUwNzQ5NzkyYjk5NTYwOWQ2ODRlMDU4MDAzYzdkMzcyCnBhcmVudCA5ODMxZDZiYTcyYTI0ZDllODZkMjM0NWEwZjVmNmJmYzQ4ZjlmMjFmCnBhcmVudCA1MDBjM2MzY2U1ZmE5NGM2OWJmOTNmOWRlOTg0MGU1NGQ4YTE0YThlCmF1dGhvciBDaHJpcyBEb2hlcnR5IDxjaHJpcy5kb2hlcnR5NEBnbWFpbC5jb20+IDE2NDg1NTQ5NTkgLTA0MDAKY29tbWl0dGVyIENocmlzIERvaGVydHkgPGNocmlzLmRvaGVydHk0QGdtYWlsLmNvbT4gMTY0ODU1NDk1OSAtMDQwMAoKTWVyZ2UgYnJhbmNoICd2MS4wJwo=",
+      "receipt": {
+        "commit": {
+          "message": "Merge branch 'v1.0'\n",
+          "parents": [
+            {
+              "sha": "9831d6ba72a24d9e86d2345a0f5f6bfc48f9f21f"
+            },
+            {
+              "sha": "500c3c3ce5fa94c69bf93f9de9840e54d8a14a8e"
+            }
+          ],
+          "sha": "f7a6cb8bc40de9be880bf4f45cb652e747626bae",
+          "tree": {
+            "sha": "e5aecd4850749792b995609d684e058003c7d372"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "bbd598b6c4f2a5031905ae777c675f91608afc3080999d62b884b90d3bd93586",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2020 Chris Doherty\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "caseconverter/__init__.py": "f7a787a8e63252d39c546bdf8fc73006f3210f468cbe37edaaee2e3826a209cd",
+          "caseconverter/caseconverter.py": "063346a5700de661889e000aa885c5b704515df61d10757d884483ea6245e9d9",
+          "caseconverter/caseconverter_test.py": "f3b6c03b1b6ee142fbcdd487792f767b46bb9b013b8e7e7c70f7fad6e68545d2",
+          "setup.py": "7424642754be010ba758b78b0838cdf886b2e5ef65acd359ca9d3f1fb593fd26"
+        },
+        "tree": {
+          "sha": "e5aecd4850749792b995609d684e058003c7d372",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "b6e47617de110dea7ca47e087ff1347cc2646eda",
+              "size": 1799,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitlab-ci.yml",
+              "sha": "12619a70fc5841a4a39e48f41b1d13259342f202",
+              "size": 809,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".vscode",
+              "sha": "e46e1172f23598e13f68e047d435e43e6c647eed",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".vscode/launch.json",
+              "sha": "d5b59c4f7898e44d35eebefd7a9a42def9d6ffe2",
+              "size": 413,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".vscode/settings.json",
+              "sha": "ba676e80152b989ad1006fbce83578f50e4b7554",
+              "size": 394,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "b8092f47dfd41ac6e5e5e42acaf4fff0e0b66fff",
+              "size": 1070,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "23e4ca735f75f8e92b36305108a2f94a33c30e77",
+              "size": 329,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "a7878bbc1b6565d0b6d9b4ddc86ce1f9ceef24a8",
+              "size": 2915,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "caseconverter",
+              "sha": "552823fc553b53985aed5c80b9d86f12a0d57f26",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "caseconverter/__init__.py",
+              "sha": "46f8ba21ae5aca203738fff023719bd79ee10b40",
+              "size": 248,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "caseconverter/caseconverter.py",
+              "sha": "a7e366dca07f31ec22e4b016aadc93fed88aaa80",
+              "size": 12617,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "caseconverter/caseconverter_test.py",
+              "sha": "a3538ec282a26651fbc0a9f1cbf07d41118c5f97",
+              "size": 8039,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "3902cae9424b2e3bb6acfbb25ef0311d3cac2475",
+              "size": 953,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAwOTA0NzI2OTU4Njk2NTZkMjI1MDhlYTMyZGYwZGM3NjcxOTVjNjZmCnBhcmVudCBmN2E2Y2I4YmM0MGRlOWJlODgwYmY0ZjQ1Y2I2NTJlNzQ3NjI2YmFlCmF1dGhvciBDaHJpcyBEb2hlcnR5IDxjaHJpcy5kb2hlcnR5NEBnbWFpbC5jb20+IDE2NDg1NTQ5ODkgLTA0MDAKY29tbWl0dGVyIENocmlzIERvaGVydHkgPGNocmlzLmRvaGVydHk0QGdtYWlsLmNvbT4gMTY0ODU1NDk4OSAtMDQwMAoKRGlzYWJsZSBsb2dnaW5nCg==",
+      "receipt": {
+        "commit": {
+          "message": "Disable logging\n",
+          "parents": [
+            {
+              "sha": "f7a6cb8bc40de9be880bf4f45cb652e747626bae"
+            }
+          ],
+          "sha": "3def2a557afe42da801b945464bbee7fe23a94c3",
+          "tree": {
+            "sha": "090472695869656d22508ea32df0dc767195c66f"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "bbd598b6c4f2a5031905ae777c675f91608afc3080999d62b884b90d3bd93586",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2020 Chris Doherty\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "caseconverter/__init__.py": "f7a787a8e63252d39c546bdf8fc73006f3210f468cbe37edaaee2e3826a209cd",
+          "caseconverter/caseconverter.py": "9fd66c0b1b43419ccae8f6ee9c2a067fee62f5a749697fdbd18610f60c8b1c64",
+          "caseconverter/caseconverter_test.py": "f3b6c03b1b6ee142fbcdd487792f767b46bb9b013b8e7e7c70f7fad6e68545d2",
+          "setup.py": "7424642754be010ba758b78b0838cdf886b2e5ef65acd359ca9d3f1fb593fd26"
+        },
+        "tree": {
+          "sha": "090472695869656d22508ea32df0dc767195c66f",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "b6e47617de110dea7ca47e087ff1347cc2646eda",
+              "size": 1799,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitlab-ci.yml",
+              "sha": "12619a70fc5841a4a39e48f41b1d13259342f202",
+              "size": 809,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".vscode",
+              "sha": "e46e1172f23598e13f68e047d435e43e6c647eed",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".vscode/launch.json",
+              "sha": "d5b59c4f7898e44d35eebefd7a9a42def9d6ffe2",
+              "size": 413,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".vscode/settings.json",
+              "sha": "ba676e80152b989ad1006fbce83578f50e4b7554",
+              "size": 394,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "b8092f47dfd41ac6e5e5e42acaf4fff0e0b66fff",
+              "size": 1070,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "23e4ca735f75f8e92b36305108a2f94a33c30e77",
+              "size": 329,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "a7878bbc1b6565d0b6d9b4ddc86ce1f9ceef24a8",
+              "size": 2915,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "caseconverter",
+              "sha": "3a10931cc42614da0af4883d9996785a31f54531",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "caseconverter/__init__.py",
+              "sha": "46f8ba21ae5aca203738fff023719bd79ee10b40",
+              "size": 248,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "caseconverter/caseconverter.py",
+              "sha": "bb21ba6e31f566410f7536fcb0629be3c5839da7",
+              "size": 12616,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "caseconverter/caseconverter_test.py",
+              "sha": "a3538ec282a26651fbc0a9f1cbf07d41118c5f97",
+              "size": 8039,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "3902cae9424b2e3bb6acfbb25ef0311d3cac2475",
+              "size": 953,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  }
+}

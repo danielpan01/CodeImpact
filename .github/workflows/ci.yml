@@ -19,6 +19,19 @@ jobs:
       - run: make check
       - run: npm run format:check
         working-directory: web
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: make setup
       - name: Verify protected local deployment
         run: make verify-pilot
       - run: npx playwright install --with-deps chromium firefox webkit
@@ -243,6 +256,8 @@ jobs:
         run: make evaluate-guarded-typing
       - name: Compare initialization dependencies against both references
         run: make evaluate-initialization-impact
+      - name: Replay module and test registration exclusions
+        run: make evaluate-module-scope
       - name: Verify public formatter paths and branch evidence
         run: make evaluate-formatter-exports
       - name: Verify returned wrappers and cache operation evidence

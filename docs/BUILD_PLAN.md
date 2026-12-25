@@ -454,20 +454,40 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     adds display budgets, navigation back from changed code and a local
     comparison reader. No analyzer default changed.
 
-    **Next accuracy milestone.** Separate initialization, registration
-    and executed method dependencies for unchanged callers that currently
-    share module evidence. Start with the 135 module and 23 companion
-    negatives in the [real regression inventory](../datasets/http-dispatch-v1/INVENTORY.md).
-    Preserve independent paths and unknowns. Extend only source-proved
-    driver contracts. Require an independently frozen transfer sample,
-    strict gains over each reference and the existing resource limits.
+72. **Implemented offline initialization and test registration checks.**
+    The [development review](../datasets/module-scope-v1/DEVELOPMENT.md)
+    starts from 135 production and 23 companion false positives, plus the
+    six earlier HTTP holdouts. Excluding three unused locked branches
+    and 13 isolated sibling registrations preserves every affected and
+    uncertain selection. Two Humanize observations regain resolved call
+    evidence without reranking. Local comparison commands expose both
+    source revisions, alternate paths and the first blocker.
 
-    **Development and product work.** Profile repeated indexing during
-    evidence reconstruction before sharing immutable parse products.
-    Keep fresh-process benchmarks, deterministic cold verification and
-    complete coverage. Follow up with keyboard and phone review of
-    large imported comparisons. The new workflow has local verification
-    only. Independent human review and hosted release are still separate.
+    The [first fresh evaluation](../datasets/module-scope-v1/README.md)
+    tied all references at 17/25 unchanged affected picks and 13 draft
+    false positives. The first resource trial passed. Keep the experiment
+    offline. The adversarial review found additional failure modes.
+    Preserve its independent vetoes and use the new cases as development
+    material from here on.
+
+    **Next accuracy work.** Investigate bounded package exports and
+    ordered registry dispatch. Five Persian calls lose their package
+    binding. Three Filetype tests also need a registry-to-method edge.
+    Contrast those with the 13 remaining Colorlog fallbacks, where
+    fixtures and formatter construction determine reach. Preserve bypass
+    controls, unresolved bindings, registration and independent setup.
+    Require a new source-selected transfer sample, strict affected gains
+    against every reference, independent precision reporting and the
+    existing safety, resource and cold replay gates.
+
+    **Development and product work.** Use the
+    [cost profile](../datasets/module-scope-v1/PERFORMANCE.md) before
+    expanding reuse beyond a single revision. The release follow-up
+    reduces space above the first recommendation at narrow phone widths
+    after [Firefox and WebKit clipped it on CI](https://github.com/danielpan01/CodeImpact/actions/runs/51697309740).
+    Browser verification runs independently of the Python suite.
+    Keep keyboard and phone review of large imported comparisons on the backlog.
+    Independent human review and hosted release remain separate.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned
