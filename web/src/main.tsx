@@ -664,7 +664,7 @@ function App() {
                     <p id="review-scope">
                       {view === "tests"
                         ? report.recommendations.length > 1
-                          ? "Limit by analysis rank for review only. Filters apply within that limit. Keep running the full suite."
+                          ? "For review only. Filters use these ranks. Run the full suite."
                           : "Prioritized by static evidence. Scores are heuristics, not failure probabilities."
                         : view === "graph"
                           ? "Select a symbol to inspect its dependencies and revision evidence."

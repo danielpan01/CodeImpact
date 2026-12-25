@@ -851,6 +851,33 @@ npm run quality:container -- visual
 npm run quality:container -- a11y
 ```
 
+### Review module fallbacks locally
+
+The [offline module study](datasets/module-scope-v1/README.md) asks
+whether a test depends on initialization, registration or an edited
+body. On 11 historical changes it removed 13 Backoff and three
+Cachetools draft false positives. Unchanged classified precision rose
+from 161/319 to 161/303 with 161/161 affected tests retained. The
+five fresh changes tied both baselines at 17/30 precision and 17/25
+recall. The candidate stays offline. The production analyzer, ranking,
+viewer and report formats are unchanged.
+
+Compare two tests that share a module path. The first bypasses the
+edited definitions. The second creates a local class outside the proof.
+
+```sh
+make compare-scope CASE=backoff_giveup FILTER=removed
+make explain-scope CASE=backoff_giveup TEST=tests/test_backoff.py::test_on_predicate
+make explain-scope CASE=backoff_giveup TEST=tests/test_backoff.py::test_on_predicate_max_time
+make compare-scope GROUP=fresh POOL=unchanged BUDGET=5
+make evaluate-module-scope
+```
+
+[Inspection options](datasets/module-scope-v1/GUIDE.md) ·
+[Every exclusion](datasets/module-scope-v1/REMOVALS.md) ·
+[Fresh misses](datasets/module-scope-v1/FRESH.md) ·
+[All measured budgets](datasets/module-scope-v1/METRICS.md)
+
 ### Inspect HTTP evidence locally
 
 The offline [HTTP dispatch study](datasets/http-dispatch-v1/README.md)

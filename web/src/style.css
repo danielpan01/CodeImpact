@@ -2738,10 +2738,26 @@ input[aria-invalid="true"] {
   }
 }
 
-/* Give the first result room below the filters on narrow phones. */
-@media (max-width: 380px) {
-  .test-row {
+/* Tighten spacing around controls while keeping their touch targets. */
+@media (max-width: 400px) {
+  .graph-panel:has(.test-toolbar.with-limit) > .panel-heading {
     padding-block: 8px;
+  }
+  .graph-panel .test-toolbar.with-limit {
+    padding-top: 6px;
+    row-gap: 6px;
+  }
+  .graph-panel .test-toolbar.with-limit label {
+    gap: 4px;
+  }
+  .test-toolbar.with-limit + .results-bar:not(:has(button:enabled)) {
+    padding-block: 8px;
+  }
+  .test-toolbar.with-limit + .results-bar button:disabled {
+    display: none;
+  }
+  .test-row {
+    padding-block: 6px;
   }
 }
 

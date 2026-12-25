@@ -466,6 +466,45 @@ file. It validates its shape and witness chains without calling the
 analysis API. Receipt provenance and source correctness require the
 offline Python verifier. A locally edited file cannot certify itself.
 
+## Offline module initialization and test registration
+
+The [v1 experiment](../datasets/module-scope-v1/PROOF.md) starts with
+the frozen HTTP dispatch graph, witnesses and review order. The
+production check compares the module statements and function headers
+in order. It supports a narrowly bounded observation of an imported
+function object and a verified decorator factory that selects an
+unchanged closure before the edited alternative could be defined.
+An import remains a dependency when eager setup or another caller
+could reach the edit.
+
+The [companion check](../datasets/module-scope-v1/COMPANION.md) can
+isolate direct literal pytest rows on a sibling. It checks imports,
+eager expressions, fixtures, marks and definitions in each revision.
+Possible name and attribute reads include nested functions and both
+branches. Any possible read of a changed definition prevents exclusion.
+Supported setup assumes isolated collection, ordinary external bindings
+and complete captured Python trees.
+
+Both slices require a conservative bilateral witness and source facts
+for each revision. A separate traversal follows every outgoing edge
+from the test in each graph. Uncovered changes, one-sided edges or
+work limits retain the recommendation. The overlay keeps graph nodes,
+deleted definitions and caller-to-dependency direction intact. It can
+also shorten a verified path ending at a module when the first call
+already reaches an edited definition. The ledger preserves the original
+path and uses the inherited order after exclusions. A diagnostic
+measures the effect of reordering by the repaired witness.
+
+`scripts.scope_engine` reproduces the frozen study. For new offline
+inputs, [scope_safety.Experiment](../scripts/scope_safety.py) additionally
+vetoes ambiguous receiver ownership, unchecked assertion expressions,
+lexical scope gaps and observable traceback or pattern reads. The replay
+applies this separate review to every frozen exclusion and fails if
+any needs reinstatement. These checks were added after measurement.
+No production endpoint or schema reads these experiment files.
+The [comparison CLI](../datasets/module-scope-v1/GUIDE.md) verifies
+pinned records and displays source ranges and alternate paths locally.
+
 ## Impact and ranking
 
 Multi-source reverse breadth-first search starts at propagation seeds. A visited set

@@ -8580,3 +8580,133 @@ study or hosted CI run evaluated this local change.
 
 See [command exits and digests](../datasets/http-dispatch-v1/COMMANDS.md)
 and [profile, runtime and memory](../datasets/http-dispatch-v1/PERFORMANCE.md).
+
+## Module initialization, registration and execution v1
+
+The [offline study](../datasets/module-scope-v1/README.md) starts at
+merged PR #169, `349c2e7e1c8756c44fe0d5026544d511b19c37f3`.
+`make audit-accuracy` and `make evaluate-http-dispatch` reproduced
+the earlier inventory and 387-case comparison. The latter matches
+`86287ad00c7bd81b5b1ef3bd5934604dc9134625d365adb9c2f2d25e5999905a`.
+All 895 earlier files under datasets, corpus and benchmarks matched
+their starting Git blobs.
+
+Of 135 production and 23 companion draft negatives on 11 historical
+pairs, the body proof excludes three Cachetools callers and the
+registration proof excludes 13 Backoff callers. Unchanged classified
+precision goes from 161/319 to 161/303 and recall stays 161/161.
+Whole-head precision goes from 166/324 to 166/308 with 166/166 recall.
+All five uncertain picks remain selected. There are two additional
+authored exclusions. No real top-ten pick changes relative to HTTP.
+The six former HTTP holdouts keep all 130 draft false positives,
+243/243 unchanged affected hits and all 18 uncertain selections.
+[Full path inventory](../datasets/module-scope-v1/PATHS.md) ·
+[Exclusions and proof ranges](../datasets/module-scope-v1/REMOVALS.md)
+
+Both inherited Humanize downgrades remain recorded. Reusing the
+verified first call edge restores the resolved witness and score 83.
+The HTTP review ranks stay 16 and 12. Sorting again by the repaired
+evidence would put each second, dropping one affected pick from the
+original's top ten. The projection has no such count loss.
+
+The [source-only search](../datasets/module-scope-v1/screen/TRACE.md)
+screened 495 pairs from 14 pinned repositories. The offline check
+and the local bare-object reconstruction both passed. Of five eligible
+pairs, three have a body edit and bypass control, two change eager
+setup. The 99 head definitions include 27 affected, 68 unaffected and
+four uncertain. All arms select the same 19 affected and 13 unaffected
+whole head, including two directly edited tests. Unchanged precision
+is 17/30 and recall is 17/25. Four uncertain tests remain unselected,
+none are unclassified. All eight affected misses predate this candidate.
+[Exact missed calls](../datasets/module-scope-v1/FRESH.md) ·
+[Per-population denominators and saturation](../datasets/module-scope-v1/METRICS.md)
+
+The [first fresh observation](../datasets/module-scope-v1/fresh-first.json)
+is 221,698 bytes with SHA-256
+`2f1657e655d1b38bc6265f7603ec4d2cda64ee8266397207fa56b0b0a020c48a`.
+The complete 392-case [first report](../datasets/module-scope-v1/first-result.json)
+is 7,446,495 bytes with SHA-256
+`3396021037e5614d68ffb2af9bac4d699a8b9f095c12f5c6d8f69a37fe830e82`.
+`make evaluate-module-scope` also emits all 19,600 score views and
+23,520 comparisons in `reports/module-scope-picks-v1.json`, SHA-256
+`8c4ef3c6eb4180f7b35c6cde78a436afae5e3c2c73925db0c94e41ef1282ac4f`.
+An independent arithmetic pass matched every view and comparison,
+every HTTP selection's display and both reachable subgraphs. A separate
+pass verified all 1,760 shipped witnesses. The [local commands](../datasets/module-scope-v1/GUIDE.md)
+support both pools and each requested cutoff.
+
+`make profile-scope` identified repeated index and proof reconstruction.
+The first `make benchmark-scope` ran 18 validating warm-ups and 216
+measurements in separate processes. Maximum median overhead against
+any reference was 23.097% on python-aioretry, 7.028% on Riprova and
+0.085% on Traitlets, within 25%, 20% and 10%. The largest additional
+peak RSS was 0.891 MiB against a 12 MiB limit.
+[Raw trials and interpretation](../datasets/module-scope-v1/PERFORMANCE.md)
+
+After measurement, [adversarial controls](../datasets/module-scope-v1/SAFETY.md)
+exposed possible alternate receivers, assertion evaluation and
+introspection gaps on authored variants. A separate veto layer passes
+all 17 focused safety checks and preserves all 18 recorded exclusions.
+The first measurements and predeclared rules remain unchanged.
+**Keep this candidate offline.** There is no fresh precision win or
+strict affected-count gain. Independent human review remains pending.
+
+Both the HTTP and module comparisons matched their pinned bytes
+with seeds 11 and 73, each in forward and reversed file order.
+The reversed seed 73 runs recomputed the earlier engines cold. All
+four new replays also matched the expanded budget export. Running the
+guarded experiment separately on all 392 requests in reverse order
+with cold proof reconstruction matched every recorded ledger, order
+and signature. The terminal and JSON comparison probes agreed across
+seeds. An unknown case returned the expected usage error.
+
+All 28 distinct historical audit and evaluation targets in the
+[command log](../datasets/module-scope-v1/COMMANDS.md) passed.
+The 162 focused tests passed. `make check-fast` passed its 443 tests,
+static checks and both evaluations in 103.870 s. `make verify-pilot`
+passed twice, most recently in 3.509 s. The viewer did not change.
+
+The [post-merge run for #169](https://github.com/danielpan01/CodeImpact/actions/runs/51697309740)
+failed the first-recommendation viewport assertion in
+`web/tests/release.spec.ts:174` on Firefox, WebKit and WebKit Phone.
+The first button's observed viewport ratios were 0.799, 0.908 and
+0.908, below the required 1.0. Hosted Playwright reported 330 passed
+and three failed. Corpus, evidence, retry and UI quality jobs passed.
+The run evaluated the merged baseline. No local change was pushed.
+Running `cd web && npm run test:e2e -- tests/release.spec.ts:163` with
+a temporary output directory passed all five local projects in 39.5 s,
+including both phone widths and themes. This focused macOS run does
+not resolve the hosted failure. No viewer or browser assertion changed.
+
+The first `make check TEST_WORKERS=6` passed 5,177 tests in
+842.718 s before the final safety and CLI controls were included.
+The expanded full check passed in 1,017.929 s. Ruff checked all 555
+files, mypy checked 144 source files and the web build succeeded.
+Pytest reported 5,200 passed, one skipped, 94 warnings and 92% coverage
+in 1,015.04 s. The Linux address-space check skipped on macOS passed
+separately in a read-only ARM64 container in 1.10 s. The temporary
+container was removed and the CodeImpact VM returned to stopped state.
+
+### Release follow-up for the phone viewport
+
+The hosted traces show the first result extending below the 360 × 844
+viewport. The release follow-up shortens the review instructions, reduces
+spacing above the results on narrow phones, and hides the inactive reset
+button there. The controls retain their 44-pixel touch targets. The end-to-end
+check still requires the entire first recommendation at scroll offset zero
+in both themes and at both phone widths. It also checks the review limit.
+
+The pinned ARM64 Linux browser container passed the focused viewport probe
+in Chromium, Firefox, WebKit and WebKit Phone at 360 × 844 and 390 × 844 in
+both themes, using the local demo fixture. At 360 pixels the bottom of the
+first result moved up 34 CSS pixels in each engine. The container also
+passed the original layout in this probe, so the hosted assertion remains
+the check for the original environment. Eight reviewed visual baselines
+reflect the shorter copy, tighter spacing and changed capture positions.
+The separate Ubuntu browser job builds the static assets before verifying
+the pilot and running cross-browser tests. Its first run exposed the
+build dependency that had previously been supplied by the Python job.
+
+On the release rerun, `make check-fast` passed all 443 tests. A cold
+`make evaluate-module-scope` rerun with seed 73 and reversed inputs
+reproduced the 392-case report and the extended budget table byte for byte.

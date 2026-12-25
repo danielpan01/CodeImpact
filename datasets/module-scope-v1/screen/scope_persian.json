@@ -1,0 +1,342 @@
+{
+  "change_url": "https://github.com/rezkam/persian/commit/ae9188c5aec4aad804774b30b0f55f536f357bf3",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_persian.py::TestArabic.test_convert_arabic_chars",
+        "tests/test_persian.py::TestArabic.test_convert_arabic_numbers",
+        "tests/test_persian.py::TestEnglish.test_convert_english_chars",
+        "tests/test_persian.py::TestEnglish.test_convert_english_numbers",
+        "tests/test_persian.py::TestEnglish.test_decode_url",
+        "tests/test_persian.py::TestPersian.test_convert_fa_numbers",
+        "tests/test_persian.py::TestPersian.test_remove_halfspace"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 7,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_persian.py::TestArabic.test_convert_arabic_chars",
+        "tests/test_persian.py::TestArabic.test_convert_arabic_numbers",
+        "tests/test_persian.py::TestEnglish.test_convert_english_chars",
+        "tests/test_persian.py::TestEnglish.test_convert_english_numbers",
+        "tests/test_persian.py::TestEnglish.test_decode_url",
+        "tests/test_persian.py::TestPersian.test_convert_fa_numbers",
+        "tests/test_persian.py::TestPersian.test_remove_halfspace"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 7,
+      "unparseable_files": []
+    }
+  },
+  "fixture_signatures": {
+    "base": {},
+    "head": {}
+  },
+  "id": "scope_persian",
+  "inputs": {
+    "base": {
+      "files": {
+        "persian/__init__.py": "from .persian import *\nfrom .deprecation import *\n",
+        "persian/deprecation.py": "# encoding: utf-8\n\n\"\"\"\nPersian\nSimple tool for Persian language localization in Python\nCopyright (C) 2017-2020 Reza Kamalifard (mrkamalifard@gmail.com) and others\n@rezakamalifard\nMIT licensed\nhttps://github.com/itmard/Persian\n\nThese functions will be deprecated on version 0.6.0\n\n\"\"\"\n\nimport warnings\n\nfrom .persian import (convert_en_numbers, convert_en_characters,\n                      convert_ar_numbers, convert_ar_characters)\n\n\ndef enToPersianNumb(input_str):\n    warnings.warn(\"deprecated use convert_en_numbers\", DeprecationWarning)\n    return convert_en_numbers(input_str)\n\n\ndef enToPersianChar(input_str):\n    warnings.warn(\"deprecated use convert_en_characters\", DeprecationWarning)\n    return convert_en_characters(input_str)\n\n\ndef arToPersianNumb(input_str):\n    warnings.warn(\"deprecated use convert_ar_numbers\", DeprecationWarning)\n    return convert_ar_numbers(input_str)\n\n\ndef arToPersianChar(input_str):\n    warnings.warn(\"deprecated use convert_ar_characters\", DeprecationWarning)\n    return convert_ar_characters(input_str)\n",
+        "persian/persian.py": "# encoding: utf-8\n\n\"\"\"\nPersian\nSimple tool for Persian language localization in Python\nCopyright (C) 2017-2020 Reza Kamalifard (mrkamalifard@gmail.com) and others\n@rezakamalifard\nMIT licensed\nhttps://github.com/itmard/Persian\n\"\"\"\n\nimport re\nimport urllib.parse\n\n\ndef convert_en_numbers(input_str):\n    \"\"\"\n    Converts English numbers to Persian numbers\n    :param input_str: String contains English numbers\n    :return: New string with Persian numbers\n    \"\"\"\n    mapping = {\n        '0': '۰',\n        '1': '۱',\n        '2': '۲',\n        '3': '۳',\n        '4': '۴',\n        '5': '۵',\n        '6': '۶',\n        '7': '۷',\n        '8': '۸',\n        '9': '۹',\n        '.': '.',\n    }\n    return _multiple_replace(mapping, input_str)\n\n\ndef convert_en_characters(input_str):\n    \"\"\"\n        Assumes that characters written with standard persian keyboard\n        not windows arabic layout\n    :param input_str: String contains English chars\n    :return: New string with related characters on Persian standard keyboard\n    \"\"\"\n    mapping = {\n        'q': 'ض',\n        'w': 'ص',\n        'e': 'ث',\n        'r': 'ق',\n        't': 'ف',\n        'y': 'غ',\n        'u': 'ع',\n        'i': 'ه',\n        'o': 'خ',\n        'p': 'ح',\n        '[': 'ج',\n        ']': 'چ',\n        'a': 'ش',\n        's': 'س',\n        'd': 'ی',\n        'f': 'ب',\n        'g': 'ل',\n        'h': 'ا',\n        'j': 'ت',\n        'k': 'ن',\n        'l': 'م',\n        ';': 'ک',\n        \"'\": 'گ',\n        'z': 'ظ',\n        'x': 'ط',\n        'c': 'ز',\n        'v': 'ر',\n        'b': 'ذ',\n        'n': 'د',\n        'm': 'پ',\n        ',': 'و',\n        '?': '؟',\n    }\n    return _multiple_replace(mapping, input_str)\n\n\ndef convert_ar_numbers(input_str):\n    \"\"\"\n    Converts Arabic numbers to Persian numbers\n    :param input_str: String contains Arabic numbers\n    :return: New str and replaces arabic number with persian numbers\n    \"\"\"\n    mapping = {\n        '١': '۱',  # Arabic 1 is 0x661 and Persian one is 0x6f1\n        '٢': '۲',  # More info https://goo.gl/SPiBtn\n        '٣': '۳',\n        '٤': '۴',\n        '٥': '۵',\n        '٦': '۶',\n        '٧': '۷',\n        '٨': '۸',\n        '٩': '۹',\n        '٠': '۰',\n    }\n    return _multiple_replace(mapping, input_str)\n\n\ndef convert_fa_numbers(input_str):\n    \"\"\"\n    This function convert Persian numbers to English numbers.\n    \n    Keyword arguments:\n    input_str -- It should be string\n\n    Returns: English numbers\n    \"\"\"\n    mapping = {\n        '۰': '0',\n        '۱': '1',\n        '۲': '2',\n        '۳': '3',\n        '۴': '4',\n        '۵': '5',\n        '۶': '6',\n        '۷': '7',\n        '۸': '8',\n        '۹': '9',\n        '.': '.',\n    }\n    return _multiple_replace(mapping, input_str)\n\n\ndef convert_ar_characters(input_str):\n    \"\"\"\n    Converts Arabic chars to related Persian unicode char\n    :param input_str: String contains Arabic chars\n    :return: New str with converted arabic chars\n    \"\"\"\n    mapping = {\n        'ك': 'ک',\n        'دِ': 'د',\n        'بِ': 'ب',\n        'زِ': 'ز',\n        'ذِ': 'ذ',\n        'شِ': 'ش',\n        'سِ': 'س',\n        'ى': 'ی',\n        'ي': 'ی'\n    }\n    return _multiple_replace(mapping, input_str)\n\n\ndef convert_fa_spaces(input_value: str) -> str:\n    \"\"\"\n    Convert space between Persian MI and De-Yii to zero-width non-joiner (halfspace) char\n    :param input_value: String contains persian chars\n    :return: New string with converted space to half space char\n    \"\"\"\n\n    # u200C is the code for unicode zwnj character https://en.wikipedia.org/wiki/Zero-width_non-joiner\n    repl = '\\\\2\\u200C\\\\4'\n    # replace space between persian MI.\n    mi_pattern = r'((\\s\\u0645\\u06CC)+([\\s])+([\\u0600-\\u06EF]{1,}){1,})'\n    result = re.sub(mi_pattern, repl, input_value, 0)\n    # replace space between persian De-Yii.\n    de_yii_pattern = r'(([\\u0600-\\u06EF]{1,})+([\\s])+(ای|ایی|اند|ایم|اید|ام){1})'\n    result = re.sub(de_yii_pattern, repl, result)\n\n    return result\n\n\ndef decode_url(input_str):\n    \"\"\"\n    Decode Persian charachters in URL\n    :param input_str: String contains encoded URL\n    :return: New string with decoded URL\n    \"\"\"\n    return urllib.parse.unquote(input_str)\n\n\ndef _multiple_replace(mapping, text):\n    \"\"\"\n    Internal function for replace all mapping keys for a input string\n    :param mapping: replacing mapping keys\n    :param text: user input string\n    :return: New string with converted mapping keys to values\n    \"\"\"\n    pattern = \"|\".join(map(re.escape, mapping.keys()))\n    return re.sub(pattern, lambda m: mapping[m.group()], str(text))\n",
+        "setup.py": "import setuptools\n\nwith open(\"README.md\", \"r\", encoding=\"utf-8\") as fh:\n    long_description = fh.read()\n\nsetuptools.setup(\n    name=\"persian\",\n    version=\"0.5.0\",\n    author=\"Reza Kamalifard\",\n    author_email=\"mrkamalifard@gmail.com\",\n    description=\"Simple Python library for Persian language localization\",\n    license=\"Apache License 2.0\",\n    keywords=\"example documentation tutorial\",\n    url=\"https://github.com/rezakamalifard/Persian\",\n    packages=['persian'],\n    classifiers=[\n        \"Development Status :: 5 - Production/Stable\",\n        \"Topic :: Utilities\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Programming Language :: Python :: 3\",\n        \"Operating System :: OS Independent\",\n        \"Intended Audience :: Developers\",\n    ],\n    python_requires='>=3.6',\n)\n",
+        "tests/__init__.py": "",
+        "tests/test_persian.py": "import unittest\n\nimport persian\n\n\nclass TestEnglish(unittest.TestCase):\n    def test_convert_english_numbers(self):\n        self.assertEqual(\"۱۲۳۴۵۶۷۸۹۰\",\n                         persian.convert_en_numbers(\"1234567890\"))\n\n    def test_convert_english_chars(self):\n        self.assertEqual(\"ضصثقفغعهخحجچگکمنتالبیسشظطزرذدپو./؟\",\n                         persian.convert_en_characters(\n                             \"qwertyuiop[]';lkjhgfdsazxcvbnm,./?\"))\n\n    def test_decode_url(self):\n        self.assertEqual(\"https://fa.wikipedia.org/wiki/صفحهٔ_اصلی\",\n                         persian.decode_url(\"https://fa.wikipedia.org/wiki/%D8%B5%D9%81%D8%AD%D9%87%D9%94_%D8%A7%D8%B5%D9%84%DB%8C\"))\n\n\nclass TestArabic(unittest.TestCase):\n    def test_convert_arabic_numbers(self):\n        self.assertEqual(\"۱۲۳۴۵۶۷۸۹۰\",\n                         persian.convert_ar_numbers(\"١٢٣٤٥٦٧٨٩٠\"))\n\n    def test_convert_arabic_chars(self):\n        self.assertEqual(\"کدبزذشسیی\",\n                         persian.convert_ar_characters(\"كدبزذشسىي\"))\n\n\nclass TestPersian(unittest.TestCase):\n    def test_convert_fa_numbers(self):\n        self.assertEqual(\"1234567890\", persian.convert_fa_numbers(\"۱۲۳۴۵۶۷۸۹۰\"))\n\n    def test_remove_halfspace(self):\n        self.assertEqual('آمده‌ای ولی من رفته‌ام و می‌آییم', persian.convert_fa_spaces(\n            'آمده ای ولی من رفته ام و می آییم'))\n"
+      }
+    },
+    "head": {
+      "files": {
+        "persian/__init__.py": "from .persian import *\nfrom .deprecation import *\n",
+        "persian/deprecation.py": "# encoding: utf-8\n\n\"\"\"\nPersian\nSimple tool for Persian language localization in Python\nCopyright (C) 2017-2020 Reza Kamalifard (mrkamalifard@gmail.com) and others\n@rezakamalifard\nMIT licensed\nhttps://github.com/itmard/Persian\n\nThese functions will be deprecated on version 0.6.0\n\n\"\"\"\n\nimport warnings\n\nfrom .persian import (convert_en_numbers, convert_en_characters,\n                      convert_ar_numbers, convert_ar_characters)\n\n\ndef enToPersianNumb(input_str):\n    warnings.warn(\"deprecated use convert_en_numbers\", DeprecationWarning)\n    return convert_en_numbers(input_str)\n\n\ndef enToPersianChar(input_str):\n    warnings.warn(\"deprecated use convert_en_characters\", DeprecationWarning)\n    return convert_en_characters(input_str)\n\n\ndef arToPersianNumb(input_str):\n    warnings.warn(\"deprecated use convert_ar_numbers\", DeprecationWarning)\n    return convert_ar_numbers(input_str)\n\n\ndef arToPersianChar(input_str):\n    warnings.warn(\"deprecated use convert_ar_characters\", DeprecationWarning)\n    return convert_ar_characters(input_str)\n",
+        "persian/persian.py": "# encoding: utf-8\n\n\"\"\"\nPersian\nSimple tool for Persian language localization in Python\nCopyright (C) 2017-2020 Reza Kamalifard (mrkamalifard@gmail.com) and others\n@rezakamalifard\nMIT licensed\nhttps://github.com/itmard/Persian\n\"\"\"\n\nimport re\nimport urllib.parse\n\n\ndef convert_en_numbers(input_str):\n    \"\"\"\n    Converts English numbers to Persian numbers\n    :param input_str: String contains English numbers\n    :return: New string with Persian numbers\n    \"\"\"\n    mapping = (\n        ('0', '۰'),\n        ('1', '۱'),\n        ('2', '۲'),\n        ('3', '۳'),\n        ('4', '۴'),\n        ('5', '۵'),\n        ('6', '۶'),\n        ('7', '۷'),\n        ('8', '۸'),\n        ('9', '۹'),\n        ('.', '.'),\n        )\n\n    return _multiple_replace(mapping, input_str)\n\n\ndef convert_en_characters(input_str):\n    \"\"\"\n        Assumes that characters written with standard persian keyboard\n        not windows arabic layout\n    :param input_str: String contains English chars\n    :return: New string with related characters on Persian standard keyboard\n    \"\"\"\n    mapping = (\n        ('q', 'ض'),\n        ('w', 'ص'),\n        ('e', 'ث'),\n        ('r', 'ق'),\n        ('t', 'ف'),\n        ('y', 'غ'),\n        ('u', 'ع'),\n        ('i', 'ه'),\n        ('o', 'خ'),\n        ('p', 'ح'),\n        ('[', 'ج'),\n        (']', 'چ'),\n        ('a', 'ش'),\n        ('s', 'س'),\n        ('d', 'ی'),\n        ('f', 'ب'),\n        ('g', 'ل'),\n        ('h', 'ا'),\n        ('j', 'ت'),\n        ('k', 'ن'),\n        ('l', 'م'),\n        (';', 'ک'),\n        (\"'\", 'گ'),\n        ('z', 'ظ'),\n        ('x', 'ط'),\n        ('c', 'ز'),\n        ('v', 'ر'),\n        ('b', 'ذ'),\n        ('n', 'د'),\n        ('m', 'پ'),\n        (',', 'و'),\n        ('?', '؟'),\n        )\n\n    return _multiple_replace(mapping, input_str)\n\n\ndef convert_ar_numbers(input_str):\n    \"\"\"\n    Converts Arabic numbers to Persian numbers\n    :param input_str: String contains Arabic numbers\n    :return: New str and replaces arabic number with persian numbers\n    \"\"\"\n    mapping = (\n        ('١', '۱'), # Arabic 1 is 0x661 and Persian one is 0x6f1\n        ('٢', '۲'), # More info https://goo.gl/SPiBtn\n        ('٣', '۳'),\n        ('٤', '۴'),\n        ('٥', '۵'),\n        ('٦', '۶'),\n        ('٧', '۷'),\n        ('٨', '۸'),\n        ('٩', '۹'),\n        ('٠', '۰'),\n        )\n\n    return _multiple_replace(mapping, input_str)\n\n\ndef convert_fa_numbers(input_str):\n    \"\"\"\n    This function convert Persian numbers to English numbers.\n    \n    Keyword arguments:\n    input_str -- It should be string\n\n    Returns: English numbers\n    \"\"\"\n    mapping = (\n        ('۰', '0'),\n        ('۱', '1'),\n        ('۲', '2'),\n        ('۳', '3'),\n        ('۴', '4'),\n        ('۵', '5'),\n        ('۶', '6'),\n        ('۷', '7'),\n        ('۸', '8'),\n        ('۹', '9'),\n        ('.', '.'),\n        )\n\n    return _multiple_replace(mapping, input_str)\n\n\ndef convert_ar_characters(input_str):\n    \"\"\"\n    Converts Arabic chars to related Persian unicode char\n    :param input_str: String contains Arabic chars\n    :return: New str with converted arabic chars\n    \"\"\"\n    mapping = (\n        ('ك', 'ک'),\n        ('دِ', 'د'),\n        ('بِ', 'ب'),\n        ('زِ', 'ز'),\n        ('ذِ', 'ذ'),\n        ('شِ', 'ش'),\n        ('سِ', 'س'),\n        ('ى', 'ی'),\n        ('ي', 'ی')\n        )\n\n    return _multiple_replace(mapping, input_str)\n\n\ndef convert_fa_spaces(input_value: str) -> str:\n    \"\"\"\n    Convert space between Persian MI and De-Yii to zero-width non-joiner (halfspace) char\n    :param input_value: String contains persian chars\n    :return: New string with converted space to half space char\n    \"\"\"\n\n    # u200C is the code for unicode zwnj character https://en.wikipedia.org/wiki/Zero-width_non-joiner\n    repl = '\\\\2\\u200C\\\\4'\n    # replace space between persian MI.\n    mi_pattern = r'((\\s\\u0645\\u06CC)+([\\s])+([\\u0600-\\u06EF]{1,}){1,})'\n    result = re.sub(mi_pattern, repl, input_value, 0)\n    # replace space between persian De-Yii.\n    de_yii_pattern = r'(([\\u0600-\\u06EF]{1,})+([\\s])+(ای|ایی|اند|ایم|اید|ام){1})'\n    result = re.sub(de_yii_pattern, repl, result)\n\n    return result\n\n\ndef decode_url(input_str):\n    \"\"\"\n    Decode Persian charachters in URL\n    :param input_str: String contains encoded URL\n    :return: New string with decoded URL\n    \"\"\"\n    return urllib.parse.unquote(input_str)\n\n\ndef _multiple_replace(mapping, text):\n    \"\"\"\n    Internal function for replace all mapping keys for a input string\n    :param mapping: replacing mapping tuple\n    :param text: user input string\n    :return: New string with converted mapping keys to values\n    \"\"\"\n\n    for map in mapping:\n        text = text.replace(*map)\n    return text\n",
+        "setup.py": "import setuptools\n\nwith open(\"README.md\", \"r\", encoding=\"utf-8\") as fh:\n    long_description = fh.read()\n\nsetuptools.setup(\n    name=\"persian\",\n    version=\"0.5.0\",\n    author=\"Reza Kamalifard\",\n    author_email=\"mrkamalifard@gmail.com\",\n    description=\"Simple Python library for Persian language localization\",\n    license=\"Apache License 2.0\",\n    keywords=\"example documentation tutorial\",\n    url=\"https://github.com/rezakamalifard/Persian\",\n    packages=['persian'],\n    classifiers=[\n        \"Development Status :: 5 - Production/Stable\",\n        \"Topic :: Utilities\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Programming Language :: Python :: 3\",\n        \"Operating System :: OS Independent\",\n        \"Intended Audience :: Developers\",\n    ],\n    python_requires='>=3.6',\n)\n",
+        "tests/__init__.py": "",
+        "tests/test_persian.py": "import unittest\n\nimport persian\n\n\nclass TestEnglish(unittest.TestCase):\n    def test_convert_english_numbers(self):\n        self.assertEqual(\"۱۲۳۴۵۶۷۸۹۰\",\n                         persian.convert_en_numbers(\"1234567890\"))\n\n    def test_convert_english_chars(self):\n        self.assertEqual(\"ضصثقفغعهخحجچگکمنتالبیسشظطزرذدپو./؟\",\n                         persian.convert_en_characters(\n                             \"qwertyuiop[]';lkjhgfdsazxcvbnm,./?\"))\n\n    def test_decode_url(self):\n        self.assertEqual(\"https://fa.wikipedia.org/wiki/صفحهٔ_اصلی\",\n                         persian.decode_url(\"https://fa.wikipedia.org/wiki/%D8%B5%D9%81%D8%AD%D9%87%D9%94_%D8%A7%D8%B5%D9%84%DB%8C\"))\n\n\nclass TestArabic(unittest.TestCase):\n    def test_convert_arabic_numbers(self):\n        self.assertEqual(\"۱۲۳۴۵۶۷۸۹۰\",\n                         persian.convert_ar_numbers(\"١٢٣٤٥٦٧٨٩٠\"))\n\n    def test_convert_arabic_chars(self):\n        self.assertEqual(\"کدبزذشسیی\",\n                         persian.convert_ar_characters(\"كدبزذشسىي\"))\n\n\nclass TestPersian(unittest.TestCase):\n    def test_convert_fa_numbers(self):\n        self.assertEqual(\"1234567890\", persian.convert_fa_numbers(\"۱۲۳۴۵۶۷۸۹۰\"))\n\n    def test_remove_halfspace(self):\n        self.assertEqual('آمده‌ای ولی من رفته‌ام و می‌آییم', persian.convert_fa_spaces(\n            'آمده ای ولی من رفته ام و می آییم'))\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "rezkam/persian",
+  "repository_url": "https://github.com/rezkam/persian",
+  "review_data": {
+    "base": {},
+    "head": {}
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA3MDgyYjVjZWZiNzgwNjJjNDcwNTBiNzhjYTM0YTRkZGEwZWZjOTg2CnBhcmVudCA5MDFmZjk4NGMyMjY1OWQ1YWVhYmJmMWZhYzMxMjZmMTkwODA4NDNkCnBhcmVudCA4NTI5MjQ2Yjc2MTAyNzYzYTU1Njk5NWU0OThkNmE2MzZjMTUwYTZlCmF1dGhvciBSZXogS2FtYWxpZmFyZCA8bXIua2FtYWxpZmFyZEBnbWFpbC5jb20+IDE2MDk3Nzk4NzIgKzAzMzAKY29tbWl0dGVyIEdpdEh1YiA8bm9yZXBseUBnaXRodWIuY29tPiAxNjA5Nzc5ODcyICswMzMwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiB3c0JjQkFBQkNBQVFCUUpmODBxZ0NSQks3aGo0T3Yzckl3QUFkSElJQUgxZDdvQnUyUkszd3BSQTlCNzZWRTVYCiB6eFlQQmlCRTlwaVp4SjBKUUNGNkhlbEZ1cGZoak5jM2JaOC8zOGZqY3ovS1JhNXBSQkhrM24rZGIrUXdCbUVGCiBDT3hONzVCc0lGN1NvZW5Kd0NvY1BWWUJqL3RuSUVDVU5tVUxBQldmSGJqM1Z2ZlhtT3VOOHJzUWRUNjB4SnVRCiBOU2VFeTk3RGV5U1hUZU9CaUVSZUhPaFpKbnNZY2FCM0pEK1ZQT25ZWm8vWDhnN0liOG4yWnlsSml0b0tXU3ZqCiA4VEVOQ1lsWTBuc0pzNWhCa1hpdTArcThaTER4VkRidXhLdmh0Q3M3ekEzY05oQ0NxZWZPU1M2OGYxVEwyeFVWCiBYSmNPQzZuNVZjL2xwSFZsOUhvTThWMVhieWZSYmZrcFByTjRlQUlSWXdxbXhtbUUvcEZxcG1SZ3dDQTNQQWc9CiA9MjhZVwogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCiAKCk1lcmdlIHB1bGwgcmVxdWVzdCAjMTcgZnJvbSBmYXJoYWRtcHIvbWFpbgoKQWRkIGRlY29kZSBQZXJzaWFuIFVSTCBmdW5jdGlvbmFsaXR5",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #17 from farhadmpr/main\n\nAdd decode Persian URL functionality",
+          "parents": [
+            {
+              "sha": "901ff984c22659d5aeabbf1fac3126f19080843d"
+            },
+            {
+              "sha": "8529246b76102763a556995e498d6a636c150a6e"
+            }
+          ],
+          "sha": "b06803e5cdc960581b0d57e91fc99c0ce4db6243",
+          "tree": {
+            "sha": "7082b5cefb78062c47050b78ca34a4dda0efc986"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "5113db6c57dee12d286ff547a1c3767fef776a2d456afe8570086290fcf689d1",
+          "spdx": "MIT",
+          "text": "Copyright (c) 2017-2021 Reza Kamalifard and others\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n\"Software\"), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE\nLIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION\nWITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "persian/__init__.py": "b9417db21293ed09f4687cad749add0c34bf76bd76570dd661594acfef09e98d",
+          "persian/deprecation.py": "981f5598cf13f9e55491a25afbf7550cd80a520eecdb26df2c5de9e73ddf0d75",
+          "persian/persian.py": "0b0a594360991450ea125605778b696925ec0dee7fe1c0e0b6a3c3babd242983",
+          "setup.py": "aba42ab6522b9b5e741c58a9d21168f10b76eaa31e65a7e1ffd6b416b23a7463",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_persian.py": "ccd31167120e61d74070088b3f76aa436696e51a198370386e02d130be25ace7"
+        },
+        "tree": {
+          "sha": "7082b5cefb78062c47050b78ca34a4dda0efc986",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "b47667b006cfefd398f191f60b5a366f918a0129",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "a42be134286b4a0f138e20eeeb8cc7122b1f393f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/tests.yml",
+              "sha": "bb7001e9fdb7f1981fe6b0a84ae2934ae30273a1",
+              "size": 661,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "bc0e64489077a2625a2e5588bad94aa9e7deeb8e",
+              "size": 43,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "045ea03487b79f10f321c425e3b3c2ca32a57c71",
+              "size": 1075,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "80be7c7ce80210d4555072c4437ffd235fa8f768",
+              "size": 2094,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "persian",
+              "sha": "3766b03258b6c447cec47b2b1a0f33744bf5a093",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "persian/__init__.py",
+              "sha": "d8708ef802475cff265533b0f5292456e0bc97cc",
+              "size": 50,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "persian/deprecation.py",
+              "sha": "60e55558513ae4ca7e40ca5b8f5cf14c20d56eb0",
+              "size": 1044,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "persian/persian.py",
+              "sha": "ca7754a60f52bbcc466bc61f9fd211598e0e52b7",
+              "size": 4635,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "674c37f8dfeb83657c573b04af3486593c035abc",
+              "size": 800,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "247e118558362f78b11c709417d7ef28cc02be81",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_persian.py",
+              "sha": "9edea3b1a3632d503a79480c0d9ef5d977de5690",
+              "size": 1512,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBhODhkZWZhZDRkMjg3Y2U0YmZhYmZhNGNjYzk5NThlZmViNTU4ZWY4CnBhcmVudCBiMDY4MDNlNWNkYzk2MDU4MWIwZDU3ZTkxZmM5OWMwY2U0ZGI2MjQzCmF1dGhvciBNb2hhbW1hZCBIYXNhbnphZGVoIDwyMzQ4NjI2Myttb2hhbW1hZGhhc2FuemFkZWhAdXNlcnMubm9yZXBseS5naXRodWIuY29tPiAxNzYyNDE4OTU0ICswMzMwCmNvbW1pdHRlciBSZXogPDE0OTgwNzQrcmV6a2FtQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc2NDI5MDQxMSArMDEwMAoKb3ZlcmFsIHBlcmZvcm1hbmNlIGltcHJvdmVtZW50cwo=",
+      "receipt": {
+        "commit": {
+          "message": "overal performance improvements\n",
+          "parents": [
+            {
+              "sha": "b06803e5cdc960581b0d57e91fc99c0ce4db6243"
+            }
+          ],
+          "sha": "ae9188c5aec4aad804774b30b0f55f536f357bf3",
+          "tree": {
+            "sha": "a88defad4d287ce4bfabfa4ccc9958efeb558ef8"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "5113db6c57dee12d286ff547a1c3767fef776a2d456afe8570086290fcf689d1",
+          "spdx": "MIT",
+          "text": "Copyright (c) 2017-2021 Reza Kamalifard and others\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n\"Software\"), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE\nLIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION\nWITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "persian/__init__.py": "b9417db21293ed09f4687cad749add0c34bf76bd76570dd661594acfef09e98d",
+          "persian/deprecation.py": "981f5598cf13f9e55491a25afbf7550cd80a520eecdb26df2c5de9e73ddf0d75",
+          "persian/persian.py": "52c0aeec84140bd846ae25f883e8b2e2ff896ae03c5e2ed580c5164fc0edab7b",
+          "setup.py": "aba42ab6522b9b5e741c58a9d21168f10b76eaa31e65a7e1ffd6b416b23a7463",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_persian.py": "ccd31167120e61d74070088b3f76aa436696e51a198370386e02d130be25ace7"
+        },
+        "tree": {
+          "sha": "a88defad4d287ce4bfabfa4ccc9958efeb558ef8",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "b47667b006cfefd398f191f60b5a366f918a0129",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "a42be134286b4a0f138e20eeeb8cc7122b1f393f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/tests.yml",
+              "sha": "bb7001e9fdb7f1981fe6b0a84ae2934ae30273a1",
+              "size": 661,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "bc0e64489077a2625a2e5588bad94aa9e7deeb8e",
+              "size": 43,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "045ea03487b79f10f321c425e3b3c2ca32a57c71",
+              "size": 1075,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "80be7c7ce80210d4555072c4437ffd235fa8f768",
+              "size": 2094,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "persian",
+              "sha": "fa9f38ca25ec4906a4e29516be1511bc2cfd0614",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "persian/__init__.py",
+              "sha": "d8708ef802475cff265533b0f5292456e0bc97cc",
+              "size": 50,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "persian/deprecation.py",
+              "sha": "60e55558513ae4ca7e40ca5b8f5cf14c20d56eb0",
+              "size": 1044,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "persian/persian.py",
+              "sha": "2267cec6214acd3c8f57df3a5fd46257e83b66a6",
+              "size": 4757,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "674c37f8dfeb83657c573b04af3486593c035abc",
+              "size": 800,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "247e118558362f78b11c709417d7ef28cc02be81",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_persian.py",
+              "sha": "9edea3b1a3632d503a79480c0d9ef5d977de5690",
+              "size": 1512,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  }
+}

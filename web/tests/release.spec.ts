@@ -177,6 +177,9 @@ test("phone review shows the first complete recommendation without scrolling", a
         page.getByRole("searchbox", { name: "Search tests" }),
       ).toBeVisible();
       await expect(
+        page.getByLabel("Review limit", { exact: true }),
+      ).toBeInViewport({ ratio: 1 });
+      await expect(
         page.getByLabel("Explanation", { exact: true }),
       ).toBeVisible();
       await expect(
