@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { DependencyEdge, Recommendation } from "./types";
 
 export function dependencyLabel(kind: DependencyEdge["kind"]) {
@@ -34,7 +35,14 @@ export function PathRevision({
   );
 }
 
-export function EdgeEvidence({ edge }: { edge: DependencyEdge }) {
+export function EdgeEvidence({
+  edge,
+  defer = false,
+}: {
+  edge: DependencyEdge;
+  defer?: boolean;
+}) {
+  const [open, setOpen] = useState({ before: false, after: false });
   const presence = {
     both: "Both revisions",
     before: "Before only",
@@ -51,23 +59,38 @@ export function EdgeEvidence({ edge }: { edge: DependencyEdge }) {
       {(["before", "after"] as const).map(
         (revision) =>
           edge[revision].length > 0 && (
-            <details key={revision} className="revision-evidence">
+            <details
+              key={revision}
+              className="revision-evidence"
+              onToggle={
+                defer
+                  ? (e) => {
+                      const visible = e.currentTarget.open;
+                      setOpen((current) => ({
+                        ...current,
+                        [revision]: visible,
+                      }));
+                    }
+                  : undefined
+              }
+            >
               <summary>
                 {revision === "before" ? "Before" : "After"}:{" "}
                 {edge[revision].length} evidence location
                 {edge[revision].length === 1 ? "" : "s"}
               </summary>
-              {edge[revision].map((e, i) => (
-                <p key={i}>
-                  {e.text}
-                  <br />
-                  <code>
-                    {e.location.path}:{e.location.line}–{e.location.end_line} →{" "}
-                    {e.target_location.path}:{e.target_location.line}–
-                    {e.target_location.end_line}
-                  </code>
-                </p>
-              ))}
+              {(!defer || open[revision]) &&
+                edge[revision].map((e, i) => (
+                  <p key={i}>
+                    {e.text}
+                    <br />
+                    <code>
+                      {e.location.path}:{e.location.line}–{e.location.end_line}{" "}
+                      → {e.target_location.path}:{e.target_location.line}–
+                      {e.target_location.end_line}
+                    </code>
+                  </p>
+                ))}
             </details>
           ),
       )}

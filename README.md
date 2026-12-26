@@ -851,6 +851,38 @@ npm run quality:container -- visual
 npm run quality:container -- a11y
 ```
 
+### Review the semantic flow experiment
+
+See [two engines side by side](docs/DASHBOARD_REVIEW.md#semantic-review-screenshots).
+A compact local file preserves ranks, withheld paths, changed operations
+and unresolved evidence. Search and change budgets in the browser.
+Existing comparison files still open.
+
+```sh
+make export-semantic-comparison CASE=recv_nested REFERENCE=receivers CANDIDATE=combined OUTPUT=nested.json
+make dev
+```
+
+At [the comparison viewer](http://127.0.0.1:5173/?compare), open
+`nested.json` and select **Removed**. The first malformed key fails
+before the edited setter. Compare the retained old explanation with the
+two exception sites. [Step-by-step guide](docs/USAGE.md#compare-two-offline-recommendations)
+
+In [408 development cases](datasets/semantic-flow-v1/README.md),
+the offline successor withheld 111 draft false positives and recovered
+two unchanged tests under a specified aiohttp scenario. On [18 new
+repositories](datasets/semantic-flow-v1/FRESH.md), all engines tied.
+Unchanged classified precision was 91/197 and recall was 91/149.
+The six uncertain picks occupy budget slots. Independent review
+is pending. The candidate remains offline. Ordinary recommendations
+and scoring are unchanged.
+
+```sh
+make evaluate-semantic-flow
+make audit-semantic-flow
+make verify-semantic-determinism
+```
+
 ### Inspect stored calls and receiver dispatch
 
 The [offline receiver study](datasets/receiver-dispatch-v1/README.md)

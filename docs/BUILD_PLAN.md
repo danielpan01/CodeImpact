@@ -1,6 +1,6 @@
 # Build plan and portfolio strategy
 
-## Active roadmap — updated December 24, 2026
+## Active roadmap — updated December 25, 2026
 
 **Recommendation accuracy is the current priority.** Milestones 1–6 match their
 implemented technical scope, including local deployment preparation. Live hosting
@@ -546,27 +546,68 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     two false positives per pool. No strict fresh gain. Stay offline.
     Treat all 408 cases as development material going forward.
 
-    **Next accuracy work.** Investigate the returned document in
-    python-ass, including the second alias, the class constructor,
-    the BOM-aware fixture and the later instance writer. Measure
-    explanation upgrades separately from new affected selections.
-    Test two bypasses independently. Trace the json5kit companion
-    parameters through scalar selection and NestedParser's malformed
-    key through the split failure before the first setter. Preserve
-    the DRF subclass and prove all alternate dependencies closed
-    before filtering. Predeclare fresh changes with stored constructors
-    and exceptional paths. Keep the strict fresh gain against every
-    frozen reference, protection, safety, deterministic cold replay
-    and [existing resource limits](../datasets/receiver-dispatch-v1/PERFORMANCE.md).
+78. **Implemented semantic flow and local experiment review.**
+    [Development evidence](../datasets/semantic-flow-v1/PATHS.md)
+    includes stored-method safety, returned classes, parser state,
+    one caught first-key failure, test isolation and versioned
+    constructor prerequisites. The successor withheld 111 draft
+    false positives and added two conditional HTTP callers across
+    408 cases. The document writer is still diagnostic. The
+    [comparison workspace](DASHBOARD_REVIEW.md#semantic-review-screenshots)
+    supports review on phones and desktops, including large local files.
 
-    **Development and product work.** Use the
-    [cost profile](../datasets/module-scope-v1/PERFORMANCE.md) before
-    expanding reuse beyond a single revision. The release follow-up
-    reduces space above the first recommendation at narrow phone widths
-    after [Firefox and WebKit clipped it on CI](https://github.com/danielpan01/CodeImpact/actions/runs/51697309740).
-    Browser verification runs independently of the Python suite.
-    Keep keyboard and phone review of large imported comparisons on the backlog.
-    Independent human review and hosted release remain separate.
+    [Eighteen new projects](../datasets/semantic-flow-v1/FRESH.md)
+    changed the research priorities. All 22 orders agreed within each
+    project. The 91 unchanged affected picks, 106 draft false positives,
+    58 misses and six uncertain picks block promotion. Preserve this first
+    result. Treat all 426 cases as development data from now on.
+
+### Next accuracy milestones by observed reach
+
+1. **Model fixture results, setup and callback identity.** Start with
+   a fixture that returns a local callable, its captured bindings and
+   explicit invocation. Separately verify indirect requests, ordinary
+   unittest setup, constructors and async fixture arguments. The
+   [fresh misses](../datasets/semantic-flow-v1/FRESH_ERRORS.md) include
+   25 returned calls, five indirect requests and eight direct nested
+   pytest runs at one plugin. Other projects expose missing setup and
+   inherited calls. Require a separately versioned pytest driver contract
+   for cross-run plugin delivery. Unsupported plugin selection or
+   scheduling stays uncertain. Count unique recoveries outside that
+   single project before claiming broad utility.
+2. **Separate alias and data use from import fallback.** The three
+   largest fresh false-positive groups contain 71 of 106 picks. Follow
+   sentinel identities and fixture aliases, distinguish membership
+   equality from hashing, and bind field annotations to the allocating
+   receiver. Check collection and initialization independently. Audit
+   the disputed tuple-adapter label before extending the oracle.
+   Also revisit the 52 Valideer controls and 13 Colorlog controls
+   only with a model of inherited policy and shared registration.
+   The counts describe candidate investigation scope, never a promised
+   number of safe exclusions.
+3. **Reduce reconstruction cost without sharing conclusions.** Use
+   [the cost breakdown](../datasets/semantic-flow-v1/PERFORMANCE.md)
+   to prioritize repeated indexing and proof reconstruction. Maintain a
+   cold validator, bound request lifetime and measure the whole process.
+   Strengthen the inference-level eager typing guard before reuse.
+   More general parsing of untrusted text needs a bounded language model
+   for the specific grammar. The document case still needs section
+   constructors and line-conversion evidence.
+4. **Validate on a new panel and separate deployment review.**
+   Require complete inputs and blinded source judgments. Seek independent
+   adjudication of disagreements. Keep paired per-project summaries and
+   exercise ordinary projects plus a reaching stored method. Preserve
+   [all current gates](../datasets/semantic-flow-v1/RELEASE.md), including
+   the common fresh strict affected-count gain against every reference.
+   A pure precision improvement cannot pass that rule. A future,
+   separately approved policy could predeclare replicated precision
+   gains across multiple unseen projects with identical protected
+   selections, unchanged or better affected coverage at all caps,
+   independent label review and the same safety and resource gates.
+   It has no effect on this study. Only after a passing evaluation and
+   owner approval, port a narrow slice behind an opt-in, compare shadow
+   reports to reviewed witnesses and verify rollback before considering
+   the default. Keep heuristic rankings and public schemas stable.
 
 For each accuracy change, preserve the historical datasets and exact replay
 reports. Keep all draft-affected tests and uncertain selections on the pinned

@@ -28,6 +28,33 @@ execution. Use `make audit-accuracy` to verify the historical inventory
 and `make evaluate-http-dispatch` to compare the frozen successor.
 Never pool projections as independent evidence of transfer.
 
+## Prospective semantic flow panel
+
+The [protocol](../datasets/semantic-flow-v1/screen/PROTOCOL.md) and
+[selection record](../datasets/semantic-flow-v1/screen/TRACE.md)
+separate the previous 408 development cases from 18 unused repositories.
+Each fresh project contributes one complete supported change with an
+unchanged reaching witness and an independent bypass. The general and
+mechanism-enriched groups contain eight and ten projects respectively.
+Each snapshot preserves paths, source, object identities, license and
+attribution. Supplemental text is authenticated separately. No upstream
+code is installed, imported, executed or checked out.
+
+The [ledger](../datasets/semantic-flow-v1/screen/search.json) includes
+mechanical exclusions, reviewed exclusions and leads after the cutoff.
+The [annotations](../datasets/semantic-flow-v1/screen/annotations.json)
+account for all 458 definitions before inference. These source judgments
+await independent human review. Preserve the first result even when
+later review questions a label. See [review instructions](../datasets/semantic-flow-v1/FRESH.md)
+and [remaining errors](../datasets/semantic-flow-v1/FRESH_ERRORS.md).
+
+`make evaluate-semantic-flow` verifies source and implementation seals,
+then independently reconstructs all 426 cases offline. `make audit-semantic-flow`
+groups the measures by population, repository and mechanism. Tags overlap.
+Projections, related controls and authored cases are regression checks.
+Only the 18 new projects inform this transfer comparison. They become
+development data for the next study.
+
 ## Run and inspect
 
 From the repository root, using the existing pinned environment (`make setup` on a

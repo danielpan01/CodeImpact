@@ -1,0 +1,435 @@
+{
+  "change_url": "https://github.com/life4/vaa/commit/bef01cd2176e90a27264e69158f0d214daece917",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_simple.py::test_simple_validator",
+        "tests/test_validators.py::test_explicit_keys",
+        "tests/test_validators.py::test_invalid_int",
+        "tests/test_validators.py::test_no_field",
+        "tests/test_validators.py::test_types_converting",
+        "tests/test_validators.py::test_valid"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 6,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_simple.py::test_simple_validator",
+        "tests/test_validators.py::test_explicit_keys",
+        "tests/test_validators.py::test_invalid_int",
+        "tests/test_validators.py::test_no_field",
+        "tests/test_validators.py::test_types_converting",
+        "tests/test_validators.py::test_valid"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 6,
+      "unparseable_files": []
+    }
+  },
+  "id": "sem_validator",
+  "inputs": {
+    "base": {
+      "files": {
+        "tests/__init__.py": "",
+        "tests/test_simple.py": "import pytest\n\nimport vaa\n\n\ndef validator_bool_kwargs(a, b):\n    return a > 0 and b > 0\n\n\ndef validator_string_kwargs(a, b):\n    if a > 0 and b > 0:\n        return True\n    return 'should be positive'\n\n\ndef validator_list_kwargs(a, b):\n    if a > 0 and b > 0:\n        return True\n    return ['should be', 'positive']\n\n\ndef validator_dict_kwargs(a, b):\n    if a > 0 and b > 0:\n        return True\n    return {'ab': ['should be positive']}\n\n\ndef validator_raise_kwargs(a, b):\n    if a > 0 and b > 0:\n        return True\n    raise vaa.ValidationError('should be positive')\n\n\ndef validator_bool_container(_):\n    return _.a > 0 and _.b > 0\n\n\ndef validator_string_container(_):\n    if _.a > 0 and _.b > 0:\n        return True\n    return ['should be positive']\n\n\ndef validator_dict_container(_):\n    if _.a > 0 and _.b > 0:\n        return True\n    return {'ab': ['should be positive']}\n\n\ndef validator_raise_container(_):\n    if _.a > 0 and _.b > 0:\n        return True\n    raise vaa.ValidationError('should be positive')\n\n\ndef validator_return_error_container(_):\n    if _.a > 0 and _.b > 0:\n        return True\n    return vaa.ValidationError('should be positive')\n\n\n@pytest.mark.parametrize('validator, errors', [\n    (validator_bool_kwargs, {'__all__': ['PH']}),\n    (validator_string_kwargs, {'__all__': ['should be positive']}),\n    (validator_list_kwargs, {'__all__': ['should be', 'positive']}),\n    (validator_dict_kwargs, {'ab': ['should be positive']}),\n    (validator_raise_kwargs, {'__all__': ['should be positive']}),\n\n    (validator_bool_container, {'__all__': ['PH']}),\n    (validator_string_container, {'__all__': ['should be positive']}),\n    (validator_dict_container, {'ab': ['should be positive']}),\n    (validator_raise_container, {'__all__': ['should be positive']}),\n    (validator_return_error_container, {'__all__': ['should be positive']}),\n])\ndef test_simple_validator(validator, errors):\n    wrapped = vaa.simple(validator, error='PH')\n\n    v = wrapped({'a': 4, 'b': 7})\n    assert v.is_valid() is True\n    assert v.errors is None\n\n    v = wrapped({'a': 4, 'b': -7})\n    assert v.is_valid() is False\n    assert v.errors == errors\n",
+        "tests/test_validators.py": "import pytest\n\nfrom .validators.pre import prevalidators\nfrom .validators.post import postvalidators\n\n\nvalidators = prevalidators + postvalidators\n\n\n@pytest.mark.parametrize('validator', validators)\ndef test_valid(validator):\n    data = {\n        'name': 'Oleg',\n        'mail': 'test@example.ru',\n        'count': 20,\n    }\n    v = validator(data=data)\n    assert v.is_valid() is True\n    assert v.cleaned_data == data\n\n\n@pytest.mark.parametrize('validator', validators)\ndef test_no_field(validator):\n    data = {\n        'name': 'Oleg',\n        'mail': 'test@example.ru',\n    }\n    v = validator(data=data)\n    assert v.is_valid() is False\n    assert v.errors\n\n\n@pytest.mark.parametrize('validator', validators)\ndef test_invalid_int(validator):\n    data = {\n        'name': 'Oleg',\n        'mail': 'test@example.ru',\n        'count': 'lol',\n    }\n    v = validator(data=data)\n    assert v.is_valid() is False\n    assert v.errors\n\n\n@pytest.mark.parametrize('validator', prevalidators)\ndef test_types_converting(validator):\n    data = {\n        'name': 'Oleg',\n        'mail': 'test@example.ru',\n        'count': '10',\n    }\n    v = validator(request=True, data=data)\n    assert v.is_valid() is True\n    assert not v.errors\n    assert 'count' in v.cleaned_data\n    assert v.cleaned_data['count'] == 10\n\n\n@pytest.mark.parametrize('validator', prevalidators)\ndef test_explicit_keys(validator):\n    data = {\n        'name': 'Oleg',\n        'mail': 'test@example.ru',\n        'count': 10,\n        'junk': 'test',\n    }\n    v = validator(request=True, data=data)\n    assert v.is_valid() is True\n    assert not v.errors\n    assert 'junk' not in v.cleaned_data\n",
+        "tests/validators/__init__.py": "",
+        "tests/validators/djpost.py": "import marshmallow\nimport rest_framework.serializers\n\nimport vaa\n\n\nclass PostMarshmallow(marshmallow.Schema):\n    id = marshmallow.fields.Int(required=True)\n    name = marshmallow.fields.Str(required=True)\n\n\nclass PostRESTFramework(rest_framework.serializers.Serializer):\n    id = rest_framework.serializers.IntegerField()\n    name = rest_framework.serializers.CharField(max_length=20)\n\n\ndjpostvalidators = [\n    vaa.marshmallow(PostMarshmallow),\n    vaa.restframework(PostRESTFramework),\n]\n",
+        "tests/validators/post.py": "import marshmallow\nimport pyschemes\n\nimport vaa\n\n\nclass PostMarshmallow(marshmallow.Schema):\n    name = marshmallow.fields.Str(required=True)\n    mail = marshmallow.fields.Email(required=True)\n    count = marshmallow.fields.Int(required=True)\n\n\npost_pyschemes = pyschemes.Scheme({\n    'name': str,\n    'mail': str,\n    'count': int,\n})\n\npostvalidators = [\n    # vaa.marshmallow(PostMarshmallow),\n    vaa.pyschemes(post_pyschemes),\n]\n",
+        "tests/validators/pre.py": "import cerberus\nimport wtforms\n\nimport vaa\n\n\nclass PreWTForms(wtforms.Form):\n    name = wtforms.StringField('Name', [\n        wtforms.validators.DataRequired(),\n    ])\n    mail = wtforms.StringField('E-Mail', [\n        wtforms.validators.DataRequired(), wtforms.validators.Email(),\n    ])\n    count = wtforms.IntegerField('Count', [\n        wtforms.validators.DataRequired(), wtforms.validators.NumberRange(min=0),\n    ])\n\n\nscheme = dict(\n    name=dict(\n        type='string',\n        required=True,\n    ),\n    mail=dict(\n        type='string',\n        required=True,\n        # http://docs.python-cerberus.org/en/stable/validation-rules.html#regex\n        regex=r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\\.[a-zA-Z0-9-.]+$',\n    ),\n    count=dict(\n        type='integer',\n        required=True,\n        coerce=int,\n    ),\n)\nPreCerberus = cerberus.Validator(scheme, purge_unknown=True)\n\n\nprevalidators = [\n    vaa.wtforms(PreWTForms),\n    vaa.cerberus(PreCerberus),\n]\n",
+        "vaa/__init__.py": "\"\"\"Validators Adapter. The common interface for all validators.\n\"\"\"\n\n\nfrom ._aliases import (\n    cerberus,\n    django,\n    marshmallow,\n    pyschemes,\n    simple,\n    restframework,\n    wtforms,\n)\nfrom ._internal import ValidationError\n\n\n__version__ = '0.1.3'\n\n__all__ = [\n    'cerberus',\n    'django',\n    'marshmallow',\n    'pyschemes',\n    'restframework',\n    'simple',\n    'ValidationError',\n    'wtforms',\n]\n",
+        "vaa/_aliases.py": "from . import _external, _internal\n\ncerberus = _external.Cerberus\ndjango = _external.Django\nmarshmallow = _external.Marshmallow\npyschemes = _external.PySchemes\nrestframework = _external.RESTFramework\nsimple = _internal.Simple\nwtforms = _external.WTForms\n",
+        "vaa/_django_utils.py": "try:\n    from django.forms.models import model_to_dict\n    from django.db.models import Model\nexcept ImportError:\n    model_to_dict = None\n\n\ndef safe_model_to_dict(model):\n    if model_to_dict is None:\n        return model\n    if isinstance(model, Model):\n        return model_to_dict(model)\n    return model\n",
+        "vaa/_external.py": "\"\"\"Wrappers for validators\n\nUse this classes as wrappers for non-djburger validators\n\"\"\"\n\nfrom ._django_utils import safe_model_to_dict\n\n\nclass _BaseWrapper:\n\n    def __init__(self, validator):\n        self.validator = validator\n\n    def __call__(self, data, **kwargs):\n        obj = self.validator(**kwargs)\n        obj.data = safe_model_to_dict(data)\n        # bound method to obj\n        obj.is_valid = self.is_valid.__get__(obj)\n        return obj\n\n\nclass Django(_BaseWrapper):\n    \"\"\"Wrapper for use Django Form (or ModelForm) as validator.\n    \"\"\"\n\n    def __call__(self, **kwargs):\n        obj = self.validator(**kwargs)\n        return obj\n\n\nclass Marshmallow(_BaseWrapper):\n    \"\"\"Wrapper for use marshmallow scheme as validator.\n    \"\"\"\n\n    # method binded to wrapped walidator\n    @staticmethod\n    def is_valid(self) -> bool:\n        self.cleaned_data, self.errors = self.load(self.data)\n        return not self.errors\n\n\nclass PySchemes(_BaseWrapper):\n    \"\"\"Wrapper for use PySchemes as validator.\n    \"\"\"\n\n    def __call__(self, data, **kwargs):\n        self.data = data\n        return self\n\n    def is_valid(self) -> bool:\n        self.cleaned_data = None\n        self.errors = None\n        try:\n            self.cleaned_data = self.validator.validate(self.data)\n        except Exception as e:\n            self.errors = {'__all__': list(e.args)}\n            return False\n        return True\n\n\nclass Cerberus(_BaseWrapper):\n    \"\"\"Wrapper for use Cerberus as validator.\n    \"\"\"\n\n    def __call__(self, data, **kwargs):\n        self.data = data\n        return self\n\n    def is_valid(self) -> bool:\n        result = self.validator.validate(self.data)\n        self.cleaned_data = self.validator.document\n        self.errors = self.validator.errors\n        return result\n\n\nclass DummyMultyDict(dict):\n    def getlist(self, name):\n        if name not in self:\n            return []\n        return [self[name]]\n\n\nclass WTForms(_BaseWrapper):\n    \"\"\"Wrapper for use WTForms form as validator.\n    \"\"\"\n\n    def __call__(self, data, **kwargs):\n        # if MultiDict passed\n        if hasattr(data, 'getlist'):\n            obj = self.validator(data, **kwargs)\n        else:\n            data = safe_model_to_dict(data)\n            obj = self.validator(DummyMultyDict(data), **kwargs)\n\n        # bound methods to obj\n        obj.is_valid = obj.validate\n        obj.cleaned_data = self.cleaned_data.__get__(obj)\n        return obj\n\n    # should be static to be not attached to the current class\n    @staticmethod\n    @property\n    def cleaned_data(self):\n        return self.data\n\n\nclass RESTFramework(_BaseWrapper):\n    \"\"\"Wrapper for use Django REST Framework serializer as validator.\n    \"\"\"\n\n    def __call__(self, data, **kwargs):\n        data = safe_model_to_dict(data)\n        obj = self.validator(data=data, **kwargs)\n        # bound method to obj\n        obj.is_valid = self.is_valid.__get__(obj)\n        return obj\n\n    # method binded to wrapped validator\n    @staticmethod\n    def is_valid(self) -> bool:\n        result = super(self.__class__, self).is_valid()\n        self.cleaned_data = self.validated_data\n        return result\n",
+        "vaa/_internal.py": "import inspect\n\nfrom ._django_utils import safe_model_to_dict\n\n\nclass ValidationError(ValueError):\n    pass\n\n\nclass BorgDict(dict):\n    def __getattr__(self, name: str):\n        if name in self:\n            return self[name]\n        else:\n            raise AttributeError(name)\n\n\nclass Simple:\n\n    def __init__(self, validator, error='validation error', param='_'):\n        self.error = error\n\n        params = inspect.signature(validator).parameters.keys()\n        if tuple(params) == (param,):\n            self.validator = validator\n        else:\n            self.validator = lambda data, **kwargs: validator(**data, **kwargs)\n\n    def __call__(self, data, **kwargs):\n        self.data = safe_model_to_dict(data)\n        self.kwargs = kwargs\n        return self\n\n    def is_valid(self) -> bool:\n        self.cleaned_data = None\n        self.errors = None\n\n        try:\n            result = self.validator(BorgDict(self.data), **self.kwargs)\n        except ValidationError as exc:\n            result = exc.args[0]\n\n        # ValidationError was returned instead of raising\n        if type(result) is ValidationError:\n            result = result.args[0]\n\n        # returned something falsy\n        if not result:\n            self.errors = {'__all__': [self.error]}\n            return False\n\n        # returned error message\n        if type(result) is str:\n            self.errors = {'__all__': [result]}\n            return False\n\n        # returned dict of errors\n        if type(result) is dict:\n            self.errors = result\n            return False\n\n        # returned list of errors\n        if isinstance(result, (tuple, list, set)):\n            self.errors = {'__all__': list(result)}\n            return False\n\n        # returned something truely\n        self.cleaned_data = self.data\n        return True\n"
+      }
+    },
+    "head": {
+      "files": {
+        "tests/__init__.py": "",
+        "tests/test_simple.py": "import pytest\n\nimport vaa\n\n\ndef validator_bool_kwargs(a, b):\n    return a > 0 and b > 0\n\n\ndef validator_string_kwargs(a, b):\n    if a > 0 and b > 0:\n        return True\n    return 'should be positive'\n\n\ndef validator_list_kwargs(a, b):\n    if a > 0 and b > 0:\n        return True\n    return ['should be', 'positive']\n\n\ndef validator_dict_kwargs(a, b):\n    if a > 0 and b > 0:\n        return True\n    return {'ab': ['should be positive']}\n\n\ndef validator_raise_kwargs(a, b):\n    if a > 0 and b > 0:\n        return True\n    raise vaa.ValidationError('should be positive')\n\n\ndef validator_bool_container(_):\n    return _.a > 0 and _.b > 0\n\n\ndef validator_string_container(_):\n    if _.a > 0 and _.b > 0:\n        return True\n    return ['should be positive']\n\n\ndef validator_dict_container(_):\n    if _.a > 0 and _.b > 0:\n        return True\n    return {'ab': ['should be positive']}\n\n\ndef validator_raise_container(_):\n    if _.a > 0 and _.b > 0:\n        return True\n    raise vaa.ValidationError('should be positive')\n\n\ndef validator_return_error_container(_):\n    if _.a > 0 and _.b > 0:\n        return True\n    return vaa.ValidationError('should be positive')\n\n\n@pytest.mark.parametrize('validator, errors', [\n    (validator_bool_kwargs, {'__all__': ['PH']}),\n    (validator_string_kwargs, {'__all__': ['should be positive']}),\n    (validator_list_kwargs, {'__all__': ['should be', 'positive']}),\n    (validator_dict_kwargs, {'ab': ['should be positive']}),\n    (validator_raise_kwargs, {'__all__': ['should be positive']}),\n\n    (validator_bool_container, {'__all__': ['PH']}),\n    (validator_string_container, {'__all__': ['should be positive']}),\n    (validator_dict_container, {'ab': ['should be positive']}),\n    (validator_raise_container, {'__all__': ['should be positive']}),\n    (validator_return_error_container, {'__all__': ['should be positive']}),\n])\ndef test_simple_validator(validator, errors):\n    wrapped = vaa.simple(validator, error='PH')\n\n    v = wrapped({'a': 4, 'b': 7})\n    assert v.is_valid() is True\n    assert v.errors is None\n\n    v = wrapped({'a': 4, 'b': -7})\n    assert v.is_valid() is False\n    assert v.errors == errors\n",
+        "tests/test_validators.py": "import pytest\n\nfrom .validators.pre import prevalidators\nfrom .validators.post import postvalidators\n\n\nvalidators = prevalidators + postvalidators\n\n\n@pytest.mark.parametrize('validator', validators)\ndef test_valid(validator):\n    data = {\n        'name': 'Oleg',\n        'mail': 'test@example.ru',\n        'count': 20,\n    }\n    v = validator(data=data)\n    assert v.is_valid() is True\n    assert v.cleaned_data == data\n\n\n@pytest.mark.parametrize('validator', validators)\ndef test_no_field(validator):\n    data = {\n        'name': 'Oleg',\n        'mail': 'test@example.ru',\n    }\n    v = validator(data=data)\n    assert v.is_valid() is False\n    assert v.errors\n\n\n@pytest.mark.parametrize('validator', validators)\ndef test_invalid_int(validator):\n    data = {\n        'name': 'Oleg',\n        'mail': 'test@example.ru',\n        'count': 'lol',\n    }\n    v = validator(data=data)\n    assert v.is_valid() is False\n    assert v.errors\n\n\n@pytest.mark.parametrize('validator', prevalidators)\ndef test_types_converting(validator):\n    data = {\n        'name': 'Oleg',\n        'mail': 'test@example.ru',\n        'count': '10',\n    }\n    v = validator(request=True, data=data)\n    assert v.is_valid() is True\n    assert not v.errors\n    assert 'count' in v.cleaned_data\n    assert v.cleaned_data['count'] == 10\n\n\n@pytest.mark.parametrize('validator', prevalidators)\ndef test_explicit_keys(validator):\n    data = {\n        'name': 'Oleg',\n        'mail': 'test@example.ru',\n        'count': 10,\n        'junk': 'test',\n    }\n    v = validator(request=True, data=data)\n    assert v.is_valid() is True\n    assert not v.errors\n    assert 'junk' not in v.cleaned_data\n",
+        "tests/validators/__init__.py": "",
+        "tests/validators/djpost.py": "import marshmallow\nimport rest_framework.serializers\n\nimport vaa\n\n\nclass PostMarshmallow(marshmallow.Schema):\n    id = marshmallow.fields.Int(required=True)\n    name = marshmallow.fields.Str(required=True)\n\n\nclass PostRESTFramework(rest_framework.serializers.Serializer):\n    id = rest_framework.serializers.IntegerField()\n    name = rest_framework.serializers.CharField(max_length=20)\n\n\ndjpostvalidators = [\n    vaa.marshmallow(PostMarshmallow),\n    vaa.restframework(PostRESTFramework),\n]\n",
+        "tests/validators/post.py": "import marshmallow\nimport pyschemes\n\nimport vaa\n\n\nclass PostMarshmallow(marshmallow.Schema):\n    name = marshmallow.fields.Str(required=True)\n    mail = marshmallow.fields.Email(required=True)\n    count = marshmallow.fields.Int(required=True)\n\n\npost_pyschemes = pyschemes.Scheme({\n    'name': str,\n    'mail': str,\n    'count': int,\n})\n\npostvalidators = [\n    # vaa.marshmallow(PostMarshmallow),\n    vaa.pyschemes(post_pyschemes),\n]\n",
+        "tests/validators/pre.py": "import cerberus\nimport wtforms\n\nimport vaa\n\n\nclass PreWTForms(wtforms.Form):\n    name = wtforms.StringField('Name', [\n        wtforms.validators.DataRequired(),\n    ])\n    mail = wtforms.StringField('E-Mail', [\n        wtforms.validators.DataRequired(), wtforms.validators.Email(),\n    ])\n    count = wtforms.IntegerField('Count', [\n        wtforms.validators.DataRequired(), wtforms.validators.NumberRange(min=0),\n    ])\n\n\nscheme = dict(\n    name=dict(\n        type='string',\n        required=True,\n    ),\n    mail=dict(\n        type='string',\n        required=True,\n        # http://docs.python-cerberus.org/en/stable/validation-rules.html#regex\n        regex=r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\\.[a-zA-Z0-9-.]+$',\n    ),\n    count=dict(\n        type='integer',\n        required=True,\n        coerce=int,\n    ),\n)\nPreCerberus = cerberus.Validator(scheme, purge_unknown=True)\n\n\nprevalidators = [\n    vaa.wtforms(PreWTForms),\n    vaa.cerberus(PreCerberus),\n]\n",
+        "vaa/__init__.py": "\"\"\"Validators Adapter. The common interface for all validators.\n\"\"\"\n\n\nfrom ._aliases import (\n    cerberus,\n    django,\n    marshmallow,\n    pyschemes,\n    simple,\n    restframework,\n    wtforms,\n)\nfrom ._internal import ValidationError\n\n\n__version__ = '0.1.3'\n\n__all__ = [\n    'cerberus',\n    'django',\n    'marshmallow',\n    'pyschemes',\n    'restframework',\n    'simple',\n    'ValidationError',\n    'wtforms',\n]\n",
+        "vaa/_aliases.py": "from . import _external, _internal\n\ncerberus = _external.Cerberus\ndjango = _external.Django\nmarshmallow = _external.Marshmallow\npyschemes = _external.PySchemes\nrestframework = _external.RESTFramework\nsimple = _internal.Simple\nwtforms = _external.WTForms\n",
+        "vaa/_django_utils.py": "try:\n    from django.forms.models import model_to_dict\n    from django.db.models import Model\nexcept ImportError:\n    model_to_dict = None\n\n\ndef safe_model_to_dict(model):\n    if model_to_dict is None:\n        return model\n    if isinstance(model, Model):\n        return model_to_dict(model)\n    return model\n",
+        "vaa/_external.py": "\"\"\"Wrappers for validators\n\nUse this classes as wrappers for non-djburger validators\n\"\"\"\n\nfrom ._django_utils import safe_model_to_dict\n\n\nclass _BaseWrapper:\n\n    def __init__(self, validator):\n        self.validator = validator\n\n    def __call__(self, data, **kwargs):\n        obj = self.validator(**kwargs)\n        obj.data = safe_model_to_dict(data)\n        # bound method to obj\n        obj.is_valid = self.is_valid.__get__(obj)\n        return obj\n\n\nclass Django(_BaseWrapper):\n    \"\"\"Wrapper for use Django Form (or ModelForm) as validator.\n    \"\"\"\n\n    def __call__(self, **kwargs):\n        obj = self.validator(**kwargs)\n        return obj\n\n\nclass Marshmallow(_BaseWrapper):\n    \"\"\"Wrapper for use marshmallow scheme as validator.\n    \"\"\"\n\n    # method binded to wrapped walidator\n    @staticmethod\n    def is_valid(self) -> bool:\n        self.cleaned_data, self.errors = self.load(self.data)\n        return not self.errors\n\n\nclass PySchemes(_BaseWrapper):\n    \"\"\"Wrapper for use PySchemes as validator.\n    \"\"\"\n\n    def __call__(self, data, **kwargs):\n        self.data = data\n        return self\n\n    def is_valid(self) -> bool:\n        self.cleaned_data = None\n        self.errors = None\n        try:\n            self.cleaned_data = self.validator.validate(self.data)\n        except Exception as e:\n            self.errors = {'__all__': list(e.args)}\n            return False\n        return True\n\n\nclass Cerberus(_BaseWrapper):\n    \"\"\"Wrapper for use Cerberus as validator.\n    \"\"\"\n\n    def __call__(self, data, **kwargs):\n        self.data = data\n        return self\n\n    def is_valid(self) -> bool:\n        result = self.validator.validate(self.data)\n        self.cleaned_data = self.validator.document\n        self.errors = self.validator.errors\n        return result\n\n\nclass DummyMultyDict(dict):\n    def getlist(self, name):\n        if name not in self:\n            return []\n        return [self[name]]\n\n\nclass WTForms(_BaseWrapper):\n    \"\"\"Wrapper for use WTForms form as validator.\n    \"\"\"\n\n    def __call__(self, data, **kwargs):\n        # if MultiDict passed\n        if hasattr(data, 'getlist'):\n            obj = self.validator(data, **kwargs)\n        else:\n            data = safe_model_to_dict(data)\n            obj = self.validator(DummyMultyDict(data), **kwargs)\n\n        # bound methods to obj\n        obj.is_valid = obj.validate\n        obj.cleaned_data = self.cleaned_data.__get__(obj)\n        return obj\n\n    # should be static to be not attached to the current class\n    @staticmethod\n    @property\n    def cleaned_data(self):\n        return self.data\n\n\nclass RESTFramework(_BaseWrapper):\n    \"\"\"Wrapper for use Django REST Framework serializer as validator.\n    \"\"\"\n\n    def __call__(self, data, **kwargs):\n        data = safe_model_to_dict(data)\n        obj = self.validator(data=data, **kwargs)\n        # bound method to obj\n        obj.is_valid = self.is_valid.__get__(obj)\n        return obj\n\n    # method binded to wrapped validator\n    @staticmethod\n    def is_valid(self) -> bool:\n        result = super(self.__class__, self).is_valid()\n        self.cleaned_data = self.validated_data\n        return result\n",
+        "vaa/_internal.py": "import inspect\n\nfrom ._django_utils import safe_model_to_dict\n\n\nclass ValidationError(ValueError):\n    pass\n\n\nclass BorgDict(dict):\n    def __getattr__(self, name: str):\n        if name in self:\n            return self[name]\n        else:\n            raise AttributeError(name)\n\n\nclass Simple:\n\n    def __init__(self, validator, error='validation error', param='_'):\n        self.error = error\n\n        params = inspect.signature(validator).parameters.keys()\n        if tuple(params) == (param,):\n            self.validator = validator\n        else:\n            self.validator = lambda data, **kwargs: validator(**data, **kwargs)\n\n    def __call__(self, data, **kwargs):\n        self.data = safe_model_to_dict(data)\n        self.kwargs = kwargs\n        return self\n\n    def is_valid(self) -> bool:\n        self.cleaned_data = None\n        self.errors = None\n\n        data = self.data\n        if isinstance(data, dict):\n            BorgDict(self.data)\n        try:\n            result = self.validator(data, **self.kwargs)\n        except ValidationError as exc:\n            result = exc.args[0]\n\n        # ValidationError was returned instead of raising\n        if type(result) is ValidationError:\n            result = result.args[0]\n\n        # returned something falsy\n        if not result:\n            self.errors = {'__all__': [self.error]}\n            return False\n\n        # returned error message\n        if type(result) is str:\n            self.errors = {'__all__': [result]}\n            return False\n\n        # returned dict of errors\n        if type(result) is dict:\n            self.errors = result\n            return False\n\n        # returned list of errors\n        if isinstance(result, (tuple, list, set)):\n            self.errors = {'__all__': list(result)}\n            return False\n\n        # returned something truely\n        self.cleaned_data = self.data\n        return True\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "life4/vaa",
+  "repository_url": "https://github.com/life4/vaa",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires = [\"flit\"]\nbuild-backend = \"flit.buildapi\"\n\n[tool.flit.metadata]\nmodule = \"vaa\"\nauthor = \"Gram Orsinium\"\nauthor-email = \"master_fess@mail.ru\"\nhome-page = \"https://github.com/life4/vaa\"\ndescription-file = \"README.md\"\nclassifiers = [\n    \"Development Status :: 5 - Production/Stable\",\n    \"Environment :: Console\",\n    \"Intended Audience :: Developers\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Programming Language :: Python :: 3.5\",\n    \"Programming Language :: Python :: 3.6\",\n    \"Programming Language :: Python :: 3.7\",\n    \"Programming Language :: Python :: 3\",\n    \"Programming Language :: Python\",\n    \"Topic :: Software Development :: Libraries :: Python Modules\",\n]\n\n\n[tool.flit.metadata.requires-extra]\ntests = [\n  \"pytest\",\n\n  \"cerberus\",\n  \"django\",\n  \"djangorestframework\",\n  \"marshmallow\",\n  \"pyschemes\",\n  \"wtforms\",\n]\n\n[tool.dephell.main]\nfrom = {format = \"flit\", path = \"pyproject.toml\"}\nto = {format = \"setuppy\", path = \"setup.py\"}\n\n[tool.dephell.pytest]\nfrom = {format = \"flit\", path = \"pyproject.toml\"}\nenvs = [\"main\", \"tests\"]\ncommand = \"python -m pytest tests/\"\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires = [\"flit\"]\nbuild-backend = \"flit.buildapi\"\n\n[tool.flit.metadata]\nmodule = \"vaa\"\nauthor = \"Gram Orsinium\"\nauthor-email = \"master_fess@mail.ru\"\nhome-page = \"https://github.com/life4/vaa\"\ndescription-file = \"README.md\"\nclassifiers = [\n    \"Development Status :: 5 - Production/Stable\",\n    \"Environment :: Console\",\n    \"Intended Audience :: Developers\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Programming Language :: Python :: 3.5\",\n    \"Programming Language :: Python :: 3.6\",\n    \"Programming Language :: Python :: 3.7\",\n    \"Programming Language :: Python :: 3\",\n    \"Programming Language :: Python\",\n    \"Topic :: Software Development :: Libraries :: Python Modules\",\n]\n\n\n[tool.flit.metadata.requires-extra]\ntests = [\n  \"pytest\",\n\n  \"cerberus\",\n  \"django\",\n  \"djangorestframework\",\n  \"marshmallow\",\n  \"pyschemes\",\n  \"wtforms\",\n]\n\n[tool.dephell.main]\nfrom = {format = \"flit\", path = \"pyproject.toml\"}\nto = {format = \"setuppy\", path = \"setup.py\"}\n\n[tool.dephell.pytest]\nfrom = {format = \"flit\", path = \"pyproject.toml\"}\nenvs = [\"main\", \"tests\"]\ncommand = \"python -m pytest tests/\"\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA4NWM4ZjhkZjczODBlYWYyZWQ0ZGVhMzEyMGU0YWUyZTg5MWVmNGZiCnBhcmVudCAwMTJkYjQ5YmFkYjI2OGM2NjQ1NzJkNmQ5OTE0NTU3NDY0YjIwOGI4CmF1dGhvciBHcmFtIDxtYXN0ZXJfZmVzc0BtYWlsLnJ1PiAxNTY5OTQ0OTc0ICswMjAwCmNvbW1pdHRlciBHcmFtIDxtYXN0ZXJfZmVzc0BtYWlsLnJ1PiAxNTY5OTQ0OTc0ICswMjAwCgpyZXR1cm4gbGlzdCBvZiBlcnJvcnMgZnJvbSBzaW1wbGUK",
+      "receipt": {
+        "commit": {
+          "message": "return list of errors from simple\n",
+          "parents": [
+            {
+              "sha": "012db49badb268c664572d6d9914557464b208b8"
+            }
+          ],
+          "sha": "65535c0e47fcb8d3c24716395d8b0e34482acd92",
+          "tree": {
+            "sha": "85c8f8df7380eaf2ed4dea3120e4ae2e891ef4fb"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "1cfe32d506079e56a5804b2b56f5dc64fd5d5e5188fa721f2245f6c55d47f3b0",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2019 Gram\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_simple.py": "342939f7079bf983a3ed103861ea1f6d8e3ecf263ca9e5a2572e48282b524ae8",
+          "tests/test_validators.py": "efde2a4919e544ef4b95344edca9ac975613b7af25b30afe916d9163212e0af1",
+          "tests/validators/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/validators/djpost.py": "5aab9ad3c63bcdf1e50f218fdde801fedb43467270a92990c4b35c6a49c2e71e",
+          "tests/validators/post.py": "c03fc43de74e1d0e9d727a731fa4a99794576224843da66a0f549042e6fb6330",
+          "tests/validators/pre.py": "ac12c94e1bcd7456a06a597e27407e59794a9d9517392ca460a05440914a974a",
+          "vaa/__init__.py": "dcc1b3baeed511a4201ddc2fb2ab3fd549c9a2107e554429cbda3b9d3a5b990e",
+          "vaa/_aliases.py": "9928b28ca2055e5bec85a488eb9857cbc7464a1c8c3e4ce77fb4bdf661bd1678",
+          "vaa/_django_utils.py": "b8cc4debb02e8c160af8050dc523147ab3cff7c129227b00b4006b316e6c4ff2",
+          "vaa/_external.py": "30a247f8f51c66712db4c41a65e24536e1f418c0c763a318a75692ed9129b70d",
+          "vaa/_internal.py": "e9bd7de2a4924cef76f57d7afe9df71131b4f208922cb951fde993da942bb875"
+        },
+        "tree": {
+          "sha": "85c8f8df7380eaf2ed4dea3120e4ae2e891ef4fb",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "1ac2e76f55359338dee89f92475a9a7d32c36e6a",
+              "size": 80,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "d32fe899081003e223c2cf6973ed24f1549790ab",
+              "size": 1061,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "7115f3d4d6d103e5a8025841deda4d72439c3a79",
+              "size": 2595,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "049d4d65f93ec9523a3bc1afd6f85c570c591f2a",
+              "size": 1117,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "58e04b4cee39501c59aa61927cb7c595e961fb4f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_simple.py",
+              "sha": "d6b76cd247a842431b3de7ce6698275d5e8468f0",
+              "size": 2152,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_validators.py",
+              "sha": "6d6a22de0a959e1e74006e4abf40ed21b0007afa",
+              "size": 1654,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/validators",
+              "sha": "2d5cdbb538b099cef773de6ccc862b0d1d514904",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/validators/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/validators/djpost.py",
+              "sha": "e6deac672f9b52956c1da114462827f000bdd57a",
+              "size": 491,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/validators/post.py",
+              "sha": "d5cf622bc67ca0d9898d6da25d33af44c95cfbb6",
+              "size": 433,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/validators/pre.py",
+              "sha": "8e467ffe7c258fbaa0be61d0bd6d8ac97eeeff0a",
+              "size": 957,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "vaa",
+              "sha": "e5da6f08b4fe85d867facd8946f9f8e60ea407e7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "vaa/__init__.py",
+              "sha": "1bea93c3322e808548ea33eb8d0c8cf46abfe734",
+              "size": 415,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "vaa/_aliases.py",
+              "sha": "712b8053995f06a0e8dded87ec18fa7af225f587",
+              "size": 254,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "vaa/_django_utils.py",
+              "sha": "d1387796e31727d755b51150016ea8865eace4de",
+              "size": 309,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "vaa/_external.py",
+              "sha": "0b6b19fa7a72d8a32db46a8c32c2499f0194100d",
+              "size": 3145,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "vaa/_internal.py",
+              "sha": "b1cacc32769cedda52a9a1c00a346fba248bb618",
+              "size": 1814,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBjM2QxNzgwNDE2NmM2NmY0MjM4OTdkNzAzNzExZGIyNzBiMzEzN2ZkCnBhcmVudCA2NTUzNWMwZTQ3ZmNiOGQzYzI0NzE2Mzk1ZDhiMGUzNDQ4MmFjZDkyCmF1dGhvciBHcmFtIDxtYXN0ZXJfZmVzc0BtYWlsLnJ1PiAxNTY5OTQ5ODY1ICswMjAwCmNvbW1pdHRlciBHcmFtIDxtYXN0ZXJfZmVzc0BtYWlsLnJ1PiAxNTY5OTQ5ODY1ICswMjAwCgpkbyBib3JnIG9ubHkgZm9yIGRpY3QK",
+      "receipt": {
+        "commit": {
+          "message": "do borg only for dict\n",
+          "parents": [
+            {
+              "sha": "65535c0e47fcb8d3c24716395d8b0e34482acd92"
+            }
+          ],
+          "sha": "bef01cd2176e90a27264e69158f0d214daece917",
+          "tree": {
+            "sha": "c3d17804166c66f423897d703711db270b3137fd"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "1cfe32d506079e56a5804b2b56f5dc64fd5d5e5188fa721f2245f6c55d47f3b0",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2019 Gram\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_simple.py": "342939f7079bf983a3ed103861ea1f6d8e3ecf263ca9e5a2572e48282b524ae8",
+          "tests/test_validators.py": "efde2a4919e544ef4b95344edca9ac975613b7af25b30afe916d9163212e0af1",
+          "tests/validators/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/validators/djpost.py": "5aab9ad3c63bcdf1e50f218fdde801fedb43467270a92990c4b35c6a49c2e71e",
+          "tests/validators/post.py": "c03fc43de74e1d0e9d727a731fa4a99794576224843da66a0f549042e6fb6330",
+          "tests/validators/pre.py": "ac12c94e1bcd7456a06a597e27407e59794a9d9517392ca460a05440914a974a",
+          "vaa/__init__.py": "dcc1b3baeed511a4201ddc2fb2ab3fd549c9a2107e554429cbda3b9d3a5b990e",
+          "vaa/_aliases.py": "9928b28ca2055e5bec85a488eb9857cbc7464a1c8c3e4ce77fb4bdf661bd1678",
+          "vaa/_django_utils.py": "b8cc4debb02e8c160af8050dc523147ab3cff7c129227b00b4006b316e6c4ff2",
+          "vaa/_external.py": "30a247f8f51c66712db4c41a65e24536e1f418c0c763a318a75692ed9129b70d",
+          "vaa/_internal.py": "f48c524422ca82c49fee6595765b698346658e929e73a27b88e365067f7000cf"
+        },
+        "tree": {
+          "sha": "c3d17804166c66f423897d703711db270b3137fd",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "bd08d1fff9fe621beb29a02985b3770005fe7bfb",
+              "size": 100,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "d32fe899081003e223c2cf6973ed24f1549790ab",
+              "size": 1061,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "7115f3d4d6d103e5a8025841deda4d72439c3a79",
+              "size": 2595,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "049d4d65f93ec9523a3bc1afd6f85c570c591f2a",
+              "size": 1117,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "58e04b4cee39501c59aa61927cb7c595e961fb4f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_simple.py",
+              "sha": "d6b76cd247a842431b3de7ce6698275d5e8468f0",
+              "size": 2152,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_validators.py",
+              "sha": "6d6a22de0a959e1e74006e4abf40ed21b0007afa",
+              "size": 1654,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/validators",
+              "sha": "2d5cdbb538b099cef773de6ccc862b0d1d514904",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/validators/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/validators/djpost.py",
+              "sha": "e6deac672f9b52956c1da114462827f000bdd57a",
+              "size": 491,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/validators/post.py",
+              "sha": "d5cf622bc67ca0d9898d6da25d33af44c95cfbb6",
+              "size": 433,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/validators/pre.py",
+              "sha": "8e467ffe7c258fbaa0be61d0bd6d8ac97eeeff0a",
+              "size": 957,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "vaa",
+              "sha": "daf3cda8c9b3afd98d60d5d052061df05080b38f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "vaa/__init__.py",
+              "sha": "1bea93c3322e808548ea33eb8d0c8cf46abfe734",
+              "size": 415,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "vaa/_aliases.py",
+              "sha": "712b8053995f06a0e8dded87ec18fa7af225f587",
+              "size": 254,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "vaa/_django_utils.py",
+              "sha": "d1387796e31727d755b51150016ea8865eace4de",
+              "size": 309,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "vaa/_external.py",
+              "sha": "0b6b19fa7a72d8a32db46a8c32c2499f0194100d",
+              "size": 3145,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "vaa/_internal.py",
+              "sha": "54b7fd4115b4ecf856244a534e0c2a570fac93e4",
+              "size": 1891,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

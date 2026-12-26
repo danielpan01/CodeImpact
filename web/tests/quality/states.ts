@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import type { Report } from "../../src/types";
 import { showEvidence } from "../helpers";
 import { exampleComparison } from "../comparison-example";
+import { semanticExample } from "../semantic-example";
 
 export const states = [
   "entry",
@@ -13,6 +14,7 @@ export const states = [
   "review-limit",
   "comparison",
   "comparison-error",
+  "comparison-withheld",
   "review-plan",
   "evidence",
   "map",
@@ -62,7 +64,7 @@ function readReport(name: string): Report {
 
 export async function renderState(page: Page, state: State, theme: Theme) {
   await page.emulateMedia({ colorScheme: theme });
-  if (state === "comparison" || state === "comparison-error") {
+  if (state.startsWith("comparison")) {
     await page.route("**/*", async (route) => {
       const url = new URL(route.request().url());
       if (
@@ -78,10 +80,21 @@ export async function renderState(page: Page, state: State, theme: Theme) {
       name: "comparison.json",
       mimeType: "application/json",
       buffer: Buffer.from(
-        state === "comparison" ? JSON.stringify(exampleComparison()) : "{}",
+        state === "comparison"
+          ? JSON.stringify(exampleComparison())
+          : state === "comparison-withheld"
+            ? JSON.stringify(semanticExample())
+            : "{}",
       ),
     });
-    if (state === "comparison") {
+    if (state === "comparison-withheld") {
+      await page.getByRole("button", { name: "Removed 1" }).click();
+      await page.locator(".comparison-row > summary").click();
+      const proof = page.locator(".comparison-proof.candidate");
+      await expect(proof).toContainText("Withheld evidence");
+      await proof.getByText("Source locations").click();
+      await proof.locator(".revision-evidence summary").last().click();
+    } else if (state === "comparison") {
       await page.locator(".comparison-row summary").first().click();
       await expect(page.locator(".comparison-proof").first()).toBeVisible();
     } else {

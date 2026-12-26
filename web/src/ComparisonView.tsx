@@ -1,167 +1,394 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import { Icon } from "./Icon";
-import { EdgeEvidence } from "./Evidence";
+import { ComparisonProof } from "./ComparisonProof";
 import {
   readComparison,
+  sides,
+  totals,
+  type Budget,
   type Comparison,
-  type ComparisonDetail,
+  type Side,
 } from "./comparison";
-import { reviewRevisions } from "./review-plan";
+import { filters, selection, type Filter } from "./comparison-selection";
+import { reviewLimits } from "./test-review";
 import "./comparison.css";
 
-const movement = {
-  enters: "Entered",
-  exits: "Left selection",
-  remains: "Retained",
-  outside: "Outside both",
-};
 const pageSize = 25;
-const sides = ["reference", "candidate"] as const;
+const shortcuts = [
+  ["recovered", "Recovered"],
+  ["missed", "Missed"],
+  ["removed", "Removed"],
+  ["displaced", "Displaced"],
+  ["uncertain", "Uncertain"],
+] as const;
 
-function Proof({
-  engine,
-  detail,
+function Metrics({
+  side,
+  view,
+  budget,
 }: {
-  engine: string;
-  detail: ComparisonDetail;
+  side: Side;
+  view: Comparison;
+  budget: Budget;
 }) {
-  const { witness, rank, operations, exit_reason, missing_proof, edges } =
-    detail;
+  const { counts } = useMemo(
+    () => totals(view.rows, side, budget),
+    [view, side, budget],
+  );
+  const { picked, affected, missed, unaffected } = counts;
+  const ratio = (den: number) =>
+    den ? affected + "/" + den : <span aria-label="Undefined">—</span>;
   return (
-    <section className="comparison-proof">
-      <h4>
-        {engine} {rank !== null && <span>· Rank {rank}</span>}
-      </h4>
-      {witness ? (
-        <>
-          <p>
-            {witness.reason} · {reviewRevisions[witness.path_revision]} ·
-            Heuristic {witness.score}
-          </p>
-          {witness.path_revision === "mixed" && (
-            <p>No single revision contains this entire path.</p>
-          )}
-          <ol aria-label="Test to changed dependency">
-            {witness.evidence_path.map((id) => (
-              <li key={id}>
-                <code>{id}</code>
-              </li>
-            ))}
-          </ol>
-          {edges.length > 0 && (
-            <details className="comparison-sites">
-              <summary>Source locations</summary>
-              {edges.map((edge, i) => (
-                <div key={edge.id}>
-                  <b>
-                    Step {i + 1} → {i + 2}
-                  </b>
-                  <EdgeEvidence edge={edge} />
-                </div>
-              ))}
-            </details>
-          )}
-        </>
-      ) : (
-        <p>No recommendation</p>
-      )}
-      {exit_reason && <p>{exit_reason}</p>}
-      {missing_proof && <p>{missing_proof}</p>}
-      {(["base", "head"] as const).map((side) => {
-        const entries = Object.entries(operations[side]);
-        return (
-          entries.length > 0 && (
-            <details className="comparison-operations" key={side}>
-              <summary>
-                {side === "base" ? "Base" : "Head"} operations ·{" "}
-                {entries.length}
-              </summary>
-              {entries.map(([op, [file, start, end]]) => (
-                <div key={op}>
-                  {op.replaceAll("_", " ")}{" "}
-                  <code>
-                    {file}:{start}
-                    {end !== start && "–" + end}
-                  </code>
-                </div>
-              ))}
-            </details>
-          )
-        );
-      })}
+    <section
+      className={"comparison-stats " + side}
+      data-large={view.rows.length >= 100}
+    >
+      <h3>
+        <span>{side === "candidate" ? "Candidate" : "Reference"}</span>{" "}
+        <code>{view[side]}</code>
+      </h3>
+      <dl>
+        <div>
+          <dt>Picked</dt>
+          <dd>{picked}</dd>
+        </div>
+        <div>
+          <dt>Affected</dt>
+          <dd>{affected}</dd>
+        </div>
+        <div>
+          <dt>Missed</dt>
+          <dd>{missed}</dd>
+        </div>
+        <div>
+          <dt>Precision</dt>
+          <dd>{ratio(affected + unaffected)}</dd>
+        </div>
+        <div>
+          <dt>Recall</dt>
+          <dd>{ratio(affected + missed)}</dd>
+        </div>
+      </dl>
     </section>
   );
 }
 
+function FileInfo({ view, budget }: { view: Comparison; budget: Budget }) {
+  const data = view.experiment;
+  return (
+    <details className="comparison-file">
+      <summary>How to read these results</summary>
+      <div>
+        <p>
+          Precision counts affected picks among classified picks. Recall counts
+          affected picks among all affected tests in this pool. A dash means the
+          ratio is undefined. Source judgments cannot predict test failures.
+        </p>
+        <p>
+          Ranks always refer to the full order for the pool. Removed tests no
+          longer have a candidate rank. Displaced tests still have one below the
+          cutoff. Recovered tests are affected picks missed by the reference at
+          this budget.
+        </p>
+        <p>
+          {sides.map((side) => {
+            const c = totals(view.rows, side, budget).counts;
+            return (
+              <span key={side}>
+                <b>{side === "candidate" ? "Candidate" : "Reference"}</b> ·{" "}
+                {c.unaffected} unaffected · {c.uncertain} uncertain ·{" "}
+                {c.unclassified} unclassified · {c.unused} unused slots
+                <br />
+              </span>
+            );
+          })}
+        </p>
+        {data && (
+          <dl>
+            <dt>Population</dt>
+            <dd>{data.population}</dd>
+            {sides.map((s) => (
+              <div key={s}>
+                <dt>
+                  {s === "reference" ? "Reference" : "Candidate"} evidence
+                </dt>
+                <dd>{data.origins[s] ?? "No archived witnesses"}</dd>
+              </div>
+            ))}
+            <dt>Input pair</dt>
+            <dd>
+              <code>{data.inputs_sha256}</code>
+            </dd>
+            <dt>Base snapshot</dt>
+            <dd>
+              <code>{data.base}</code>
+            </dd>
+            <dt>Head snapshot</dt>
+            <dd>
+              <code>{data.head}</code>
+            </dd>
+          </dl>
+        )}
+        <p>
+          <code>
+            {data ? "semantic-comparison-v1" : "impact-comparison-v1"}
+          </code>{" "}
+          · Local file. Use the offline evaluation to verify its source and
+          history.
+        </p>
+      </div>
+    </details>
+  );
+}
+
+function TestRow({
+  item,
+  view,
+  budget,
+  open,
+  select,
+}: {
+  item: ReturnType<typeof selection>;
+  view: Comparison;
+  budget: Budget;
+  open: boolean;
+  select: (id: string | null) => void;
+}) {
+  const summary = useRef<HTMLElement>(null);
+  const { row, matches, label, status } = item;
+  const [file, name] = row.test.split("::");
+  function close() {
+    select(null);
+    summary.current?.focus({ preventScroll: true });
+    summary.current?.scrollIntoView({ block: "nearest" });
+  }
+  function navigate(e: KeyboardEvent<HTMLElement>) {
+    const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
+    if (!keys.includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
+    const entries = Array.from(
+      e.currentTarget
+        .closest(".comparison-list")!
+        .querySelectorAll<HTMLElement>(".comparison-row > summary"),
+    );
+    const index = entries.indexOf(e.currentTarget);
+    e.preventDefault();
+    entries[
+      e.key === "Home"
+        ? 0
+        : e.key === "End"
+          ? entries.length - 1
+          : index + (e.key === "ArrowUp" ? -1 : 1)
+    ]?.focus();
+  }
+  useLayoutEffect(() => {
+    if (open) summary.current?.scrollIntoView({ block: "nearest" });
+  }, [open]);
+  return (
+    <details
+      className="comparison-row"
+      open={open}
+      onKeyDown={(e) => {
+        if (open && e.key === "Escape") {
+          e.stopPropagation();
+          close();
+        }
+      }}
+    >
+      <summary
+        ref={summary}
+        onKeyDown={navigate}
+        onClick={(e) => {
+          e.preventDefault();
+          if (open) close();
+          else select(row.test);
+        }}
+      >
+        <Icon name="chevron" />
+        <span className="comparison-test">
+          <code>{name}</code>
+          <span>{file}</span>
+        </span>
+        <span className="comparison-labels">
+          <b className={matches.removed ? "removed" : status}>{label}</b>
+          <span>
+            {row.label}
+            {matches.missed && " · missed by candidate"}
+          </span>
+        </span>
+        <span className="comparison-rank">
+          <span>
+            <span className="visually-hidden">Reference rank </span>
+            {row.reference.rank ?? "—"}
+          </span>
+          <Icon name="arrow" />
+          <span>
+            <span className="visually-hidden">Candidate rank </span>
+            {row.candidate.rank ?? "—"}
+          </span>
+        </span>
+      </summary>
+      {open && (
+        <>
+          <div className="comparison-sides">
+            {sides.map((side) => (
+              <ComparisonProof
+                key={side}
+                side={side}
+                engine={view[side]}
+                detail={row[side]}
+                budget={budget}
+              />
+            ))}
+          </div>
+          <div className="comparison-return">
+            <button className="text-button" onClick={close}>
+              <Icon name="back" /> Back to test
+            </button>
+          </div>
+        </>
+      )}
+    </details>
+  );
+}
+
 function Results({ view }: { view: Comparison }) {
-  const [filter, setFilter] = useState("all");
+  const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
+  const [budget, setBudget] = useState(view.budget);
   const [offset, setOffset] = useState(0);
+  const [active, setActive] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
-    heading.current?.focus();
+    heading.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
   }, []);
-  const missed = new Set(view.candidate_scores.missed_affected);
+  const all = useMemo(
+    () => view.rows.map((row) => selection(row, budget)),
+    [view, budget],
+  );
+  const counts = useMemo(
+    () =>
+      shortcuts.map(([key, label]) => ({
+        key,
+        label,
+        total: all.filter((item) => item.matches[key]).length,
+      })),
+    [all],
+  );
   const term = query.toLowerCase().trim();
-  const rows = view.rows.filter(
-    (r) =>
-      (filter === "all" ||
-        filter === r.status ||
-        (filter === "missed" && missed.has(r.test)) ||
-        (filter === "changed" && r.reference.rank !== r.candidate.rank)) &&
-      r.test.toLowerCase().includes(term),
+  const rows = useMemo(
+    () =>
+      all.filter(
+        (item) =>
+          item.matches[filter] && item.row.test.toLowerCase().includes(term),
+      ),
+    [all, filter, term],
   );
   const last = Math.min(offset + pageSize, rows.length);
+  function resetPage() {
+    setOffset(0);
+    setActive(null);
+  }
   function move(next: number) {
+    setActive(null);
     setOffset(next);
     list.current?.focus();
     list.current?.scrollIntoView({ block: "start" });
   }
+  function clear() {
+    setFilter("all");
+    setQuery("");
+    resetPage();
+    search.current?.focus();
+  }
   return (
     <>
       <div className="comparison-caption">
-        <h2 ref={heading} tabIndex={-1}>
-          {view.case}
-        </h2>
+        <div>
+          <h2 ref={heading} tabIndex={-1}>
+            {view.case}
+          </h2>
+          <p>
+            {view.repository} ·{" "}
+            {view.pool === "unchanged" ? "Unchanged tests" : "Whole head"} ·{" "}
+            {view.rows.length.toLocaleString("en-US")}{" "}
+            {view.rows.length === 1 ? "test" : "tests"}
+          </p>
+        </div>
+        <div
+          className="comparison-budget"
+          role="group"
+          aria-label="Test budget"
+        >
+          <span>Budget</span>
+          <div>
+            {[...reviewLimits, "all" as const].map((k) => (
+              <button
+                key={k}
+                aria-label={k === "all" ? "All ranks" : "Top " + k}
+                aria-pressed={budget === k}
+                onClick={() => {
+                  setBudget(k);
+                  resetPage();
+                }}
+              >
+                {k === "all" ? "All" : k}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="comparison-overview">
+        <div className="comparison-sides">
+          {sides.map((side) => (
+            <Metrics key={side} side={side} view={view} budget={budget} />
+          ))}
+        </div>
+        <div
+          className="comparison-shortcuts"
+          role="group"
+          aria-label="Filter selection changes"
+        >
+          {counts.map(({ key, label, total }) => (
+            <button
+              key={key}
+              aria-pressed={filter === key}
+              onClick={() => {
+                setFilter(filter === key ? "all" : key);
+                resetPage();
+              }}
+            >
+              {label} <b>{total}</b>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="comparison-note">
         <p>
-          {view.repository} ·{" "}
-          {view.pool === "unchanged" ? "Unchanged tests" : "Whole head"} ·{" "}
-          {view.budget === "all" ? "All ranks" : "Top " + view.budget}
+          <b>Draft labels</b> Based on source review. Counts follow the selected
+          budget.
         </p>
+        <FileInfo view={view} budget={budget} />
       </div>
-      <div className="comparison-sides">
-        {sides.map((side) => {
-          const scores =
-            view[
-              side === "candidate" ? "candidate_scores" : "reference_scores"
-            ];
-          return (
-            <section key={side} className="comparison-stats">
-              <h3>
-                {side === "candidate" ? "Candidate" : "Reference"}{" "}
-                <code>{view[side]}</code>
-              </h3>
-              <div>
-                <span>
-                  <b>{scores.picks.length}</b>Picked
-                </span>
-                <span>
-                  <b>{scores.affected_picks.length}</b>Affected picks
-                </span>
-                <span>
-                  <b>{scores.missed_affected.length}</b>Missed affected
-                </span>
-              </div>
-            </section>
-          );
-        })}
-      </div>
-      <p className="comparison-note">
-        <b>Draft labels</b> reflect source review. Counts apply to this budget.
-        Ranks show the full lists, with a dash for no recommendation.
-      </p>
+      {view.experiment &&
+        sides.some((s) => view.experiment!.origins[s] === null) && (
+          <p className="comparison-limitation">
+            <Icon name="info" /> Historical witness unavailable for{" "}
+            {sides
+              .filter((s) => view.experiment!.origins[s] === null)
+              .map((s) => view[s])
+              .join(" and ")}
+            . Only recorded ranks and selections are shown for that engine.
+          </p>
+        )}
       <section className="comparison-list">
         <div className="test-toolbar">
           <label className="test-search">
@@ -171,25 +398,24 @@ function Results({ view }: { view: Comparison }) {
               type="search"
               placeholder="Test or file name…"
               value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setOffset(0);
+              onChange={(e) => {
+                setQuery(e.target.value);
+                resetPage();
               }}
             />
+            <Icon name="search" />
           </label>
           <label>
             <span>Show tests</span>
             <select
               value={filter}
-              onChange={(event) => {
-                setFilter(event.target.value);
-                setOffset(0);
+              data-active={filter !== "all"}
+              onChange={(e) => {
+                setFilter(e.target.value as Filter);
+                resetPage();
               }}
             >
-              <option value="all">All tests</option>
-              <option value="missed">Candidate missed affected</option>
-              <option value="changed">Rank changed</option>
-              {Object.entries(movement).map(([key, label]) => (
+              {Object.entries(filters).map(([key, label]) => (
                 <option key={key} value={key}>
                   {label}
                 </option>
@@ -199,12 +425,7 @@ function Results({ view }: { view: Comparison }) {
           <button
             className="text-button"
             disabled={filter === "all" && !query}
-            onClick={() => {
-              setFilter("all");
-              setQuery("");
-              setOffset(0);
-              search.current?.focus();
-            }}
+            onClick={clear}
           >
             Clear filters
           </button>
@@ -222,44 +443,22 @@ function Results({ view }: { view: Comparison }) {
             {view.reference} → {view.candidate}
           </span>
         </h3>
-        {rows.length === 0 && (
+        {!rows.length && (
           <p className="empty-state">
-            {view.rows.length === 0
+            {!all.length
               ? "No tests in this pool."
               : "No tests match these filters."}
           </p>
         )}
-        {rows.slice(offset, last).map((r) => (
-          <details key={r.test} className="comparison-row">
-            <summary>
-              <Icon name="chevron" />
-              <span>
-                <code>{r.test}</code>
-                <span className="comparison-labels">
-                  <b className={r.status}>
-                    {r.status === "exits"
-                      ? r.candidate.rank === null
-                        ? "No longer recommended"
-                        : "Displaced"
-                      : movement[r.status]}
-                  </b>{" "}
-                  · {r.label}
-                  {missed.has(r.test) && " · missed by candidate"}
-                </span>
-              </span>
-              <span className="comparison-rank">
-                <span className="visually-hidden">Reference rank </span>
-                {r.reference.rank ?? "—"} <Icon name="arrow" />{" "}
-                <span className="visually-hidden">Candidate rank </span>
-                {r.candidate.rank ?? "—"}
-              </span>
-            </summary>
-            <div className="comparison-sides">
-              {sides.map((side) => (
-                <Proof key={side} engine={view[side]} detail={r[side]} />
-              ))}
-            </div>
-          </details>
+        {rows.slice(offset, last).map((item) => (
+          <TestRow
+            key={item.row.test}
+            item={item}
+            view={view}
+            budget={budget}
+            open={active === item.row.test}
+            select={setActive}
+          />
         ))}
         {rows.length > pageSize && (
           <div className="comparison-page">
@@ -270,6 +469,10 @@ function Results({ view }: { view: Comparison }) {
             >
               Previous
             </button>
+            <span>
+              Page {1 + offset / pageSize} of{" "}
+              {Math.ceil(rows.length / pageSize)}
+            </span>
             <button
               className="secondary"
               disabled={last === rows.length}
@@ -292,25 +495,29 @@ export default function ComparisonView() {
   const [file, setFile] = useState<{ view: Comparison; name: string } | null>(
     null,
   );
-  const [session, setSession] = useState(0);
+  const session = useRef(0);
+  const [opened, setOpened] = useState(0);
   useLayoutEffect(() => {
     if (error) trigger.current?.focus();
-  }, [error]);
+  }, [error, busy]);
   async function open(input: File) {
+    const id = ++session.current;
     setBusy(true);
     setError("");
     try {
       const view = await readComparison(input);
+      if (id !== session.current) return;
       setFile({ view, name: input.name });
-      setSession((s) => s + 1);
+      setOpened(id);
     } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Choose a valid comparison JSON file.",
-      );
+      if (id === session.current)
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "Choose a valid comparison JSON file.",
+        );
     } finally {
-      setBusy(false);
+      if (id === session.current) setBusy(false);
     }
   }
   return (
@@ -318,11 +525,10 @@ export default function ComparisonView() {
       <title>CodeImpact · Offline comparison</title>
       <div className="comparison-heading">
         <div>
-          <span className="eyebrow">Offline experiment</span>
           <h1>Compare recommendations</h1>
           <p>
-            Read one experimental result here. Your file stays on this device
-            and your analysis stays separate.
+            <Icon name="shield" /> Offline experiment · Your file stays on this
+            device
           </p>
         </div>
         <button
@@ -357,22 +563,22 @@ export default function ComparisonView() {
         </div>
       )}
       {file ? (
-        <Results key={session} view={file.view} />
+        <Results key={opened} view={file.view} />
       ) : (
         <section className="comparison-help">
           <h2>Start with a local JSON file</h2>
           <p>
-            From the project root, export a case with the comparison command.
-            Then open the file here.
+            From the project root, export a case with two engines. Choose{" "}
+            <b>Open comparison</b> to inspect the result.
           </p>
           <code>
-            make compare-impact CASE=httpx_retry_sleep BUDGET=5 POOL=unchanged
-            FORMAT=json &gt; comparison.json
+            make export-semantic-comparison CASE=recv_document
+            REFERENCE=receivers CANDIDATE=combined &gt; comparison.json
           </code>
           <p>
-            Accepts draft impact-comparison-v1 files up to 8 MiB. The viewer
-            checks the file structure and ranking counts. Use the CLI to verify
-            the original receipts.
+            Accepts draft semantic-comparison-v1 and impact-comparison-v1 files
+            up to 8 MiB. The viewer checks evidence, ranks and counts. Use the
+            offline evaluation to verify the recorded source.
           </p>
         </section>
       )}

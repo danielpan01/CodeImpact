@@ -1,0 +1,1213 @@
+{
+  "change_url": "https://github.com/flavors/django-graphql-extensions/commit/ac829ef8f556a69a20fa69234b0156d982540126",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/auth/test_decorators.py::AuthDecoratorsTests.test_login_required",
+        "tests/auth/test_decorators.py::AuthDecoratorsTests.test_login_required_permission_denied",
+        "tests/auth/test_decorators.py::AuthDecoratorsTests.test_permission_denied",
+        "tests/auth/test_decorators.py::AuthDecoratorsTests.test_permission_required",
+        "tests/auth/test_decorators.py::AuthDecoratorsTests.test_staff_member_required",
+        "tests/auth/test_decorators.py::AuthDecoratorsTests.test_staff_member_required_permission_denied",
+        "tests/auth/test_decorators.py::AuthDecoratorsTests.test_user_passes_test",
+        "tests/auth/test_decorators.py::AuthDecoratorsTests.test_user_passes_test_permission_denied",
+        "tests/mixins/test_update.py::UpdateMixinTests.test_syntax_error",
+        "tests/mixins/test_update.py::UpdateMixinTests.test_update_group",
+        "tests/mixins/test_update.py::UpdateMixinTests.test_update_group_login_required",
+        "tests/mixins/test_update.py::UpdateMixinTests.test_update_group_not_found",
+        "tests/mixins/test_update_lookup.py::RetrieveMixinTests.test_update_group",
+        "tests/relay/test_lookups.py::LookupsTypesTests.test_lookups",
+        "tests/relay/test_types.py::GraphQLTypesTests.test_global_id",
+        "tests/relay/test_types.py::GraphQLTypesTests.test_global_id_error",
+        "tests/test_utils.py::UtilsTests.test_to_camel",
+        "tests/test_views.py::ViewsTests.test_format_error",
+        "tests/types/test_camel_json.py::CamelJSONTypeTests.test_camel_json",
+        "tests/types/test_choices.py::ChoicesTypeTests.test_choices",
+        "tests/types/test_email.py::EmailTypeTests.test_email",
+        "tests/types/test_timestamp.py::TimestampTypeTests.test_timestamp"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 22,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/auth/test_decorators.py::AuthDecoratorsTests.test_login_required",
+        "tests/auth/test_decorators.py::AuthDecoratorsTests.test_login_required_permission_denied",
+        "tests/auth/test_decorators.py::AuthDecoratorsTests.test_permission_denied",
+        "tests/auth/test_decorators.py::AuthDecoratorsTests.test_permission_required",
+        "tests/auth/test_decorators.py::AuthDecoratorsTests.test_staff_member_required",
+        "tests/auth/test_decorators.py::AuthDecoratorsTests.test_staff_member_required_permission_denied",
+        "tests/auth/test_decorators.py::AuthDecoratorsTests.test_user_passes_test",
+        "tests/auth/test_decorators.py::AuthDecoratorsTests.test_user_passes_test_permission_denied",
+        "tests/mixins/test_update.py::UpdateMixinTests.test_syntax_error",
+        "tests/mixins/test_update.py::UpdateMixinTests.test_update_group",
+        "tests/mixins/test_update.py::UpdateMixinTests.test_update_group_login_required",
+        "tests/mixins/test_update.py::UpdateMixinTests.test_update_group_not_found",
+        "tests/mixins/test_update_lookup.py::RetrieveMixinTests.test_update_group",
+        "tests/relay/test_lookups.py::LookupsTypesTests.test_lookups",
+        "tests/relay/test_types.py::GraphQLTypesTests.test_global_id",
+        "tests/relay/test_types.py::GraphQLTypesTests.test_global_id_error",
+        "tests/test_utils.py::UtilsTests.test_to_camel",
+        "tests/test_views.py::ViewsTests.test_format_error",
+        "tests/types/test_camel_json.py::CamelJSONTypeTests.test_camel_json",
+        "tests/types/test_choices.py::ChoicesTypeTests.test_choices",
+        "tests/types/test_email.py::EmailTypeTests.test_email",
+        "tests/types/test_timestamp.py::TimestampTypeTests.test_timestamp"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 22,
+      "unparseable_files": []
+    }
+  },
+  "id": "sem_graphql",
+  "inputs": {
+    "base": {
+      "files": {
+        "graphql_extensions/__init__.py": "__version__ = '0.0.4'\n",
+        "graphql_extensions/auth/__init__.py": "",
+        "graphql_extensions/auth/decorators.py": "from functools import wraps\n\nfrom .. import exceptions\n\n__all__ = [\n    'user_passes_test',\n    'login_required',\n    'staff_member_required',\n    'permission_required',\n]\n\n\ndef context(f):\n    def decorator(func):\n        def wrapper(*args, **kwargs):\n            info = args[f.__code__.co_varnames.index('info')]\n            return func(info.context, *args, **kwargs)\n        return wrapper\n    return decorator\n\n\ndef user_passes_test(test_func):\n\n    def decorator(f):\n        @wraps(f)\n        @context(f)\n        def wrapper(context, *args, **kwargs):\n            if test_func(context.user):\n                return f(*args, **kwargs)\n            raise exceptions.PermissionDenied()\n        return wrapper\n    return decorator\n\n\nlogin_required = user_passes_test(lambda u: u.is_authenticated)\nstaff_member_required = user_passes_test(lambda u: u.is_active and u.is_staff)\n\n\ndef permission_required(perm):\n    def check_perms(user):\n        if isinstance(perm, str):\n            perms = (perm,)\n        else:\n            perms = perm\n\n        if user.has_perms(perms):\n            return True\n        return False\n    return user_passes_test(check_perms)\n",
+        "graphql_extensions/exceptions.py": "from django.utils.translation import ugettext_lazy as _\n\n\nclass GraphQLError(Exception):\n    default_message = _('A server error occurred')\n    default_code = 'error'\n\n    def __init__(self, message=None, code=None, **data):\n        if message is None:\n            message = self.default_message\n\n        if code is None:\n            code = self.default_code\n\n        self.code = code\n        self.error_data = data\n\n        super().__init__(message)\n\n\nclass PermissionDenied(GraphQLError):\n    default_message = _('You do not have permission to perform this action')\n    default_code = 'permissionDenied'\n\n\nclass ValidationError(GraphQLError):\n    default_message = _('Invalid input')\n    default_code = 'invalid'\n\n\nclass NotFound(GraphQLError):\n    default_message = _('GraphQL object not found')\n    default_code = 'notFound'\n",
+        "graphql_extensions/mixins.py": "from graphene.types.mutation import MutationOptions\n\nfrom .shortcuts import get_object_or_not_found\n\n\nclass RetrieveOptions(MutationOptions):\n    lookup_field = 'pk'\n    lookup_argument = 'id'\n\n\nclass RetrieveMixin:\n\n    @classmethod\n    def __init_subclass_with_meta__(cls, _meta=None, lookup_field=None,\n                                    lookup_argument=None, **options):\n        if _meta is None:\n            _meta = RetrieveOptions(cls)\n\n        if lookup_field is not None:\n            _meta.lookup_field = lookup_field\n\n        if lookup_argument is not None:\n            _meta.lookup_argument = lookup_argument\n\n        super().__init_subclass_with_meta__(_meta=_meta, **options)\n\n    @classmethod\n    def get_queryset(cls, context):\n        assert cls.queryset is not None, (\n            '`{}` should either include a `queryset` attribute, '\n            'or override the `get_queryset()` method.'.format(cls.__name__)\n        )\n\n        return cls.queryset.all()\n\n    @classmethod\n    def get_object(cls, context, **kwargs):\n        assert cls._meta.lookup_argument in kwargs, (\n            'Expected mutation {0} to be called with argument '\n            'named \"{1}\". Fix your argument list, or set the '\n            '`.lookup_field` on the {0}.Meta class.'\n            .format(cls.__name__, cls._meta.lookup_argument)\n        )\n\n        filter_kwargs = {\n            cls._meta.lookup_field: kwargs[cls._meta.lookup_argument],\n        }\n\n        queryset = cls.get_queryset(context)\n        return get_object_or_not_found(queryset, **filter_kwargs)\n\n\nclass UpdateMixin(RetrieveMixin):\n\n    @classmethod\n    def validate(cls, context, instance, **data):\n        return data\n\n    @classmethod\n    def update(cls, context, **kwargs):\n        instance = cls.get_object(context, **kwargs)\n        validated_data = cls.validate(context, instance, **kwargs)\n\n        for attr, value in validated_data.items():\n            setattr(instance, attr, value)\n\n        cls.perform_update(instance)\n        return instance\n\n    @classmethod\n    def perform_update(cls, instance):\n        instance.save()\n",
+        "graphql_extensions/relay/__init__.py": "",
+        "graphql_extensions/relay/lookups.py": "CHOICES_LOOKUPS = ['exact', 'in']\n\nTEXT_LOOKUPS = CHOICES_LOOKUPS + [\n    'iexact', 'contains', 'icontains', 'startswith',\n    'istartswith', 'endswith', 'iendswith', 'regex', 'iregex',\n]\n\nRANGE_LOOKUPS = ['exact', 'gt', 'gte', 'lt', 'lte']\n\nDATETIME_LOOKUPS = RANGE_LOOKUPS + \\\n    ['date__' + lookup for lookup in RANGE_LOOKUPS] + \\\n    ['year', 'month', 'week_day', 'day', 'hour']\n",
+        "graphql_extensions/relay/types.py": "from django.utils.translation import ugettext as _\n\nfrom graphene.types.scalars import Scalar\nfrom graphql.language import ast\nfrom graphql_relay import from_global_id\n\nfrom .. import exceptions\n\n\nclass GlobalID(Scalar):\n\n    @classmethod\n    def serialize(cls, value):\n        return str(value)\n\n    @classmethod\n    def parse_literal(cls, node):\n        if isinstance(node, ast.StringValue):\n            return cls.parse_value(node.value)\n\n    @classmethod\n    def parse_value(cls, value):\n        try:\n            _type, _id = from_global_id(value)\n        except (TypeError, ValueError):\n            raise exceptions.ValidationError(_('ID cannot be resolved'))\n        return int(_id)\n",
+        "graphql_extensions/shortcuts.py": "from django.core.exceptions import ValidationError\nfrom django.http import Http404\nfrom django.shortcuts import get_object_or_404 as _get_object_or_404\n\nfrom . import exceptions\n\n\ndef get_object_or_not_found(queryset, *args, **kwargs):\n    try:\n        return _get_object_or_404(queryset, *args, **kwargs)\n    except (TypeError, ValueError, ValidationError, Http404):\n        raise exceptions.NotFound(**kwargs)\n",
+        "graphql_extensions/testcases.py": "from django.contrib.auth import get_user\nfrom django.core.handlers.wsgi import WSGIRequest\nfrom django.test import Client, RequestFactory, testcases\n\nfrom graphene_django.settings import graphene_settings\n\nfrom .views import GraphQLView\n\n\nclass GraphQLRequestFactory(RequestFactory):\n\n    def execute(self, context, query, variables, extra):\n        response = self._schema.execute(\n            query,\n            context_value=context,\n            variable_values=variables)\n\n        if response.errors is not None:\n            response.errors = [\n                GraphQLView.format_error(error)\n                for error in response.errors\n            ]\n\n        return response\n\n\nclass GraphQLClient(GraphQLRequestFactory, Client):\n\n    def __init__(self, **defaults):\n        super().__init__(**defaults)\n        self._credentials = {}\n        self._schema = graphene_settings.SCHEMA\n\n    def request(self, **request):\n        request = WSGIRequest(self._base_environ(**request))\n\n        if self.session:\n            request.session = self.session\n            request.user = get_user(request)\n        return request\n\n    def credentials(self, **kwargs):\n        self._credentials = kwargs\n\n    def execute(self, query, variables=None, **extra):\n        extra.update(self._credentials)\n        context = self.post('/', **extra)\n        return super().execute(context, query, variables, extra)\n\n    def logout(self):\n        super().logout()\n        self._credentials.pop('HTTP_AUTHORIZATION', None)\n\n\nclass GraphQLTestCase(testcases.TestCase):\n    client_class = GraphQLClient\n",
+        "graphql_extensions/types/__init__.py": "from .camel_json import CamelJSON\nfrom .choices import Choices\nfrom .email import Email\nfrom .timestamp import Timestamp\n\n\n__all__ = [\n    'CamelJSON',\n    'Choices',\n    'Email',\n    'Timestamp',\n]\n",
+        "graphql_extensions/types/camel_json.py": "from graphene.types.generic import GenericScalar\n\nfrom ..utils import dashed_to_camel\n\n\nclass CamelJSON(GenericScalar):\n\n    @classmethod\n    def serialize(cls, value):\n        return dashed_to_camel(value)\n",
+        "graphql_extensions/types/choices.py": "from django.utils.translation import ugettext as _\n\nfrom graphene.types.scalars import Scalar\nfrom graphql.language import ast\n\nfrom .. import exceptions\n\n\nclass Choices(Scalar):\n\n    @classmethod\n    def serialize(cls, value):\n        return str(value)\n\n    @classmethod\n    def parse_literal(cls, node):\n        if isinstance(node, ast.StringValue):\n            return cls.parse_value(node.value)\n\n    @classmethod\n    def parse_value(cls, value):\n        choices = cls.CHOICES\n\n        if hasattr(choices, '_identifier_map'):\n            choices = choices._identifier_map\n\n        if value not in choices:\n            raise exceptions.ValidationError(\n                _('Invalid choice \\'{}\\'').format(value),\n            )\n        return value\n",
+        "graphql_extensions/types/email.py": "from django.core.exceptions import ValidationError\nfrom django.core.validators import validate_email\n\nfrom graphene.types.scalars import Scalar\nfrom graphql.language import ast\n\nfrom .. import exceptions\n\n\nclass Email(Scalar):\n\n    @classmethod\n    def serialize(cls, value):\n        return str(value)\n\n    @classmethod\n    def parse_literal(cls, node):\n        if isinstance(node, ast.StringValue):\n            return cls.parse_value(node.value)\n\n    @classmethod\n    def parse_value(cls, value):\n        try:\n            validate_email(value)\n        except ValidationError as e:\n            raise exceptions.ValidationError(str(e.args[0]))\n        return value\n",
+        "graphql_extensions/types/timestamp.py": "import datetime\n\nfrom graphene.types.scalars import Scalar\nfrom graphql.language import ast\n\n\nclass Timestamp(Scalar):\n\n    @classmethod\n    def serialize(cls, value):\n        return int(value.timestamp())\n\n    @classmethod\n    def parse_literal(cls, node):\n        if isinstance(node, ast.IntValue):\n            return cls.parse_value(node.value)\n\n    @classmethod\n    def parse_value(cls, value):\n        return datetime.datetime.fromtimestamp(value)\n",
+        "graphql_extensions/utils.py": "import re\n\ndashed_to_camel_regex = re.compile(r'(?!^)_([a-zA-Z])')\n\n\ndef dashed_to_camel(dashed_data):\n    data = {}\n    for key, value in dashed_data.items():\n        if isinstance(value, dict):\n            value = dashed_to_camel(value)\n\n        dashed_key = dashed_to_camel_regex.sub(\n            lambda match: match.group(1).upper(), key)\n\n        data[dashed_key] = value\n    return data\n",
+        "graphql_extensions/views.py": "import traceback\nfrom collections import OrderedDict\n\nfrom django.conf import settings\nfrom django.contrib.auth.mixins import LoginRequiredMixin\nfrom django.utils.translation import ugettext as _\n\nfrom graphene_django.views import GraphQLView as BaseGraphQLView\nfrom graphql.error import GraphQLError\nfrom graphql.error import format_error as format_graphql_error\nfrom graphql.error.located_error import GraphQLLocatedError\n\nfrom . import exceptions\n\n\nclass GraphQLView(BaseGraphQLView):\n\n    @staticmethod\n    def format_error(error):\n        if isinstance(error, GraphQLLocatedError):\n            error = error.original_error\n\n        formatted_error = format_graphql_error(error)\n        graphql_error = OrderedDict([('type', error.__class__.__name__)])\n\n        if settings.DEBUG or isinstance(error, (\n            exceptions.GraphQLError,\n            GraphQLError,\n        )):\n            graphql_error['message'] = formatted_error['message']\n        else:\n            # Internal errors must be masked\n            graphql_error['message'] = _('Internal server error')\n\n        if isinstance(error, exceptions.GraphQLError):\n            graphql_error['code'] = error.code\n\n            if error.error_data:\n                graphql_error['data'] = error.error_data\n        else:\n            graphql_error['code'] = 'error'\n\n        if 'location' in formatted_error:\n            graphql_error['location'] = formatted_error['location']\n\n        if error.__traceback__ is not None:\n            info = error.__traceback__.tb_frame.f_locals.get('info')\n\n            if info is not None:\n                graphql_error['path'] = [info.field_name]\n                graphql_error['operation'] = info.operation.operation\n\n        if settings.DEBUG:\n            graphql_error['trace'] = traceback.format_list(\n                traceback.extract_tb(error.__traceback__))\n\n        return graphql_error\n\n\nclass LoginRequiredGraphQLView(LoginRequiredMixin, GraphQLView):\n    \"\"\"Adding login required\"\"\"\n",
+        "setup.py": "#!/usr/bin/env python\n\nimport os\nimport re\n\nfrom setuptools import find_packages, setup\n\n\ndef get_long_description():\n    for filename in ('README.rst',):\n        with open(filename, 'r') as f:\n            yield f.read()\n\n\ndef get_version(package):\n    with open(os.path.join(package, '__init__.py')) as f:\n        pattern = r'^__version__ = [\\'\"]([^\\'\"]*)[\\'\"]'\n        return re.search(pattern, f.read(), re.MULTILINE).group(1)\n\n\nsetup(\n    name='django-graphql-extensions',\n    version=get_version('graphql_extensions'),\n    license='MIT',\n    description='A collection of custom extensions for Django GraphQL',\n    long_description='\\n\\n'.join(get_long_description()),\n    author='mongkok',\n    author_email='domake.io@gmail.com',\n    maintainer='mongkok',\n    url='https://github.com/flavors/django-graphql-extensions/',\n    packages=find_packages(exclude=['tests*']),\n    install_requires=[\n        'Django>=1.11',\n        'graphene-django>=2.0.0',\n    ],\n    classifiers=[\n        'Development Status :: 1 - Planning',\n        'Environment :: Web Environment',\n        'Intended Audience :: Developers',\n        'License :: OSI Approved :: MIT License',\n        'Operating System :: OS Independent',\n        'Programming Language :: Python',\n        'Programming Language :: Python :: 3',\n        'Programming Language :: Python :: 3.4',\n        'Programming Language :: Python :: 3.5',\n        'Programming Language :: Python :: 3.6',\n        'Programming Language :: Python :: 3.7',\n        'Framework :: Django',\n        'Framework :: Django :: 1.11',\n        'Framework :: Django :: 2.0',\n    ],\n    zip_safe=False,\n    tests_require=[\n        'Django>=1.11',\n        'graphene-django>=2.0.0',\n    ],\n    package_data={\n        'graphql_extensions': [\n            'locale/*/LC_MESSAGES/django.po',\n            'locale/*/LC_MESSAGES/django.mo',\n        ],\n    },\n)\n",
+        "tests/__init__.py": "",
+        "tests/auth/__init__.py": "",
+        "tests/auth/test_decorators.py": "from unittest.mock import Mock\n\nfrom django.contrib.auth import models\n\nfrom graphql_extensions import exceptions\nfrom graphql_extensions.auth import decorators\n\nfrom ..testcases import UserTestCase\n\n\ndef info_mock(user):\n    return Mock(context=Mock(user=user))\n\n\nclass AuthDecoratorsTests(UserTestCase):\n\n    def test_user_passes_test(self):\n\n        @decorators.user_passes_test(lambda u: u.pk == self.user.pk)\n        def wrapped(info):\n            \"\"\"Decorated function\"\"\"\n\n        result = wrapped(info_mock(self.user))\n        self.assertIsNone(result)\n\n    def test_user_passes_test_permission_denied(self):\n\n        @decorators.user_passes_test(lambda u: u.pk == self.user.pk + 1)\n        def wrapped(info):\n            \"\"\"Decorated function\"\"\"\n\n        with self.assertRaises(exceptions.PermissionDenied):\n            wrapped(info_mock(self.user))\n\n    def test_login_required(self):\n\n        @decorators.login_required\n        def wrapped(info):\n            \"\"\"Decorated function\"\"\"\n\n        result = wrapped(info_mock(self.user))\n        self.assertIsNone(result)\n\n    def test_login_required_permission_denied(self):\n\n        @decorators.login_required\n        def wrapped(info):\n            \"\"\"Decorated function\"\"\"\n\n        with self.assertRaises(exceptions.PermissionDenied):\n            wrapped(info_mock(models.AnonymousUser()))\n\n    def test_staff_member_required(self):\n\n        @decorators.staff_member_required\n        def wrapped(info):\n            \"\"\"Decorated function\"\"\"\n\n        self.user.is_staff = True\n        result = wrapped(info_mock(self.user))\n\n        self.assertIsNone(result)\n\n    def test_staff_member_required_permission_denied(self):\n\n        @decorators.staff_member_required\n        def wrapped(info):\n            \"\"\"Decorated function\"\"\"\n\n        with self.assertRaises(exceptions.PermissionDenied):\n            wrapped(info_mock(self.user))\n\n    def test_permission_required(self):\n\n        @decorators.permission_required('auth.add_user')\n        def wrapped(info):\n            \"\"\"Decorated function\"\"\"\n\n        perm = models.Permission.objects.get(codename='add_user')\n        self.user.user_permissions.add(perm)\n\n        result = wrapped(info_mock(self.user))\n        self.assertIsNone(result)\n\n    def test_permission_denied(self):\n\n        @decorators.permission_required(['auth.add_user', 'auth.change_user'])\n        def wrapped(info):\n            \"\"\"Decorated function\"\"\"\n\n        with self.assertRaises(exceptions.PermissionDenied):\n            wrapped(info_mock(self.user))\n",
+        "tests/mixins/__init__.py": "",
+        "tests/mixins/test_update.py": "from ..testcases import GroupTestCase\n\n\nclass UpdateMixinTests(GroupTestCase):\n\n    def execute(self, arguments):\n        query = '''\n        mutation UpdateGroup($id: Int!, $name: String!) {\n          updateGroup(id: $id, name: $name) {\n            group {\n              name\n            }\n          }\n        }'''\n\n        return self.client.execute(query, arguments)\n\n    def test_update_group(self):\n        self.group.user_set.add(self.user)\n        self.client.force_login(self.user)\n\n        response = self.execute({\n            'id': self.group.pk,\n            'name': '-updated-',\n        })\n\n        data = response.data['updateGroup']['group']\n        self.assertTrue(data['name'], '-updated-')\n\n    def test_update_group_not_found(self):\n        self.group.user_set.add(self.user)\n        self.client.force_login(self.user)\n\n        response = self.execute({\n            'id': 0,\n            'name': '-updated-',\n        })\n\n        self.assertTrue(response.errors)\n\n    def test_update_group_login_required(self):\n        self.group.user_set.add(self.user)\n\n        response = self.execute({\n            'id': self.group.pk,\n            'name': '-updated-',\n        })\n\n        self.assertTrue(response.errors)\n\n    def test_syntax_error(self):\n        response = self.client.execute('mutation')\n        self.assertTrue(response.errors)\n",
+        "tests/mixins/test_update_lookup.py": "from ..testcases import GroupTestCase\n\n\nclass RetrieveMixinTests(GroupTestCase):\n\n    def execute(self, arguments):\n        query = '''\n        mutation UpdateGroupLookup($name: String!) {\n          updateGroupLookup(name: $name) {\n            group {\n              name\n            }\n          }\n        }'''\n\n        return self.client.execute(query, arguments)\n\n    def test_update_group(self):\n        self.group.user_set.add(self.user)\n        self.client.force_login(self.user)\n\n        response = self.execute({\n            'name': self.group.name,\n        })\n\n        data = response.data['updateGroupLookup']['group']\n        self.assertTrue(data['name'], self.group.name)\n",
+        "tests/relay/__init__.py": "",
+        "tests/relay/test_lookups.py": "from django.test import TestCase\n\nfrom graphql_extensions.relay import lookups\n\n\nclass LookupsTypesTests(TestCase):\n\n    def test_lookups(self):\n        self.assertTrue(lookups.TEXT_LOOKUPS)\n",
+        "tests/relay/test_types.py": "import random\n\nfrom django.test import TestCase\n\nfrom graphql.language import ast\nfrom graphql_relay import to_global_id\n\nfrom graphql_extensions import exceptions\nfrom graphql_extensions.relay import types\n\n\nclass GraphQLTypesTests(TestCase):\n\n    def test_global_id(self):\n        global_id_type = types.GlobalID()\n        random_id = random.randint(1, 10 ** 10)\n        global_id = to_global_id('Test', random_id)\n        node = ast.StringValue(global_id)\n\n        self.assertEqual(global_id_type.serialize(global_id), global_id)\n        self.assertEqual(global_id_type.parse_literal(node), random_id)\n\n    def test_global_id_error(self):\n        global_id_type = types.GlobalID()\n        node = ast.StringValue('invalid')\n\n        with self.assertRaises(exceptions.ValidationError):\n            global_id_type.parse_literal(node)\n",
+        "tests/schema.py": "from django.contrib.auth import get_user_model\nfrom django.contrib.auth.models import Group\n\nimport graphene\nfrom graphene_django import DjangoObjectType\n\nfrom graphql_extensions import mixins\nfrom graphql_extensions.auth.decorators import login_required\n\n\nclass UserType(DjangoObjectType):\n\n    class Meta:\n        model = get_user_model()\n\n\nclass GroupType(DjangoObjectType):\n\n    class Meta:\n        model = Group\n\n\nclass Query(graphene.ObjectType):\n    me = graphene.Field(UserType)\n\n    @login_required\n    def resolve_me(self, info, **kwargs):\n        return info.context.user\n\n\nclass UpdateGroupMutation(mixins.UpdateMixin, graphene.Mutation):\n    group = graphene.Field(GroupType)\n\n    class Meta:\n        abstract = True\n\n    @classmethod\n    def get_queryset(cls, info, **kwargs):\n        return info.context.user.groups.all()\n\n    @classmethod\n    @login_required\n    def mutate(cls, root, info, **kwargs):\n        group = cls.update(info, **kwargs)\n        return cls(group=group)\n\n\nclass UpdateGroup(UpdateGroupMutation):\n\n    class Arguments:\n        id = graphene.Int(required=True)\n        name = graphene.String()\n\n\nclass UpdateGroupLookup(UpdateGroupMutation):\n\n    class Meta:\n        lookup_field = 'name'\n        lookup_argument = 'name'\n\n    class Arguments:\n        name = graphene.String(required=True)\n\n\nclass Mutations(graphene.ObjectType):\n    update_group = UpdateGroup.Field()\n    update_group_lookup = UpdateGroupLookup.Field()\n\n\nschema = graphene.Schema(query=Query, mutation=Mutations)\n",
+        "tests/settings.py": "INSTALLED_APPS = [\n    'django.contrib.auth',\n    'django.contrib.contenttypes',\n    'django.contrib.sessions',\n]\n\nDATABASES = {\n    'default': {\n        'ENGINE': 'django.db.backends.sqlite3',\n    },\n}\n\nSECRET_KEY = 'test'\n\nAUTHENTICATION_BACKENDS = [\n    'django.contrib.auth.backends.ModelBackend',\n]\n\nGRAPHENE = {\n    'SCHEMA': 'tests.schema.schema',\n}\n",
+        "tests/test_utils.py": "from django.test import TestCase\n\nfrom graphql_extensions import utils\n\n\nclass UtilsTests(TestCase):\n\n    def test_to_camel(self):\n        camel = utils.dashed_to_camel({\n            'a_b': {\n                'a_c': True,\n            },\n        })\n\n        self.assertTrue(camel['aB']['aC'])\n",
+        "tests/test_views.py": "from django.test import TestCase\n\nfrom graphql_extensions.views import GraphQLView\n\n\nclass ViewsTests(TestCase):\n\n    def test_format_error(self):\n        error = ValueError()\n        formatted_error = GraphQLView.format_error(error)\n        self.assertEqual(formatted_error['code'], 'error')\n",
+        "tests/testcases.py": "from django.contrib.auth import get_user_model\nfrom django.contrib.auth.models import Group\n\nfrom graphql_extensions.testcases import GraphQLTestCase\n\n\nclass UserTestCase(GraphQLTestCase):\n\n    def setUp(self):\n        self.user = get_user_model().objects.create_user(\n            username='test',\n            password='dolphins')\n\n\nclass GroupTestCase(UserTestCase):\n\n    def setUp(self):\n        super().setUp()\n        self.group = Group.objects.create(name='flavors')\n",
+        "tests/types/__init__.py": "",
+        "tests/types/test_camel_json.py": "from django.test import TestCase\n\nfrom graphql_extensions import types\n\n\nclass CamelJSONTypeTests(TestCase):\n\n    def test_camel_json(self):\n        json_type = types.CamelJSON()\n        self.assertIn('aB', json_type.serialize({'a_b': None}).keys())\n",
+        "tests/types/test_choices.py": "from django.test import TestCase\n\nfrom graphql.language import ast\n\nfrom graphql_extensions import types\n\n\nclass ChoicesTypeTests(TestCase):\n\n    def test_choices(self):\n        value = 'test'\n\n        class TestChoices(types.Choices):\n            CHOICES = (value,)\n\n        choices_type = TestChoices()\n        node = ast.StringValue(value)\n\n        self.assertEqual(choices_type.serialize(value), value)\n        self.assertEqual(choices_type.parse_literal(node), value)\n",
+        "tests/types/test_email.py": "from django.test import TestCase\n\nfrom graphql.language import ast\n\nfrom graphql_extensions import exceptions, types\n\n\nclass EmailTypeTests(TestCase):\n\n    def test_email(self):\n        email = 'do@make.test'\n        email_type = types.Email()\n        node = ast.StringValue(email)\n\n        self.assertEqual(email_type.serialize(email), email)\n        self.assertEqual(email_type.parse_literal(node), email)\n\n        with self.assertRaises(exceptions.ValidationError):\n            email_type.parse_value('invalid')\n",
+        "tests/types/test_timestamp.py": "import datetime\n\nfrom django.test import TestCase\n\nfrom graphql.language import ast\n\nfrom graphql_extensions import types\n\n\nclass TimestampTypeTests(TestCase):\n\n    def test_timestamp(self):\n        now = datetime.datetime.now()\n        timestamp_type = types.Timestamp()\n        node = ast.IntValue(now.timestamp())\n\n        self.assertEqual(timestamp_type.serialize(now), int(now.timestamp()))\n        self.assertEqual(timestamp_type.parse_literal(node), now)\n"
+      }
+    },
+    "head": {
+      "files": {
+        "graphql_extensions/__init__.py": "__version__ = '0.0.4'\n",
+        "graphql_extensions/auth/__init__.py": "",
+        "graphql_extensions/auth/decorators.py": "from functools import wraps\n\nfrom .. import exceptions\n\n__all__ = [\n    'user_passes_test',\n    'login_required',\n    'staff_member_required',\n    'permission_required',\n]\n\n\ndef context(f):\n    def decorator(func):\n        def wrapper(*args, **kwargs):\n            info = args[f.__code__.co_varnames.index('info')]\n            return func(info.context, *args, **kwargs)\n        return wrapper\n    return decorator\n\n\ndef user_passes_test(test_func):\n\n    def decorator(f):\n        @wraps(f)\n        @context(f)\n        def wrapper(context, *args, **kwargs):\n            if test_func(context.user):\n                return f(*args, **kwargs)\n            raise exceptions.PermissionDenied()\n        return wrapper\n    return decorator\n\n\nlogin_required = user_passes_test(lambda u: u.is_authenticated)\nstaff_member_required = user_passes_test(lambda u: u.is_active and u.is_staff)\n\n\ndef permission_required(perm):\n    def check_perms(user):\n        if isinstance(perm, str):\n            perms = (perm,)\n        else:\n            perms = perm\n\n        if user.has_perms(perms):\n            return True\n        return False\n    return user_passes_test(check_perms)\n",
+        "graphql_extensions/exceptions.py": "from django.utils.translation import ugettext_lazy as _\n\n\nclass GraphQLError(Exception):\n    default_message = _('A server error occurred')\n    default_code = 'error'\n\n    def __init__(self, message=None, code=None, **data):\n        if message is None:\n            message = self.default_message\n\n        if code is None:\n            code = self.default_code\n\n        self.code = code\n        self.error_data = data\n\n        super().__init__(message)\n\n\nclass PermissionDenied(GraphQLError):\n    default_message = _('You do not have permission to perform this action')\n    default_code = 'permissionDenied'\n\n\nclass ValidationError(GraphQLError):\n    default_message = _('Invalid input')\n    default_code = 'invalid'\n\n\nclass NotFound(GraphQLError):\n    default_message = _('GraphQL object not found')\n    default_code = 'notFound'\n",
+        "graphql_extensions/mixins.py": "from graphene.types.mutation import MutationOptions\n\nfrom .shortcuts import get_object_or_not_found\n\n\nclass RetrieveOptions(MutationOptions):\n    lookup_field = 'pk'\n    lookup_argument = 'id'\n\n\nclass RetrieveMixin:\n\n    @classmethod\n    def __init_subclass_with_meta__(cls, _meta=None, lookup_field=None,\n                                    lookup_argument=None, **options):\n        if _meta is None:\n            _meta = RetrieveOptions(cls)\n\n        if lookup_field is not None:\n            _meta.lookup_field = lookup_field\n\n        if lookup_argument is not None:\n            _meta.lookup_argument = lookup_argument\n\n        super().__init_subclass_with_meta__(_meta=_meta, **options)\n\n    @classmethod\n    def get_queryset(cls, context):\n        assert cls.queryset is not None, (\n            '`{}` should either include a `queryset` attribute, '\n            'or override the `get_queryset()` method.'.format(cls.__name__)\n        )\n\n        return cls.queryset.all()\n\n    @classmethod\n    def get_object(cls, context, **kwargs):\n        assert cls._meta.lookup_argument in kwargs, (\n            'Expected mutation {0} to be called with argument '\n            'named \"{1}\". Fix your argument list, or set the '\n            '`.lookup_field` on the {0}.Meta class.'\n            .format(cls.__name__, cls._meta.lookup_argument)\n        )\n\n        filter_kwargs = {\n            cls._meta.lookup_field: kwargs[cls._meta.lookup_argument],\n        }\n\n        queryset = cls.get_queryset(context)\n        return get_object_or_not_found(queryset, **filter_kwargs)\n\n\nclass UpdateMixin(RetrieveMixin):\n\n    @classmethod\n    def validate(cls, context, instance, **data):\n        return data\n\n    @classmethod\n    def update(cls, context, **kwargs):\n        instance = cls.get_object(context, **kwargs)\n        validated_data = cls.validate(context, instance, **kwargs)\n\n        for attr, value in validated_data.items():\n            setattr(instance, attr, value)\n\n        cls.perform_update(instance)\n        return instance\n\n    @classmethod\n    def perform_update(cls, instance):\n        instance.save()\n",
+        "graphql_extensions/relay/__init__.py": "",
+        "graphql_extensions/relay/lookups.py": "CHOICES_LOOKUPS = ['exact', 'in']\n\nTEXT_LOOKUPS = CHOICES_LOOKUPS + [\n    'iexact', 'contains', 'icontains', 'startswith',\n    'istartswith', 'endswith', 'iendswith', 'regex', 'iregex',\n]\n\nRANGE_LOOKUPS = ['exact', 'gt', 'gte', 'lt', 'lte']\n\nDATETIME_LOOKUPS = RANGE_LOOKUPS + \\\n    ['date__' + lookup for lookup in RANGE_LOOKUPS] + \\\n    ['year', 'month', 'week_day', 'day', 'hour']\n",
+        "graphql_extensions/relay/types.py": "from django.utils.translation import ugettext as _\n\nfrom graphene.types.scalars import Scalar\nfrom graphql.language import ast\nfrom graphql_relay import from_global_id\n\nfrom .. import exceptions\n\n\nclass GlobalID(Scalar):\n\n    @classmethod\n    def serialize(cls, value):\n        return str(value)\n\n    @classmethod\n    def parse_literal(cls, node):\n        if isinstance(node, ast.StringValue):\n            return cls.parse_value(node.value)\n\n    @classmethod\n    def parse_value(cls, value):\n        try:\n            _type, _id = from_global_id(value)\n        except (TypeError, ValueError):\n            raise exceptions.ValidationError(_('ID cannot be resolved'))\n        return int(_id)\n",
+        "graphql_extensions/shortcuts.py": "from django.core.exceptions import ValidationError\nfrom django.http import Http404\nfrom django.shortcuts import get_object_or_404 as _get_object_or_404\n\nfrom . import exceptions\n\n\ndef get_object_or_not_found(queryset, *args, **kwargs):\n    try:\n        return _get_object_or_404(queryset, *args, **kwargs)\n    except (TypeError, ValueError, ValidationError, Http404):\n        raise exceptions.NotFound(**kwargs)\n",
+        "graphql_extensions/testcases.py": "from django.contrib.auth import get_user\nfrom django.core.handlers.wsgi import WSGIRequest\nfrom django.test import Client, RequestFactory, testcases\n\nfrom graphene_django.settings import graphene_settings\n\nfrom .views import GraphQLView\n\n\nclass GraphQLRequestFactory(RequestFactory):\n\n    def execute(self, context, query, variables, extra):\n        response = self._schema.execute(\n            query,\n            context=context,\n            variables=variables)\n\n        if response.errors is not None:\n            response.errors = [\n                GraphQLView.format_error(error)\n                for error in response.errors\n            ]\n\n        return response\n\n\nclass GraphQLClient(GraphQLRequestFactory, Client):\n\n    def __init__(self, **defaults):\n        super().__init__(**defaults)\n        self._credentials = {}\n        self._schema = graphene_settings.SCHEMA\n\n    def request(self, **request):\n        request = WSGIRequest(self._base_environ(**request))\n\n        if self.session:\n            request.session = self.session\n            request.user = get_user(request)\n        return request\n\n    def credentials(self, **kwargs):\n        self._credentials = kwargs\n\n    def execute(self, query, variables=None, **extra):\n        extra.update(self._credentials)\n        context = self.post('/', **extra)\n        return super().execute(context, query, variables, extra)\n\n    def logout(self):\n        super().logout()\n        self._credentials.pop('HTTP_AUTHORIZATION', None)\n\n\nclass GraphQLTestCase(testcases.TestCase):\n    client_class = GraphQLClient\n",
+        "graphql_extensions/types/__init__.py": "from .camel_json import CamelJSON\nfrom .choices import Choices\nfrom .email import Email\nfrom .timestamp import Timestamp\n\n\n__all__ = [\n    'CamelJSON',\n    'Choices',\n    'Email',\n    'Timestamp',\n]\n",
+        "graphql_extensions/types/camel_json.py": "from graphene.types.generic import GenericScalar\n\nfrom ..utils import dashed_to_camel\n\n\nclass CamelJSON(GenericScalar):\n\n    @classmethod\n    def serialize(cls, value):\n        return dashed_to_camel(value)\n",
+        "graphql_extensions/types/choices.py": "from django.utils.translation import ugettext as _\n\nfrom graphene.types.scalars import Scalar\nfrom graphql.language import ast\n\nfrom .. import exceptions\n\n\nclass Choices(Scalar):\n\n    @classmethod\n    def serialize(cls, value):\n        return str(value)\n\n    @classmethod\n    def parse_literal(cls, node):\n        if isinstance(node, ast.StringValue):\n            return cls.parse_value(node.value)\n\n    @classmethod\n    def parse_value(cls, value):\n        choices = cls.CHOICES\n\n        if hasattr(choices, '_identifier_map'):\n            choices = choices._identifier_map\n\n        if value not in choices:\n            raise exceptions.ValidationError(\n                _('Invalid choice \\'{}\\'').format(value),\n            )\n        return value\n",
+        "graphql_extensions/types/email.py": "from django.core.exceptions import ValidationError\nfrom django.core.validators import validate_email\n\nfrom graphene.types.scalars import Scalar\nfrom graphql.language import ast\n\nfrom .. import exceptions\n\n\nclass Email(Scalar):\n\n    @classmethod\n    def serialize(cls, value):\n        return str(value)\n\n    @classmethod\n    def parse_literal(cls, node):\n        if isinstance(node, ast.StringValue):\n            return cls.parse_value(node.value)\n\n    @classmethod\n    def parse_value(cls, value):\n        try:\n            validate_email(value)\n        except ValidationError as e:\n            raise exceptions.ValidationError(str(e.args[0]))\n        return value\n",
+        "graphql_extensions/types/timestamp.py": "import datetime\n\nfrom graphene.types.scalars import Scalar\nfrom graphql.language import ast\n\n\nclass Timestamp(Scalar):\n\n    @classmethod\n    def serialize(cls, value):\n        return int(value.timestamp())\n\n    @classmethod\n    def parse_literal(cls, node):\n        if isinstance(node, ast.IntValue):\n            return cls.parse_value(node.value)\n\n    @classmethod\n    def parse_value(cls, value):\n        return datetime.datetime.fromtimestamp(value)\n",
+        "graphql_extensions/utils.py": "import re\n\ndashed_to_camel_regex = re.compile(r'(?!^)_([a-zA-Z])')\n\n\ndef dashed_to_camel(dashed_data):\n    data = {}\n    for key, value in dashed_data.items():\n        if isinstance(value, dict):\n            value = dashed_to_camel(value)\n\n        dashed_key = dashed_to_camel_regex.sub(\n            lambda match: match.group(1).upper(), key)\n\n        data[dashed_key] = value\n    return data\n",
+        "graphql_extensions/views.py": "import traceback\nfrom collections import OrderedDict\n\nfrom django.conf import settings\nfrom django.contrib.auth.mixins import LoginRequiredMixin\nfrom django.utils.translation import ugettext as _\n\nfrom graphene_django.views import GraphQLView as BaseGraphQLView\nfrom graphql.error import GraphQLError\nfrom graphql.error import format_error as format_graphql_error\nfrom graphql.error.located_error import GraphQLLocatedError\n\nfrom . import exceptions\n\n\nclass GraphQLView(BaseGraphQLView):\n\n    @staticmethod\n    def format_error(error):\n        if isinstance(error, GraphQLLocatedError):\n            error = error.original_error\n\n        formatted_error = format_graphql_error(error)\n        graphql_error = OrderedDict([('type', error.__class__.__name__)])\n\n        if settings.DEBUG or isinstance(error, (\n            exceptions.GraphQLError,\n            GraphQLError,\n        )):\n            graphql_error['message'] = formatted_error['message']\n        else:\n            # Internal errors must be masked\n            graphql_error['message'] = _('Internal server error')\n\n        if isinstance(error, exceptions.GraphQLError):\n            graphql_error['code'] = error.code\n\n            if error.error_data:\n                graphql_error['data'] = error.error_data\n        else:\n            graphql_error['code'] = 'error'\n\n        if 'location' in formatted_error:\n            graphql_error['location'] = formatted_error['location']\n\n        if error.__traceback__ is not None:\n            info = error.__traceback__.tb_frame.f_locals.get('info')\n\n            if info is not None:\n                graphql_error['path'] = [info.field_name]\n                graphql_error['operation'] = info.operation.operation\n\n        if settings.DEBUG:\n            graphql_error['trace'] = traceback.format_list(\n                traceback.extract_tb(error.__traceback__))\n\n        return graphql_error\n\n\nclass LoginRequiredGraphQLView(LoginRequiredMixin, GraphQLView):\n    \"\"\"Adding login required\"\"\"\n",
+        "setup.py": "#!/usr/bin/env python\n\nimport os\nimport re\n\nfrom setuptools import find_packages, setup\n\n\ndef get_long_description():\n    for filename in ('README.rst',):\n        with open(filename, 'r') as f:\n            yield f.read()\n\n\ndef get_version(package):\n    with open(os.path.join(package, '__init__.py')) as f:\n        pattern = r'^__version__ = [\\'\"]([^\\'\"]*)[\\'\"]'\n        return re.search(pattern, f.read(), re.MULTILINE).group(1)\n\n\nsetup(\n    name='django-graphql-extensions',\n    version=get_version('graphql_extensions'),\n    license='MIT',\n    description='A collection of custom extensions for Django GraphQL',\n    long_description='\\n\\n'.join(get_long_description()),\n    author='mongkok',\n    author_email='domake.io@gmail.com',\n    maintainer='mongkok',\n    url='https://github.com/flavors/django-graphql-extensions/',\n    packages=find_packages(exclude=['tests*']),\n    install_requires=[\n        'Django>=1.11',\n        'graphene-django>=2.0.0',\n    ],\n    classifiers=[\n        'Development Status :: 1 - Planning',\n        'Environment :: Web Environment',\n        'Intended Audience :: Developers',\n        'License :: OSI Approved :: MIT License',\n        'Operating System :: OS Independent',\n        'Programming Language :: Python',\n        'Programming Language :: Python :: 3',\n        'Programming Language :: Python :: 3.4',\n        'Programming Language :: Python :: 3.5',\n        'Programming Language :: Python :: 3.6',\n        'Programming Language :: Python :: 3.7',\n        'Framework :: Django',\n        'Framework :: Django :: 1.11',\n        'Framework :: Django :: 2.0',\n    ],\n    zip_safe=False,\n    tests_require=[\n        'Django>=1.11',\n        'graphene-django>=2.0.0',\n    ],\n    package_data={\n        'graphql_extensions': [\n            'locale/*/LC_MESSAGES/django.po',\n            'locale/*/LC_MESSAGES/django.mo',\n        ],\n    },\n)\n",
+        "tests/__init__.py": "",
+        "tests/auth/__init__.py": "",
+        "tests/auth/test_decorators.py": "from unittest.mock import Mock\n\nfrom django.contrib.auth import models\n\nfrom graphql_extensions import exceptions\nfrom graphql_extensions.auth import decorators\n\nfrom ..testcases import UserTestCase\n\n\ndef info_mock(user):\n    return Mock(context=Mock(user=user))\n\n\nclass AuthDecoratorsTests(UserTestCase):\n\n    def test_user_passes_test(self):\n\n        @decorators.user_passes_test(lambda u: u.pk == self.user.pk)\n        def wrapped(info):\n            \"\"\"Decorated function\"\"\"\n\n        result = wrapped(info_mock(self.user))\n        self.assertIsNone(result)\n\n    def test_user_passes_test_permission_denied(self):\n\n        @decorators.user_passes_test(lambda u: u.pk == self.user.pk + 1)\n        def wrapped(info):\n            \"\"\"Decorated function\"\"\"\n\n        with self.assertRaises(exceptions.PermissionDenied):\n            wrapped(info_mock(self.user))\n\n    def test_login_required(self):\n\n        @decorators.login_required\n        def wrapped(info):\n            \"\"\"Decorated function\"\"\"\n\n        result = wrapped(info_mock(self.user))\n        self.assertIsNone(result)\n\n    def test_login_required_permission_denied(self):\n\n        @decorators.login_required\n        def wrapped(info):\n            \"\"\"Decorated function\"\"\"\n\n        with self.assertRaises(exceptions.PermissionDenied):\n            wrapped(info_mock(models.AnonymousUser()))\n\n    def test_staff_member_required(self):\n\n        @decorators.staff_member_required\n        def wrapped(info):\n            \"\"\"Decorated function\"\"\"\n\n        self.user.is_staff = True\n        result = wrapped(info_mock(self.user))\n\n        self.assertIsNone(result)\n\n    def test_staff_member_required_permission_denied(self):\n\n        @decorators.staff_member_required\n        def wrapped(info):\n            \"\"\"Decorated function\"\"\"\n\n        with self.assertRaises(exceptions.PermissionDenied):\n            wrapped(info_mock(self.user))\n\n    def test_permission_required(self):\n\n        @decorators.permission_required('auth.add_user')\n        def wrapped(info):\n            \"\"\"Decorated function\"\"\"\n\n        perm = models.Permission.objects.get(codename='add_user')\n        self.user.user_permissions.add(perm)\n\n        result = wrapped(info_mock(self.user))\n        self.assertIsNone(result)\n\n    def test_permission_denied(self):\n\n        @decorators.permission_required(['auth.add_user', 'auth.change_user'])\n        def wrapped(info):\n            \"\"\"Decorated function\"\"\"\n\n        with self.assertRaises(exceptions.PermissionDenied):\n            wrapped(info_mock(self.user))\n",
+        "tests/mixins/__init__.py": "",
+        "tests/mixins/test_update.py": "from ..testcases import GroupTestCase\n\n\nclass UpdateMixinTests(GroupTestCase):\n\n    def execute(self, arguments):\n        query = '''\n        mutation UpdateGroup($id: Int!, $name: String!) {\n          updateGroup(id: $id, name: $name) {\n            group {\n              name\n            }\n          }\n        }'''\n\n        return self.client.execute(query, arguments)\n\n    def test_update_group(self):\n        self.group.user_set.add(self.user)\n        self.client.force_login(self.user)\n\n        response = self.execute({\n            'id': self.group.pk,\n            'name': '-updated-',\n        })\n\n        data = response.data['updateGroup']['group']\n        self.assertTrue(data['name'], '-updated-')\n\n    def test_update_group_not_found(self):\n        self.group.user_set.add(self.user)\n        self.client.force_login(self.user)\n\n        response = self.execute({\n            'id': 0,\n            'name': '-updated-',\n        })\n\n        self.assertTrue(response.errors)\n\n    def test_update_group_login_required(self):\n        self.group.user_set.add(self.user)\n\n        response = self.execute({\n            'id': self.group.pk,\n            'name': '-updated-',\n        })\n\n        self.assertTrue(response.errors)\n\n    def test_syntax_error(self):\n        response = self.client.execute('mutation')\n        self.assertTrue(response.errors)\n",
+        "tests/mixins/test_update_lookup.py": "from ..testcases import GroupTestCase\n\n\nclass RetrieveMixinTests(GroupTestCase):\n\n    def execute(self, arguments):\n        query = '''\n        mutation UpdateGroupLookup($name: String!) {\n          updateGroupLookup(name: $name) {\n            group {\n              name\n            }\n          }\n        }'''\n\n        return self.client.execute(query, arguments)\n\n    def test_update_group(self):\n        self.group.user_set.add(self.user)\n        self.client.force_login(self.user)\n\n        response = self.execute({\n            'name': self.group.name,\n        })\n\n        data = response.data['updateGroupLookup']['group']\n        self.assertTrue(data['name'], self.group.name)\n",
+        "tests/relay/__init__.py": "",
+        "tests/relay/test_lookups.py": "from django.test import TestCase\n\nfrom graphql_extensions.relay import lookups\n\n\nclass LookupsTypesTests(TestCase):\n\n    def test_lookups(self):\n        self.assertTrue(lookups.TEXT_LOOKUPS)\n",
+        "tests/relay/test_types.py": "import random\n\nfrom django.test import TestCase\n\nfrom graphql.language import ast\nfrom graphql_relay import to_global_id\n\nfrom graphql_extensions import exceptions\nfrom graphql_extensions.relay import types\n\n\nclass GraphQLTypesTests(TestCase):\n\n    def test_global_id(self):\n        global_id_type = types.GlobalID()\n        random_id = random.randint(1, 10 ** 10)\n        global_id = to_global_id('Test', random_id)\n        node = ast.StringValue(global_id)\n\n        self.assertEqual(global_id_type.serialize(global_id), global_id)\n        self.assertEqual(global_id_type.parse_literal(node), random_id)\n\n    def test_global_id_error(self):\n        global_id_type = types.GlobalID()\n        node = ast.StringValue('invalid')\n\n        with self.assertRaises(exceptions.ValidationError):\n            global_id_type.parse_literal(node)\n",
+        "tests/schema.py": "from django.contrib.auth import get_user_model\nfrom django.contrib.auth.models import Group\n\nimport graphene\nfrom graphene_django import DjangoObjectType\n\nfrom graphql_extensions import mixins\nfrom graphql_extensions.auth.decorators import login_required\n\n\nclass UserType(DjangoObjectType):\n\n    class Meta:\n        model = get_user_model()\n\n\nclass GroupType(DjangoObjectType):\n\n    class Meta:\n        model = Group\n\n\nclass Query(graphene.ObjectType):\n    me = graphene.Field(UserType)\n\n    @login_required\n    def resolve_me(self, info, **kwargs):\n        return info.context.user\n\n\nclass UpdateGroupMutation(mixins.UpdateMixin, graphene.Mutation):\n    group = graphene.Field(GroupType)\n\n    class Meta:\n        abstract = True\n\n    @classmethod\n    def get_queryset(cls, info, **kwargs):\n        return info.context.user.groups.all()\n\n    @classmethod\n    @login_required\n    def mutate(cls, root, info, **kwargs):\n        group = cls.update(info, **kwargs)\n        return cls(group=group)\n\n\nclass UpdateGroup(UpdateGroupMutation):\n\n    class Arguments:\n        id = graphene.Int(required=True)\n        name = graphene.String()\n\n\nclass UpdateGroupLookup(UpdateGroupMutation):\n\n    class Meta:\n        lookup_field = 'name'\n        lookup_argument = 'name'\n\n    class Arguments:\n        name = graphene.String(required=True)\n\n\nclass Mutations(graphene.ObjectType):\n    update_group = UpdateGroup.Field()\n    update_group_lookup = UpdateGroupLookup.Field()\n\n\nschema = graphene.Schema(query=Query, mutation=Mutations)\n",
+        "tests/settings.py": "INSTALLED_APPS = [\n    'django.contrib.auth',\n    'django.contrib.contenttypes',\n    'django.contrib.sessions',\n]\n\nDATABASES = {\n    'default': {\n        'ENGINE': 'django.db.backends.sqlite3',\n    },\n}\n\nSECRET_KEY = 'test'\n\nAUTHENTICATION_BACKENDS = [\n    'django.contrib.auth.backends.ModelBackend',\n]\n\nGRAPHENE = {\n    'SCHEMA': 'tests.schema.schema',\n}\n",
+        "tests/test_utils.py": "from django.test import TestCase\n\nfrom graphql_extensions import utils\n\n\nclass UtilsTests(TestCase):\n\n    def test_to_camel(self):\n        camel = utils.dashed_to_camel({\n            'a_b': {\n                'a_c': True,\n            },\n        })\n\n        self.assertTrue(camel['aB']['aC'])\n",
+        "tests/test_views.py": "from django.test import TestCase\n\nfrom graphql_extensions.views import GraphQLView\n\n\nclass ViewsTests(TestCase):\n\n    def test_format_error(self):\n        error = ValueError()\n        formatted_error = GraphQLView.format_error(error)\n        self.assertEqual(formatted_error['code'], 'error')\n",
+        "tests/testcases.py": "from django.contrib.auth import get_user_model\nfrom django.contrib.auth.models import Group\n\nfrom graphql_extensions.testcases import GraphQLTestCase\n\n\nclass UserTestCase(GraphQLTestCase):\n\n    def setUp(self):\n        self.user = get_user_model().objects.create_user(\n            username='test',\n            password='dolphins')\n\n\nclass GroupTestCase(UserTestCase):\n\n    def setUp(self):\n        super().setUp()\n        self.group = Group.objects.create(name='flavors')\n",
+        "tests/types/__init__.py": "",
+        "tests/types/test_camel_json.py": "from django.test import TestCase\n\nfrom graphql_extensions import types\n\n\nclass CamelJSONTypeTests(TestCase):\n\n    def test_camel_json(self):\n        json_type = types.CamelJSON()\n        self.assertIn('aB', json_type.serialize({'a_b': None}).keys())\n",
+        "tests/types/test_choices.py": "from django.test import TestCase\n\nfrom graphql.language import ast\n\nfrom graphql_extensions import types\n\n\nclass ChoicesTypeTests(TestCase):\n\n    def test_choices(self):\n        value = 'test'\n\n        class TestChoices(types.Choices):\n            CHOICES = (value,)\n\n        choices_type = TestChoices()\n        node = ast.StringValue(value)\n\n        self.assertEqual(choices_type.serialize(value), value)\n        self.assertEqual(choices_type.parse_literal(node), value)\n",
+        "tests/types/test_email.py": "from django.test import TestCase\n\nfrom graphql.language import ast\n\nfrom graphql_extensions import exceptions, types\n\n\nclass EmailTypeTests(TestCase):\n\n    def test_email(self):\n        email = 'do@make.test'\n        email_type = types.Email()\n        node = ast.StringValue(email)\n\n        self.assertEqual(email_type.serialize(email), email)\n        self.assertEqual(email_type.parse_literal(node), email)\n\n        with self.assertRaises(exceptions.ValidationError):\n            email_type.parse_value('invalid')\n",
+        "tests/types/test_timestamp.py": "import datetime\n\nfrom django.test import TestCase\n\nfrom graphql.language import ast\n\nfrom graphql_extensions import types\n\n\nclass TimestampTypeTests(TestCase):\n\n    def test_timestamp(self):\n        now = datetime.datetime.now()\n        timestamp_type = types.Timestamp()\n        node = ast.IntValue(now.timestamp())\n\n        self.assertEqual(timestamp_type.serialize(now), int(now.timestamp()))\n        self.assertEqual(timestamp_type.parse_literal(node), now)\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "flavors/django-graphql-extensions",
+  "repository_url": "https://github.com/flavors/django-graphql-extensions",
+  "review_data": {
+    "base": {
+      "setup.cfg": "[wheel]\nuniversal = 1\n\n[flake8]\nexclude = .tox,*.egg*,src/,**/migrations/*,build\nmax-line-length = 79\n\n[tool:pytest]\ndjango_find_project = false\nDJANGO_SETTINGS_MODULE = tests.settings\nflake8-ignore =\n    test_*.py Q001\n\n[isort]\nline_length = 79\nmulti_line_output = 5\nskip = migrations\ndefault_section = THIRDPARTY\nknown_django = django\nknown_first_party = graphql_extensions\nsections = FUTURE,STDLIB,DJANGO,THIRDPARTY,FIRSTPARTY,LOCALFOLDER\ninclude_trailing_comma = yes\n",
+      "tox.ini": "[tox]\nenvlist =\n  {py34,py35,py36,py37}-django111,\n  {py34,py35,py36,py37}-django20,\n  {py35,py36,py37}-djangomaster,\n\n[testenv]\nwhitelist_externals=make\nbasepython =\n  py34: python3.4\n  py35: python3.5\n  py36: python3.6\n  py37: python3.7\n\nsetenv =\n  PYTHONDONTWRITEBYTECODE=1\n  PYTHONWARNINGS=once\n\ndeps =\n  -rrequirements/test.txt\n  django111: Django>=1.11,<2.0\n  django20: Django>=2.0,<2.1\n  djangomaster: https://github.com/django/django/archive/master.tar.gz\n\ncommands =\n  pip install -e .\n  make coverage\n"
+    },
+    "head": {
+      "setup.cfg": "[wheel]\nuniversal = 1\n\n[flake8]\nexclude = .tox,*.egg*,src/,**/migrations/*,build\nmax-line-length = 79\n\n[tool:pytest]\ndjango_find_project = false\nDJANGO_SETTINGS_MODULE = tests.settings\nflake8-ignore =\n    test_*.py Q001\n\n[isort]\nline_length = 79\nmulti_line_output = 5\nskip = migrations\ndefault_section = THIRDPARTY\nknown_django = django\nknown_first_party = graphql_extensions\nsections = FUTURE,STDLIB,DJANGO,THIRDPARTY,FIRSTPARTY,LOCALFOLDER\ninclude_trailing_comma = yes\n",
+      "tox.ini": "[tox]\nenvlist =\n  {py34,py35,py36,py37}-django111,\n  {py34,py35,py36,py37}-django20,\n  {py35,py36,py37}-djangomaster,\n\n[testenv]\nwhitelist_externals=make\nbasepython =\n  py34: python3.4\n  py35: python3.5\n  py36: python3.6\n  py37: python3.7\n\nsetenv =\n  PYTHONDONTWRITEBYTECODE=1\n  PYTHONWARNINGS=once\n\ndeps =\n  -rrequirements/test.txt\n  django111: Django>=1.11,<2.0\n  django20: Django>=2.0,<2.1\n  djangomaster: https://github.com/django/django/archive/master.tar.gz\n\ncommands =\n  pip install -e .\n  make coverage\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBkMjZiNzMzYWYwM2IxZjgzMDQyYjRkN2RkMzVjZjA4YjE0MjE5MTNjCnBhcmVudCBkMjk4MTljZDc4OTY0OGUwM2UyMzRhY2E0ZGE2MzQ0ZmZmMTZkZDZhCmF1dGhvciBtb25na29rIDxkb21ha2UuaW9AZ21haWwuY29tPiAxNTIzNTU3MTgyICswNzAwCmNvbW1pdHRlciBtb25na29rIDxkb21ha2UuaW9AZ21haWwuY29tPiAxNTIzNTU3MTgyICswNzAwCgp2MC4wLjQK",
+      "receipt": {
+        "commit": {
+          "message": "v0.0.4\n",
+          "parents": [
+            {
+              "sha": "d29819cd789648e03e234aca4da6344fff16dd6a"
+            }
+          ],
+          "sha": "03cbce17b6eed6ec09a26d82a25930bf1d6c730f",
+          "tree": {
+            "sha": "d26b733af03b1f83042b4d7dd35cf08b1421913c"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "ec697d1e9a699cd876c1725a2388ddb16e26d8418a651e9cff549a6718f89749",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright (c) 2018 mongkok\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of\nthis software and associated documentation files (the \"Software\"), to deal in\nthe Software without restriction, including without limitation the rights to\nuse, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software is furnished to do so,\nsubject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS\nFOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR\nCOPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER\nIN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN\nCONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "graphql_extensions/__init__.py": "f96aaef54c89a61a7edbf11a844b2a42f91c134541866d7e37b0fa7b9ac035d6",
+          "graphql_extensions/auth/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "graphql_extensions/auth/decorators.py": "00091011302501d45867e868e87a400867afd1044f5bf9869814cffcb62cb0b9",
+          "graphql_extensions/exceptions.py": "d4ac3d45b42ce1327e75f5f33d3cbce439bf78e388f13c50756f2fdf0a96e5af",
+          "graphql_extensions/mixins.py": "474972227b523d11b9eaf6c1959e9f190c21f6f22bfcdb83af89c306949c2b1b",
+          "graphql_extensions/relay/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "graphql_extensions/relay/lookups.py": "ac9bd1744763ce2f6205dc58735d0f05d568b4d76b6e9c6a5f37abdec13097ec",
+          "graphql_extensions/relay/types.py": "76865bff85241c2bee3c52e47f183b07481143632535c9b373467794ae5d3060",
+          "graphql_extensions/shortcuts.py": "1c2e4912a94b7ad417be58942ac967ba80076e3e06785c6095788806717d2c6b",
+          "graphql_extensions/testcases.py": "8614911eb994c85be0a2b6cb1d252602d977bdfda7b6cc94246f2645e5d82cd4",
+          "graphql_extensions/types/__init__.py": "aadf0844db108f3e72a0023e8debfff8b00d8aabbf1d127427cc75b26ed88ce2",
+          "graphql_extensions/types/camel_json.py": "60f395ae5bd99c9cbb4ed0655d6bd61a5ba2fe8630417e7dba9aba57509f2927",
+          "graphql_extensions/types/choices.py": "f3b1607cd9e6782c3608813c63748736bd117a483abf5908c32144fda760eaff",
+          "graphql_extensions/types/email.py": "cb0d0d89d5868768bdb28ae63157becb4eca2eb7182b65e4181496c05d42e576",
+          "graphql_extensions/types/timestamp.py": "43c2458214f66988d9aa87b3908763b0be0bf9291ee360fb95f177363d99d96a",
+          "graphql_extensions/utils.py": "509c275ccb9b2c599f1b6659b0a8d3c4f80d33b285f5df04b5330531980ad421",
+          "graphql_extensions/views.py": "ac44fcd03ea0334b9c282e3b6176d77144437188f029a878cb80e8cad1452ffd",
+          "setup.py": "e174ee6084498ae9b3aab887a8a7b85c2df7f7bbef71b087ba2c9e7b23c8f1d4",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/auth/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/auth/test_decorators.py": "1217639b3e714a6c615db28f52e8b562d0f58ffbf821e819e0da3c18de20b4e3",
+          "tests/mixins/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/mixins/test_update.py": "a23a7e149c0e41b01ad3295b0e5162851049d3d792e2be5773bb91522cb55d83",
+          "tests/mixins/test_update_lookup.py": "d7bdfda5d1ace10b76db331a9f76de7afad7986e949b842ef4ade43d5c1e0315",
+          "tests/relay/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/relay/test_lookups.py": "0e35d259599d1c160e66227b276be0bde2c27f81c022a60b1875e2b834646a1b",
+          "tests/relay/test_types.py": "75215379572d47e44b97105a6f0eb748d191d00e2b2e0e0b2b998a53c2510fb9",
+          "tests/schema.py": "839f077eea3eb2a1448e2d8009249d856d6308b17b209abc7f7cb9f33e8af57a",
+          "tests/settings.py": "c2561f6c87e07cde12afecd36d42ae198829c4160f527cbeec541529c39ee305",
+          "tests/test_utils.py": "f77d2bedf5b8bd5a61746b4c726239c79cb252d87d85c1751a8e9fc2e985d0be",
+          "tests/test_views.py": "ef0769962a03465920a8856629011a8ffaa9fb1a736e390026bee368f6c24081",
+          "tests/testcases.py": "cf1a1a9609490183ceb5e5b56878cb2ccbca8aecf4bce6517971e1b8955ef9fc",
+          "tests/types/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/types/test_camel_json.py": "89962907f80a02a8f381b88321e01c8c46aaa2b24cb6853fe11923866dff6d98",
+          "tests/types/test_choices.py": "f19d61abe53f95ddb493f3d54e38dcd19da8153ddb71f2428e05486166986f16",
+          "tests/types/test_email.py": "8971c18ee78e0e54c3177df08ce7a8c9a4e472603302ba48ce8f958227cc4898",
+          "tests/types/test_timestamp.py": "174a3a5516287305e8a46b69a273aec3c22f2b12eb748dd4ba0306e708185b49"
+        },
+        "tree": {
+          "sha": "d26b733af03b1f83042b4d7dd35cf08b1421913c",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".codeclimate.yml",
+              "sha": "10605a84c3fd8f5e7c28bd0f678174780f6a7702",
+              "size": 174,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "0fbdb9802fb31f80105665d725be3226185ae80d",
+              "size": 48,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "e9809aec088d4a3899191929d4c69b339a6a4bee",
+              "size": 161,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "98ed804c85a0efeaf2c2fc793d3da25dba351001",
+              "size": 180,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGES.rst",
+              "sha": "92993f6b8608f0a4692b8700421db7c27e6121cd",
+              "size": 218,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "dd38e5b3fe1b0b9af34a254d44a28a99168d3352",
+              "size": 1074,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "0b4fa7ca831daa30604dbc6d4d8ce1d876d7ba60",
+              "size": 117,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "e0c78ca97b1c3bb46be4409754ac33f12eea04ac",
+              "size": 489,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "2f2c0ce28315788c5f34009ad44da3ddfa532597",
+              "size": 5712,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "graphql_extensions",
+              "sha": "6c8fd61aff9373991d550fd325db74e08e5e95fc",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/__init__.py",
+              "sha": "156d6f9a28526eef969da384ac3b5b101f58f603",
+              "size": 22,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "graphql_extensions/auth",
+              "sha": "3556e0238369144ce84204f28c42eb691603894c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/auth/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/auth/decorators.py",
+              "sha": "402853bbf17206e41be235185e8d59ee10da5624",
+              "size": 1158,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/exceptions.py",
+              "sha": "981eaf646e2755043aff5027eb3beebcbc148ae3",
+              "size": 829,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "graphql_extensions/locale",
+              "sha": "ead5916b1c5c01c912a10ba468aee9b6629dca69",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "graphql_extensions/locale/es",
+              "sha": "e9f63b178f43ca7a4fea45e1e7ac9fa957240dae",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "graphql_extensions/locale/es/LC_MESSAGES",
+              "sha": "5c5304d0140bc8e419d467278656e45bfeee8e63",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/locale/es/LC_MESSAGES/django.mo",
+              "sha": "e7b6edd7f492ca8e7ce8b34195cdcc5e74c6110a",
+              "size": 944,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/locale/es/LC_MESSAGES/django.po",
+              "sha": "729e61fdd83c1d2c086d2e68f6ba862106f7fe4f",
+              "size": 1272,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/mixins.py",
+              "sha": "8747285b833367fac0223a82719dadd73f1a2bba",
+              "size": 2100,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "graphql_extensions/relay",
+              "sha": "0b96848bfb936fa7ff6fb3b84f4036d346f68cae",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/relay/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/relay/lookups.py",
+              "sha": "33613eeb38061f1895ffd10e5c2c4ffd5178261e",
+              "size": 384,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/relay/types.py",
+              "sha": "4d0cbbc67e18ea20f4d3907aaef3107f0eeae392",
+              "size": 689,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/shortcuts.py",
+              "sha": "ec3f107c166e4536e5f7d7c7ce25040cba244097",
+              "size": 412,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/testcases.py",
+              "sha": "592c2de42be490b38188a7d2dc15aff8e7159a24",
+              "size": 1581,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "graphql_extensions/types",
+              "sha": "5ac62b7ed315e2d539d170def2f4929934bf393e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/types/__init__.py",
+              "sha": "35cb8606d0283adb9d12cac3fe09a683b9811401",
+              "size": 199,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/types/camel_json.py",
+              "sha": "c2df13d3c07f3cd16219988844ba632118057010",
+              "size": 207,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/types/choices.py",
+              "sha": "ee81146b8d077827aa64d4537288bb7e64fdd6ac",
+              "size": 748,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/types/email.py",
+              "sha": "df25ad73d3974b339585be55a060377ef9762b59",
+              "size": 664,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/types/timestamp.py",
+              "sha": "a3e7b6b1a11aa586dcabfe3ba6ff6093c7bfceaf",
+              "size": 453,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/utils.py",
+              "sha": "f75fb431ebc4fe4dad3ff7b8aaf97b7de9b0953b",
+              "size": 393,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/views.py",
+              "sha": "afe15a11344689e08d59da76ccd78da376834ad6",
+              "size": 1988,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "requirements",
+              "sha": "d3e72ad922071b51278ab6019a52b020ba0fc4e5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/flake8.txt",
+              "sha": "665500296488a404e970684e00cd5e88840abc14",
+              "size": 107,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/test.txt",
+              "sha": "2c0a0875e8f0d261a8e526b8391cf61f2a0c6524",
+              "size": 103,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "3c7954859b4723fe01dbd85f6195e4903f6caed2",
+              "size": 471,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "07ec3140eb67d9f1d4e6b7900d9ff36e6d174f95",
+              "size": 1875,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "5a6689e6a8d37c5863c483a8a36a00ece27c91c7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/auth",
+              "sha": "3a6baf72da294271364651e10f9e71b0fe0877eb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/auth/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/auth/test_decorators.py",
+              "sha": "d11f7328e3457b9de65d2a648958a2aa60ac94c9",
+              "size": 2530,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/mixins",
+              "sha": "a8d0ea6c7752afbf15a457f32fb63133ecf813e2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/mixins/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/mixins/test_update.py",
+              "sha": "71be8f413a10e2db0688f0e74e0f6ebc8974b035",
+              "size": 1351,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/mixins/test_update_lookup.py",
+              "sha": "a31b337eabae9b26fe86a990707d7f2729c4dd34",
+              "size": 682,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/relay",
+              "sha": "f05d93cd0a0c9effd90c09bc2b3fe84e9a96923d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/relay/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/relay/test_lookups.py",
+              "sha": "ed94a5b91d94ed28d47d1dcef69e59d23cef3b6d",
+              "size": 191,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/relay/test_types.py",
+              "sha": "646e64d6ac68f73a7608293053d6953d8aafaeb8",
+              "size": 834,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/schema.py",
+              "sha": "b68c86d28b8dda9894d24f9f8395cde718450cd7",
+              "size": 1518,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/settings.py",
+              "sha": "921ab7e1bdc42f5a1e4d07b5aacde04d2b6eb8c1",
+              "size": 357,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_utils.py",
+              "sha": "266ee054a74b37536ed152f469c1bc42c303413b",
+              "size": 291,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_views.py",
+              "sha": "eb361078545d796594bc0b57f73757fd8ab5de78",
+              "size": 293,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/testcases.py",
+              "sha": "d17902b656f1cefecc8c03e38470334ebb82ce70",
+              "size": 472,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/types",
+              "sha": "de9314a5b723b7b3708bcbc2e22d17408cc6336d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/types/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/types/test_camel_json.py",
+              "sha": "4bf66fda677cb9d3cbea5c696c2235509322c90f",
+              "size": 250,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/types/test_choices.py",
+              "sha": "e888d01baaac42577ea470673b87bcd7cd8c4070",
+              "size": 473,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/types/test_email.py",
+              "sha": "976319666bc74b120e5df60490d84162f6d16f7f",
+              "size": 515,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/types/test_timestamp.py",
+              "sha": "d862b6cbc2c96bd6cfd33cfc535525b75ba932d2",
+              "size": 462,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "c3ce084d58e5837e9dc3315cacf71a67f331498a",
+              "size": 511,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA3YTA5NDJkNTYwOWVkMzFjOTAxMzQ1MGQ2MzZmOTU1MTYwOGIxN2QxCnBhcmVudCAwM2NiY2UxN2I2ZWVkNmVjMDlhMjZkODJhMjU5MzBiZjFkNmM3MzBmCmF1dGhvciBtb25na29rIDxkb21ha2UuaW9AZ21haWwuY29tPiAxNTM3MTk1MDAzICswNzAwCmNvbW1pdHRlciBtb25na29rIDxkb21ha2UuaW9AZ21haWwuY29tPiAxNTM3MTk1MDAzICswNzAwCgpGaXhlZCBEZXByZWNhdGlvbldhcm5pbmcK",
+      "receipt": {
+        "commit": {
+          "message": "Fixed DeprecationWarning\n",
+          "parents": [
+            {
+              "sha": "03cbce17b6eed6ec09a26d82a25930bf1d6c730f"
+            }
+          ],
+          "sha": "ac829ef8f556a69a20fa69234b0156d982540126",
+          "tree": {
+            "sha": "7a0942d5609ed31c9013450d636f9551608b17d1"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "ec697d1e9a699cd876c1725a2388ddb16e26d8418a651e9cff549a6718f89749",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright (c) 2018 mongkok\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of\nthis software and associated documentation files (the \"Software\"), to deal in\nthe Software without restriction, including without limitation the rights to\nuse, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software is furnished to do so,\nsubject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS\nFOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR\nCOPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER\nIN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN\nCONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "graphql_extensions/__init__.py": "f96aaef54c89a61a7edbf11a844b2a42f91c134541866d7e37b0fa7b9ac035d6",
+          "graphql_extensions/auth/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "graphql_extensions/auth/decorators.py": "00091011302501d45867e868e87a400867afd1044f5bf9869814cffcb62cb0b9",
+          "graphql_extensions/exceptions.py": "d4ac3d45b42ce1327e75f5f33d3cbce439bf78e388f13c50756f2fdf0a96e5af",
+          "graphql_extensions/mixins.py": "474972227b523d11b9eaf6c1959e9f190c21f6f22bfcdb83af89c306949c2b1b",
+          "graphql_extensions/relay/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "graphql_extensions/relay/lookups.py": "ac9bd1744763ce2f6205dc58735d0f05d568b4d76b6e9c6a5f37abdec13097ec",
+          "graphql_extensions/relay/types.py": "76865bff85241c2bee3c52e47f183b07481143632535c9b373467794ae5d3060",
+          "graphql_extensions/shortcuts.py": "1c2e4912a94b7ad417be58942ac967ba80076e3e06785c6095788806717d2c6b",
+          "graphql_extensions/testcases.py": "eb9798e87c86fbc2458446d027ab830f997d55da63e70f48c72bab2e731ab7e3",
+          "graphql_extensions/types/__init__.py": "aadf0844db108f3e72a0023e8debfff8b00d8aabbf1d127427cc75b26ed88ce2",
+          "graphql_extensions/types/camel_json.py": "60f395ae5bd99c9cbb4ed0655d6bd61a5ba2fe8630417e7dba9aba57509f2927",
+          "graphql_extensions/types/choices.py": "f3b1607cd9e6782c3608813c63748736bd117a483abf5908c32144fda760eaff",
+          "graphql_extensions/types/email.py": "cb0d0d89d5868768bdb28ae63157becb4eca2eb7182b65e4181496c05d42e576",
+          "graphql_extensions/types/timestamp.py": "43c2458214f66988d9aa87b3908763b0be0bf9291ee360fb95f177363d99d96a",
+          "graphql_extensions/utils.py": "509c275ccb9b2c599f1b6659b0a8d3c4f80d33b285f5df04b5330531980ad421",
+          "graphql_extensions/views.py": "ac44fcd03ea0334b9c282e3b6176d77144437188f029a878cb80e8cad1452ffd",
+          "setup.py": "e174ee6084498ae9b3aab887a8a7b85c2df7f7bbef71b087ba2c9e7b23c8f1d4",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/auth/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/auth/test_decorators.py": "1217639b3e714a6c615db28f52e8b562d0f58ffbf821e819e0da3c18de20b4e3",
+          "tests/mixins/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/mixins/test_update.py": "a23a7e149c0e41b01ad3295b0e5162851049d3d792e2be5773bb91522cb55d83",
+          "tests/mixins/test_update_lookup.py": "d7bdfda5d1ace10b76db331a9f76de7afad7986e949b842ef4ade43d5c1e0315",
+          "tests/relay/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/relay/test_lookups.py": "0e35d259599d1c160e66227b276be0bde2c27f81c022a60b1875e2b834646a1b",
+          "tests/relay/test_types.py": "75215379572d47e44b97105a6f0eb748d191d00e2b2e0e0b2b998a53c2510fb9",
+          "tests/schema.py": "839f077eea3eb2a1448e2d8009249d856d6308b17b209abc7f7cb9f33e8af57a",
+          "tests/settings.py": "c2561f6c87e07cde12afecd36d42ae198829c4160f527cbeec541529c39ee305",
+          "tests/test_utils.py": "f77d2bedf5b8bd5a61746b4c726239c79cb252d87d85c1751a8e9fc2e985d0be",
+          "tests/test_views.py": "ef0769962a03465920a8856629011a8ffaa9fb1a736e390026bee368f6c24081",
+          "tests/testcases.py": "cf1a1a9609490183ceb5e5b56878cb2ccbca8aecf4bce6517971e1b8955ef9fc",
+          "tests/types/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/types/test_camel_json.py": "89962907f80a02a8f381b88321e01c8c46aaa2b24cb6853fe11923866dff6d98",
+          "tests/types/test_choices.py": "f19d61abe53f95ddb493f3d54e38dcd19da8153ddb71f2428e05486166986f16",
+          "tests/types/test_email.py": "8971c18ee78e0e54c3177df08ce7a8c9a4e472603302ba48ce8f958227cc4898",
+          "tests/types/test_timestamp.py": "174a3a5516287305e8a46b69a273aec3c22f2b12eb748dd4ba0306e708185b49"
+        },
+        "tree": {
+          "sha": "7a0942d5609ed31c9013450d636f9551608b17d1",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".codeclimate.yml",
+              "sha": "10605a84c3fd8f5e7c28bd0f678174780f6a7702",
+              "size": 174,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "0fbdb9802fb31f80105665d725be3226185ae80d",
+              "size": 48,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "e9809aec088d4a3899191929d4c69b339a6a4bee",
+              "size": 161,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "98ed804c85a0efeaf2c2fc793d3da25dba351001",
+              "size": 180,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGES.rst",
+              "sha": "92993f6b8608f0a4692b8700421db7c27e6121cd",
+              "size": 218,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "dd38e5b3fe1b0b9af34a254d44a28a99168d3352",
+              "size": 1074,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "0b4fa7ca831daa30604dbc6d4d8ce1d876d7ba60",
+              "size": 117,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "e0c78ca97b1c3bb46be4409754ac33f12eea04ac",
+              "size": 489,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "2f2c0ce28315788c5f34009ad44da3ddfa532597",
+              "size": 5712,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "graphql_extensions",
+              "sha": "078acf81bd6c3d9b16fcaa87bc864c55ad8ae639",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/__init__.py",
+              "sha": "156d6f9a28526eef969da384ac3b5b101f58f603",
+              "size": 22,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "graphql_extensions/auth",
+              "sha": "3556e0238369144ce84204f28c42eb691603894c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/auth/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/auth/decorators.py",
+              "sha": "402853bbf17206e41be235185e8d59ee10da5624",
+              "size": 1158,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/exceptions.py",
+              "sha": "981eaf646e2755043aff5027eb3beebcbc148ae3",
+              "size": 829,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "graphql_extensions/locale",
+              "sha": "ead5916b1c5c01c912a10ba468aee9b6629dca69",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "graphql_extensions/locale/es",
+              "sha": "e9f63b178f43ca7a4fea45e1e7ac9fa957240dae",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "graphql_extensions/locale/es/LC_MESSAGES",
+              "sha": "5c5304d0140bc8e419d467278656e45bfeee8e63",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/locale/es/LC_MESSAGES/django.mo",
+              "sha": "e7b6edd7f492ca8e7ce8b34195cdcc5e74c6110a",
+              "size": 944,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/locale/es/LC_MESSAGES/django.po",
+              "sha": "729e61fdd83c1d2c086d2e68f6ba862106f7fe4f",
+              "size": 1272,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/mixins.py",
+              "sha": "8747285b833367fac0223a82719dadd73f1a2bba",
+              "size": 2100,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "graphql_extensions/relay",
+              "sha": "0b96848bfb936fa7ff6fb3b84f4036d346f68cae",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/relay/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/relay/lookups.py",
+              "sha": "33613eeb38061f1895ffd10e5c2c4ffd5178261e",
+              "size": 384,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/relay/types.py",
+              "sha": "4d0cbbc67e18ea20f4d3907aaef3107f0eeae392",
+              "size": 689,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/shortcuts.py",
+              "sha": "ec3f107c166e4536e5f7d7c7ce25040cba244097",
+              "size": 412,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/testcases.py",
+              "sha": "0def863607ac62020e82caf66ad8f392df792d78",
+              "size": 1569,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "graphql_extensions/types",
+              "sha": "5ac62b7ed315e2d539d170def2f4929934bf393e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/types/__init__.py",
+              "sha": "35cb8606d0283adb9d12cac3fe09a683b9811401",
+              "size": 199,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/types/camel_json.py",
+              "sha": "c2df13d3c07f3cd16219988844ba632118057010",
+              "size": 207,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/types/choices.py",
+              "sha": "ee81146b8d077827aa64d4537288bb7e64fdd6ac",
+              "size": 748,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/types/email.py",
+              "sha": "df25ad73d3974b339585be55a060377ef9762b59",
+              "size": 664,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/types/timestamp.py",
+              "sha": "a3e7b6b1a11aa586dcabfe3ba6ff6093c7bfceaf",
+              "size": 453,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/utils.py",
+              "sha": "f75fb431ebc4fe4dad3ff7b8aaf97b7de9b0953b",
+              "size": 393,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "graphql_extensions/views.py",
+              "sha": "afe15a11344689e08d59da76ccd78da376834ad6",
+              "size": 1988,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "requirements",
+              "sha": "d3e72ad922071b51278ab6019a52b020ba0fc4e5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/flake8.txt",
+              "sha": "665500296488a404e970684e00cd5e88840abc14",
+              "size": 107,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/test.txt",
+              "sha": "2c0a0875e8f0d261a8e526b8391cf61f2a0c6524",
+              "size": 103,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "3c7954859b4723fe01dbd85f6195e4903f6caed2",
+              "size": 471,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "07ec3140eb67d9f1d4e6b7900d9ff36e6d174f95",
+              "size": 1875,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "5a6689e6a8d37c5863c483a8a36a00ece27c91c7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/auth",
+              "sha": "3a6baf72da294271364651e10f9e71b0fe0877eb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/auth/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/auth/test_decorators.py",
+              "sha": "d11f7328e3457b9de65d2a648958a2aa60ac94c9",
+              "size": 2530,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/mixins",
+              "sha": "a8d0ea6c7752afbf15a457f32fb63133ecf813e2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/mixins/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/mixins/test_update.py",
+              "sha": "71be8f413a10e2db0688f0e74e0f6ebc8974b035",
+              "size": 1351,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/mixins/test_update_lookup.py",
+              "sha": "a31b337eabae9b26fe86a990707d7f2729c4dd34",
+              "size": 682,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/relay",
+              "sha": "f05d93cd0a0c9effd90c09bc2b3fe84e9a96923d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/relay/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/relay/test_lookups.py",
+              "sha": "ed94a5b91d94ed28d47d1dcef69e59d23cef3b6d",
+              "size": 191,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/relay/test_types.py",
+              "sha": "646e64d6ac68f73a7608293053d6953d8aafaeb8",
+              "size": 834,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/schema.py",
+              "sha": "b68c86d28b8dda9894d24f9f8395cde718450cd7",
+              "size": 1518,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/settings.py",
+              "sha": "921ab7e1bdc42f5a1e4d07b5aacde04d2b6eb8c1",
+              "size": 357,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_utils.py",
+              "sha": "266ee054a74b37536ed152f469c1bc42c303413b",
+              "size": 291,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_views.py",
+              "sha": "eb361078545d796594bc0b57f73757fd8ab5de78",
+              "size": 293,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/testcases.py",
+              "sha": "d17902b656f1cefecc8c03e38470334ebb82ce70",
+              "size": 472,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/types",
+              "sha": "de9314a5b723b7b3708bcbc2e22d17408cc6336d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/types/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/types/test_camel_json.py",
+              "sha": "4bf66fda677cb9d3cbea5c696c2235509322c90f",
+              "size": 250,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/types/test_choices.py",
+              "sha": "e888d01baaac42577ea470673b87bcd7cd8c4070",
+              "size": 473,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/types/test_email.py",
+              "sha": "976319666bc74b120e5df60490d84162f6d16f7f",
+              "size": 515,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/types/test_timestamp.py",
+              "sha": "d862b6cbc2c96bd6cfd33cfc535525b75ba932d2",
+              "size": 462,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "c3ce084d58e5837e9dc3315cacf71a67f331498a",
+              "size": 511,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

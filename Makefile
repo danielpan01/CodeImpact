@@ -495,7 +495,7 @@ benchmark-impact:
 profile-impact:
 	@.venv/bin/python -m scripts.profile_impact
 check-fast: check-static
-	.venv/bin/pytest --no-cov tests/test_http_*.py tests/test_impact_*.py tests/test_scope_*.py tests/test_package_*.py tests/test_batch_*.py tests/test_helper_*.py tests/test_argument_*.py tests/test_receiver_*.py tests/test_revision_evidence.py tests/test_transfer_replay.py
+	.venv/bin/pytest --no-cov tests/test_http_*.py tests/test_impact_*.py tests/test_scope_*.py tests/test_package_*.py tests/test_batch_*.py tests/test_helper_*.py tests/test_argument_*.py tests/test_receiver_*.py tests/test_semantic_*.py tests/test_revision_evidence.py tests/test_transfer_replay.py
 	$(MAKE) evaluate evaluate-fixed-budget
 
 .PHONY: evaluate-module-scope compare-scope explain-scope benchmark-scope profile-scope
@@ -553,3 +553,25 @@ compare-receivers:
 	@.venv/bin/python -m scripts.compare_receivers
 benchmark-receivers:
 	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_receivers
+
+.PHONY: evaluate-semantic-flow audit-semantic-flow compare-semantic-flow explain-semantic-flow
+.PHONY: export-semantic-comparison benchmark-semantic-flow verify-semantic-determinism
+.PHONY: benchmark-semantic-active profile-semantic-flow
+evaluate-semantic-flow:
+	@.venv/bin/python -m scripts.evaluate_semantic_flow $(SEMANTIC_FLAGS)
+audit-semantic-flow:
+	@.venv/bin/python -m scripts.audit_semantic_flow
+compare-semantic-flow:
+	@.venv/bin/python -m scripts.compare_semantic_flow
+explain-semantic-flow:
+	@.venv/bin/python -m scripts.compare_semantic_flow --explain
+export-semantic-comparison:
+	@.venv/bin/python -m scripts.export_semantic_comparison
+benchmark-semantic-flow:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_semantic_flow
+benchmark-semantic-active:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_semantic_flow --active
+verify-semantic-determinism:
+	@.venv/bin/python -m scripts.evaluate_semantic_flow --determinism
+profile-semantic-flow:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.profile_semantic_flow

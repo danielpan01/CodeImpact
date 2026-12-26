@@ -9196,3 +9196,105 @@ rejects private entry names subject to name mangling and class-local
 `classmethod` shadowing. All 65 focused tests passed, including each
 hazard on the base and head separately. The 408-case receipt passed
 the additional check without changing any frozen input or result.
+
+## Semantic flow v1 and the local experiment workspace
+
+[Study](../datasets/semantic-flow-v1/README.md) ·
+[Replays and hashes](../datasets/semantic-flow-v1/COMMANDS.md) ·
+[All arms and budgets](../datasets/semantic-flow-v1/METRICS.md) ·
+[Source paths](../datasets/semantic-flow-v1/PATHS.md) ·
+[Isolation ledger](../datasets/semantic-flow-v1/ISOLATION.md) ·
+[Browser evidence](DASHBOARD_REVIEW.md#semantic-review-screenshots)
+
+The starting checkout on main and the remote matched merged #175,
+`546d38be3efd01bbb9186440df8de4a9e0485aaa`. The pre-edit replay
+reproduced all three identities above and the 408-case unchanged count.
+The production analyzer and earlier studies are unchanged.
+
+**Development.** Mechanically pooling regression and authored material,
+including projections, gives these unchanged uncapped draft results.
+
+| Engine | Affected | False positives | Misses | Uncertain | Precision | Recall | F1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Shipped | 788 | 635 | 64 | 376 | 788/1,423 | 788/852 | 69.27% |
+| Receivers | 850 | 573 | 2 | 376 | 850/1,423 | 850/852 | 74.73% |
+| Combined | 852 | 462 | 0 | 376 | 852/1,314 | 852/852 | 78.67% |
+
+The 111 withheld recommendations comprise 42 Scrape.do controls,
+41 Riprova, 21 Tomli, five torrentool, one json5kit and one
+NestedParser. All had conservative evidence. The two additions in
+`aiohttp_methods` require the [external scenario](../datasets/semantic-flow-v1/CONTRACTS.md).
+The returned document is diagnostic only. No retained conservative
+explanation was upgraded relative to #175. Neither pool loses an
+uncapped protected pick. The final order improves unchanged affected
+counts at 1/3/5/10 from 130/201/258/369 to 132/205/260/371.
+Individual affected picks still move across cutoffs. The rejected
+development ranker is preserved separately. All 52 Valideer controls,
+15 timezone and 13 Colorlog draft false positives remain.
+
+**New repositories.** The [frozen source comparison](../datasets/semantic-flow-v1/FRESH.md)
+covers eight general and ten enriched changes from distinct projects.
+Every order tied within each case. Whole-head precision was 94/200,
+recall 94/152 and F1 53.41%. Unchanged precision was 91/197,
+recall 91/149 and F1 52.60%. Both pools have 106 unaffected picks,
+58 misses, six uncertain picks and no unclassified picks. There
+are four stronger explanations versus shipped, already present in
+the receiver study's engine. No new precision or recall gain.
+[Post-measurement review](../datasets/semantic-flow-v1/FRESH_ERRORS.md)
+traces 38 misses to a single pytest plugin and flags one disputed
+tuple-adapter label for adjudication. Independent human review remains
+pending. The original measurements stand. No target code ran.
+
+**Resource decision.** The [first process trial](../datasets/semantic-flow-v1/PERFORMANCE.md)
+used 24 observations per arm per workload after validation.
+Worst time changes against the eleven references were +23.189%
+on python-aioretry, +27.303% on Riprova and +2.383% on Traitlets.
+Only Riprova exceeded its cap, against shipped. Maximum RSS growth
+was 5.219 MiB across all comparisons. Separate active trials checked
+six source paths in prepared and cold modes. The strict fresh gain
+and resource gates both fail. Keep production unchanged.
+
+```sh
+PYTHONHASHSEED=11 make evaluate-semantic-flow
+make verify-semantic-determinism
+make audit-semantic-flow
+make explain-semantic-flow CASE=aiohttp_methods TEST=tests/test_client.py::test_additional_params
+make export-semantic-comparison CASE=recv_nested OUTPUT=nested.json
+```
+
+The 426-case report SHA-256 is
+`cf3ddc685f696a7d470baddf2c2e47798ed054961f5339068822e00e70d9b885`.
+The matrix SHA-256 is
+`18ddf078f243a3c66d95d624fefc8df5dcf7a10b120e3efa804c03dcd2d9a5b5`.
+The first fresh result SHA-256 is
+`200f6d17b058e7ea3249de9952d46d7c747500c9569feac64bf7ee51ab210364`.
+
+All eight independent process combinations of seed 11 or 73,
+normal or reversed snapshot order and cold or prepared analysis
+matched all three pins and the negative decision. A separate check
+verified 93,720 scored views and 89,460 comparisons. All 100 historical
+targets passed. The [verification log](../datasets/semantic-flow-v1/COMMANDS.md)
+records the initial resource-mutation test assertion failure. The
+parent manifest detected the drift earlier than expected. Correcting
+the expected message left all release checks in force.
+
+The initial release run passed 313 focused tests and 1,655 fast tests.
+`make check TEST_WORKERS=6` passed 6,356 tests with zero failures,
+one macOS skip, 94 warnings and 92% production coverage. The skipped
+address-space test passed on Linux ARM64. Ruff, mypy, the production
+web build and `make verify-pilot` passed. The local-only review
+workspace passed 362 browser checks across Chromium, Firefox and
+WebKit including phone emulation, 23 visual comparisons and 76
+accessibility scans. The TypeScript reader accepted all 5,538 tested
+sealed comparisons. The [dashboard record](DASHBOARD_REVIEW.md#sealed-report-compatibility)
+includes missing historical evidence, interaction timings and the
+limits of these measurements. Hosted checks refer only to #175.
+
+Pre-merge review found that an in-bounds final edge could disagree
+with the recorded changed definition. The Python exporter and TypeScript
+reader now check every terminal site against the definition for that
+revision, including withheld paths. Base and head mutations failed
+before the fix. Afterward all 315 focused tests (including 27 exporter
+tests) and all six semantic reader checks passed. These checks establish
+internal consistency. Verifying the source still requires the pinned
+snapshots.

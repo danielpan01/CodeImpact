@@ -1,0 +1,474 @@
+{
+  "change_url": "https://github.com/jllorencetti/pytest-deadfixtures/commit/36a1a0f8dadec72fe40f629752dc84c9f8c905b4",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_plugin.py::test_callable_fixtures_are_not_reported_as_duplicates",
+        "tests/test_plugin.py::test_doctest_should_not_result_in_false_positive",
+        "tests/test_plugin.py::test_dont_list_autouse_fixture",
+        "tests/test_plugin.py::test_dont_list_conftest_fixture",
+        "tests/test_plugin.py::test_dont_list_decorator_usefixtures",
+        "tests/test_plugin.py::test_dont_list_fixture_used_after_test_which_does_not_use_fixtures",
+        "tests/test_plugin.py::test_dont_list_fixture_used_by_another_fixture",
+        "tests/test_plugin.py::test_dont_list_same_file_fixture",
+        "tests/test_plugin.py::test_error_exit_code_on_dead_fixtures_found",
+        "tests/test_plugin.py::test_fixture_values_not_kept_alive_without_dup_fixtures",
+        "tests/test_plugin.py::test_ignored_unused_fixture",
+        "tests/test_plugin.py::test_imported_fixtures",
+        "tests/test_plugin.py::test_list_conftest_multiple_unused_fixture",
+        "tests/test_plugin.py::test_list_conftest_unused_fixture",
+        "tests/test_plugin.py::test_list_derived_fixtures_if_not_used_by_tests",
+        "tests/test_plugin.py::test_list_ignored_unused_fixture_when_flagged",
+        "tests/test_plugin.py::test_list_same_file_multiple_unused_fixture",
+        "tests/test_plugin.py::test_list_same_file_unused_fixture",
+        "tests/test_plugin.py::test_parameterized_fixture",
+        "tests/test_plugin.py::test_parameterized_fixture_complex_objects",
+        "tests/test_plugin.py::test_repeated_fixtures_found",
+        "tests/test_plugin.py::test_repeated_fixtures_not_found",
+        "tests/test_plugin.py::test_result_without_dict_is_not_compared_by_dict",
+        "tests/test_plugin.py::test_should_not_list_fixtures_from_unrelated_directories",
+        "tests/test_plugin.py::test_success_exit_code_on_dead_fixtures_found",
+        "tests/test_plugin.py::test_success_exit_code_on_parametrized_fixture_found",
+        "tests/test_plugin.py::test_write_docs_when_verbose"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 27,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_plugin.py::test_callable_fixtures_are_not_reported_as_duplicates",
+        "tests/test_plugin.py::test_doctest_should_not_result_in_false_positive",
+        "tests/test_plugin.py::test_dont_list_autouse_fixture",
+        "tests/test_plugin.py::test_dont_list_conftest_fixture",
+        "tests/test_plugin.py::test_dont_list_decorator_usefixtures",
+        "tests/test_plugin.py::test_dont_list_fixture_used_after_test_which_does_not_use_fixtures",
+        "tests/test_plugin.py::test_dont_list_fixture_used_by_another_fixture",
+        "tests/test_plugin.py::test_dont_list_same_file_fixture",
+        "tests/test_plugin.py::test_error_exit_code_on_dead_fixtures_found",
+        "tests/test_plugin.py::test_fixture_values_not_kept_alive_without_dup_fixtures",
+        "tests/test_plugin.py::test_ignored_unused_fixture",
+        "tests/test_plugin.py::test_imported_fixtures",
+        "tests/test_plugin.py::test_list_conftest_multiple_unused_fixture",
+        "tests/test_plugin.py::test_list_conftest_unused_fixture",
+        "tests/test_plugin.py::test_list_derived_fixtures_if_not_used_by_tests",
+        "tests/test_plugin.py::test_list_ignored_unused_fixture_when_flagged",
+        "tests/test_plugin.py::test_list_same_file_multiple_unused_fixture",
+        "tests/test_plugin.py::test_list_same_file_unused_fixture",
+        "tests/test_plugin.py::test_parameterized_fixture",
+        "tests/test_plugin.py::test_parameterized_fixture_complex_objects",
+        "tests/test_plugin.py::test_repeated_fixtures_found",
+        "tests/test_plugin.py::test_repeated_fixtures_not_found",
+        "tests/test_plugin.py::test_result_without_dict_is_not_compared_by_dict",
+        "tests/test_plugin.py::test_should_not_list_fixtures_from_unrelated_directories",
+        "tests/test_plugin.py::test_success_exit_code_on_dead_fixtures_found",
+        "tests/test_plugin.py::test_success_exit_code_on_parametrized_fixture_found",
+        "tests/test_plugin.py::test_used_fixture_defs_are_listed_once",
+        "tests/test_plugin.py::test_write_docs_when_verbose"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 28,
+      "unparseable_files": []
+    }
+  },
+  "id": "sem_fixtures",
+  "inputs": {
+    "base": {
+      "files": {
+        "src/pytest_deadfixtures/__init__.py": "from .plugin import deadfixtures_ignore\n\n__all__ = [\"deadfixtures_ignore\"]\n",
+        "src/pytest_deadfixtures/plugin.py": "\"\"\"\nSome functions are basically copy n' paste version of code already in pytest.\nPrecisely the get_fixtures, get_used_fixturesdefs and write_docstring functions.\n\"\"\"\n\nimport os.path\nfrom itertools import combinations\nfrom pathlib import Path\nfrom textwrap import dedent\nfrom types import FunctionType\nfrom typing import Any, Iterable, NamedTuple\n\nimport _pytest.config\nimport _pytest.main\nimport pytest\nfrom _pytest.compat import getlocation\n\nDUPLICATE_FIXTURES_HEADLINE = \"\\n\\nYou may have some duplicate fixtures:\"\nUNUSED_FIXTURES_FOUND_HEADLINE = (\n    \"Hey there, I believe the following {count} fixture(s) are not being used:\"\n)\nUNUSED_FIXTURES_NOT_FOUND_HEADLINE = \"Cool, every declared fixture is being used.\"\n\nIGNORED_FIXTURES_HEADLINE = \"Ignored fixture(s) {count}:\"\nIGNORED_FIXTURES_ATTR = \"_deadfixtures_ignore\"\n\nEXIT_CODE_ERROR = 11\nEXIT_CODE_SUCCESS = 0\n\n\nclass AvailableFixture(NamedTuple):\n    relpath: str\n    argname: str\n    fixturedef: Any\n\n\nclass CachedFixture(NamedTuple):\n    fixturedef: Any\n    relpath: str\n    result: Any\n\n\ndef pytest_addoption(parser: pytest.Parser) -> None:\n    group = parser.getgroup(\"deadfixtures\")\n    group.addoption(\n        \"--dead-fixtures\",\n        action=\"store_true\",\n        dest=\"deadfixtures\",\n        default=False,\n        help=\"Show fixtures not being used\",\n    )\n    group.addoption(\n        \"--dup-fixtures\",\n        action=\"store_true\",\n        dest=\"showrepeated\",\n        default=False,\n        help=\"Show duplicated fixtures\",\n    )\n    group.addoption(\n        \"--show-ignored-fixtures\",\n        action=\"store_true\",\n        default=False,\n        help=\"Show fixtures ignored with `deadfixtures_ignore` mark\",\n    )\n\n\ndef pytest_cmdline_main(config: pytest.Config) -> int | None:\n    if config.option.deadfixtures:\n        config.option.show_fixture_doc = config.option.verbose\n        config.option.verbose = -1\n        return _show_dead_fixtures(config)\n    return None\n\n\ndef _show_dead_fixtures(config: pytest.Config) -> int | pytest.ExitCode:\n    return _pytest.main.wrap_session(config, show_dead_fixtures)\n\n\ndef commonpath(path1: Path, path2: Path) -> Path | None:\n    \"\"\"Return the common part shared with the other path, or None if there is\n    no common part.\n\n    If one path is relative and one is absolute, returns None.\n    \"\"\"\n    try:\n        return Path(os.path.commonpath((str(path1), str(path2))))\n    except ValueError:\n        return None\n\n\ndef bestrelpath(directory: Path, dest: Path) -> str:\n    \"\"\"Return a string which is a relative path from directory to dest such\n    that directory/bestrelpath == dest.\n\n    The paths must be either both absolute or both relative.\n\n    If no such path can be determined, returns dest.\n    \"\"\"\n    assert isinstance(directory, Path)\n    assert isinstance(dest, Path)\n    if dest == directory:\n        return os.curdir\n    # Find the longest common directory.\n    base = commonpath(directory, dest)\n    # Can be the case on Windows for two absolute paths on different drives.\n    # Can be the case for two relative paths without common prefix.\n    # Can be the case for a relative path and an absolute path.\n    if not base:\n        return str(dest)\n    reldirectory = directory.relative_to(base)\n    reldest = dest.relative_to(base)\n    return str(Path(*([os.pardir] * len(reldirectory.parts))).joinpath(*reldest.parts))\n\n\ndef get_best_relpath(func, curdir: Path) -> str:\n    loc = getlocation(func, str(curdir))\n    return bestrelpath(curdir, Path(loc))\n\n\ndef deadfixtures_ignore(func):\n    \"\"\"Decorator to mark fixtures that should be ignored by the plugin.\"\"\"\n    setattr(func, IGNORED_FIXTURES_ATTR, True)\n    return func\n\n\ndef is_ignored_fixture(fixturedef) -> bool:\n    \"\"\"Check if a fixture is marked as ignored.\"\"\"\n    return getattr(fixturedef.func, IGNORED_FIXTURES_ATTR, False)\n\n\nif pytest.version_tuple < (9, 2, 0):\n\n    def get_all_fixture_defs(session: pytest.Session) -> Iterable[Any]:\n        fm = session._fixturemanager\n        for fixturedefs in fm._arg2fixturedefs.values():\n            yield from fixturedefs\nelse:\n\n    def get_all_fixture_defs(session: pytest.Session) -> Iterable[Any]:\n        fm = session._fixturemanager\n        return fm._get_all_fixture_defs()\n\n\ndef get_fixtures(session: pytest.Session) -> list[AvailableFixture]:\n    available = []\n    seen = set()\n    curdir = Path.cwd()\n\n    for fixturedef in get_all_fixture_defs(session):\n        loc = getlocation(fixturedef.func, str(curdir))\n        if (fixturedef.argname, loc) in seen:\n            continue\n\n        seen.add((fixturedef.argname, loc))\n\n        module = fixturedef.func.__module__\n\n        if (\n            not module.startswith(\"_pytest.\")\n            and not module.startswith(\"pytest_\")\n            and \"site-packages\" not in loc\n            and \"dist-packages\" not in loc\n            and \"<string>\" not in loc\n        ):\n            available.append(\n                AvailableFixture(\n                    bestrelpath(curdir, Path(loc)), fixturedef.argname, fixturedef\n                )\n            )\n\n    available.sort(key=lambda a: a.relpath)\n    return available\n\n\ndef get_used_fixturesdefs(session: pytest.Session):\n    fixturesdefs = []\n    for test_function in session.items:\n        try:\n            info = test_function._fixtureinfo\n        except AttributeError:\n            # doctests items have no _fixtureinfo attribute\n            continue\n        if not info.name2fixturedefs:\n            # this test item does not use any fixtures\n            continue\n\n        for _, fixturedefs in sorted(info.name2fixturedefs.items()):\n            if fixturedefs is None:\n                continue\n            fixturesdefs.append(fixturedefs[-1])\n    return fixturesdefs\n\n\ndef get_parametrized_fixtures(\n    session: pytest.Session, available_fixtures: list[AvailableFixture]\n):\n    params_values = []\n    for test_function in session.items:\n        try:\n            for v in test_function.callspec.params.values():\n                if isinstance(v, str):\n                    params_values.append(v)\n        except AttributeError:\n            continue\n\n    return [\n        available.fixturedef\n        for available in available_fixtures\n        if available.fixturedef.argname in params_values\n    ]\n\n\ndef write_docstring(tw, doc: str) -> None:\n    INDENT = \"    \"\n    doc = doc.rstrip()\n    if \"\\n\" in doc:\n        firstline, rest = doc.split(\"\\n\", 1)\n    else:\n        firstline, rest = doc, \"\"\n\n    if firstline.strip():\n        tw.line(INDENT + firstline.strip())\n\n    if rest:\n        for line in dedent(rest).split(\"\\n\"):\n            tw.write(INDENT + line + \"\\n\")\n\n\ndef write_fixtures(tw, fixtures, write_docs: bool) -> None:\n    for fixture in fixtures:\n        tplt = \"Fixture name: {}, location: {}\"\n        tw.line(tplt.format(fixture.argname, fixture.relpath))\n        doc = fixture.fixturedef.func.__doc__ or \"\"\n        if write_docs and doc:\n            write_docstring(tw, doc)\n\n\ncached_fixtures: list[CachedFixture] = []\n\n\ndef pytest_sessionstart(session: pytest.Session) -> None:\n    cached_fixtures.clear()\n\n\ndef pytest_fixture_post_finalizer(fixturedef, request):\n    if not request.config.getvalue(\"showrepeated\"):\n        return\n\n    if getattr(fixturedef, \"cached_result\", None):\n        curdir = Path.cwd()\n        loc = getlocation(fixturedef.func, str(curdir))\n\n        cached_fixtures.append(\n            CachedFixture(\n                fixturedef, bestrelpath(curdir, Path(loc)), fixturedef.cached_result[0]\n            )\n        )\n\n\ndef same_fixture(one, two) -> bool:\n    def result_same_type(a, b):\n        return isinstance(a.result, type(b.result))\n\n    def same_result(a, b) -> bool:\n        if not a.result or not b.result:\n            return False\n        if isinstance(a.result, FunctionType):\n            return a.result == b.result\n        a_result_dict = getattr(a.result, \"__dict__\", None)\n        b_result_dict = getattr(b.result, \"__dict__\", None)\n        if a_result_dict is not None and b_result_dict is not None:\n            return a_result_dict == b_result_dict\n        return a.result == b.result\n\n    def same_loc(a, b) -> bool:\n        return a.relpath == b.relpath\n\n    return result_same_type(one, two) and same_result(one, two) and not same_loc(one, two)\n\n\ndef pytest_sessionfinish(\n    session: pytest.Session, exitstatus: int | pytest.ExitCode\n) -> None:\n    if exitstatus or not session.config.getvalue(\"showrepeated\"):\n        return\n\n    tw = _pytest.config.create_terminal_writer(session.config)\n\n    duplicated_fixtures = [\n        (a, b) for a, b in combinations(cached_fixtures, 2) if same_fixture(a, b)\n    ]\n\n    if duplicated_fixtures:\n        tw.line(DUPLICATE_FIXTURES_HEADLINE, red=True)\n        msg = \"Fixture name: {}, location: {}\"\n        for a, b in duplicated_fixtures:\n            tw.line(msg.format(a.fixturedef.argname, a.relpath))\n            tw.line(msg.format(b.fixturedef.argname, b.relpath))\n\n\ndef show_dead_fixtures(\n    config: pytest.Config, session: pytest.Session\n) -> int | pytest.ExitCode | None:\n    session.perform_collect()\n    tw = _pytest.config.create_terminal_writer(config)\n    show_fixture_doc = config.getvalue(\"show_fixture_doc\")\n    show_ignored = config.getvalue(\"show_ignored_fixtures\")\n\n    used_fixtures = get_used_fixturesdefs(session)\n    available_fixtures = get_fixtures(session)\n    param_fixtures = get_parametrized_fixtures(session, available_fixtures)\n\n    curdir = Path.cwd()\n\n    def _fixture_key(fixturedef):\n        return fixturedef.argname, getlocation(fixturedef.func, curdir)\n\n    used_keys = {_fixture_key(fixturedef) for fixturedef in used_fixtures}\n    param_keys = {_fixture_key(fixturedef) for fixturedef in param_fixtures}\n\n    # Separate ignored and unused fixtures\n    ignored_fixtures = [\n        fixture\n        for fixture in available_fixtures\n        if is_ignored_fixture(fixture.fixturedef)\n    ]\n\n    unused_fixtures = [\n        fixture\n        for fixture in available_fixtures\n        if _fixture_key(fixture.fixturedef) not in used_keys\n        and _fixture_key(fixture.fixturedef) not in param_keys\n        and not is_ignored_fixture(fixture.fixturedef)\n    ]\n\n    tw.line()\n    if unused_fixtures:\n        tw.line(\n            UNUSED_FIXTURES_FOUND_HEADLINE.format(count=len(unused_fixtures)), red=True\n        )\n        write_fixtures(tw, unused_fixtures, show_fixture_doc)\n    else:\n        tw.line(UNUSED_FIXTURES_NOT_FOUND_HEADLINE, green=True)\n\n    # Show ignored fixtures if requested\n    if show_ignored and ignored_fixtures:\n        tw.line()\n        tw.line(\n            IGNORED_FIXTURES_HEADLINE.format(count=len(ignored_fixtures)), yellow=True\n        )\n        write_fixtures(tw, ignored_fixtures, show_fixture_doc)\n\n    if unused_fixtures:\n        return EXIT_CODE_ERROR\n    else:\n        return EXIT_CODE_SUCCESS\n",
+        "tests/conftest.py": "import pytest\n\npytest_plugins = \"pytester\"\n\n\n@pytest.fixture\ndef message_template():\n    return \"Fixture name: {}, location: {}.py\"\n",
+        "tests/test_plugin.py": "import pytest\n\nfrom pytest_deadfixtures.plugin import (\n    DUPLICATE_FIXTURES_HEADLINE,\n    EXIT_CODE_ERROR,\n    EXIT_CODE_SUCCESS,\n    UNUSED_FIXTURES_FOUND_HEADLINE,\n)\n\n\ndef test_error_exit_code_on_dead_fixtures_found(pytester):\n    pytester.makepyfile(\n        \"\"\"\n            import pytest\n\n\n            @pytest.fixture()\n            def some_fixture():\n                return 1\n        \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n\n    assert result.ret == EXIT_CODE_ERROR\n\n\ndef test_success_exit_code_on_dead_fixtures_found(pytester):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def some_fixture():\n            return 1\n\n\n        def test_simple(some_fixture):\n            assert 1 == some_fixture\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n\n    assert result.ret == EXIT_CODE_SUCCESS\n\n\ndef test_success_exit_code_on_parametrized_fixture_found(pytester):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n        not_a_fixture_one = 1\n\n        not_a_fixture_two = 2\n\n        @pytest.fixture()\n        def some_fixture():\n            return 1\n\n        @pytest.fixture()\n        def some_other_fixture():\n            return 2\n\n        @pytest.mark.parametrize('indirect_fixture,indirect_not_a_fixture',\n            [('some_fixture', not_a_fixture_one), ('some_other_fixture', not_a_fixture_two)],\n        )\n        def test_simple(indirect_fixture, indirect_not_a_fixture):\n            assert request.getfixturevalue(indirect_fixture) == indirect_not_a_fixture\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n\n    assert result.ret == EXIT_CODE_SUCCESS\n\n\ndef test_dont_list_autouse_fixture(pytester, message_template):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        @pytest.fixture(autouse=True)\n        def autouse_fixture():\n            return 1\n\n\n        def test_simple():\n            assert 1 == 1\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n    message = message_template.format(\"autouse_fixture\", \"test_dont_list_autouse_fixture\")\n\n    assert message not in result.stdout.str()\n\n\ndef test_dont_list_same_file_fixture(pytester, message_template):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def same_file_fixture():\n            return 1\n\n\n        def test_simple(same_file_fixture):\n            assert 1 == same_file_fixture\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n    message = message_template.format(\n        \"same_file_fixture\", \"test_dont_list_same_file_fixture\"\n    )\n\n    assert message not in result.stdout.str()\n\n\ndef test_list_same_file_unused_fixture(pytester, message_template):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def same_file_fixture():\n            return 1\n\n\n        def test_simple():\n            assert 1 == 1\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n    message = message_template.format(\n        \"same_file_fixture\", \"test_list_same_file_unused_fixture\"\n    )\n    output = result.stdout.str()\n\n    assert message in output\n    assert UNUSED_FIXTURES_FOUND_HEADLINE.format(count=1) in output\n\n\ndef test_list_same_file_multiple_unused_fixture(pytester, message_template):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def same_file_fixture():\n            return 1\n\n        @pytest.fixture()\n        def plus_same_file_fixture():\n            return 2\n\n\n        def test_simple():\n            assert 1 == 1\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n    first = message_template.format(\n        \"same_file_fixture\", \"test_list_same_file_multiple_unused_fixture\"\n    )\n    second = message_template.format(\n        \"plus_same_file_fixture\", \"test_list_same_file_multiple_unused_fixture\"\n    )\n    output = result.stdout.str()\n\n    assert first in output\n    assert second in output\n    assert output.index(first) < output.index(second)\n    assert UNUSED_FIXTURES_FOUND_HEADLINE.format(count=2) in output\n\n\ndef test_dont_list_conftest_fixture(pytester, message_template):\n    pytester.makepyfile(\n        conftest=\"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def conftest_fixture():\n            return 1\n    \"\"\"\n    )\n\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        def test_conftest_fixture(conftest_fixture):\n            assert 1 == conftest_fixture\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n    message = message_template.format(\"conftest_fixture\", \"conftest\")\n\n    assert message not in result.stdout.str()\n\n\ndef test_list_conftest_unused_fixture(pytester, message_template):\n    pytester.makepyfile(\n        conftest=\"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def conftest_fixture():\n            return 1\n    \"\"\"\n    )\n\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        def test_conftest_fixture():\n            assert 1 == 1\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n    message = message_template.format(\"conftest_fixture\", \"conftest\")\n\n    assert message in result.stdout.str()\n\n\ndef test_list_conftest_multiple_unused_fixture(pytester, message_template):\n    pytester.makepyfile(\n        conftest=\"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def conftest_fixture():\n            return 1\n\n        @pytest.fixture()\n        def plus_conftest_fixture():\n            return 2\n    \"\"\"\n    )\n\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        def test_conftest_fixture():\n            assert 1 == 1\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n\n    first = message_template.format(\"conftest_fixture\", \"conftest\")\n    second = message_template.format(\"plus_conftest_fixture\", \"conftest\")\n    output = result.stdout.str()\n\n    assert first in output\n    assert second in output\n    assert output.index(first) < output.index(second)\n\n\ndef test_dont_list_decorator_usefixtures(pytester, message_template):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def decorator_usefixtures():\n            return 1\n\n\n        @pytest.mark.usefixtures('decorator_usefixtures')\n        def test_decorator_usefixtures():\n            assert 1 == decorator_usefixtures\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n    message = message_template.format(\n        \"decorator_usefixtures\", \"test_dont_list_decorator_usefixtures\"\n    )\n\n    assert message not in result.stdout.str()\n\n\ndef test_write_docs_when_verbose(pytester):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def some_fixture():\n            '''Blabla fixture docs'''\n            return 1\n\n\n        def test_simple():\n            assert 1 == 1\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\", \"-v\")\n\n    assert \"Blabla fixture docs\" in result.stdout.str()\n\n\ndef test_repeated_fixtures_not_found(pytester):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def some_fixture():\n            return 1\n\n\n        def test_simple(some_fixture):\n            assert 1 == some_fixture\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dup-fixtures\")\n\n    assert DUPLICATE_FIXTURES_HEADLINE not in result.stdout.str()\n\n\ndef test_repeated_fixtures_found(pytester):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        class SomeClass:\n            a = 1\n\n            def spam(self):\n                return 'and eggs'\n\n\n        @pytest.fixture()\n        def someclass_fixture():\n            return SomeClass()\n\n\n        @pytest.fixture()\n        def someclass_samefixture():\n            return SomeClass()\n\n\n        def test_simple(someclass_fixture):\n            assert 1 == 1\n\n        def test_simple_again(someclass_samefixture):\n            assert 2 == 2\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dup-fixtures\")\n\n    assert DUPLICATE_FIXTURES_HEADLINE in result.stdout.str()\n    assert \"someclass_samefixture\" in result.stdout.str()\n\n\ndef test_fixture_values_not_kept_alive_without_dup_fixtures(pytester):\n    pytester.makepyfile(\n        \"\"\"\n        import gc\n        import weakref\n\n        import pytest\n\n\n        class Payload:\n            pass\n\n\n        refs = []\n\n\n        @pytest.fixture()\n        def payload():\n            obj = Payload()\n            refs.append(weakref.ref(obj))\n            return obj\n\n\n        def test_first(payload):\n            assert payload is not None\n\n        def test_second(payload):\n            gc.collect()\n            assert refs[0]() is None, \"previous fixture value is still alive\"\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"-p\", \"no:randomly\")\n\n    result.assert_outcomes(passed=2)\n\n\n@pytest.mark.parametrize(\"directory\", (\"site-packages\", \"dist-packages\", \"<string>\"))\ndef test_should_not_list_fixtures_from_unrelated_directories(\n    pytester, message_template, directory\n):\n    pytester.tmpdir = pytester.mkdir(directory)\n\n    pytester.makepyfile(\n        conftest=\"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def conftest_fixture():\n            return 1\n    \"\"\"\n    )\n\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        def test_conftest_fixture():\n            assert 1 == 1\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n\n    message = message_template.format(\"conftest_fixture\", f\"{directory}/conftest\")\n\n    assert message not in result.stdout.str()\n\n\ndef test_dont_list_fixture_used_after_test_which_does_not_use_fixtures(\n    pytester, message_template\n):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def same_file_fixture():\n            return 1\n\n        def test_no_fixture_used():\n            assert True\n\n        def test_simple(same_file_fixture):\n            assert 1 == same_file_fixture\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n    message = message_template.format(\n        \"same_file_fixture\",\n        \"test_dont_list_fixture_used_after_test_which_does_not_use_fixtures\",\n    )\n\n    assert message not in result.stdout.str()\n\n\ndef test_doctest_should_not_result_in_false_positive(pytester, message_template):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def same_file_fixture():\n            return 1\n\n        def something():\n            ''' a doctest in a docstring\n            >>> something()\n            42\n            '''\n            return 42\n\n        def test_simple(same_file_fixture):\n            assert 1 == same_file_fixture\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\", \"--doctest-modules\")\n    message = message_template.format(\n        \"same_file_fixture\", \"test_doctest_should_not_result_in_false_positive\"\n    )\n\n    assert message not in result.stdout.str()\n\n\ndef test_dont_list_fixture_used_by_another_fixture(pytester, message_template):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def some_fixture():\n            return 1\n\n        @pytest.fixture()\n        def a_derived_fixture(some_fixture):\n            return some_fixture + 1\n\n        def test_something(a_derived_fixture):\n            assert a_derived_fixture == 2\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n\n    for fixture_name in [\"some_fixture\", \"a_derived_fixture\"]:\n        message = message_template.format(\n            fixture_name,\n            \"test_dont_list_fixture_used_by_another_fixture\",\n        )\n        assert message not in result.stdout.str()\n\n\ndef test_list_derived_fixtures_if_not_used_by_tests(pytester, message_template):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def some_fixture():\n            return 1\n\n        @pytest.fixture()\n        def a_derived_fixture(some_fixture):\n            return some_fixture + 1\n\n        def test_something():\n            assert True\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n\n    # although some_fixture is used by a_derived_fixture, since neither are used by a test case,\n    # they should be reported.\n    for fixture_name in [\"some_fixture\", \"a_derived_fixture\"]:\n        message = message_template.format(\n            fixture_name,\n            \"test_list_derived_fixtures_if_not_used_by_tests\",\n        )\n        assert message in result.stdout.str()\n\n\ndef test_imported_fixtures(pytester):\n    pytester.makepyfile(\n        conftest=\"\"\"\n        import pytest\n\n        pytest_plugins = [\n            'more_fixtures',\n        ]\n\n        @pytest.fixture\n        def some_common_fixture():\n            return 'ok'\n    \"\"\"\n    )\n    pytester.makepyfile(\n        more_fixtures=\"\"\"\n        import pytest\n\n        @pytest.fixture\n        def some_fixture():\n            return 1\n\n        @pytest.fixture\n        def a_derived_fixture(some_fixture):\n            return some_fixture + 1\n\n        @pytest.fixture\n        def some_unused_fixture():\n            return 'nope'\n    \"\"\"\n    )\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n        def test_some_common_thing(some_common_fixture):\n            assert True\n\n        def test_some_derived_thing(a_derived_fixture):\n            assert True\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n\n    for fixture_name in [\"some_fixture\", \"a_derived_fixture\", \"some_common_fixture\"]:\n        assert fixture_name not in result.stdout.str()\n\n    assert \"some_unused_fixture\" in result.stdout.str()\n\n\ndef test_parameterized_fixture(pytester):\n    # If all fixtures are arranged in conftest file it works as expected\n    pytester.makepyfile(\n        conftest=\"\"\"\n        import pytest\n\n        @pytest.fixture\n        def some_common_fixture():\n            return 1\n\n        @pytest.fixture(params=['some_common_fixture'])\n        def another_fixture(request)\n            fixture_value = request.getfixturevalue(request.param)\n            return fixture_value + 1\n    \"\"\"\n    )\n    pytester.makepyfile(\n        \"\"\"\n        def test_a_thing(another_fixture):\n            assert another_fixture == 2\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n\n    # Currently these cases are recognized as a false positive, whereas they shouldn't be.\n    # Due to the dynamic lookup of the fixture, this is going to be hard to recognize.\n    assert \"some_common_fixture\" not in result.stdout.str()\n\n\ndef test_ignored_unused_fixture(pytester):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n        from pytest_deadfixtures import deadfixtures_ignore\n\n\n        @pytest.fixture()\n        @deadfixtures_ignore\n        def some_fixture():\n            return 1\n\n\n        def test_simple():\n            assert 1 == 1\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n\n    assert \"some_fixture\" not in result.stdout.str()\n\n\ndef test_list_ignored_unused_fixture_when_flagged(pytester, message_template):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n        from pytest_deadfixtures import deadfixtures_ignore\n\n\n        @pytest.fixture()\n        @deadfixtures_ignore\n        def some_fixture():\n            return 1\n\n\n        def test_simple():\n            assert 1 == 1\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\", \"--show-ignored-fixtures\")\n    message = message_template.format(\n        \"some_fixture\", \"test_list_ignored_unused_fixture_when_flagged\"\n    )\n    assert message in result.stdout.str()\n\n\ndef test_parameterized_fixture_complex_objects(pytester):\n    pytester.makepyfile(\n        conftest=\"\"\"\n        import pytest\n\n        @pytest.fixture\n        def some_fixture():\n            return 1\n        \"\"\"\n    )\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n        class Trapped:\n            def __bool__(self):\n                raise ValueError(\"Object cannot be checked for truthiness\")\n\n        class Trap:\n            def __eq__(self, other):\n                return Trapped()\n\n        @pytest.mark.parametrize('input_value,expected', [(Trap(), 2)])\n        def test_a_thing(input_value, expected, some_fixture):\n            assert expected == 2\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n\n    assert result.ret == 0, result.stdout.str()\n\n\ndef test_callable_fixtures_are_not_reported_as_duplicates(pytester):\n    pytester.makepyfile(\n        \"\"\"\n        from collections.abc import Callable\n\n        import pytest\n\n\n        class A:\n            x: int\n\n            def __init__(self, x: int) -> None:\n                self.x = x\n\n\n        class B:\n            y: str\n\n            def __init__(self, y: str) -> None:\n                self.y = y\n\n\n        @pytest.fixture\n        def factory_A() -> Callable[[], A]:\n            def inner() -> A:\n                return A(x=1)\n\n            return inner\n\n\n        @pytest.fixture\n        def factory_B() -> Callable[[], B]:\n            def inner() -> B:\n                return B(y=\"a\")\n\n            return inner\n\n\n        def test_factories(factory_A: Callable[[], A], factory_B: Callable[[], B]) -> None:\n            object_a = factory_A()\n            object_b = factory_B()\n            assert object_a.x != object_b.y\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dup-fixtures\")\n\n    assert DUPLICATE_FIXTURES_HEADLINE not in result.stdout.str()\n\n\ndef test_result_without_dict_is_not_compared_by_dict(pytester):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        class FixtureValue:\n            def __init__(self, exposes_dict):\n                self.exposes_dict = exposes_dict\n\n            def __getattribute__(self, name):\n                if name == \"__dict__\" and not object.__getattribute__(\n                    self, \"exposes_dict\"\n                ):\n                    raise AttributeError(name)\n                return object.__getattribute__(self, name)\n\n\n        @pytest.fixture\n        def first_value():\n            return FixtureValue(True)\n\n\n        @pytest.fixture\n        def second_value():\n            return FixtureValue(False)\n\n\n        def test_first(first_value):\n            pass\n\n\n        def test_second(second_value):\n            pass\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dup-fixtures\")\n\n    assert result.ret == 0, result.stdout.str()\n    assert DUPLICATE_FIXTURES_HEADLINE not in result.stdout.str()\n"
+      }
+    },
+    "head": {
+      "files": {
+        "src/pytest_deadfixtures/__init__.py": "from .plugin import deadfixtures_ignore\n\n__all__ = [\"deadfixtures_ignore\"]\n",
+        "src/pytest_deadfixtures/plugin.py": "\"\"\"\nSome functions are basically copy n' paste version of code already in pytest.\nPrecisely the get_fixtures, get_used_fixturesdefs and write_docstring functions.\n\"\"\"\n\nimport os.path\nfrom itertools import combinations\nfrom pathlib import Path\nfrom textwrap import dedent\nfrom types import FunctionType\nfrom typing import Any, Iterable, NamedTuple\n\nimport _pytest.config\nimport _pytest.main\nimport pytest\nfrom _pytest.compat import getlocation\n\nDUPLICATE_FIXTURES_HEADLINE = \"\\n\\nYou may have some duplicate fixtures:\"\nUNUSED_FIXTURES_FOUND_HEADLINE = (\n    \"Hey there, I believe the following {count} fixture(s) are not being used:\"\n)\nUNUSED_FIXTURES_NOT_FOUND_HEADLINE = \"Cool, every declared fixture is being used.\"\n\nIGNORED_FIXTURES_HEADLINE = \"Ignored fixture(s) {count}:\"\nIGNORED_FIXTURES_ATTR = \"_deadfixtures_ignore\"\n\nEXIT_CODE_ERROR = 11\nEXIT_CODE_SUCCESS = 0\n\n\nclass AvailableFixture(NamedTuple):\n    relpath: str\n    argname: str\n    fixturedef: Any\n\n\nclass CachedFixture(NamedTuple):\n    fixturedef: Any\n    relpath: str\n    result: Any\n\n\ndef pytest_addoption(parser: pytest.Parser) -> None:\n    group = parser.getgroup(\"deadfixtures\")\n    group.addoption(\n        \"--dead-fixtures\",\n        action=\"store_true\",\n        dest=\"deadfixtures\",\n        default=False,\n        help=\"Show fixtures not being used\",\n    )\n    group.addoption(\n        \"--dup-fixtures\",\n        action=\"store_true\",\n        dest=\"showrepeated\",\n        default=False,\n        help=\"Show duplicated fixtures\",\n    )\n    group.addoption(\n        \"--show-ignored-fixtures\",\n        action=\"store_true\",\n        default=False,\n        help=\"Show fixtures ignored with `deadfixtures_ignore` mark\",\n    )\n\n\ndef pytest_cmdline_main(config: pytest.Config) -> int | None:\n    if config.option.deadfixtures:\n        config.option.show_fixture_doc = config.option.verbose\n        config.option.verbose = -1\n        return _show_dead_fixtures(config)\n    return None\n\n\ndef _show_dead_fixtures(config: pytest.Config) -> int | pytest.ExitCode:\n    return _pytest.main.wrap_session(config, show_dead_fixtures)\n\n\ndef commonpath(path1: Path, path2: Path) -> Path | None:\n    \"\"\"Return the common part shared with the other path, or None if there is\n    no common part.\n\n    If one path is relative and one is absolute, returns None.\n    \"\"\"\n    try:\n        return Path(os.path.commonpath((str(path1), str(path2))))\n    except ValueError:\n        return None\n\n\ndef bestrelpath(directory: Path, dest: Path) -> str:\n    \"\"\"Return a string which is a relative path from directory to dest such\n    that directory/bestrelpath == dest.\n\n    The paths must be either both absolute or both relative.\n\n    If no such path can be determined, returns dest.\n    \"\"\"\n    assert isinstance(directory, Path)\n    assert isinstance(dest, Path)\n    if dest == directory:\n        return os.curdir\n    # Find the longest common directory.\n    base = commonpath(directory, dest)\n    # Can be the case on Windows for two absolute paths on different drives.\n    # Can be the case for two relative paths without common prefix.\n    # Can be the case for a relative path and an absolute path.\n    if not base:\n        return str(dest)\n    reldirectory = directory.relative_to(base)\n    reldest = dest.relative_to(base)\n    return str(Path(*([os.pardir] * len(reldirectory.parts))).joinpath(*reldest.parts))\n\n\ndef get_best_relpath(func, curdir: Path) -> str:\n    loc = getlocation(func, str(curdir))\n    return bestrelpath(curdir, Path(loc))\n\n\ndef deadfixtures_ignore(func):\n    \"\"\"Decorator to mark fixtures that should be ignored by the plugin.\"\"\"\n    setattr(func, IGNORED_FIXTURES_ATTR, True)\n    return func\n\n\ndef is_ignored_fixture(fixturedef) -> bool:\n    \"\"\"Check if a fixture is marked as ignored.\"\"\"\n    return getattr(fixturedef.func, IGNORED_FIXTURES_ATTR, False)\n\n\nif pytest.version_tuple < (9, 2, 0):\n\n    def get_all_fixture_defs(session: pytest.Session) -> Iterable[Any]:\n        fm = session._fixturemanager\n        for fixturedefs in fm._arg2fixturedefs.values():\n            yield from fixturedefs\nelse:\n\n    def get_all_fixture_defs(session: pytest.Session) -> Iterable[Any]:\n        fm = session._fixturemanager\n        return fm._get_all_fixture_defs()\n\n\ndef get_fixtures(session: pytest.Session) -> list[AvailableFixture]:\n    available = []\n    seen = set()\n    curdir = Path.cwd()\n\n    for fixturedef in get_all_fixture_defs(session):\n        loc = getlocation(fixturedef.func, str(curdir))\n        if (fixturedef.argname, loc) in seen:\n            continue\n\n        seen.add((fixturedef.argname, loc))\n\n        module = fixturedef.func.__module__\n\n        if (\n            not module.startswith(\"_pytest.\")\n            and not module.startswith(\"pytest_\")\n            and \"site-packages\" not in loc\n            and \"dist-packages\" not in loc\n            and \"<string>\" not in loc\n        ):\n            available.append(\n                AvailableFixture(\n                    bestrelpath(curdir, Path(loc)), fixturedef.argname, fixturedef\n                )\n            )\n\n    available.sort(key=lambda a: a.relpath)\n    return available\n\n\ndef get_used_fixturesdefs(session: pytest.Session):\n    fixturesdefs: dict[Any, None] = {}\n    for test_function in session.items:\n        try:\n            info = test_function._fixtureinfo\n        except AttributeError:\n            # doctests items have no _fixtureinfo attribute\n            continue\n        if not info.name2fixturedefs:\n            # this test item does not use any fixtures\n            continue\n\n        for fixturedefs in info.name2fixturedefs.values():\n            if fixturedefs is None:\n                continue\n            fixturesdefs[fixturedefs[-1]] = None\n    return list(fixturesdefs)\n\n\ndef get_parametrized_fixtures(\n    session: pytest.Session, available_fixtures: list[AvailableFixture]\n):\n    params_values = []\n    for test_function in session.items:\n        try:\n            for v in test_function.callspec.params.values():\n                if isinstance(v, str):\n                    params_values.append(v)\n        except AttributeError:\n            continue\n\n    return [\n        available.fixturedef\n        for available in available_fixtures\n        if available.fixturedef.argname in params_values\n    ]\n\n\ndef write_docstring(tw, doc: str) -> None:\n    INDENT = \"    \"\n    doc = doc.rstrip()\n    if \"\\n\" in doc:\n        firstline, rest = doc.split(\"\\n\", 1)\n    else:\n        firstline, rest = doc, \"\"\n\n    if firstline.strip():\n        tw.line(INDENT + firstline.strip())\n\n    if rest:\n        for line in dedent(rest).split(\"\\n\"):\n            tw.write(INDENT + line + \"\\n\")\n\n\ndef write_fixtures(tw, fixtures, write_docs: bool) -> None:\n    for fixture in fixtures:\n        tplt = \"Fixture name: {}, location: {}\"\n        tw.line(tplt.format(fixture.argname, fixture.relpath))\n        doc = fixture.fixturedef.func.__doc__ or \"\"\n        if write_docs and doc:\n            write_docstring(tw, doc)\n\n\ncached_fixtures: list[CachedFixture] = []\n\n\ndef pytest_sessionstart(session: pytest.Session) -> None:\n    cached_fixtures.clear()\n\n\ndef pytest_fixture_post_finalizer(fixturedef, request):\n    if not request.config.getvalue(\"showrepeated\"):\n        return\n\n    if getattr(fixturedef, \"cached_result\", None):\n        curdir = Path.cwd()\n        loc = getlocation(fixturedef.func, str(curdir))\n\n        cached_fixtures.append(\n            CachedFixture(\n                fixturedef, bestrelpath(curdir, Path(loc)), fixturedef.cached_result[0]\n            )\n        )\n\n\ndef same_fixture(one, two) -> bool:\n    def result_same_type(a, b):\n        return isinstance(a.result, type(b.result))\n\n    def same_result(a, b) -> bool:\n        if not a.result or not b.result:\n            return False\n        if isinstance(a.result, FunctionType):\n            return a.result == b.result\n        a_result_dict = getattr(a.result, \"__dict__\", None)\n        b_result_dict = getattr(b.result, \"__dict__\", None)\n        if a_result_dict is not None and b_result_dict is not None:\n            return a_result_dict == b_result_dict\n        return a.result == b.result\n\n    def same_loc(a, b) -> bool:\n        return a.relpath == b.relpath\n\n    return result_same_type(one, two) and same_result(one, two) and not same_loc(one, two)\n\n\ndef pytest_sessionfinish(\n    session: pytest.Session, exitstatus: int | pytest.ExitCode\n) -> None:\n    if exitstatus or not session.config.getvalue(\"showrepeated\"):\n        return\n\n    tw = _pytest.config.create_terminal_writer(session.config)\n\n    duplicated_fixtures = [\n        (a, b) for a, b in combinations(cached_fixtures, 2) if same_fixture(a, b)\n    ]\n\n    if duplicated_fixtures:\n        tw.line(DUPLICATE_FIXTURES_HEADLINE, red=True)\n        msg = \"Fixture name: {}, location: {}\"\n        for a, b in duplicated_fixtures:\n            tw.line(msg.format(a.fixturedef.argname, a.relpath))\n            tw.line(msg.format(b.fixturedef.argname, b.relpath))\n\n\ndef show_dead_fixtures(\n    config: pytest.Config, session: pytest.Session\n) -> int | pytest.ExitCode | None:\n    session.perform_collect()\n    tw = _pytest.config.create_terminal_writer(config)\n    show_fixture_doc = config.getvalue(\"show_fixture_doc\")\n    show_ignored = config.getvalue(\"show_ignored_fixtures\")\n\n    used_fixtures = get_used_fixturesdefs(session)\n    available_fixtures = get_fixtures(session)\n    param_fixtures = get_parametrized_fixtures(session, available_fixtures)\n\n    curdir = Path.cwd()\n\n    def _fixture_key(fixturedef):\n        return fixturedef.argname, getlocation(fixturedef.func, curdir)\n\n    used_keys = {_fixture_key(fixturedef) for fixturedef in used_fixtures}\n    param_keys = {_fixture_key(fixturedef) for fixturedef in param_fixtures}\n\n    # Separate ignored and unused fixtures\n    ignored_fixtures = [\n        fixture\n        for fixture in available_fixtures\n        if is_ignored_fixture(fixture.fixturedef)\n    ]\n\n    unused_fixtures = [\n        fixture\n        for fixture in available_fixtures\n        if _fixture_key(fixture.fixturedef) not in used_keys\n        and _fixture_key(fixture.fixturedef) not in param_keys\n        and not is_ignored_fixture(fixture.fixturedef)\n    ]\n\n    tw.line()\n    if unused_fixtures:\n        tw.line(\n            UNUSED_FIXTURES_FOUND_HEADLINE.format(count=len(unused_fixtures)), red=True\n        )\n        write_fixtures(tw, unused_fixtures, show_fixture_doc)\n    else:\n        tw.line(UNUSED_FIXTURES_NOT_FOUND_HEADLINE, green=True)\n\n    # Show ignored fixtures if requested\n    if show_ignored and ignored_fixtures:\n        tw.line()\n        tw.line(\n            IGNORED_FIXTURES_HEADLINE.format(count=len(ignored_fixtures)), yellow=True\n        )\n        write_fixtures(tw, ignored_fixtures, show_fixture_doc)\n\n    if unused_fixtures:\n        return EXIT_CODE_ERROR\n    else:\n        return EXIT_CODE_SUCCESS\n",
+        "tests/conftest.py": "import pytest\n\npytest_plugins = \"pytester\"\n\n\n@pytest.fixture\ndef message_template():\n    return \"Fixture name: {}, location: {}.py\"\n",
+        "tests/test_plugin.py": "from types import SimpleNamespace\n\nimport pytest\n\nfrom pytest_deadfixtures.plugin import (\n    DUPLICATE_FIXTURES_HEADLINE,\n    EXIT_CODE_ERROR,\n    EXIT_CODE_SUCCESS,\n    UNUSED_FIXTURES_FOUND_HEADLINE,\n    get_used_fixturesdefs,\n)\n\n\ndef test_error_exit_code_on_dead_fixtures_found(pytester):\n    pytester.makepyfile(\n        \"\"\"\n            import pytest\n\n\n            @pytest.fixture()\n            def some_fixture():\n                return 1\n        \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n\n    assert result.ret == EXIT_CODE_ERROR\n\n\ndef test_success_exit_code_on_dead_fixtures_found(pytester):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def some_fixture():\n            return 1\n\n\n        def test_simple(some_fixture):\n            assert 1 == some_fixture\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n\n    assert result.ret == EXIT_CODE_SUCCESS\n\n\ndef test_success_exit_code_on_parametrized_fixture_found(pytester):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n        not_a_fixture_one = 1\n\n        not_a_fixture_two = 2\n\n        @pytest.fixture()\n        def some_fixture():\n            return 1\n\n        @pytest.fixture()\n        def some_other_fixture():\n            return 2\n\n        @pytest.mark.parametrize('indirect_fixture,indirect_not_a_fixture',\n            [('some_fixture', not_a_fixture_one), ('some_other_fixture', not_a_fixture_two)],\n        )\n        def test_simple(indirect_fixture, indirect_not_a_fixture):\n            assert request.getfixturevalue(indirect_fixture) == indirect_not_a_fixture\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n\n    assert result.ret == EXIT_CODE_SUCCESS\n\n\ndef test_dont_list_autouse_fixture(pytester, message_template):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        @pytest.fixture(autouse=True)\n        def autouse_fixture():\n            return 1\n\n\n        def test_simple():\n            assert 1 == 1\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n    message = message_template.format(\"autouse_fixture\", \"test_dont_list_autouse_fixture\")\n\n    assert message not in result.stdout.str()\n\n\ndef test_dont_list_same_file_fixture(pytester, message_template):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def same_file_fixture():\n            return 1\n\n\n        def test_simple(same_file_fixture):\n            assert 1 == same_file_fixture\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n    message = message_template.format(\n        \"same_file_fixture\", \"test_dont_list_same_file_fixture\"\n    )\n\n    assert message not in result.stdout.str()\n\n\ndef test_list_same_file_unused_fixture(pytester, message_template):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def same_file_fixture():\n            return 1\n\n\n        def test_simple():\n            assert 1 == 1\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n    message = message_template.format(\n        \"same_file_fixture\", \"test_list_same_file_unused_fixture\"\n    )\n    output = result.stdout.str()\n\n    assert message in output\n    assert UNUSED_FIXTURES_FOUND_HEADLINE.format(count=1) in output\n\n\ndef test_list_same_file_multiple_unused_fixture(pytester, message_template):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def same_file_fixture():\n            return 1\n\n        @pytest.fixture()\n        def plus_same_file_fixture():\n            return 2\n\n\n        def test_simple():\n            assert 1 == 1\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n    first = message_template.format(\n        \"same_file_fixture\", \"test_list_same_file_multiple_unused_fixture\"\n    )\n    second = message_template.format(\n        \"plus_same_file_fixture\", \"test_list_same_file_multiple_unused_fixture\"\n    )\n    output = result.stdout.str()\n\n    assert first in output\n    assert second in output\n    assert output.index(first) < output.index(second)\n    assert UNUSED_FIXTURES_FOUND_HEADLINE.format(count=2) in output\n\n\ndef test_dont_list_conftest_fixture(pytester, message_template):\n    pytester.makepyfile(\n        conftest=\"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def conftest_fixture():\n            return 1\n    \"\"\"\n    )\n\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        def test_conftest_fixture(conftest_fixture):\n            assert 1 == conftest_fixture\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n    message = message_template.format(\"conftest_fixture\", \"conftest\")\n\n    assert message not in result.stdout.str()\n\n\ndef test_list_conftest_unused_fixture(pytester, message_template):\n    pytester.makepyfile(\n        conftest=\"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def conftest_fixture():\n            return 1\n    \"\"\"\n    )\n\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        def test_conftest_fixture():\n            assert 1 == 1\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n    message = message_template.format(\"conftest_fixture\", \"conftest\")\n\n    assert message in result.stdout.str()\n\n\ndef test_list_conftest_multiple_unused_fixture(pytester, message_template):\n    pytester.makepyfile(\n        conftest=\"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def conftest_fixture():\n            return 1\n\n        @pytest.fixture()\n        def plus_conftest_fixture():\n            return 2\n    \"\"\"\n    )\n\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        def test_conftest_fixture():\n            assert 1 == 1\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n\n    first = message_template.format(\"conftest_fixture\", \"conftest\")\n    second = message_template.format(\"plus_conftest_fixture\", \"conftest\")\n    output = result.stdout.str()\n\n    assert first in output\n    assert second in output\n    assert output.index(first) < output.index(second)\n\n\ndef test_dont_list_decorator_usefixtures(pytester, message_template):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def decorator_usefixtures():\n            return 1\n\n\n        @pytest.mark.usefixtures('decorator_usefixtures')\n        def test_decorator_usefixtures():\n            assert 1 == decorator_usefixtures\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n    message = message_template.format(\n        \"decorator_usefixtures\", \"test_dont_list_decorator_usefixtures\"\n    )\n\n    assert message not in result.stdout.str()\n\n\ndef test_write_docs_when_verbose(pytester):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def some_fixture():\n            '''Blabla fixture docs'''\n            return 1\n\n\n        def test_simple():\n            assert 1 == 1\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\", \"-v\")\n\n    assert \"Blabla fixture docs\" in result.stdout.str()\n\n\ndef test_repeated_fixtures_not_found(pytester):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def some_fixture():\n            return 1\n\n\n        def test_simple(some_fixture):\n            assert 1 == some_fixture\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dup-fixtures\")\n\n    assert DUPLICATE_FIXTURES_HEADLINE not in result.stdout.str()\n\n\ndef test_repeated_fixtures_found(pytester):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        class SomeClass:\n            a = 1\n\n            def spam(self):\n                return 'and eggs'\n\n\n        @pytest.fixture()\n        def someclass_fixture():\n            return SomeClass()\n\n\n        @pytest.fixture()\n        def someclass_samefixture():\n            return SomeClass()\n\n\n        def test_simple(someclass_fixture):\n            assert 1 == 1\n\n        def test_simple_again(someclass_samefixture):\n            assert 2 == 2\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dup-fixtures\")\n\n    assert DUPLICATE_FIXTURES_HEADLINE in result.stdout.str()\n    assert \"someclass_samefixture\" in result.stdout.str()\n\n\ndef test_fixture_values_not_kept_alive_without_dup_fixtures(pytester):\n    pytester.makepyfile(\n        \"\"\"\n        import gc\n        import weakref\n\n        import pytest\n\n\n        class Payload:\n            pass\n\n\n        refs = []\n\n\n        @pytest.fixture()\n        def payload():\n            obj = Payload()\n            refs.append(weakref.ref(obj))\n            return obj\n\n\n        def test_first(payload):\n            assert payload is not None\n\n        def test_second(payload):\n            gc.collect()\n            assert refs[0]() is None, \"previous fixture value is still alive\"\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"-p\", \"no:randomly\")\n\n    result.assert_outcomes(passed=2)\n\n\n@pytest.mark.parametrize(\"directory\", (\"site-packages\", \"dist-packages\", \"<string>\"))\ndef test_should_not_list_fixtures_from_unrelated_directories(\n    pytester, message_template, directory\n):\n    pytester.tmpdir = pytester.mkdir(directory)\n\n    pytester.makepyfile(\n        conftest=\"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def conftest_fixture():\n            return 1\n    \"\"\"\n    )\n\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        def test_conftest_fixture():\n            assert 1 == 1\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n\n    message = message_template.format(\"conftest_fixture\", f\"{directory}/conftest\")\n\n    assert message not in result.stdout.str()\n\n\ndef test_dont_list_fixture_used_after_test_which_does_not_use_fixtures(\n    pytester, message_template\n):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def same_file_fixture():\n            return 1\n\n        def test_no_fixture_used():\n            assert True\n\n        def test_simple(same_file_fixture):\n            assert 1 == same_file_fixture\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n    message = message_template.format(\n        \"same_file_fixture\",\n        \"test_dont_list_fixture_used_after_test_which_does_not_use_fixtures\",\n    )\n\n    assert message not in result.stdout.str()\n\n\ndef test_doctest_should_not_result_in_false_positive(pytester, message_template):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def same_file_fixture():\n            return 1\n\n        def something():\n            ''' a doctest in a docstring\n            >>> something()\n            42\n            '''\n            return 42\n\n        def test_simple(same_file_fixture):\n            assert 1 == same_file_fixture\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\", \"--doctest-modules\")\n    message = message_template.format(\n        \"same_file_fixture\", \"test_doctest_should_not_result_in_false_positive\"\n    )\n\n    assert message not in result.stdout.str()\n\n\ndef test_used_fixture_defs_are_listed_once(pytester):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def some_fixture():\n            return 1\n\n\n        def test_first(some_fixture):\n            assert 1 == some_fixture\n\n        def test_second(some_fixture):\n            assert 1 == some_fixture\n    \"\"\"\n    )\n    items, _ = pytester.inline_genitems()\n\n    used = get_used_fixturesdefs(SimpleNamespace(items=items))\n\n    assert [fixturedef.argname for fixturedef in used].count(\"some_fixture\") == 1\n\n\ndef test_dont_list_fixture_used_by_another_fixture(pytester, message_template):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def some_fixture():\n            return 1\n\n        @pytest.fixture()\n        def a_derived_fixture(some_fixture):\n            return some_fixture + 1\n\n        def test_something(a_derived_fixture):\n            assert a_derived_fixture == 2\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n\n    for fixture_name in [\"some_fixture\", \"a_derived_fixture\"]:\n        message = message_template.format(\n            fixture_name,\n            \"test_dont_list_fixture_used_by_another_fixture\",\n        )\n        assert message not in result.stdout.str()\n\n\ndef test_list_derived_fixtures_if_not_used_by_tests(pytester, message_template):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        @pytest.fixture()\n        def some_fixture():\n            return 1\n\n        @pytest.fixture()\n        def a_derived_fixture(some_fixture):\n            return some_fixture + 1\n\n        def test_something():\n            assert True\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n\n    # although some_fixture is used by a_derived_fixture, since neither are used by a test case,\n    # they should be reported.\n    for fixture_name in [\"some_fixture\", \"a_derived_fixture\"]:\n        message = message_template.format(\n            fixture_name,\n            \"test_list_derived_fixtures_if_not_used_by_tests\",\n        )\n        assert message in result.stdout.str()\n\n\ndef test_imported_fixtures(pytester):\n    pytester.makepyfile(\n        conftest=\"\"\"\n        import pytest\n\n        pytest_plugins = [\n            'more_fixtures',\n        ]\n\n        @pytest.fixture\n        def some_common_fixture():\n            return 'ok'\n    \"\"\"\n    )\n    pytester.makepyfile(\n        more_fixtures=\"\"\"\n        import pytest\n\n        @pytest.fixture\n        def some_fixture():\n            return 1\n\n        @pytest.fixture\n        def a_derived_fixture(some_fixture):\n            return some_fixture + 1\n\n        @pytest.fixture\n        def some_unused_fixture():\n            return 'nope'\n    \"\"\"\n    )\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n        def test_some_common_thing(some_common_fixture):\n            assert True\n\n        def test_some_derived_thing(a_derived_fixture):\n            assert True\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n\n    for fixture_name in [\"some_fixture\", \"a_derived_fixture\", \"some_common_fixture\"]:\n        assert fixture_name not in result.stdout.str()\n\n    assert \"some_unused_fixture\" in result.stdout.str()\n\n\ndef test_parameterized_fixture(pytester):\n    # If all fixtures are arranged in conftest file it works as expected\n    pytester.makepyfile(\n        conftest=\"\"\"\n        import pytest\n\n        @pytest.fixture\n        def some_common_fixture():\n            return 1\n\n        @pytest.fixture(params=['some_common_fixture'])\n        def another_fixture(request)\n            fixture_value = request.getfixturevalue(request.param)\n            return fixture_value + 1\n    \"\"\"\n    )\n    pytester.makepyfile(\n        \"\"\"\n        def test_a_thing(another_fixture):\n            assert another_fixture == 2\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n\n    # Currently these cases are recognized as a false positive, whereas they shouldn't be.\n    # Due to the dynamic lookup of the fixture, this is going to be hard to recognize.\n    assert \"some_common_fixture\" not in result.stdout.str()\n\n\ndef test_ignored_unused_fixture(pytester):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n        from pytest_deadfixtures import deadfixtures_ignore\n\n\n        @pytest.fixture()\n        @deadfixtures_ignore\n        def some_fixture():\n            return 1\n\n\n        def test_simple():\n            assert 1 == 1\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n\n    assert \"some_fixture\" not in result.stdout.str()\n\n\ndef test_list_ignored_unused_fixture_when_flagged(pytester, message_template):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n        from pytest_deadfixtures import deadfixtures_ignore\n\n\n        @pytest.fixture()\n        @deadfixtures_ignore\n        def some_fixture():\n            return 1\n\n\n        def test_simple():\n            assert 1 == 1\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\", \"--show-ignored-fixtures\")\n    message = message_template.format(\n        \"some_fixture\", \"test_list_ignored_unused_fixture_when_flagged\"\n    )\n    assert message in result.stdout.str()\n\n\ndef test_parameterized_fixture_complex_objects(pytester):\n    pytester.makepyfile(\n        conftest=\"\"\"\n        import pytest\n\n        @pytest.fixture\n        def some_fixture():\n            return 1\n        \"\"\"\n    )\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n        class Trapped:\n            def __bool__(self):\n                raise ValueError(\"Object cannot be checked for truthiness\")\n\n        class Trap:\n            def __eq__(self, other):\n                return Trapped()\n\n        @pytest.mark.parametrize('input_value,expected', [(Trap(), 2)])\n        def test_a_thing(input_value, expected, some_fixture):\n            assert expected == 2\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dead-fixtures\")\n\n    assert result.ret == 0, result.stdout.str()\n\n\ndef test_callable_fixtures_are_not_reported_as_duplicates(pytester):\n    pytester.makepyfile(\n        \"\"\"\n        from collections.abc import Callable\n\n        import pytest\n\n\n        class A:\n            x: int\n\n            def __init__(self, x: int) -> None:\n                self.x = x\n\n\n        class B:\n            y: str\n\n            def __init__(self, y: str) -> None:\n                self.y = y\n\n\n        @pytest.fixture\n        def factory_A() -> Callable[[], A]:\n            def inner() -> A:\n                return A(x=1)\n\n            return inner\n\n\n        @pytest.fixture\n        def factory_B() -> Callable[[], B]:\n            def inner() -> B:\n                return B(y=\"a\")\n\n            return inner\n\n\n        def test_factories(factory_A: Callable[[], A], factory_B: Callable[[], B]) -> None:\n            object_a = factory_A()\n            object_b = factory_B()\n            assert object_a.x != object_b.y\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dup-fixtures\")\n\n    assert DUPLICATE_FIXTURES_HEADLINE not in result.stdout.str()\n\n\ndef test_result_without_dict_is_not_compared_by_dict(pytester):\n    pytester.makepyfile(\n        \"\"\"\n        import pytest\n\n\n        class FixtureValue:\n            def __init__(self, exposes_dict):\n                self.exposes_dict = exposes_dict\n\n            def __getattribute__(self, name):\n                if name == \"__dict__\" and not object.__getattribute__(\n                    self, \"exposes_dict\"\n                ):\n                    raise AttributeError(name)\n                return object.__getattribute__(self, name)\n\n\n        @pytest.fixture\n        def first_value():\n            return FixtureValue(True)\n\n\n        @pytest.fixture\n        def second_value():\n            return FixtureValue(False)\n\n\n        def test_first(first_value):\n            pass\n\n\n        def test_second(second_value):\n            pass\n    \"\"\"\n    )\n\n    result = pytester.runpytest(\"--dup-fixtures\")\n\n    assert result.ret == 0, result.stdout.str()\n    assert DUPLICATE_FIXTURES_HEADLINE not in result.stdout.str()\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "jllorencetti/pytest-deadfixtures",
+  "repository_url": "https://github.com/jllorencetti/pytest-deadfixtures",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[project]\nname = \"pytest-deadfixtures\"\ndescription = \"A simple plugin to list unused fixtures in pytest\"\nreadme = \"README.md\"\nrequires-python = \">=3.10\"\nlicense = \"MIT\"\nlicense-files = [\"LICENSE\"]\nauthors = [{ name = \"João Luiz Lorencetti\", email = \"me@dirtycoder.net\" }]\nmaintainers = [\n  { name = \"João Luiz Lorencetti\", email = \"me@dirtycoder.net\" },\n  { name = \"Christian Hartung\", email = \"6785871+hartungstenio@users.noreply.github.com\" },\n]\nclassifiers = [\n  \"Development Status :: 5 - Production/Stable\",\n  \"Framework :: Pytest\",\n  \"Intended Audience :: Developers\",\n  \"Operating System :: OS Independent\",\n  \"Programming Language :: Python\",\n  \"Programming Language :: Python :: 3\",\n  \"Programming Language :: Python :: 3.10\",\n  \"Programming Language :: Python :: 3.11\",\n  \"Programming Language :: Python :: 3.12\",\n  \"Programming Language :: Python :: 3.13\",\n  \"Programming Language :: Python :: 3.14\",\n  \"Programming Language :: Python :: 3.15\",\n  \"Programming Language :: Python :: Implementation :: CPython\",\n  \"Programming Language :: Python :: Implementation :: PyPy\",\n  \"Topic :: Software Development :: Testing\",\n]\ndependencies = [\"pytest>=9.0\"]\ndynamic = [\"version\"]\n\n[project.urls]\nIssues = \"https://github.com/jllorencetti/pytest-deadfixtures/issues\"\nSource = \"https://github.com/jllorencetti/pytest-deadfixtures\"\n\n[project.entry-points.pytest11]\ndeadfixtures = \"pytest_deadfixtures.plugin\"\n\n[dependency-groups]\ndev = [\n  \"pre-commit\",\n  \"pytest>=9.0\",\n  \"pytest-cov\",\n  \"pytest-github-actions-annotate-failures\",\n]\n\n[build-system]\nrequires = [\"hatch-vcs\", \"hatchling\"]\nbuild-backend = \"hatchling.build\"\n\n[tool.coverage.run]\nsource_pkgs = [\"pytest_deadfixtures\", \"tests\"]\nbranch = true\nparallel = true\n\n[tool.coverage.report]\nprecision = 2\n\n[tool.hatch.version]\nsource = \"vcs\"\n\n[tool.hatch.envs.default]\npython = \"3.13\"\ndependency-groups = [\"dev\"]\n\n[tool.hatch.envs.hatch-test]\ndependency-groups = [\"dev\"]\n\n[[tool.hatch.envs.hatch-test.matrix]]\npython = [\"3.10\", \"3.11\", \"3.12\", \"3.13\", \"3.14\", \"3.15\", \"pypy3.10\", \"pypy3.11\", \"pypy3.12\"]\npytest = [\"9.0\", \"9.1\", \"9.2\"]\n\n[tool.hatch.envs.hatch-test.overrides]\nmatrix.pytest.dependencies = [\n  { value = \"pytest>=9.0,<9.1\", if = [\"9.0\"] },\n  { value = \"pytest>=9.1,<9.2\", if = [\"9.1\"] },\n  { value = \"pytest>=9.2,<9.3\", if = [\"9.2\"] },\n]\n\n[tool.hatch.envs.hatch-static-analysis]\nconfig-path = \"none\"\ndependencies = [\"ruff (>=0.17.3)\"]\n\n[tool.hatch.envs.hatch-static-analysis.scripts]\nformat = \"ruff format .\"\n\n[tool.ruff]\ntarget-version = \"py310\"\nline-length = 90\n\n[tool.ruff.lint]\nselect = [\"E\", \"F\", \"I\"]\nignore = [\"E501\"]\n"
+    },
+    "head": {
+      "pyproject.toml": "[project]\nname = \"pytest-deadfixtures\"\ndescription = \"A simple plugin to list unused fixtures in pytest\"\nreadme = \"README.md\"\nrequires-python = \">=3.10\"\nlicense = \"MIT\"\nlicense-files = [\"LICENSE\"]\nauthors = [{ name = \"João Luiz Lorencetti\", email = \"me@dirtycoder.net\" }]\nmaintainers = [\n  { name = \"João Luiz Lorencetti\", email = \"me@dirtycoder.net\" },\n  { name = \"Christian Hartung\", email = \"6785871+hartungstenio@users.noreply.github.com\" },\n]\nclassifiers = [\n  \"Development Status :: 5 - Production/Stable\",\n  \"Framework :: Pytest\",\n  \"Intended Audience :: Developers\",\n  \"Operating System :: OS Independent\",\n  \"Programming Language :: Python\",\n  \"Programming Language :: Python :: 3\",\n  \"Programming Language :: Python :: 3.10\",\n  \"Programming Language :: Python :: 3.11\",\n  \"Programming Language :: Python :: 3.12\",\n  \"Programming Language :: Python :: 3.13\",\n  \"Programming Language :: Python :: 3.14\",\n  \"Programming Language :: Python :: 3.15\",\n  \"Programming Language :: Python :: Implementation :: CPython\",\n  \"Programming Language :: Python :: Implementation :: PyPy\",\n  \"Topic :: Software Development :: Testing\",\n]\ndependencies = [\"pytest>=9.0\"]\ndynamic = [\"version\"]\n\n[project.urls]\nIssues = \"https://github.com/jllorencetti/pytest-deadfixtures/issues\"\nSource = \"https://github.com/jllorencetti/pytest-deadfixtures\"\n\n[project.entry-points.pytest11]\ndeadfixtures = \"pytest_deadfixtures.plugin\"\n\n[dependency-groups]\ndev = [\n  \"pre-commit\",\n  \"pytest>=9.0\",\n  \"pytest-cov\",\n  \"pytest-github-actions-annotate-failures\",\n]\n\n[build-system]\nrequires = [\"hatch-vcs\", \"hatchling\"]\nbuild-backend = \"hatchling.build\"\n\n[tool.coverage.run]\nsource_pkgs = [\"pytest_deadfixtures\", \"tests\"]\nbranch = true\nparallel = true\n\n[tool.coverage.report]\nprecision = 2\n\n[tool.hatch.version]\nsource = \"vcs\"\n\n[tool.hatch.envs.default]\npython = \"3.13\"\ndependency-groups = [\"dev\"]\n\n[tool.hatch.envs.hatch-test]\ndependency-groups = [\"dev\"]\n\n[[tool.hatch.envs.hatch-test.matrix]]\npython = [\"3.10\", \"3.11\", \"3.12\", \"3.13\", \"3.14\", \"3.15\", \"pypy3.10\", \"pypy3.11\", \"pypy3.12\"]\npytest = [\"9.0\", \"9.1\", \"9.2\"]\n\n[tool.hatch.envs.hatch-test.overrides]\nmatrix.pytest.dependencies = [\n  { value = \"pytest>=9.0,<9.1\", if = [\"9.0\"] },\n  { value = \"pytest>=9.1,<9.2\", if = [\"9.1\"] },\n  { value = \"pytest>=9.2,<9.3\", if = [\"9.2\"] },\n]\n\n[tool.hatch.envs.hatch-static-analysis]\nconfig-path = \"none\"\ndependencies = [\"ruff (>=0.17.3)\"]\n\n[tool.hatch.envs.hatch-static-analysis.scripts]\nformat = \"ruff format .\"\n\n[tool.ruff]\ntarget-version = \"py310\"\nline-length = 90\n\n[tool.ruff.lint]\nselect = [\"E\", \"F\", \"I\"]\nignore = [\"E501\"]\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBlMzExMjEwZTY0ZWQxNThjNDVhM2IzMjFlNDQ0MDIzZGIxYmIwYTdkCnBhcmVudCA3M2ZkMjY4M2E0YTAzMjQwOTVlMDdmNjU4OTExNmE3MzVmZThhNjFiCmF1dGhvciBkZXBlbmRhYm90W2JvdF0gPDQ5Njk5MzMzK2RlcGVuZGFib3RbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU3MTIwOTYgKzAwMDAKY29tbWl0dGVyIENocmlzdGlhbiBIYXJ0dW5nIDw2Nzg1ODcxK2hhcnR1bmdzdGVuaW9AdXNlcnMubm9yZXBseS5naXRodWIuY29tPiAxNzk3MTA4NjY0IC0wMzAwCgpCdW1wIGh0dHBzOi8vZ2l0aHViLmNvbS9hc3RyYWwtc2gvcnVmZi1wcmUtY29tbWl0IGZyb20gdjAuMTcuMyB0byAwLjE3LjYKCkJ1bXBzIFtodHRwczovL2dpdGh1Yi5jb20vYXN0cmFsLXNoL3J1ZmYtcHJlLWNvbW1pdF0oaHR0cHM6Ly9naXRodWIuY29tL2FzdHJhbC1zaC9ydWZmLXByZS1jb21taXQpIGZyb20gdjAuMTcuMyB0byAwLjE3LjYuCi0gW1JlbGVhc2Ugbm90ZXNdKGh0dHBzOi8vZ2l0aHViLmNvbS9hc3RyYWwtc2gvcnVmZi1wcmUtY29tbWl0L3JlbGVhc2VzKQotIFtDb21taXRzXShodHRwczovL2dpdGh1Yi5jb20vYXN0cmFsLXNoL3J1ZmYtcHJlLWNvbW1pdC9jb21wYXJlL3YwLjE3LjMuLi52MC4xNy42KQoKLS0tCnVwZGF0ZWQtZGVwZW5kZW5jaWVzOgotIGRlcGVuZGVuY3ktbmFtZTogaHR0cHM6Ly9naXRodWIuY29tL2FzdHJhbC1zaC9ydWZmLXByZS1jb21taXQKICBkZXBlbmRlbmN5LXZlcnNpb246IDAuMTcuNgogIGRlcGVuZGVuY3ktdHlwZTogZGlyZWN0OnByb2R1Y3Rpb24KLi4uCgpTaWduZWQtb2ZmLWJ5OiBkZXBlbmRhYm90W2JvdF0gPHN1cHBvcnRAZ2l0aHViLmNvbT4=",
+      "receipt": {
+        "commit": {
+          "message": "Bump https://github.com/astral-sh/ruff-pre-commit from v0.17.3 to 0.17.6\n\nBumps [https://github.com/astral-sh/ruff-pre-commit](https://github.com/astral-sh/ruff-pre-commit) from v0.17.3 to 0.17.6.\n- [Release notes](https://github.com/astral-sh/ruff-pre-commit/releases)\n- [Commits](https://github.com/astral-sh/ruff-pre-commit/compare/v0.17.3...v0.17.6)\n\n---\nupdated-dependencies:\n- dependency-name: https://github.com/astral-sh/ruff-pre-commit\n  dependency-version: 0.17.6\n  dependency-type: direct:production\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>",
+          "parents": [
+            {
+              "sha": "73fd2683a4a0324095e07f6589116a735fe8a61b"
+            }
+          ],
+          "sha": "5b56abb1d85344501e6981e3bd102adc28de2199",
+          "tree": {
+            "sha": "e311210e64ed158c45a3b321e444023db1bb0a7d"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "e99161f8606081d76ef12540bb78cc2bfc408fb9aafe787b43c5f582f6296400",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright (c) 2017 João Luiz Lorencetti\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/pytest_deadfixtures/__init__.py": "2217df67342fc29f65c7005b9665d42bdbf08cbc3cb20100a2410566f2470a1c",
+          "src/pytest_deadfixtures/plugin.py": "88766c93d94d7cfb42a934ddc7d879c563c726b8b1e2903ccf21594a0f42e136",
+          "tests/conftest.py": "acd90340b5ad5da682b42a0d033d89c1621f185e9b15b0342dae2de6cfa5d4bf",
+          "tests/test_plugin.py": "fa7864386a9421e3175fa2b13dfb9a4073eede1f63fa9c0b4cf42edb5d86f87a"
+        },
+        "tree": {
+          "sha": "e311210e64ed158c45a3b321e444023db1bb0a7d",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "af31cf76b1c38cdda4ccdc07ae6517c7ab9e395e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yml",
+              "sha": "e5af771628980166662bec42e82f7b74c9b5f8f6",
+              "size": 301,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "c6c168daacc078794e7bf73034066177db99816d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/ci.yaml",
+              "sha": "b08781a3338868fc67107feb2e66040dbe303bf0",
+              "size": 1268,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/release.yml",
+              "sha": "206c3c27340338160d28240e95623e8bdd2de46b",
+              "size": 1236,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "685222c364a6bac98094015c04d63a10732f10cd",
+              "size": 912,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "f6d5a23e863294d932cace72b18ced1a004e5934",
+              "size": 609,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "AUTHORS.md",
+              "sha": "9e1151597e50849768d19cf9f54d8bd77b9e4511",
+              "size": 251,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "1deaeada87595991e92e509233c1ccf5f870fa96",
+              "size": 3566,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CONTRIBUTING.md",
+              "sha": "94ba55bf882b8221900a83147bee719a743a7004",
+              "size": 1378,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "82aafafb0cbc36dc46ebecb9eb6f78dac4eb8f5b",
+              "size": 1088,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "e615927885d461416f18b52cb0374ae90605a140",
+              "size": 165,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "e3de5432d64d322d796784ff56451656696f0dbd",
+              "size": 3479,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "9167972723925424ebbe5042ee27f5009b0e1e34",
+              "size": 2595,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "13ab2dcc44d541a3f797ff4020aaa135d1ef9e94",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/pytest_deadfixtures",
+              "sha": "9007dec6220e9b7382be98d12f96a7913c7ae325",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pytest_deadfixtures/__init__.py",
+              "sha": "bf0c33b74fb6e07944b12ffd48cc07bc4594e3c8",
+              "size": 75,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pytest_deadfixtures/plugin.py",
+              "sha": "315dd35b2b339b24d958f5edeab0654e867f72cb",
+              "size": 10807,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "5072024dc62a76f49c464c49447bec8ebb222427",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "df54f52a8c2b59c98af21624225ebf89d7577f68",
+              "size": 132,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_plugin.py",
+              "sha": "0b9eb98356f63674e8e49616af55f48580fb9cea",
+              "size": 18472,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBmNTgzOThmMGQ3MjI5ZmEyZWYwZDE0ZTg2YzNjMGNiMDhmZGRkZWFkCnBhcmVudCA1YjU2YWJiMWQ4NTM0NDUwMWU2OTgxZTNiZDEwMmFkYzI4ZGUyMTk5CmF1dGhvciBKb24gRmluZXJ0eSA8am9uLmZpbmVydHlAaXNvbWV0cmljLmNvbT4gMTc5NTE3NTE0MSArMDAwMApjb21taXR0ZXIgQ2hyaXN0aWFuIEhhcnR1bmcgPDY3ODU4NzEraGFydHVuZ3N0ZW5pb0B1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTcxMDg5NjYgLTAzMDAKCnBlcmY6IGNoZWNrIGVhY2ggdXNlZCBmaXh0dXJlIGRlZmluaXRpb24gb25jZQoKZ2V0X3VzZWRfZml4dHVyZXNkZWZzIHJldHVybmVkIG9uZSBmaXh0dXJlIGRlZmluaXRpb24gcGVyIGZpeHR1cmUgcGVyIHRlc3QKaXRlbSwgYW5kIHNob3dfZGVhZF9maXh0dXJlcyBjb21wdXRlZCB0aGUgbG9jYXRpb24gb2YgZWFjaCBvbmUuIE9uIGEgc3VpdGUKd2l0aCAyNSwwMDAgdGVzdHMgdGhpcyBtZWFudCBhYm91dCA2MjUsMDAwIGdldGxvY2F0aW9uIGNhbGxzIGZvciBhYm91dAoyLDAwMCBkaXN0aW5jdCBkZWZpbml0aW9ucy4gUmV0dXJuIGVhY2ggZGVmaW5pdGlvbiBvbmNlIGluc3RlYWQuCg==",
+      "receipt": {
+        "commit": {
+          "message": "perf: check each used fixture definition once\n\nget_used_fixturesdefs returned one fixture definition per fixture per test\nitem, and show_dead_fixtures computed the location of each one. On a suite\nwith 25,000 tests this meant about 625,000 getlocation calls for about\n2,000 distinct definitions. Return each definition once instead.\n",
+          "parents": [
+            {
+              "sha": "5b56abb1d85344501e6981e3bd102adc28de2199"
+            }
+          ],
+          "sha": "36a1a0f8dadec72fe40f629752dc84c9f8c905b4",
+          "tree": {
+            "sha": "f58398f0d7229fa2ef0d14e86c3c0cb08fdddead"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "e99161f8606081d76ef12540bb78cc2bfc408fb9aafe787b43c5f582f6296400",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright (c) 2017 João Luiz Lorencetti\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/pytest_deadfixtures/__init__.py": "2217df67342fc29f65c7005b9665d42bdbf08cbc3cb20100a2410566f2470a1c",
+          "src/pytest_deadfixtures/plugin.py": "79bc8521d3151457180145939ccabc3b68c96b11fdf2ed37377d461430fcd0e7",
+          "tests/conftest.py": "acd90340b5ad5da682b42a0d033d89c1621f185e9b15b0342dae2de6cfa5d4bf",
+          "tests/test_plugin.py": "7bcbf773639a9344d734489d77afd568d42e61602adcde70ce587b9c6679df89"
+        },
+        "tree": {
+          "sha": "f58398f0d7229fa2ef0d14e86c3c0cb08fdddead",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "af31cf76b1c38cdda4ccdc07ae6517c7ab9e395e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yml",
+              "sha": "e5af771628980166662bec42e82f7b74c9b5f8f6",
+              "size": 301,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "c6c168daacc078794e7bf73034066177db99816d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/ci.yaml",
+              "sha": "b08781a3338868fc67107feb2e66040dbe303bf0",
+              "size": 1268,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/release.yml",
+              "sha": "206c3c27340338160d28240e95623e8bdd2de46b",
+              "size": 1236,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "685222c364a6bac98094015c04d63a10732f10cd",
+              "size": 912,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "f6d5a23e863294d932cace72b18ced1a004e5934",
+              "size": 609,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "AUTHORS.md",
+              "sha": "9e1151597e50849768d19cf9f54d8bd77b9e4511",
+              "size": 251,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "eed474e87897d6710464d711bc7eb2d149c6c997",
+              "size": 3704,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CONTRIBUTING.md",
+              "sha": "94ba55bf882b8221900a83147bee719a743a7004",
+              "size": 1378,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "82aafafb0cbc36dc46ebecb9eb6f78dac4eb8f5b",
+              "size": 1088,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "e615927885d461416f18b52cb0374ae90605a140",
+              "size": 165,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "e3de5432d64d322d796784ff56451656696f0dbd",
+              "size": 3479,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "9167972723925424ebbe5042ee27f5009b0e1e34",
+              "size": 2595,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "793e10deff22ec632e30de772fa22e02e46c81df",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/pytest_deadfixtures",
+              "sha": "b154a4279ac17d26568d51c8b5ed601d6892cfd6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pytest_deadfixtures/__init__.py",
+              "sha": "bf0c33b74fb6e07944b12ffd48cc07bc4594e3c8",
+              "size": 75,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pytest_deadfixtures/plugin.py",
+              "sha": "5aa5b947ef73d19462c8c489d03a6054d23c9386",
+              "size": 10820,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "cde3e6a47a3f5d8835bc45dac03d8bbc4569edfd",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "df54f52a8c2b59c98af21624225ebf89d7577f68",
+              "size": 132,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_plugin.py",
+              "sha": "ba694aee9dd855035510e4767f249dd918bdf137",
+              "size": 19083,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

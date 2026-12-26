@@ -1,0 +1,914 @@
+{
+  "change_url": "https://github.com/byBenPuls/robokassa/commit/14beab318c6cbf23405f877ccd948248a5689d7b",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_hash.py::test_hash_equality",
+        "tests/test_hash.py::test_hash_inequality",
+        "tests/test_jwt.py::test_assemble_parts",
+        "tests/test_jwt.py::test_create",
+        "tests/test_jwt.py::test_dict_to_json_string",
+        "tests/test_jwt.py::test_encode_to_base64",
+        "tests/test_jwt.py::test_encrypt_data",
+        "tests/test_jwt.py::test_get_hmac",
+        "tests/test_jwt.py::test_str_repr",
+        "tests/test_merchant.py::test_get_state_success",
+        "tests/test_merchant.py::test_handle_result_error",
+        "tests/test_merchant.py::test_parse_xml_fail",
+        "tests/test_open_payment_link.py::test_generate_open_payment_link",
+        "tests/test_open_payment_link.py::test_generate_subscription_payment_link",
+        "tests/test_protected_payment_link.py::test_generate_open_payment_link",
+        "tests/test_robokassa.py::test_generate_open_payment_link",
+        "tests/test_robokassa.py::test_generate_subscription_link",
+        "tests/test_robokassa.py::test_is_redirect_valid",
+        "tests/test_robokassa.py::test_is_result_notification_valid",
+        "tests/test_signature.py::test_generate_open_payment_link",
+        "tests/test_signature.py::test_generate_subscription_payment_link",
+        "tests/test_signature.py::test_result_url_signature_is_valid",
+        "tests/test_signature.py::test_signature_building",
+        "tests/test_signature.py::test_success_or_fail_url_signature_is_valid",
+        "tests/test_types.py::test_payment_state_enum",
+        "tests/test_types.py::test_robokassa_params_init",
+        "tests/test_types.py::test_robokassa_params_to_dict",
+        "tests/test_types.py::test_signature_additional_params",
+        "tests/test_types.py::test_signature_equality",
+        "tests/test_types.py::test_signature_init"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 30,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_hash.py::test_hash_equality",
+        "tests/test_hash.py::test_hash_inequality",
+        "tests/test_jwt.py::test_assemble_parts",
+        "tests/test_jwt.py::test_create",
+        "tests/test_jwt.py::test_dict_to_json_string",
+        "tests/test_jwt.py::test_encode_to_base64",
+        "tests/test_jwt.py::test_encrypt_data",
+        "tests/test_jwt.py::test_get_hmac",
+        "tests/test_jwt.py::test_str_repr",
+        "tests/test_merchant.py::test_get_state_success",
+        "tests/test_merchant.py::test_handle_result_error",
+        "tests/test_merchant.py::test_parse_xml_fail",
+        "tests/test_open_payment_link.py::test_generate_open_payment_link",
+        "tests/test_open_payment_link.py::test_generate_subscription_payment_link",
+        "tests/test_protected_payment_link.py::test_generate_open_payment_link",
+        "tests/test_robokassa.py::test_generate_open_payment_link",
+        "tests/test_robokassa.py::test_generate_subscription_link",
+        "tests/test_robokassa.py::test_is_redirect_valid",
+        "tests/test_robokassa.py::test_is_result_notification_valid",
+        "tests/test_signature.py::test_generate_open_payment_link",
+        "tests/test_signature.py::test_generate_subscription_payment_link",
+        "tests/test_signature.py::test_result_url_signature_is_valid",
+        "tests/test_signature.py::test_signature_building",
+        "tests/test_signature.py::test_success_or_fail_url_signature_is_valid",
+        "tests/test_types.py::test_payment_state_enum",
+        "tests/test_types.py::test_robokassa_params_init",
+        "tests/test_types.py::test_robokassa_params_to_dict",
+        "tests/test_types.py::test_signature_additional_params",
+        "tests/test_types.py::test_signature_equality",
+        "tests/test_types.py::test_signature_init"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 30,
+      "unparseable_files": []
+    }
+  },
+  "id": "sem_merchant",
+  "inputs": {
+    "base": {
+      "files": {
+        "examples/http_async_api.py": "import aiohttp\nfrom aiohttp import web\n\nfrom robokassa import Robokassa\nfrom robokassa.hash import HashAlgorithm\n\nrobokassa = Robokassa(\n    merchant_login=\"login\",\n    password1=\"<PASSWORD>\",\n    password2=\"<PASSWORD>\",\n    algorithm=HashAlgorithm.md5,\n    is_test=True,\n)\n\n\nasync def handle_robokassa_request(\n    request: aiohttp.web.Request,\n) -> aiohttp.web.Response:\n    post = await request.post()\n    data = post\n\n    result = robokassa.is_redirect_valid(\n        signature=data[\"SignatureValue\"].lower(),\n        out_sum=data[\"OutSum\"],\n        inv_id=data[\"InvId\"],\n        **{\n            \"shp_product_id\": data[\"shp_product_id\"],\n            \"shp_telegram_id\": data[\"shp_telegram_id\"],\n        },\n    )\n    if result:\n        text = \"Thank you for using service!\"\n    else:\n        text = \"bad sign\"\n    return web.Response(text=text)\n\n\napp = web.Application()\napp.router.add_route(\"*\", \"/success_notification\", handle_robokassa_request)\n\n\nif __name__ == \"__main__\":\n    web.run_app(app)\n",
+        "examples/link_generator.py": "from robokassa import HashAlgorithm, Robokassa\n\nrobokassa = Robokassa(\n    merchant_login=\"my_login\",\n    password1=\"password\",\n    password2=\"password\",\n    is_test=False,\n    algorithm=HashAlgorithm.md5,\n)\n\nmy_link = robokassa.generate_open_payment_link(out_sum=1000, inv_id=0)\n",
+        "robokassa/__init__.py": "from robokassa.client import Robokassa\nfrom robokassa.hash import HashAlgorithm\n\n__all__ = [\"Robokassa\", \"HashAlgorithm\"]\n",
+        "robokassa/client.py": "from datetime import datetime\nfrom typing import List, Optional, Union\n\nfrom robokassa.connection import AUTH_BASE_URL, SERVICES_BASE_URL, Http\nfrom robokassa.exceptions import (\n    IncorrectUrlMethodError,\n    RobokassaInterfaceError,\n    UnusedParameterError,\n    UnusedStrictUrlParameterError,\n)\nfrom robokassa.hash import Hash, HashAlgorithm\nfrom robokassa.merchant import OperationStateChecker\nfrom robokassa.payment import LinkGenerator\nfrom robokassa.signature import SignatureChecker\nfrom robokassa.types import (\n    Culture,\n    HTTPMethod,\n    InvoiceType,\n    PaymentDetails,\n    PaymentMethod,\n    RobokassaParams,\n    RobokassaResponse,\n)\n\n\nclass RobokassaAbstract:\n    pass\n\n\nclass BaseRobokassa(RobokassaAbstract):\n    def __init__(\n        self,\n        merchant_login: str,\n        password1: str,\n        password2: str,\n        algorithm: HashAlgorithm = HashAlgorithm.md5,\n        is_test: bool = False,\n    ) -> None:\n        self._merchant_login = merchant_login\n        self._password1 = password1\n        self._password2 = password2\n        self._algorithm = algorithm\n        self._is_test = is_test\n\n        self._hash = self._init_hash(self._algorithm)\n        self._link_generator = self._init_link_generator()\n        self._signature_checker = self._init_signature_checker()\n        self._operation_state_checker = self._init_operation_state_checker()\n\n    def _create_http(self, url: str) -> Http:\n        return Http(url)\n\n    def _init_hash(self, algorithm: HashAlgorithm) -> Hash:\n        return Hash(algorithm)\n\n    def _init_link_generator(self) -> LinkGenerator:\n        return LinkGenerator(hash=self._hash, password_1=self._password1)\n\n    def _init_signature_checker(self) -> SignatureChecker:\n        return SignatureChecker(\n            hash_=self._hash, password1=self._password1, password2=self._password2\n        )\n\n    def _init_operation_state_checker(self) -> OperationStateChecker:\n        return OperationStateChecker(\n            merchant_login=self._merchant_login,\n            hash=self._hash,\n            password_2=self._password2,\n        )\n\n    @property\n    def merchant_login(self) -> str:\n        return self._merchant_login\n\n    @property\n    def algorithm(self) -> HashAlgorithm:\n        return self._algorithm\n\n    @property\n    def is_test(self) -> bool:\n        return self._is_test\n\n    def __repr__(self):\n        return f\"{self.__class__.__name__}(is_test={self.is_test})\"\n\n\nclass Robokassa(BaseRobokassa):\n    def __init__(\n        self,\n        merchant_login: str,\n        password1: str,\n        password2: str,\n        algorithm: HashAlgorithm = HashAlgorithm.md5,\n        is_test: bool = False,\n    ) -> None:\n        super().__init__(\n            merchant_login=merchant_login,\n            password1=password1,\n            password2=password2,\n            algorithm=algorithm,\n            is_test=is_test,\n        )\n\n    def generate_open_payment_link(\n        self,\n        out_sum: Union[float, int],\n        default_prefix: str = \"shp\",\n        result_url: Optional[str] = None,\n        success_url: Optional[str] = None,\n        success_url_method: Optional[HTTPMethod] = None,\n        fail_url: Optional[str] = None,\n        fail_url_method: Optional[HTTPMethod] = None,\n        inv_id: int = 0,\n        receipt: Optional[dict] = None,\n        description: Optional[str] = None,\n        recurring: bool = False,\n        culture: Culture = Culture.RU,\n        email: Optional[str] = None,\n        expiration_date: Optional[datetime] = None,\n        user_ip: Optional[str] = None,\n        payment_methods: Optional[List[PaymentMethod]] = None,\n        **kwargs,\n    ) -> RobokassaResponse:\n        \"\"\"\n        Create a link to payment page by common params with signature.\n        Link of this method will look like:\n\n\n        `https://auth.robokassa.ru/Merchant/Index.aspx?MerchantLogin=demo&OutSum=1&SignatureValue=2c113e992e2c985e43e`\n\n        All link params user can see, but cannot edit them.\n        If you want to hide these params you need to use by invoice ID method.\n\n\n        :param out_sum:\n        :param default_prefix: `shp` or `Shp` or `SHP` prefix for additional params\n        :param result_url: ResultUrl2\n        :param success_url: SuccessUrl2\n        :param success_url_method: SuccessUrlMethod2\n        :param fail_url: FailUrl2\n        :param fail_url_method: FailUrlMethod2\n        :param inv_id:\n        :param description: Shop description\n        :param kwargs: Any additional params without `shp_` prefix\n        :return: Link to payment page\n        \"\"\"\n\n        available_http_methods = (HTTPMethod.GET, HTTPMethod.POST, None)\n\n        if (success_url is not None) != (success_url_method is not None):\n            raise UnusedStrictUrlParameterError(\n                \"If you use URL, you also need to choose a HTTP method\"\n            )\n        if (\n            success_url_method not in available_http_methods\n            or fail_url_method not in available_http_methods\n        ):\n            raise IncorrectUrlMethodError(\"You can use only GET or POST methods\")\n\n        params = RobokassaParams(\n            is_test=self._is_test,\n            merchant_login=self._merchant_login,\n            out_sum=out_sum,\n            inv_id=inv_id,\n            receipt=receipt,\n            description=description,\n            recurring=recurring,\n            payment_methods=payment_methods,\n            success_url=success_url,\n            success_url_method=success_url_method,\n            fail_url=fail_url,\n            fail_url_method=fail_url_method,\n            result_url=result_url,\n            default_prefix=default_prefix,\n            culture=culture,\n            email=email,\n            user_ip=user_ip,\n            expiration_date=expiration_date,\n            additional_params=kwargs,\n        )\n        return self._link_generator.generate_open_payment_link(params=params)\n\n    def generate_subscription_link(\n        self,\n        inv_id: int,\n        previous_inv_id: int,\n        out_sum: int,\n        receipt: Optional[dict] = None,\n    ) -> RobokassaResponse:\n        params = RobokassaParams(\n            is_test=self._is_test,\n            merchant_login=self._merchant_login,\n            out_sum=out_sum,\n            inv_id=inv_id,\n            previous_inv_id=previous_inv_id,\n            receipt=receipt,\n        )\n        return self._link_generator.generate_subscription_payment_link(params=params)\n\n    async def generate_protected_payment_link(\n        self,\n        invoice_type: InvoiceType,\n        out_sum: float,\n        merchant_comments: str,\n        default_prefix: str = \"shp\",\n        result_url: Optional[str] = None,\n        success_url: Optional[str] = None,\n        success_url_method: Optional[HTTPMethod] = None,\n        fail_url: Optional[str] = None,\n        fail_url_method: Optional[HTTPMethod] = None,\n        inv_id: int = 0,\n        receipt: Optional[dict] = None,\n        description: Optional[str] = None,\n        recurring: bool = False,\n        culture: Culture = Culture.RU,\n        email: Optional[str] = None,\n        expiration_date: Optional[datetime] = None,\n        **kwargs,\n    ) -> RobokassaResponse:\n        \"\"\"\n        Generate payment link using JWT\n        https://docs.robokassa.ru/pay-interface/#jwt\n\n\n        :param invoice_type: Type of invoice\n        :type invoice_type: InvoiceType\n        :param out_sum: Out sum\n        :type out_sum: float\n        :param merchant_comments: Description for merchant\n        :type merchant_comments: str\n        :param default_prefix: Prefix: shp, Shp or SHP. Default: shp (use without `_`)\n        :type default_prefix: str\n        :param result_url: url\n        :type result_url:\n        :param success_url: url\n        :type success_url: str\n        :param success_url_method: Method: GET, POST\n        :type success_url_method:\n        :param fail_url: url\n        :type fail_url: str\n        :param fail_url_method: Method: GET, POST\n        :type fail_url_method:\n        :param inv_id: Invoice ID\n        :type inv_id: int\n        :param receipt: Receipt. See: https://docs.robokassa.ru/fiscalization/\n        :type receipt: dict\n        :param description: Description of payment page\n        :type description: str\n        :param recurring: Is recurring payment? See: https://docs.robokassa.ru/recurring/\n        :type recurring: bool\n        :param culture: Language of payment page\n        :type culture: Culture\n        :param email: User email\n        :type email: str\n        :param expiration_date: Datetime obj when link expire\n        :type expiration_date:\n        :param kwargs: additional payments params without shp_.\n        :type kwargs:\n        :return: RobokassaResponse\n        :rtype: RobokassaResponse\n        \"\"\"\n\n        if self.is_test:\n            raise RobokassaInterfaceError(\n                \"generate_protected_payment_link is unavailable in Test mode\"\n            )\n\n        available_http_methods = (\"GET\", \"POST\", None)\n\n        if (success_url is not None) != (success_url_method is not None):\n            raise UnusedStrictUrlParameterError(\n                \"If you use URL, you also need to choose a HTTP method\"\n            )\n\n        if (\n            success_url_method\n            and fail_url_method\n            and (\n                success_url_method.value not in available_http_methods\n                or fail_url_method.value not in available_http_methods\n            )\n        ):\n            raise IncorrectUrlMethodError(\"You can use only GET or POST methods\")\n\n        params = RobokassaParams(\n            is_test=self._is_test,\n            merchant_login=self._merchant_login,\n            out_sum=out_sum,\n            inv_id=inv_id,\n            receipt=receipt,\n            description=description,\n            recurring=recurring,\n            merchant_comments=merchant_comments,\n            invoice_type=invoice_type,\n            success_url=success_url,\n            success_url_method=success_url_method,\n            fail_url=fail_url,\n            fail_url_method=fail_url_method,\n            result_url=result_url,\n            default_prefix=default_prefix,\n            culture=culture,\n            email=email,\n            expiration_date=expiration_date,\n            additional_params=kwargs,\n            _serialize_receipt=False,\n        )\n\n        return await self._link_generator.generate_protected_payment_link(\n            http=self._create_http(SERVICES_BASE_URL),\n            params=params,\n        )\n\n    async def deactivate_invoice(\n        self,\n        inv_id: Optional[int] = None,\n        encoded_id: Optional[str] = None,\n        id: Optional[str] = None,\n    ) -> None:\n        \"\"\"\n        Deactivate invoice using invoiceId, Id or EncodedId\n\n        :param inv_id: The account number specified by the seller when creating the link.\n        :type inv_id:\n        :param encoded_id: The last part of the invoice link.\n        For example: https://auth.robokassa.ru/merchant/Invoice/6hucaX7-BkKNi4lyi-Iu2g.\n        :type encoded_id: str\n        :param id: The invoice ID is returned in response to an invoice request.\n        :type id: str\n        \"\"\"\n\n        if not inv_id and not encoded_id and not id:\n            raise UnusedParameterError(\n                \"Provide inv_id or encoded_id or id of invoice for deactivation\"\n            )\n\n        return await self._link_generator.deactivate_protected_payment_link(\n            http=self._create_http(SERVICES_BASE_URL),\n            merchant_login=self._merchant_login,\n            inv_id=inv_id,\n            encoded_id=encoded_id,\n            id=id,\n        )\n\n    def is_redirect_valid(\n        self,\n        signature: str,\n        out_sum: Union[str, int, float],\n        inv_id: Optional[Union[str, int]],\n        **kwargs,\n    ) -> bool:\n        \"\"\"\n        Check success or fail signature is valid.\n\n        :param signature: Output signature\n        :param out_sum:\n        :param inv_id:\n        :param kwargs: Additional params with `shp_` prefix\n        :return: True if signature is valid, else False\n        \"\"\"\n\n        return self._signature_checker.success_or_fail_url_signature_is_valid(\n            success_signature=signature, out_sum=out_sum, inv_id=inv_id, **kwargs\n        )\n\n    def is_result_notification_valid(\n        self,\n        signature: str,\n        out_sum: Union[str, int, float],\n        inv_id: Optional[Union[str, int]],\n        **kwargs,\n    ) -> bool:\n        \"\"\"\n        Check result signature is valid.\n\n        :param signature: Output signature\n        :param out_sum:\n        :param inv_id:\n        :param kwargs: Additional params with `shp_` prefix\n        :return: True if signature is valid, else False\n        \"\"\"\n\n        return self._signature_checker.result_url_signature_is_valid(\n            result_signature=signature, out_sum=out_sum, inv_id=inv_id, **kwargs\n        )\n\n    async def get_payment_details(self, inv_id: int) -> PaymentDetails:\n        \"\"\"\n        Get details of operation by invoice ID\n\n        :param inv_id: Invoice ID\n        :type inv_id: int\n        :return: Details of operation\n        :rtype: PaymentDetails\n        \"\"\"\n\n        return await self._operation_state_checker.get_state(\n            http=self._create_http(AUTH_BASE_URL), inv_id=inv_id\n        )\n",
+        "robokassa/connection.py": "from httpx import AsyncClient\n\n\nclass Http(AsyncClient):\n    def __init__(self, base_url: str, *args, **kwargs):\n        super().__init__(base_url=base_url, *args, **kwargs)\n\n\nAUTH_BASE_URL = \"https://auth.robokassa.ru/Merchant\"\nSERVICES_BASE_URL = \"https://services.robokassa.ru/InvoiceServiceWebApi/api\"\n",
+        "robokassa/exceptions.py": "class RobokassaException(Exception):\n    pass\n\n\nclass UnresolvedAlgorithmTypeError(RobokassaException):\n    pass\n\n\nclass UnusedStrictUrlParameterError(RobokassaException):\n    pass\n\n\nclass UnusedParameterError(RobokassaException):\n    pass\n\n\nclass IncorrectUrlMethodError(RobokassaException):\n    pass\n\n\nclass RobokassaInterfaceError(RobokassaException):\n    pass\n\n\nclass RobokassaParsingError(RobokassaException):\n    pass\n\n\nclass RobokassaRequestError(RobokassaException):\n    pass\n",
+        "robokassa/hash.py": "import _hashlib\nimport hashlib\nfrom enum import Enum\n\nfrom robokassa.exceptions import UnresolvedAlgorithmTypeError\n\n\nclass HashAlgorithm(Enum):\n    md5 = \"md5\"\n    ripemd160 = \"ripemd160\"\n    sha1 = \"sha1\"\n    sha256 = \"sha256\"\n    sha384 = \"sha384\"\n    sha512 = \"sha512\"\n\n\nclass Hash:\n    def __init__(self, algorithm: HashAlgorithm) -> None:\n        self.algorithm = algorithm\n\n        if not isinstance(self.algorithm, HashAlgorithm):\n            raise UnresolvedAlgorithmTypeError(\"Use HashAlgorithm class for that\")\n\n    def _encrypt_ripemd160(self, *args, **kwargs) -> _hashlib.HASH:\n        h = hashlib.new(\"ripemd160\")\n        h.update(*args, **kwargs)\n        return h\n\n    def encrypt(self) -> _hashlib.HASH:\n        if self.algorithm == HashAlgorithm.md5:\n            result = hashlib.md5\n        elif self.algorithm == HashAlgorithm.ripemd160:\n            result = self._encrypt_ripemd160\n        elif self.algorithm == HashAlgorithm.sha1:\n            result = hashlib.sha1\n        elif self.algorithm == HashAlgorithm.sha256:\n            result = hashlib.sha256\n        elif self.algorithm == HashAlgorithm.sha384:\n            result = hashlib.sha384\n        elif self.algorithm == HashAlgorithm.sha512:\n            result = hashlib.sha512\n        else:\n            raise UnresolvedAlgorithmTypeError(\"Cannot define algorithm for hashing\")\n\n        return result\n\n    def hash_data(self, data: str) -> str:\n        data = data.encode()\n        # str to bytes for hash\n\n        hash = self.encrypt()\n\n        return hash(data).hexdigest()\n",
+        "robokassa/jwt.py": "import base64\nimport hmac\nimport json\n\nfrom robokassa.types import Hash\n\n\nclass JWT:\n    def __init__(\n        self, header: dict, payload: dict, signature_key: str, hash: Hash\n    ) -> None:\n        self._header = header\n        self._payload = payload\n        self._signature_key = signature_key\n        self._hash = hash\n\n    def _encode_to_base64(self, data: bytes) -> str:\n        return base64.urlsafe_b64encode(data).decode().rstrip(\"=\")\n\n    def _dict_to_json_string(self, obj: dict) -> str:\n        return json.dumps(obj, separators=(\",\", \":\"))\n\n    def _assemble_parts(self, *args) -> str:\n        return \".\".join(args)\n\n    def _get_hmac(self, message: str) -> hmac.HMAC:\n        return hmac.new(\n            key=self._signature_key.encode(),\n            msg=message.encode(),\n            digestmod=self._hash.encrypt(),\n        )\n\n    def _encrypt_data(self, message: str) -> str:\n        return self._get_hmac(message).digest()\n\n    def create(self) -> str:\n        formatted_parts = tuple(\n            self._dict_to_json_string(i) for i in (self._header, self._payload)\n        )\n        encoded_parts = tuple(\n            self._encode_to_base64(i.encode()) for i in formatted_parts\n        )\n        message = self._assemble_parts(*encoded_parts)\n        signature = self._encode_to_base64(self._encrypt_data(message))\n\n        return self._assemble_parts(message, signature)\n\n    def __str__(self) -> str:\n        return self.create()\n\n    def __repr__(self) -> str:\n        return \"JWT()\"\n",
+        "robokassa/merchant.py": "import xml.etree.ElementTree as ET\nfrom datetime import datetime\nfrom typing import Optional\n\nfrom robokassa.connection import Http\nfrom robokassa.exceptions import RobokassaParsingError, RobokassaRequestError\nfrom robokassa.hash import Hash\nfrom robokassa.types import PaymentDetails, PaymentState, Signature\n\n\nclass OperationStateChecker:\n    def __init__(self, merchant_login: str, hash: Hash, password_2: str) -> None:\n        self._url = \"/WebService/Service.asmx/OpStateExt\"\n        self._merchant_login = merchant_login\n        self._hash = hash\n        self.__password = password_2\n\n        self._ns = {\"ns\": \"http://auth.robokassa.ru/Merchant/WebService/\"}\n\n    def _parse_xml(self, text: str) -> ET.Element:\n        return ET.fromstring(text.strip())\n\n    def _find_el(self, xml: ET.Element, name: str) -> Optional[ET.Element]:\n        return xml.find(name, self._ns)\n\n    def _serialize_xml(self, xml: ET.Element) -> dict:\n        return {\n            \"result\": {\n                \"code\": int(self._find_el(xml, \"ns:Result/ns:Code\").text)\n                if self._find_el(xml, \"ns:Result/ns:Code\") is not None\n                else None,\n                \"description\": self._find_el(xml, \"ns:Result/ns:Description\").text\n                if self._find_el(xml, \"ns:Result/ns:Description\") is not None\n                else None,\n            },\n            \"state\": {\n                \"code\": int(self._find_el(xml, \"ns:State/ns:Code\").text)\n                if self._find_el(xml, \"ns:State/ns:Code\") is not None\n                else None,\n                \"request_date\": self._find_el(xml, \"ns:State/ns:RequestDate\").text\n                if self._find_el(xml, \"ns:State/ns:RequestDate\") is not None\n                else None,\n                \"state_date\": self._find_el(xml, \"ns:State/ns:StateDate\").text\n                if self._find_el(xml, \"ns:State/ns:StateDate\") is not None\n                else None,\n            },\n            \"info\": {\n                \"inc_curr_label\": self._find_el(xml, \"ns:Info/ns:IncCurrLabel\").text\n                if self._find_el(xml, \"ns:Info/ns:IncCurrLabel\") is not None\n                else None,\n                \"inc_sum\": float(self._find_el(xml, \"ns:Info/ns:IncSum\").text)\n                if self._find_el(xml, \"ns:Info/ns:IncSum\") is not None\n                else None,\n                \"inc_account\": self._find_el(xml, \"ns:Info/ns:IncAccount\").text\n                if self._find_el(xml, \"ns:Info/ns:IncAccount\") is not None\n                else None,\n                \"payment_method\": {\n                    \"code\": self._find_el(xml, \"ns:Info/ns:PaymentMethod/ns:Code\").text\n                    if self._find_el(xml, \"ns:Info/ns:PaymentMethod/ns:Code\")\n                    is not None\n                    else None,\n                    \"description\": self._find_el(\n                        xml, \"ns:Info/ns:PaymentMethod/ns:Description\"\n                    ).text\n                    if self._find_el(xml, \"ns:Info/ns:PaymentMethod/ns:Description\")\n                    is not None\n                    else None,\n                },\n                \"out_curr_label\": self._find_el(xml, \"ns:Info/ns:OutCurrLabel\").text\n                if self._find_el(xml, \"ns:Info/ns:OutCurrLabel\") is not None\n                else None,\n                \"out_sum\": float(self._find_el(xml, \"ns:Info/ns:OutSum\").text)\n                if self._find_el(xml, \"ns:Info/ns:OutSum\") is not None\n                else None,\n                \"op_key\": self._find_el(xml, \"ns:Info/ns:OpKey\").text\n                if self._find_el(xml, \"ns:Info/ns:OpKey\") is not None\n                else None,\n                \"bank_card_rrn\": self._find_el(xml, \"ns:Info/ns:BankCardRRN\").text\n                if self._find_el(xml, \"ns:Info/ns:BankCardRRN\") is not None\n                else None,\n            },\n            \"user_field\": {\n                field.find(\"ns:Name\", self._ns).text: field.find(\n                    \"ns:Value\", self._ns\n                ).text\n                for field in xml.findall(\"ns:UserField/ns:Field\", self._ns)\n                if field.find(\"ns:Name\", self._ns) is not None\n                and field.find(\"ns:Value\", self._ns) is not None\n            },\n        }\n\n    def _handle_result_data(self, code: int) -> None:\n        if code == 0:\n            return\n        elif code == 1:\n            raise RobokassaRequestError(\"Wrong digital signature of request\")\n        elif code == 2:\n            raise RobokassaRequestError(\"MerchantLogin not found or not activated\")\n        elif code == 3:\n            raise RobokassaRequestError(\n                \"Information about a specified InvoiceId not found\"\n            )\n        elif code == 4:\n            raise RobokassaRequestError(\"Found 2 operations with same InvoiceId\")\n        elif code == 1000:\n            raise RobokassaRequestError(\"Internal Robokassa servers error\")\n        else:\n            raise RobokassaParsingError(\"Unexpected response code\")\n\n    async def get_state(self, http: Http, inv_id: int) -> PaymentDetails:\n        request_data = {\n            \"MerchantLogin\": self._merchant_login,\n            \"InvoiceId\": inv_id,\n            \"Signature\": Signature(\n                merchant_login=self._merchant_login,\n                password=self.__password,\n                hash_=self._hash,\n                inv_id=inv_id,\n            ).value,\n        }\n        async with http as conn:\n            response = await conn.post(self._url, data=request_data)\n        try:\n            serialized = self._serialize_xml(self._parse_xml(response.text))\n        except Exception:\n            raise RobokassaParsingError(\n                \"Cannot parse response from Robokassa servers\"\n            ) from None\n\n        self._handle_result_data(serialized[\"result\"][\"code\"])\n\n        state = serialized.get(\"state\")\n        info = serialized.get(\"info\")\n\n        return PaymentDetails(\n            state=PaymentState(serialized[\"state\"][\"code\"]),\n            description=state.get(\"description\") if state else None,\n            request_date=datetime.fromisoformat(state.get(\"request_date\"))\n            if state and state.get(\"request_date\")\n            else None,\n            state_date=datetime.fromisoformat(state.get(\"state_date\"))\n            if state and state.get(\"state_date\")\n            else None,\n            inc_curr_label=info.get(\"inc_curr_label\") if info else None,\n            inc_sum=info.get(\"inc_sum\") if info else None,\n            inc_account=info.get(\"inc_account\") if info else None,\n            out_curr_label=info.get(\"out_curr_label\") if info else None,\n            out_sum=info.get(\"out_sum\") if info else None,\n            op_key=info.get(\"op_key\") if info else None,\n            bank_card_rrn=info.get(\"ban_card_rrn\") if info else None,\n            user_fields=serialized.get(\"user_field\")\n            if serialized.get(\"user_field\")\n            else None,\n        )\n",
+        "robokassa/payment.py": "from collections.abc import Sequence\nfrom typing import Any, Dict, Optional, Union\nfrom urllib.parse import quote, urlencode\n\nfrom robokassa.connection import Http\nfrom robokassa.exceptions import RobokassaInterfaceError\nfrom robokassa.hash import Hash\nfrom robokassa.jwt import JWT\nfrom robokassa.types import RobokassaParams, RobokassaResponse, Signature\n\n\nclass LinkGenerator:\n    def __init__(self, hash: Hash, password_1: str) -> None:\n        self._static_url = \"https://auth.robokassa.ru/Merchant/Index.aspx\"\n        self._password = password_1\n        self._hash = hash\n\n    def _create_signature(\n        self,\n        merchant_login: Optional[str] = None,\n        out_sum: Optional[Union[float, str, int]] = None,\n        inv_id: Optional[Union[str | int]] = None,\n        receipt: Optional[dict] = None,\n        result_url2: Optional[str] = None,\n        success_url2: Optional[str] = None,\n        success_url2_method: Optional[str] = None,\n        fail_url2: Optional[str] = None,\n        fail_url2_method: Optional[str] = None,\n        additional_params: Optional[Dict[str, int | str | float]] = None,\n    ) -> Signature:\n        return Signature(\n            hash_=self._hash,\n            merchant_login=merchant_login,\n            out_sum=out_sum,\n            inv_id=inv_id,\n            receipt=receipt,\n            result_url2=result_url2,\n            success_url2=success_url2,\n            success_url2_method=success_url2_method,\n            fail_url2=fail_url2,\n            fail_url2_method=fail_url2_method,\n            password=self._password,\n            additional_params=additional_params,\n        )\n\n    def _sort_url_params(\n        self, urls: Dict[str, str], success_url_method: str, fail_url_method: str\n    ) -> Dict[str, str]:\n        urls_plus_methods = {}\n        for k, v in urls.items():\n            if v is not None:\n                urls_plus_methods[k] = f\"{v}\"\n                if k == \"SuccessUrl2\":\n                    method = [\"SuccessUrl2Method\", success_url_method]\n                elif k == \"FailUrl2\":\n                    method = [\"FailUrl2Method\", fail_url_method]\n                else:\n                    method = None\n                if method is not None:\n                    urls_plus_methods[method[0]] = method[1]\n        return urls_plus_methods\n\n    def _get_serialized_link_to_payment_page(self, url_params: Dict[str, Any]) -> str:\n        return f\"{self._static_url}?{urlencode(url_params)}\"\n\n    def _serialize_url_params(\n        self, params: RobokassaParams, additional: Sequence, ignore_names: Sequence = []\n    ) -> dict:\n        return {\n            k: v\n            for k, v in [\n                (\"MerchantLogin\", params.merchant_login),\n                (\"OutSum\", params.out_sum),\n                (\"InvId\", params.inv_id),\n                (\"UserIp\", params.user_ip),\n                (\"Receipt\", params.receipt),\n                (\"Culture\", params.culture),\n                (\"Description\", params.description),\n                (\"ExpirationDate\", params.expiration_date),\n                (\"Email\", params.email),\n                (\"Recurring\", \"true\" if params.recurring else False),\n                *additional.items(),\n                (\"SignatureValue\", params.signature_value),\n                (\"IsTest\", int(params.is_test)),\n            ]\n            if k not in ignore_names\n            and v\n            and v != \"null\"\n            or (isinstance(v, int) and v == 0)\n        }\n\n    def _assemble_url(self, params: RobokassaParams) -> str:\n        additional_params_for_url = sorted(\n            [f\"{k}={v}\" for k, v in params.additional_params.items()]\n        )\n\n        urls_plus_methods = self._sort_url_params(\n            {\n                \"ResultUrl2\": params.result_url,\n                \"SuccessUrl2\": params.success_url,\n                \"FailUrl2\": params.fail_url,\n            },\n            params.success_url_method,\n            params.fail_url_method,\n        )\n        url_params = self._serialize_url_params(params, urls_plus_methods)\n\n        url = (\n            f\"{self._get_serialized_link_to_payment_page(url_params)}\"\n            f\"&{'&'.join(additional_params_for_url)}\"\n        )\n\n        return url\n\n    def _escape_link(self, link: str) -> str:\n        return quote(link, safe=\"\")\n\n    def _to_camel_case(self, s: str) -> str:\n        s = s.split(\"_\")\n        return \"\".join((i.capitalize() if i[0].islower() else i for i in s))\n\n    def _create_header_jwt(self) -> dict:\n        algorithm = self._hash.algorithm.value.upper()\n\n        return {\"typ\": \"JWT\", \"alg\": algorithm}\n\n    def generate_open_payment_link(self, params: RobokassaParams) -> RobokassaResponse:\n        signature = self._create_signature(\n            merchant_login=params.merchant_login,\n            out_sum=params.out_sum,\n            inv_id=params.inv_id,\n            receipt=params.receipt,\n            result_url2=params.result_url,\n            success_url2=params.success_url,\n            success_url2_method=params.success_url_method,\n            fail_url2=params.fail_url,\n            fail_url2_method=params.fail_url_method,\n            additional_params=params.additional_params,\n        )\n        params.signature_value = signature.value\n\n        return RobokassaResponse(url=self._assemble_url(params), params=params)\n\n    def generate_subscription_payment_link(\n        self, params: RobokassaParams\n    ) -> RobokassaResponse:\n        signature = self._create_signature(\n            out_sum=params.out_sum,\n            inv_id=params.inv_id,\n            receipt=params.receipt,\n            additional_params=params.additional_params,\n        )\n        params.signature_value = signature.value\n\n        return RobokassaResponse(url=self._assemble_url(params), params=params)\n\n    async def generate_protected_payment_link(\n        self, http: Http, params: RobokassaParams\n    ) -> RobokassaResponse:\n        header = self._create_header_jwt()\n\n        receipt = params.receipt.copy() if params.receipt else {}\n        items = receipt.get(\"items\") if receipt.get(\"items\") else []\n\n        payload = self._serialize_url_params(\n            params,\n            {\n                \"InvoiceType\": params.invoice_type,\n                \"MerchantComments\": params.merchant_comments,\n                \"InvoiceItems\": [\n                    {self._to_camel_case(k): v for k, v in item.items()}\n                    for item in items\n                ],\n                \"Sno\": receipt.get(\"sno\"),\n            },\n            [\"Receipt\"],\n        )\n\n        del payload[\"IsTest\"]\n        print(payload)\n        signature = f\"{params.merchant_login}:{self._password}\"\n        jwt = JWT(\n            header=header, payload=payload, signature_key=signature, hash=self._hash\n        ).create()\n\n        async with http as conn:\n            response = await conn.post(\"CreateInvoice\", json=jwt)\n            result = response.json()\n\n            if result.get(\"isSuccess\"):\n                params.id = result[\"id\"]\n                return RobokassaResponse(url=result[\"url\"], params=params)\n            raise RobokassaInterfaceError(\"Failed to create link\")\n\n    async def deactivate_protected_payment_link(\n        self,\n        http: Http,\n        merchant_login: str,\n        encoded_id: Optional[str],\n        id: Optional[str],\n        inv_id: Optional[int],\n    ) -> None:\n        header = self._create_header_jwt()\n        params = {\n            \"MerchantLogin\": merchant_login,\n            \"InvId\": inv_id,\n            \"Id\": id,\n            \"EncodedId\": encoded_id,\n        }\n        payload = {k: v for k, v in params.items() if v}\n        signature = f\"{merchant_login}:{self._password}\"\n\n        jwt = JWT(\n            header=header, payload=payload, signature_key=signature, hash=self._hash\n        ).create()\n\n        async with http as conn:\n            response = await conn.post(\"DeactivateInvoice\", json=jwt)\n            result = response.json()\n\n            if not result.get(\"isSuccess\"):\n                raise RobokassaInterfaceError(\"Failed to deactivate invoice\")\n",
+        "robokassa/signature.py": "from typing import Any, Optional, Union\n\nfrom robokassa.hash import Hash\nfrom robokassa.types import Signature\n\n\nclass SignatureChecker:\n    def __init__(self, hash_: Hash, password1: str, password2: str) -> None:\n        self._hash: Hash = hash_\n        self._password1 = password1\n        self._password2 = password2\n\n    def success_or_fail_url_signature_is_valid(\n        self,\n        success_signature: str,\n        out_sum: Union[str, float, int],\n        inv_id: Optional[Union[str, int]] = None,\n        **kwargs: Any,\n    ) -> bool:\n        old_signature = Signature(\n            value=success_signature.lower(),\n            hash_=self._hash,\n        )\n        new_signature = Signature(\n            out_sum=out_sum,\n            inv_id=inv_id,\n            additional_params=kwargs,\n            password=self._password1,\n            hash_=self._hash,\n        )\n\n        return old_signature == new_signature\n\n    def result_url_signature_is_valid(\n        self,\n        result_signature: str,\n        out_sum: Union[str, float, int],\n        inv_id: Optional[Union[str, int]] = None,\n        **kwargs: Any,\n    ) -> bool:\n        old_signature = Signature(\n            value=result_signature.lower(),\n            hash_=self._hash,\n        )\n        new_signature = Signature(\n            out_sum=out_sum,\n            inv_id=inv_id,\n            additional_params=kwargs,\n            password=self._password2,\n            hash_=self._hash,\n        )\n\n        return old_signature == new_signature\n",
+        "robokassa/types.py": "import json\nfrom dataclasses import dataclass\nfrom datetime import datetime\nfrom enum import Enum\nfrom hmac import compare_digest\nfrom typing import Any, Dict, List, Optional, Union\nfrom urllib.parse import quote\n\nfrom robokassa.exceptions import UnusedStrictUrlParameterError\nfrom robokassa.hash import Hash\n\n\n@dataclass\nclass Signature:\n    \"\"\" \"\"\"\n\n    merchant_login: Optional[str] = None\n\n    out_sum: Optional[Union[float, str, int]] = None\n    inv_id: Optional[Union[str, int]] = None\n    user_ip: Optional[str] = None\n    receipt: Optional[dict] = None\n\n    result_url2: Optional[str] = None\n\n    success_url2: Optional[str] = None\n    success_url2_method: Optional[str] = None\n\n    fail_url2: Optional[str] = None\n    fail_url2_method: Optional[str] = None\n\n    password: Optional[str] = None\n\n    value: Optional[str] = None\n\n    additional_params: Dict[str, Union[int, str, float]] | None = None\n\n    hash_: Optional[Hash] = None\n\n    def __post_init__(self) -> None:\n        \"\"\"\n        For create:\n        `MerchantLogin:OutSum:InvId:ResultUrl2:SuccessUrl2:SuccessUrl2Method:password1`\n\n        For check:\n        `OutSum:InvId:[password 1 or 2]`\n\n        Also, additional params after password if params is containing in Signature.\n        \"\"\"\n        if not self._url_data_is_correct(\n            self.success_url2, self.success_url2_method\n        ) or not self._url_data_is_correct(self.fail_url2, self.fail_url2_method):\n            raise UnusedStrictUrlParameterError(\n                \"If you use success_url2 or fail_url2 don't forget choose\"\n                \"HTTP method for them.\\nAvailable HTTP Methods:\\n\"\n                \"GET, POST. Use them like a uppercase string\"\n            )\n\n        if self.value is not None:\n            return\n\n        inv_id = \"\" if self.inv_id is None else self.inv_id\n        password = self.password\n        hashable_string = self._serialize_string_for_hash(\n            self.merchant_login,\n            self.out_sum,\n            inv_id,\n            self.user_ip,\n            self.receipt,\n            self.result_url2,\n            self.success_url2,\n            self.success_url2_method,\n            self.fail_url2,\n            self.fail_url2_method,\n            password,\n            *self._get_serialized_additional_params(),\n        )\n\n        self.value = self._calculate_hash(self.hash_, hashable_string)\n\n    def __eq__(self, other) -> bool:\n        if not isinstance(other, Signature):\n            raise TypeError(\"Cannot use this type for signature\")\n\n        return compare_digest(other.value, self.value)\n\n    def _get_serialized_additional_params(self) -> list:\n        if self.additional_params is None:\n            return []\n        return sorted(tuple(f\"{k}={v}\" for k, v in self.additional_params.items()))\n\n    def _serialize_string_for_hash(self, *args) -> str:\n        values = tuple(\n            str(i) for i in (args) if i is not None and i != \"null\" and i != -1\n        )\n        result = \":\".join(values)\n        return result\n\n    def _calculate_hash(self, hash_: Hash, data: str) -> str:\n        return hash_.hash_data(data)\n\n    def _url_data_is_correct(self, url: str, url_method: str) -> bool:\n        if (url is not None) or (url_method is not None):\n            if (url is None) or (url_method is None):\n                return False\n        return True\n\n\nclass PaymentMethod(Enum):\n    BANK_CARD: str = \"BankCard\"\n    SBP: str = \"SBP\"\n\n\nclass Culture(Enum):\n    RU: str = \"ru\"\n    EN: str = \"en\"\n\n\nclass HTTPMethod(Enum):\n    GET: str = \"GET\"\n    POST: str = \"POST\"\n\n\nclass InvoiceType(Enum):\n    ONE_TIME: str = \"OneTime\"\n    REUSABLE: str = \"Reusable\"\n\n\n@dataclass\nclass RobokassaParams:\n    base_url: str = \"https://auth.robokassa.ru/Merchant/Index.aspx\"\n    merchant_login: Optional[str] = None\n    out_sum: Optional[Union[float, str, int]] = None\n    description: Optional[str] = None\n    signature_value: Optional[str] = None\n    receipt: Optional[dict] = None\n    is_test: bool = False\n\n    inc_curr_label: Optional[str] = None\n    payment_methods: Optional[List[PaymentMethod]] = None\n    merchant_comments: Optional[str] = None\n    invoice_type: Optional[InvoiceType] = None\n    inv_id: Optional[Union[int, str]] = None\n    id: Optional[int] = None\n    previous_inv_id: Optional[int] = None\n    culture: Optional[Culture] = None\n    encoding: Optional[str] = None\n    user_ip: Optional[str] = None\n    email: Optional[str] = None\n    recurring: bool = False\n    expiration_date: Optional[datetime] = None\n    default_prefix: str = \"shp\"\n\n    result_url: Optional[str] = None\n    success_url: Optional[str] = None\n    success_url_method: Optional[HTTPMethod] = None\n    fail_url: Optional[str] = None\n    fail_url_method: Optional[HTTPMethod] = None\n\n    additional_params: Optional[Dict[str, Any]] = None\n\n    _serialize_receipt: bool = True\n\n    def _encode_receipt(self) -> None:\n        encoded = quote(json.dumps(self.receipt, ensure_ascii=False), safe=\"\")\n        self.receipt = encoded if encoded != \"null\" else None\n\n    def __post_init__(self) -> None:\n        if not self.additional_params:\n            self.additional_params = {}\n        self.additional_params = {\n            f\"{self.default_prefix}_{k}\": v for k, v in self.additional_params.items()\n        }\n\n        # -------------\n        # SERIALIZATION\n        # -------------\n        if self._serialize_receipt:\n            self._encode_receipt()\n        if self.expiration_date:\n            self.expiration_date = self.expiration_date.isoformat()\n        if self.payment_methods:\n            self.payment_methods = [i.value for i in self.payment_methods]\n        if self.culture:\n            self.culture = self.culture.value\n        if self.success_url_method:\n            self.success_url_method = self.success_url_method.value\n        if self.fail_url_method:\n            self.fail_url_method = self.fail_url_method.value\n        if self.invoice_type:\n            self.invoice_type = self.invoice_type.value\n\n    def to_dict(self) -> dict:\n        \"\"\"\n        Returns dict for POST methods.\n        \"\"\"\n        params = (\n            (\"MerchantLogin\", self.merchant_login),\n            (\"OutSum\", self.out_sum),\n            (\"InvId\", self.inv_id),\n            (\"UserIp\", self.user_ip),\n            (\"Email\", self.email),\n            (\"Description\", self.description),\n            (\"SignatureValue\", self.signature_value),\n            (\"Receipt\", self.receipt),\n            (\"Culture\", self.culture),\n            (\"PaymentMethods\", self.payment_methods),\n            (\"Recurring\", self.recurring),\n            (\"PreviousInvoiceID\", self.previous_inv_id),\n            (\"ResultUrl2\", self.result_url),\n            (\"SuccessUrl2\", self.success_url),\n            (\"SuccessUrl2Method\", self.success_url_method),\n            (\"FailUrl2\", self.fail_url),\n            (\"FailUrl2Method\", self.fail_url_method),\n            (\"ExpirationDate\", self.expiration_date),\n            (\"IsTest\", self.is_test),\n            *self.additional_params.items(),\n        )\n\n        return {\n            k: v\n            for k, v in params\n            if v or (isinstance(v, int) and not isinstance(v, bool) and v == 0)\n        }\n\n\nclass PaymentState(Enum):\n    INITIATED: int = 5\n    CANCELLED: int = 10\n    ON_HOLD: int = 20\n    PENDING: int = 50\n    FAILED: int = 60\n    SUSPENDED: int = 80\n    COMPLETED: int = 100\n\n\n@dataclass\nclass RobokassaResponse:\n    url: Optional[str] = None\n    params: Optional[RobokassaParams] = None\n\n\n@dataclass\nclass PaymentDetails:\n    state: Optional[PaymentState] = None\n    description: Optional[str] = None\n    request_date: Optional[datetime] = None\n    state_date: Optional[datetime] = None\n    inc_curr_label: Optional[str] = None\n    inc_sum: Optional[float] = None\n    inc_account: Optional[str] = None\n    out_curr_label: Optional[str] = None\n    out_sum: Optional[float] = None\n    op_key: Optional[str] = None\n    bank_card_rrn: Optional[str] = None\n    user_fields: Optional[Dict[Any, Any]] = None\n",
+        "tests/__init__.py": "",
+        "tests/test_hash.py": "from hashlib import md5, new, sha1, sha256, sha384, sha512\nfrom random import randint\n\nfrom robokassa.hash import Hash, HashAlgorithm\n\n\ndef get_rand_chars(lenght: int) -> str:\n    return \"\".join(chr(randint(33, 125)) for _ in range(lenght))\n\n\ndef to_bytes(string: str) -> bytes:\n    return bytes(string, encoding=\"utf8\")\n\n\ndef test_hash_equality():\n    string_to_hash = \"MerchantLogin:OutSum::Password#1\"\n\n    assert (\n        Hash(HashAlgorithm.md5).hash_data(string_to_hash)\n        == md5(to_bytes(string_to_hash)).hexdigest()\n    )\n    assert (\n        Hash(HashAlgorithm.ripemd160).hash_data(string_to_hash)\n        == new(\"ripemd160\", to_bytes(string_to_hash)).hexdigest()\n    )\n    assert (\n        Hash(HashAlgorithm.sha1).hash_data(string_to_hash)\n        == sha1(to_bytes(string_to_hash)).hexdigest()\n    )\n    assert (\n        Hash(HashAlgorithm.sha256).hash_data(string_to_hash)\n        == sha256(to_bytes(string_to_hash)).hexdigest()\n    )\n    assert (\n        Hash(HashAlgorithm.sha384).hash_data(string_to_hash)\n        == sha384(to_bytes(string_to_hash)).hexdigest()\n    )\n    assert (\n        Hash(HashAlgorithm.sha512).hash_data(string_to_hash)\n        == sha512(to_bytes(string_to_hash)).hexdigest()\n    )\n\n\ndef test_hash_inequality():\n    string_to_hash = \"MyLogin:1234:234:secretPa$$word\"\n\n    assert (\n        Hash(HashAlgorithm.md5).hash_data(string_to_hash)\n        != md5(to_bytes(string_to_hash + get_rand_chars(2))).hexdigest()\n    )\n    assert (\n        Hash(HashAlgorithm.ripemd160).hash_data(string_to_hash)\n        != new(\"ripemd160\", to_bytes(string_to_hash + get_rand_chars(1))).hexdigest()\n    )\n    assert (\n        Hash(HashAlgorithm.sha1).hash_data(string_to_hash)\n        != sha1(to_bytes(string_to_hash + get_rand_chars(13))).hexdigest()\n    )\n    assert (\n        Hash(HashAlgorithm.sha256).hash_data(string_to_hash)\n        != sha256(to_bytes(string_to_hash + get_rand_chars(4))).hexdigest()\n    )\n    assert (\n        Hash(HashAlgorithm.sha384).hash_data(string_to_hash)\n        != sha384(to_bytes(string_to_hash + get_rand_chars(1))).hexdigest()\n    )\n    assert (\n        Hash(HashAlgorithm.sha512).hash_data(string_to_hash)\n        != sha512(to_bytes(string_to_hash + get_rand_chars(4))).hexdigest()\n    )\n",
+        "tests/test_jwt.py": "import hmac\n\nimport pytest\n\nfrom robokassa.hash import Hash, HashAlgorithm\nfrom robokassa.jwt import JWT\n\n\n@pytest.fixture\ndef jwt_instance():\n    header = {\"alg\": \"HS256\", \"typ\": \"JWT\"}\n    payload = {\"user_id\": 123, \"exp\": 1710000000}\n    signature_key = \"secret\"\n    hash_instance = Hash(HashAlgorithm.sha256)\n    return JWT(header, payload, signature_key, hash_instance)\n\n\ndef test_encode_to_base64(jwt_instance):\n    assert jwt_instance._encode_to_base64(b'{\"test\":1}') == \"eyJ0ZXN0IjoxfQ\"\n\n\ndef test_dict_to_json_string(jwt_instance):\n    assert jwt_instance._dict_to_json_string({\"a\": 1, \"b\": 2}) == '{\"a\":1,\"b\":2}'\n\n\ndef test_assemble_parts(jwt_instance):\n    assert jwt_instance._assemble_parts(\"part1\", \"part2\") == \"part1.part2\"\n\n\ndef test_get_hmac(jwt_instance):\n    message = \"test_message\"\n    hmac_result = jwt_instance._get_hmac(message)\n    assert isinstance(hmac_result, hmac.HMAC)\n\n\ndef test_encrypt_data(jwt_instance):\n    message = \"test_message\"\n    encrypted = jwt_instance._encrypt_data(message)\n    assert isinstance(encrypted, bytes)\n\n\ndef test_create(jwt_instance):\n    token = jwt_instance.create()\n    assert token.count(\".\") == 2\n    parts = token.split(\".\")\n    assert all(isinstance(part, str) for part in parts)\n\n\ndef test_str_repr(jwt_instance):\n    assert isinstance(str(jwt_instance), str)\n    assert isinstance(repr(jwt_instance), str)\n",
+        "tests/test_merchant.py": "from unittest.mock import AsyncMock, MagicMock\n\nimport pytest\n\nfrom robokassa.exceptions import RobokassaParsingError, RobokassaRequestError\nfrom robokassa.hash import Hash, HashAlgorithm\nfrom robokassa.merchant import OperationStateChecker\nfrom robokassa.types import PaymentDetails, PaymentState\n\n\n@pytest.fixture\ndef checker():\n    return OperationStateChecker(\n        merchant_login=\"demo\", hash=Hash(HashAlgorithm.md5), password_2=\"pass\"\n    )\n\n\n@pytest.fixture\ndef xml_response_ok():\n    return \"\"\"\n        <OperationStateResponse xmlns=\"http://auth.robokassa.ru/Merchant/WebService/\">\n            <Result>\n                <Code>0</Code>\n                <Description>OK</Description>\n            </Result>\n            <State>\n                <Code>5</Code>\n                <RequestDate>2024-01-01T12:00:00</RequestDate>\n                <StateDate>2024-01-01T13:00:00</StateDate>\n            </State>\n            <Info>\n                <IncCurrLabel>TestLabel</IncCurrLabel>\n                <IncSum>100.5</IncSum>\n                <IncAccount>123456</IncAccount>\n                <OutCurrLabel>TestOut</OutCurrLabel>\n                <OutSum>95.5</OutSum>\n                <OpKey>ABC123</OpKey>\n                <BankCardRRN>654321</BankCardRRN>\n                <PaymentMethod>\n                    <Code>VISA</Code>\n                    <Description>Visa Card</Description>\n                </PaymentMethod>\n            </Info>\n            <UserField>\n                <Field>\n                    <Name>custom1</Name>\n                    <Value>value1</Value>\n                </Field>\n            </UserField>\n        </OperationStateResponse>\n    \"\"\"\n\n\n@pytest.mark.asyncio\nasync def test_get_state_success(checker, xml_response_ok):\n    mock_http = AsyncMock()\n    mock_response = MagicMock()\n    mock_response.text = xml_response_ok\n    mock_http.__aenter__.return_value.post.return_value = mock_response\n\n    result = await checker.get_state(mock_http, inv_id=123)\n\n    assert isinstance(result, PaymentDetails)\n    assert result.state == PaymentState(5)\n    assert result.inc_sum == 100.5\n    assert result.op_key == \"ABC123\"\n    assert result.user_fields == {\"custom1\": \"value1\"}\n\n\n@pytest.mark.asyncio\nasync def test_handle_result_error(checker, xml_response_ok):\n    xml_with_error_code = xml_response_ok.replace(\"<Code>0</Code>\", \"<Code>1</Code>\")\n    mock_http = AsyncMock()\n    mock_response = MagicMock()\n    mock_response.text = xml_with_error_code\n    mock_http.__aenter__.return_value.post.return_value = mock_response\n\n    with pytest.raises(RobokassaRequestError, match=\"Wrong digital signature\"):\n        await checker.get_state(mock_http, inv_id=123)\n\n\n@pytest.mark.asyncio\nasync def test_parse_xml_fail(checker):\n    mock_http = AsyncMock()\n    mock_response = MagicMock()\n    mock_response.text = \"<<<>>> this is not xml <<<>>>\"\n    mock_http.__aenter__.return_value.post.return_value = mock_response\n\n    with pytest.raises(RobokassaParsingError):\n        await checker.get_state(mock_http, inv_id=123)\n",
+        "tests/test_open_payment_link.py": "from robokassa.hash import Hash, HashAlgorithm\nfrom robokassa.payment import LinkGenerator\nfrom robokassa.types import RobokassaParams\n\n\ndef test_generate_open_payment_link():\n    mock_hash = Hash(HashAlgorithm.sha256)\n    generator = LinkGenerator(mock_hash, \"test_password\")\n\n    params = RobokassaParams(\n        merchant_login=\"test_login\",\n        out_sum=100.0,\n        inv_id=1,\n        description=\"Test payment\",\n        is_test=True,\n    )\n\n    response = generator.generate_open_payment_link(params)\n\n    assert response.url.startswith(\"https://auth.robokassa.ru/Merchant/Index.aspx?\")\n    assert \"MerchantLogin=test_login\" in response.url\n    assert \"OutSum=100.0\" in response.url\n    assert \"InvId=1\" in response.url\n    assert \"IsTest=1\" in response.url\n    assert params.signature_value is not None\n\n\ndef test_generate_subscription_payment_link():\n    mock_hash = Hash(HashAlgorithm.sha256)\n    generator = LinkGenerator(mock_hash, \"test_password\")\n\n    params = RobokassaParams(\n        out_sum=200.0, inv_id=2, description=\"Subscription payment\", is_test=False\n    )\n\n    response = generator.generate_subscription_payment_link(params)\n\n    assert response.url.startswith(\"https://auth.robokassa.ru/Merchant/Index.aspx?\")\n    assert \"OutSum=200.0\" in response.url\n    assert \"InvId=2\" in response.url\n    assert \"IsTest=0\" in response.url\n    assert params.signature_value is not None\n",
+        "tests/test_protected_payment_link.py": "from robokassa.hash import Hash, HashAlgorithm\nfrom robokassa.payment import LinkGenerator\n\n\ndef test_generate_open_payment_link():\n    mock_hash = Hash(HashAlgorithm.sha256)\n    generator = LinkGenerator(mock_hash, \"test_password\")\n\n    assert generator._to_camel_case(\"payment_object\") == \"PaymentObject\"\n    assert generator._to_camel_case(\"payment_method\") == \"PaymentMethod\"\n    assert generator._to_camel_case(\"cost\") == \"Cost\"\n    assert generator._to_camel_case(\"quantity\") == \"Quantity\"\n    assert generator._to_camel_case(\"tax\") == \"Tax\"\n",
+        "tests/test_robokassa.py": "import pytest\n\nfrom robokassa import Robokassa\nfrom robokassa.hash import HashAlgorithm\nfrom robokassa.types import Culture, HTTPMethod\n\n\n@pytest.fixture\ndef robokassa():\n    return Robokassa(\n        merchant_login=\"test_login\",\n        password1=\"test_pass1\",\n        password2=\"test_pass2\",\n        algorithm=HashAlgorithm.md5,\n        is_test=True,\n    )\n\n\ndef test_generate_open_payment_link(robokassa):\n    response = robokassa.generate_open_payment_link(\n        out_sum=100.0,\n        inv_id=1,\n        description=\"Test Payment\",\n        success_url=\"https://success.ru\",\n        success_url_method=HTTPMethod.POST,\n        fail_url=\"https://fail.ru\",\n        fail_url_method=HTTPMethod.POST,\n        culture=Culture.RU,\n    )\n    assert response.url.startswith(\"https://auth.robokassa.ru/Merchant/Index.aspx\")\n\n\ndef test_generate_subscription_link(robokassa):\n    response = robokassa.generate_subscription_link(\n        inv_id=1, previous_inv_id=0, out_sum=500\n    )\n    assert response.url.startswith(\"https://auth.robokassa.ru/Merchant/Index.aspx\")\n\n\ndef test_is_redirect_valid(robokassa):\n    valid = robokassa.is_redirect_valid(\n        signature=\"test_signature\", out_sum=100.0, inv_id=1\n    )\n    assert isinstance(valid, bool)\n\n\ndef test_is_result_notification_valid(robokassa):\n    valid = robokassa.is_result_notification_valid(\n        signature=\"test_signature\", out_sum=100.0, inv_id=1\n    )\n    assert isinstance(valid, bool)\n",
+        "tests/test_signature.py": "from hashlib import md5\n\nimport pytest\n\nfrom robokassa.hash import Hash, HashAlgorithm\nfrom robokassa.payment import LinkGenerator\nfrom robokassa.signature import Signature, SignatureChecker\nfrom robokassa.types import RobokassaParams\n\n\ndef test_signature_building():\n    my_hash = Hash(HashAlgorithm.md5)\n\n    string = \"demo:11:0:Password#1\"\n\n    assert (\n        Signature(hash_=my_hash)._serialize_string_for_hash(\"demo\", 11, 0, \"Password#1\")\n        == string\n    )\n\n    sign = Signature(\n        merchant_login=\"demo\",\n        out_sum=11,\n        inv_id=0,\n        password=\"Password#1\",\n        hash_=my_hash,\n    )\n\n    assert sign.value == md5(bytes(string, \"utf8\")).hexdigest()\n\n\n@pytest.fixture\ndef hash_mock():\n    class HashMock:\n        def hash_data(self, data):\n            return f\"mocked_hash_{data}\"\n\n    return HashMock()\n\n\n@pytest.fixture\ndef link_generator(hash_mock):\n    return LinkGenerator(hash_mock, \"test_password\")\n\n\n@pytest.fixture\ndef signature_checker(hash_mock):\n    return SignatureChecker(hash_mock, \"password1\", \"password2\")\n\n\n@pytest.fixture\ndef params():\n    return RobokassaParams(\n        merchant_login=\"test_login\",\n        out_sum=100.50,\n        description=\"Test payment\",\n        inv_id=123,\n        is_test=True,\n    )\n\n\ndef test_generate_open_payment_link(link_generator, params):\n    response = link_generator.generate_open_payment_link(params)\n    assert \"mocked_hash\" in response.url\n    assert response.params.signature_value.startswith(\"mocked_hash\")\n\n\ndef test_generate_subscription_payment_link(link_generator, params):\n    response = link_generator.generate_subscription_payment_link(params)\n    assert \"mocked_hash\" in response.url\n    assert response.params.signature_value.startswith(\"mocked_hash\")\n\n\ndef test_success_or_fail_url_signature_is_valid(signature_checker):\n    assert signature_checker.success_or_fail_url_signature_is_valid(\n        \"mocked_hash_100.5:123:password1\", 100.5, 123\n    )\n\n\ndef test_result_url_signature_is_valid(signature_checker):\n    assert signature_checker.result_url_signature_is_valid(\n        \"mocked_hash_100.5:123:password2\", 100.5, 123\n    )\n    assert signature_checker.result_url_signature_is_valid(\n        \"mocked_hash_100.5:123:password2:shp_id=123\", 100.5, 123, shp_id=123\n    )\n",
+        "tests/test_types.py": "from datetime import datetime\n\nimport pytest\n\nfrom robokassa.hash import Hash, HashAlgorithm\nfrom robokassa.types import PaymentState, RobokassaParams, Signature\n\n\n@pytest.fixture\ndef mock_hash():\n    class MockHash(Hash):\n        def hash_data(self, data: str) -> str:\n            return \"mocked_hash\"\n\n    return MockHash(algorithm=HashAlgorithm.md5)\n\n\ndef test_signature_init(mock_hash):\n    sig = Signature(\n        merchant_login=\"test_login\",\n        out_sum=100.50,\n        inv_id=123,\n        password=\"test_pass\",\n        hash_=mock_hash,\n    )\n    assert sig.value == \"mocked_hash\"\n\n\ndef test_signature_equality(mock_hash):\n    sig1 = Signature(\"test_login\", 100.50, 123, \"test_pass\", hash_=mock_hash)\n    sig2 = Signature(\"test_login\", 100.50, 123, \"test_pass\", hash_=mock_hash)\n    assert sig1 == sig2\n\n\ndef test_signature_additional_params(mock_hash):\n    sig = Signature(\n        merchant_login=\"test_login\",\n        out_sum=100.50,\n        inv_id=123,\n        password=\"test_pass\",\n        additional_params={\"custom\": \"value\"},\n        hash_=mock_hash,\n    )\n    assert \"custom=value\" in sig._get_serialized_additional_params()\n\n\ndef test_robokassa_params_init():\n    params = RobokassaParams(\n        merchant_login=\"test_login\",\n        out_sum=100.50,\n        inv_id=123,\n        description=\"Test payment\",\n        expiration_date=datetime(2025, 1, 1),\n    )\n    assert params.merchant_login == \"test_login\"\n    assert params.expiration_date == \"2025-01-01T00:00:00\"\n\n\ndef test_robokassa_params_to_dict():\n    params = RobokassaParams(\n        merchant_login=\"test_login\",\n        out_sum=100.50,\n        inv_id=123,\n        description=\"Test payment\",\n        expiration_date=datetime(2025, 1, 1),\n    )\n    params_dict = params.to_dict()\n    assert params_dict[\"MerchantLogin\"] == \"test_login\"\n    assert params_dict[\"OutSum\"] == 100.50\n    assert params_dict[\"InvId\"] == 123\n    assert params_dict[\"Description\"] == \"Test payment\"\n\n\ndef test_payment_state_enum():\n    assert PaymentState.COMPLETED.value == 100\n"
+      }
+    },
+    "head": {
+      "files": {
+        "examples/http_async_api.py": "import aiohttp\nfrom aiohttp import web\n\nfrom robokassa import Robokassa\nfrom robokassa.hash import HashAlgorithm\n\nrobokassa = Robokassa(\n    merchant_login=\"login\",\n    password1=\"<PASSWORD>\",\n    password2=\"<PASSWORD>\",\n    algorithm=HashAlgorithm.md5,\n    is_test=True,\n)\n\n\nasync def handle_robokassa_request(\n    request: aiohttp.web.Request,\n) -> aiohttp.web.Response:\n    post = await request.post()\n    data = post\n\n    result = robokassa.is_redirect_valid(\n        signature=data[\"SignatureValue\"].lower(),\n        out_sum=data[\"OutSum\"],\n        inv_id=data[\"InvId\"],\n        **{\n            \"shp_product_id\": data[\"shp_product_id\"],\n            \"shp_telegram_id\": data[\"shp_telegram_id\"],\n        },\n    )\n    if result:\n        text = \"Thank you for using service!\"\n    else:\n        text = \"bad sign\"\n    return web.Response(text=text)\n\n\napp = web.Application()\napp.router.add_route(\"*\", \"/success_notification\", handle_robokassa_request)\n\n\nif __name__ == \"__main__\":\n    web.run_app(app)\n",
+        "examples/link_generator.py": "from robokassa import HashAlgorithm, Robokassa\n\nrobokassa = Robokassa(\n    merchant_login=\"my_login\",\n    password1=\"password\",\n    password2=\"password\",\n    is_test=False,\n    algorithm=HashAlgorithm.md5,\n)\n\nmy_link = robokassa.generate_open_payment_link(out_sum=1000, inv_id=0)\n",
+        "robokassa/__init__.py": "from robokassa.client import Robokassa\nfrom robokassa.hash import HashAlgorithm\n\n__all__ = [\"Robokassa\", \"HashAlgorithm\"]\n",
+        "robokassa/client.py": "from datetime import datetime\nfrom typing import List, Optional, Union\n\nfrom robokassa.connection import AUTH_BASE_URL, SERVICES_BASE_URL, Http\nfrom robokassa.exceptions import (\n    IncorrectUrlMethodError,\n    RobokassaInterfaceError,\n    UnusedParameterError,\n    UnusedStrictUrlParameterError,\n)\nfrom robokassa.hash import Hash, HashAlgorithm\nfrom robokassa.merchant import OperationStateChecker\nfrom robokassa.payment import LinkGenerator\nfrom robokassa.signature import SignatureChecker\nfrom robokassa.types import (\n    Culture,\n    HTTPMethod,\n    InvoiceType,\n    PaymentDetails,\n    PaymentMethod,\n    RobokassaParams,\n    RobokassaResponse,\n)\n\n\nclass RobokassaAbstract:\n    pass\n\n\nclass BaseRobokassa(RobokassaAbstract):\n    def __init__(\n        self,\n        merchant_login: str,\n        password1: str,\n        password2: str,\n        algorithm: HashAlgorithm = HashAlgorithm.md5,\n        is_test: bool = False,\n    ) -> None:\n        self._merchant_login = merchant_login\n        self._password1 = password1\n        self._password2 = password2\n        self._algorithm = algorithm\n        self._is_test = is_test\n\n        self._hash = self._init_hash(self._algorithm)\n        self._link_generator = self._init_link_generator()\n        self._signature_checker = self._init_signature_checker()\n        self._operation_state_checker = self._init_operation_state_checker()\n\n    def _create_http(self, url: str) -> Http:\n        return Http(url)\n\n    def _init_hash(self, algorithm: HashAlgorithm) -> Hash:\n        return Hash(algorithm)\n\n    def _init_link_generator(self) -> LinkGenerator:\n        return LinkGenerator(hash=self._hash, password_1=self._password1)\n\n    def _init_signature_checker(self) -> SignatureChecker:\n        return SignatureChecker(\n            hash_=self._hash, password1=self._password1, password2=self._password2\n        )\n\n    def _init_operation_state_checker(self) -> OperationStateChecker:\n        return OperationStateChecker(\n            merchant_login=self._merchant_login,\n            hash=self._hash,\n            password_2=self._password2,\n        )\n\n    @property\n    def merchant_login(self) -> str:\n        return self._merchant_login\n\n    @property\n    def algorithm(self) -> HashAlgorithm:\n        return self._algorithm\n\n    @property\n    def is_test(self) -> bool:\n        return self._is_test\n\n    def __repr__(self):\n        return f\"{self.__class__.__name__}(is_test={self.is_test})\"\n\n\nclass Robokassa(BaseRobokassa):\n    def __init__(\n        self,\n        merchant_login: str,\n        password1: str,\n        password2: str,\n        algorithm: HashAlgorithm = HashAlgorithm.md5,\n        is_test: bool = False,\n    ) -> None:\n        super().__init__(\n            merchant_login=merchant_login,\n            password1=password1,\n            password2=password2,\n            algorithm=algorithm,\n            is_test=is_test,\n        )\n\n    def generate_open_payment_link(\n        self,\n        out_sum: Union[float, int],\n        default_prefix: str = \"shp\",\n        result_url: Optional[str] = None,\n        success_url: Optional[str] = None,\n        success_url_method: Optional[HTTPMethod] = None,\n        fail_url: Optional[str] = None,\n        fail_url_method: Optional[HTTPMethod] = None,\n        inv_id: int = 0,\n        receipt: Optional[dict] = None,\n        description: Optional[str] = None,\n        recurring: bool = False,\n        culture: Culture = Culture.RU,\n        email: Optional[str] = None,\n        expiration_date: Optional[datetime] = None,\n        user_ip: Optional[str] = None,\n        payment_methods: Optional[List[PaymentMethod]] = None,\n        **kwargs,\n    ) -> RobokassaResponse:\n        \"\"\"\n        Create a link to payment page by common params with signature.\n        Link of this method will look like:\n\n\n        `https://auth.robokassa.ru/Merchant/Index.aspx?MerchantLogin=demo&OutSum=1&SignatureValue=2c113e992e2c985e43e`\n\n        All link params user can see, but cannot edit them.\n        If you want to hide these params you need to use by invoice ID method.\n\n\n        :param out_sum:\n        :param default_prefix: `shp` or `Shp` or `SHP` prefix for additional params\n        :param result_url: ResultUrl2\n        :param success_url: SuccessUrl2\n        :param success_url_method: SuccessUrlMethod2\n        :param fail_url: FailUrl2\n        :param fail_url_method: FailUrlMethod2\n        :param inv_id:\n        :param description: Shop description\n        :param kwargs: Any additional params without `shp_` prefix\n        :return: Link to payment page\n        \"\"\"\n\n        available_http_methods = (HTTPMethod.GET, HTTPMethod.POST, None)\n\n        if (success_url is not None) != (success_url_method is not None):\n            raise UnusedStrictUrlParameterError(\n                \"If you use URL, you also need to choose a HTTP method\"\n            )\n        if (\n            success_url_method not in available_http_methods\n            or fail_url_method not in available_http_methods\n        ):\n            raise IncorrectUrlMethodError(\"You can use only GET or POST methods\")\n\n        params = RobokassaParams(\n            is_test=self._is_test,\n            merchant_login=self._merchant_login,\n            out_sum=out_sum,\n            inv_id=inv_id,\n            receipt=receipt,\n            description=description,\n            recurring=recurring,\n            payment_methods=payment_methods,\n            success_url=success_url,\n            success_url_method=success_url_method,\n            fail_url=fail_url,\n            fail_url_method=fail_url_method,\n            result_url=result_url,\n            default_prefix=default_prefix,\n            culture=culture,\n            email=email,\n            user_ip=user_ip,\n            expiration_date=expiration_date,\n            additional_params=kwargs,\n        )\n        return self._link_generator.generate_open_payment_link(params=params)\n\n    def generate_subscription_link(\n        self,\n        inv_id: int,\n        previous_inv_id: int,\n        out_sum: int,\n        receipt: Optional[dict] = None,\n    ) -> RobokassaResponse:\n        params = RobokassaParams(\n            is_test=self._is_test,\n            merchant_login=self._merchant_login,\n            out_sum=out_sum,\n            inv_id=inv_id,\n            previous_inv_id=previous_inv_id,\n            receipt=receipt,\n        )\n        return self._link_generator.generate_subscription_payment_link(params=params)\n\n    async def generate_protected_payment_link(\n        self,\n        invoice_type: InvoiceType,\n        out_sum: float,\n        merchant_comments: str,\n        default_prefix: str = \"shp\",\n        result_url: Optional[str] = None,\n        success_url: Optional[str] = None,\n        success_url_method: Optional[HTTPMethod] = None,\n        fail_url: Optional[str] = None,\n        fail_url_method: Optional[HTTPMethod] = None,\n        inv_id: int = 0,\n        receipt: Optional[dict] = None,\n        description: Optional[str] = None,\n        recurring: bool = False,\n        culture: Culture = Culture.RU,\n        email: Optional[str] = None,\n        expiration_date: Optional[datetime] = None,\n        **kwargs,\n    ) -> RobokassaResponse:\n        \"\"\"\n        Generate payment link using JWT\n        https://docs.robokassa.ru/pay-interface/#jwt\n\n\n        :param invoice_type: Type of invoice\n        :type invoice_type: InvoiceType\n        :param out_sum: Out sum\n        :type out_sum: float\n        :param merchant_comments: Description for merchant\n        :type merchant_comments: str\n        :param default_prefix: Prefix: shp, Shp or SHP. Default: shp (use without `_`)\n        :type default_prefix: str\n        :param result_url: url\n        :type result_url:\n        :param success_url: url\n        :type success_url: str\n        :param success_url_method: Method: GET, POST\n        :type success_url_method:\n        :param fail_url: url\n        :type fail_url: str\n        :param fail_url_method: Method: GET, POST\n        :type fail_url_method:\n        :param inv_id: Invoice ID\n        :type inv_id: int\n        :param receipt: Receipt. See: https://docs.robokassa.ru/fiscalization/\n        :type receipt: dict\n        :param description: Description of payment page\n        :type description: str\n        :param recurring: Is recurring payment? See: https://docs.robokassa.ru/recurring/\n        :type recurring: bool\n        :param culture: Language of payment page\n        :type culture: Culture\n        :param email: User email\n        :type email: str\n        :param expiration_date: Datetime obj when link expire\n        :type expiration_date:\n        :param kwargs: additional payments params without shp_.\n        :type kwargs:\n        :return: RobokassaResponse\n        :rtype: RobokassaResponse\n        \"\"\"\n\n        if self.is_test:\n            raise RobokassaInterfaceError(\n                \"generate_protected_payment_link is unavailable in Test mode\"\n            )\n\n        available_http_methods = (\"GET\", \"POST\", None)\n\n        if (success_url is not None) != (success_url_method is not None):\n            raise UnusedStrictUrlParameterError(\n                \"If you use URL, you also need to choose a HTTP method\"\n            )\n\n        if (\n            success_url_method\n            and fail_url_method\n            and (\n                success_url_method.value not in available_http_methods\n                or fail_url_method.value not in available_http_methods\n            )\n        ):\n            raise IncorrectUrlMethodError(\"You can use only GET or POST methods\")\n\n        params = RobokassaParams(\n            is_test=self._is_test,\n            merchant_login=self._merchant_login,\n            out_sum=out_sum,\n            inv_id=inv_id,\n            receipt=receipt,\n            description=description,\n            recurring=recurring,\n            merchant_comments=merchant_comments,\n            invoice_type=invoice_type,\n            success_url=success_url,\n            success_url_method=success_url_method,\n            fail_url=fail_url,\n            fail_url_method=fail_url_method,\n            result_url=result_url,\n            default_prefix=default_prefix,\n            culture=culture,\n            email=email,\n            expiration_date=expiration_date,\n            additional_params=kwargs,\n            _serialize_receipt=False,\n        )\n\n        return await self._link_generator.generate_protected_payment_link(\n            http=self._create_http(SERVICES_BASE_URL),\n            params=params,\n        )\n\n    async def deactivate_invoice(\n        self,\n        inv_id: Optional[int] = None,\n        encoded_id: Optional[str] = None,\n        id: Optional[str] = None,\n    ) -> None:\n        \"\"\"\n        Deactivate invoice using invoiceId, Id or EncodedId\n\n        :param inv_id: The account number specified by the seller when creating the link.\n        :type inv_id:\n        :param encoded_id: The last part of the invoice link.\n        For example: https://auth.robokassa.ru/merchant/Invoice/6hucaX7-BkKNi4lyi-Iu2g.\n        :type encoded_id: str\n        :param id: The invoice ID is returned in response to an invoice request.\n        :type id: str\n        \"\"\"\n\n        if not inv_id and not encoded_id and not id:\n            raise UnusedParameterError(\n                \"Provide inv_id or encoded_id or id of invoice for deactivation\"\n            )\n\n        return await self._link_generator.deactivate_protected_payment_link(\n            http=self._create_http(SERVICES_BASE_URL),\n            merchant_login=self._merchant_login,\n            inv_id=inv_id,\n            encoded_id=encoded_id,\n            id=id,\n        )\n\n    def is_redirect_valid(\n        self,\n        signature: str,\n        out_sum: Union[str, int, float],\n        inv_id: Optional[Union[str, int]],\n        **kwargs,\n    ) -> bool:\n        \"\"\"\n        Check success or fail signature is valid.\n\n        :param signature: Output signature\n        :param out_sum:\n        :param inv_id:\n        :param kwargs: Additional params with `shp_` prefix\n        :return: True if signature is valid, else False\n        \"\"\"\n\n        return self._signature_checker.success_or_fail_url_signature_is_valid(\n            success_signature=signature, out_sum=out_sum, inv_id=inv_id, **kwargs\n        )\n\n    def is_result_notification_valid(\n        self,\n        signature: str,\n        out_sum: Union[str, int, float],\n        inv_id: Optional[Union[str, int]],\n        **kwargs,\n    ) -> bool:\n        \"\"\"\n        Check result signature is valid.\n\n        :param signature: Output signature\n        :param out_sum:\n        :param inv_id:\n        :param kwargs: Additional params with `shp_` prefix\n        :return: True if signature is valid, else False\n        \"\"\"\n\n        return self._signature_checker.result_url_signature_is_valid(\n            result_signature=signature, out_sum=out_sum, inv_id=inv_id, **kwargs\n        )\n\n    async def get_payment_details(self, inv_id: int) -> PaymentDetails:\n        \"\"\"\n        Get details of operation by invoice ID\n\n        :param inv_id: Invoice ID\n        :type inv_id: int\n        :return: Details of operation\n        :rtype: PaymentDetails\n        \"\"\"\n\n        return await self._operation_state_checker.get_state(\n            http=self._create_http(AUTH_BASE_URL), inv_id=inv_id\n        )\n",
+        "robokassa/connection.py": "from httpx import AsyncClient\n\n\nclass Http(AsyncClient):\n    def __init__(self, base_url: str, *args, **kwargs):\n        super().__init__(base_url=base_url, *args, **kwargs)\n\n\nAUTH_BASE_URL = \"https://auth.robokassa.ru/Merchant\"\nSERVICES_BASE_URL = \"https://services.robokassa.ru/InvoiceServiceWebApi/api\"\n",
+        "robokassa/exceptions.py": "class RobokassaException(Exception):\n    pass\n\n\nclass UnresolvedAlgorithmTypeError(RobokassaException):\n    pass\n\n\nclass UnusedStrictUrlParameterError(RobokassaException):\n    pass\n\n\nclass UnusedParameterError(RobokassaException):\n    pass\n\n\nclass IncorrectUrlMethodError(RobokassaException):\n    pass\n\n\nclass RobokassaInterfaceError(RobokassaException):\n    pass\n\n\nclass RobokassaParsingError(RobokassaException):\n    pass\n\n\nclass RobokassaRequestError(RobokassaException):\n    pass\n",
+        "robokassa/hash.py": "import _hashlib\nimport hashlib\nfrom enum import Enum\n\nfrom robokassa.exceptions import UnresolvedAlgorithmTypeError\n\n\nclass HashAlgorithm(Enum):\n    md5 = \"md5\"\n    ripemd160 = \"ripemd160\"\n    sha1 = \"sha1\"\n    sha256 = \"sha256\"\n    sha384 = \"sha384\"\n    sha512 = \"sha512\"\n\n\nclass Hash:\n    def __init__(self, algorithm: HashAlgorithm) -> None:\n        self.algorithm = algorithm\n\n        if not isinstance(self.algorithm, HashAlgorithm):\n            raise UnresolvedAlgorithmTypeError(\"Use HashAlgorithm class for that\")\n\n    def _encrypt_ripemd160(self, *args, **kwargs) -> _hashlib.HASH:\n        h = hashlib.new(\"ripemd160\")\n        h.update(*args, **kwargs)\n        return h\n\n    def encrypt(self) -> _hashlib.HASH:\n        if self.algorithm == HashAlgorithm.md5:\n            result = hashlib.md5\n        elif self.algorithm == HashAlgorithm.ripemd160:\n            result = self._encrypt_ripemd160\n        elif self.algorithm == HashAlgorithm.sha1:\n            result = hashlib.sha1\n        elif self.algorithm == HashAlgorithm.sha256:\n            result = hashlib.sha256\n        elif self.algorithm == HashAlgorithm.sha384:\n            result = hashlib.sha384\n        elif self.algorithm == HashAlgorithm.sha512:\n            result = hashlib.sha512\n        else:\n            raise UnresolvedAlgorithmTypeError(\"Cannot define algorithm for hashing\")\n\n        return result\n\n    def hash_data(self, data: str) -> str:\n        data = data.encode()\n        # str to bytes for hash\n\n        hash = self.encrypt()\n\n        return hash(data).hexdigest()\n",
+        "robokassa/jwt.py": "import base64\nimport hmac\nimport json\n\nfrom robokassa.types import Hash\n\n\nclass JWT:\n    def __init__(\n        self, header: dict, payload: dict, signature_key: str, hash: Hash\n    ) -> None:\n        self._header = header\n        self._payload = payload\n        self._signature_key = signature_key\n        self._hash = hash\n\n    def _encode_to_base64(self, data: bytes) -> str:\n        return base64.urlsafe_b64encode(data).decode().rstrip(\"=\")\n\n    def _dict_to_json_string(self, obj: dict) -> str:\n        return json.dumps(obj, separators=(\",\", \":\"))\n\n    def _assemble_parts(self, *args) -> str:\n        return \".\".join(args)\n\n    def _get_hmac(self, message: str) -> hmac.HMAC:\n        return hmac.new(\n            key=self._signature_key.encode(),\n            msg=message.encode(),\n            digestmod=self._hash.encrypt(),\n        )\n\n    def _encrypt_data(self, message: str) -> str:\n        return self._get_hmac(message).digest()\n\n    def create(self) -> str:\n        formatted_parts = tuple(\n            self._dict_to_json_string(i) for i in (self._header, self._payload)\n        )\n        encoded_parts = tuple(\n            self._encode_to_base64(i.encode()) for i in formatted_parts\n        )\n        message = self._assemble_parts(*encoded_parts)\n        signature = self._encode_to_base64(self._encrypt_data(message))\n\n        return self._assemble_parts(message, signature)\n\n    def __str__(self) -> str:\n        return self.create()\n\n    def __repr__(self) -> str:\n        return \"JWT()\"\n",
+        "robokassa/merchant.py": "import xml.etree.ElementTree as ET\nfrom datetime import datetime\nfrom typing import Optional\n\nfrom robokassa.connection import Http\nfrom robokassa.exceptions import RobokassaParsingError, RobokassaRequestError\nfrom robokassa.hash import Hash\nfrom robokassa.types import PaymentDetails, PaymentState, Signature\n\n\nclass OperationStateChecker:\n    def __init__(self, merchant_login: str, hash: Hash, password_2: str) -> None:\n        self._url = \"/WebService/Service.asmx/OpStateExt\"\n        self._merchant_login = merchant_login\n        self._hash = hash\n        self.__password = password_2\n\n        self._ns = {\"ns\": \"http://merchant.roboxchange.com/WebService/\"}\n\n    def _parse_xml(self, text: str) -> ET.Element:\n        return ET.fromstring(text.strip())\n\n    def _find_el(self, xml: ET.Element, name: str) -> Optional[ET.Element]:\n        return xml.find(name, self._ns)\n\n    def _serialize_xml(self, xml: ET.Element) -> dict:\n        return {\n            \"result\": {\n                \"code\": int(self._find_el(xml, \"ns:Result/ns:Code\").text)\n                if self._find_el(xml, \"ns:Result/ns:Code\") is not None\n                else None,\n                \"description\": self._find_el(xml, \"ns:Result/ns:Description\").text\n                if self._find_el(xml, \"ns:Result/ns:Description\") is not None\n                else None,\n            },\n            \"state\": {\n                \"code\": int(self._find_el(xml, \"ns:State/ns:Code\").text)\n                if self._find_el(xml, \"ns:State/ns:Code\") is not None\n                else None,\n                \"request_date\": self._find_el(xml, \"ns:State/ns:RequestDate\").text\n                if self._find_el(xml, \"ns:State/ns:RequestDate\") is not None\n                else None,\n                \"state_date\": self._find_el(xml, \"ns:State/ns:StateDate\").text\n                if self._find_el(xml, \"ns:State/ns:StateDate\") is not None\n                else None,\n            },\n            \"info\": {\n                \"inc_curr_label\": self._find_el(xml, \"ns:Info/ns:IncCurrLabel\").text\n                if self._find_el(xml, \"ns:Info/ns:IncCurrLabel\") is not None\n                else None,\n                \"inc_sum\": float(self._find_el(xml, \"ns:Info/ns:IncSum\").text)\n                if self._find_el(xml, \"ns:Info/ns:IncSum\") is not None\n                else None,\n                \"inc_account\": self._find_el(xml, \"ns:Info/ns:IncAccount\").text\n                if self._find_el(xml, \"ns:Info/ns:IncAccount\") is not None\n                else None,\n                \"payment_method\": {\n                    \"code\": self._find_el(xml, \"ns:Info/ns:PaymentMethod/ns:Code\").text\n                    if self._find_el(xml, \"ns:Info/ns:PaymentMethod/ns:Code\")\n                    is not None\n                    else None,\n                    \"description\": self._find_el(\n                        xml, \"ns:Info/ns:PaymentMethod/ns:Description\"\n                    ).text\n                    if self._find_el(xml, \"ns:Info/ns:PaymentMethod/ns:Description\")\n                    is not None\n                    else None,\n                },\n                \"out_curr_label\": self._find_el(xml, \"ns:Info/ns:OutCurrLabel\").text\n                if self._find_el(xml, \"ns:Info/ns:OutCurrLabel\") is not None\n                else None,\n                \"out_sum\": float(self._find_el(xml, \"ns:Info/ns:OutSum\").text)\n                if self._find_el(xml, \"ns:Info/ns:OutSum\") is not None\n                else None,\n                \"op_key\": self._find_el(xml, \"ns:Info/ns:OpKey\").text\n                if self._find_el(xml, \"ns:Info/ns:OpKey\") is not None\n                else None,\n                \"bank_card_rrn\": self._find_el(xml, \"ns:Info/ns:BankCardRRN\").text\n                if self._find_el(xml, \"ns:Info/ns:BankCardRRN\") is not None\n                else None,\n            },\n            \"user_field\": {\n                field.find(\"ns:Name\", self._ns).text: field.find(\n                    \"ns:Value\", self._ns\n                ).text\n                for field in xml.findall(\"ns:UserField/ns:Field\", self._ns)\n                if field.find(\"ns:Name\", self._ns) is not None\n                and field.find(\"ns:Value\", self._ns) is not None\n            },\n        }\n\n    def _handle_result_data(self, code: int) -> None:\n        if code == 0:\n            return\n        elif code == 1:\n            raise RobokassaRequestError(\"Wrong digital signature of request\")\n        elif code == 2:\n            raise RobokassaRequestError(\"MerchantLogin not found or not activated\")\n        elif code == 3:\n            raise RobokassaRequestError(\n                \"Information about a specified InvoiceId not found\"\n            )\n        elif code == 4:\n            raise RobokassaRequestError(\"Found 2 operations with same InvoiceId\")\n        elif code == 1000:\n            raise RobokassaRequestError(\"Internal Robokassa servers error\")\n        else:\n            raise RobokassaParsingError(f\"Unexpected response code: {code}\")\n\n    async def get_state(self, http: Http, inv_id: int) -> PaymentDetails:\n        request_data = {\n            \"MerchantLogin\": self._merchant_login,\n            \"InvoiceId\": inv_id,\n            \"Signature\": Signature(\n                merchant_login=self._merchant_login,\n                password=self.__password,\n                hash_=self._hash,\n                inv_id=inv_id,\n            ).value,\n        }\n        async with http as conn:\n            response = await conn.post(self._url, data=request_data)\n        try:\n            serialized = self._serialize_xml(self._parse_xml(response.text))\n        except Exception:\n            raise RobokassaParsingError(\n                \"Cannot parse response from Robokassa servers\"\n            ) from None\n\n        self._handle_result_data(serialized[\"result\"][\"code\"])\n\n        state = serialized.get(\"state\")\n        info = serialized.get(\"info\")\n\n        return PaymentDetails(\n            state=PaymentState(serialized[\"state\"][\"code\"]),\n            description=state.get(\"description\") if state else None,\n            request_date=datetime.fromisoformat(state.get(\"request_date\"))\n            if state and state.get(\"request_date\")\n            else None,\n            state_date=datetime.fromisoformat(state.get(\"state_date\"))\n            if state and state.get(\"state_date\")\n            else None,\n            inc_curr_label=info.get(\"inc_curr_label\") if info else None,\n            inc_sum=info.get(\"inc_sum\") if info else None,\n            inc_account=info.get(\"inc_account\") if info else None,\n            out_curr_label=info.get(\"out_curr_label\") if info else None,\n            out_sum=info.get(\"out_sum\") if info else None,\n            op_key=info.get(\"op_key\") if info else None,\n            bank_card_rrn=info.get(\"ban_card_rrn\") if info else None,\n            user_fields=serialized.get(\"user_field\")\n            if serialized.get(\"user_field\")\n            else None,\n        )\n",
+        "robokassa/payment.py": "from collections.abc import Sequence\nfrom typing import Any, Dict, Optional, Union\nfrom urllib.parse import quote, urlencode\n\nfrom robokassa.connection import Http\nfrom robokassa.exceptions import RobokassaInterfaceError\nfrom robokassa.hash import Hash\nfrom robokassa.jwt import JWT\nfrom robokassa.types import RobokassaParams, RobokassaResponse, Signature\n\n\nclass LinkGenerator:\n    def __init__(self, hash: Hash, password_1: str) -> None:\n        self._static_url = \"https://auth.robokassa.ru/Merchant/Index.aspx\"\n        self._password = password_1\n        self._hash = hash\n\n    def _create_signature(\n        self,\n        merchant_login: Optional[str] = None,\n        out_sum: Optional[Union[float, str, int]] = None,\n        inv_id: Optional[Union[str | int]] = None,\n        receipt: Optional[dict] = None,\n        result_url2: Optional[str] = None,\n        success_url2: Optional[str] = None,\n        success_url2_method: Optional[str] = None,\n        fail_url2: Optional[str] = None,\n        fail_url2_method: Optional[str] = None,\n        additional_params: Optional[Dict[str, int | str | float]] = None,\n    ) -> Signature:\n        return Signature(\n            hash_=self._hash,\n            merchant_login=merchant_login,\n            out_sum=out_sum,\n            inv_id=inv_id,\n            receipt=receipt,\n            result_url2=result_url2,\n            success_url2=success_url2,\n            success_url2_method=success_url2_method,\n            fail_url2=fail_url2,\n            fail_url2_method=fail_url2_method,\n            password=self._password,\n            additional_params=additional_params,\n        )\n\n    def _sort_url_params(\n        self, urls: Dict[str, str], success_url_method: str, fail_url_method: str\n    ) -> Dict[str, str]:\n        urls_plus_methods = {}\n        for k, v in urls.items():\n            if v is not None:\n                urls_plus_methods[k] = f\"{v}\"\n                if k == \"SuccessUrl2\":\n                    method = [\"SuccessUrl2Method\", success_url_method]\n                elif k == \"FailUrl2\":\n                    method = [\"FailUrl2Method\", fail_url_method]\n                else:\n                    method = None\n                if method is not None:\n                    urls_plus_methods[method[0]] = method[1]\n        return urls_plus_methods\n\n    def _get_serialized_link_to_payment_page(self, url_params: Dict[str, Any]) -> str:\n        return f\"{self._static_url}?{urlencode(url_params)}\"\n\n    def _serialize_url_params(\n        self, params: RobokassaParams, additional: Sequence, ignore_names: Sequence = []\n    ) -> dict:\n        return {\n            k: v\n            for k, v in [\n                (\"MerchantLogin\", params.merchant_login),\n                (\"OutSum\", params.out_sum),\n                (\"InvId\", params.inv_id),\n                (\"UserIp\", params.user_ip),\n                (\"Receipt\", params.receipt),\n                (\"Culture\", params.culture),\n                (\"Description\", params.description),\n                (\"ExpirationDate\", params.expiration_date),\n                (\"Email\", params.email),\n                (\"Recurring\", \"true\" if params.recurring else False),\n                *additional.items(),\n                (\"SignatureValue\", params.signature_value),\n                (\"IsTest\", int(params.is_test)),\n            ]\n            if k not in ignore_names\n            and v\n            and v != \"null\"\n            or (isinstance(v, int) and v == 0)\n        }\n\n    def _assemble_url(self, params: RobokassaParams) -> str:\n        additional_params_for_url = sorted(\n            [f\"{k}={v}\" for k, v in params.additional_params.items()]\n        )\n\n        urls_plus_methods = self._sort_url_params(\n            {\n                \"ResultUrl2\": params.result_url,\n                \"SuccessUrl2\": params.success_url,\n                \"FailUrl2\": params.fail_url,\n            },\n            params.success_url_method,\n            params.fail_url_method,\n        )\n        url_params = self._serialize_url_params(params, urls_plus_methods)\n\n        url = (\n            f\"{self._get_serialized_link_to_payment_page(url_params)}\"\n            f\"&{'&'.join(additional_params_for_url)}\"\n        )\n\n        return url\n\n    def _escape_link(self, link: str) -> str:\n        return quote(link, safe=\"\")\n\n    def _to_camel_case(self, s: str) -> str:\n        s = s.split(\"_\")\n        return \"\".join((i.capitalize() if i[0].islower() else i for i in s))\n\n    def _create_header_jwt(self) -> dict:\n        algorithm = self._hash.algorithm.value.upper()\n\n        return {\"typ\": \"JWT\", \"alg\": algorithm}\n\n    def generate_open_payment_link(self, params: RobokassaParams) -> RobokassaResponse:\n        signature = self._create_signature(\n            merchant_login=params.merchant_login,\n            out_sum=params.out_sum,\n            inv_id=params.inv_id,\n            receipt=params.receipt,\n            result_url2=params.result_url,\n            success_url2=params.success_url,\n            success_url2_method=params.success_url_method,\n            fail_url2=params.fail_url,\n            fail_url2_method=params.fail_url_method,\n            additional_params=params.additional_params,\n        )\n        params.signature_value = signature.value\n\n        return RobokassaResponse(url=self._assemble_url(params), params=params)\n\n    def generate_subscription_payment_link(\n        self, params: RobokassaParams\n    ) -> RobokassaResponse:\n        signature = self._create_signature(\n            out_sum=params.out_sum,\n            inv_id=params.inv_id,\n            receipt=params.receipt,\n            additional_params=params.additional_params,\n        )\n        params.signature_value = signature.value\n\n        return RobokassaResponse(url=self._assemble_url(params), params=params)\n\n    async def generate_protected_payment_link(\n        self, http: Http, params: RobokassaParams\n    ) -> RobokassaResponse:\n        header = self._create_header_jwt()\n\n        receipt = params.receipt.copy() if params.receipt else {}\n        items = receipt.get(\"items\") if receipt.get(\"items\") else []\n\n        payload = self._serialize_url_params(\n            params,\n            {\n                \"InvoiceType\": params.invoice_type,\n                \"MerchantComments\": params.merchant_comments,\n                \"InvoiceItems\": [\n                    {self._to_camel_case(k): v for k, v in item.items()}\n                    for item in items\n                ],\n                \"Sno\": receipt.get(\"sno\"),\n            },\n            [\"Receipt\"],\n        )\n\n        del payload[\"IsTest\"]\n        print(payload)\n        signature = f\"{params.merchant_login}:{self._password}\"\n        jwt = JWT(\n            header=header, payload=payload, signature_key=signature, hash=self._hash\n        ).create()\n\n        async with http as conn:\n            response = await conn.post(\"CreateInvoice\", json=jwt)\n            result = response.json()\n\n            if result.get(\"isSuccess\"):\n                params.id = result[\"id\"]\n                return RobokassaResponse(url=result[\"url\"], params=params)\n            raise RobokassaInterfaceError(\"Failed to create link\")\n\n    async def deactivate_protected_payment_link(\n        self,\n        http: Http,\n        merchant_login: str,\n        encoded_id: Optional[str],\n        id: Optional[str],\n        inv_id: Optional[int],\n    ) -> None:\n        header = self._create_header_jwt()\n        params = {\n            \"MerchantLogin\": merchant_login,\n            \"InvId\": inv_id,\n            \"Id\": id,\n            \"EncodedId\": encoded_id,\n        }\n        payload = {k: v for k, v in params.items() if v}\n        signature = f\"{merchant_login}:{self._password}\"\n\n        jwt = JWT(\n            header=header, payload=payload, signature_key=signature, hash=self._hash\n        ).create()\n\n        async with http as conn:\n            response = await conn.post(\"DeactivateInvoice\", json=jwt)\n            result = response.json()\n\n            if not result.get(\"isSuccess\"):\n                raise RobokassaInterfaceError(\"Failed to deactivate invoice\")\n",
+        "robokassa/signature.py": "from typing import Any, Optional, Union\n\nfrom robokassa.hash import Hash\nfrom robokassa.types import Signature\n\n\nclass SignatureChecker:\n    def __init__(self, hash_: Hash, password1: str, password2: str) -> None:\n        self._hash: Hash = hash_\n        self._password1 = password1\n        self._password2 = password2\n\n    def success_or_fail_url_signature_is_valid(\n        self,\n        success_signature: str,\n        out_sum: Union[str, float, int],\n        inv_id: Optional[Union[str, int]] = None,\n        **kwargs: Any,\n    ) -> bool:\n        old_signature = Signature(\n            value=success_signature.lower(),\n            hash_=self._hash,\n        )\n        new_signature = Signature(\n            out_sum=out_sum,\n            inv_id=inv_id,\n            additional_params=kwargs,\n            password=self._password1,\n            hash_=self._hash,\n        )\n\n        return old_signature == new_signature\n\n    def result_url_signature_is_valid(\n        self,\n        result_signature: str,\n        out_sum: Union[str, float, int],\n        inv_id: Optional[Union[str, int]] = None,\n        **kwargs: Any,\n    ) -> bool:\n        old_signature = Signature(\n            value=result_signature.lower(),\n            hash_=self._hash,\n        )\n        new_signature = Signature(\n            out_sum=out_sum,\n            inv_id=inv_id,\n            additional_params=kwargs,\n            password=self._password2,\n            hash_=self._hash,\n        )\n\n        return old_signature == new_signature\n",
+        "robokassa/types.py": "import json\nfrom dataclasses import dataclass\nfrom datetime import datetime\nfrom enum import Enum\nfrom hmac import compare_digest\nfrom typing import Any, Dict, List, Optional, Union\nfrom urllib.parse import quote\n\nfrom robokassa.exceptions import UnusedStrictUrlParameterError\nfrom robokassa.hash import Hash\n\n\n@dataclass\nclass Signature:\n    \"\"\" \"\"\"\n\n    merchant_login: Optional[str] = None\n\n    out_sum: Optional[Union[float, str, int]] = None\n    inv_id: Optional[Union[str, int]] = None\n    user_ip: Optional[str] = None\n    receipt: Optional[dict] = None\n\n    result_url2: Optional[str] = None\n\n    success_url2: Optional[str] = None\n    success_url2_method: Optional[str] = None\n\n    fail_url2: Optional[str] = None\n    fail_url2_method: Optional[str] = None\n\n    password: Optional[str] = None\n\n    value: Optional[str] = None\n\n    additional_params: Dict[str, Union[int, str, float]] | None = None\n\n    hash_: Optional[Hash] = None\n\n    def __post_init__(self) -> None:\n        \"\"\"\n        For create:\n        `MerchantLogin:OutSum:InvId:ResultUrl2:SuccessUrl2:SuccessUrl2Method:password1`\n\n        For check:\n        `OutSum:InvId:[password 1 or 2]`\n\n        Also, additional params after password if params is containing in Signature.\n        \"\"\"\n        if not self._url_data_is_correct(\n            self.success_url2, self.success_url2_method\n        ) or not self._url_data_is_correct(self.fail_url2, self.fail_url2_method):\n            raise UnusedStrictUrlParameterError(\n                \"If you use success_url2 or fail_url2 don't forget choose\"\n                \"HTTP method for them.\\nAvailable HTTP Methods:\\n\"\n                \"GET, POST. Use them like a uppercase string\"\n            )\n\n        if self.value is not None:\n            return\n\n        inv_id = \"\" if self.inv_id is None else self.inv_id\n        password = self.password\n        hashable_string = self._serialize_string_for_hash(\n            self.merchant_login,\n            self.out_sum,\n            inv_id,\n            self.user_ip,\n            self.receipt,\n            self.result_url2,\n            self.success_url2,\n            self.success_url2_method,\n            self.fail_url2,\n            self.fail_url2_method,\n            password,\n            *self._get_serialized_additional_params(),\n        )\n\n        self.value = self._calculate_hash(self.hash_, hashable_string)\n\n    def __eq__(self, other) -> bool:\n        if not isinstance(other, Signature):\n            raise TypeError(\"Cannot use this type for signature\")\n\n        return compare_digest(other.value, self.value)\n\n    def _get_serialized_additional_params(self) -> list:\n        if self.additional_params is None:\n            return []\n        return sorted(tuple(f\"{k}={v}\" for k, v in self.additional_params.items()))\n\n    def _serialize_string_for_hash(self, *args) -> str:\n        values = tuple(\n            str(i) for i in (args) if i is not None and i != \"null\" and i != -1\n        )\n        result = \":\".join(values)\n        return result\n\n    def _calculate_hash(self, hash_: Hash, data: str) -> str:\n        return hash_.hash_data(data)\n\n    def _url_data_is_correct(self, url: str, url_method: str) -> bool:\n        if (url is not None) or (url_method is not None):\n            if (url is None) or (url_method is None):\n                return False\n        return True\n\n\nclass PaymentMethod(Enum):\n    BANK_CARD: str = \"BankCard\"\n    SBP: str = \"SBP\"\n\n\nclass Culture(Enum):\n    RU: str = \"ru\"\n    EN: str = \"en\"\n\n\nclass HTTPMethod(Enum):\n    GET: str = \"GET\"\n    POST: str = \"POST\"\n\n\nclass InvoiceType(Enum):\n    ONE_TIME: str = \"OneTime\"\n    REUSABLE: str = \"Reusable\"\n\n\n@dataclass\nclass RobokassaParams:\n    base_url: str = \"https://auth.robokassa.ru/Merchant/Index.aspx\"\n    merchant_login: Optional[str] = None\n    out_sum: Optional[Union[float, str, int]] = None\n    description: Optional[str] = None\n    signature_value: Optional[str] = None\n    receipt: Optional[dict] = None\n    is_test: bool = False\n\n    inc_curr_label: Optional[str] = None\n    payment_methods: Optional[List[PaymentMethod]] = None\n    merchant_comments: Optional[str] = None\n    invoice_type: Optional[InvoiceType] = None\n    inv_id: Optional[Union[int, str]] = None\n    id: Optional[int] = None\n    previous_inv_id: Optional[int] = None\n    culture: Optional[Culture] = None\n    encoding: Optional[str] = None\n    user_ip: Optional[str] = None\n    email: Optional[str] = None\n    recurring: bool = False\n    expiration_date: Optional[datetime] = None\n    default_prefix: str = \"shp\"\n\n    result_url: Optional[str] = None\n    success_url: Optional[str] = None\n    success_url_method: Optional[HTTPMethod] = None\n    fail_url: Optional[str] = None\n    fail_url_method: Optional[HTTPMethod] = None\n\n    additional_params: Optional[Dict[str, Any]] = None\n\n    _serialize_receipt: bool = True\n\n    def _encode_receipt(self) -> None:\n        encoded = quote(json.dumps(self.receipt, ensure_ascii=False), safe=\"\")\n        self.receipt = encoded if encoded != \"null\" else None\n\n    def __post_init__(self) -> None:\n        if not self.additional_params:\n            self.additional_params = {}\n        self.additional_params = {\n            f\"{self.default_prefix}_{k}\": v for k, v in self.additional_params.items()\n        }\n\n        # -------------\n        # SERIALIZATION\n        # -------------\n        if self._serialize_receipt:\n            self._encode_receipt()\n        if self.expiration_date:\n            self.expiration_date = self.expiration_date.isoformat()\n        if self.payment_methods:\n            self.payment_methods = [i.value for i in self.payment_methods]\n        if self.culture:\n            self.culture = self.culture.value\n        if self.success_url_method:\n            self.success_url_method = self.success_url_method.value\n        if self.fail_url_method:\n            self.fail_url_method = self.fail_url_method.value\n        if self.invoice_type:\n            self.invoice_type = self.invoice_type.value\n\n    def to_dict(self) -> dict:\n        \"\"\"\n        Returns dict for POST methods.\n        \"\"\"\n        params = (\n            (\"MerchantLogin\", self.merchant_login),\n            (\"OutSum\", self.out_sum),\n            (\"InvId\", self.inv_id),\n            (\"UserIp\", self.user_ip),\n            (\"Email\", self.email),\n            (\"Description\", self.description),\n            (\"SignatureValue\", self.signature_value),\n            (\"Receipt\", self.receipt),\n            (\"Culture\", self.culture),\n            (\"PaymentMethods\", self.payment_methods),\n            (\"Recurring\", self.recurring),\n            (\"PreviousInvoiceID\", self.previous_inv_id),\n            (\"ResultUrl2\", self.result_url),\n            (\"SuccessUrl2\", self.success_url),\n            (\"SuccessUrl2Method\", self.success_url_method),\n            (\"FailUrl2\", self.fail_url),\n            (\"FailUrl2Method\", self.fail_url_method),\n            (\"ExpirationDate\", self.expiration_date),\n            (\"IsTest\", self.is_test),\n            *self.additional_params.items(),\n        )\n\n        return {\n            k: v\n            for k, v in params\n            if v or (isinstance(v, int) and not isinstance(v, bool) and v == 0)\n        }\n\n\nclass PaymentState(Enum):\n    INITIATED: int = 5\n    CANCELLED: int = 10\n    ON_HOLD: int = 20\n    PENDING: int = 50\n    FAILED: int = 60\n    SUSPENDED: int = 80\n    COMPLETED: int = 100\n\n\n@dataclass\nclass RobokassaResponse:\n    url: Optional[str] = None\n    params: Optional[RobokassaParams] = None\n\n\n@dataclass\nclass PaymentDetails:\n    state: Optional[PaymentState] = None\n    description: Optional[str] = None\n    request_date: Optional[datetime] = None\n    state_date: Optional[datetime] = None\n    inc_curr_label: Optional[str] = None\n    inc_sum: Optional[float] = None\n    inc_account: Optional[str] = None\n    out_curr_label: Optional[str] = None\n    out_sum: Optional[float] = None\n    op_key: Optional[str] = None\n    bank_card_rrn: Optional[str] = None\n    user_fields: Optional[Dict[Any, Any]] = None\n",
+        "tests/__init__.py": "",
+        "tests/test_hash.py": "from hashlib import md5, new, sha1, sha256, sha384, sha512\nfrom random import randint\n\nfrom robokassa.hash import Hash, HashAlgorithm\n\n\ndef get_rand_chars(lenght: int) -> str:\n    return \"\".join(chr(randint(33, 125)) for _ in range(lenght))\n\n\ndef to_bytes(string: str) -> bytes:\n    return bytes(string, encoding=\"utf8\")\n\n\ndef test_hash_equality():\n    string_to_hash = \"MerchantLogin:OutSum::Password#1\"\n\n    assert (\n        Hash(HashAlgorithm.md5).hash_data(string_to_hash)\n        == md5(to_bytes(string_to_hash)).hexdigest()\n    )\n    assert (\n        Hash(HashAlgorithm.ripemd160).hash_data(string_to_hash)\n        == new(\"ripemd160\", to_bytes(string_to_hash)).hexdigest()\n    )\n    assert (\n        Hash(HashAlgorithm.sha1).hash_data(string_to_hash)\n        == sha1(to_bytes(string_to_hash)).hexdigest()\n    )\n    assert (\n        Hash(HashAlgorithm.sha256).hash_data(string_to_hash)\n        == sha256(to_bytes(string_to_hash)).hexdigest()\n    )\n    assert (\n        Hash(HashAlgorithm.sha384).hash_data(string_to_hash)\n        == sha384(to_bytes(string_to_hash)).hexdigest()\n    )\n    assert (\n        Hash(HashAlgorithm.sha512).hash_data(string_to_hash)\n        == sha512(to_bytes(string_to_hash)).hexdigest()\n    )\n\n\ndef test_hash_inequality():\n    string_to_hash = \"MyLogin:1234:234:secretPa$$word\"\n\n    assert (\n        Hash(HashAlgorithm.md5).hash_data(string_to_hash)\n        != md5(to_bytes(string_to_hash + get_rand_chars(2))).hexdigest()\n    )\n    assert (\n        Hash(HashAlgorithm.ripemd160).hash_data(string_to_hash)\n        != new(\"ripemd160\", to_bytes(string_to_hash + get_rand_chars(1))).hexdigest()\n    )\n    assert (\n        Hash(HashAlgorithm.sha1).hash_data(string_to_hash)\n        != sha1(to_bytes(string_to_hash + get_rand_chars(13))).hexdigest()\n    )\n    assert (\n        Hash(HashAlgorithm.sha256).hash_data(string_to_hash)\n        != sha256(to_bytes(string_to_hash + get_rand_chars(4))).hexdigest()\n    )\n    assert (\n        Hash(HashAlgorithm.sha384).hash_data(string_to_hash)\n        != sha384(to_bytes(string_to_hash + get_rand_chars(1))).hexdigest()\n    )\n    assert (\n        Hash(HashAlgorithm.sha512).hash_data(string_to_hash)\n        != sha512(to_bytes(string_to_hash + get_rand_chars(4))).hexdigest()\n    )\n",
+        "tests/test_jwt.py": "import hmac\n\nimport pytest\n\nfrom robokassa.hash import Hash, HashAlgorithm\nfrom robokassa.jwt import JWT\n\n\n@pytest.fixture\ndef jwt_instance():\n    header = {\"alg\": \"HS256\", \"typ\": \"JWT\"}\n    payload = {\"user_id\": 123, \"exp\": 1710000000}\n    signature_key = \"secret\"\n    hash_instance = Hash(HashAlgorithm.sha256)\n    return JWT(header, payload, signature_key, hash_instance)\n\n\ndef test_encode_to_base64(jwt_instance):\n    assert jwt_instance._encode_to_base64(b'{\"test\":1}') == \"eyJ0ZXN0IjoxfQ\"\n\n\ndef test_dict_to_json_string(jwt_instance):\n    assert jwt_instance._dict_to_json_string({\"a\": 1, \"b\": 2}) == '{\"a\":1,\"b\":2}'\n\n\ndef test_assemble_parts(jwt_instance):\n    assert jwt_instance._assemble_parts(\"part1\", \"part2\") == \"part1.part2\"\n\n\ndef test_get_hmac(jwt_instance):\n    message = \"test_message\"\n    hmac_result = jwt_instance._get_hmac(message)\n    assert isinstance(hmac_result, hmac.HMAC)\n\n\ndef test_encrypt_data(jwt_instance):\n    message = \"test_message\"\n    encrypted = jwt_instance._encrypt_data(message)\n    assert isinstance(encrypted, bytes)\n\n\ndef test_create(jwt_instance):\n    token = jwt_instance.create()\n    assert token.count(\".\") == 2\n    parts = token.split(\".\")\n    assert all(isinstance(part, str) for part in parts)\n\n\ndef test_str_repr(jwt_instance):\n    assert isinstance(str(jwt_instance), str)\n    assert isinstance(repr(jwt_instance), str)\n",
+        "tests/test_merchant.py": "from unittest.mock import AsyncMock, MagicMock\n\nimport pytest\n\nfrom robokassa.exceptions import RobokassaParsingError, RobokassaRequestError\nfrom robokassa.hash import Hash, HashAlgorithm\nfrom robokassa.merchant import OperationStateChecker\nfrom robokassa.types import PaymentDetails, PaymentState\n\n\n@pytest.fixture\ndef checker():\n    return OperationStateChecker(\n        merchant_login=\"demo\", hash=Hash(HashAlgorithm.md5), password_2=\"pass\"\n    )\n\n\n@pytest.fixture\ndef xml_response_ok():\n    return \"\"\"\n        <OperationStateResponse xmlns=\"http://merchant.roboxchange.com/WebService/\">\n            <Result>\n                <Code>0</Code>\n                <Description>OK</Description>\n            </Result>\n            <State>\n                <Code>5</Code>\n                <RequestDate>2024-01-01T12:00:00</RequestDate>\n                <StateDate>2024-01-01T13:00:00</StateDate>\n            </State>\n            <Info>\n                <IncCurrLabel>TestLabel</IncCurrLabel>\n                <IncSum>100.5</IncSum>\n                <IncAccount>123456</IncAccount>\n                <OutCurrLabel>TestOut</OutCurrLabel>\n                <OutSum>95.5</OutSum>\n                <OpKey>ABC123</OpKey>\n                <BankCardRRN>654321</BankCardRRN>\n                <PaymentMethod>\n                    <Code>VISA</Code>\n                    <Description>Visa Card</Description>\n                </PaymentMethod>\n            </Info>\n            <UserField>\n                <Field>\n                    <Name>custom1</Name>\n                    <Value>value1</Value>\n                </Field>\n            </UserField>\n        </OperationStateResponse>\n    \"\"\"\n\n\n@pytest.mark.asyncio\nasync def test_get_state_success(checker, xml_response_ok):\n    mock_http = AsyncMock()\n    mock_response = MagicMock()\n    mock_response.text = xml_response_ok\n    mock_http.__aenter__.return_value.post.return_value = mock_response\n\n    result = await checker.get_state(mock_http, inv_id=123)\n\n    assert isinstance(result, PaymentDetails)\n    assert result.state == PaymentState(5)\n    assert result.inc_sum == 100.5\n    assert result.op_key == \"ABC123\"\n    assert result.user_fields == {\"custom1\": \"value1\"}\n\n\n@pytest.mark.asyncio\nasync def test_handle_result_error(checker, xml_response_ok):\n    xml_with_error_code = xml_response_ok.replace(\"<Code>0</Code>\", \"<Code>1</Code>\")\n    mock_http = AsyncMock()\n    mock_response = MagicMock()\n    mock_response.text = xml_with_error_code\n    mock_http.__aenter__.return_value.post.return_value = mock_response\n\n    with pytest.raises(RobokassaRequestError, match=\"Wrong digital signature\"):\n        await checker.get_state(mock_http, inv_id=123)\n\n\n@pytest.mark.asyncio\nasync def test_parse_xml_fail(checker):\n    mock_http = AsyncMock()\n    mock_response = MagicMock()\n    mock_response.text = \"<<<>>> this is not xml <<<>>>\"\n    mock_http.__aenter__.return_value.post.return_value = mock_response\n\n    with pytest.raises(RobokassaParsingError):\n        await checker.get_state(mock_http, inv_id=123)\n",
+        "tests/test_open_payment_link.py": "from robokassa.hash import Hash, HashAlgorithm\nfrom robokassa.payment import LinkGenerator\nfrom robokassa.types import RobokassaParams\n\n\ndef test_generate_open_payment_link():\n    mock_hash = Hash(HashAlgorithm.sha256)\n    generator = LinkGenerator(mock_hash, \"test_password\")\n\n    params = RobokassaParams(\n        merchant_login=\"test_login\",\n        out_sum=100.0,\n        inv_id=1,\n        description=\"Test payment\",\n        is_test=True,\n    )\n\n    response = generator.generate_open_payment_link(params)\n\n    assert response.url.startswith(\"https://auth.robokassa.ru/Merchant/Index.aspx?\")\n    assert \"MerchantLogin=test_login\" in response.url\n    assert \"OutSum=100.0\" in response.url\n    assert \"InvId=1\" in response.url\n    assert \"IsTest=1\" in response.url\n    assert params.signature_value is not None\n\n\ndef test_generate_subscription_payment_link():\n    mock_hash = Hash(HashAlgorithm.sha256)\n    generator = LinkGenerator(mock_hash, \"test_password\")\n\n    params = RobokassaParams(\n        out_sum=200.0, inv_id=2, description=\"Subscription payment\", is_test=False\n    )\n\n    response = generator.generate_subscription_payment_link(params)\n\n    assert response.url.startswith(\"https://auth.robokassa.ru/Merchant/Index.aspx?\")\n    assert \"OutSum=200.0\" in response.url\n    assert \"InvId=2\" in response.url\n    assert \"IsTest=0\" in response.url\n    assert params.signature_value is not None\n",
+        "tests/test_protected_payment_link.py": "from robokassa.hash import Hash, HashAlgorithm\nfrom robokassa.payment import LinkGenerator\n\n\ndef test_generate_open_payment_link():\n    mock_hash = Hash(HashAlgorithm.sha256)\n    generator = LinkGenerator(mock_hash, \"test_password\")\n\n    assert generator._to_camel_case(\"payment_object\") == \"PaymentObject\"\n    assert generator._to_camel_case(\"payment_method\") == \"PaymentMethod\"\n    assert generator._to_camel_case(\"cost\") == \"Cost\"\n    assert generator._to_camel_case(\"quantity\") == \"Quantity\"\n    assert generator._to_camel_case(\"tax\") == \"Tax\"\n",
+        "tests/test_robokassa.py": "import pytest\n\nfrom robokassa import Robokassa\nfrom robokassa.hash import HashAlgorithm\nfrom robokassa.types import Culture, HTTPMethod\n\n\n@pytest.fixture\ndef robokassa():\n    return Robokassa(\n        merchant_login=\"test_login\",\n        password1=\"test_pass1\",\n        password2=\"test_pass2\",\n        algorithm=HashAlgorithm.md5,\n        is_test=True,\n    )\n\n\ndef test_generate_open_payment_link(robokassa):\n    response = robokassa.generate_open_payment_link(\n        out_sum=100.0,\n        inv_id=1,\n        description=\"Test Payment\",\n        success_url=\"https://success.ru\",\n        success_url_method=HTTPMethod.POST,\n        fail_url=\"https://fail.ru\",\n        fail_url_method=HTTPMethod.POST,\n        culture=Culture.RU,\n    )\n    assert response.url.startswith(\"https://auth.robokassa.ru/Merchant/Index.aspx\")\n\n\ndef test_generate_subscription_link(robokassa):\n    response = robokassa.generate_subscription_link(\n        inv_id=1, previous_inv_id=0, out_sum=500\n    )\n    assert response.url.startswith(\"https://auth.robokassa.ru/Merchant/Index.aspx\")\n\n\ndef test_is_redirect_valid(robokassa):\n    valid = robokassa.is_redirect_valid(\n        signature=\"test_signature\", out_sum=100.0, inv_id=1\n    )\n    assert isinstance(valid, bool)\n\n\ndef test_is_result_notification_valid(robokassa):\n    valid = robokassa.is_result_notification_valid(\n        signature=\"test_signature\", out_sum=100.0, inv_id=1\n    )\n    assert isinstance(valid, bool)\n",
+        "tests/test_signature.py": "from hashlib import md5\n\nimport pytest\n\nfrom robokassa.hash import Hash, HashAlgorithm\nfrom robokassa.payment import LinkGenerator\nfrom robokassa.signature import Signature, SignatureChecker\nfrom robokassa.types import RobokassaParams\n\n\ndef test_signature_building():\n    my_hash = Hash(HashAlgorithm.md5)\n\n    string = \"demo:11:0:Password#1\"\n\n    assert (\n        Signature(hash_=my_hash)._serialize_string_for_hash(\"demo\", 11, 0, \"Password#1\")\n        == string\n    )\n\n    sign = Signature(\n        merchant_login=\"demo\",\n        out_sum=11,\n        inv_id=0,\n        password=\"Password#1\",\n        hash_=my_hash,\n    )\n\n    assert sign.value == md5(bytes(string, \"utf8\")).hexdigest()\n\n\n@pytest.fixture\ndef hash_mock():\n    class HashMock:\n        def hash_data(self, data):\n            return f\"mocked_hash_{data}\"\n\n    return HashMock()\n\n\n@pytest.fixture\ndef link_generator(hash_mock):\n    return LinkGenerator(hash_mock, \"test_password\")\n\n\n@pytest.fixture\ndef signature_checker(hash_mock):\n    return SignatureChecker(hash_mock, \"password1\", \"password2\")\n\n\n@pytest.fixture\ndef params():\n    return RobokassaParams(\n        merchant_login=\"test_login\",\n        out_sum=100.50,\n        description=\"Test payment\",\n        inv_id=123,\n        is_test=True,\n    )\n\n\ndef test_generate_open_payment_link(link_generator, params):\n    response = link_generator.generate_open_payment_link(params)\n    assert \"mocked_hash\" in response.url\n    assert response.params.signature_value.startswith(\"mocked_hash\")\n\n\ndef test_generate_subscription_payment_link(link_generator, params):\n    response = link_generator.generate_subscription_payment_link(params)\n    assert \"mocked_hash\" in response.url\n    assert response.params.signature_value.startswith(\"mocked_hash\")\n\n\ndef test_success_or_fail_url_signature_is_valid(signature_checker):\n    assert signature_checker.success_or_fail_url_signature_is_valid(\n        \"mocked_hash_100.5:123:password1\", 100.5, 123\n    )\n\n\ndef test_result_url_signature_is_valid(signature_checker):\n    assert signature_checker.result_url_signature_is_valid(\n        \"mocked_hash_100.5:123:password2\", 100.5, 123\n    )\n    assert signature_checker.result_url_signature_is_valid(\n        \"mocked_hash_100.5:123:password2:shp_id=123\", 100.5, 123, shp_id=123\n    )\n",
+        "tests/test_types.py": "from datetime import datetime\n\nimport pytest\n\nfrom robokassa.hash import Hash, HashAlgorithm\nfrom robokassa.types import PaymentState, RobokassaParams, Signature\n\n\n@pytest.fixture\ndef mock_hash():\n    class MockHash(Hash):\n        def hash_data(self, data: str) -> str:\n            return \"mocked_hash\"\n\n    return MockHash(algorithm=HashAlgorithm.md5)\n\n\ndef test_signature_init(mock_hash):\n    sig = Signature(\n        merchant_login=\"test_login\",\n        out_sum=100.50,\n        inv_id=123,\n        password=\"test_pass\",\n        hash_=mock_hash,\n    )\n    assert sig.value == \"mocked_hash\"\n\n\ndef test_signature_equality(mock_hash):\n    sig1 = Signature(\"test_login\", 100.50, 123, \"test_pass\", hash_=mock_hash)\n    sig2 = Signature(\"test_login\", 100.50, 123, \"test_pass\", hash_=mock_hash)\n    assert sig1 == sig2\n\n\ndef test_signature_additional_params(mock_hash):\n    sig = Signature(\n        merchant_login=\"test_login\",\n        out_sum=100.50,\n        inv_id=123,\n        password=\"test_pass\",\n        additional_params={\"custom\": \"value\"},\n        hash_=mock_hash,\n    )\n    assert \"custom=value\" in sig._get_serialized_additional_params()\n\n\ndef test_robokassa_params_init():\n    params = RobokassaParams(\n        merchant_login=\"test_login\",\n        out_sum=100.50,\n        inv_id=123,\n        description=\"Test payment\",\n        expiration_date=datetime(2025, 1, 1),\n    )\n    assert params.merchant_login == \"test_login\"\n    assert params.expiration_date == \"2025-01-01T00:00:00\"\n\n\ndef test_robokassa_params_to_dict():\n    params = RobokassaParams(\n        merchant_login=\"test_login\",\n        out_sum=100.50,\n        inv_id=123,\n        description=\"Test payment\",\n        expiration_date=datetime(2025, 1, 1),\n    )\n    params_dict = params.to_dict()\n    assert params_dict[\"MerchantLogin\"] == \"test_login\"\n    assert params_dict[\"OutSum\"] == 100.50\n    assert params_dict[\"InvId\"] == 123\n    assert params_dict[\"Description\"] == \"Test payment\"\n\n\ndef test_payment_state_enum():\n    assert PaymentState.COMPLETED.value == 100\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "byBenPuls/robokassa",
+  "repository_url": "https://github.com/byBenPuls/robokassa",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[tool.poetry]\nname = \"robokassa\"\nversion = \"1.0.6\"\ndescription = \"Unofficial Robokassa API\"\nauthors = [\"Ben Puls <mail@benpuls.ru>\"]\nrepository = \"https://github.com/byBenPuls/robokassa\"\nhomepage = \"https://github.com/byBenPuls/robokassa\"\ndocumentation = \"https://robokassa.readthedocs.io/\"\nreadme = \"README.md\"\n\n[tool.poetry.dependencies]\npython = \">=3.8\"\nhttpx = \">=0.27.2\"\n\n\n[tool.poetry.group.dev.dependencies]\nruff = \"^0.6.9\"\npytest = \"^8.3.3\"\npytest-asyncio = \"^0.24.0\"\n\n[tool.poetry.group.docs]\noptional = true\n\n[tool.poetry.group.docs.dependencies]\nmkdocs = \"^1.6.1\"\nmkdocs-material = \"^9.6.1\"\npymdown-extensions = \"^10.6\"\nmkdocs-material-extensions = \"^1.3.1\"\n\n[tool.ruff]\nlint.extend-select = [\"I\"]\n\n[build-system]\nrequires = [\"poetry-core\"]\nbuild-backend = \"poetry.core.masonry.api\"\n"
+    },
+    "head": {
+      "pyproject.toml": "[tool.poetry]\nname = \"robokassa\"\nversion = \"1.0.6\"\ndescription = \"Unofficial Robokassa API\"\nauthors = [\"Ben Puls <mail@benpuls.ru>\"]\nrepository = \"https://github.com/byBenPuls/robokassa\"\nhomepage = \"https://github.com/byBenPuls/robokassa\"\ndocumentation = \"https://robokassa.readthedocs.io/\"\nreadme = \"README.md\"\n\n[tool.poetry.dependencies]\npython = \">=3.8\"\nhttpx = \">=0.27.2\"\n\n\n[tool.poetry.group.dev.dependencies]\nruff = \"^0.6.9\"\npytest = \"^8.3.3\"\npytest-asyncio = \"^0.24.0\"\n\n[tool.poetry.group.docs]\noptional = true\n\n[tool.poetry.group.docs.dependencies]\nmkdocs = \"^1.6.1\"\nmkdocs-material = \"^9.6.1\"\npymdown-extensions = \"^10.6\"\nmkdocs-material-extensions = \"^1.3.1\"\n\n[tool.ruff]\nlint.extend-select = [\"I\"]\n\n[build-system]\nrequires = [\"poetry-core\"]\nbuild-backend = \"poetry.core.masonry.api\"\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBhODBlMjFiNDIwYjBhZGYzMTI2MzA1NGQwODI0MTI3N2VmN2RmYmFiCnBhcmVudCAzNTdiOGU4OWI0YmEzZTA3M2UxYmIzNmFhMTczNDllOThlNmI1Mjg2CmF1dGhvciBNYXJrIENoaXpob3YgPG1haWxAYmVucHVscy5ydT4gMTc1ODIwNjA3OSArMDUwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE3NTgyMDYwNzkgKzA1MDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzRmNCQUFCQ0FBUUJRSm96QmgvQ1JDMWFRN3V1NVVobEFBQUx0NFFBQXdONVMvdndVNm9IbEdhY095cU5KTW4KIFJrbkRFS3VOcTljd2RnUjNvaHRqbFU2aHBValFWM2d3bTQxVW5rb3kvYzBacTU2LzJod1I0V1N2MFFMZ24vQWYKIEtKUDkrRTYvd1dXejdLTE83TWRhVWZWRndJelhQa3BRK1NLSW5COGxrV1dJL3BFdW8yOC9SSnJkSTl2ZkN5VC8KICtpMjhCYUIrNkhnbDU4OWFzbEVzdWI0dVE4WUYvYStJVmpPKzhpeFFBRURlK0Jsd3AyTFRvYWFNVzVwYlBWNlkKIFg5TUg0RjlNeHo0eXptTnJXZmJiTGp1REdNSzdzMHVTZml5eHpEcFlTbTc5eEVMc1pMV3lhQVpPRmM2cDJJRXoKIEhEeXFmeDZyejRab3NjV3pBZU5XcFFkcHhtQ2hsbnhKQk1tRVlwcDF0ZFRWR1c5V1J4NVN5MnJUYlM2MWw5ZEMKIHczR0k1TXVOTG9CcFRFVXlXZS9ZWjMrRHFKOFNsTnBLeVhHZ1dyNnRvZkdRYVpocmZKZzJGd1VUSlRsamNOaVgKIHpIWElLa1MzR1NHQVZqK05HZEp0T2czV05uMnFTb3FwMlRUeXE4ZTRoUjZiVUdFYnRscjkvVmZieUcrRHFkNnkKIFNTOFhIRzhxT2w4N1c1TlMzQUtOYWtuVjk1S3c2QWovbVRLRitJSFdqY2loNTExNUpTWXF1NWUwWnRkWnJKUkIKIG1YQXBKNGsvbk9Ycjc1N005d3I5d25FK2FBdlovbEFlazFMbW9UYWxRQTFKd2tTRHlMRTFta3VIbkVmTTgyRmQKIEpZTEVFMnVtOFpZR1czclFuNDhCME84d0tuUStvM2prNkVveVJ3RXJYd3d6eXhRNFBEQ1RvNnNqS1h1TkVub3cKIDZlT0R6cFZMbFRoTkRDNWJTQWZRCiA9d2t3YQogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCiAKCmFkZDogdGVsZWdyYW0gY2hhdCBsaW5r",
+      "receipt": {
+        "commit": {
+          "message": "add: telegram chat link",
+          "parents": [
+            {
+              "sha": "357b8e89b4ba3e073e1bb36aa17349e98e6b5286"
+            }
+          ],
+          "sha": "7603fc0a0b5b099c542bd9fe62ae48abfde95b26",
+          "tree": {
+            "sha": "a80e21b420b0adf31263054d08241277ef7dfbab"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "476ecefbac329a257b6ba67fd9e4b929c57ea0d061bc7511a92a184ca4e744d5",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2025 Ben Puls\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "examples/http_async_api.py": "c223b0acaf961947f1ed2a0375267dd5eb132e0c07506609bfeea158a7cb330b",
+          "examples/link_generator.py": "0a64ab59d7d09504cb9e7dd47fc468d1c7c2493bad2870685f68a01274ddcb0c",
+          "robokassa/__init__.py": "72c8f5450694e5ee7f89ec4cd6b430bcc9a087b481af12f8de8e92ed9744dbb1",
+          "robokassa/client.py": "13c42320731abdf3a873ac394383b3864279d467cb2e14502b23153f8f6205c7",
+          "robokassa/connection.py": "e1e0a8f3709ab8cf44c9de656850a9172c32c3c94832182d8ada5ed920892a91",
+          "robokassa/exceptions.py": "be745f3f26fcea246a0aeea70f3a617ede8bc0792473d3b2359d0742786bacd9",
+          "robokassa/hash.py": "b0fb0cd29231b45633efde9f906e05724b16a6b36d7163dd053eed130c990a09",
+          "robokassa/jwt.py": "6c94759ef05ebf64fd8c5a29c6518a8d4443cf3435576f9244d3fedbf16407a5",
+          "robokassa/merchant.py": "a7e0a026c7f7c353612b8178602447568857f37ef1015f6a047476538a91550c",
+          "robokassa/payment.py": "31cd4c31f6373750bae096ae4fae7da754fff7e54ddb62faff00b7cfc986242e",
+          "robokassa/signature.py": "d93d03f7f8aec529ca200be0c1531e7104de02e51255730d959468301ca7364c",
+          "robokassa/types.py": "8231b27d8bb97d072239be3976660f3f3501891c4649b17503a1ba53e9e8127d",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_hash.py": "39f908370e51d520a7074066f6761fe5f40f622d860e4ec561cd23dbf4c4e0cc",
+          "tests/test_jwt.py": "4d34c60ec7a27dee261361f730d7704d5dd74b937c40e4b1e6750e728ad21baa",
+          "tests/test_merchant.py": "29d7e0f79c6c526d382e4aacdf299706b88acee92f26afe67ba382ea04ef546b",
+          "tests/test_open_payment_link.py": "e190b038cdc7dc862fe4b460c27e90d8fce7599cbbef37fa191d4271abfd3fb1",
+          "tests/test_protected_payment_link.py": "09eb5dce394dcd5d6862f345eb91024206dcc4191a7f6a8d90cf5b2df67b2ea2",
+          "tests/test_robokassa.py": "1dd2f248c01f53d4cf3930f41290a7920f80a3fc3160814be28ec6fc9fb9ab27",
+          "tests/test_signature.py": "42e9ea740c98c123482db2f1344c1be05c0ae985e209b6b747a5f15777712fc2",
+          "tests/test_types.py": "4e18fbf02c45e0bcce916f924d90daec99202bd0c70946abf7ad15984fbbdf6a"
+        },
+        "tree": {
+          "sha": "a80e21b420b0adf31263054d08241277ef7dfbab",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "8bfbac15be170cf87590ad609bda09f649e350e9",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "81fe64452153c2fae8dff200626f0852713da5f5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish.yml",
+              "sha": "6a9cd8d86544e2e3cdb32011954e4e9ef4b1711c",
+              "size": 765,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/tests.yml",
+              "sha": "79c5b7dd4a3dce2f4e894dc926c7ca0aceb844a4",
+              "size": 479,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "d532188f5f11588fb8ef016c716535b6997b0e87",
+              "size": 3087,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".readthedocs.yaml",
+              "sha": "ad640b0e1dbf8e9a636208466c7d25d466cbfb78",
+              "size": 349,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "7d78298854caabba36176a7d96169db6ca6ad1c2",
+              "size": 1065,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "20aea2cdddec8106ca81f64057dacda1612686c3",
+              "size": 615,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "dc27e9bf5754d506014123c677b96419203c1664",
+              "size": 1737,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "TODO.md",
+              "sha": "b3bbe41a167b6c34c5b32ab5bf4639c0e8158435",
+              "size": 166,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "assets",
+              "sha": "10fed2843a013e80043178dce363b808268c78f6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "assets/banner.png",
+              "sha": "9c0f39ad02f1c4a512c379ead450669495b154fc",
+              "size": 11979,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "45fe178f0dfd46225c38a9d6cf3531c64147de4c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/confirmation.md",
+              "sha": "4225e905f82daf443da8eef0a89f9b191963f5e3",
+              "size": 4006,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/custom.css",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/deactivation.md",
+              "sha": "5ec292bfa3b984baa6a7c32ba26a207ec8e46ffd",
+              "size": 1853,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/faq.md",
+              "sha": "517994c6a12b780d34662056b251b19a77c9242a",
+              "size": 5120,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/index.md",
+              "sha": "f217e432b58642fcb11048b141b8876543974f37",
+              "size": 1302,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/links.md",
+              "sha": "dfc3ab0b22cfe5c0a6c72d99c4e1fd0b5b586b12",
+              "size": 8227,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/operation.md",
+              "sha": "e364f3658f4b9b9b71fd958e6bfa546e061fafa0",
+              "size": 711,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/robokassa.md",
+              "sha": "8c667ef6bcc651bd4dfc0b5654fd8cb2595f0324",
+              "size": 1189,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples",
+              "sha": "6c388803c3f9aa9a9bbb93cf6d48e32fe1ebe1a4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/http_async_api.py",
+              "sha": "a37f3c0cc9cfa568c49e843442cd430d99cc2cc1",
+              "size": 1000,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/link_generator.py",
+              "sha": "1175edb2841ea8008545c4fef6707b489e4d525f",
+              "size": 280,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mkdocs.yml",
+              "sha": "97b0bf7249715e471cad5f44a1d109d34d165aef",
+              "size": 1364,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "7e35febcf905d5874a7411e95dba53c28d2e1fd9",
+              "size": 794,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "robokassa",
+              "sha": "df5f340096bac10e2d64a59598df5e24601d6544",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "robokassa/__init__.py",
+              "sha": "1c80e79c5d6da9a185c391bc215f565423d36a9b",
+              "size": 122,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "robokassa/client.py",
+              "sha": "b15ec051f2a6186993c428cf4790fedbb9c006f6",
+              "size": 13279,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "robokassa/connection.py",
+              "sha": "785ae33a9407fb948860d08c1662e5bfcc3135d0",
+              "size": 306,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "robokassa/exceptions.py",
+              "sha": "4fb342ebfdb2728883d1ca47fb699e9b64f726c2",
+              "size": 484,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "robokassa/hash.py",
+              "sha": "327f79d9a9edfc20ec965b623bd1207f642cefc1",
+              "size": 1552,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "robokassa/jwt.py",
+              "sha": "76c647b15db8736667b8c89b602ae41a17438883",
+              "size": 1506,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "robokassa/merchant.py",
+              "sha": "788581d258756eb23a59fc2cf7b8cd47c38e3537",
+              "size": 6883,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "robokassa/payment.py",
+              "sha": "a558746af3b4e799eb93c5785c92c3252d45f8f0",
+              "size": 8039,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "robokassa/signature.py",
+              "sha": "76997fbc588e6749968c5b27e1647a6c9059ae4d",
+              "size": 1504,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "robokassa/types.py",
+              "sha": "8c575b1af9eddd49dbb0795321eb9d88e815376c",
+              "size": 7987,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "3127506574c122d26e329bb42598b065390242fe",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_hash.py",
+              "sha": "4b544572cd8df52415042fd4061b5f326b833250",
+              "size": 2251,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_jwt.py",
+              "sha": "535552075791c269606e491010e23b2ec4c1a0a8",
+              "size": 1372,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_merchant.py",
+              "sha": "cff500c34fc45301a372fe3eda2b3c7db567ea62",
+              "size": 3023,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_open_payment_link.py",
+              "sha": "17eaaaeed3291ed29078ae53b6169240ca640834",
+              "size": 1402,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_protected_payment_link.py",
+              "sha": "1bb7b8f3a019d0e5c61bc31a2c821b1f98bd1467",
+              "size": 548,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_robokassa.py",
+              "sha": "28ae098002b9831a73c3240a81f59fc7c92f0f5c",
+              "size": 1450,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_signature.py",
+              "sha": "38a7ab214af654db19e71ad3b514ed1eb0147611",
+              "size": 2280,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_types.py",
+              "sha": "c8e9ab7891b91b5db29b0b056fa3aaaf06a6585f",
+              "size": 2034,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA5NDgzMTM3ZDUyNWRiNzIwMDMxNWQ5ODc2ZjFlOGI5MGVmMGQ2NWRkCnBhcmVudCA3NjAzZmMwYTBiNWIwOTljNTQyYmQ5ZmU2MmFlNDhhYmZkZTk1YjI2CnBhcmVudCBiNDgwYzY1ZjdhMjczYTRmMWNiMTVkOTMzOWI4MGY3MTgwYWMxMTY1CmF1dGhvciBNYXJrIENoaXpob3YgPG1haWxAYmVucHVscy5ydT4gMTc1ODYzMzc3MiArMDUwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE3NTg2MzM3NzIgKzA1MDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzRmNCQUFCQ0FBUUJRSm8wcDhzQ1JDMWFRN3V1NVVobEFBQWF6UVFBSDFPWDhQWGhURHlGR0ZpSHo5RlJLODQKIFlRNkd6eHExaHQ1eVF6d3M5bjkxN0pqMVJ0WUVVRTcra0tzK3MzYVU2b2hhV1Y3bXVBcmxWd3BORXlXSXFBajYKIHcxbTcrSFZTTWZpQzQvTGUwWDdCeGRGZ0YxOXdVSTBFTkdwL2NkYWNIY2hRUzg1a1dCZlFDY1VROVRhcGNQc0YKIENIRVRoZ1B0bFRrR3d2Vkd2cWwwNURSeVFWZU1LVmE1VnJuL0ZCcWE3czB3RjdWUmgreTQ3L0dsMHBxMUcwbnAKIFBMemF2bE96dGV2bmpqNElLc2lIL0lWNUx1TEpmMVlGM1Y1bDBtdUN6aXFFUDUrUXdxWVZnZTFtczhZSmVER2MKIDQvU2JHR1Rzd05ycElnZzBUNUdFQVZFMU5ZMFZHNDRTWVp4WXo1VkxCd3NxMVVKT2o0Umc1VTlHaVBVU1QwRGYKIDlQeFBzSjRNVWZBOHhGWnU0Wm5GY2h3TFM3WTRZY2Q2WE5NMjRBZEo1SEdWVzRmK3MvWVFLUmpoM2NFR1M1N3cKIDNmckxBOTJSKy9yTlRvUm9OVzRxTmsra2szVTZCbFZ3Wjl3NEFUeWZ0cWNGZCtRaTdVQ1ZZTzF4d3J1dTgzT0sKIFBobFZSc2xJNTBmWnY2clJTUWdoa1QyTG5GbUxXSWNPaVYxNDNwNXN0NDdzYko5V3hJQk54YktWeGJ3a0NtZlcKIG9yYmhtdTcyVmhKSm80U2l0SE1uRzJwWjVDcGNvMThCMklQRzF6T1RBMlB6ZWkzbmd0TDV5OVNkRU0yS21WMnEKIDh3ZTVpMkh1Rmt1R2hYaUpjRlErYldPcGxaVzRwZDZWMll4a2s4eUZYTy9yYlByRFRsK0grby9vcmtTbGYzMkEKIFBLWkRRV2h5K3A2ckdRRUYyUE1VCiA9UjljYQogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCiAKCk1lcmdlIHB1bGwgcmVxdWVzdCAjMjQgZnJvbSBieUJlblB1bHMvZml4L3htbC1wYXRoCgpGaXgveG1sIHBhdGg=",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #24 from byBenPuls/fix/xml-path\n\nFix/xml path",
+          "parents": [
+            {
+              "sha": "7603fc0a0b5b099c542bd9fe62ae48abfde95b26"
+            },
+            {
+              "sha": "b480c65f7a273a4f1cb15d9339b80f7180ac1165"
+            }
+          ],
+          "sha": "14beab318c6cbf23405f877ccd948248a5689d7b",
+          "tree": {
+            "sha": "9483137d525db7200315d9876f1e8b90ef0d65dd"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "476ecefbac329a257b6ba67fd9e4b929c57ea0d061bc7511a92a184ca4e744d5",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2025 Ben Puls\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "examples/http_async_api.py": "c223b0acaf961947f1ed2a0375267dd5eb132e0c07506609bfeea158a7cb330b",
+          "examples/link_generator.py": "0a64ab59d7d09504cb9e7dd47fc468d1c7c2493bad2870685f68a01274ddcb0c",
+          "robokassa/__init__.py": "72c8f5450694e5ee7f89ec4cd6b430bcc9a087b481af12f8de8e92ed9744dbb1",
+          "robokassa/client.py": "13c42320731abdf3a873ac394383b3864279d467cb2e14502b23153f8f6205c7",
+          "robokassa/connection.py": "e1e0a8f3709ab8cf44c9de656850a9172c32c3c94832182d8ada5ed920892a91",
+          "robokassa/exceptions.py": "be745f3f26fcea246a0aeea70f3a617ede8bc0792473d3b2359d0742786bacd9",
+          "robokassa/hash.py": "b0fb0cd29231b45633efde9f906e05724b16a6b36d7163dd053eed130c990a09",
+          "robokassa/jwt.py": "6c94759ef05ebf64fd8c5a29c6518a8d4443cf3435576f9244d3fedbf16407a5",
+          "robokassa/merchant.py": "35c199b75f7ada71c199881064fe9dac90be67a53194d9c56b939c646e58cf6f",
+          "robokassa/payment.py": "31cd4c31f6373750bae096ae4fae7da754fff7e54ddb62faff00b7cfc986242e",
+          "robokassa/signature.py": "d93d03f7f8aec529ca200be0c1531e7104de02e51255730d959468301ca7364c",
+          "robokassa/types.py": "8231b27d8bb97d072239be3976660f3f3501891c4649b17503a1ba53e9e8127d",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_hash.py": "39f908370e51d520a7074066f6761fe5f40f622d860e4ec561cd23dbf4c4e0cc",
+          "tests/test_jwt.py": "4d34c60ec7a27dee261361f730d7704d5dd74b937c40e4b1e6750e728ad21baa",
+          "tests/test_merchant.py": "96017a5b1e9cec598a203d441d41766c0b54d4b71bf0340a5b5697e3cf3bb778",
+          "tests/test_open_payment_link.py": "e190b038cdc7dc862fe4b460c27e90d8fce7599cbbef37fa191d4271abfd3fb1",
+          "tests/test_protected_payment_link.py": "09eb5dce394dcd5d6862f345eb91024206dcc4191a7f6a8d90cf5b2df67b2ea2",
+          "tests/test_robokassa.py": "1dd2f248c01f53d4cf3930f41290a7920f80a3fc3160814be28ec6fc9fb9ab27",
+          "tests/test_signature.py": "42e9ea740c98c123482db2f1344c1be05c0ae985e209b6b747a5f15777712fc2",
+          "tests/test_types.py": "4e18fbf02c45e0bcce916f924d90daec99202bd0c70946abf7ad15984fbbdf6a"
+        },
+        "tree": {
+          "sha": "9483137d525db7200315d9876f1e8b90ef0d65dd",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "8bfbac15be170cf87590ad609bda09f649e350e9",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "81fe64452153c2fae8dff200626f0852713da5f5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish.yml",
+              "sha": "6a9cd8d86544e2e3cdb32011954e4e9ef4b1711c",
+              "size": 765,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/tests.yml",
+              "sha": "79c5b7dd4a3dce2f4e894dc926c7ca0aceb844a4",
+              "size": 479,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "d532188f5f11588fb8ef016c716535b6997b0e87",
+              "size": 3087,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".readthedocs.yaml",
+              "sha": "ad640b0e1dbf8e9a636208466c7d25d466cbfb78",
+              "size": 349,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "7d78298854caabba36176a7d96169db6ca6ad1c2",
+              "size": 1065,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "20aea2cdddec8106ca81f64057dacda1612686c3",
+              "size": 615,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "dc27e9bf5754d506014123c677b96419203c1664",
+              "size": 1737,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "TODO.md",
+              "sha": "b3bbe41a167b6c34c5b32ab5bf4639c0e8158435",
+              "size": 166,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "assets",
+              "sha": "10fed2843a013e80043178dce363b808268c78f6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "assets/banner.png",
+              "sha": "9c0f39ad02f1c4a512c379ead450669495b154fc",
+              "size": 11979,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "45fe178f0dfd46225c38a9d6cf3531c64147de4c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/confirmation.md",
+              "sha": "4225e905f82daf443da8eef0a89f9b191963f5e3",
+              "size": 4006,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/custom.css",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/deactivation.md",
+              "sha": "5ec292bfa3b984baa6a7c32ba26a207ec8e46ffd",
+              "size": 1853,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/faq.md",
+              "sha": "517994c6a12b780d34662056b251b19a77c9242a",
+              "size": 5120,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/index.md",
+              "sha": "f217e432b58642fcb11048b141b8876543974f37",
+              "size": 1302,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/links.md",
+              "sha": "dfc3ab0b22cfe5c0a6c72d99c4e1fd0b5b586b12",
+              "size": 8227,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/operation.md",
+              "sha": "e364f3658f4b9b9b71fd958e6bfa546e061fafa0",
+              "size": 711,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/robokassa.md",
+              "sha": "8c667ef6bcc651bd4dfc0b5654fd8cb2595f0324",
+              "size": 1189,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples",
+              "sha": "6c388803c3f9aa9a9bbb93cf6d48e32fe1ebe1a4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/http_async_api.py",
+              "sha": "a37f3c0cc9cfa568c49e843442cd430d99cc2cc1",
+              "size": 1000,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/link_generator.py",
+              "sha": "1175edb2841ea8008545c4fef6707b489e4d525f",
+              "size": 280,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mkdocs.yml",
+              "sha": "97b0bf7249715e471cad5f44a1d109d34d165aef",
+              "size": 1364,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "7e35febcf905d5874a7411e95dba53c28d2e1fd9",
+              "size": 794,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "robokassa",
+              "sha": "84b37292acac72e256b4c331bdd688a74f9f9358",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "robokassa/__init__.py",
+              "sha": "1c80e79c5d6da9a185c391bc215f565423d36a9b",
+              "size": 122,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "robokassa/client.py",
+              "sha": "b15ec051f2a6186993c428cf4790fedbb9c006f6",
+              "size": 13279,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "robokassa/connection.py",
+              "sha": "785ae33a9407fb948860d08c1662e5bfcc3135d0",
+              "size": 306,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "robokassa/exceptions.py",
+              "sha": "4fb342ebfdb2728883d1ca47fb699e9b64f726c2",
+              "size": 484,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "robokassa/hash.py",
+              "sha": "327f79d9a9edfc20ec965b623bd1207f642cefc1",
+              "size": 1552,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "robokassa/jwt.py",
+              "sha": "76c647b15db8736667b8c89b602ae41a17438883",
+              "size": 1506,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "robokassa/merchant.py",
+              "sha": "f1c5f25400c45871d493ce640f594c5c3217c4f8",
+              "size": 6890,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "robokassa/payment.py",
+              "sha": "a558746af3b4e799eb93c5785c92c3252d45f8f0",
+              "size": 8039,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "robokassa/signature.py",
+              "sha": "76997fbc588e6749968c5b27e1647a6c9059ae4d",
+              "size": 1504,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "robokassa/types.py",
+              "sha": "8c575b1af9eddd49dbb0795321eb9d88e815376c",
+              "size": 7987,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "3d173f9f0600f6d20ef853840cbaf3d704b08ed8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_hash.py",
+              "sha": "4b544572cd8df52415042fd4061b5f326b833250",
+              "size": 2251,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_jwt.py",
+              "sha": "535552075791c269606e491010e23b2ec4c1a0a8",
+              "size": 1372,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_merchant.py",
+              "sha": "191c615686e5a46a48708427012ef82ff87c29d3",
+              "size": 3021,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_open_payment_link.py",
+              "sha": "17eaaaeed3291ed29078ae53b6169240ca640834",
+              "size": 1402,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_protected_payment_link.py",
+              "sha": "1bb7b8f3a019d0e5c61bc31a2c821b1f98bd1467",
+              "size": 548,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_robokassa.py",
+              "sha": "28ae098002b9831a73c3240a81f59fc7c92f0f5c",
+              "size": 1450,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_signature.py",
+              "sha": "38a7ab214af654db19e71ad3b514ed1eb0147611",
+              "size": 2280,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_types.py",
+              "sha": "c8e9ab7891b91b5db29b0b056fa3aaaf06a6585f",
+              "size": 2034,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

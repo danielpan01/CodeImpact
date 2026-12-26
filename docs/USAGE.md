@@ -37,6 +37,36 @@ make dev
 
 Ensure `python3` selects Python 3.12 or newer before running `make setup`. The checked-in baseline uses Python 3.12 and Node 24.
 
+## Compare two offline recommendations
+
+From the repository root with dependencies installed, choose unused
+output names. The exporter verifies the receipts without a full rerun.
+
+```sh
+make export-semantic-comparison CASE=aiohttp_methods REFERENCE=receivers CANDIDATE=combined OUTPUT=retry.json
+make export-semantic-comparison CASE=recv_nested OUTPUT=nested.json
+make dev
+```
+
+Open [the local comparison](http://127.0.0.1:5173/?compare). Choose
+**Open comparison** and select `retry.json`. Choose **All**, then
+**Recovered**. Expand `test_add_trace_request_ctx` to follow the
+client constructor to line 35 and read the dependency assumption.
+Try budget **10**. Both new callers rank later. Open `nested.json`,
+choose **All**, then **Removed**. The old path is preserved beside
+the caught exception. Use **Back to test** to return to the row.
+The files stay in the browser. They contain paths and draft judgments.
+
+```sh
+make compare-semantic-flow CASE=recv_nested POOL=unchanged BUDGET=3
+make explain-semantic-flow CASE=recv_nested TEST=tests/test_parser.py::TestParser.test_is_valid_wrong
+make audit-semantic-flow
+```
+
+[Review guide and screenshots](DASHBOARD_REVIEW.md#semantic-review-screenshots)
+· [What the numbers mean](../datasets/semantic-flow-v1/METRICS.md).
+This workspace does not enable the experimental rules in ordinary analysis.
+
 ## Run the built local pilot
 
 Follow [DEPLOYMENT.md](DEPLOYMENT.md) to set `CODEIMPACT_ACCESS_KEY` and run

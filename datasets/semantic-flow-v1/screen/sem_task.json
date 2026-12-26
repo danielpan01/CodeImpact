@@ -1,0 +1,697 @@
+{
+  "change_url": "https://github.com/cjrh/aiorun/commit/bebb8b94b46b9e3ebf5c5bac32be79d9d662b8dc",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_posix.py::test_mutex_exc_handler_and_stop_unhandled",
+        "tests/test_posix.py::test_mutex_loop_and_use_uvloop",
+        "tests/test_posix.py::test_no_coroutine",
+        "tests/test_posix.py::test_shutdown_callback",
+        "tests/test_posix.py::test_shutdown_callback_error",
+        "tests/test_posix.py::test_shutdown_callback_error_and_main_error",
+        "tests/test_posix.py::test_sig_pause_mp",
+        "tests/test_posix.py::test_sigterm_enduring_create_task",
+        "tests/test_posix.py::test_sigterm_enduring_indirect_cancel",
+        "tests/test_posix.py::test_sigterm_mp",
+        "tests/test_stop_on_errors.py::test_call_exception_handler",
+        "tests/test_stop_on_errors.py::test_exc_stop",
+        "tests/test_stop_on_errors.py::test_stop_must_be_obeyed",
+        "tests/test_win.py::test_sig"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 14,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_posix.py::test_mutex_exc_handler_and_stop_unhandled",
+        "tests/test_posix.py::test_mutex_loop_and_use_uvloop",
+        "tests/test_posix.py::test_no_coroutine",
+        "tests/test_posix.py::test_shutdown_callback",
+        "tests/test_posix.py::test_shutdown_callback_error",
+        "tests/test_posix.py::test_shutdown_callback_error_and_main_error",
+        "tests/test_posix.py::test_sig_pause_mp",
+        "tests/test_posix.py::test_sigterm_enduring_create_task",
+        "tests/test_posix.py::test_sigterm_enduring_indirect_cancel",
+        "tests/test_posix.py::test_sigterm_mp",
+        "tests/test_stop_on_errors.py::test_call_exception_handler",
+        "tests/test_stop_on_errors.py::test_exc_stop",
+        "tests/test_stop_on_errors.py::test_stop_must_be_obeyed",
+        "tests/test_win.py::test_sig"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 14,
+      "unparseable_files": []
+    }
+  },
+  "id": "sem_task",
+  "inputs": {
+    "base": {
+      "files": {
+        "aiorun.py": "\"\"\"Boilerplate for asyncio applications\"\"\"\nimport asyncio\nimport contextlib\nimport inspect\nimport logging\nimport signal\nimport sys\nfrom asyncio import AbstractEventLoop, CancelledError, all_tasks, get_event_loop\nfrom concurrent.futures import Executor, ThreadPoolExecutor\nfrom functools import partial\nfrom typing import Awaitable, Callable, Coroutine, Optional, Union\nfrom weakref import WeakSet\n\nShutdownCallback = Optional[\n    Union[\n        Awaitable,\n        Callable[[AbstractEventLoop], Awaitable],\n        Callable[[AbstractEventLoop], None],\n    ]\n]\n\n\n__all__ = [\"run\", \"shutdown_waits_for\"]\n__version__ = \"2024.5.1\"\nlogger = logging.getLogger(\"aiorun\")\nWINDOWS = sys.platform == \"win32\"\n\n\n_DO_NOT_CANCEL_COROS = WeakSet()\n\n\ndef shutdown_waits_for(coro, loop=None):\n    \"\"\"Prevent coro from being cancelled during the shutdown sequence.\n\n    The trick here is that we add this coro to the global\n    \"DO_NOT_CANCEL\" collection, and then later during the shutdown\n    sequence we make sure that the task that wraps this coro will NOT\n    be cancelled.\n\n    To make this work, we have to create a super-secret task, below, that\n    communicates with the caller (which \"awaits\" us) via a Future. Using\n    a Future in this way allows us to avoid awaiting the Task, which\n    decouples the Task from the normal exception propagation which would\n    normally happen when the outer Task gets cancelled.  We get the\n    result of coro back to the caller via Future.set_result.\n\n    NOTE that during the shutdown sequence, the caller WILL NOT be able\n    to receive a result, since the caller will likely have been\n    cancelled.  So you should probably not rely on capturing results\n    via this function.\n    \"\"\"\n    loop = loop or get_event_loop()\n    fut = loop.create_future()  # This future will connect coro and the caller.\n\n    async def coro_proxy():\n        \"\"\"This function will await coro, but it will also send the result\n        over to the future. Remember: the outside caller (of\n        shutdown_waits_for) will be awaiting fut, NOT coro(), due to\n        the decoupling. However, when coro completes, we need to send its\n        result over to the fut to make it look *as if* it was just coro\n        running the whole time. This whole thing is a teeny magic trick.\n        \"\"\"\n        try:\n            result = await coro\n        except (CancelledError, Exception) as e:\n            set_fut_done = partial(fut.set_exception, e)\n        else:\n            set_fut_done = partial(fut.set_result, result)\n\n        if not fut.cancelled():\n            set_fut_done()\n\n    new_coro = coro_proxy()  # We'll taskify this one instead of coro.\n    _DO_NOT_CANCEL_COROS.add(new_coro)  # The new task must not be cancelled.\n    loop.create_task(new_coro)  # Make the task\n\n    # Ok, so we *could* simply return fut.  Callers can await it as normal,\n    # e.g.\n    #\n    # async def blah():\n    #   x = await shutdown_waits_for(bleh())\n    #\n    # That will work fine.  However, callers may *also* want to detach the\n    # call from the current execution context, e.g.\n    #\n    # async def blah():\n    #   loop.create_task(shutdown_waits_for(bleh()))\n    #\n    # This will only work if shutdown_waits_for() returns a coroutine.\n    # Therefore, we just make a new coroutine to wrap the `await fut` and\n    # return that.  Then both things will work.\n    #\n    # (Side note: instead of callers using create_tasks, it would also work\n    # if they used `asyncio.ensure_future()` instead, since that can work\n    # with futures. But I don't like ensure_future.)\n    #\n    # (Another side note: You don't even need `create_task()` or\n    # `ensure_future()`...If you don't want a result, you can just call\n    # `shutdown_waits_for()` as a flat function call, no await or anything,\n    # and it should still work; unfortunately it causes a RuntimeWarning to\n    # tell you that ``inner()`` was never awaited :/\n\n    async def inner():\n        return await fut\n\n    return inner()\n\n\ndef run(\n    coro: \"Optional[Coroutine]\" = None,\n    *,\n    loop: Optional[AbstractEventLoop] = None,\n    shutdown_handler: Optional[Callable[[AbstractEventLoop], None]] = None,\n    shutdown_callback: \"ShutdownCallback\" = None,\n    executor_workers: Optional[int] = None,\n    executor: Optional[Executor] = None,\n    use_uvloop: bool = False,\n    stop_on_unhandled_errors: bool = False,\n    timeout_task_shutdown: float = 60\n) -> None:\n    \"\"\"\n    Start up the event loop, and wait for a signal to shut down.\n\n    :param coro: Optionally supply a coroutine. The loop will still\n        run if missing. The loop will continue to run after the supplied\n        coroutine finishes. The supplied coroutine is typically\n        a \"main\" coroutine from which all other work is spawned.\n    :param loop: Optionally supply your own loop. If missing, a new\n        event loop instance will be created.\n    :param shutdown_handler: By default, SIGINT and SIGTERM will be\n        handled and will stop the loop, thereby invoking the shutdown\n        sequence. Alternatively you can supply your own shutdown\n        handler function. It should conform to the type spec as shown\n        in the function signature.\n    :param shutdown_callback: Callable, executed after loop is stopped, before\n        cancelling any tasks.\n        Useful for graceful shutdown.\n    :param executor_workers: The number of workers in the executor.\n        NOTE: ``run()`` creates a new executor instance internally,\n        regardless of whether you supply your own loop. Note that this\n        parameter will be ignored if you provide an executor parameter.\n    :param executor: You can decide to use your own executor instance\n        if you like. If you provide an executor instance, the\n        executor_workers parameter will be ignored.\n    :param use_uvloop: The loop policy will be set to use uvloop. It\n        is your responsibility to install uvloop. If missing, an\n        ``ImportError`` will be raised.\n    :param stop_on_unhandled_errors: By default, the event loop will\n        handle any exceptions that get raised and are not handled. This\n        means that the event loop will continue running regardless of errors,\n        and the only way to stop it is to call `loop.stop()`. However, if\n        this flag is set, any unhandled exceptions will stop the loop, and\n        be re-raised after the normal shutdown sequence is completed.\n    :param timeout_task_shutdown: When shutdown is initiated, for example\n        by a signal like SIGTERM, or even by an unhandled exception if\n        ``stop_on_unhandled_errors`` is True, then the first action taken\n        during shutdown is to cancel all currently pending or running tasks\n        and then wait for them all to complete. This timeout sets an upper\n        limit on how long to wait.\n    \"\"\"\n    _clear_signal_handlers()\n    logger.debug(\"Entering run()\")\n    # Disable default signal handling ASAP\n\n    if loop and use_uvloop:\n        raise Exception(\n            \"'loop' and 'use_uvloop' parameters are mutually \"\n            \"exclusive. (Just make your own uvloop and pass it in).\"\n        )\n\n    loop_was_supplied = bool(loop)\n\n    if not loop_was_supplied:\n        if use_uvloop:\n            import uvloop\n\n            asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())\n        else:\n            asyncio.set_event_loop_policy(asyncio.DefaultEventLoopPolicy())\n\n        loop = asyncio.new_event_loop()\n        asyncio.set_event_loop(loop)\n\n    if loop and loop.get_exception_handler() and stop_on_unhandled_errors:\n        raise Exception(\n            \"If you provide a loop instance, and you've configured a custom \"\n            \"exception handler on it, then the 'stop_on_unhandled_errors' \"\n            \"parameter is unavailable (all exceptions will be handled).\"\n        )\n\n    pending_exception_to_raise = None\n\n    def custom_exception_handler(loop, context: dict):\n        \"\"\"See: https://docs.python.org/3/library/asyncio-eventloop.html#error-handling-api\"\"\"\n        nonlocal pending_exception_to_raise\n        pending_exception_to_raise = context.get(\"exception\")\n        logger.error(\n            \"Unhandled exception; stopping loop: %r\",\n            context.get(\"message\"),\n            exc_info=pending_exception_to_raise\n        )\n        loop.stop()\n\n    if stop_on_unhandled_errors:\n        loop.set_exception_handler(custom_exception_handler)\n\n    if coro:\n\n        async def new_coro():\n            \"\"\"During shutdown, run_until_complete() will exit\n            if a CancelledError bubbles up from anything in the\n            group. To counteract that, we'll try to handle\n            any CancelledErrors that bubble up from the given\n            coro. This isn't fool-proof: if the user doesn't\n            provide a coro, and instead creates their own with\n            loop.create_task, that task might bubble\n            a CancelledError into the run_until_complete().\"\"\"\n            with contextlib.suppress(asyncio.CancelledError):\n                await coro\n\n        loop.create_task(new_coro())\n\n    shutdown_handler = shutdown_handler or _shutdown_handler\n    # Setting up signal handlers. The callback configured by the\n    # underlying system (non-asyncio) API ``signal.signal`` is\n    # pre-emptive, which means you can't safely do loop manipulation\n    # with it; yet, aiorun provides an API that allows you to specify\n    # a ``shutdown_handler`` that takes a loop parameter. This will be\n    # used to manipulate the loop. How to bridge these two worlds?\n    # Here we use a private, internal wrapper function that can be\n    # called from ``signal.signal`` (i.e. pre-emptive interruption)\n    # but which will call our actual, non-pre-emptive shutdown handler\n    # in a safe way.\n    #\n    # This is supposed to be what loop.add_signal_handler does, but I\n    # cannot seem get it to work robustly.\n    sighandler = partial(_signal_wrapper, loop=loop, actual_handler=shutdown_handler)\n    _set_signal_handlers(sighandler)\n\n    if WINDOWS:  # pragma: no cover\n        # This is to allow CTRL-C to be detected in a timely fashion,\n        # see: https://bugs.python.org/issue23057#msg246316\n        loop.create_task(windows_support_wakeup())\n\n    # TODO: We probably don't want to create a different executor if the\n    # TODO: loop was supplied. (User might have put stuff on that loop's\n    # TODO: executor).\n    if not executor:\n        logger.debug(\"Creating default executor\")\n        executor = ThreadPoolExecutor(max_workers=executor_workers)\n    loop.set_default_executor(executor)\n    try:\n        loop.run_forever()\n    except KeyboardInterrupt:  # pragma: no cover\n        logger.info(\"Got KeyboardInterrupt\")\n        if WINDOWS:\n            # Windows doesn't do any POSIX signal handling, and no\n            # abstraction layer for signals is currently implemented in\n            # asyncio. So we fall back to KeyboardInterrupt (triggered\n            # by the user/environment sending CTRL-C, or signal.CTRL_C_EVENT\n            shutdown_handler(loop)\n\n    logger.info(\"Entering shutdown phase.\")\n    if shutdown_callback is not None:\n        logger.info(\"Executing provided shutdown_callback.\")\n        try:\n            if inspect.iscoroutine(shutdown_callback):\n                loop.run_until_complete(shutdown_callback)\n            elif inspect.iscoroutinefunction(shutdown_callback):\n                loop.run_until_complete(shutdown_callback(loop))\n            elif callable(shutdown_callback):\n                shutdown_callback(loop)\n            else:  # pragma: no cover\n                raise TypeError(\n                    \"The provided shutdown_callback must be either a function,\"\n                    \"an awaitable, or a coroutine object, but it was \"\n                    + str(type(shutdown_callback))\n                )\n        except BaseException as exc:\n            if pending_exception_to_raise:\n                logger.exception(\n                    \"The shutdown_callback() raised an error, but there is \"\n                    \"already a different exception raised from the loop, so \"\n                    \"this log message is all you're going to see about it.\"\n                )\n            else:\n                pending_exception_to_raise = exc\n\n    tasks = all_tasks(loop=loop)\n\n    if tasks:\n        logger.info(\"Cancelling pending tasks.\")\n        for t in tasks:\n            # TODO: we don't need access to the coro. We could simply\n            # TODO: store the task itself in the weakset.\n            if t._coro not in _DO_NOT_CANCEL_COROS:\n                t.cancel()\n\n    async def wait_for_cancelled_tasks(timeout):\n        \"\"\" Wait for the cancelled tasks to finish up. They have received\n        CancelledError and must exit. However, it is possible that some\n        badly-behaved tasks catch CancelledError (or BaseException) and\n        then do not exit as they're supposed to. Thus, we only wait for\n        ``timeout`` and then return anyway.\n\n        To make it a bit easier to figure out when this is happening and\n        why, there is is a log message (WARNING level) that will show\n        the stack frames of all tasks that are still alive at the timeout.\n        This can be used to troubleshoot why those tasks did not exit.\n\n        Here is a sample of what the logs might look like (taken from one\n        of the tests.)\n\n        .. code-block::\n\n            <snip>\n            INFO:aiorun:Entering shutdown phase.\n            INFO:aiorun:Cancelling pending tasks.\n            DEBUG:aiorun:Cancelling task: \\\n                <Task pending name='Task-2' coro=<test_stop_must_be_obeyed.<locals>.naughty_task() \\\n                running at /home/caleb/Documents/repos/aiorun/tests/test_stop_on_errors.py:75> \\\n                wait_for=<Future pending cb=[Task.task_wakeup()]>>\n            INFO:aiorun:Running pending tasks till complete\n            WARNING:aiorun:During shutdown, the following tasks were cancelled but refused to \\\n                exit after 2.0 seconds: [<frame at 0x7f94484a3bc0, file \\\n                '/home/caleb/Documents/repos/aiorun/tests/test_stop_on_errors.py', line 77, \\\n                code naughty_task>]\n            INFO:aiorun:Waiting for executor shutdown.\n            INFO:aiorun:Shutting down async generators\n            INFO:aiorun:Closing the loop.\n            INFO:aiorun:Leaving. Bye!\n            INFO:aiorun:Reraising unhandled exception\n            <snip>\n\n        \"\"\"\n        _, pending = await asyncio.wait([*tasks], timeout=timeout)\n        if pending:\n            tasks_info = '\\n\\n'.join(str(t.get_stack()) for t in pending)\n            msg = (\n                \"During shutdown, the following tasks refused \"\n                \"to exit after {timeout} seconds: {tasks_info}\".format(\n                    timeout=timeout,\n                    tasks_info=tasks_info\n                )\n            )\n            logger.warning(msg)\n\n    if tasks:\n        logger.info(\"Running pending tasks till complete\")\n        # TODO: obtain all the results, and log any results that are exceptions\n        # other than CancelledError. Will be useful for troubleshooting.\n        loop.run_until_complete(\n            wait_for_cancelled_tasks(\n                timeout=timeout_task_shutdown,\n            ),\n        )\n\n    logger.info(\"Waiting for executor shutdown.\")\n    executor.shutdown(wait=True)\n    # If loop was supplied, it's up to the caller to close!\n    if not loop_was_supplied:\n        logger.info(\"Shutting down async generators\")\n        loop.run_until_complete(loop.shutdown_asyncgens())\n        logger.info(\"Closing the loop.\")\n        loop.close()\n    logger.info(\"Leaving. Bye!\")\n\n    if pending_exception_to_raise:\n        logger.info(\"Reraising unhandled exception\")\n        raise pending_exception_to_raise\n\n\nasync def windows_support_wakeup():  # pragma: no cover\n    \"\"\"See https://stackoverflow.com/a/36925722 \"\"\"\n    while True:\n        await asyncio.sleep(0.1)\n\n\ndef _signal_wrapper(sig, frame, loop: asyncio.AbstractEventLoop, actual_handler):\n    \"\"\"This private function does nothing other than call the actual signal\n    handler function in a way that is safe for asyncio. This function is\n    called as the raw signal handler which means it is called pre-emptively,\n    that's why we used ``call_soon_threadsafe`` below. The actual signal\n    handler can interact with the loop in a safe way.\"\"\"\n    # Disable the handlers so they won't be called again.\n    _clear_signal_handlers()\n    loop.call_soon_threadsafe(actual_handler, loop)\n\n\ndef _shutdown_handler(loop):\n    logger.debug(\"Entering shutdown handler\")\n    loop = loop or get_event_loop()\n\n    logger.warning(\"Stopping the loop\")\n    loop.stop()\n\n\ndef _set_signal_handlers(threadsafe_func):\n    if WINDOWS:  # pragma: no cover\n        signal.signal(signal.SIGBREAK, threadsafe_func)\n        signal.signal(signal.SIGINT, threadsafe_func)\n    else:\n        signal.signal(signal.SIGTERM, threadsafe_func)\n        signal.signal(signal.SIGINT, threadsafe_func)\n\n\ndef _clear_signal_handlers():\n    if WINDOWS:  # pragma: no cover\n        # These calls to signal.signal can only be called from the main\n        # thread.\n        signal.signal(signal.SIGBREAK, signal.SIG_IGN)\n        signal.signal(signal.SIGINT, signal.SIG_IGN)\n    else:\n        signal.signal(signal.SIGINT, signal.SIG_IGN)\n        signal.signal(signal.SIGTERM, signal.SIG_IGN)\n",
+        "examples/echo_client.py": "import asyncio\nfrom aiorun import run\n\n\nasync def tcp_echo_client(message):\n    reader, writer = await asyncio.open_connection(\n        '127.0.0.1', 8888)\n\n    print('Send: %r' % message)\n    writer.write(message.encode())\n\n    data = await reader.read(100)\n    print('Received: %r' % data.decode())\n\n    print('Close the socket')\n    writer.close()\n    asyncio.get_event_loop().stop()\n\nmessage = 'Hello World!'\nrun(tcp_echo_client(message))\n",
+        "examples/echo_server.py": "import asyncio\nfrom aiorun import run\n\n\nasync def handle_echo(reader, writer):\n    data = await reader.read(100)\n    message = data.decode()\n    addr = writer.get_extra_info('peername')\n    print(\"Received %r from %r\" % (message, addr))\n\n    print(\"Send: %r\" % message)\n    writer.write(data)\n    await writer.drain()\n\n    print(\"Close the client socket\")\n    writer.close()\n\n\nasync def main():\n    server = await asyncio.start_server(handle_echo, '127.0.0.1', 8888)\n    print('Serving on {}'.format(server.sockets[0].getsockname()))\n    try:\n        while True:\n            await asyncio.sleep(10)\n    except asyncio.CancelledError:\n        server.close()\n        await server.wait_closed()\n\nrun(main())\n",
+        "examples/stop_unhandled.py": "from aiorun import run\n\n\nasync def main():\n    raise Exception(\"ouch\")\n\n\nif __name__ == \"__main__\":\n    run(main(), stop_on_unhandled_errors=True)\n",
+        "examples/stop_unhandled_custom.py": "import asyncio\nfrom aiorun import run\n\n\nasync def job():\n    raise Exception(\"ouch\")\n\n\nasync def other_job():\n    try:\n        await asyncio.sleep(10)\n    except asyncio.CancelledError:\n        print(\"other_job was cancelled!\")\n\n\nif __name__ == \"__main__\":\n    loop = asyncio.new_event_loop()\n    asyncio.set_event_loop(loop)\n    loop.create_task(job())\n    loop.create_task(other_job())\n\n    def handler(loop, context):\n        # https://docs.python.org/3/library/asyncio-eventloop.html#asyncio.loop.call_exception_handler\n        print(f'Stopping loop due to error: {context[\"exception\"]} ')\n        loop.stop()\n\n    loop.set_exception_handler(handler=handler)\n\n    run(loop=loop)\n",
+        "examples/stop_unhandled_illegal.py": "import asyncio\nfrom aiorun import run\n\n\nasync def job():\n    raise Exception(\"ouch\")\n\n\nif __name__ == \"__main__\":\n    loop = asyncio.new_event_loop()\n    asyncio.set_event_loop(loop)\n    loop.create_task(job())\n    loop.set_exception_handler(lambda loop, context: \"Error\")\n\n    run(loop=loop, stop_on_unhandled_errors=True)\n",
+        "examples/stop_unhandled_task.py": "import asyncio\nfrom aiorun import run\n\n\nasync def job():\n    raise Exception(\"ouch\")\n\n\nif __name__ == \"__main__\":\n    loop = asyncio.new_event_loop()\n    asyncio.set_event_loop(loop)\n    loop.create_task(job())\n\n    run(loop=loop, stop_on_unhandled_errors=True)\n",
+        "tests/conftest.py": "import os\nfrom pathlib import Path\nimport sys\nimport logging\nimport multiprocessing\n\nmultiprocessing.set_start_method(\"spawn\")\n\n\n# The windows tests have to use subprocesses, and it makes it easier\n# if all tests are forced to have the package root as the CWD.\nos.chdir(str(Path(__file__).parent.parent))\nlogging.basicConfig(level=\"DEBUG\", stream=sys.stdout)\n",
+        "tests/fake_main.py": "import logging\nimport asyncio\nfrom aiorun import run\n\n\nlogging.basicConfig(level=\"DEBUG\")\n\n\nasync def main():\n    logging.info(\"Sleeping in main\")\n    try:\n        await asyncio.sleep(50)\n    finally:\n        logging.info(\"Leaving main\")\n\n\nrun(main())\nlogging.critical(\"Leaving fake main\")\n",
+        "tests/test_posix.py": "import sys\nimport asyncio\nimport os\nimport time\nfrom signal import SIGINT, SIGTERM\nfrom concurrent.futures import ThreadPoolExecutor\nfrom typing import List\nfrom enum import Enum\n\n\nfrom aiorun import run, shutdown_waits_for, _DO_NOT_CANCEL_COROS, ShutdownCallback\nimport pytest\nimport multiprocessing as mp\nfrom contextlib import contextmanager\n\n\n# asyncio.Task.all_tasks is deprecated in favour of asyncio.all_tasks in Py3.7\ntry:\n    from asyncio import all_tasks\nexcept ImportError:  # pragma: no cover\n    all_tasks = asyncio.Task.all_tasks\n\nif sys.platform == \"win32\":  # pragma: no cover\n    pytest.skip(\"Windows doesn't use POSIX signals\", allow_module_level=True)\n\n\ndef newloop():\n    loop = asyncio.new_event_loop()\n    asyncio.set_event_loop(loop)\n    return loop\n\n\n@pytest.fixture()\ndef mpproc():\n    @contextmanager\n    def run_proc(target, expected_exit_code=0, allowed_shutdown_delay=5.0, **kwargs):\n        q = mp.JoinableQueue()\n        p = mp.Process(target=target, args=(q,), kwargs=kwargs)\n        p.start()\n        try:\n            yield p, q\n        finally:\n            # Wait a bit for the subprocess to finish.\n            p.join(allowed_shutdown_delay)\n            # The subprocess should never be alive here. If it is, kill\n            # it and raise.\n            if p.is_alive():\n                p.terminate()\n                raise ValueError(\"Process was alive but should not be.\")\n\n            if p.exitcode != expected_exit_code:\n                raise ValueError(\"Process exitcode was %s\" % p.exitcode)\n\n            if sys.version_info >= (3, 7):\n                p.close()\n\n    return run_proc\n\n\ndef main(q: mp.Queue, **kwargs):\n    async def main():\n        q.put(\"ok\")\n        await asyncio.sleep(5.0)\n\n    if kwargs.pop(\"use_exe\", None):\n        exe = ThreadPoolExecutor()\n    else:\n        exe = None\n\n    loop = None\n    if kwargs.pop(\"user_supplied_loop\", None) and not kwargs.get(\"use_uvloop\"):\n        loop = newloop()\n\n    try:\n        run(main(), executor=exe, loop=loop, **kwargs)\n    finally:\n        q.put(None)\n        q.join()\n\n\n@pytest.mark.parametrize(\"user_supplied_loop\", [False, True])\n@pytest.mark.parametrize(\"use_exe\", [False, True])\n@pytest.mark.parametrize(\"use_uvloop\", [False, True])\n@pytest.mark.parametrize(\"signal\", [SIGTERM, SIGINT])\ndef test_sigterm_mp(mpproc, signal, use_uvloop, use_exe, user_supplied_loop):\n    \"\"\"Basic SIGTERM\"\"\"\n\n    with mpproc(\n        target=main,\n        use_uvloop=use_uvloop,\n        use_exe=use_exe,\n        user_supplied_loop=user_supplied_loop,\n    ) as (\n        p,\n        q,\n    ):\n        ok = q.get()\n        q.task_done()\n        assert ok == \"ok\"\n        os.kill(p.pid, signal)\n        items = drain_queue(q)\n        assert not items\n\n\ndef main_no_coro(q: mp.Queue):\n    run()\n    q.put(None)\n    q.join()\n\n\ndef test_no_coroutine(mpproc):\n    \"\"\"Signal should still work without a main coroutine\"\"\"\n    with mpproc(target=main_no_coro) as (p, q):\n        # TODO: with multiprocessing set_start_method=spawn, lowering this\n        #  detail causes hanging. Still unclear why.\n        time.sleep(0.8)\n        os.kill(p.pid, SIGTERM)\n        assert drain_queue(q) == []\n\n\ndef main_sig_pause(q: mp.Queue):\n    async def main():\n        try:\n            q.put_nowait(\"ok\")\n            await asyncio.sleep(5.0)\n        except asyncio.CancelledError:\n            print(\"in cancellation handler\")\n            await asyncio.sleep(0.1)\n\n    run(main())\n    q.put(\"done\")\n    q.put(None)\n    q.join()\n\n\ndef drain_queue(q: mp.JoinableQueue) -> List:\n    \"\"\"Keeps taking items until we get a `None`.\"\"\"\n    items = []\n    item = q.get()\n    q.task_done()\n    while item is not None:\n        items.append(item)\n        item = q.get()\n        q.task_done()\n\n    return items\n\n\n@pytest.mark.parametrize(\"pre_sig_delay\", [0, 0.001, 0.05])\n@pytest.mark.parametrize(\"post_sig_delay\", [0, 0.001, 0.05])\n@pytest.mark.parametrize(\"signal\", [SIGTERM, SIGINT])\ndef test_sig_pause_mp(mpproc, signal, pre_sig_delay, post_sig_delay):\n    with mpproc(target=main_sig_pause) as (p, q):\n\n        # async main function is ready\n        ok = q.get()\n        q.task_done()\n        assert ok == \"ok\"\n\n        # Send the first signal\n        time.sleep(pre_sig_delay)\n        os.kill(p.pid, signal)\n\n        # Wait a bit then send more signals - these should be ignored\n        time.sleep(post_sig_delay)\n        os.kill(p.pid, signal)\n        os.kill(p.pid, signal)\n        os.kill(p.pid, signal)\n\n        # Collect items sent back on the q until we get `None`\n        items = drain_queue(q)\n        assert items == [\"done\"]\n\n\ndef main_sigterm_enduring_create_task(q: mp.Queue, spawn_method):\n    async def corofn():\n        q.put_nowait(\"ok\")\n        await asyncio.sleep(0.05)\n        q.put_nowait(True)\n\n    async def main():\n        loop = asyncio.get_event_loop()\n        if spawn_method == \"create_task\":\n            loop.create_task(shutdown_waits_for(corofn()))\n        elif spawn_method == \"ensure_future\":\n            asyncio.ensure_future(shutdown_waits_for(corofn()))\n        elif spawn_method == \"await\":\n            await shutdown_waits_for(corofn())\n        elif spawn_method == \"bare\":\n            shutdown_waits_for(corofn())\n\n    run(main())\n    q.put(None)\n    q.join()\n\n\n@pytest.mark.parametrize(\n    \"spawn_method\", [\"create_task\", \"ensure_future\", \"await\", \"bare\"]\n)\n@pytest.mark.parametrize(\"signal\", [SIGTERM, SIGINT])\ndef test_sigterm_enduring_create_task(mpproc, signal, spawn_method):\n    \"\"\"Calling `shutdown_waits_for()` via `create_task()`\"\"\"\n    with mpproc(\n        target=main_sigterm_enduring_create_task, spawn_method=spawn_method\n    ) as (p, q):\n        # async main function is ready\n        ok = q.get()\n        q.task_done()\n        assert ok == \"ok\"\n\n        # signal and collect\n        time.sleep(0.01)\n        os.kill(p.pid, signal)\n        items = drain_queue(q)\n        assert items == [True]\n\n\ndef main_sigterm_enduring_indirect_cancel(q: mp.Queue):\n    async def corofn():\n        q.put_nowait(\"ok\")\n        await asyncio.sleep(0.2)\n        q.put_nowait(True)\n\n    def direct_cancel():\n        \"\"\"Reach inside, find the one task that is marked \"do not cancel\"\n        for shutdown, and then cancel it directly. This should raise\n        CancelledError at the location of the caller for\n        `shutdown_waits_for()`.\"\"\"\n        tasks = all_tasks()\n        for t in tasks:  # pragma: no cover\n            if t._coro in _DO_NOT_CANCEL_COROS:\n                t.cancel()\n                return\n\n    async def main():\n        loop = asyncio.get_event_loop()\n        coro = corofn()\n        loop.call_later(0.1, direct_cancel)\n        try:\n            await shutdown_waits_for(coro)\n        except asyncio.CancelledError:\n            q.put_nowait(\"got cancellation as expected\")\n        else:\n            q.put_nowait(\"no cancellation raised\")\n\n    run(main())\n    q.put(None)\n    q.join()\n\n\ndef test_sigterm_enduring_indirect_cancel(mpproc):\n    with mpproc(target=main_sigterm_enduring_indirect_cancel) as (p, q):\n        # async main function is ready\n        ok = q.get()\n        q.task_done()\n        assert ok == \"ok\"  # Means the coro inside shutdown_waits_for is up.\n\n        # signal and collect\n        time.sleep(0.01)\n        os.kill(p.pid, SIGTERM)\n        items = drain_queue(q)\n        assert items == [\"got cancellation as expected\"]\n\n\nclass CallbackType(Enum):\n    FUNCTION = 1\n    ASYNC_DEF_FUNCTION = 2\n    COROUTINE_OBJECT = 3\n\n\ndef make_shutdown_callback(cbtype: CallbackType, fut: asyncio.Future) -> ShutdownCallback:\n    if cbtype is CallbackType.FUNCTION:\n        def shutdown_callback(loop):\n            print('shutdown callback called!')\n            fut.set_result(None)\n\n        return shutdown_callback\n\n    elif cbtype is CallbackType.ASYNC_DEF_FUNCTION:\n        async def shutdown_callback(loop):\n            fut.set_result(None)\n\n        return shutdown_callback\n\n    elif cbtype is CallbackType.COROUTINE_OBJECT:\n        async def shutdown_callback(loop):\n            fut.set_result(None)\n\n        return shutdown_callback(None)\n\n    else:\n        raise TypeError('Unexpected callback type.')\n\n\ndef main_shutdown_callback(q: mp.Queue, *, cbtype: \"ShutdownCallback\"):\n    async def main():\n        # Inform the test caller that the main coro is ready\n        q.put_nowait(\"ok\")\n        await asyncio.sleep(10.0)\n        # Inform the test caller that the fut was unblocked successfully.\n        q.put_nowait(True)\n\n    if cbtype is CallbackType.FUNCTION:\n        def shutdown_callback(loop):\n            q.put_nowait(True)\n    elif cbtype is CallbackType.ASYNC_DEF_FUNCTION:\n        async def shutdown_callback(loop):\n            q.put_nowait(True)\n    elif cbtype is CallbackType.COROUTINE_OBJECT:\n        async def shutdown_callback_fn(loop):\n            q.put_nowait(True)\n\n        shutdown_callback = shutdown_callback_fn(None)\n    else:\n        raise TypeError('Unexpected cbtype')\n\n    run(main(), shutdown_callback=shutdown_callback)\n    q.put(None)\n    q.join()\n\n\n@pytest.mark.parametrize('cbtype', [\n    CallbackType.FUNCTION,\n    CallbackType.ASYNC_DEF_FUNCTION,\n    CallbackType.COROUTINE_OBJECT,\n])\ndef test_shutdown_callback(mpproc, cbtype):\n    with mpproc(target=main_shutdown_callback, cbtype=cbtype) as (p, q):\n\n        # async main function is ready\n        ok = q.get()\n        q.task_done()\n        assert ok == \"ok\"\n\n        # signal and collect\n        time.sleep(0.3)\n        os.kill(p.pid, SIGTERM)\n        items = drain_queue(q)\n        assert items == [True]\n\n\ndef main_shutdown_callback_error(q: mp.Queue):\n    async def main():\n        await asyncio.sleep(1e-3)\n\n    def shutdown_callback(loop):\n        raise Exception(\"blah\")\n\n    try:\n        run(main(), shutdown_callback=shutdown_callback)\n    except Exception as e:\n        q.put_nowait(e)\n    else:\n        q.put_nowait(\"exception was not raised\")\n    finally:\n        q.put_nowait(None)\n        q.join()\n\n\ndef test_shutdown_callback_error(mpproc):\n    with mpproc(target=main_shutdown_callback_error) as (p, q):\n        # TODO: with multiprocessing set_start_method=spawn, lowering this\n        #  detail causes hanging. Still unclear why.\n        time.sleep(0.8)\n        os.kill(p.pid, SIGTERM)\n        items = drain_queue(q)\n        assert isinstance(items[0], Exception)\n        assert str(items[0]) == \"blah\"\n\n\ndef main_shutdown_callback_error_and_main_error(q: mp.Queue):\n\n    import logging\n\n    log_messages = []\n\n    def filt(record):\n        log_messages.append(record.getMessage())\n        return record\n\n    logging.getLogger(\"aiorun\").addFilter(filt)\n\n    async def main():\n        await asyncio.sleep(1e-3)\n        raise Exception(\"main\")\n\n    def shutdown_callback(loop):\n        raise Exception(\"blah\")\n\n    try:\n        run(main(), stop_on_unhandled_errors=True, shutdown_callback=shutdown_callback)\n    except Exception as e:\n        q.put_nowait(e)\n    else:\n        q.put_nowait(\"exception was not raised\")\n    finally:\n        q.put_nowait(log_messages)\n        q.put_nowait(None)\n        q.join()\n\n\ndef test_shutdown_callback_error_and_main_error(mpproc):\n    with mpproc(\n        target=main_shutdown_callback_error_and_main_error, expected_exit_code=1\n    ) as (p, q):\n        # TODO: with multiprocessing set_start_method=spawn, lowering this\n        #  detail causes hanging. Still unclear why.\n        time.sleep(0.8)\n        os.kill(p.pid, SIGTERM)\n        items = drain_queue(q)\n        assert isinstance(items[0], Exception)\n        assert str(items[0]) == \"main\"\n\n        records = items[1]\n        print(records)\n        assert any(\"shutdown_callback() raised an error\" in r for r in records)\n\n\ndef test_mutex_loop_and_use_uvloop():\n    async def main():\n        pass\n\n    with pytest.raises(Exception, match=\"mutually exclusive\"):\n        run(main(), loop=newloop(), use_uvloop=True)\n\n\ndef test_mutex_exc_handler_and_stop_unhandled():\n    async def main():\n        pass\n\n    loop = newloop()\n    loop.set_exception_handler(lambda loop, ctx: None)\n\n    with pytest.raises(Exception, match=\"parameter is unavailable\"):\n        run(main(), loop=loop, stop_on_unhandled_errors=True)\n",
+        "tests/test_stop_on_errors.py": "import asyncio\n\nimport pytest\n\nfrom aiorun import run\n\n\ndef test_exc_stop():\n    \"\"\"Basic SIGTERM\"\"\"\n\n    created_tasks = []\n\n    async def background_task():\n        await asyncio.sleep(10)\n\n    async def main():\n        # loop = asyncio.get_running_loop()\n        loop = asyncio.get_event_loop()\n        created_tasks.extend(loop.create_task(background_task()) for i in range(10))\n        await asyncio.sleep(0.01)\n        raise Exception(\"Stops the loop\")\n\n    with pytest.raises(Exception) as excinfo:\n        run(main(), stop_on_unhandled_errors=True)\n\n    print(excinfo.traceback)\n    assert \"Stops the loop\" in str(excinfo.value)\n    assert all(t.cancelled for t in created_tasks)\n\n\nclass _TestException(Exception):\n    pass\n\n\n@pytest.mark.parametrize(\n    \"context, raised_exc\",\n    [\n        ({\"message\": \"test error\"}, None),\n        (\n            {\"message\": \"test error\", \"exception\": _TestException(\"test error\")},\n            _TestException,\n        ),\n    ],\n)\ndef test_call_exception_handler(context, raised_exc):\n    \"\"\"Test when loop's exception handler was called with custom context\"\"\"\n    created_tasks = []\n\n    async def background_task():\n        await asyncio.sleep(2)\n\n    async def main():\n        loop = asyncio.get_event_loop()\n        created_tasks.extend(loop.create_task(background_task()) for _ in range(5))\n        await asyncio.sleep(0.1)\n        loop.call_exception_handler(context=context)\n\n    if raised_exc is not None:\n        with pytest.raises(raised_exc) as excinfo:\n            run(main(), stop_on_unhandled_errors=True)\n            assert \"test error\" in str(excinfo.value)\n    else:\n        run(main(), stop_on_unhandled_errors=True)\n\n    assert all(t.cancelled for t in created_tasks)\n\n\ndef test_stop_must_be_obeyed(caplog):\n    \"\"\"Basic SIGTERM\"\"\"\n\n    created_tasks = []\n\n    async def naughty_task():\n        try:\n            await asyncio.sleep(10)\n        except asyncio.CancelledError:\n            await asyncio.sleep(10)\n\n    async def main():\n        # loop = asyncio.get_running_loop()\n        loop = asyncio.get_event_loop()\n        created_tasks.append(\n            loop.create_task(\n                naughty_task(),\n            )\n        )\n        await asyncio.sleep(0.01)\n        raise Exception(\"Stops the loop\")\n\n    with pytest.raises(Exception) as excinfo:\n        run(main(), stop_on_unhandled_errors=True, timeout_task_shutdown=2.0)\n\n    print(excinfo.value)\n    print(excinfo.traceback)\n    assert \"tasks refused to exit after 2.0 seconds\" in caplog.text\n    assert \"Stops the loop\" in str(excinfo.value)\n    assert all(t.cancelled for t in created_tasks)\n\n\n",
+        "tests/test_win.py": "import sys\nimport os\nimport time\nimport signal\nimport subprocess as sp\nimport pytest\n\n\nif sys.platform != \"win32\":\n    pytest.skip(\"These tests are for Windows compatibility.\", allow_module_level=True)\n\n\ndef test_sig():\n    \"\"\"Basic SIGTERM\"\"\"\n    proc = sp.Popen(\n        [sys.executable, \"tests/fake_main.py\"],\n        stdout=sp.PIPE,\n        stderr=sp.STDOUT,\n        creationflags=sp.CREATE_NEW_PROCESS_GROUP,\n    )\n    time.sleep(0.5)\n    # proc.send_signal(signal.CTRL_BREAK_EVENT)\n    # os.kill(proc.pid, signal.CTRL_C_EVENT)\n    os.kill(proc.pid, signal.CTRL_BREAK_EVENT)\n    print(\"Send signal\")\n    proc.wait(timeout=5)\n    stdout = proc.stdout.read().decode()\n    print(stdout)\n    assert proc.returncode == 0\n\n    expected = [\n        \"Entering run()\",\n        \"Entering shutdown phase\",\n        \"Cancelling pending tasks\",\n        \"Closing the loop\",\n        \"Bye!\",\n    ]\n\n    for phrase in expected:\n        assert phrase in stdout\n",
+        "testshield.py": "import asyncio\nfrom aiorun import run, shutdown_waits_for\n\nasync def corofn():\n    for i in range(10):\n        print(i)\n        await asyncio.sleep(1)\n    print('done!')\n\nasync def main():\n    try:\n        await shutdown_waits_for(corofn())\n    except asyncio.CancelledError:\n        print('oh noes!')\n\nrun(main())\n"
+      }
+    },
+    "head": {
+      "files": {
+        "aiorun.py": "\"\"\"Boilerplate for asyncio applications\"\"\"\nimport asyncio\nimport contextlib\nimport inspect\nimport logging\nimport signal\nimport sys\nfrom asyncio import AbstractEventLoop, CancelledError, all_tasks, get_event_loop\nfrom concurrent.futures import Executor, ThreadPoolExecutor\nfrom functools import partial\nfrom typing import Awaitable, Callable, Coroutine, Optional, Union\nfrom weakref import WeakSet\n\nShutdownCallback = Optional[\n    Union[\n        Awaitable,\n        Callable[[AbstractEventLoop], Awaitable],\n        Callable[[AbstractEventLoop], None],\n    ]\n]\n\n\n__all__ = [\"run\", \"shutdown_waits_for\"]\n__version__ = \"2024.5.1\"\nlogger = logging.getLogger(\"aiorun\")\nWINDOWS = sys.platform == \"win32\"\n\n\n_DO_NOT_CANCEL_COROS = WeakSet()\n\n\ndef shutdown_waits_for(coro, loop=None):\n    \"\"\"Prevent coro from being cancelled during the shutdown sequence.\n\n    The trick here is that we add this coro to the global\n    \"DO_NOT_CANCEL\" collection, and then later during the shutdown\n    sequence we make sure that the task that wraps this coro will NOT\n    be cancelled.\n\n    To make this work, we have to create a super-secret task, below, that\n    communicates with the caller (which \"awaits\" us) via a Future. Using\n    a Future in this way allows us to avoid awaiting the Task, which\n    decouples the Task from the normal exception propagation which would\n    normally happen when the outer Task gets cancelled.  We get the\n    result of coro back to the caller via Future.set_result.\n\n    NOTE that during the shutdown sequence, the caller WILL NOT be able\n    to receive a result, since the caller will likely have been\n    cancelled.  So you should probably not rely on capturing results\n    via this function.\n    \"\"\"\n    loop = loop or get_event_loop()\n    fut = loop.create_future()  # This future will connect coro and the caller.\n\n    async def coro_proxy():\n        \"\"\"This function will await coro, but it will also send the result\n        over to the future. Remember: the outside caller (of\n        shutdown_waits_for) will be awaiting fut, NOT coro(), due to\n        the decoupling. However, when coro completes, we need to send its\n        result over to the fut to make it look *as if* it was just coro\n        running the whole time. This whole thing is a teeny magic trick.\n        \"\"\"\n        try:\n            result = await coro\n        except (CancelledError, Exception) as e:\n            set_fut_done = partial(fut.set_exception, e)\n        else:\n            set_fut_done = partial(fut.set_result, result)\n\n        if not fut.cancelled():\n            set_fut_done()\n\n    new_coro = coro_proxy()  # We'll taskify this one instead of coro.\n    _DO_NOT_CANCEL_COROS.add(new_coro)  # The new task must not be cancelled.\n    _background_task = loop.create_task(new_coro)  # Make the task\n\n    # Ok, so we *could* simply return fut.  Callers can await it as normal,\n    # e.g.\n    #\n    # async def blah():\n    #   x = await shutdown_waits_for(bleh())\n    #\n    # That will work fine.  However, callers may *also* want to detach the\n    # call from the current execution context, e.g.\n    #\n    # async def blah():\n    #   loop.create_task(shutdown_waits_for(bleh()))\n    #\n    # This will only work if shutdown_waits_for() returns a coroutine.\n    # Therefore, we just make a new coroutine to wrap the `await fut` and\n    # return that.  Then both things will work.\n    #\n    # (Side note: instead of callers using create_tasks, it would also work\n    # if they used `asyncio.ensure_future()` instead, since that can work\n    # with futures. But I don't like ensure_future.)\n    #\n    # (Another side note: You don't even need `create_task()` or\n    # `ensure_future()`...If you don't want a result, you can just call\n    # `shutdown_waits_for()` as a flat function call, no await or anything,\n    # and it should still work; unfortunately it causes a RuntimeWarning to\n    # tell you that ``inner()`` was never awaited :/\n\n    async def inner():\n        return await fut\n\n    return inner()\n\n\ndef run(\n    coro: \"Optional[Coroutine]\" = None,\n    *,\n    loop: Optional[AbstractEventLoop] = None,\n    shutdown_handler: Optional[Callable[[AbstractEventLoop], None]] = None,\n    shutdown_callback: \"ShutdownCallback\" = None,\n    executor_workers: Optional[int] = None,\n    executor: Optional[Executor] = None,\n    use_uvloop: bool = False,\n    stop_on_unhandled_errors: bool = False,\n    timeout_task_shutdown: float = 60\n) -> None:\n    \"\"\"\n    Start up the event loop, and wait for a signal to shut down.\n\n    :param coro: Optionally supply a coroutine. The loop will still\n        run if missing. The loop will continue to run after the supplied\n        coroutine finishes. The supplied coroutine is typically\n        a \"main\" coroutine from which all other work is spawned.\n    :param loop: Optionally supply your own loop. If missing, a new\n        event loop instance will be created.\n    :param shutdown_handler: By default, SIGINT and SIGTERM will be\n        handled and will stop the loop, thereby invoking the shutdown\n        sequence. Alternatively you can supply your own shutdown\n        handler function. It should conform to the type spec as shown\n        in the function signature.\n    :param shutdown_callback: Callable, executed after loop is stopped, before\n        cancelling any tasks.\n        Useful for graceful shutdown.\n    :param executor_workers: The number of workers in the executor.\n        NOTE: ``run()`` creates a new executor instance internally,\n        regardless of whether you supply your own loop. Note that this\n        parameter will be ignored if you provide an executor parameter.\n    :param executor: You can decide to use your own executor instance\n        if you like. If you provide an executor instance, the\n        executor_workers parameter will be ignored.\n    :param use_uvloop: The loop policy will be set to use uvloop. It\n        is your responsibility to install uvloop. If missing, an\n        ``ImportError`` will be raised.\n    :param stop_on_unhandled_errors: By default, the event loop will\n        handle any exceptions that get raised and are not handled. This\n        means that the event loop will continue running regardless of errors,\n        and the only way to stop it is to call `loop.stop()`. However, if\n        this flag is set, any unhandled exceptions will stop the loop, and\n        be re-raised after the normal shutdown sequence is completed.\n    :param timeout_task_shutdown: When shutdown is initiated, for example\n        by a signal like SIGTERM, or even by an unhandled exception if\n        ``stop_on_unhandled_errors`` is True, then the first action taken\n        during shutdown is to cancel all currently pending or running tasks\n        and then wait for them all to complete. This timeout sets an upper\n        limit on how long to wait.\n    \"\"\"\n    _clear_signal_handlers()\n    logger.debug(\"Entering run()\")\n    # Disable default signal handling ASAP\n\n    if loop and use_uvloop:\n        raise Exception(\n            \"'loop' and 'use_uvloop' parameters are mutually \"\n            \"exclusive. (Just make your own uvloop and pass it in).\"\n        )\n\n    loop_was_supplied = bool(loop)\n\n    if not loop_was_supplied:\n        if use_uvloop:\n            import uvloop\n\n            asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())\n        else:\n            asyncio.set_event_loop_policy(asyncio.DefaultEventLoopPolicy())\n\n        loop = asyncio.new_event_loop()\n        asyncio.set_event_loop(loop)\n\n    if loop and loop.get_exception_handler() and stop_on_unhandled_errors:\n        raise Exception(\n            \"If you provide a loop instance, and you've configured a custom \"\n            \"exception handler on it, then the 'stop_on_unhandled_errors' \"\n            \"parameter is unavailable (all exceptions will be handled).\"\n        )\n\n    pending_exception_to_raise = None\n\n    def custom_exception_handler(loop, context: dict):\n        \"\"\"See: https://docs.python.org/3/library/asyncio-eventloop.html#error-handling-api\"\"\"\n        nonlocal pending_exception_to_raise\n        pending_exception_to_raise = context.get(\"exception\")\n        logger.error(\n            \"Unhandled exception; stopping loop: %r\",\n            context.get(\"message\"),\n            exc_info=pending_exception_to_raise\n        )\n        loop.stop()\n\n    if stop_on_unhandled_errors:\n        loop.set_exception_handler(custom_exception_handler)\n\n    if coro:\n\n        async def new_coro():\n            \"\"\"During shutdown, run_until_complete() will exit\n            if a CancelledError bubbles up from anything in the\n            group. To counteract that, we'll try to handle\n            any CancelledErrors that bubble up from the given\n            coro. This isn't fool-proof: if the user doesn't\n            provide a coro, and instead creates their own with\n            loop.create_task, that task might bubble\n            a CancelledError into the run_until_complete().\"\"\"\n            with contextlib.suppress(asyncio.CancelledError):\n                await coro\n\n        loop.create_task(new_coro())\n\n    shutdown_handler = shutdown_handler or _shutdown_handler\n    # Setting up signal handlers. The callback configured by the\n    # underlying system (non-asyncio) API ``signal.signal`` is\n    # pre-emptive, which means you can't safely do loop manipulation\n    # with it; yet, aiorun provides an API that allows you to specify\n    # a ``shutdown_handler`` that takes a loop parameter. This will be\n    # used to manipulate the loop. How to bridge these two worlds?\n    # Here we use a private, internal wrapper function that can be\n    # called from ``signal.signal`` (i.e. pre-emptive interruption)\n    # but which will call our actual, non-pre-emptive shutdown handler\n    # in a safe way.\n    #\n    # This is supposed to be what loop.add_signal_handler does, but I\n    # cannot seem get it to work robustly.\n    sighandler = partial(_signal_wrapper, loop=loop, actual_handler=shutdown_handler)\n    _set_signal_handlers(sighandler)\n\n    if WINDOWS:  # pragma: no cover\n        # This is to allow CTRL-C to be detected in a timely fashion,\n        # see: https://bugs.python.org/issue23057#msg246316\n        loop.create_task(windows_support_wakeup())\n\n    # TODO: We probably don't want to create a different executor if the\n    # TODO: loop was supplied. (User might have put stuff on that loop's\n    # TODO: executor).\n    if not executor:\n        logger.debug(\"Creating default executor\")\n        executor = ThreadPoolExecutor(max_workers=executor_workers)\n    loop.set_default_executor(executor)\n    try:\n        loop.run_forever()\n    except KeyboardInterrupt:  # pragma: no cover\n        logger.info(\"Got KeyboardInterrupt\")\n        if WINDOWS:\n            # Windows doesn't do any POSIX signal handling, and no\n            # abstraction layer for signals is currently implemented in\n            # asyncio. So we fall back to KeyboardInterrupt (triggered\n            # by the user/environment sending CTRL-C, or signal.CTRL_C_EVENT\n            shutdown_handler(loop)\n\n    logger.info(\"Entering shutdown phase.\")\n    if shutdown_callback is not None:\n        logger.info(\"Executing provided shutdown_callback.\")\n        try:\n            if inspect.iscoroutine(shutdown_callback):\n                loop.run_until_complete(shutdown_callback)\n            elif inspect.iscoroutinefunction(shutdown_callback):\n                loop.run_until_complete(shutdown_callback(loop))\n            elif callable(shutdown_callback):\n                shutdown_callback(loop)\n            else:  # pragma: no cover\n                raise TypeError(\n                    \"The provided shutdown_callback must be either a function,\"\n                    \"an awaitable, or a coroutine object, but it was \"\n                    + str(type(shutdown_callback))\n                )\n        except BaseException as exc:\n            if pending_exception_to_raise:\n                logger.exception(\n                    \"The shutdown_callback() raised an error, but there is \"\n                    \"already a different exception raised from the loop, so \"\n                    \"this log message is all you're going to see about it.\"\n                )\n            else:\n                pending_exception_to_raise = exc\n\n    tasks = all_tasks(loop=loop)\n\n    if tasks:\n        logger.info(\"Cancelling pending tasks.\")\n        for t in tasks:\n            # TODO: we don't need access to the coro. We could simply\n            # TODO: store the task itself in the weakset.\n            if t._coro not in _DO_NOT_CANCEL_COROS:\n                t.cancel()\n\n    async def wait_for_cancelled_tasks(timeout):\n        \"\"\" Wait for the cancelled tasks to finish up. They have received\n        CancelledError and must exit. However, it is possible that some\n        badly-behaved tasks catch CancelledError (or BaseException) and\n        then do not exit as they're supposed to. Thus, we only wait for\n        ``timeout`` and then return anyway.\n\n        To make it a bit easier to figure out when this is happening and\n        why, there is is a log message (WARNING level) that will show\n        the stack frames of all tasks that are still alive at the timeout.\n        This can be used to troubleshoot why those tasks did not exit.\n\n        Here is a sample of what the logs might look like (taken from one\n        of the tests.)\n\n        .. code-block::\n\n            <snip>\n            INFO:aiorun:Entering shutdown phase.\n            INFO:aiorun:Cancelling pending tasks.\n            DEBUG:aiorun:Cancelling task: \\\n                <Task pending name='Task-2' coro=<test_stop_must_be_obeyed.<locals>.naughty_task() \\\n                running at /home/caleb/Documents/repos/aiorun/tests/test_stop_on_errors.py:75> \\\n                wait_for=<Future pending cb=[Task.task_wakeup()]>>\n            INFO:aiorun:Running pending tasks till complete\n            WARNING:aiorun:During shutdown, the following tasks were cancelled but refused to \\\n                exit after 2.0 seconds: [<frame at 0x7f94484a3bc0, file \\\n                '/home/caleb/Documents/repos/aiorun/tests/test_stop_on_errors.py', line 77, \\\n                code naughty_task>]\n            INFO:aiorun:Waiting for executor shutdown.\n            INFO:aiorun:Shutting down async generators\n            INFO:aiorun:Closing the loop.\n            INFO:aiorun:Leaving. Bye!\n            INFO:aiorun:Reraising unhandled exception\n            <snip>\n\n        \"\"\"\n        _, pending = await asyncio.wait([*tasks], timeout=timeout)\n        if pending:\n            tasks_info = '\\n\\n'.join(str(t.get_stack()) for t in pending)\n            msg = (\n                \"During shutdown, the following tasks refused \"\n                \"to exit after {timeout} seconds: {tasks_info}\".format(\n                    timeout=timeout,\n                    tasks_info=tasks_info\n                )\n            )\n            logger.warning(msg)\n\n    if tasks:\n        logger.info(\"Running pending tasks till complete\")\n        # TODO: obtain all the results, and log any results that are exceptions\n        # other than CancelledError. Will be useful for troubleshooting.\n        loop.run_until_complete(\n            wait_for_cancelled_tasks(\n                timeout=timeout_task_shutdown,\n            ),\n        )\n\n    logger.info(\"Waiting for executor shutdown.\")\n    executor.shutdown(wait=True)\n    # If loop was supplied, it's up to the caller to close!\n    if not loop_was_supplied:\n        logger.info(\"Shutting down async generators\")\n        loop.run_until_complete(loop.shutdown_asyncgens())\n        logger.info(\"Closing the loop.\")\n        loop.close()\n    logger.info(\"Leaving. Bye!\")\n\n    if pending_exception_to_raise:\n        logger.info(\"Reraising unhandled exception\")\n        raise pending_exception_to_raise\n\n\nasync def windows_support_wakeup():  # pragma: no cover\n    \"\"\"See https://stackoverflow.com/a/36925722 \"\"\"\n    while True:\n        await asyncio.sleep(0.1)\n\n\ndef _signal_wrapper(sig, frame, loop: asyncio.AbstractEventLoop, actual_handler):\n    \"\"\"This private function does nothing other than call the actual signal\n    handler function in a way that is safe for asyncio. This function is\n    called as the raw signal handler which means it is called pre-emptively,\n    that's why we used ``call_soon_threadsafe`` below. The actual signal\n    handler can interact with the loop in a safe way.\"\"\"\n    # Disable the handlers so they won't be called again.\n    _clear_signal_handlers()\n    loop.call_soon_threadsafe(actual_handler, loop)\n\n\ndef _shutdown_handler(loop):\n    logger.debug(\"Entering shutdown handler\")\n    loop = loop or get_event_loop()\n\n    logger.warning(\"Stopping the loop\")\n    loop.stop()\n\n\ndef _set_signal_handlers(threadsafe_func):\n    if WINDOWS:  # pragma: no cover\n        signal.signal(signal.SIGBREAK, threadsafe_func)\n        signal.signal(signal.SIGINT, threadsafe_func)\n    else:\n        signal.signal(signal.SIGTERM, threadsafe_func)\n        signal.signal(signal.SIGINT, threadsafe_func)\n\n\ndef _clear_signal_handlers():\n    if WINDOWS:  # pragma: no cover\n        # These calls to signal.signal can only be called from the main\n        # thread.\n        signal.signal(signal.SIGBREAK, signal.SIG_IGN)\n        signal.signal(signal.SIGINT, signal.SIG_IGN)\n    else:\n        signal.signal(signal.SIGINT, signal.SIG_IGN)\n        signal.signal(signal.SIGTERM, signal.SIG_IGN)\n",
+        "examples/echo_client.py": "import asyncio\nfrom aiorun import run\n\n\nasync def tcp_echo_client(message):\n    reader, writer = await asyncio.open_connection(\n        '127.0.0.1', 8888)\n\n    print('Send: %r' % message)\n    writer.write(message.encode())\n\n    data = await reader.read(100)\n    print('Received: %r' % data.decode())\n\n    print('Close the socket')\n    writer.close()\n    asyncio.get_event_loop().stop()\n\nmessage = 'Hello World!'\nrun(tcp_echo_client(message))\n",
+        "examples/echo_server.py": "import asyncio\nfrom aiorun import run\n\n\nasync def handle_echo(reader, writer):\n    data = await reader.read(100)\n    message = data.decode()\n    addr = writer.get_extra_info('peername')\n    print(\"Received %r from %r\" % (message, addr))\n\n    print(\"Send: %r\" % message)\n    writer.write(data)\n    await writer.drain()\n\n    print(\"Close the client socket\")\n    writer.close()\n\n\nasync def main():\n    server = await asyncio.start_server(handle_echo, '127.0.0.1', 8888)\n    print('Serving on {}'.format(server.sockets[0].getsockname()))\n    try:\n        while True:\n            await asyncio.sleep(10)\n    except asyncio.CancelledError:\n        server.close()\n        await server.wait_closed()\n\nrun(main())\n",
+        "examples/stop_unhandled.py": "from aiorun import run\n\n\nasync def main():\n    raise Exception(\"ouch\")\n\n\nif __name__ == \"__main__\":\n    run(main(), stop_on_unhandled_errors=True)\n",
+        "examples/stop_unhandled_custom.py": "import asyncio\nfrom aiorun import run\n\n\nasync def job():\n    raise Exception(\"ouch\")\n\n\nasync def other_job():\n    try:\n        await asyncio.sleep(10)\n    except asyncio.CancelledError:\n        print(\"other_job was cancelled!\")\n\n\nif __name__ == \"__main__\":\n    loop = asyncio.new_event_loop()\n    asyncio.set_event_loop(loop)\n    loop.create_task(job())\n    loop.create_task(other_job())\n\n    def handler(loop, context):\n        # https://docs.python.org/3/library/asyncio-eventloop.html#asyncio.loop.call_exception_handler\n        print(f'Stopping loop due to error: {context[\"exception\"]} ')\n        loop.stop()\n\n    loop.set_exception_handler(handler=handler)\n\n    run(loop=loop)\n",
+        "examples/stop_unhandled_illegal.py": "import asyncio\nfrom aiorun import run\n\n\nasync def job():\n    raise Exception(\"ouch\")\n\n\nif __name__ == \"__main__\":\n    loop = asyncio.new_event_loop()\n    asyncio.set_event_loop(loop)\n    loop.create_task(job())\n    loop.set_exception_handler(lambda loop, context: \"Error\")\n\n    run(loop=loop, stop_on_unhandled_errors=True)\n",
+        "examples/stop_unhandled_task.py": "import asyncio\nfrom aiorun import run\n\n\nasync def job():\n    raise Exception(\"ouch\")\n\n\nif __name__ == \"__main__\":\n    loop = asyncio.new_event_loop()\n    asyncio.set_event_loop(loop)\n    loop.create_task(job())\n\n    run(loop=loop, stop_on_unhandled_errors=True)\n",
+        "tests/conftest.py": "import os\nfrom pathlib import Path\nimport sys\nimport logging\nimport multiprocessing\n\nmultiprocessing.set_start_method(\"spawn\")\n\n\n# The windows tests have to use subprocesses, and it makes it easier\n# if all tests are forced to have the package root as the CWD.\nos.chdir(str(Path(__file__).parent.parent))\nlogging.basicConfig(level=\"DEBUG\", stream=sys.stdout)\n",
+        "tests/fake_main.py": "import logging\nimport asyncio\nfrom aiorun import run\n\n\nlogging.basicConfig(level=\"DEBUG\")\n\n\nasync def main():\n    logging.info(\"Sleeping in main\")\n    try:\n        await asyncio.sleep(50)\n    finally:\n        logging.info(\"Leaving main\")\n\n\nrun(main())\nlogging.critical(\"Leaving fake main\")\n",
+        "tests/test_posix.py": "import sys\nimport asyncio\nimport os\nimport time\nfrom signal import SIGINT, SIGTERM\nfrom concurrent.futures import ThreadPoolExecutor\nfrom typing import List\nfrom enum import Enum\n\n\nfrom aiorun import run, shutdown_waits_for, _DO_NOT_CANCEL_COROS, ShutdownCallback\nimport pytest\nimport multiprocessing as mp\nfrom contextlib import contextmanager\n\n\n# asyncio.Task.all_tasks is deprecated in favour of asyncio.all_tasks in Py3.7\ntry:\n    from asyncio import all_tasks\nexcept ImportError:  # pragma: no cover\n    all_tasks = asyncio.Task.all_tasks\n\nif sys.platform == \"win32\":  # pragma: no cover\n    pytest.skip(\"Windows doesn't use POSIX signals\", allow_module_level=True)\n\n\ndef newloop():\n    loop = asyncio.new_event_loop()\n    asyncio.set_event_loop(loop)\n    return loop\n\n\n@pytest.fixture()\ndef mpproc():\n    @contextmanager\n    def run_proc(target, expected_exit_code=0, allowed_shutdown_delay=5.0, **kwargs):\n        q = mp.JoinableQueue()\n        p = mp.Process(target=target, args=(q,), kwargs=kwargs)\n        p.start()\n        try:\n            yield p, q\n        finally:\n            # Wait a bit for the subprocess to finish.\n            p.join(allowed_shutdown_delay)\n            # The subprocess should never be alive here. If it is, kill\n            # it and raise.\n            if p.is_alive():\n                p.terminate()\n                raise ValueError(\"Process was alive but should not be.\")\n\n            if p.exitcode != expected_exit_code:\n                raise ValueError(\"Process exitcode was %s\" % p.exitcode)\n\n            if sys.version_info >= (3, 7):\n                p.close()\n\n    return run_proc\n\n\ndef main(q: mp.Queue, **kwargs):\n    async def main():\n        q.put(\"ok\")\n        await asyncio.sleep(5.0)\n\n    if kwargs.pop(\"use_exe\", None):\n        exe = ThreadPoolExecutor()\n    else:\n        exe = None\n\n    loop = None\n    if kwargs.pop(\"user_supplied_loop\", None) and not kwargs.get(\"use_uvloop\"):\n        loop = newloop()\n\n    try:\n        run(main(), executor=exe, loop=loop, **kwargs)\n    finally:\n        q.put(None)\n        q.join()\n\n\n@pytest.mark.parametrize(\"user_supplied_loop\", [False, True])\n@pytest.mark.parametrize(\"use_exe\", [False, True])\n@pytest.mark.parametrize(\"use_uvloop\", [False, True])\n@pytest.mark.parametrize(\"signal\", [SIGTERM, SIGINT])\ndef test_sigterm_mp(mpproc, signal, use_uvloop, use_exe, user_supplied_loop):\n    \"\"\"Basic SIGTERM\"\"\"\n\n    with mpproc(\n        target=main,\n        use_uvloop=use_uvloop,\n        use_exe=use_exe,\n        user_supplied_loop=user_supplied_loop,\n    ) as (\n        p,\n        q,\n    ):\n        ok = q.get()\n        q.task_done()\n        assert ok == \"ok\"\n        os.kill(p.pid, signal)\n        items = drain_queue(q)\n        assert not items\n\n\ndef main_no_coro(q: mp.Queue):\n    run()\n    q.put(None)\n    q.join()\n\n\ndef test_no_coroutine(mpproc):\n    \"\"\"Signal should still work without a main coroutine\"\"\"\n    with mpproc(target=main_no_coro) as (p, q):\n        # TODO: with multiprocessing set_start_method=spawn, lowering this\n        #  detail causes hanging. Still unclear why.\n        time.sleep(0.8)\n        os.kill(p.pid, SIGTERM)\n        assert drain_queue(q) == []\n\n\ndef main_sig_pause(q: mp.Queue):\n    async def main():\n        try:\n            q.put_nowait(\"ok\")\n            await asyncio.sleep(5.0)\n        except asyncio.CancelledError:\n            print(\"in cancellation handler\")\n            await asyncio.sleep(0.1)\n\n    run(main())\n    q.put(\"done\")\n    q.put(None)\n    q.join()\n\n\ndef drain_queue(q: mp.JoinableQueue) -> List:\n    \"\"\"Keeps taking items until we get a `None`.\"\"\"\n    items = []\n    item = q.get()\n    q.task_done()\n    while item is not None:\n        items.append(item)\n        item = q.get()\n        q.task_done()\n\n    return items\n\n\n@pytest.mark.parametrize(\"pre_sig_delay\", [0, 0.001, 0.05])\n@pytest.mark.parametrize(\"post_sig_delay\", [0, 0.001, 0.05])\n@pytest.mark.parametrize(\"signal\", [SIGTERM, SIGINT])\ndef test_sig_pause_mp(mpproc, signal, pre_sig_delay, post_sig_delay):\n    with mpproc(target=main_sig_pause) as (p, q):\n\n        # async main function is ready\n        ok = q.get()\n        q.task_done()\n        assert ok == \"ok\"\n\n        # Send the first signal\n        time.sleep(pre_sig_delay)\n        os.kill(p.pid, signal)\n\n        # Wait a bit then send more signals - these should be ignored\n        time.sleep(post_sig_delay)\n        os.kill(p.pid, signal)\n        os.kill(p.pid, signal)\n        os.kill(p.pid, signal)\n\n        # Collect items sent back on the q until we get `None`\n        items = drain_queue(q)\n        assert items == [\"done\"]\n\n\ndef main_sigterm_enduring_create_task(q: mp.Queue, spawn_method):\n    async def corofn():\n        q.put_nowait(\"ok\")\n        await asyncio.sleep(0.05)\n        q.put_nowait(True)\n\n    async def main():\n        loop = asyncio.get_event_loop()\n        if spawn_method == \"create_task\":\n            loop.create_task(shutdown_waits_for(corofn()))\n        elif spawn_method == \"ensure_future\":\n            asyncio.ensure_future(shutdown_waits_for(corofn()))\n        elif spawn_method == \"await\":\n            await shutdown_waits_for(corofn())\n        elif spawn_method == \"bare\":\n            shutdown_waits_for(corofn())\n\n    run(main())\n    q.put(None)\n    q.join()\n\n\n@pytest.mark.parametrize(\n    \"spawn_method\", [\"create_task\", \"ensure_future\", \"await\", \"bare\"]\n)\n@pytest.mark.parametrize(\"signal\", [SIGTERM, SIGINT])\ndef test_sigterm_enduring_create_task(mpproc, signal, spawn_method):\n    \"\"\"Calling `shutdown_waits_for()` via `create_task()`\"\"\"\n    with mpproc(\n        target=main_sigterm_enduring_create_task, spawn_method=spawn_method\n    ) as (p, q):\n        # async main function is ready\n        ok = q.get()\n        q.task_done()\n        assert ok == \"ok\"\n\n        # signal and collect\n        time.sleep(0.01)\n        os.kill(p.pid, signal)\n        items = drain_queue(q)\n        assert items == [True]\n\n\ndef main_sigterm_enduring_indirect_cancel(q: mp.Queue):\n    async def corofn():\n        q.put_nowait(\"ok\")\n        await asyncio.sleep(0.2)\n        q.put_nowait(True)\n\n    def direct_cancel():\n        \"\"\"Reach inside, find the one task that is marked \"do not cancel\"\n        for shutdown, and then cancel it directly. This should raise\n        CancelledError at the location of the caller for\n        `shutdown_waits_for()`.\"\"\"\n        tasks = all_tasks()\n        for t in tasks:  # pragma: no cover\n            if t._coro in _DO_NOT_CANCEL_COROS:\n                t.cancel()\n                return\n\n    async def main():\n        loop = asyncio.get_event_loop()\n        coro = corofn()\n        loop.call_later(0.1, direct_cancel)\n        try:\n            await shutdown_waits_for(coro)\n        except asyncio.CancelledError:\n            q.put_nowait(\"got cancellation as expected\")\n        else:\n            q.put_nowait(\"no cancellation raised\")\n\n    run(main())\n    q.put(None)\n    q.join()\n\n\ndef test_sigterm_enduring_indirect_cancel(mpproc):\n    with mpproc(target=main_sigterm_enduring_indirect_cancel) as (p, q):\n        # async main function is ready\n        ok = q.get()\n        q.task_done()\n        assert ok == \"ok\"  # Means the coro inside shutdown_waits_for is up.\n\n        # signal and collect\n        time.sleep(0.01)\n        os.kill(p.pid, SIGTERM)\n        items = drain_queue(q)\n        assert items == [\"got cancellation as expected\"]\n\n\nclass CallbackType(Enum):\n    FUNCTION = 1\n    ASYNC_DEF_FUNCTION = 2\n    COROUTINE_OBJECT = 3\n\n\ndef make_shutdown_callback(cbtype: CallbackType, fut: asyncio.Future) -> ShutdownCallback:\n    if cbtype is CallbackType.FUNCTION:\n        def shutdown_callback(loop):\n            print('shutdown callback called!')\n            fut.set_result(None)\n\n        return shutdown_callback\n\n    elif cbtype is CallbackType.ASYNC_DEF_FUNCTION:\n        async def shutdown_callback(loop):\n            fut.set_result(None)\n\n        return shutdown_callback\n\n    elif cbtype is CallbackType.COROUTINE_OBJECT:\n        async def shutdown_callback(loop):\n            fut.set_result(None)\n\n        return shutdown_callback(None)\n\n    else:\n        raise TypeError('Unexpected callback type.')\n\n\ndef main_shutdown_callback(q: mp.Queue, *, cbtype: \"ShutdownCallback\"):\n    async def main():\n        # Inform the test caller that the main coro is ready\n        q.put_nowait(\"ok\")\n        await asyncio.sleep(10.0)\n        # Inform the test caller that the fut was unblocked successfully.\n        q.put_nowait(True)\n\n    if cbtype is CallbackType.FUNCTION:\n        def shutdown_callback(loop):\n            q.put_nowait(True)\n    elif cbtype is CallbackType.ASYNC_DEF_FUNCTION:\n        async def shutdown_callback(loop):\n            q.put_nowait(True)\n    elif cbtype is CallbackType.COROUTINE_OBJECT:\n        async def shutdown_callback_fn(loop):\n            q.put_nowait(True)\n\n        shutdown_callback = shutdown_callback_fn(None)\n    else:\n        raise TypeError('Unexpected cbtype')\n\n    run(main(), shutdown_callback=shutdown_callback)\n    q.put(None)\n    q.join()\n\n\n@pytest.mark.parametrize('cbtype', [\n    CallbackType.FUNCTION,\n    CallbackType.ASYNC_DEF_FUNCTION,\n    CallbackType.COROUTINE_OBJECT,\n])\ndef test_shutdown_callback(mpproc, cbtype):\n    with mpproc(target=main_shutdown_callback, cbtype=cbtype) as (p, q):\n\n        # async main function is ready\n        ok = q.get()\n        q.task_done()\n        assert ok == \"ok\"\n\n        # signal and collect\n        time.sleep(0.3)\n        os.kill(p.pid, SIGTERM)\n        items = drain_queue(q)\n        assert items == [True]\n\n\ndef main_shutdown_callback_error(q: mp.Queue):\n    async def main():\n        await asyncio.sleep(1e-3)\n\n    def shutdown_callback(loop):\n        raise Exception(\"blah\")\n\n    try:\n        run(main(), shutdown_callback=shutdown_callback)\n    except Exception as e:\n        q.put_nowait(e)\n    else:\n        q.put_nowait(\"exception was not raised\")\n    finally:\n        q.put_nowait(None)\n        q.join()\n\n\ndef test_shutdown_callback_error(mpproc):\n    with mpproc(target=main_shutdown_callback_error) as (p, q):\n        # TODO: with multiprocessing set_start_method=spawn, lowering this\n        #  detail causes hanging. Still unclear why.\n        time.sleep(0.8)\n        os.kill(p.pid, SIGTERM)\n        items = drain_queue(q)\n        assert isinstance(items[0], Exception)\n        assert str(items[0]) == \"blah\"\n\n\ndef main_shutdown_callback_error_and_main_error(q: mp.Queue):\n\n    import logging\n\n    log_messages = []\n\n    def filt(record):\n        log_messages.append(record.getMessage())\n        return record\n\n    logging.getLogger(\"aiorun\").addFilter(filt)\n\n    async def main():\n        await asyncio.sleep(1e-3)\n        raise Exception(\"main\")\n\n    def shutdown_callback(loop):\n        raise Exception(\"blah\")\n\n    try:\n        run(main(), stop_on_unhandled_errors=True, shutdown_callback=shutdown_callback)\n    except Exception as e:\n        q.put_nowait(e)\n    else:\n        q.put_nowait(\"exception was not raised\")\n    finally:\n        q.put_nowait(log_messages)\n        q.put_nowait(None)\n        q.join()\n\n\ndef test_shutdown_callback_error_and_main_error(mpproc):\n    with mpproc(\n        target=main_shutdown_callback_error_and_main_error, expected_exit_code=1\n    ) as (p, q):\n        # TODO: with multiprocessing set_start_method=spawn, lowering this\n        #  detail causes hanging. Still unclear why.\n        time.sleep(0.8)\n        os.kill(p.pid, SIGTERM)\n        items = drain_queue(q)\n        assert isinstance(items[0], Exception)\n        assert str(items[0]) == \"main\"\n\n        records = items[1]\n        print(records)\n        assert any(\"shutdown_callback() raised an error\" in r for r in records)\n\n\ndef test_mutex_loop_and_use_uvloop():\n    async def main():\n        pass\n\n    with pytest.raises(Exception, match=\"mutually exclusive\"):\n        run(main(), loop=newloop(), use_uvloop=True)\n\n\ndef test_mutex_exc_handler_and_stop_unhandled():\n    async def main():\n        pass\n\n    loop = newloop()\n    loop.set_exception_handler(lambda loop, ctx: None)\n\n    with pytest.raises(Exception, match=\"parameter is unavailable\"):\n        run(main(), loop=loop, stop_on_unhandled_errors=True)\n",
+        "tests/test_stop_on_errors.py": "import asyncio\n\nimport pytest\n\nfrom aiorun import run\n\n\ndef test_exc_stop():\n    \"\"\"Basic SIGTERM\"\"\"\n\n    created_tasks = []\n\n    async def background_task():\n        await asyncio.sleep(10)\n\n    async def main():\n        # loop = asyncio.get_running_loop()\n        loop = asyncio.get_event_loop()\n        created_tasks.extend(loop.create_task(background_task()) for i in range(10))\n        await asyncio.sleep(0.01)\n        raise Exception(\"Stops the loop\")\n\n    with pytest.raises(Exception) as excinfo:\n        run(main(), stop_on_unhandled_errors=True)\n\n    print(excinfo.traceback)\n    assert \"Stops the loop\" in str(excinfo.value)\n    assert all(t.cancelled for t in created_tasks)\n\n\nclass _TestException(Exception):\n    pass\n\n\n@pytest.mark.parametrize(\n    \"context, raised_exc\",\n    [\n        ({\"message\": \"test error\"}, None),\n        (\n            {\"message\": \"test error\", \"exception\": _TestException(\"test error\")},\n            _TestException,\n        ),\n    ],\n)\ndef test_call_exception_handler(context, raised_exc):\n    \"\"\"Test when loop's exception handler was called with custom context\"\"\"\n    created_tasks = []\n\n    async def background_task():\n        await asyncio.sleep(2)\n\n    async def main():\n        loop = asyncio.get_event_loop()\n        created_tasks.extend(loop.create_task(background_task()) for _ in range(5))\n        await asyncio.sleep(0.1)\n        loop.call_exception_handler(context=context)\n\n    if raised_exc is not None:\n        with pytest.raises(raised_exc) as excinfo:\n            run(main(), stop_on_unhandled_errors=True)\n            assert \"test error\" in str(excinfo.value)\n    else:\n        run(main(), stop_on_unhandled_errors=True)\n\n    assert all(t.cancelled for t in created_tasks)\n\n\ndef test_stop_must_be_obeyed(caplog):\n    \"\"\"Basic SIGTERM\"\"\"\n\n    created_tasks = []\n\n    async def naughty_task():\n        try:\n            await asyncio.sleep(10)\n        except asyncio.CancelledError:\n            await asyncio.sleep(10)\n\n    async def main():\n        # loop = asyncio.get_running_loop()\n        loop = asyncio.get_event_loop()\n        created_tasks.append(\n            loop.create_task(\n                naughty_task(),\n            )\n        )\n        await asyncio.sleep(0.01)\n        raise Exception(\"Stops the loop\")\n\n    with pytest.raises(Exception) as excinfo:\n        run(main(), stop_on_unhandled_errors=True, timeout_task_shutdown=2.0)\n\n    print(excinfo.value)\n    print(excinfo.traceback)\n    assert \"tasks refused to exit after 2.0 seconds\" in caplog.text\n    assert \"Stops the loop\" in str(excinfo.value)\n    assert all(t.cancelled for t in created_tasks)\n\n\n",
+        "tests/test_win.py": "import sys\nimport os\nimport time\nimport signal\nimport subprocess as sp\nimport pytest\n\n\nif sys.platform != \"win32\":\n    pytest.skip(\"These tests are for Windows compatibility.\", allow_module_level=True)\n\n\ndef test_sig():\n    \"\"\"Basic SIGTERM\"\"\"\n    proc = sp.Popen(\n        [sys.executable, \"tests/fake_main.py\"],\n        stdout=sp.PIPE,\n        stderr=sp.STDOUT,\n        creationflags=sp.CREATE_NEW_PROCESS_GROUP,\n    )\n    time.sleep(0.5)\n    # proc.send_signal(signal.CTRL_BREAK_EVENT)\n    # os.kill(proc.pid, signal.CTRL_C_EVENT)\n    os.kill(proc.pid, signal.CTRL_BREAK_EVENT)\n    print(\"Send signal\")\n    proc.wait(timeout=5)\n    stdout = proc.stdout.read().decode()\n    print(stdout)\n    assert proc.returncode == 0\n\n    expected = [\n        \"Entering run()\",\n        \"Entering shutdown phase\",\n        \"Cancelling pending tasks\",\n        \"Closing the loop\",\n        \"Bye!\",\n    ]\n\n    for phrase in expected:\n        assert phrase in stdout\n",
+        "testshield.py": "import asyncio\nfrom aiorun import run, shutdown_waits_for\n\nasync def corofn():\n    for i in range(10):\n        print(i)\n        await asyncio.sleep(1)\n    print('done!')\n\nasync def main():\n    try:\n        await shutdown_waits_for(corofn())\n    except asyncio.CancelledError:\n        print('oh noes!')\n\nrun(main())\n"
+      }
+    }
+  },
+  "license": "Apache-2.0",
+  "repository": "cjrh/aiorun",
+  "repository_url": "https://github.com/cjrh/aiorun",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires = [\"flit_core >=2,<4\"]\nbuild-backend = \"flit_core.buildapi\"\n\n[tool.flit.metadata]\nmodule = \"aiorun\"\nauthor = \"Caleb Hattingh\"\nauthor-email = \"caleb.hattingh@gmail.com\"\nhome-page = \"https://github.com/cjrh/aiorun\"\nclassifiers = [\n    \"License :: OSI Approved :: Apache Software License\",\n    \"Natural Language :: English\",\n    \"Programming Language :: Python\",\n    \"Programming Language :: Python :: 3.8\",\n    \"Programming Language :: Python :: 3.9\",\n    \"Programming Language :: Python :: 3.10\",\n    \"Programming Language :: Python :: 3.11\",\n    \"Programming Language :: Python :: 3.12\",\n    \"Operating System :: OS Independent\"\n    ]\ndescription-file = \"README.rst\"\nrequires-python = \">=3.7\"\n\n[tool.flit.metadata.requires-extra]\ndev = [\n    \"pytest\",\n    \"pytest-cov\"\n]\n",
+      "pytest.ini": "# Added to let vim ALE figure out that this is the project root :(\n[pytest]\ntestpaths = aiorun.py tests\nnorecursedirs =\n    .git\n    htmlcov\n    contribs\n    contrib\n    *.egg-info\n    .cache\n    *_cache\n    settings\n    venv\nxfail_strict = true\naddopts =\n    --continue-on-collection-errors\n    --durations=10\n",
+      "requirements-test.txt": "typing; python_version < '3.5'\npytest\npytest-cov\ncoveralls\nuvloop; sys_platform != 'win32'\nflit\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires = [\"flit_core >=2,<4\"]\nbuild-backend = \"flit_core.buildapi\"\n\n[tool.flit.metadata]\nmodule = \"aiorun\"\nauthor = \"Caleb Hattingh\"\nauthor-email = \"caleb.hattingh@gmail.com\"\nhome-page = \"https://github.com/cjrh/aiorun\"\nclassifiers = [\n    \"License :: OSI Approved :: Apache Software License\",\n    \"Natural Language :: English\",\n    \"Programming Language :: Python\",\n    \"Programming Language :: Python :: 3.8\",\n    \"Programming Language :: Python :: 3.9\",\n    \"Programming Language :: Python :: 3.10\",\n    \"Programming Language :: Python :: 3.11\",\n    \"Programming Language :: Python :: 3.12\",\n    \"Operating System :: OS Independent\"\n    ]\ndescription-file = \"README.rst\"\nrequires-python = \">=3.7\"\n\n[tool.flit.metadata.requires-extra]\ndev = [\n    \"pytest\",\n    \"pytest-cov\"\n]\n",
+      "pytest.ini": "# Added to let vim ALE figure out that this is the project root :(\n[pytest]\ntestpaths = aiorun.py tests\nnorecursedirs =\n    .git\n    htmlcov\n    contribs\n    contrib\n    *.egg-info\n    .cache\n    *_cache\n    settings\n    venv\nxfail_strict = true\naddopts =\n    --continue-on-collection-errors\n    --durations=10\n",
+      "requirements-test.txt": "typing; python_version < '3.5'\npytest\npytest-cov\ncoveralls\nuvloop; sys_platform != 'win32'\nflit\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA1ZTRhN2NkZDcyNDQ2ZmQxMTI3YjUzNzMzN2Y4MTI0ODVmMTZiNzU3CnBhcmVudCBhN2M4NmRiYTIzMGRiMWEyMzRkNjY4MTEzZGEyYzNlZWZjOGE0MjZjCmF1dGhvciBDYWxlYiBIYXR0aW5naCA8Y2FsZWIuaGF0dGluZ2hAZ21haWwuY29tPiAxNzE1MjA0NTQwICswMjAwCmNvbW1pdHRlciBDYWxlYiBIYXR0aW5naCA8Y2FsZWIuaGF0dGluZ2hAZ21haWwuY29tPiAxNzE1MjA0NTQwICswMjAwCmdwZ3NpZyAtLS0tLUJFR0lOIFNTSCBTSUdOQVRVUkUtLS0tLQogVTFOSVUwbEhBQUFBQVFBQUFSVUFBQUFIYzNOb0xYSnpZUUFBQUFFakFBQUJBUUNWOUVRYm4xUW45cDgrWGpwTkhuajNVcAogSjJJd0FQdzFIaE1SOTJiUElIUkZuZGtXN2V2cmVuQnBhd2ZzbVRONkJFSVo3b2R2U2pUcXdkQ0IyKzhjQXB4LzRTaHA4dwogK1BSMWp2MHY4dE84RzRUMFRkbUpYMDl1OFM5dElJUnhQZDhCcnp4dGl0RmwwdVpXZTdraEhFSE1lT3c1V3ZvT0g1ZGZsegogcmpPcHZwanQ0bzlMeWtPN2M5TElCNFFVWDBtaTEwU0t6UmZjOVdMUmxWNklEdGxheUE4M01Jb1V6U3hVbXgxVFJwSmJVcwogbDZNL3RxVEJZM1Q3bHVOSFpNSFc1cEJtT0FaNnAvQm1GN01Ya1FOZEdudmZuRDNFQ2luY2hTRXI2ZS80WGtUTHVLZmJWRgogVlh1WHNkS3BFZkg0MUFhNGgyd0dPeUhvNFRTTlRvYVp0RG5LTlpBQUFBQTJkcGRBQUFBQUFBQUFBR2MyaGhOVEV5QUFBQgogRkFBQUFBeHljMkV0YzJoaE1pMDFNVElBQUFFQWFqVlZGcTF6bWViQlk0VXVTVVVwckJ4dTVBVC8xT3RnUWlUa1duZnl5UAogZFB6UVhhd2R3Q2gwbTM0eEpUZS81L0dOSkNQcmJ6UTlVaWpHcHVzdU9oZ2VvM1ozMTIxQkhBajdZYW8vazhaYktuY2daKwogekdoODFLZWdjajJMTmZRWFU0VVQxMnJHdkExdkFjRkRUbFRSVVNKQ3o3SEpWM3phaWdSeWpVSVc1TTU5QVoxQ3REbmo2VAogSWlsYjBoWWpENVhDeDdvUFZFZ1dFbjJTd0lhRjlQQjh2L1dsYmFNSEpEV2R6WmRmUzBkWlkrZ0I0SkJoQVBwRVk4aFMwYgogNDF4bmdBZWY2Z0NTY1EvWFlMRUo5cmltakFGSndXdkhPQmFFcDE4UkttKzdma29WREl3TWVGRmpyQXY0TmM1NFRQS1RLaQogdXVwODBFcldrUjZlc0VBSG1ITEE9PQogLS0tLS1FTkQgU1NIIFNJR05BVFVSRS0tLS0tCgpCdW1wIHRvIDIwMjQuNS4xCg==",
+      "receipt": {
+        "commit": {
+          "message": "Bump to 2024.5.1\n",
+          "parents": [
+            {
+              "sha": "a7c86dba230db1a234d668113da2c3eefc8a426c"
+            }
+          ],
+          "sha": "91364f2164b9b6371ffa32ddd2a3b0213fc79e62",
+          "tree": {
+            "sha": "5e4a7cdd72446fd1127b537337f812485f16b757"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+          "spdx": "Apache-2.0",
+          "text": "                                 Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets \"{}\"\n      replaced with your own identifying information. (Don't include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same \"printed page\" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright {yyyy} {name of copyright owner}\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n"
+        },
+        "source_sha256": {
+          "aiorun.py": "e937b0ce274b7a9421448dc1f5f503b6d7f7e29f22583f4a5ee8f927a3eceebf",
+          "examples/echo_client.py": "b939226a7cd259ba3e127022b8766fc0490407438b279b0aee18b52917acb9f5",
+          "examples/echo_server.py": "afa010ea2adcf199cf1ffe485d25d4c8327ec4f97ea45e047dbb2cb1d66223b0",
+          "examples/stop_unhandled.py": "16cb7ea2533fea9b3e4ba58a3d7a0e47b1307d45621097588a587dc71636ecfa",
+          "examples/stop_unhandled_custom.py": "a2c7423c6f280e65fd82b23426c5bd1a98f29dd5ce94cf85330ba1a410eba923",
+          "examples/stop_unhandled_illegal.py": "c32a53a050f8bee011a13eff454089a18145f230ba15864895c941f319aceb6d",
+          "examples/stop_unhandled_task.py": "ed933c7a34e89d0f6db03473b973847af7ac5bd67c048e5304ea4df5eb07a891",
+          "tests/conftest.py": "5ad6e16625e27b287bc0b67962345add4674a9be6789f3a2045c01f78cabf4eb",
+          "tests/fake_main.py": "38c40b81d756a4c5ab81920d5c77bf38529dca7ed3743505df23533adf93e7d2",
+          "tests/test_posix.py": "bd1b9ef3781cb38b3da3d3dcbeab02e7e48f55b00d3777ce733569f12ba562f6",
+          "tests/test_stop_on_errors.py": "c49da77615ebf8b2546b7aba24cd78296f2fda7c31e54e96c48a9730f76f292f",
+          "tests/test_win.py": "82e763c3312297b4fa164b0200c9a1a4c09913ddd0105713663ed85871a0abca",
+          "testshield.py": "6dfd7f7102c5519c9b33e658030e14b2ed9e40b032b23ae37259abc33e721a8a"
+        },
+        "tree": {
+          "sha": "5e4a7cdd72446fd1127b537337f812485f16b757",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "bbce7b498d14bb790d9e43778d0ba0c3fc1ed11c",
+              "size": 176,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".dockerignore",
+              "sha": "e02980481ada87d06c8de28e7fef66fa8d9c9037",
+              "size": 214,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".flake8",
+              "sha": "56a2024d613edb47790428f1f280fdddc0dff2b7",
+              "size": 32,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "1dfea374ca1c47bd33cc150e7e7f41de98a6212b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/FUNDING.yml",
+              "sha": "df30d08c2ba1d13af495e059bd71e3110e5d6982",
+              "size": 62,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yml",
+              "sha": "08c449b28c29365140d91ae8a474e39d3dfe41aa",
+              "size": 143,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "71692a457d1ce6c78e270bc8641b1e0b700392fd",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/pythonapp.yml",
+              "sha": "e80339f5886f41ccbe014a8f5c2eba184cdff69c",
+              "size": 2020,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "7bbc71c09205c78d790739d246bbe4f9f1881c17",
+              "size": 1157,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGES",
+              "sha": "482c406cefa6677af41019c559c9db46ab6dad0a",
+              "size": 751,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CONTRIBUTORS",
+              "sha": "4df142e3b89400c6af8d28003197cda29b48e777",
+              "size": 213,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "8dada3edaf50dbc082c9a125058f25def75e625a",
+              "size": 11357,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "90430b818587efe6ef328e99c79ed740f7fc19c3",
+              "size": 18697,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "TODO",
+              "sha": "8b1b422100597af1e7e329f9547070d3ab73bb15",
+              "size": 193,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "aiorun.py",
+              "sha": "041e4b496c5e1a2ee4aecdd19b135221bcf2c536",
+              "size": 17374,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docker-compose.yml",
+              "sha": "e5b9ad8bbffaf97ed9ae037fdf1c82621cef80fa",
+              "size": 171,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples",
+              "sha": "683e88b7ac21d0b5b758cb1279bb19a426b6fba8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/echo_client.py",
+              "sha": "45c7369ed3f8932d6c2c777c7c969fac8b80fa5d",
+              "size": 442,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/echo_server.py",
+              "sha": "733ab5b91946514ba3147da67c243df412c3e2ea",
+              "size": 705,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/stop_unhandled.py",
+              "sha": "21bf1b7dce03e261869971e157eb37d955747a7e",
+              "size": 147,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/stop_unhandled_custom.py",
+              "sha": "17080d6eb3808a2852a3340216615ef2e943566f",
+              "size": 683,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/stop_unhandled_illegal.py",
+              "sha": "12bfa062bbdc04cc8ac781f0f83beba06b94f8c7",
+              "size": 324,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/stop_unhandled_task.py",
+              "sha": "9c3b2a2a9f866925d0a8f50015aa91f575019c98",
+              "size": 262,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "ea213c33f74f46dda6bea9c6172152ed8b43d151",
+              "size": 795,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest.ini",
+              "sha": "f29a2e4ee336aa4a8b177a1450c3f273cda57811",
+              "size": 311,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-test.txt",
+              "sha": "104777828d00a786cd42da64502ff84b02a1cdcf",
+              "size": 96,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test.dockerfile",
+              "sha": "ab5f2cac95ff12e4b3795b1ee07ef0d16cabf0b9",
+              "size": 331,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test38.dockerfile",
+              "sha": "f91bbcdcb8ee2b034e09cdeffc1170728ed0db9a",
+              "size": 330,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "235217e7a32743fa0657eadf21e2ec65c139add9",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "f67d2e9cd2435b0ccc3e61457bfd01ae899ab8e8",
+              "size": 359,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fake_main.py",
+              "sha": "757902915937128c1ada6aa0c0d70ecfe45cf5d8",
+              "size": 290,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_posix.py",
+              "sha": "ed8fd28ff6736e8e8ae81faa5e2bf0a4153f4d8f",
+              "size": 12135,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_stop_on_errors.py",
+              "sha": "658fd867f80aaee80204ee823296fd65ed9da6f9",
+              "size": 2625,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_win.py",
+              "sha": "f6e4912f93fb3a7ea9c4b1b001c685387f2ef939",
+              "size": 947,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "testshield.py",
+              "sha": "ce080e2c487496dadf8ddf56f1cb92de316c8efb",
+              "size": 315,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "watchtest.sh",
+              "sha": "2375dc2e67b9e957c023a37ff4946187497f6fb1",
+              "size": 84,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAwZTA2OGM0ZGFjZWU1MjEzNWEzOTkxYjI2ODAzYTc4ZmYxMzY3YzgzCnBhcmVudCA5MTM2NGYyMTY0YjliNjM3MWZmYTMyZGRkMmEzYjAyMTNmYzc5ZTYyCmF1dGhvciBDYWxlYiBIYXR0aW5naCA8Y2FsZWIuaGF0dGluZ2hAZ21haWwuY29tPiAxNzIyODcwOTMzICswMjAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTcyMjg3MDkzMyArMDIwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogd3NGY0JBQUJDQUFRQlFKbXNPeVZDUkMxYVE3dXU1VWhsQUFBc1dvUUFKNUNVUWZ4Y3crNS8zK0x3ekFteG1WbAogcXkyNS9BeUdxOFFuTldnS3NIWWFOU0I3aWJxTkdKdDhBRkdaaS9SU0k1WDFmdWhxcVFtQW56UWkvdGkxWXp4TgogZGFQU1RhQkUyaVEzUFdRZTl6bW5lT2N0dGpyaWFSczBoZTVRMFJWdWNCQm45Wm5XU3ZvQzM1VVFvYU53T3ZYZQogNkJKektMYnNZa1hSYzdxbjI2RjlyVXBBbDhmbWgwdnFqcGduaG9hWkFpTkFnUGJRdlIyK3pxL3FFMjhidnc3SgogTEpXT0V2RVZ3djdsVHJWRTI4WkxXT05CVVZSY09sVk9wRGNoSU5INGdPbmd0d2p1V044aWJRQmE5TjZ5SVlYcAogQ1FXSnFRU0M0bS9jVzI5dkdkVFVTblNoWFczMldYdmJyb1JZcXljOW91WTNia2FYTTZQb202c2pialdlSEFhdAogdnNZMDhGcnIzMmpmbzMyWHhmcXZVeXp2MVk1NEFydDVLTHlxUjJyWVFlMm4xcC9pR1oyNUdSdGJkQjVkU045SgogVDFTVmVNVkhlMkVhbXlkMWhXcTZPL0c2V290Q3lHSmw5R1ErS0R0RWxZTXZCTFdxSHVReFBkTDZwTUQxejhZdAogYWxodmpUdFNZaUxoMExZeFJ2a1JsTmhGKzMvWDZPNUUyUEtNQUwwSGhQWlV4MUUrYmhIMXRmK2wxckF1RjYzVQogRVcyMmNiNHpoVlROYXV0VVA2TG8vUEVHUm5leEZLa3hSZWNhSCtPRE1MSFZvdjVRUTlUV1dpK2NOcW9vdDVsOQogMENPNXJCY3BiandBSUJMTnYzQUc0WDgwc010T01NRlVMbjlzTE4xNld2OHlOV1BqOGJ3LzBDUXlramp6UnBZbAogT2hEbTljRlJEMEFIM1lHVUNTV3UKID1qV3FBCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKRW5zdXJlIGNyZWF0ZWQgdGFzayBoYXMgYSByZWYuIEZpeGVzICM4NyAoIzkwKQoK",
+      "receipt": {
+        "commit": {
+          "message": "Ensure created task has a ref. Fixes #87 (#90)\n\n",
+          "parents": [
+            {
+              "sha": "91364f2164b9b6371ffa32ddd2a3b0213fc79e62"
+            }
+          ],
+          "sha": "bebb8b94b46b9e3ebf5c5bac32be79d9d662b8dc",
+          "tree": {
+            "sha": "0e068c4dacee52135a3991b26803a78ff1367c83"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+          "spdx": "Apache-2.0",
+          "text": "                                 Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets \"{}\"\n      replaced with your own identifying information. (Don't include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same \"printed page\" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright {yyyy} {name of copyright owner}\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n"
+        },
+        "source_sha256": {
+          "aiorun.py": "d8d4870f654924bbdda09605c862c70d99305fece19391954bc0aedcb13c80f4",
+          "examples/echo_client.py": "b939226a7cd259ba3e127022b8766fc0490407438b279b0aee18b52917acb9f5",
+          "examples/echo_server.py": "afa010ea2adcf199cf1ffe485d25d4c8327ec4f97ea45e047dbb2cb1d66223b0",
+          "examples/stop_unhandled.py": "16cb7ea2533fea9b3e4ba58a3d7a0e47b1307d45621097588a587dc71636ecfa",
+          "examples/stop_unhandled_custom.py": "a2c7423c6f280e65fd82b23426c5bd1a98f29dd5ce94cf85330ba1a410eba923",
+          "examples/stop_unhandled_illegal.py": "c32a53a050f8bee011a13eff454089a18145f230ba15864895c941f319aceb6d",
+          "examples/stop_unhandled_task.py": "ed933c7a34e89d0f6db03473b973847af7ac5bd67c048e5304ea4df5eb07a891",
+          "tests/conftest.py": "5ad6e16625e27b287bc0b67962345add4674a9be6789f3a2045c01f78cabf4eb",
+          "tests/fake_main.py": "38c40b81d756a4c5ab81920d5c77bf38529dca7ed3743505df23533adf93e7d2",
+          "tests/test_posix.py": "bd1b9ef3781cb38b3da3d3dcbeab02e7e48f55b00d3777ce733569f12ba562f6",
+          "tests/test_stop_on_errors.py": "c49da77615ebf8b2546b7aba24cd78296f2fda7c31e54e96c48a9730f76f292f",
+          "tests/test_win.py": "82e763c3312297b4fa164b0200c9a1a4c09913ddd0105713663ed85871a0abca",
+          "testshield.py": "6dfd7f7102c5519c9b33e658030e14b2ed9e40b032b23ae37259abc33e721a8a"
+        },
+        "tree": {
+          "sha": "0e068c4dacee52135a3991b26803a78ff1367c83",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "bbce7b498d14bb790d9e43778d0ba0c3fc1ed11c",
+              "size": 176,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".dockerignore",
+              "sha": "e02980481ada87d06c8de28e7fef66fa8d9c9037",
+              "size": 214,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".flake8",
+              "sha": "56a2024d613edb47790428f1f280fdddc0dff2b7",
+              "size": 32,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "1dfea374ca1c47bd33cc150e7e7f41de98a6212b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/FUNDING.yml",
+              "sha": "df30d08c2ba1d13af495e059bd71e3110e5d6982",
+              "size": 62,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yml",
+              "sha": "08c449b28c29365140d91ae8a474e39d3dfe41aa",
+              "size": 143,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "71692a457d1ce6c78e270bc8641b1e0b700392fd",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/pythonapp.yml",
+              "sha": "e80339f5886f41ccbe014a8f5c2eba184cdff69c",
+              "size": 2020,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "7bbc71c09205c78d790739d246bbe4f9f1881c17",
+              "size": 1157,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGES",
+              "sha": "482c406cefa6677af41019c559c9db46ab6dad0a",
+              "size": 751,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CONTRIBUTORS",
+              "sha": "4df142e3b89400c6af8d28003197cda29b48e777",
+              "size": 213,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "8dada3edaf50dbc082c9a125058f25def75e625a",
+              "size": 11357,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "90430b818587efe6ef328e99c79ed740f7fc19c3",
+              "size": 18697,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "TODO",
+              "sha": "8b1b422100597af1e7e329f9547070d3ab73bb15",
+              "size": 193,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "aiorun.py",
+              "sha": "fa2d1ca9425b2bc2a23cb09664d5cbfb7e111e8d",
+              "size": 17393,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docker-compose.yml",
+              "sha": "e5b9ad8bbffaf97ed9ae037fdf1c82621cef80fa",
+              "size": 171,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples",
+              "sha": "683e88b7ac21d0b5b758cb1279bb19a426b6fba8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/echo_client.py",
+              "sha": "45c7369ed3f8932d6c2c777c7c969fac8b80fa5d",
+              "size": 442,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/echo_server.py",
+              "sha": "733ab5b91946514ba3147da67c243df412c3e2ea",
+              "size": 705,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/stop_unhandled.py",
+              "sha": "21bf1b7dce03e261869971e157eb37d955747a7e",
+              "size": 147,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/stop_unhandled_custom.py",
+              "sha": "17080d6eb3808a2852a3340216615ef2e943566f",
+              "size": 683,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/stop_unhandled_illegal.py",
+              "sha": "12bfa062bbdc04cc8ac781f0f83beba06b94f8c7",
+              "size": 324,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/stop_unhandled_task.py",
+              "sha": "9c3b2a2a9f866925d0a8f50015aa91f575019c98",
+              "size": 262,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "ea213c33f74f46dda6bea9c6172152ed8b43d151",
+              "size": 795,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest.ini",
+              "sha": "f29a2e4ee336aa4a8b177a1450c3f273cda57811",
+              "size": 311,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-test.txt",
+              "sha": "104777828d00a786cd42da64502ff84b02a1cdcf",
+              "size": 96,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test.dockerfile",
+              "sha": "ab5f2cac95ff12e4b3795b1ee07ef0d16cabf0b9",
+              "size": 331,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test38.dockerfile",
+              "sha": "f91bbcdcb8ee2b034e09cdeffc1170728ed0db9a",
+              "size": 330,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "235217e7a32743fa0657eadf21e2ec65c139add9",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "f67d2e9cd2435b0ccc3e61457bfd01ae899ab8e8",
+              "size": 359,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fake_main.py",
+              "sha": "757902915937128c1ada6aa0c0d70ecfe45cf5d8",
+              "size": 290,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_posix.py",
+              "sha": "ed8fd28ff6736e8e8ae81faa5e2bf0a4153f4d8f",
+              "size": 12135,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_stop_on_errors.py",
+              "sha": "658fd867f80aaee80204ee823296fd65ed9da6f9",
+              "size": 2625,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_win.py",
+              "sha": "f6e4912f93fb3a7ea9c4b1b001c685387f2ef939",
+              "size": 947,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "testshield.py",
+              "sha": "ce080e2c487496dadf8ddf56f1cb92de316c8efb",
+              "size": 315,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "watchtest.sh",
+              "sha": "2375dc2e67b9e957c023a37ff4946187497f6fb1",
+              "size": 84,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

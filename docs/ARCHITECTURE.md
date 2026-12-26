@@ -724,6 +724,77 @@ The [review tool](../datasets/receiver-dispatch-v1/GUIDE.md) separates
 the graph explanation from the dispatch proof. The [first comparison](../datasets/receiver-dispatch-v1/FRESH.md)
 had identical selections across ten references and four candidate arms.
 
+## Offline semantic flow and review
+
+The [successor](../scripts/semantic_engine.py) adapts the #175 result
+once, snapshots its protected exclusions and operation evidence, and
+projects eleven views. The existing analyzer, reference code, ranking
+and report types are unchanged. Labels, repository names, snapshot
+digests and archived picks are unavailable to the new inference rules.
+The adapter uses the live inherited recommendations to find eligible
+callers. A stored-method proposal must pass a lexical safety check before
+joining any successor view. It may be rejected even when the parent
+suggested it. This never erases an independent older path.
+
+* [Core facts](../scripts/semantic_core.py) are scoped to one request.
+  A binding records a file, a definition, a possible attribute and its
+  import or assignment sites. Follow at most eight alias steps. Restrict
+  the revision to 32 files, 150,000 characters, 30,000 AST nodes and depth
+  72. Inspect at most 64 tests and four changed method targets in this
+  family. Literal values, known receiver identities, ordered mappings
+  and call completions are separate facts. Unsupported alternatives
+  terminate a proof. No expression evaluator runs on source.
+* [Stored and returned identities](../scripts/semantic_receiver.py)
+  use the argument binder, ordinary class environments, explicit
+  construction and a stable local return. A caller must still invoke
+  a method on that object and reach the edited statement. The
+  [document trace](../scripts/semantic_document.py) illustrates a
+  conditional identity without an established parser completion.
+* [Literal dispatch](../scripts/semantic_parser.py) checks transitions
+  against source before interpreting bounded token positions. The
+  scanner accepts at most 2,048 ASCII characters, depth eight and
+  128 spans. [Exceptional exits](../scripts/semantic_exception.py)
+  check a mapping of at most 16 entries and the first failing key
+  against a small splitting grammar. Never invoke target regexes.
+  Check all outgoing paths, at most 512 edges and 96 visited nodes.
+* [Isolation](../scripts/semantic_isolation.py) examines class, fixture,
+  import and test effects before a graph veto. Its limits are 48 files,
+  250,000 characters, 32,000 nodes per revision, 1,024 edges and 128
+  recommendations. Cheap syntax filters only identify work. Reaching
+  a module is insufficient to withhold anything. A deleted definition
+  normally stops a proof. The bounded client contract separately checks
+  the removed sibling and retained imports. Unsupported setup, an
+  independent call or a one-sided dependency keeps the fallback.
+* [External prerequisites](../scripts/semantic_prerequisites.py)
+  require a named [version scenario](../datasets/semantic-flow-v1/CONTRACTS.md),
+  exact import identity, supported literal arguments and a checked prefix.
+  Signal registration and callback delivery remain separate.
+* Changes in membership and reranking can be inspected separately.
+  Stable ranking considers the direct edit first and then a verified
+  bilateral operation. The previous relative order breaks ties.
+  Ordinary resolved paths stay distinct from proved operation entry.
+  No heuristic score is a probability.
+
+Prepared mode shares read-only syntax for identical text at the same
+path within a projection, definition tables per revision and already
+validated reference witnesses for identical report digests in one
+case. Only authored AST templates outlive the request. Cold mode
+reconstructs the source facts and reference views. Validation rebuilds
+the projection cold, [checks the graph and operation sites](../scripts/semantic_validate.py)
+and revalidates changed reports using the extended indexes. The
+[receipt](../scripts/semantic_receipt.py) stores lossless differences
+from the pinned parent, including suppressed witnesses and evidence
+ranges. The report, study matrix and fresh first result have independent
+byte pins. [Scoring](../scripts/semantic_metrics.py) is downstream.
+
+The [comparison exporter](../scripts/export_semantic_comparison.py)
+reads a single case from verified receipts. Its versioned local file
+contains only the selected pool and two engine views. The
+[browser validator](../web/src/semantic-comparison.ts) cross-checks
+the selection, provenance and evidence before replacing the previous
+view. A missing historical path stays unavailable. Ordinary dashboard
+analysis has no dependency on this format or the experiment.
+
 ## Impact and ranking
 
 Multi-source reverse breadth-first search starts at propagation seeds. A visited set
