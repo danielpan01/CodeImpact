@@ -9098,3 +9098,101 @@ coverage, one macOS skip and 116 warnings. The skipped worker limit
 passed separately on Linux ARM64. The web build succeeded and
 `make verify-pilot` passed before and after the rebuild. The uncommitted
 candidate has local verification only.
+
+## Stored methods and receiver dispatch v1
+
+[Release record](../datasets/receiver-dispatch-v1/README.md) ·
+[Commands and provenance](../datasets/receiver-dispatch-v1/COMMANDS.md) ·
+[Exact IDs and blockers](../datasets/receiver-dispatch-v1/DECISIONS.md) ·
+[Budget results](../datasets/receiver-dispatch-v1/METRICS.md)
+
+The baseline was merged PR #174. Before edits, the 405-case replay
+reproduced its report, fresh observation and budget hashes above.
+The new offline candidate compares ten references, three isolated
+slices and combined. Each inherited combined order, label and input identity
+is checked. No production or dashboard behavior changed.
+
+### Development
+
+The [stored-call trace](../datasets/receiver-dispatch-v1/PATHS.md)
+recovers `tests/test_bencode.py::test_decode_simple` uncapped.
+The first six assertions consume complete scalars. The final byte at
+offset 13 of the next list literal reaches stack compression at L163
+and L164 respectively. The direct test and six uncertain binary
+definitions stay selected. Dedicated validator selection removes
+twelve LocalizationKit draft false positives. Superclass extraction
+removes four tomlparse draft false positives, preserving all six
+loading attempts including the missing file.
+
+On the four former holdouts, whole-head classified precision rises
+from 12/49 to 13/34 and recall from 12/13 to 13/13. Unchanged
+precision rises from 10/47 to 11/32 and recall from 10/11 to 11/11.
+Both pools keep nine uncertain picks and zero unclassified picks.
+The prior five Persian, three Filetype, two Cucco, eight Split Folders
+and ten Partial JSON Parser recoveries remain, as do the two Readsql
+and four Poyo exclusions. There are no uncapped protected losses,
+weaker retained witnesses or affected-count losses at any budget.
+
+### Independent sample
+
+The [predeclared screen](../datasets/receiver-dispatch-v1/screen/PROTOCOL.md)
+considered 1,730 pairs from 56 previously unused projects. Of 80 leads,
+75 were excluded and two skipped under the stopping rule. One stored
+alias and two primary receiver examples qualified. The stored case
+also exercises receiver selection. The [first result](../datasets/receiver-dispatch-v1/FRESH.md)
+has 34 draft labels including four direct edits. All fourteen orders
+tie for every case and budget. Uncapped classified precision is
+22/24 whole-head and 18/20 unchanged. Recall is 22/22 and 18/18.
+There are no uncertain or unclassified picks on this sample. These
+judgments await independent review. **Keep offline.** No fresh
+comparison has a strict affected-count gain over all ten references.
+
+### Resource trial
+
+The [first uncached trial](../datasets/receiver-dispatch-v1/PERFORMANCE.md)
+retains 726 timed observations and another 72 on Cucco. Maximum
+median overhead across references is +22.683% on python-aioretry
+(limit 25%), +9.566% on Riprova (20%) and +1.607% on Traitlets
+(10%). The largest peak increase is 8.875 MiB (12 MiB).
+The three gate workloads do not time active receiver proofs.
+
+### Local reproduction
+
+```sh
+.venv/bin/python -m scripts.receiver_screen
+make evaluate-receiver-dispatch
+make compare-receivers CASE=arg_bencode TEST=tests/test_bencode.py::test_decode_simple
+make compare-receivers CASE=arg_tokens TEST=tests/test_key_length.py::test_key_length
+make compare-receivers CASE=arg_config TEST=tests/test_argparse.py::TestArgparse.test_missing_toml
+make benchmark-receivers
+```
+
+A separate active-path diagnostic measured median projection CPU time
+with ordinary revision-local reuse at 47.792 ms for torrentool,
+40.751 ms for LocalizationKit and 5.9135 ms for tomlparse. The same
+outputs with cold reconstruction took 299.2145, 40.972 and 5.9815 ms.
+These diagnostic times exclude parent analysis and external validation.
+
+The 408-case report SHA-256 is
+`6263123dbc4642c42f8c61608b898308a7d1fd385a4f69aef64fe53c395781d5`.
+Its matrix SHA-256 is
+`36ce32e0092e7f637f91b680c2bc254197394770faab0739bf117a8e7fb9391d`.
+The four cold replays (seeds 11 and 73, forward and reversed file
+orders) matched the first fresh receipt, report and matrix. Separate
+checks covered 57,120 scores, 163,200 comparisons, 1,969 surviving
+witnesses, 16 withheld paths, 447 detail views and all 1,021 prior
+data files. The bare-object replay reproduced the screen.
+
+All 61 focused and 1,338 fast tests passed. `make check TEST_WORKERS=6`
+passed 6,039 tests with one macOS skip, 94 warnings and 92% reported
+coverage. The skipped address-space check passed separately on Linux
+ARM64. The web build succeeded and `make verify-pilot` passed before
+and after it. No browser behavior changed.
+
+Release review reproduced two ambiguous class bindings on synthetic
+source. The [reader](../scripts/evaluate_receiver_dispatch.py) now
+checks the authenticated source for new stored-method paths and
+rejects private entry names subject to name mangling and class-local
+`classmethod` shadowing. All 65 focused tests passed, including each
+hazard on the base and head separately. The 408-case receipt passed
+the additional check without changing any frozen input or result.

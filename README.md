@@ -851,6 +851,31 @@ npm run quality:container -- visual
 npm run quality:container -- a11y
 ```
 
+### Inspect stored calls and receiver dispatch
+
+The [offline receiver study](datasets/receiver-dispatch-v1/README.md)
+recovers torrentool's `test_decode_simple`. It traces a stored class
+method through the list terminator to the edited stack operation.
+Two separate checks withhold twelve LocalizationKit and four tomlparse
+draft false positives. Compare a dedicated validator with the retained
+registry caller, or follow the missing-file attempt.
+
+```sh
+make evaluate-receiver-dispatch
+make compare-receivers CASE=arg_bencode TEST=tests/test_bencode.py::test_decode_simple
+make compare-receivers CASE=arg_tokens TEST=tests/test_key_length.py::test_key_length
+make compare-receivers CASE=arg_tokens TEST=tests/test_base_calls.py::test_base_call
+make compare-receivers CASE=arg_config TEST=tests/test_argparse.py::TestArgparse.test_missing_toml
+```
+
+On [three fresh changes](datasets/receiver-dispatch-v1/FRESH.md), all
+14 arms tied at every cutoff. Uncapped classified precision was 22/24
+whole-head and 18/20 unchanged. Recall was 22/22 and 18/18. These
+draft source judgments await independent review. The required fresh
+gain failed. Production behavior is unchanged.
+See the [review guide](datasets/receiver-dispatch-v1/GUIDE.md) and
+[resource measurements](datasets/receiver-dispatch-v1/PERFORMANCE.md).
+
 ### Inspect argument-sensitive helper dispatch
 
 The [405-case offline comparison](datasets/argument-dispatch-v1/README.md)

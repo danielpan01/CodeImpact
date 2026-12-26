@@ -533,19 +533,31 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     picks in both pools. No strict fresh gain. Stay offline.
     Treat all 405 cases as development material going forward.
 
-    **Next accuracy work.** Start with the missed torrentool
-    `tests/test_bencode.py::test_decode_simple`. Follow a stored
-    bound class method through `cls.decode` and distinguish a list
-    terminator from a consumed integer delimiter or payload byte.
-    Preserve all six binary-input uncertainties. Separately examine
-    the twelve dedicated LocalizationKit validator controls against
-    the registry caller, then the four superclass argument-extraction
-    controls in tomlparse. Require independent setup, registration
-    and import checks in both revisions before removing any fallback.
-    Predeclare new source-only cases for stored method calls and
-    receiver-specific controls. Keep the strict fresh gain against
-    all frozen references, protected selections, evidence, two-pool
-    accounting, deterministic cold replay and current resource limits.
+77. **Implemented stored class methods and receiver controls offline.**
+    [Source-backed dispatch](../datasets/receiver-dispatch-v1/PATHS.md)
+    recovers `tests/test_bencode.py::test_decode_simple` uncapped.
+    Preserve the direct edit and all six uncertain binary inputs.
+    The sibling-validator and superclass checks withhold twelve and
+    four draft false positives respectively. The registry caller and
+    all six configuration loaders stay selected. The [first fresh
+    comparison](../datasets/receiver-dispatch-v1/FRESH.md) covers
+    three changes, one with a stored call. All fourteen arms tied.
+    Uncapped recall was 22/22 whole-head and 18/18 unchanged, with
+    two false positives per pool. No strict fresh gain. Stay offline.
+    Treat all 408 cases as development material going forward.
+
+    **Next accuracy work.** Investigate the returned document in
+    python-ass, including the second alias, the class constructor,
+    the BOM-aware fixture and the later instance writer. Measure
+    explanation upgrades separately from new affected selections.
+    Test two bypasses independently. Trace the json5kit companion
+    parameters through scalar selection and NestedParser's malformed
+    key through the split failure before the first setter. Preserve
+    the DRF subclass and prove all alternate dependencies closed
+    before filtering. Predeclare fresh changes with stored constructors
+    and exceptional paths. Keep the strict fresh gain against every
+    frozen reference, protection, safety, deterministic cold replay
+    and [existing resource limits](../datasets/receiver-dispatch-v1/PERFORMANCE.md).
 
     **Development and product work.** Use the
     [cost profile](../datasets/module-scope-v1/PERFORMANCE.md) before

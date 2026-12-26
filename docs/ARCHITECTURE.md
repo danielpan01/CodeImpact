@@ -682,6 +682,48 @@ The release comparison uses nine references, three isolated slices and
 their combination. The [CLI](../datasets/argument-dispatch-v1/GUIDE.md)
 shows evidence and draft judgments separately.
 
+## Offline stored methods and receiver dispatch
+
+The [receiver experiment](../scripts/receiver_engine.py) projects the
+frozen argument-dispatch result. Each isolated arm starts at that same
+order. Combined filters only bilateral bypasses and appends proved
+missing calls in stable ID order. It preserves HTTP, scope and argument
+exclusions and declines removals of precise evidence or direct edits.
+Deleted symbols, production ranking, public schema and test IDs are
+unchanged. The experiment has no production entry point.
+
+1. [Stored methods](../scripts/receiver_methods.py) uses the package
+   revision index, ordered import bindings and the argument binder.
+   Bind the class at assignment, then again at the direct class
+   delegation. Accept a changed single return or the checked decoder
+   shape. For that decoder, verify earlier scalar assertions and advance
+   by token boundaries to the first stack compression. Record assignment,
+   imports, calls, changed operation and receiver separately for each
+   revision. This proves entry, with no inference about exception delivery.
+2. [Receiver controls](../scripts/receiver_controls.py) authenticate
+   supplemental data through the inherited batch engine. Compare trees
+   with just the permitted function bodies masked, retaining headers and
+   eager expressions. Close imports, registration, fixtures and test
+   execution against two narrow source shapes. Follow either
+   [validator discovery](../scripts/receiver_validators.py) with pinned
+   blacklist and opt-in settings or the superclass argument reader versus
+   the configuration-loading override. Independently walk all outgoing
+   dependencies before suppressing a conservative path. Keep the original
+   witness for inspection. Extra calls, fixture edges, one-sided paths or
+   unknown setup veto the removal.
+3. Bound positive analysis to 32 files, 150,000 characters, six import
+   levels, 32 absent tests, twelve assertions and 32 tokens of up to
+   256 ASCII characters per input. Negative shapes allow 40 files and
+   120,000 characters. Both enforce 30,000 syntax nodes per revision.
+   A negative graph can have at most 512 edges and 96 visited nodes per
+   control. Revision syntax and definition maps stay inside one projection.
+   Validation reconstructs cold and checks each changed report with the
+   extended index. Labels enter only during scoring.
+
+The [review tool](../datasets/receiver-dispatch-v1/GUIDE.md) separates
+the graph explanation from the dispatch proof. The [first comparison](../datasets/receiver-dispatch-v1/FRESH.md)
+had identical selections across ten references and four candidate arms.
+
 ## Impact and ranking
 
 Multi-source reverse breadth-first search starts at propagation seeds. A visited set
