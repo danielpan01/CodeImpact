@@ -1,5 +1,6 @@
 // Decode the compact local export independently of the Python receipt reader.
 // Source tables only provide bounds. They do not authenticate an imported file.
+import { attachLifecycle, lifecycleReleases } from "./lifecycle-comparison";
 import type { DependencyEdge } from "./types";
 import { reviewLimits } from "./test-review";
 import {
@@ -121,7 +122,8 @@ function readTargets(targets: unknown, locate: Locate) {
 
 function readEdges(
   value: unknown,
-  engine: keyof typeof releases,
+  engine: string,
+  release: string,
   population: string,
   locate: Locate,
 ) {
@@ -131,14 +133,15 @@ function readEdges(
   );
   const { source: archive, edges } = value;
   check(
-    (typeof archive === "string" && archive === releases[engine]) ||
+    (typeof archive === "string" && archive === release) ||
       (archive === "semantic-flow-v1" &&
         engine === "shipped" &&
         (population === "general" || population === "enriched")) ||
       (archive === "module-scope-v1" &&
         (engine === "http" || engine === "shipped")) ||
       (archive === null &&
-        releases[engine] !== "semantic-flow-v1" &&
+        release !== "semantic-flow-v1" &&
+        release !== "lifecycle-flow-v1" &&
         !Object.keys(edges).length),
     "historical evidence source",
   );
@@ -330,6 +333,11 @@ function readDetail(
 }
 
 export function parseSemantic(input: Record<string, unknown>): Comparison {
+  const lifecycle = input.version === "lifecycle-comparison-v1";
+  const origins: Record<string, string> = lifecycle
+    ? lifecycleReleases
+    : releases;
+
   check(
     keys(input, [
       "version",
@@ -346,6 +354,7 @@ export function parseSemantic(input: Record<string, unknown>): Comparison {
       "evidence",
       "rows",
       "budget_scores",
+      ...(lifecycle ? ["lifecycle", "checksum"] : []),
     ]),
     "file fields",
   );
@@ -356,8 +365,8 @@ export function parseSemantic(input: Record<string, unknown>): Comparison {
       text(input.population) &&
       member(["whole_head", "unchanged"], input.pool) &&
       member(budgets, input.budget) &&
-      member(Object.keys(releases), input.reference) &&
-      member(Object.keys(releases), input.candidate),
+      member(Object.keys(origins), input.reference) &&
+      member(Object.keys(origins), input.candidate),
     "case, engine or budget",
   );
   const provenance = input.provenance;
@@ -376,17 +385,22 @@ export function parseSemantic(input: Record<string, unknown>): Comparison {
     record(input.evidence) && keys(input.evidence, [...sides]),
     "engine evidence",
   );
+  const population = lifecycle
+    ? input.population.replace(/^semantic-/, "")
+    : input.population;
   const arms = {
     reference: readEdges(
       input.evidence.reference,
-      input.reference as keyof typeof releases,
-      input.population,
+      input.reference,
+      origins[input.reference],
+      population,
       locate,
     ),
     candidate: readEdges(
       input.evidence.candidate,
-      input.candidate as keyof typeof releases,
-      input.population,
+      input.candidate,
+      origins[input.candidate],
+      population,
       locate,
     ),
   };
@@ -477,6 +491,7 @@ export function parseSemantic(input: Record<string, unknown>): Comparison {
         side + " totals at " + k,
       );
   }
+  if (lifecycle) attachLifecycle(input, rows, locate);
   return {
     case: input.case,
     repository: input.repository,
@@ -488,6 +503,7 @@ export function parseSemantic(input: Record<string, unknown>): Comparison {
     reference_scores: totals(rows, "reference", input.budget),
     candidate_scores: totals(rows, "candidate", input.budget),
     experiment: {
+      ...(lifecycle ? { lifecycle } : {}),
       population: input.population,
       base: provenance.base,
       head: provenance.head,

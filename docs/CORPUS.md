@@ -28,6 +28,23 @@ execution. Use `make audit-accuracy` to verify the historical inventory
 and `make evaluate-http-dispatch` to compare the frozen successor.
 Never pool projections as independent evidence of transfer.
 
+## Lifecycle flow panels
+
+All 426 previous cases, including the earlier eighteen prospective changes,
+are development data. Keep all observations for regression counts. Exclude
+synthetic controls and derived projections when counting independent
+repositories. Never count a second projection as a second transfer win.
+
+The successor [protocol](../datasets/lifecycle-flow-v1/screen/PROTOCOL.md)
+separates general and mechanism-enriched sampling. Repository metadata
+and bounded source review determine enrollment. Each complete supported
+Python inventory, license, change, auxiliary input and draft review is
+pinned before prediction. No target repository runs. The
+[results](../datasets/lifecycle-flow-v1/FRESH.md) preserve the exclusions,
+selection biases, uncertainty and first observation. Independent human
+adjudication is pending. Report both panels separately.
+
+
 ## Prospective semantic flow panel
 
 The [protocol](../datasets/semantic-flow-v1/screen/PROTOCOL.md) and

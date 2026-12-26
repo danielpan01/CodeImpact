@@ -1,5 +1,34 @@
 # CodeImpact project context
 
+## Current state after PR #176
+
+The owner controls commits and release decisions. The local
+[lifecycle successor](../datasets/lifecycle-flow-v1/README.md) is offline.
+The production graph, scoring, input limits and public schemas are
+unchanged. The local dashboard has a new [evidence review](DASHBOARD_REVIEW.md#lifecycle-comparison)
+and a self-contained [walkthrough](WALKTHROUGH.md). No service is deployed.
+
+The research question is whether a source-visible dependency actually
+reaches the edited operation. A fixture may return a function without
+calling it. Setup may bind a different method. Registration can be
+disabled by an option. The experimental path needs evidence in **both**
+snapshots. Conservative dependencies survive whenever a competing
+execution route is open.
+
+The earlier 426 changes informed the design. On the previous eighteen
+projects, the combined successor reduced 58 misses to nine and 106 draft
+false positives to 45. A single plugin accounts for 38 conditional
+recoveries. On 28 new changes, the successor tied its predecessor at
+99 of 126 unchanged affected tests and 72 draft false positives. The
+strict fresh improvement gate failed. These draft labels are separate
+from runtime observations. Independent human review is pending.
+
+Use the [active roadmap](BUILD_PLAN.md#next-decisions-after-lifecycle-flow).
+The following sections preserve historical decisions at the indicated
+dates. The [earlier project guide](RESEARCH_HISTORY.md) retains the
+commands and historical results moved from the landing page.
+
+
 ## Current priority — November 22, 2026
 
 The 9C literal-table and validator/export slices merged through PRs #20 and #21.

@@ -1,0 +1,650 @@
+{
+  "change_url": "https://github.com/kieran-ryan/pyprojectsort/commit/5a32b3fa36aea43c8be156f8738f9557c1987754",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_main.py::test_check_format_needed",
+        "tests/test_main.py::test_check_option_reformat_needed",
+        "tests/test_main.py::test_check_option_reformat_not_needed",
+        "tests/test_main.py::test_check_would_reformat",
+        "tests/test_main.py::test_default_filename",
+        "tests/test_main.py::test_diff_option_reformat_needed",
+        "tests/test_main.py::test_diff_option_reformat_not_needed",
+        "tests/test_main.py::test_diff_would_reformat",
+        "tests/test_main.py::test_invalid_config_file_path",
+        "tests/test_main.py::test_main_with_check_and_diff_options",
+        "tests/test_main.py::test_main_with_file_reformatted",
+        "tests/test_main.py::test_main_with_file_unchanged",
+        "tests/test_main.py::test_reformat_pyproject",
+        "tests/test_main.py::test_valid_config_file_path",
+        "tests/test_main.py::test_version",
+        "tests/test_pyprojectsort.py::test_package",
+        "tests/test_version.py::test_version_is_valid"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 17,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_main.py::test_check_format_needed",
+        "tests/test_main.py::test_check_option_reformat_needed",
+        "tests/test_main.py::test_check_option_reformat_not_needed",
+        "tests/test_main.py::test_check_would_reformat",
+        "tests/test_main.py::test_default_filename",
+        "tests/test_main.py::test_diff_option_reformat_needed",
+        "tests/test_main.py::test_diff_option_reformat_not_needed",
+        "tests/test_main.py::test_diff_would_reformat",
+        "tests/test_main.py::test_invalid_config_file_path",
+        "tests/test_main.py::test_main_with_check_and_diff_options",
+        "tests/test_main.py::test_main_with_file_reformatted",
+        "tests/test_main.py::test_main_with_file_unchanged",
+        "tests/test_main.py::test_reformat_pyproject",
+        "tests/test_main.py::test_valid_config_file_path",
+        "tests/test_main.py::test_version",
+        "tests/test_pyprojectsort.py::test_package",
+        "tests/test_version.py::test_version_is_valid"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 17,
+      "unparseable_files": []
+    }
+  },
+  "id": "life_toml",
+  "inputs": {
+    "base": {
+      "files": {
+        "pyprojectsort/__init__.py": "\"\"\"Top-level package of `pyprojectsort`.\"\"\"\n\nfrom __future__ import annotations\n\nfrom .__version__ import __version__\nfrom .main import reformat_pyproject\n\n__all__ = (\"__version__\", \"reformat_pyproject\")\n",
+        "pyprojectsort/__main__.py": "\"\"\"Entry point to run pyprojectsort.\"\"\"\n\nfrom __future__ import annotations\n\nfrom .main import main\n\nif __name__ == \"__main__\":\n    main()\n",
+        "pyprojectsort/__version__.py": "\"\"\"Package version.\n\nThis package uses Semantic Versioning, see: https://semver.org.\n\"\"\"\n\nfrom __future__ import annotations\n\nMAJOR = 0\nMINOR = 4\nMICRO = 0\n\n__version__ = f\"{MAJOR}.{MINOR}.{MICRO}\"\n",
+        "pyprojectsort/main.py": "\"\"\"pyprojectsort implementation.\"\"\"\n\nfrom __future__ import annotations\n\nimport argparse\nimport pathlib\nimport sys\nfrom difflib import unified_diff\nfrom typing import Any\n\nimport natsort\nimport tomli as tomllib\nimport tomli_w\n\nfrom . import __version__\n\nDEFAULT_CONFIG = \"pyproject.toml\"\n\n\ndef _bubble_sort(array: list[dict | list]) -> list[dict | list]:\n    \"\"\"Bubble sort algorithm for sorting an array of lists or dictionaries.\n\n    Examples:\n        >>> _bubble_sort([[4, 3], [1, 2]])\n        [[1, 2], [4, 3]]\n        >>> _bubble_sort([[1.0, 3, 4], [\"1\", 2]])\n        [['1', 2], [1.0, 3, 4]]\n        >>> _bubble_sort([{\"b\": 1}, {\"a\": 2}])\n        [{'a': 2}, {'b': 1}]\n        >>> _bubble_sort([{\"a\": 2}, {\"a\": 1}])\n        [{'a': 1}, {'a': 2}]\n        >>> _bubble_sort([{\"a\": 1}, {\"a\": 2}])\n        [{'a': 1}, {'a': 2}]\n        >>> _bubble_sort([])\n        []\n    \"\"\"\n    for i in range(len(array)):\n        already_sorted = True\n        for j in range(len(array) - i - 1):\n            first = get_comparison_array(array[j])\n            second = get_comparison_array(array[j + 1])\n\n            if first == second:\n                first = get_comparison_array(array[j], values=True)\n                second = get_comparison_array(array[j + 1], values=True)\n\n            if first > second:\n                array[j], array[j + 1] = array[j + 1], array[j]\n                already_sorted = False\n\n        if already_sorted:\n            break\n    return array\n\n\ndef get_comparison_array(\n    items: list | dict,\n    values: bool = False,  # noqa: FBT001, FBT002\n) -> list[str]:\n    \"\"\"Returns an array from an iterable to be used for comparison.\n\n    Dictionary keys are returned by default, and values if specified.\n\n    Examples:\n        >>> get_comparison_array([2, 4, 5])\n        ['2', '4', '5']\n        >>> get_comparison_array({\"a\": 1, \"b\": 2})\n        ['a', 'b']\n        >>> get_comparison_array({\"a\": 1, \"b\": 2}, values=True)\n        ['1', '2']\n    \"\"\"\n    if isinstance(items, dict):\n        items = items.values() if values else items.keys()\n    return list(map(str, items))\n\n\ndef _read_cli(args: list) -> argparse.Namespace:\n    \"\"\"Parse command line arguments.\"\"\"\n    parser = argparse.ArgumentParser(\n        prog=\"pyprojectsort\",\n        description=\"Formatter for pyproject.toml files\",\n    )\n    parser.add_argument(\"file\", nargs=\"?\", default=DEFAULT_CONFIG)\n    parser.add_argument(\n        \"--version\",\n        action=\"version\",\n        version=__version__,\n        help=\"show package version and exit\",\n    )\n    parser.add_argument(\n        \"--check\",\n        help=(\n            \"Don't write the files back, just return the status. Return code 0 means\"\n            \" nothing would change. Return code 1 means the file would be reformatted\"\n        ),\n        action=\"store_true\",\n    )\n    parser.add_argument(\n        \"--diff\",\n        help=\"Don't write the files back, just output a diff of changes\",\n        action=\"store_true\",\n    )\n    return parser.parse_args(args)\n\n\ndef _read_config_file(config: pathlib.Path) -> pathlib.Path:\n    \"\"\"Check configuration file exists.\"\"\"\n    if not config.is_file():\n        print(f\"No pyproject.toml detected at path: '{config}'\")\n        sys.exit(1)\n    return config\n\n\ndef _parse_pyproject_toml(file: pathlib.Path) -> dict[str, Any]:\n    \"\"\"Parse pyproject.toml file.\"\"\"\n    with file.open(\"r\") as pyproject_file:\n        return pyproject_file.read()\n\n\ndef reformat_pyproject(pyproject: dict | list) -> dict:\n    \"\"\"Reformat pyproject toml file.\"\"\"\n    if isinstance(pyproject, dict):\n        return {\n            key: reformat_pyproject(value)\n            for key, value in natsort.natsorted(pyproject.items())\n        }\n    if isinstance(pyproject, list):\n        data_types = {bool: [], float: [], int: [], str: [], list: [], dict: []}\n\n        def update_data_type(item: Any) -> None:\n            \"\"\"Populate data types map based on item type.\"\"\"\n            data_type = type(item)\n            container = data_types[data_type]\n            container.append(reformat_pyproject(item))\n\n        list(map(update_data_type, pyproject))\n\n        return (\n            data_types[bool]\n            + sorted(data_types[int] + data_types[float], key=float)\n            + natsort.natsorted(data_types[str])\n            + _bubble_sort(data_types[list])\n            + _bubble_sort(data_types[dict])\n        )\n    return pyproject\n\n\ndef _check_format_needed(original: str, reformatted: str) -> bool:\n    \"\"\"Check if there are any differences between original and reformatted.\"\"\"\n    return original != reformatted\n\n\ndef _save_pyproject(file: pathlib.Path, pyproject: dict) -> None:\n    \"\"\"Write changes to pyproject.toml.\"\"\"\n    with file.open(\"wb\") as pyproject_file:\n        tomli_w.dump(pyproject, pyproject_file)\n\n\ndef main() -> None:\n    \"\"\"Run application.\"\"\"\n    args = _read_cli(sys.argv[1:])\n    pyproject_file = _read_config_file(pathlib.Path(args.file))\n\n    if args.diff and args.check:\n        print(\"Use of 'check' with 'diff' is redundant. Please use one or the other.\")\n        sys.exit(1)\n\n    pyproject_toml: str = _parse_pyproject_toml(pyproject_file)\n    pyproject: dict = tomllib.loads(pyproject_toml)\n    reformatted_pyproject: dict = reformat_pyproject(pyproject)\n    reformatted_pyproject_toml: str = tomli_w.dumps(reformatted_pyproject)\n\n    will_reformat = _check_format_needed(pyproject_toml, reformatted_pyproject_toml)\n\n    if args.diff:\n        if will_reformat:\n            for line in unified_diff(\n                pyproject_toml.split(\"\\n\"),\n                reformatted_pyproject_toml.split(\"\\n\"),\n            ):\n                print(line)\n            print(f\"\\n'{args.file}' would be reformatted\")\n            sys.exit(1)\n        print(f\"'{args.file}' would be left unchanged\")\n        return\n\n    if args.check:\n        if will_reformat:\n            print(f\"'{args.file}' would be reformatted\")\n            sys.exit(1)\n\n        print(f\"'{args.file}' would be left unchanged\")\n        return\n\n    if will_reformat:\n        _save_pyproject(pyproject_file, reformatted_pyproject)\n        print(f\"Reformatted '{args.file}'\")\n        sys.exit(1)\n\n    print(f\"'{args.file}' left unchanged\")\n",
+        "tests/test_main.py": "\"\"\"pyprojectsort unit tests.\"\"\"\n\nfrom __future__ import annotations\n\nimport pathlib\nimport sys\nimport unittest.mock\nfrom io import StringIO\n\nimport pytest\n\nfrom pyprojectsort import __version__\nfrom pyprojectsort.main import (\n    _check_format_needed,\n    _read_cli,\n    _read_config_file,\n    main,\n    reformat_pyproject,\n)\n\n\nclass OutputCapture:\n    \"\"\"Context manager to capture console output.\"\"\"\n\n    def __init__(self) -> None:\n        \"\"\"Initialise context manager.\"\"\"\n        self.text = StringIO()\n\n    def __enter__(self):\n        \"\"\"Enter context manager.\"\"\"\n        sys.stdout = self.text\n        return self\n\n    def __exit__(self, exc_type, exc_value, exc_tb):\n        \"\"\"Exit context manager.\"\"\"\n        sys.stdout = sys.__stdout__\n        self.text = self.text.getvalue().strip(\"\\n\")\n\n\ndef test_default_filename():\n    \"\"\"Check expected default pyproject filename.\"\"\"\n    assert _read_cli([]).file == \"pyproject.toml\"\n\n\ndef test_version():\n    \"\"\"Program successfully displays package version and exits.\"\"\"\n    with pytest.raises(SystemExit) as version, OutputCapture() as output:\n        _read_cli([\"--version\"])\n\n    assert version.value.code == 0\n    assert output.text == __version__\n\n\ndef test_invalid_config_file_path():\n    \"\"\"SystemExit raised if config file path does not exist.\"\"\"\n    with pytest.raises(SystemExit) as invalid_config, OutputCapture() as output:\n        _read_config_file(pathlib.Path(\"test_data.toml\"))\n\n    assert invalid_config.value.code == 1\n    assert output.text == \"No pyproject.toml detected at path: 'test_data.toml'\"\n\n\n@unittest.mock.patch(\"pathlib.Path.is_file\")\ndef test_valid_config_file_path(is_file):\n    \"\"\"Test a valid file path is provided.\"\"\"\n    is_file.return_value = True\n    file_path = pathlib.Path(\"test_data.toml\")\n    assert _read_config_file(file_path) == file_path\n\n\ndef test_reformat_pyproject():\n    \"\"\"Test pyproject toml is reformatted.\"\"\"\n    pyproject = {\n        \"project\": {\"name\": \"pyprojectsort\"},\n        \"build-system\": {\"name\": \"flit\"},\n        \"tool.pylint\": {\"ignore\": [\"docs\", \"tests\", \"venv\", 1, 1.1, {}]},\n        \"tool.black\": {\"line_length\": 88},\n    }\n\n    # TODO(@kieran-ryan): Amend test to validate order\n    sorted_pyproject = {\n        \"build-system\": {\"name\": \"flit\"},\n        \"project\": {\"name\": \"pyprojectsort\"},\n        \"tool.black\": {\"line_length\": 88},\n        \"tool.pylint\": {\"ignore\": [1, 1.1, \"docs\", \"tests\", \"venv\", {}]},\n    }\n    assert reformat_pyproject(pyproject) == sorted_pyproject\n\n\nclass CLIArgs:\n    \"\"\"Test class for command line arguments.\"\"\"\n\n    def __init__(\n        self,\n        file: str = \"test_data.toml\",\n        check: bool | None = None,\n        diff: bool | None = None,\n    ):\n        \"\"\"Initialise test data arguments.\"\"\"\n        self.file = file\n        self.check = check\n        self.diff = diff\n\n\n@unittest.mock.patch(\"pyprojectsort.main._read_config_file\")\n@unittest.mock.patch(\"pyprojectsort.main._read_cli\")\ndef test_main_with_check_and_diff_options(read_cli, read_config):\n    \"\"\"SystemExit with error code if both check and diff CLI options provided.\"\"\"\n    args = CLIArgs(check=True, diff=True)\n    read_cli.return_value = args\n\n    with pytest.raises(SystemExit) as reformatted, OutputCapture() as output:\n        main()\n\n    assert reformatted.value.code == 1\n    assert (\n        output.text\n        == \"Use of 'check' with 'diff' is redundant. Please use one or the other.\"\n    )\n\n\n@unittest.mock.patch(\"pyprojectsort.main._save_pyproject\")\n@unittest.mock.patch(\"pyprojectsort.main.reformat_pyproject\")\n@unittest.mock.patch(\"pyprojectsort.main._parse_pyproject_toml\")\n@unittest.mock.patch(\"pyprojectsort.main._read_config_file\")\n@unittest.mock.patch(\"pyprojectsort.main._read_cli\")\ndef test_main_with_file_reformatted(\n    read_cli,\n    read_config,\n    parse_pyproject,\n    reformat_pyproject,\n    save_project,\n):\n    \"\"\"Test file reformatted.\"\"\"\n    args = CLIArgs()\n    read_cli.return_value = args\n    read_config.return_value = pathlib.Path()\n    parse_pyproject.return_value = \"change = 1\"\n    reformat_pyproject.return_value = {\"change\": 1}\n\n    with pytest.raises(SystemExit) as reformatted, OutputCapture() as output:\n        main()\n\n    assert reformatted.value.code == 1\n    assert f\"Reformatted '{args.file}'\" in output.text\n\n\n@unittest.mock.patch(\"pyprojectsort.main._save_pyproject\")\n@unittest.mock.patch(\"pyprojectsort.main.reformat_pyproject\")\n@unittest.mock.patch(\"pyprojectsort.main._parse_pyproject_toml\")\n@unittest.mock.patch(\"pyprojectsort.main._read_config_file\")\n@unittest.mock.patch(\"pyprojectsort.main._read_cli\")\ndef test_main_with_file_unchanged(\n    read_cli,\n    read_config,\n    parse_pyproject,\n    reformat_pyproject,\n    save_pyproject,\n):\n    \"\"\"Test file left unchanged.\"\"\"\n    args = CLIArgs()\n    read_cli.return_value = args\n    read_config.return_value = pathlib.Path()\n    parse_pyproject.return_value = \"\"\n    reformat_pyproject.return_value = {}\n\n    with OutputCapture() as output:\n        main()\n\n    assert f\"'{args.file}' left unchanged\" in output.text\n\n\n@unittest.mock.patch(\"pyprojectsort.main.reformat_pyproject\")\n@unittest.mock.patch(\"pyprojectsort.main._parse_pyproject_toml\")\n@unittest.mock.patch(\"pyprojectsort.main._read_config_file\")\n@unittest.mock.patch(\"pyprojectsort.main._read_cli\")\ndef test_check_option_reformat_needed(\n    read_cli,\n    read_config,\n    parse_pyproject,\n    reformat_pyproject,\n):\n    \"\"\"Test --check option when reformat occurs.\"\"\"\n    args = CLIArgs(check=True)\n    read_cli.return_value = args\n    read_config.return_value = pathlib.Path()\n    parse_pyproject.return_value = \"change = 1\"\n    reformat_pyproject.return_value = {\"change\": 1}\n\n    with pytest.raises(SystemExit) as would_reformat, OutputCapture() as output:\n        main()\n\n    assert f\"'{args.file}' would be reformatted\" in output.text\n    assert would_reformat.value.code == 1\n\n\n@pytest.mark.parametrize(\n    (\"original\"),\n    [\n        ('unsorted = [\\n    \"tests\",\\n    \"docs\",\\n]\\n'),\n        ('not-indented = [\\n    \"docs\",\\n\"tests\",\\n]\\n'),\n        ('no-trailing-comma = [\\n    \"docs\",\\n    \"tests\"\\n]\\n'),\n        ('not-line-per-list-value = [\"docs\",\"tests\"]\\n'),\n        ('extra_spaces =   \"value\"\\n'),\n        ('no-newline-at-end-of-file = \"value\"'),\n        (\"single-quotes = 'value'\\n\"),\n    ],\n)\n@unittest.mock.patch(\"pyprojectsort.main._parse_pyproject_toml\")\n@unittest.mock.patch(\"pyprojectsort.main._read_config_file\")\n@unittest.mock.patch(\"pyprojectsort.main._read_cli\")\ndef test_check_would_reformat(\n    read_cli,\n    read_config,\n    parse_pyproject,\n    original,\n):\n    \"\"\"Test --check option when reformat occurs.\"\"\"\n    args = CLIArgs(check=True)\n    read_cli.return_value = args\n    read_config.return_value = pathlib.Path()\n    parse_pyproject.return_value = original\n\n    with pytest.raises(SystemExit) as would_reformat, OutputCapture() as output:\n        main()\n    print(output.text)\n    assert f\"'{args.file}' would be reformatted\" in output.text\n    assert would_reformat.value.code == 1\n\n\n@unittest.mock.patch(\"pyprojectsort.main.reformat_pyproject\")\n@unittest.mock.patch(\"pyprojectsort.main._parse_pyproject_toml\")\n@unittest.mock.patch(\"pyprojectsort.main._read_config_file\")\n@unittest.mock.patch(\"pyprojectsort.main._read_cli\")\ndef test_check_option_reformat_not_needed(\n    read_cli,\n    read_config,\n    parse_pyproject,\n    reformat_pyproject,\n):\n    \"\"\"Test --check option when reformat is not needed.\"\"\"\n    args = CLIArgs(check=True)\n    read_cli.return_value = args\n    read_config.return_value = pathlib.Path()\n    parse_pyproject.return_value = \"unchanged = 1\\n\"\n    reformat_pyproject.return_value = {\"unchanged\": 1}\n\n    with OutputCapture() as output:\n        main()\n\n    assert f\"'{args.file}' would be left unchanged\" in output.text\n\n\n@unittest.mock.patch(\"pyprojectsort.main.reformat_pyproject\")\n@unittest.mock.patch(\"pyprojectsort.main._parse_pyproject_toml\")\n@unittest.mock.patch(\"pyprojectsort.main._read_config_file\")\n@unittest.mock.patch(\"pyprojectsort.main._read_cli\")\ndef test_diff_option_reformat_needed(\n    read_cli,\n    read_config,\n    parse_pyproject,\n    reformat_pyproject,\n):\n    \"\"\"Test --diff option when reformat occurs.\"\"\"\n    args = CLIArgs(diff=True)\n    read_cli.return_value = args\n    read_config.return_value = pathlib.Path()\n    parse_pyproject.return_value = \"change = 1\"\n    reformat_pyproject.return_value = {\"change\": 1}\n\n    with pytest.raises(SystemExit) as would_reformat, OutputCapture() as output:\n        main()\n\n    assert f\"'{args.file}' would be reformatted\" in output.text\n    assert would_reformat.value.code == 1\n\n\n@pytest.mark.parametrize(\n    (\"original\"),\n    [\n        ('unsorted = [\\n    \"tests\",\\n    \"docs\",\\n]\\n'),\n        ('not-indented = [\\n    \"docs\",\\n\"tests\",\\n]\\n'),\n        ('no-trailing-comma = [\\n    \"docs\",\\n    \"tests\"\\n]\\n'),\n        ('not-line-per-list-value = [\"docs\",\"tests\"]\\n'),\n        ('extra_spaces =   \"value\"\\n'),\n        ('no-newline-at-end-of-file = \"value\"'),\n        (\"single-quotes = 'value'\\n\"),\n    ],\n)\n@unittest.mock.patch(\"pyprojectsort.main._parse_pyproject_toml\")\n@unittest.mock.patch(\"pyprojectsort.main._read_config_file\")\n@unittest.mock.patch(\"pyprojectsort.main._read_cli\")\ndef test_diff_would_reformat(\n    read_cli,\n    read_config,\n    parse_pyproject,\n    original,\n):\n    \"\"\"Test --diff option when reformat occurs.\"\"\"\n    args = CLIArgs(diff=True)\n    read_cli.return_value = args\n    read_config.return_value = pathlib.Path()\n    parse_pyproject.return_value = original\n\n    with pytest.raises(SystemExit) as would_reformat, OutputCapture() as output:\n        main()\n    print(output.text)\n    assert f\"'{args.file}' would be reformatted\" in output.text\n    assert would_reformat.value.code == 1\n\n\n@unittest.mock.patch(\"pyprojectsort.main.reformat_pyproject\")\n@unittest.mock.patch(\"pyprojectsort.main._parse_pyproject_toml\")\n@unittest.mock.patch(\"pyprojectsort.main._read_config_file\")\n@unittest.mock.patch(\"pyprojectsort.main._read_cli\")\ndef test_diff_option_reformat_not_needed(\n    read_cli,\n    read_config,\n    parse_pyproject,\n    reformat_pyproject,\n):\n    \"\"\"Test --diff option when reformat is not needed.\"\"\"\n    args = CLIArgs(diff=True)\n    read_cli.return_value = args\n    read_config.return_value = pathlib.Path()\n    parse_pyproject.return_value = \"unchanged = 1\\n\"\n    reformat_pyproject.return_value = {\"unchanged\": 1}\n\n    with OutputCapture() as output:\n        main()\n\n    assert f\"'{args.file}' would be left unchanged\" in output.text\n\n\n@pytest.mark.parametrize(\n    (\"original\", \"reformatted\", \"expected_result\"),\n    [\n        (\n            '[tool.pylint]\\nignore = [\\n\\t\"tests\",\\n\\t\"docs\",\\n]',\n            '[tool.pylint]\\nignore = [\\n\\t\"tests\",\\n\\t\"docs\",\\n]',\n            False,\n        ),\n        (\n            '[tool.pylint]\\nignore = [\\n\\t\"tests\",\\n\\t\"docs\",\\n]',\n            '[tool.pylint]\\nignore = [\\n\\t\"docs\",\\n\\t\"tests\",\\n]',\n            True,\n        ),\n    ],\n)\ndef test_check_format_needed(original, reformatted, expected_result):\n    \"\"\"Test _check_format_needed function with different test cases.\"\"\"\n    assert _check_format_needed(original, reformatted) == expected_result\n",
+        "tests/test_pyprojectsort.py": "\"\"\"Package top-level unit tests.\"\"\"\n\nfrom __future__ import annotations\n\nimport pyprojectsort\n\n\ndef test_package():\n    \"\"\"Package top-level contains version information.\"\"\"\n    assert \"__version__\" in pyprojectsort.__all__\n",
+        "tests/test_version.py": "\"\"\"Package version unit tests.\"\"\"\n\nfrom __future__ import annotations\n\nimport packaging.version\nimport pytest\n\nfrom pyprojectsort.__version__ import __version__\n\n\n@pytest.mark.parametrize(\n    (\"version_component\", \"version_type\"),\n    [\n        (packaging.version.parse(__version__), packaging.version.Version),\n        (packaging.version.parse(__version__).major, int),\n        (packaging.version.parse(__version__).minor, int),\n        (packaging.version.parse(__version__).micro, int),\n    ],\n)\ndef test_version_is_valid(version_component, version_type):\n    \"\"\"Package version is valid.\"\"\"\n    assert isinstance(version_component, version_type)\n"
+      }
+    },
+    "head": {
+      "files": {
+        "pyprojectsort/__init__.py": "\"\"\"Top-level package of `pyprojectsort`.\"\"\"\n\nfrom __future__ import annotations\n\nfrom .__version__ import __version__\nfrom .main import reformat_pyproject\n\n__all__ = (\"__version__\", \"reformat_pyproject\")\n",
+        "pyprojectsort/__main__.py": "\"\"\"Entry point to run pyprojectsort.\"\"\"\n\nfrom __future__ import annotations\n\nfrom .main import main\n\nif __name__ == \"__main__\":\n    main()\n",
+        "pyprojectsort/__version__.py": "\"\"\"Package version.\n\nThis package uses Semantic Versioning, see: https://semver.org.\n\"\"\"\n\nfrom __future__ import annotations\n\nMAJOR = 0\nMINOR = 4\nMICRO = 0\n\n__version__ = f\"{MAJOR}.{MINOR}.{MICRO}\"\n",
+        "pyprojectsort/main.py": "\"\"\"pyprojectsort implementation.\"\"\"\n\nfrom __future__ import annotations\n\nimport argparse\nimport pathlib\nimport sys\nfrom difflib import unified_diff\nfrom typing import Any\n\nimport natsort\nimport tomli as tomllib\nimport tomli_w\n\nfrom . import __version__\n\nDEFAULT_CONFIG = \"pyproject.toml\"\n\n\ndef _bubble_sort(array: list[dict | list]) -> list[dict | list]:\n    \"\"\"Bubble sort algorithm for sorting an array of lists or dictionaries.\n\n    Examples:\n        >>> _bubble_sort([[4, 3], [1, 2]])\n        [[1, 2], [4, 3]]\n        >>> _bubble_sort([[1.0, 3, 4], [\"1\", 2]])\n        [['1', 2], [1.0, 3, 4]]\n        >>> _bubble_sort([{\"b\": 1}, {\"a\": 2}])\n        [{'a': 2}, {'b': 1}]\n        >>> _bubble_sort([{\"a\": 2}, {\"a\": 1}])\n        [{'a': 1}, {'a': 2}]\n        >>> _bubble_sort([{\"a\": 1}, {\"a\": 2}])\n        [{'a': 1}, {'a': 2}]\n        >>> _bubble_sort([])\n        []\n    \"\"\"\n    for i in range(len(array)):\n        already_sorted = True\n        for j in range(len(array) - i - 1):\n            first = get_comparison_array(array[j])\n            second = get_comparison_array(array[j + 1])\n\n            if first == second:\n                first = get_comparison_array(array[j], values=True)\n                second = get_comparison_array(array[j + 1], values=True)\n\n            if first > second:\n                array[j], array[j + 1] = array[j + 1], array[j]\n                already_sorted = False\n\n        if already_sorted:\n            break\n    return array\n\n\ndef get_comparison_array(\n    items: list | dict,\n    values: bool = False,  # noqa: FBT001, FBT002\n) -> list[str]:\n    \"\"\"Returns an array from an iterable to be used for comparison.\n\n    Dictionary keys are returned by default, and values if specified.\n\n    Examples:\n        >>> get_comparison_array([2, 4, 5])\n        ['2', '4', '5']\n        >>> get_comparison_array({\"a\": 1, \"b\": 2})\n        ['a', 'b']\n        >>> get_comparison_array({\"a\": 1, \"b\": 2}, values=True)\n        ['1', '2']\n    \"\"\"\n    if isinstance(items, dict):\n        items = items.values() if values else items.keys()\n    return list(map(str, items))\n\n\ndef _read_cli(args: list) -> argparse.Namespace:\n    \"\"\"Parse command line arguments.\"\"\"\n    parser = argparse.ArgumentParser(\n        prog=\"pyprojectsort\",\n        description=\"Formatter for pyproject.toml files\",\n    )\n    parser.add_argument(\"file\", nargs=\"?\", default=DEFAULT_CONFIG)\n    parser.add_argument(\n        \"--version\",\n        action=\"version\",\n        version=__version__,\n        help=\"show package version and exit\",\n    )\n    parser.add_argument(\n        \"--check\",\n        help=(\n            \"Don't write the files back, just return the status. Return code 0 means\"\n            \" nothing would change. Return code 1 means the file would be reformatted\"\n        ),\n        action=\"store_true\",\n    )\n    parser.add_argument(\n        \"--diff\",\n        help=\"Don't write the files back, just output a diff of changes\",\n        action=\"store_true\",\n    )\n    return parser.parse_args(args)\n\n\ndef _read_config_file(config: pathlib.Path) -> pathlib.Path:\n    \"\"\"Check configuration file exists.\"\"\"\n    if not config.is_file():\n        print(f\"No pyproject.toml detected at path: '{config}'\")\n        sys.exit(1)\n    return config\n\n\ndef _parse_pyproject_toml(file: pathlib.Path) -> dict[str, Any]:\n    \"\"\"Parse pyproject.toml file.\"\"\"\n    with file.open(\"r\") as pyproject_file:\n        return pyproject_file.read()\n\n\ndef reformat_pyproject(pyproject: dict | list) -> dict:\n    \"\"\"Reformat pyproject toml file.\"\"\"\n    if isinstance(pyproject, dict):\n        return {\n            key: reformat_pyproject(value)\n            for key, value in natsort.natsorted(pyproject.items())\n        }\n    if isinstance(pyproject, list):\n        data_types = {bool: [], float: [], int: [], str: [], list: [], dict: []}\n\n        def update_data_type(item: Any) -> None:\n            \"\"\"Populate data types map based on item type.\"\"\"\n            data_type = type(item)\n            container = data_types[data_type]\n            container.append(reformat_pyproject(item))\n\n        list(map(update_data_type, pyproject))\n\n        return (\n            data_types[bool]\n            + sorted(data_types[int] + data_types[float], key=float)\n            + natsort.natsorted(data_types[str])\n            + _bubble_sort(data_types[list])\n            + _bubble_sort(data_types[dict])\n        )\n    return pyproject\n\n\ndef _check_format_needed(original: str, reformatted: str) -> bool:\n    \"\"\"Check if there are any differences between original and reformatted.\"\"\"\n    return original != reformatted\n\n\ndef _save_pyproject(file: pathlib.Path, pyproject: dict) -> None:\n    \"\"\"Write changes to pyproject.toml.\"\"\"\n    with file.open(\"wb\") as pyproject_file:\n        tomli_w.dump(pyproject, pyproject_file)\n\n\ndef main() -> None:\n    \"\"\"Run application.\"\"\"\n    args = _read_cli(sys.argv[1:])\n    pyproject_file = _read_config_file(pathlib.Path(args.file))\n\n    if args.diff and args.check:\n        print(\"Use of 'check' with 'diff' is redundant. Please use one or the other.\")\n        sys.exit(1)\n\n    text: str = _parse_pyproject_toml(pyproject_file)\n    toml: dict = tomllib.loads(text)\n    toml_reformatted: dict = reformat_pyproject(toml)\n    text_reformatted: str = tomli_w.dumps(toml_reformatted)\n\n    will_reformat = _check_format_needed(text, text_reformatted)\n\n    if args.diff:\n        if will_reformat:\n            for line in unified_diff(text.split(\"\\n\"), text_reformatted.split(\"\\n\")):\n                print(line)\n            print(f\"\\n'{args.file}' would be reformatted\")\n            sys.exit(1)\n        print(f\"'{args.file}' would be left unchanged\")\n        return\n\n    if args.check:\n        if will_reformat:\n            print(f\"'{args.file}' would be reformatted\")\n            sys.exit(1)\n\n        print(f\"'{args.file}' would be left unchanged\")\n        return\n\n    if will_reformat:\n        _save_pyproject(pyproject_file, toml_reformatted)\n        print(f\"Reformatted '{args.file}'\")\n        sys.exit(1)\n\n    print(f\"'{args.file}' left unchanged\")\n",
+        "tests/test_main.py": "\"\"\"pyprojectsort unit tests.\"\"\"\n\nfrom __future__ import annotations\n\nimport pathlib\nimport sys\nimport unittest.mock\nfrom io import StringIO\n\nimport pytest\n\nfrom pyprojectsort import __version__\nfrom pyprojectsort.main import (\n    _check_format_needed,\n    _read_cli,\n    _read_config_file,\n    main,\n    reformat_pyproject,\n)\n\n\nclass OutputCapture:\n    \"\"\"Context manager to capture console output.\"\"\"\n\n    def __init__(self) -> None:\n        \"\"\"Initialise context manager.\"\"\"\n        self.text = StringIO()\n\n    def __enter__(self):\n        \"\"\"Enter context manager.\"\"\"\n        sys.stdout = self.text\n        return self\n\n    def __exit__(self, exc_type, exc_value, exc_tb):\n        \"\"\"Exit context manager.\"\"\"\n        sys.stdout = sys.__stdout__\n        self.text = self.text.getvalue().strip(\"\\n\")\n\n\ndef test_default_filename():\n    \"\"\"Check expected default pyproject filename.\"\"\"\n    assert _read_cli([]).file == \"pyproject.toml\"\n\n\ndef test_version():\n    \"\"\"Program successfully displays package version and exits.\"\"\"\n    with pytest.raises(SystemExit) as version, OutputCapture() as output:\n        _read_cli([\"--version\"])\n\n    assert version.value.code == 0\n    assert output.text == __version__\n\n\ndef test_invalid_config_file_path():\n    \"\"\"SystemExit raised if config file path does not exist.\"\"\"\n    with pytest.raises(SystemExit) as invalid_config, OutputCapture() as output:\n        _read_config_file(pathlib.Path(\"test_data.toml\"))\n\n    assert invalid_config.value.code == 1\n    assert output.text == \"No pyproject.toml detected at path: 'test_data.toml'\"\n\n\n@unittest.mock.patch(\"pathlib.Path.is_file\")\ndef test_valid_config_file_path(is_file):\n    \"\"\"Test a valid file path is provided.\"\"\"\n    is_file.return_value = True\n    file_path = pathlib.Path(\"test_data.toml\")\n    assert _read_config_file(file_path) == file_path\n\n\ndef test_reformat_pyproject():\n    \"\"\"Test pyproject toml is reformatted.\"\"\"\n    pyproject = {\n        \"project\": {\"name\": \"pyprojectsort\"},\n        \"build-system\": {\"name\": \"flit\"},\n        \"tool.pylint\": {\"ignore\": [\"docs\", \"tests\", \"venv\", 1, 1.1, {}]},\n        \"tool.black\": {\"line_length\": 88},\n    }\n\n    # TODO(@kieran-ryan): Amend test to validate order\n    sorted_pyproject = {\n        \"build-system\": {\"name\": \"flit\"},\n        \"project\": {\"name\": \"pyprojectsort\"},\n        \"tool.black\": {\"line_length\": 88},\n        \"tool.pylint\": {\"ignore\": [1, 1.1, \"docs\", \"tests\", \"venv\", {}]},\n    }\n    assert reformat_pyproject(pyproject) == sorted_pyproject\n\n\nclass CLIArgs:\n    \"\"\"Test class for command line arguments.\"\"\"\n\n    def __init__(\n        self,\n        file: str = \"test_data.toml\",\n        check: bool | None = None,\n        diff: bool | None = None,\n    ):\n        \"\"\"Initialise test data arguments.\"\"\"\n        self.file = file\n        self.check = check\n        self.diff = diff\n\n\n@unittest.mock.patch(\"pyprojectsort.main._read_config_file\")\n@unittest.mock.patch(\"pyprojectsort.main._read_cli\")\ndef test_main_with_check_and_diff_options(read_cli, read_config):\n    \"\"\"SystemExit with error code if both check and diff CLI options provided.\"\"\"\n    args = CLIArgs(check=True, diff=True)\n    read_cli.return_value = args\n\n    with pytest.raises(SystemExit) as reformatted, OutputCapture() as output:\n        main()\n\n    assert reformatted.value.code == 1\n    assert (\n        output.text\n        == \"Use of 'check' with 'diff' is redundant. Please use one or the other.\"\n    )\n\n\n@unittest.mock.patch(\"pyprojectsort.main._save_pyproject\")\n@unittest.mock.patch(\"pyprojectsort.main.reformat_pyproject\")\n@unittest.mock.patch(\"pyprojectsort.main._parse_pyproject_toml\")\n@unittest.mock.patch(\"pyprojectsort.main._read_config_file\")\n@unittest.mock.patch(\"pyprojectsort.main._read_cli\")\ndef test_main_with_file_reformatted(\n    read_cli,\n    read_config,\n    parse_pyproject,\n    reformat_pyproject,\n    save_project,\n):\n    \"\"\"Test file reformatted.\"\"\"\n    args = CLIArgs()\n    read_cli.return_value = args\n    read_config.return_value = pathlib.Path()\n    parse_pyproject.return_value = \"change = 1\"\n    reformat_pyproject.return_value = {\"change\": 1}\n\n    with pytest.raises(SystemExit) as reformatted, OutputCapture() as output:\n        main()\n\n    assert reformatted.value.code == 1\n    assert f\"Reformatted '{args.file}'\" in output.text\n\n\n@unittest.mock.patch(\"pyprojectsort.main._save_pyproject\")\n@unittest.mock.patch(\"pyprojectsort.main.reformat_pyproject\")\n@unittest.mock.patch(\"pyprojectsort.main._parse_pyproject_toml\")\n@unittest.mock.patch(\"pyprojectsort.main._read_config_file\")\n@unittest.mock.patch(\"pyprojectsort.main._read_cli\")\ndef test_main_with_file_unchanged(\n    read_cli,\n    read_config,\n    parse_pyproject,\n    reformat_pyproject,\n    save_pyproject,\n):\n    \"\"\"Test file left unchanged.\"\"\"\n    args = CLIArgs()\n    read_cli.return_value = args\n    read_config.return_value = pathlib.Path()\n    parse_pyproject.return_value = \"\"\n    reformat_pyproject.return_value = {}\n\n    with OutputCapture() as output:\n        main()\n\n    assert f\"'{args.file}' left unchanged\" in output.text\n\n\n@unittest.mock.patch(\"pyprojectsort.main.reformat_pyproject\")\n@unittest.mock.patch(\"pyprojectsort.main._parse_pyproject_toml\")\n@unittest.mock.patch(\"pyprojectsort.main._read_config_file\")\n@unittest.mock.patch(\"pyprojectsort.main._read_cli\")\ndef test_check_option_reformat_needed(\n    read_cli,\n    read_config,\n    parse_pyproject,\n    reformat_pyproject,\n):\n    \"\"\"Test --check option when reformat occurs.\"\"\"\n    args = CLIArgs(check=True)\n    read_cli.return_value = args\n    read_config.return_value = pathlib.Path()\n    parse_pyproject.return_value = \"change = 1\"\n    reformat_pyproject.return_value = {\"change\": 1}\n\n    with pytest.raises(SystemExit) as would_reformat, OutputCapture() as output:\n        main()\n\n    assert f\"'{args.file}' would be reformatted\" in output.text\n    assert would_reformat.value.code == 1\n\n\n@pytest.mark.parametrize(\n    (\"original\"),\n    [\n        ('unsorted = [\\n    \"tests\",\\n    \"docs\",\\n]\\n'),\n        ('not-indented = [\\n    \"docs\",\\n\"tests\",\\n]\\n'),\n        ('no-trailing-comma = [\\n    \"docs\",\\n    \"tests\"\\n]\\n'),\n        ('not-line-per-list-value = [\"docs\",\"tests\"]\\n'),\n        ('extra_spaces =   \"value\"\\n'),\n        ('no-newline-at-end-of-file = \"value\"'),\n        (\"single-quotes = 'value'\\n\"),\n    ],\n)\n@unittest.mock.patch(\"pyprojectsort.main._parse_pyproject_toml\")\n@unittest.mock.patch(\"pyprojectsort.main._read_config_file\")\n@unittest.mock.patch(\"pyprojectsort.main._read_cli\")\ndef test_check_would_reformat(\n    read_cli,\n    read_config,\n    parse_pyproject,\n    original,\n):\n    \"\"\"Test --check option when reformat occurs.\"\"\"\n    args = CLIArgs(check=True)\n    read_cli.return_value = args\n    read_config.return_value = pathlib.Path()\n    parse_pyproject.return_value = original\n\n    with pytest.raises(SystemExit) as would_reformat, OutputCapture() as output:\n        main()\n    print(output.text)\n    assert f\"'{args.file}' would be reformatted\" in output.text\n    assert would_reformat.value.code == 1\n\n\n@unittest.mock.patch(\"pyprojectsort.main.reformat_pyproject\")\n@unittest.mock.patch(\"pyprojectsort.main._parse_pyproject_toml\")\n@unittest.mock.patch(\"pyprojectsort.main._read_config_file\")\n@unittest.mock.patch(\"pyprojectsort.main._read_cli\")\ndef test_check_option_reformat_not_needed(\n    read_cli,\n    read_config,\n    parse_pyproject,\n    reformat_pyproject,\n):\n    \"\"\"Test --check option when reformat is not needed.\"\"\"\n    args = CLIArgs(check=True)\n    read_cli.return_value = args\n    read_config.return_value = pathlib.Path()\n    parse_pyproject.return_value = \"unchanged = 1\\n\"\n    reformat_pyproject.return_value = {\"unchanged\": 1}\n\n    with OutputCapture() as output:\n        main()\n\n    assert f\"'{args.file}' would be left unchanged\" in output.text\n\n\n@unittest.mock.patch(\"pyprojectsort.main.reformat_pyproject\")\n@unittest.mock.patch(\"pyprojectsort.main._parse_pyproject_toml\")\n@unittest.mock.patch(\"pyprojectsort.main._read_config_file\")\n@unittest.mock.patch(\"pyprojectsort.main._read_cli\")\ndef test_diff_option_reformat_needed(\n    read_cli,\n    read_config,\n    parse_pyproject,\n    reformat_pyproject,\n):\n    \"\"\"Test --diff option when reformat occurs.\"\"\"\n    args = CLIArgs(diff=True)\n    read_cli.return_value = args\n    read_config.return_value = pathlib.Path()\n    parse_pyproject.return_value = \"change = 1\"\n    reformat_pyproject.return_value = {\"change\": 1}\n\n    with pytest.raises(SystemExit) as would_reformat, OutputCapture() as output:\n        main()\n\n    assert f\"'{args.file}' would be reformatted\" in output.text\n    assert would_reformat.value.code == 1\n\n\n@pytest.mark.parametrize(\n    (\"original\"),\n    [\n        ('unsorted = [\\n    \"tests\",\\n    \"docs\",\\n]\\n'),\n        ('not-indented = [\\n    \"docs\",\\n\"tests\",\\n]\\n'),\n        ('no-trailing-comma = [\\n    \"docs\",\\n    \"tests\"\\n]\\n'),\n        ('not-line-per-list-value = [\"docs\",\"tests\"]\\n'),\n        ('extra_spaces =   \"value\"\\n'),\n        ('no-newline-at-end-of-file = \"value\"'),\n        (\"single-quotes = 'value'\\n\"),\n    ],\n)\n@unittest.mock.patch(\"pyprojectsort.main._parse_pyproject_toml\")\n@unittest.mock.patch(\"pyprojectsort.main._read_config_file\")\n@unittest.mock.patch(\"pyprojectsort.main._read_cli\")\ndef test_diff_would_reformat(\n    read_cli,\n    read_config,\n    parse_pyproject,\n    original,\n):\n    \"\"\"Test --diff option when reformat occurs.\"\"\"\n    args = CLIArgs(diff=True)\n    read_cli.return_value = args\n    read_config.return_value = pathlib.Path()\n    parse_pyproject.return_value = original\n\n    with pytest.raises(SystemExit) as would_reformat, OutputCapture() as output:\n        main()\n    print(output.text)\n    assert f\"'{args.file}' would be reformatted\" in output.text\n    assert would_reformat.value.code == 1\n\n\n@unittest.mock.patch(\"pyprojectsort.main.reformat_pyproject\")\n@unittest.mock.patch(\"pyprojectsort.main._parse_pyproject_toml\")\n@unittest.mock.patch(\"pyprojectsort.main._read_config_file\")\n@unittest.mock.patch(\"pyprojectsort.main._read_cli\")\ndef test_diff_option_reformat_not_needed(\n    read_cli,\n    read_config,\n    parse_pyproject,\n    reformat_pyproject,\n):\n    \"\"\"Test --diff option when reformat is not needed.\"\"\"\n    args = CLIArgs(diff=True)\n    read_cli.return_value = args\n    read_config.return_value = pathlib.Path()\n    parse_pyproject.return_value = \"unchanged = 1\\n\"\n    reformat_pyproject.return_value = {\"unchanged\": 1}\n\n    with OutputCapture() as output:\n        main()\n\n    assert f\"'{args.file}' would be left unchanged\" in output.text\n\n\n@pytest.mark.parametrize(\n    (\"original\", \"reformatted\", \"expected_result\"),\n    [\n        (\n            '[tool.pylint]\\nignore = [\\n\\t\"tests\",\\n\\t\"docs\",\\n]',\n            '[tool.pylint]\\nignore = [\\n\\t\"tests\",\\n\\t\"docs\",\\n]',\n            False,\n        ),\n        (\n            '[tool.pylint]\\nignore = [\\n\\t\"tests\",\\n\\t\"docs\",\\n]',\n            '[tool.pylint]\\nignore = [\\n\\t\"docs\",\\n\\t\"tests\",\\n]',\n            True,\n        ),\n    ],\n)\ndef test_check_format_needed(original, reformatted, expected_result):\n    \"\"\"Test _check_format_needed function with different test cases.\"\"\"\n    assert _check_format_needed(original, reformatted) == expected_result\n",
+        "tests/test_pyprojectsort.py": "\"\"\"Package top-level unit tests.\"\"\"\n\nfrom __future__ import annotations\n\nimport pyprojectsort\n\n\ndef test_package():\n    \"\"\"Package top-level contains version information.\"\"\"\n    assert \"__version__\" in pyprojectsort.__all__\n",
+        "tests/test_version.py": "\"\"\"Package version unit tests.\"\"\"\n\nfrom __future__ import annotations\n\nimport packaging.version\nimport pytest\n\nfrom pyprojectsort.__version__ import __version__\n\n\n@pytest.mark.parametrize(\n    (\"version_component\", \"version_type\"),\n    [\n        (packaging.version.parse(__version__), packaging.version.Version),\n        (packaging.version.parse(__version__).major, int),\n        (packaging.version.parse(__version__).minor, int),\n        (packaging.version.parse(__version__).micro, int),\n    ],\n)\ndef test_version_is_valid(version_component, version_type):\n    \"\"\"Package version is valid.\"\"\"\n    assert isinstance(version_component, version_type)\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "kieran-ryan/pyprojectsort",
+  "repository_url": "https://github.com/kieran-ryan/pyprojectsort",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nbuild-backend = \"flit_core.buildapi\"\nrequires = [\n    \"flit_core >=2,<4\",\n]\n\n[dependency-groups]\ndocs = [\n    \"mkdocs-material==9.5.49\",\n    \"mkdocs-same-dir==0.1.3\",\n]\nlint = [\n    \"pre-commit==3.3.3\",\n]\ntest = [\n    \"packaging==23.1\",\n    \"pyprojectsort\",\n    \"pytest-cov==4.1.0\",\n    \"pytest==7.4.0\",\n]\n\n[project]\nauthors = [\n    { name = \"Kieran Ryan\" },\n]\nclassifiers = [\n    \"Environment :: Console\",\n    \"Intended Audience :: Developers\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Operating System :: OS Independent\",\n    \"Programming Language :: Python :: 3 :: Only\",\n    \"Programming Language :: Python :: 3.8\",\n    \"Programming Language :: Python :: 3.9\",\n    \"Programming Language :: Python :: 3.10\",\n    \"Programming Language :: Python :: 3.11\",\n    \"Programming Language :: Python :: 3.12\",\n    \"Programming Language :: Python :: 3.13\",\n    \"Topic :: Software Development :: Quality Assurance\",\n]\ndependencies = [\n    \"natsort>=8.4.0,<9\",\n    \"tomli-w>=1.0.0\",\n    \"tomli>=2.0.1,<3\",\n]\ndescription = \"Formatter for pyproject.toml files\"\ndynamic = [\n    \"version\",\n]\nkeywords = [\n    \"formatter\",\n    \"pyproject\",\n]\nname = \"pyprojectsort\"\nreadme = \"README.md\"\nrequires-python = \">=3.8\"\n\n[project.license]\nfile = \"LICENSE\"\n\n[project.scripts]\npyprojectsort = \"pyprojectsort.main:main\"\n\n[project.urls]\nChangelog = \"https://github.com/kieran-ryan/pyprojectsort/blob/main/CHANGELOG.md\"\nDocumentation = \"https://kieran-ryan.github.io/pyprojectsort\"\nSource = \"https://github.com/kieran-ryan/pyprojectsort\"\nTracker = \"https://github.com/kieran-ryan/pyprojectsort/issues\"\n\n[tool.coverage.html]\ndirectory = \".reports/coverage\"\nshow_contexts = true\n\n[tool.coverage.report]\nexclude_lines = [\n    \"if __name__ == \\\"__main__\\\":\",\n    \"if typing.TYPE_CHECKING:\",\n]\nfail_under = 75.0\nshow_missing = true\n\n[tool.coverage.run]\nbranch = true\nomit = [\n    \"*/tests/*\",\n    \"*/venv/*\",\n]\n\n[tool.coverage.xml]\noutput = \".reports/coverage.xml\"\n\n[tool.flit.module]\nname = \"pyprojectsort\"\n\n[tool.pytest.ini_options]\naddopts = \"--doctest-modules -rA --verbose --junitxml=.reports/junit.xml -o junit_family=legacy --cov-report=term --cov-report=html --cov-report=xml --cov=pyprojectsort\"\ntestpaths = [\n    \"pyprojectsort\",\n    \"tests\",\n]\n\n[tool.ruff]\ntarget-version = \"py38\"\n\n[tool.ruff.lint]\nignore = [\n    \"ANN\",\n    \"ARG\",\n    \"COM812\",\n    \"D203\",\n    \"D213\",\n    \"D406\",\n    \"D407\",\n    \"DTZ005\",\n    \"FIX002\",\n    \"G004\",\n    \"INP001\",\n    \"ISC001\",\n    \"S101\",\n    \"T201\",\n    \"TD003\",\n]\nselect = [\n    \"ALL\",\n]\n\n[tool.ruff.lint.isort]\nrequired-imports = [\n    \"from __future__ import annotations\",\n]\n\n[tool.ruff.lint.mccabe]\nmax-complexity = 10\n\n[tool.ruff.lint.pydocstyle]\nconvention = \"google\"\n\n[tool.uv]\ndefault-groups = [\n    \"docs\",\n    \"lint\",\n    \"test\",\n]\n\n[tool.uv.sources.pyprojectsort]\nworkspace = true\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nbuild-backend = \"flit_core.buildapi\"\nrequires = [\n    \"flit_core >=2,<4\",\n]\n\n[dependency-groups]\ndocs = [\n    \"mkdocs-material==9.5.49\",\n    \"mkdocs-same-dir==0.1.3\",\n]\nlint = [\n    \"pre-commit==3.3.3\",\n]\ntest = [\n    \"packaging==23.1\",\n    \"pyprojectsort\",\n    \"pytest-cov==4.1.0\",\n    \"pytest==7.4.0\",\n]\n\n[project]\nauthors = [\n    { name = \"Kieran Ryan\" },\n]\nclassifiers = [\n    \"Environment :: Console\",\n    \"Intended Audience :: Developers\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Operating System :: OS Independent\",\n    \"Programming Language :: Python :: 3 :: Only\",\n    \"Programming Language :: Python :: 3.8\",\n    \"Programming Language :: Python :: 3.9\",\n    \"Programming Language :: Python :: 3.10\",\n    \"Programming Language :: Python :: 3.11\",\n    \"Programming Language :: Python :: 3.12\",\n    \"Programming Language :: Python :: 3.13\",\n    \"Topic :: Software Development :: Quality Assurance\",\n]\ndependencies = [\n    \"natsort>=8.4.0,<9\",\n    \"tomli-w>=1.0.0\",\n    \"tomli>=2.0.1,<3\",\n]\ndescription = \"Formatter for pyproject.toml files\"\ndynamic = [\n    \"version\",\n]\nkeywords = [\n    \"formatter\",\n    \"pyproject\",\n]\nname = \"pyprojectsort\"\nreadme = \"README.md\"\nrequires-python = \">=3.8\"\n\n[project.license]\nfile = \"LICENSE\"\n\n[project.scripts]\npyprojectsort = \"pyprojectsort.main:main\"\n\n[project.urls]\nChangelog = \"https://github.com/kieran-ryan/pyprojectsort/blob/main/CHANGELOG.md\"\nDocumentation = \"https://kieran-ryan.github.io/pyprojectsort\"\nSource = \"https://github.com/kieran-ryan/pyprojectsort\"\nTracker = \"https://github.com/kieran-ryan/pyprojectsort/issues\"\n\n[tool.coverage.html]\ndirectory = \".reports/coverage\"\nshow_contexts = true\n\n[tool.coverage.report]\nexclude_lines = [\n    \"if __name__ == \\\"__main__\\\":\",\n    \"if typing.TYPE_CHECKING:\",\n]\nfail_under = 75.0\nshow_missing = true\n\n[tool.coverage.run]\nbranch = true\nomit = [\n    \"*/tests/*\",\n    \"*/venv/*\",\n]\n\n[tool.coverage.xml]\noutput = \".reports/coverage.xml\"\n\n[tool.flit.module]\nname = \"pyprojectsort\"\n\n[tool.pytest.ini_options]\naddopts = \"--doctest-modules -rA --verbose --junitxml=.reports/junit.xml -o junit_family=legacy --cov-report=term --cov-report=html --cov-report=xml --cov=pyprojectsort\"\ntestpaths = [\n    \"pyprojectsort\",\n    \"tests\",\n]\n\n[tool.ruff]\ntarget-version = \"py38\"\n\n[tool.ruff.lint]\nignore = [\n    \"ANN\",\n    \"ARG\",\n    \"COM812\",\n    \"D203\",\n    \"D213\",\n    \"D406\",\n    \"D407\",\n    \"DTZ005\",\n    \"FIX002\",\n    \"G004\",\n    \"INP001\",\n    \"ISC001\",\n    \"S101\",\n    \"T201\",\n    \"TD003\",\n]\nselect = [\n    \"ALL\",\n]\n\n[tool.ruff.lint.isort]\nrequired-imports = [\n    \"from __future__ import annotations\",\n]\n\n[tool.ruff.lint.mccabe]\nmax-complexity = 10\n\n[tool.ruff.lint.pydocstyle]\nconvention = \"google\"\n\n[tool.uv]\ndefault-groups = [\n    \"docs\",\n    \"lint\",\n    \"test\",\n]\n\n[tool.uv.sources.pyprojectsort]\nworkspace = true\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBhOWVmYjdiOGFiZDRlNjQyMWUwODQ0MWNmOWM5MWY4NmM0OTA1ZDFiCnBhcmVudCA0YWVjMmY2YzA5OTg3NWMzNzUwMzU4MTgwOTYyZDgwZDQyMmIwOGU4CnBhcmVudCBhMDk0YzViYzM0YWZiNzY4OGVhZGJjY2JhZjQ5OTk3YmE0Njc2MDBmCmF1dGhvciBLaWVyYW4gUnlhbiA8a2llcmFua2lsa2VubnlAZ21haWwuY29tPiAxNzM2NTUwNDU1ICswMDAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTczNjU1MDQ1NSArMDAwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogd3NGY0JBQUJDQUFRQlFKbmdhZzNDUkMxYVE3dXU1VWhsQUFBcHR3UUFJYVcrcXhRYUdiZVZOM0hGcDIxQnU0MAogWTJZdEdHSm92QzJyYUx6ZThYUXQ5a2t4d3hBZkc3VkhUa20wT2M4V3BmUlZ4UUNQYzNIVnB6cGs1eUFUWGJOMwogcmxWaEJiR0pDQWNFdTR3bGkyUWJiTENQMXM3amtNajQybkl4cmZDYy84NnZsVHoyNUFPYXBOb1FPQUIzdHFMMQogMTZtQlFhZGtodDJsbUJrTUtUMnFiMmFVY2JkL1Q5N2NaWW5yTldRd2w3Uy9DSC9kL3I4UmZVMlRHejl1d2xYdwogd3JZa0FqR0ppNE13bVF3NVd0RWs2Q0QxbC9VQnZMS3k0Z2FGV0k2cWR6NEpXRHp0MTB0N1RmNkI5SU90ZWpIbwogdzBHa1o0NmQ4aGJtRUtkd0s5RnNsUVRJb3pzQ3hET2I0ZmllQWh5em1ncEtxeXNuWEFRVXk5eFR4Mm1UNnh0ZAogWkYrbE00WjFIcllJbStyRG9peWgxK3pOTTg3SWdCRktJK1NTMU5zM3NSTG9RRzFWYTFaVGV5UDBDdk80UStPUQogODZMT0grSGxtcGVJdU1xYzlXZEZIUWtOVnNrMUdCdFFXTGhhczM5S0RTZmFEUjNaaUtYUlpvbGw1NWIxdjFFYwogUlc1UEFiQitHbjdHSDZTbmFBb1J0STJZSWdCK1NrL3FVNy9VRXNhK2dSMFdrYWF6dk5ZU0F5aVc1RGw5YzIrZgogTEpkaFVJV1ZqaU82aHlNbE9VMUNmMlBPMkJ1MTYwOExLUFVMUWJ1Mi94U2RYNmdnMVczTTFYUnZuWGdGa05pNwogajRPcVFGRllSYU1uMncwcTRuQTY5OEs4YXB0Ui9DRlZpWkplYXVscVMvdUVsVGs4RnVkcjZqMkxSazl4NlFjZQogeUxNbllJTnVaaFVuQnM2WTh3UUMKID1KV1EwCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKTWVyZ2UgcHVsbCByZXF1ZXN0ICM4MCBmcm9tIGtpZXJhbi1yeWFuL3JlZmFjdG9yL2luZnJhc3RydWN0dXJlCgo=",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #80 from kieran-ryan/refactor/infrastructure\n\n",
+          "parents": [
+            {
+              "sha": "4aec2f6c099875c3750358180962d80d422b08e8"
+            },
+            {
+              "sha": "a094c5bc34afb7688eadbccbaf49997ba467600f"
+            }
+          ],
+          "sha": "e90e6ee282c967555d44777878aa55961420a51b",
+          "tree": {
+            "sha": "a9efb7b8abd4e6421e08441cf9c91f86c4905d1b"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "13a207447c68413266e2ec6f26572d9c5a68597e505e6330a1c7b00068a0c65a",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2021 Kieran Ryan\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "pyprojectsort/__init__.py": "09ad750c888d693ab2f723ea48236d40f0e0e584d57b95894b95404aed81208c",
+          "pyprojectsort/__main__.py": "68e33fac7c735f37f052413e867ea97ff3b165aa7b2d0d591ec97bca1a878fcb",
+          "pyprojectsort/__version__.py": "47487c17301fe0105af4bd66eb24ec1ee557d1af775dc906f4b016fa4c536c59",
+          "pyprojectsort/main.py": "9638e1ae39b78690816c1a2e2b3437438df6d98109c1ec8acc4782aba4f0aa06",
+          "tests/test_main.py": "434113a285be1f3a9459792f434ae62a48bccd583df3c3aaf4b0bae534c6a7c4",
+          "tests/test_pyprojectsort.py": "f0ea3ad0363003d4069bc6c2c95d18ee31bab5327a57b1a9bc873403787378d3",
+          "tests/test_version.py": "a480040482e49b9192ebc8959929ef8b723ee664edd7a8196d4c51077f1f3601"
+        },
+        "tree": {
+          "sha": "a9efb7b8abd4e6421e08441cf9c91f86c4905d1b",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "c98759a3d13ad849393bef60f4fd77f3bae485ff",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/ISSUE_TEMPLATE",
+              "sha": "ce0f640968fed17c0549af333fb478820758ded1",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/bug_report.yaml",
+              "sha": "6fe51fa2964fec928e8b073d9f7baa4ed88eccc8",
+              "size": 1737,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/developer_experience.yaml",
+              "sha": "d3b7ac3dcc7ae4bd593c9ed84d60100a107da08a",
+              "size": 792,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/feature_request.yaml",
+              "sha": "d018f25f0525d2097fb05fba00c711a43a926c89",
+              "size": 1187,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/pull_request_template.md",
+              "sha": "546ca8c19c6405d732f44e8b3b530aba894d0858",
+              "size": 1294,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "f096e27e9d489f3037b5cf88ba6facf6d65df14d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/main.yml",
+              "sha": "19665a70b2d037745e7af2ca4809b31a5909a9c9",
+              "size": 1330,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish.yml",
+              "sha": "d0f16d3a0425e2882ecf14b47ff29154da586ce0",
+              "size": 1620,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "7d96114c3ed2a76b24d6a1eedc6eae51e6bc4583",
+              "size": 3749,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "721edfacb7f3d4f59b08c319abc23c0d175330b4",
+              "size": 1016,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-hooks.yaml",
+              "sha": "ad18ba7a634bc511da31fb629d266ceb6ded6ef2",
+              "size": 261,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".prettierrc",
+              "sha": "ab27099d055c416f8d29aac3746b3eef6f86a3c6",
+              "size": 126,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".vscode",
+              "sha": "6d0fb862274f5d2a4605e7610a5f9bb3e6a6f3bf",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".vscode/extensions.json",
+              "sha": "f0aef669f94ae05fe1faf20f353a31b5cddb57ab",
+              "size": 197,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".vscode/launch.json",
+              "sha": "24189d1abbf6b3f9b9495bb4ab63a77f02dddeab",
+              "size": 354,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".vscode/python.code-snippets",
+              "sha": "08bea4811e3e70308d1e6cdc288840306091b075",
+              "size": 196,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".vscode/settings.json",
+              "sha": "dcb730dc5469d4c6dfecc8c043366915b78afa9e",
+              "size": 893,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "107f06345638570f38949ee52ddf6436a3743bd9",
+              "size": 2178,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "550a0b84e8597aeeb2e53eda214069781a082246",
+              "size": 1068,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "d9dbecdd63c7bba8a26f30d506392d270d7f6f79",
+              "size": 4761,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cspell.json",
+              "sha": "1f90a6a3cbebcd735914cc0b7820309e527c2dcb",
+              "size": 561,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mkdocs.yml",
+              "sha": "7d3f0cc80b93ce6bf2bdf63679dfca3bce9005f6",
+              "size": 454,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "960ce34c164e166ee78748a7835c1ca038be1137",
+              "size": 2831,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "pyprojectsort",
+              "sha": "0377f585273635a2f3b10263f3001224b138b595",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "pyprojectsort/__init__.py",
+              "sha": "2ab8a319d82472cb6db8bc534168498789c89d66",
+              "size": 204,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyprojectsort/__main__.py",
+              "sha": "fdfc4752185904610503a4221674865b7f87f59a",
+              "size": 139,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyprojectsort/__version__.py",
+              "sha": "acfa7df7fb03734445732a2a04530f213cebc60e",
+              "size": 198,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyprojectsort/main.py",
+              "sha": "db48ad12f0d08fd5394a6f3df5d8e7ded23967f4",
+              "size": 6172,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "f5addcd109d61ee47d8a2f6b9ac1095e1134d484",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_main.py",
+              "sha": "bd58ec71fe3f672ac7f9ed599414d746e4f13279",
+              "size": 11158,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_pyprojectsort.py",
+              "sha": "df50910b9df256e649bed2dd4b737c5e8f9c8c53",
+              "size": 224,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_version.py",
+              "sha": "5c71cc22dc49d060a826d941aedcfb7131328eed",
+              "size": 650,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "uv.lock",
+              "sha": "0514a5ab922c1a430f121f81ff95ec3d5a60adc8",
+              "size": 195954,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA4NzE0MWUyYmIzYjc1YWJjOGM4Mjc1NDhhZjFkYmE1ZDFiMzMxNTZiCnBhcmVudCBlOTBlNmVlMjgyYzk2NzU1NWQ0NDc3Nzg3OGFhNTU5NjE0MjBhNTFiCmF1dGhvciBLaWVyYW4gUnlhbiA8a2llcmFua2lsa2VubnlAZ21haWwuY29tPiAxNzM2NTUxNTk1ICswMDAwCmNvbW1pdHRlciBLaWVyYW4gUnlhbiA8a2llcmFua2lsa2VubnlAZ21haWwuY29tPiAxNzM2NTUxNzIwICswMDAwCgpyZWZhY3RvcjogSW1wcm92ZSBuYW1pbmcgb2YgaW50ZXJuYWwgY29udGV4dCB2YXJpYWJsZXMK",
+      "receipt": {
+        "commit": {
+          "message": "refactor: Improve naming of internal context variables\n",
+          "parents": [
+            {
+              "sha": "e90e6ee282c967555d44777878aa55961420a51b"
+            }
+          ],
+          "sha": "5a32b3fa36aea43c8be156f8738f9557c1987754",
+          "tree": {
+            "sha": "87141e2bb3b75abc8c827548af1dba5d1b33156b"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "13a207447c68413266e2ec6f26572d9c5a68597e505e6330a1c7b00068a0c65a",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2021 Kieran Ryan\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "pyprojectsort/__init__.py": "09ad750c888d693ab2f723ea48236d40f0e0e584d57b95894b95404aed81208c",
+          "pyprojectsort/__main__.py": "68e33fac7c735f37f052413e867ea97ff3b165aa7b2d0d591ec97bca1a878fcb",
+          "pyprojectsort/__version__.py": "47487c17301fe0105af4bd66eb24ec1ee557d1af775dc906f4b016fa4c536c59",
+          "pyprojectsort/main.py": "dd1aad5a929cbf1c57bda1f4c9383a78f941143133730e7f866838fda9c25a93",
+          "tests/test_main.py": "434113a285be1f3a9459792f434ae62a48bccd583df3c3aaf4b0bae534c6a7c4",
+          "tests/test_pyprojectsort.py": "f0ea3ad0363003d4069bc6c2c95d18ee31bab5327a57b1a9bc873403787378d3",
+          "tests/test_version.py": "a480040482e49b9192ebc8959929ef8b723ee664edd7a8196d4c51077f1f3601"
+        },
+        "tree": {
+          "sha": "87141e2bb3b75abc8c827548af1dba5d1b33156b",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "c98759a3d13ad849393bef60f4fd77f3bae485ff",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/ISSUE_TEMPLATE",
+              "sha": "ce0f640968fed17c0549af333fb478820758ded1",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/bug_report.yaml",
+              "sha": "6fe51fa2964fec928e8b073d9f7baa4ed88eccc8",
+              "size": 1737,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/developer_experience.yaml",
+              "sha": "d3b7ac3dcc7ae4bd593c9ed84d60100a107da08a",
+              "size": 792,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/feature_request.yaml",
+              "sha": "d018f25f0525d2097fb05fba00c711a43a926c89",
+              "size": 1187,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/pull_request_template.md",
+              "sha": "546ca8c19c6405d732f44e8b3b530aba894d0858",
+              "size": 1294,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "f096e27e9d489f3037b5cf88ba6facf6d65df14d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/main.yml",
+              "sha": "19665a70b2d037745e7af2ca4809b31a5909a9c9",
+              "size": 1330,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish.yml",
+              "sha": "d0f16d3a0425e2882ecf14b47ff29154da586ce0",
+              "size": 1620,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "7d96114c3ed2a76b24d6a1eedc6eae51e6bc4583",
+              "size": 3749,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "721edfacb7f3d4f59b08c319abc23c0d175330b4",
+              "size": 1016,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-hooks.yaml",
+              "sha": "ad18ba7a634bc511da31fb629d266ceb6ded6ef2",
+              "size": 261,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".prettierrc",
+              "sha": "ab27099d055c416f8d29aac3746b3eef6f86a3c6",
+              "size": 126,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".vscode",
+              "sha": "6d0fb862274f5d2a4605e7610a5f9bb3e6a6f3bf",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".vscode/extensions.json",
+              "sha": "f0aef669f94ae05fe1faf20f353a31b5cddb57ab",
+              "size": 197,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".vscode/launch.json",
+              "sha": "24189d1abbf6b3f9b9495bb4ab63a77f02dddeab",
+              "size": 354,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".vscode/python.code-snippets",
+              "sha": "08bea4811e3e70308d1e6cdc288840306091b075",
+              "size": 196,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".vscode/settings.json",
+              "sha": "dcb730dc5469d4c6dfecc8c043366915b78afa9e",
+              "size": 893,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "107f06345638570f38949ee52ddf6436a3743bd9",
+              "size": 2178,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "550a0b84e8597aeeb2e53eda214069781a082246",
+              "size": 1068,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "d9dbecdd63c7bba8a26f30d506392d270d7f6f79",
+              "size": 4761,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cspell.json",
+              "sha": "1f90a6a3cbebcd735914cc0b7820309e527c2dcb",
+              "size": 561,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mkdocs.yml",
+              "sha": "7d3f0cc80b93ce6bf2bdf63679dfca3bce9005f6",
+              "size": 454,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "960ce34c164e166ee78748a7835c1ca038be1137",
+              "size": 2831,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "pyprojectsort",
+              "sha": "45bea0309a0f48291e358a49ea7aeefb49828612",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "pyprojectsort/__init__.py",
+              "sha": "2ab8a319d82472cb6db8bc534168498789c89d66",
+              "size": 204,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyprojectsort/__main__.py",
+              "sha": "fdfc4752185904610503a4221674865b7f87f59a",
+              "size": 139,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyprojectsort/__version__.py",
+              "sha": "acfa7df7fb03734445732a2a04530f213cebc60e",
+              "size": 198,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyprojectsort/main.py",
+              "sha": "962ba7b02a593e22e5fe256f5f6dc401a19a5d93",
+              "size": 6030,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "f5addcd109d61ee47d8a2f6b9ac1095e1134d484",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_main.py",
+              "sha": "bd58ec71fe3f672ac7f9ed599414d746e4f13279",
+              "size": 11158,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_pyprojectsort.py",
+              "sha": "df50910b9df256e649bed2dd4b737c5e8f9c8c53",
+              "size": 224,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_version.py",
+              "sha": "5c71cc22dc49d060a826d941aedcfb7131328eed",
+              "size": 650,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "uv.lock",
+              "sha": "0514a5ab922c1a430f121f81ff95ec3d5a60adc8",
+              "size": 195954,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

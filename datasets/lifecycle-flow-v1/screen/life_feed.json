@@ -1,0 +1,619 @@
+{
+  "change_url": "https://github.com/lukasschwab/arxiv.py/commit/d8fe7165a4007746dc4759a3c4bb0e99acce61b0",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_api_bugs.py::TestAPIBugs.test_missing_title",
+        "tests/test_client.py::TestClient.test_invalid_format_id",
+        "tests/test_client.py::TestClient.test_invalid_id",
+        "tests/test_client.py::TestClient.test_max_results",
+        "tests/test_client.py::TestClient.test_no_duplicates",
+        "tests/test_client.py::TestClient.test_nonexistent_id_in_list",
+        "tests/test_client.py::TestClient.test_offset",
+        "tests/test_client.py::TestClient.test_query_page_count",
+        "tests/test_client.py::TestClient.test_retry",
+        "tests/test_client.py::TestClient.test_search_results_offset",
+        "tests/test_client.py::TestClient.test_sleep_between_errors",
+        "tests/test_client.py::TestClient.test_sleep_elapsed",
+        "tests/test_client.py::TestClient.test_sleep_multiple_requests",
+        "tests/test_client.py::TestClient.test_sleep_standard",
+        "tests/test_client.py::TestClient.test_sleep_zero_delay",
+        "tests/test_download.py::TestDownload.test_download_from_query",
+        "tests/test_download.py::TestDownload.test_download_tarfile_from_query",
+        "tests/test_download.py::TestDownload.test_download_with_custom_slugify_from_query",
+        "tests/test_package.py::TestPackage.test_deprecated_import_pattern",
+        "tests/test_result.py::TestResult.test_eq",
+        "tests/test_result.py::TestResult.test_from_feed_entry",
+        "tests/test_result.py::TestResult.test_get_short_id",
+        "tests/test_result.py::TestResult.test_legacy_ids",
+        "tests/test_result.py::TestResult.test_result_shape",
+        "tests/test_result.py::TestResult.test_to_datetime"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 25,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_api_bugs.py::TestAPIBugs.test_missing_title",
+        "tests/test_client.py::TestClient.test_invalid_format_id",
+        "tests/test_client.py::TestClient.test_invalid_id",
+        "tests/test_client.py::TestClient.test_max_results",
+        "tests/test_client.py::TestClient.test_no_duplicates",
+        "tests/test_client.py::TestClient.test_nonexistent_id_in_list",
+        "tests/test_client.py::TestClient.test_offset",
+        "tests/test_client.py::TestClient.test_query_page_count",
+        "tests/test_client.py::TestClient.test_retry",
+        "tests/test_client.py::TestClient.test_search_results_offset",
+        "tests/test_client.py::TestClient.test_sleep_between_errors",
+        "tests/test_client.py::TestClient.test_sleep_elapsed",
+        "tests/test_client.py::TestClient.test_sleep_multiple_requests",
+        "tests/test_client.py::TestClient.test_sleep_standard",
+        "tests/test_client.py::TestClient.test_sleep_zero_delay",
+        "tests/test_download.py::TestDownload.test_download_from_query",
+        "tests/test_download.py::TestDownload.test_download_tarfile_from_query",
+        "tests/test_download.py::TestDownload.test_download_with_custom_slugify_from_query",
+        "tests/test_package.py::TestPackage.test_deprecated_import_pattern",
+        "tests/test_result.py::TestResult.test_eq",
+        "tests/test_result.py::TestResult.test_from_feed_entry",
+        "tests/test_result.py::TestResult.test_get_short_id",
+        "tests/test_result.py::TestResult.test_legacy_ids",
+        "tests/test_result.py::TestResult.test_result_shape",
+        "tests/test_result.py::TestResult.test_to_datetime"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 25,
+      "unparseable_files": []
+    }
+  },
+  "id": "life_feed",
+  "inputs": {
+    "base": {
+      "files": {
+        "arxiv/__init__.py": "\"\"\".. include:: ../README.md\"\"\"\n\nfrom __future__ import annotations\n\nimport logging\nimport time\nimport itertools\nimport feedparser\nimport os\nimport math\nimport re\nimport requests\nimport warnings\n\nfrom urllib.parse import urlencode, urlparse\nfrom urllib.request import urlretrieve\nfrom datetime import datetime, timedelta, timezone\nfrom calendar import timegm\n\nfrom enum import Enum\nfrom typing import Dict, Generator, List, Optional\n\nlogger = logging.getLogger(__name__)\n\n_DEFAULT_TIME = datetime.min\n\n\nclass Result(object):\n    \"\"\"\n    An entry in an arXiv query results feed.\n\n    See [the arXiv API User's Manual: Details of Atom Results\n    Returned](https://arxiv.org/help/api/user-manual#_details_of_atom_results_returned).\n    \"\"\"\n\n    entry_id: str\n    \"\"\"A url of the form `https://arxiv.org/abs/{id}`.\"\"\"\n    updated: datetime\n    \"\"\"When the result was last updated.\"\"\"\n    published: datetime\n    \"\"\"When the result was originally published.\"\"\"\n    title: str\n    \"\"\"The title of the result.\"\"\"\n    authors: List[Author]\n    \"\"\"The result's authors.\"\"\"\n    summary: str\n    \"\"\"The result abstract.\"\"\"\n    comment: Optional[str]\n    \"\"\"The authors' comment if present.\"\"\"\n    journal_ref: Optional[str]\n    \"\"\"A journal reference if present.\"\"\"\n    doi: Optional[str]\n    \"\"\"A URL for the resolved DOI to an external resource if present.\"\"\"\n    primary_category: str\n    \"\"\"\n    The result's primary arXiv category. See [arXiv: Category\n    Taxonomy](https://arxiv.org/category_taxonomy).\n    \"\"\"\n    categories: List[str]\n    \"\"\"\n    All of the result's categories. See [arXiv: Category\n    Taxonomy](https://arxiv.org/category_taxonomy).\n    \"\"\"\n    links: List[Link]\n    \"\"\"Up to three URLs associated with this result.\"\"\"\n    pdf_url: Optional[str]\n    \"\"\"The URL of a PDF version of this result if present among links.\"\"\"\n    _raw: feedparser.FeedParserDict\n    \"\"\"\n    The raw feedparser result object if this Result was constructed with\n    Result._from_feed_entry.\n    \"\"\"\n\n    def __init__(\n        self,\n        entry_id: str,\n        updated: datetime = _DEFAULT_TIME,\n        published: datetime = _DEFAULT_TIME,\n        title: str = \"\",\n        authors: List[Author] = [],\n        summary: str = \"\",\n        comment: str = \"\",\n        journal_ref: str = \"\",\n        doi: str = \"\",\n        primary_category: str = \"\",\n        categories: List[str] = [],\n        links: List[Link] = [],\n        _raw: feedparser.FeedParserDict = None,\n    ):\n        \"\"\"\n        Constructs an arXiv search result item.\n\n        In most cases, prefer using `Result._from_feed_entry` to parsing and\n        constructing `Result`s yourself.\n        \"\"\"\n        self.entry_id = entry_id\n        self.updated = updated\n        self.published = published\n        self.title = title\n        self.authors = authors\n        self.summary = summary\n        self.comment = comment\n        self.journal_ref = journal_ref\n        self.doi = doi\n        self.primary_category = primary_category\n        self.categories = categories\n        self.links = links\n        # Calculated members\n        self.pdf_url = Result._get_pdf_url(links)\n        # Debugging\n        self._raw = _raw\n\n    def _from_feed_entry(entry: feedparser.FeedParserDict) -> Result:\n        \"\"\"\n        Converts a feedparser entry for an arXiv search result feed into a\n        Result object.\n        \"\"\"\n        if not hasattr(entry, \"id\"):\n            raise Result.MissingFieldError(\"id\")\n        # Title attribute may be absent for certain titles. Defaulting to \"0\" as\n        # it's the only title observed to cause this bug.\n        # https://github.com/lukasschwab/arxiv.py/issues/71\n        # title = entry.title if hasattr(entry, \"title\") else \"0\"\n        title = \"0\"\n        if hasattr(entry, \"title\"):\n            title = entry.title\n        else:\n            logger.warning(\"Result %s is missing title attribute; defaulting to '0'\", entry.id)\n        return Result(\n            entry_id=entry.id,\n            updated=Result._to_datetime(entry.updated_parsed),\n            published=Result._to_datetime(entry.published_parsed),\n            title=re.sub(r\"\\s+\", \" \", title),\n            authors=[Result.Author._from_feed_author(a) for a in entry.authors],\n            summary=entry.summary,\n            comment=entry.get(\"arxiv_comment\"),\n            journal_ref=entry.get(\"arxiv_journal_ref\"),\n            doi=entry.get(\"arxiv_doi\"),\n            primary_category=entry.arxiv_primary_category.get(\"term\"),\n            categories=[tag.get(\"term\") for tag in entry.tags],\n            links=[Result.Link._from_feed_link(link) for link in entry.links],\n            _raw=entry,\n        )\n\n    def __str__(self) -> str:\n        return self.entry_id\n\n    def __repr__(self) -> str:\n        return (\n            \"{}(entry_id={}, updated={}, published={}, title={}, authors={}, \"\n            \"summary={}, comment={}, journal_ref={}, doi={}, \"\n            \"primary_category={}, categories={}, links={})\"\n        ).format(\n            _classname(self),\n            repr(self.entry_id),\n            repr(self.updated),\n            repr(self.published),\n            repr(self.title),\n            repr(self.authors),\n            repr(self.summary),\n            repr(self.comment),\n            repr(self.journal_ref),\n            repr(self.doi),\n            repr(self.primary_category),\n            repr(self.categories),\n            repr(self.links),\n        )\n\n    def __eq__(self, other) -> bool:\n        if isinstance(other, Result):\n            return self.entry_id == other.entry_id\n        return False\n\n    def get_short_id(self) -> str:\n        \"\"\"\n        Returns the short ID for this result.\n\n        + If the result URL is `\"https://arxiv.org/abs/2107.05580v1\"`,\n        `result.get_short_id()` returns `2107.05580v1`.\n\n        + If the result URL is `\"https://arxiv.org/abs/quant-ph/0201082v1\"`,\n        `result.get_short_id()` returns `\"quant-ph/0201082v1\"` (the pre-March\n        2007 arXiv identifier format).\n\n        For an explanation of the difference between arXiv's legacy and current\n        identifiers, see [Understanding the arXiv\n        identifier](https://arxiv.org/help/arxiv_identifier).\n        \"\"\"\n        return self.entry_id.split(\"arxiv.org/abs/\")[-1]\n\n    def _get_default_filename(self, extension: str = \"pdf\") -> str:\n        \"\"\"\n        A default `to_filename` function for the extension given.\n        \"\"\"\n        nonempty_title = self.title if self.title else \"UNTITLED\"\n        return \".\".join(\n            [\n                self.get_short_id().replace(\"/\", \"_\"),\n                re.sub(r\"[^\\w]\", \"_\", nonempty_title),\n                extension,\n            ]\n        )\n\n    def download_pdf(\n        self,\n        dirpath: str = \"./\",\n        filename: str = \"\",\n        download_domain: str = \"export.arxiv.org\",\n    ) -> str:\n        \"\"\"\n        Downloads the PDF for this result to the specified directory.\n\n        The filename is generated by calling `to_filename(self)`.\n\n        **Deprecated:** future versions of this client library will not provide\n        download helpers (out of scope). Use `result.pdf_url` directly.\n        \"\"\"\n        if not filename:\n            filename = self._get_default_filename()\n        path = os.path.join(dirpath, filename)\n        pdf_url = Result._substitute_domain(self.pdf_url, download_domain)\n        written_path, _ = urlretrieve(pdf_url, path)\n        return written_path\n\n    def download_source(\n        self,\n        dirpath: str = \"./\",\n        filename: str = \"\",\n        download_domain: str = \"export.arxiv.org\",\n    ) -> str:\n        \"\"\"\n        Downloads the source tarfile for this result to the specified\n        directory.\n\n        The filename is generated by calling `to_filename(self)`.\n\n        **Deprecated:** future versions of this client library will not provide\n        download helpers (out of scope). Use `result.source_url` directly.\n        \"\"\"\n        if not filename:\n            filename = self._get_default_filename(\"tar.gz\")\n        path = os.path.join(dirpath, filename)\n        source_url = Result._substitute_domain(self.source_url(), download_domain)\n        written_path, _ = urlretrieve(source_url, path)\n        return written_path\n\n    def source_url(self) -> str:\n        \"\"\"\n        Derives a URL for the source tarfile for this result.\n        \"\"\"\n        return self.pdf_url.replace(\"/pdf/\", \"/src/\")\n\n    def _get_pdf_url(links: List[Link]) -> str:\n        \"\"\"\n        Finds the PDF link among a result's links and returns its URL.\n\n        Should only be called once for a given `Result`, in its constructor.\n        After construction, the URL should be available in `Result.pdf_url`.\n        \"\"\"\n        pdf_urls = [link.href for link in links if link.title == \"pdf\"]\n        if len(pdf_urls) == 0:\n            return None\n        elif len(pdf_urls) > 1:\n            logger.warning(\"Result has multiple PDF links; using %s\", pdf_urls[0])\n        return pdf_urls[0]\n\n    def _to_datetime(ts: time.struct_time) -> datetime:\n        \"\"\"\n        Converts a UTC time.struct_time into a time-zone-aware datetime.\n\n        This will be replaced with feedparser functionality [when it becomes\n        available](https://github.com/kurtmckee/feedparser/issues/212).\n        \"\"\"\n        return datetime.fromtimestamp(timegm(ts), tz=timezone.utc)\n\n    def _substitute_domain(url: str, domain: str) -> str:\n        \"\"\"\n        Replaces the domain of the given URL with the specified domain.\n\n        This is useful for testing purposes.\n        \"\"\"\n        parsed_url = urlparse(url)\n        return parsed_url._replace(netloc=domain).geturl()\n\n    class Author(object):\n        \"\"\"\n        A light inner class for representing a result's authors.\n        \"\"\"\n\n        name: str\n        \"\"\"The author's name.\"\"\"\n\n        def __init__(self, name: str):\n            \"\"\"\n            Constructs an `Author` with the specified name.\n\n            In most cases, prefer using `Author._from_feed_author` to parsing\n            and constructing `Author`s yourself.\n            \"\"\"\n            self.name = name\n\n        def _from_feed_author(feed_author: feedparser.FeedParserDict) -> Result.Author:\n            \"\"\"\n            Constructs an `Author` with the name specified in an author object\n            from a feed entry.\n\n            See usage in `Result._from_feed_entry`.\n            \"\"\"\n            return Result.Author(feed_author.name)\n\n        def __str__(self) -> str:\n            return self.name\n\n        def __repr__(self) -> str:\n            return \"{}({})\".format(_classname(self), repr(self.name))\n\n        def __eq__(self, other) -> bool:\n            if isinstance(other, Result.Author):\n                return self.name == other.name\n            return False\n\n    class Link(object):\n        \"\"\"\n        A light inner class for representing a result's links.\n        \"\"\"\n\n        href: str\n        \"\"\"The link's `href` attribute.\"\"\"\n        title: Optional[str]\n        \"\"\"The link's title.\"\"\"\n        rel: str\n        \"\"\"The link's relationship to the `Result`.\"\"\"\n        content_type: str\n        \"\"\"The link's HTTP content type.\"\"\"\n\n        def __init__(\n            self,\n            href: str,\n            title: str = None,\n            rel: str = None,\n            content_type: str = None,\n        ):\n            \"\"\"\n            Constructs a `Link` with the specified link metadata.\n\n            In most cases, prefer using `Link._from_feed_link` to parsing and\n            constructing `Link`s yourself.\n            \"\"\"\n            self.href = href\n            self.title = title\n            self.rel = rel\n            self.content_type = content_type\n\n        def _from_feed_link(feed_link: feedparser.FeedParserDict) -> Result.Link:\n            \"\"\"\n            Constructs a `Link` with link metadata specified in a link object\n            from a feed entry.\n\n            See usage in `Result._from_feed_entry`.\n            \"\"\"\n            return Result.Link(\n                href=feed_link.href,\n                title=feed_link.get(\"title\"),\n                rel=feed_link.get(\"rel\"),\n                content_type=feed_link.get(\"content_type\"),\n            )\n\n        def __str__(self) -> str:\n            return self.href\n\n        def __repr__(self) -> str:\n            return \"{}({}, title={}, rel={}, content_type={})\".format(\n                _classname(self),\n                repr(self.href),\n                repr(self.title),\n                repr(self.rel),\n                repr(self.content_type),\n            )\n\n        def __eq__(self, other) -> bool:\n            if isinstance(other, Result.Link):\n                return self.href == other.href\n            return False\n\n    class MissingFieldError(Exception):\n        \"\"\"\n        An error indicating an entry is unparseable because it lacks required\n        fields.\n        \"\"\"\n\n        missing_field: str\n        \"\"\"The required field missing from the would-be entry.\"\"\"\n        message: str\n        \"\"\"Message describing what caused this error.\"\"\"\n\n        def __init__(self, missing_field):\n            self.missing_field = missing_field\n            self.message = \"Entry from arXiv missing required info\"\n\n        def __repr__(self) -> str:\n            return \"{}({})\".format(_classname(self), repr(self.missing_field))\n\n\nclass SortCriterion(Enum):\n    \"\"\"\n    A SortCriterion identifies a property by which search results can be\n    sorted.\n\n    See [the arXiv API User's Manual: sort order for return\n    results](https://arxiv.org/help/api/user-manual#sort).\n    \"\"\"\n\n    Relevance = \"relevance\"\n    LastUpdatedDate = \"lastUpdatedDate\"\n    SubmittedDate = \"submittedDate\"\n\n\nclass SortOrder(Enum):\n    \"\"\"\n    A SortOrder indicates order in which search results are sorted according\n    to the specified arxiv.SortCriterion.\n\n    See [the arXiv API User's Manual: sort order for return\n    results](https://arxiv.org/help/api/user-manual#sort).\n    \"\"\"\n\n    Ascending = \"ascending\"\n    Descending = \"descending\"\n\n\nclass Search(object):\n    \"\"\"\n    A specification for a search of arXiv's database.\n\n    To run a search, use `Search.run` to use a default client or `Client.run`\n    with a specific client.\n    \"\"\"\n\n    query: str\n    \"\"\"\n    A query string.\n\n    This should be unencoded. Use `au:del_maestro AND ti:checkerboard`, not\n    `au:del_maestro+AND+ti:checkerboard`.\n\n    See [the arXiv API User's Manual: Details of Query\n    Construction](https://arxiv.org/help/api/user-manual#query_details).\n    \"\"\"\n    id_list: List[str]\n    \"\"\"\n    A list of arXiv article IDs to which to limit the search.\n\n    See [the arXiv API User's\n    Manual](https://arxiv.org/help/api/user-manual#search_query_and_id_list)\n    for documentation of the interaction between `query` and `id_list`.\n    \"\"\"\n    max_results: int | None\n    \"\"\"\n    The maximum number of results to be returned in an execution of this\n    search. To fetch every result available, set `max_results=None`.\n\n    The API's limit is 300,000 results per query.\n    \"\"\"\n    sort_by: SortCriterion\n    \"\"\"The sort criterion for results.\"\"\"\n    sort_order: SortOrder\n    \"\"\"The sort order for results.\"\"\"\n\n    def __init__(\n        self,\n        query: str = \"\",\n        id_list: List[str] = [],\n        max_results: int | None = None,\n        sort_by: SortCriterion = SortCriterion.Relevance,\n        sort_order: SortOrder = SortOrder.Descending,\n    ):\n        \"\"\"\n        Constructs an arXiv API search with the specified criteria.\n        \"\"\"\n        self.query = query\n        self.id_list = id_list\n        # Handle deprecated v1 default behavior.\n        self.max_results = None if max_results == math.inf else max_results\n        self.sort_by = sort_by\n        self.sort_order = sort_order\n\n    def __str__(self) -> str:\n        # TODO: develop a more informative string representation.\n        return repr(self)\n\n    def __repr__(self) -> str:\n        return (\"{}(query={}, id_list={}, max_results={}, sort_by={}, sort_order={})\").format(\n            _classname(self),\n            repr(self.query),\n            repr(self.id_list),\n            repr(self.max_results),\n            repr(self.sort_by),\n            repr(self.sort_order),\n        )\n\n    def _url_args(self) -> Dict[str, str]:\n        \"\"\"\n        Returns a dict of search parameters that should be included in an API\n        request for this search.\n        \"\"\"\n        return {\n            \"search_query\": self.query,\n            \"id_list\": \",\".join(self.id_list),\n            \"sortBy\": self.sort_by.value,\n            \"sortOrder\": self.sort_order.value,\n        }\n\n    def results(self, offset: int = 0) -> Generator[Result, None, None]:\n        \"\"\"\n        Executes the specified search using a default arXiv API client. For info\n        on default behavior, see `Client.__init__` and `Client.results`.\n\n        **Deprecated** after 2.0.0; use `Client.results`.\n        \"\"\"\n        warnings.warn(\n            \"The 'Search.results' method is deprecated, use 'Client.results' instead\",\n            DeprecationWarning,\n            stacklevel=2,\n        )\n        return Client().results(self, offset=offset)\n\n\nclass Client(object):\n    \"\"\"\n    Specifies a strategy for fetching results from arXiv's API.\n\n    This class obscures pagination and retry logic, and exposes\n    `Client.results`.\n    \"\"\"\n\n    query_url_format = \"https://export.arxiv.org/api/query?{}\"\n    \"\"\"\n    The arXiv query API endpoint format.\n    \"\"\"\n    page_size: int\n    \"\"\"\n    Maximum number of results fetched in a single API request. Smaller pages can\n    be retrieved faster, but may require more round-trips.\n\n    The API's limit is 2000 results per page.\n    \"\"\"\n    delay_seconds: float\n    \"\"\"\n    Number of seconds to wait between API requests.\n\n    [arXiv's Terms of Use](https://arxiv.org/help/api/tou) ask that you \"make no\n    more than one request every three seconds.\"\n    \"\"\"\n    num_retries: int\n    \"\"\"\n    Number of times to retry a failing API request before raising an Exception.\n    \"\"\"\n\n    _last_request_dt: datetime\n    _session: requests.Session\n\n    def __init__(self, page_size: int = 100, delay_seconds: float = 3.0, num_retries: int = 3):\n        \"\"\"\n        Constructs an arXiv API client with the specified options.\n\n        Note: the default parameters should provide a robust request strategy\n        for most use cases. Extreme page sizes, delays, or retries risk\n        violating the arXiv [API Terms of Use](https://arxiv.org/help/api/tou),\n        brittle behavior, and inconsistent results.\n        \"\"\"\n        self.page_size = page_size\n        self.delay_seconds = delay_seconds\n        self.num_retries = num_retries\n        self._last_request_dt = None\n        self._session = requests.Session()\n\n    def __str__(self) -> str:\n        # TODO: develop a more informative string representation.\n        return repr(self)\n\n    def __repr__(self) -> str:\n        return \"{}(page_size={}, delay_seconds={}, num_retries={})\".format(\n            _classname(self),\n            repr(self.page_size),\n            repr(self.delay_seconds),\n            repr(self.num_retries),\n        )\n\n    def results(self, search: Search, offset: int = 0) -> Generator[Result, None, None]:\n        \"\"\"\n        Uses this client configuration to fetch one page of the search results\n        at a time, yielding the parsed `Result`s, until `max_results` results\n        have been yielded or there are no more search results.\n\n        If all tries fail, raises an `UnexpectedEmptyPageError` or `HTTPError`.\n\n        Setting a nonzero `offset` discards leading records in the result set.\n        When `offset` is greater than or equal to `search.max_results`, the full\n        result set is discarded.\n\n        For more on using generators, see\n        [Generators](https://wiki.python.org/moin/Generators).\n        \"\"\"\n        limit = search.max_results - offset if search.max_results else None\n        if limit and limit < 0:\n            return iter(())\n        return itertools.islice(self._results(search, offset), limit)\n\n    def _results(self, search: Search, offset: int = 0) -> Generator[Result, None, None]:\n        page_url = self._format_url(search, offset, self.page_size)\n        feed = self._parse_feed(page_url, first_page=True)\n        if not feed.entries:\n            logger.info(\"Got empty first page; stopping generation\")\n            return\n        total_results = int(feed.feed.opensearch_totalresults)\n        logger.info(\n            \"Got first page: %d of %d total results\",\n            len(feed.entries),\n            total_results,\n        )\n\n        while feed.entries:\n            for entry in feed.entries:\n                try:\n                    yield Result._from_feed_entry(entry)\n                except Result.MissingFieldError as e:\n                    logger.warning(\"Skipping partial result: %s\", e)\n            offset += len(feed.entries)\n            if offset >= total_results:\n                break\n            page_url = self._format_url(search, offset, self.page_size)\n            feed = self._parse_feed(page_url, first_page=False)\n\n    def _format_url(self, search: Search, start: int, page_size: int) -> str:\n        \"\"\"\n        Construct a request API for search that returns up to `page_size`\n        results starting with the result at index `start`.\n        \"\"\"\n        url_args = search._url_args()\n        url_args.update(\n            {\n                \"start\": start,\n                \"max_results\": page_size,\n            }\n        )\n        return self.query_url_format.format(urlencode(url_args))\n\n    def _parse_feed(\n        self, url: str, first_page: bool = True, _try_index: int = 0\n    ) -> feedparser.FeedParserDict:\n        \"\"\"\n        Fetches the specified URL and parses it with feedparser.\n\n        If a request fails or is unexpectedly empty, retries the request up to\n        `self.num_retries` times.\n        \"\"\"\n        try:\n            return self.__try_parse_feed(url, first_page=first_page, try_index=_try_index)\n        except (\n            HTTPError,\n            UnexpectedEmptyPageError,\n            requests.exceptions.ConnectionError,\n        ) as err:\n            if _try_index < self.num_retries:\n                logger.debug(\"Got error (try %d): %s\", _try_index, err)\n                return self._parse_feed(url, first_page=first_page, _try_index=_try_index + 1)\n            logger.debug(\"Giving up (try %d): %s\", _try_index, err)\n            raise err\n\n    def __try_parse_feed(\n        self,\n        url: str,\n        first_page: bool,\n        try_index: int,\n    ) -> feedparser.FeedParserDict:\n        \"\"\"\n        Recursive helper for _parse_feed. Enforces `self.delay_seconds`: if that\n        number of seconds has not passed since `_parse_feed` was last called,\n        sleeps until delay_seconds seconds have passed.\n        \"\"\"\n        # If this call would violate the rate limit, sleep until it doesn't.\n        if self._last_request_dt is not None:\n            required = timedelta(seconds=self.delay_seconds)\n            since_last_request = datetime.now() - self._last_request_dt\n            if since_last_request < required:\n                to_sleep = (required - since_last_request).total_seconds()\n                logger.info(\"Sleeping: %f seconds\", to_sleep)\n                time.sleep(to_sleep)\n\n        logger.info(\"Requesting page (first: %r, try: %d): %s\", first_page, try_index, url)\n\n        resp = self._session.get(url, headers={\"user-agent\": \"arxiv.py/2.3.0\"})\n        self._last_request_dt = datetime.now()\n        if resp.status_code != requests.codes.OK:\n            raise HTTPError(url, try_index, resp.status_code)\n\n        feed = feedparser.parse(resp.content)\n        if len(feed.entries) == 0 and not first_page:\n            raise UnexpectedEmptyPageError(url, try_index, feed)\n\n        if feed.bozo:\n            logger.warning(\n                \"Bozo feed; consider handling: %s\",\n                feed.bozo_exception if \"bozo_exception\" in feed else None,\n            )\n\n        return feed\n\n\nclass ArxivError(Exception):\n    \"\"\"This package's base Exception class.\"\"\"\n\n    url: str\n    \"\"\"The feed URL that could not be fetched.\"\"\"\n    retry: int\n    \"\"\"\n    The request try number which encountered this error; 0 for the initial try,\n    1 for the first retry, and so on.\n    \"\"\"\n    message: str\n    \"\"\"Message describing what caused this error.\"\"\"\n\n    def __init__(self, url: str, retry: int, message: str):\n        \"\"\"\n        Constructs an `ArxivError` encountered while fetching the specified URL.\n        \"\"\"\n        self.url = url\n        self.retry = retry\n        self.message = message\n        super().__init__(self.message)\n\n    def __str__(self) -> str:\n        return \"{} ({})\".format(self.message, self.url)\n\n\nclass UnexpectedEmptyPageError(ArxivError):\n    \"\"\"\n    An error raised when a page of results that should be non-empty is empty.\n\n    This should never happen in theory, but happens sporadically due to\n    brittleness in the underlying arXiv API; usually resolved by retries.\n\n    See `Client.results` for usage.\n    \"\"\"\n\n    raw_feed: feedparser.FeedParserDict\n    \"\"\"\n    The raw output of `feedparser.parse`. Sometimes this contains useful\n    diagnostic information, e.g. in 'bozo_exception'.\n    \"\"\"\n\n    def __init__(self, url: str, retry: int, raw_feed: feedparser.FeedParserDict):\n        \"\"\"\n        Constructs an `UnexpectedEmptyPageError` encountered for the specified\n        API URL after `retry` tries.\n        \"\"\"\n        self.url = url\n        self.raw_feed = raw_feed\n        super().__init__(url, retry, \"Page of results was unexpectedly empty\")\n\n    def __repr__(self) -> str:\n        return \"{}({}, {}, {})\".format(\n            _classname(self), repr(self.url), repr(self.retry), repr(self.raw_feed)\n        )\n\n\nclass HTTPError(ArxivError):\n    \"\"\"\n    A non-200 status encountered while fetching a page of results.\n\n    See `Client.results` for usage.\n    \"\"\"\n\n    status: int\n    \"\"\"The HTTP status reported by feedparser.\"\"\"\n\n    def __init__(self, url: str, retry: int, status: int):\n        \"\"\"\n        Constructs an `HTTPError` for the specified status code, encountered for\n        the specified API URL after `retry` tries.\n        \"\"\"\n        self.url = url\n        self.status = status\n        super().__init__(\n            url,\n            retry,\n            \"Page request resulted in HTTP {}\".format(self.status),\n        )\n\n    def __repr__(self) -> str:\n        return \"{}({}, {}, {})\".format(\n            _classname(self), repr(self.url), repr(self.retry), repr(self.status)\n        )\n\n\ndef _classname(o):\n    \"\"\"A helper function for use in __repr__ methods: arxiv.Result.Link.\"\"\"\n    return \"arxiv.{}\".format(o.__class__.__qualname__)\n",
+        "arxiv/arxiv.py": "\"\"\"\nThis submodule is only an alias included for backwards compatibility. Its use is\ndeprecated as of 2.1.0.\n\nUse `import arxiv`.\n\"\"\"\n\nfrom .__init__ import *  # noqa: F403\nimport warnings\n\nwarnings.warn(\"**Deprecated** after 2.1.0; use 'import arxiv' instead.\")\n",
+        "setup.py": "from setuptools import setup\n\nversion = \"2.3.0\"\n\nwith open(\"README.md\", \"r\") as fh:\n    long_description = fh.read()\n\nsetup(\n    name=\"arxiv\",\n    version=version,\n    packages=[\"arxiv\"],\n    # dependencies\n    python_requires=\">=3.7\",\n    install_requires=[\"feedparser~=6.0.10\", \"requests~=2.32.0\"],\n    tests_require=[\"pytest\", \"pdoc\", \"ruff\"],\n    # metadata for upload to PyPI\n    author=\"Lukas Schwab\",\n    author_email=\"lukas.schwab@gmail.com\",\n    description=\"Python wrapper for the arXiv API: https://arxiv.org/help/api/\",\n    long_description=long_description,\n    long_description_content_type=\"text/markdown\",\n    license=\"MIT\",\n    keywords=\"arxiv api wrapper academic journals papers\",\n    url=\"https://github.com/lukasschwab/arxiv.py\",\n    classifiers=[\n        \"Programming Language :: Python\",\n        \"Programming Language :: Python :: 3.9\",\n        \"Programming Language :: Python :: 3.10\",\n        \"Programming Language :: Python :: 3.11\",\n        \"Programming Language :: Python :: 3.12\",\n        \"Programming Language :: Python :: 3.13\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Operating System :: OS Independent\",\n    ],\n)\n",
+        "tests/__init__.py": "",
+        "tests/test_api_bugs.py": "\"\"\"\nTests for work-arounds to known arXiv API bugs.\n\"\"\"\n\nimport arxiv\nimport unittest\n\n\nclass TestAPIBugs(unittest.TestCase):\n    def test_missing_title(self):\n        \"\"\"\n        Papers with the title \"0\" do not have a title element in the Atom feed.\n\n        It's unclear whether other falsey titles (e.g. \"False\", \"null\", or empty\n        titles) are allowed by arXiv and are impacted by this bug. This may also\n        surface for other expected fields (e.g. author names).\n\n        + GitHub issue: https://github.com/lukasschwab/arxiv.py/issues/71\n        + Bug report: https://groups.google.com/u/1/g/arxiv-api/c/ORENISrc5gc\n        \"\"\"\n        paper_without_title = \"2104.12255v1\"\n        try:\n            results = list(arxiv.Search(id_list=[paper_without_title]).results())\n            self.assertEqual(len(results), 1)\n            self.assertEqual(results[0].get_short_id(), paper_without_title)\n        except AttributeError:\n            self.fail(\"got AttributeError fetching paper without title\")\n",
+        "tests/test_client.py": "import unittest\nfrom unittest.mock import MagicMock, call, patch\nimport arxiv\nfrom datetime import datetime, timedelta\nfrom pytest import approx\nfrom requests import Response\n\n\ndef empty_response(code: int) -> Response:\n    r = Response()\n    r.status_code = code\n    r._content = b\"\"\n    return r\n\n\nclass TestClient(unittest.TestCase):\n    def test_invalid_format_id(self):\n        with self.assertRaises(arxiv.HTTPError):\n            list(arxiv.Client(num_retries=0).results(arxiv.Search(id_list=[\"abc\"])))\n\n    def test_invalid_id(self):\n        results = list(arxiv.Search(id_list=[\"0000.0000\"]).results())\n        self.assertEqual(len(results), 0)\n\n    def test_nonexistent_id_in_list(self):\n        client = arxiv.Client()\n        # Assert thrown error is handled and hidden by generator.\n        results = list(client.results(arxiv.Search(id_list=[\"0808.05394\"])))\n        self.assertEqual(len(results), 0)\n        # Generator should still yield valid entries.\n        results = list(client.results(arxiv.Search(id_list=[\"0808.05394\", \"1707.08567\"])))\n        self.assertEqual(len(results), 1)\n\n    def test_max_results(self):\n        client = arxiv.Client(page_size=10)\n        search = arxiv.Search(query=\"testing\", max_results=2)\n        results = [r for r in client.results(search)]\n        self.assertEqual(len(results), 2)\n\n    def test_query_page_count(self):\n        client = arxiv.Client(page_size=10)\n        client._parse_feed = MagicMock(wraps=client._parse_feed)\n        generator = client.results(arxiv.Search(query=\"testing\", max_results=55))\n        results = [r for r in generator]\n\n        # NOTE: don't directly assert on call count; allow for retries.\n        unique_urls = set()\n        for parse_call in client._parse_feed.call_args_list:\n            args, _kwargs = parse_call\n            unique_urls.add(args[0])\n\n        self.assertEqual(len(results), 55)\n        self.assertSetEqual(\n            unique_urls,\n            {\n                \"https://export.arxiv.org/api/query?search_query=testing&id_list=&sortBy=relevance&sortOrder=descending&start=0&max_results=10\",\n                \"https://export.arxiv.org/api/query?search_query=testing&id_list=&sortBy=relevance&sortOrder=descending&start=10&max_results=10\",\n                \"https://export.arxiv.org/api/query?search_query=testing&id_list=&sortBy=relevance&sortOrder=descending&start=20&max_results=10\",\n                \"https://export.arxiv.org/api/query?search_query=testing&id_list=&sortBy=relevance&sortOrder=descending&start=30&max_results=10\",\n                \"https://export.arxiv.org/api/query?search_query=testing&id_list=&sortBy=relevance&sortOrder=descending&start=40&max_results=10\",\n                \"https://export.arxiv.org/api/query?search_query=testing&id_list=&sortBy=relevance&sortOrder=descending&start=50&max_results=10\",\n            },\n        )\n\n    def test_offset(self):\n        max_results = 10\n        search = arxiv.Search(query=\"testing\", max_results=max_results)\n        client = arxiv.Client(page_size=10)\n\n        default = list(client.results(search))\n        no_offset = list(client.results(search))\n        self.assertListEqual(default, no_offset)\n\n        offset = max_results // 2\n        half_offset = list(client.results(search, offset=offset))\n        self.assertListEqual(default[offset:], half_offset)\n\n        offset_above_max_results = list(client.results(search, offset=max_results))\n        self.assertListEqual(offset_above_max_results, [])\n\n    def test_search_results_offset(self):\n        # NOTE: page size is irrelevant here.\n        client = arxiv.Client(page_size=15)\n        search = arxiv.Search(query=\"testing\", max_results=10)\n        all_results = list(client.results(search, offset=0))\n        self.assertEqual(len(all_results), 10)\n\n        for offset in [0, 5, 9, 10, 11]:\n            client_results = list(client.results(search, offset=offset))\n            self.assertEqual(len(client_results), max(0, search.max_results - offset))\n            if client_results:\n                self.assertEqual(all_results[offset].entry_id, client_results[0].entry_id)\n\n    def test_no_duplicates(self):\n        search = arxiv.Search(\"testing\", max_results=100)\n        ids = set()\n        for r in search.results():\n            self.assertFalse(r.entry_id in ids)\n            ids.add(r.entry_id)\n\n    @patch(\"requests.Session.get\", return_value=empty_response(500))\n    @patch(\"time.sleep\", return_value=None)\n    def test_retry(self, mock_sleep, mock_get):\n        broken_client = arxiv.Client()\n\n        def broken_get():\n            search = arxiv.Search(query=\"quantum\")\n            return next(broken_client.results(search))\n\n        self.assertRaises(arxiv.HTTPError, broken_get)\n\n        for num_retries in [2, 5]:\n            broken_client.num_retries = num_retries\n            try:\n                broken_get()\n                self.fail(\"broken_get didn't throw HTTPError\")\n            except arxiv.HTTPError as e:\n                self.assertEqual(e.status, 500)\n                self.assertEqual(e.retry, broken_client.num_retries)\n\n    @patch(\"requests.Session.get\", return_value=empty_response(200))\n    @patch(\"time.sleep\", return_value=None)\n    def test_sleep_standard(self, mock_sleep, mock_get):\n        client = arxiv.Client()\n        url = client._format_url(arxiv.Search(query=\"quantum\"), 0, 1)\n        # A client should sleep until delay_seconds have passed.\n        client._parse_feed(url)\n        mock_sleep.assert_not_called()\n        # Overwrite _last_request_dt to minimize flakiness: different\n        # environments will have different page fetch times.\n        client._last_request_dt = datetime.now()\n        client._parse_feed(url)\n        mock_sleep.assert_called_once_with(approx(client.delay_seconds, rel=1e-3))\n\n    @patch(\"requests.Session.get\", return_value=empty_response(200))\n    @patch(\"time.sleep\", return_value=None)\n    def test_sleep_multiple_requests(self, mock_sleep, mock_get):\n        client = arxiv.Client()\n        url1 = client._format_url(arxiv.Search(query=\"quantum\"), 0, 1)\n        url2 = client._format_url(arxiv.Search(query=\"testing\"), 0, 1)\n        # Rate limiting is URL-independent; expect same behavior as in\n        # `test_sleep_standard`.\n        client._parse_feed(url1)\n        mock_sleep.assert_not_called()\n        client._last_request_dt = datetime.now()\n        client._parse_feed(url2)\n        mock_sleep.assert_called_once_with(approx(client.delay_seconds, rel=1e-3))\n\n    @patch(\"requests.Session.get\", return_value=empty_response(200))\n    @patch(\"time.sleep\", return_value=None)\n    def test_sleep_elapsed(self, mock_sleep, mock_get):\n        client = arxiv.Client()\n        url = client._format_url(arxiv.Search(query=\"quantum\"), 0, 1)\n        # If _last_request_dt is less than delay_seconds ago, sleep.\n        client._last_request_dt = datetime.now() - timedelta(seconds=client.delay_seconds - 1)\n        client._parse_feed(url)\n        mock_sleep.assert_called_once()\n        mock_sleep.reset_mock()\n        # If _last_request_dt is at least delay_seconds ago, don't sleep.\n        client._last_request_dt = datetime.now() - timedelta(seconds=client.delay_seconds)\n        client._parse_feed(url)\n        mock_sleep.assert_not_called()\n\n    @patch(\"requests.Session.get\", return_value=empty_response(200))\n    @patch(\"time.sleep\", return_value=None)\n    def test_sleep_zero_delay(self, mock_sleep, mock_get):\n        client = arxiv.Client(delay_seconds=0)\n        url = client._format_url(arxiv.Search(query=\"quantum\"), 0, 1)\n        client._parse_feed(url)\n        client._parse_feed(url)\n        mock_sleep.assert_not_called()\n\n    @patch(\"requests.Session.get\", return_value=empty_response(500))\n    @patch(\"time.sleep\", return_value=None)\n    def test_sleep_between_errors(self, mock_sleep, mock_get):\n        client = arxiv.Client()\n        url = client._format_url(arxiv.Search(query=\"quantum\"), 0, 1)\n        try:\n            client._parse_feed(url)\n        except arxiv.HTTPError:\n            pass\n        # Should sleep between retries.\n        mock_sleep.assert_called()\n        self.assertEqual(mock_sleep.call_count, client.num_retries)\n        mock_sleep.assert_has_calls(\n            [\n                call(approx(client.delay_seconds, abs=1e-2)),\n            ]\n            * client.num_retries\n        )\n",
+        "tests/test_download.py": "from arxiv import arxiv\nimport os\nimport shutil\nimport tempfile\nimport unittest\n\n\nclass TestDownload(unittest.TestCase):\n    @classmethod\n    def setUpClass(self):\n        self.fetched_result = next(arxiv.Search(id_list=[\"1605.08386\"]).results())\n        self.fetched_result_with_slash = next(arxiv.Search(id_list=[\"hep-ex/0406020v1\"]).results())\n\n    @classmethod\n    def setUp(self):\n        self.temp_dir = tempfile.mkdtemp()\n\n    @classmethod\n    def tearDown(self):\n        shutil.rmtree(self.temp_dir)\n\n    def test_download_from_query(self):\n        self.fetched_result.download_pdf(dirpath=self.temp_dir)\n        self.assertTrue(\n            os.path.exists(\n                os.path.join(\n                    self.temp_dir,\n                    \"1605.08386v1.Heat_bath_random_walks_with_Markov_bases.pdf\",\n                )\n            )\n        )\n        # Regression-tests https://github.com/lukasschwab/arxiv.py/issues/117.\n        self.fetched_result_with_slash.download_pdf(dirpath=self.temp_dir)\n        self.assertTrue(\n            os.path.exists(\n                os.path.join(\n                    self.temp_dir,\n                    \"hep-ex_0406020v1.Sparticle_Reconstruction_at_LHC.pdf\",\n                )\n            )\n        )\n\n    def test_download_tarfile_from_query(self):\n        self.fetched_result.download_source(dirpath=self.temp_dir)\n        self.assertTrue(\n            os.path.exists(\n                os.path.join(\n                    self.temp_dir,\n                    \"1605.08386v1.Heat_bath_random_walks_with_Markov_bases.tar.gz\",\n                )\n            )\n        )\n\n    def test_download_with_custom_slugify_from_query(self):\n        fn = \"custom-filename.extension\"\n        self.fetched_result.download_pdf(dirpath=self.temp_dir, filename=fn)\n        self.assertTrue(os.path.exists(os.path.join(self.temp_dir, fn)))\n",
+        "tests/test_package.py": "\"\"\"\nTests for work-arounds to known arXiv API bugs.\n\"\"\"\n\nimport unittest\nfrom typing import Set\n\n\n# ruff: noqa: F401\nclass TestPackage(unittest.TestCase):\n    def get_public_classes(module: object) -> Set[str]:\n        \"\"\"\n        Bodge: filter for the portion of the namespace that looks like exports.\n        \"\"\"\n        return {name for name in dir(module) if name[0].isupper()}\n\n    def test_deprecated_import_pattern(self):\n        import arxiv as nondeprecated\n\n        expected = TestPackage.get_public_classes(nondeprecated)\n        self.assertTrue(expected, \"should export non-empty set of classes; check the helper\")\n\n        from arxiv import arxiv as deprecated_from\n\n        self.assertSetEqual(expected, TestPackage.get_public_classes(deprecated_from))\n\n        import arxiv.arxiv as deprecated_dot\n\n        self.assertSetEqual(expected, TestPackage.get_public_classes(deprecated_dot))\n",
+        "tests/test_result.py": "import arxiv\nimport unittest\nimport re\nimport time\nfrom datetime import datetime, timezone\n\n\nclass TestResult(unittest.TestCase):\n    client = arxiv.Client()\n\n    def assert_nonempty(self, s):\n        self.assertIsNotNone(s)\n        self.assertNotEqual(s, \"\")\n\n    def assert_valid_author(self, a: arxiv.Result.Author):\n        self.assert_nonempty(a.name)\n\n    def assert_valid_link(self, link: arxiv.Result.Link):\n        self.assert_nonempty(link.href)\n\n    def assert_valid_result(self, result: arxiv.Result):\n        self.assert_nonempty(result.entry_id)\n        self.assertIsNotNone(result.updated)\n        self.assertIsNotNone(result.published)\n        self.assert_nonempty(result.title)\n        self.assertNotEqual(len(result.authors), 0)\n        for author in result.authors:\n            self.assert_valid_author(author)\n        self.assert_nonempty(result.summary)\n        self.assert_nonempty(result.primary_category)\n        self.assertNotEqual(len(result.categories), 0)\n        for category in result.categories:\n            self.assert_nonempty(category)\n        for link in result.links:\n            self.assert_valid_link(link)\n        self.assert_nonempty(result.pdf_url)\n\n    def test_result_shape(self):\n        max_results = 100\n        search = arxiv.Search(\"testing\", max_results=max_results)\n        results = [r for r in self.client.results(search)]\n        self.assertEqual(len(results), max_results)\n        for result in results:\n            self.assert_valid_result(result)\n\n    def test_from_feed_entry(self):\n        feed = self.client._parse_feed(\"https://export.arxiv.org/api/query?search_query=testing\")\n        feed_entry = feed.entries[0]\n        result = arxiv.Result._from_feed_entry(feed_entry)\n        self.assert_valid_result(result)\n\n    def test_get_short_id(self):\n        result_id = \"1707.08567\"\n        result = next(self.client.results(arxiv.Search(id_list=[result_id])))\n        got = result.get_short_id()\n        self.assertTrue(got.startswith(result_id))\n        # Should be of form `1707.08567v1`.\n        self.assertTrue(re.match(r\"^{}v\\d+$\".format(result_id), got))\n\n    def test_to_datetime(self):\n        \"\"\"Test time.struct_time to datetime conversion.\"\"\"\n        # paper_published and paper_published_parsed correspond to\n        # r._raw.published and r._raw.published_parsed for 1605.08386v1. It's\n        # critical to the test that they remain equivalent.\n        paper_published = \"2016-05-26T17:59:46Z\"\n        paper_published_parsed = time.struct_time((2016, 5, 26, 17, 59, 46, 3, 147, 0))\n        expected = datetime(2016, 5, 26, hour=17, minute=59, second=46, tzinfo=timezone.utc)\n        actual = arxiv.Result._to_datetime(paper_published_parsed)\n        self.assertEqual(actual, expected)\n        self.assertEqual(actual.strftime(\"%Y-%m-%dT%H:%M:%SZ\"), paper_published)\n\n    def test_eq(self):\n        # Results\n        id = \"some-result\"\n        result = arxiv.Result(entry_id=id)\n        self.assertTrue(result == result)\n        self.assertTrue(result == arxiv.Result(entry_id=id))\n        self.assertTrue(arxiv.Result(entry_id=id) == result)\n        self.assertFalse(result == arxiv.Result(entry_id=\"other\"))\n        self.assertFalse(result == id)\n        # Authors\n        name = \"some-name\"\n        author = arxiv.Result.Author(name)\n        self.assertTrue(author == author)\n        self.assertTrue(author == arxiv.Result.Author(name))\n        self.assertTrue(arxiv.Result.Author(name) == author)\n        self.assertFalse(author == arxiv.Result.Author(\"other\"))\n        self.assertFalse(author == id)\n        # Links\n        href = \"some-href\"\n        link = arxiv.Result.Link(href)\n        self.assertTrue(link == link)\n        self.assertTrue(link == arxiv.Result.Link(href))\n        self.assertTrue(arxiv.Result.Link(href) == link)\n        self.assertFalse(link == arxiv.Result.Link(\"other\"))\n        self.assertFalse(link == id)\n\n    def test_legacy_ids(self):\n        full_legacy_id = \"quant-ph/0201082v1\"\n        result = next(self.client.results(arxiv.Search(id_list=[full_legacy_id])))\n        self.assertEqual(result.get_short_id(), full_legacy_id)\n"
+      }
+    },
+    "head": {
+      "files": {
+        "arxiv/__init__.py": "\"\"\".. include:: ../README.md\"\"\"\n\nfrom __future__ import annotations\n\nimport logging\nimport time\nimport itertools\nimport feedparser\nimport os\nimport math\nimport re\nimport requests\nimport warnings\n\nfrom urllib.parse import urlencode, urlparse\nfrom urllib.request import urlretrieve\nfrom datetime import datetime, timedelta, timezone\nfrom calendar import timegm\n\nfrom enum import Enum\nfrom typing import Dict, Generator, List, Optional\n\nlogger = logging.getLogger(__name__)\n\n_DEFAULT_TIME = datetime.min\n\n\nclass Result(object):\n    \"\"\"\n    An entry in an arXiv query results feed.\n\n    See [the arXiv API User's Manual: Details of Atom Results\n    Returned](https://arxiv.org/help/api/user-manual#_details_of_atom_results_returned).\n    \"\"\"\n\n    entry_id: str\n    \"\"\"A url of the form `https://arxiv.org/abs/{id}`.\"\"\"\n    updated: datetime\n    \"\"\"When the result was last updated.\"\"\"\n    published: datetime\n    \"\"\"When the result was originally published.\"\"\"\n    title: str\n    \"\"\"The title of the result.\"\"\"\n    authors: List[Author]\n    \"\"\"The result's authors.\"\"\"\n    summary: str\n    \"\"\"The result abstract.\"\"\"\n    comment: Optional[str]\n    \"\"\"The authors' comment if present.\"\"\"\n    journal_ref: Optional[str]\n    \"\"\"A journal reference if present.\"\"\"\n    doi: Optional[str]\n    \"\"\"A URL for the resolved DOI to an external resource if present.\"\"\"\n    primary_category: str\n    \"\"\"\n    The result's primary arXiv category. See [arXiv: Category\n    Taxonomy](https://arxiv.org/category_taxonomy).\n    \"\"\"\n    categories: List[str]\n    \"\"\"\n    All of the result's categories. See [arXiv: Category\n    Taxonomy](https://arxiv.org/category_taxonomy).\n    \"\"\"\n    links: List[Link]\n    \"\"\"Up to three URLs associated with this result.\"\"\"\n    pdf_url: Optional[str]\n    \"\"\"The URL of a PDF version of this result if present among links.\"\"\"\n    _raw: feedparser.FeedParserDict\n    \"\"\"\n    The raw feedparser result object if this Result was constructed with\n    Result._from_feed_entry.\n    \"\"\"\n\n    def __init__(\n        self,\n        entry_id: str,\n        updated: datetime = _DEFAULT_TIME,\n        published: datetime = _DEFAULT_TIME,\n        title: str = \"\",\n        authors: List[Author] = [],\n        summary: str = \"\",\n        comment: str = \"\",\n        journal_ref: str = \"\",\n        doi: str = \"\",\n        primary_category: str = \"\",\n        categories: List[str] = [],\n        links: List[Link] = [],\n        _raw: feedparser.FeedParserDict = None,\n    ):\n        \"\"\"\n        Constructs an arXiv search result item.\n\n        In most cases, prefer using `Result._from_feed_entry` to parsing and\n        constructing `Result`s yourself.\n        \"\"\"\n        self.entry_id = entry_id\n        self.updated = updated\n        self.published = published\n        self.title = title\n        self.authors = authors\n        self.summary = summary\n        self.comment = comment\n        self.journal_ref = journal_ref\n        self.doi = doi\n        self.primary_category = primary_category\n        self.categories = categories\n        self.links = links\n        # Calculated members\n        self.pdf_url = Result._get_pdf_url(links)\n        # Debugging\n        self._raw = _raw\n\n    def _from_feed_entry(entry: feedparser.FeedParserDict) -> Result:\n        \"\"\"\n        Converts a feedparser entry for an arXiv search result feed into a\n        Result object.\n        \"\"\"\n        if not hasattr(entry, \"id\"):\n            raise Result.MissingFieldError(\"id\")\n        # Title attribute may be absent for certain titles. Defaulting to \"0\" as\n        # it's the only title observed to cause this bug.\n        # https://github.com/lukasschwab/arxiv.py/issues/71\n        # title = entry.title if hasattr(entry, \"title\") else \"0\"\n        title = \"0\"\n        if hasattr(entry, \"title\"):\n            title = entry.title\n        else:\n            logger.warning(\"Result %s is missing title attribute; defaulting to '0'\", entry.id)\n        return Result(\n            entry_id=entry.id,\n            updated=Result._to_datetime(entry.updated_parsed),\n            published=Result._to_datetime(entry.published_parsed),\n            title=re.sub(r\"\\s+\", \" \", title),\n            authors=[Result.Author._from_feed_author(a) for a in entry.authors],\n            summary=entry.summary,\n            comment=entry.get(\"arxiv_comment\"),\n            journal_ref=entry.get(\"arxiv_journal_ref\"),\n            doi=entry.get(\"arxiv_doi\"),\n            primary_category=entry.arxiv_primary_category.get(\"term\"),\n            categories=[tag.get(\"term\") for tag in entry.tags],\n            links=[Result.Link._from_feed_link(link) for link in entry.links],\n            _raw=entry,\n        )\n\n    def __str__(self) -> str:\n        return self.entry_id\n\n    def __repr__(self) -> str:\n        return (\n            \"{}(entry_id={}, updated={}, published={}, title={}, authors={}, \"\n            \"summary={}, comment={}, journal_ref={}, doi={}, \"\n            \"primary_category={}, categories={}, links={})\"\n        ).format(\n            _classname(self),\n            repr(self.entry_id),\n            repr(self.updated),\n            repr(self.published),\n            repr(self.title),\n            repr(self.authors),\n            repr(self.summary),\n            repr(self.comment),\n            repr(self.journal_ref),\n            repr(self.doi),\n            repr(self.primary_category),\n            repr(self.categories),\n            repr(self.links),\n        )\n\n    def __eq__(self, other) -> bool:\n        if isinstance(other, Result):\n            return self.entry_id == other.entry_id\n        return False\n\n    def get_short_id(self) -> str:\n        \"\"\"\n        Returns the short ID for this result.\n\n        + If the result URL is `\"https://arxiv.org/abs/2107.05580v1\"`,\n        `result.get_short_id()` returns `2107.05580v1`.\n\n        + If the result URL is `\"https://arxiv.org/abs/quant-ph/0201082v1\"`,\n        `result.get_short_id()` returns `\"quant-ph/0201082v1\"` (the pre-March\n        2007 arXiv identifier format).\n\n        For an explanation of the difference between arXiv's legacy and current\n        identifiers, see [Understanding the arXiv\n        identifier](https://arxiv.org/help/arxiv_identifier).\n        \"\"\"\n        return self.entry_id.split(\"arxiv.org/abs/\")[-1]\n\n    def _get_default_filename(self, extension: str = \"pdf\") -> str:\n        \"\"\"\n        A default `to_filename` function for the extension given.\n        \"\"\"\n        nonempty_title = self.title if self.title else \"UNTITLED\"\n        return \".\".join(\n            [\n                self.get_short_id().replace(\"/\", \"_\"),\n                re.sub(r\"[^\\w]\", \"_\", nonempty_title),\n                extension,\n            ]\n        )\n\n    def download_pdf(\n        self,\n        dirpath: str = \"./\",\n        filename: str = \"\",\n        download_domain: str = \"export.arxiv.org\",\n    ) -> str:\n        \"\"\"\n        Downloads the PDF for this result to the specified directory.\n\n        The filename is generated by calling `to_filename(self)`.\n\n        **Deprecated:** future versions of this client library will not provide\n        download helpers (out of scope). Use `result.pdf_url` directly.\n        \"\"\"\n        if not filename:\n            filename = self._get_default_filename()\n        path = os.path.join(dirpath, filename)\n        pdf_url = Result._substitute_domain(self.pdf_url, download_domain)\n        written_path, _ = urlretrieve(pdf_url, path)\n        return written_path\n\n    def download_source(\n        self,\n        dirpath: str = \"./\",\n        filename: str = \"\",\n        download_domain: str = \"export.arxiv.org\",\n    ) -> str:\n        \"\"\"\n        Downloads the source tarfile for this result to the specified\n        directory.\n\n        The filename is generated by calling `to_filename(self)`.\n\n        **Deprecated:** future versions of this client library will not provide\n        download helpers (out of scope). Use `result.source_url` directly.\n        \"\"\"\n        if not filename:\n            filename = self._get_default_filename(\"tar.gz\")\n        path = os.path.join(dirpath, filename)\n        source_url = Result._substitute_domain(self.source_url(), download_domain)\n        written_path, _ = urlretrieve(source_url, path)\n        return written_path\n\n    def source_url(self) -> str:\n        \"\"\"\n        Derives a URL for the source tarfile for this result.\n        \"\"\"\n        return self.pdf_url.replace(\"/pdf/\", \"/src/\")\n\n    def _get_pdf_url(links: List[Link]) -> str:\n        \"\"\"\n        Finds the PDF link among a result's links and returns its URL.\n\n        Should only be called once for a given `Result`, in its constructor.\n        After construction, the URL should be available in `Result.pdf_url`.\n        \"\"\"\n        pdf_urls = [link.href for link in links if link.title == \"pdf\" or \"/pdf/\" in link.href]\n        if len(pdf_urls) == 0:\n            return None\n        elif len(pdf_urls) > 1:\n            logger.warning(\"Result has multiple PDF links; using %s\", pdf_urls[0])\n        return pdf_urls[0]\n\n    def _to_datetime(ts: time.struct_time) -> datetime:\n        \"\"\"\n        Converts a UTC time.struct_time into a time-zone-aware datetime.\n\n        This will be replaced with feedparser functionality [when it becomes\n        available](https://github.com/kurtmckee/feedparser/issues/212).\n        \"\"\"\n        return datetime.fromtimestamp(timegm(ts), tz=timezone.utc)\n\n    def _substitute_domain(url: str, domain: str) -> str:\n        \"\"\"\n        Replaces the domain of the given URL with the specified domain.\n\n        This is useful for testing purposes.\n        \"\"\"\n        parsed_url = urlparse(url)\n        return parsed_url._replace(netloc=domain).geturl()\n\n    class Author(object):\n        \"\"\"\n        A light inner class for representing a result's authors.\n        \"\"\"\n\n        name: str\n        \"\"\"The author's name.\"\"\"\n\n        def __init__(self, name: str):\n            \"\"\"\n            Constructs an `Author` with the specified name.\n\n            In most cases, prefer using `Author._from_feed_author` to parsing\n            and constructing `Author`s yourself.\n            \"\"\"\n            self.name = name\n\n        def _from_feed_author(feed_author: feedparser.FeedParserDict) -> Result.Author:\n            \"\"\"\n            Constructs an `Author` with the name specified in an author object\n            from a feed entry.\n\n            See usage in `Result._from_feed_entry`.\n            \"\"\"\n            return Result.Author(feed_author.name)\n\n        def __str__(self) -> str:\n            return self.name\n\n        def __repr__(self) -> str:\n            return \"{}({})\".format(_classname(self), repr(self.name))\n\n        def __eq__(self, other) -> bool:\n            if isinstance(other, Result.Author):\n                return self.name == other.name\n            return False\n\n    class Link(object):\n        \"\"\"\n        A light inner class for representing a result's links.\n        \"\"\"\n\n        href: str\n        \"\"\"The link's `href` attribute.\"\"\"\n        title: Optional[str]\n        \"\"\"The link's title.\"\"\"\n        rel: str\n        \"\"\"The link's relationship to the `Result`.\"\"\"\n        content_type: str\n        \"\"\"The link's HTTP content type.\"\"\"\n\n        def __init__(\n            self,\n            href: str,\n            title: str = None,\n            rel: str = None,\n            content_type: str = None,\n        ):\n            \"\"\"\n            Constructs a `Link` with the specified link metadata.\n\n            In most cases, prefer using `Link._from_feed_link` to parsing and\n            constructing `Link`s yourself.\n            \"\"\"\n            self.href = href\n            self.title = title\n            self.rel = rel\n            self.content_type = content_type\n\n        def _from_feed_link(feed_link: feedparser.FeedParserDict) -> Result.Link:\n            \"\"\"\n            Constructs a `Link` with link metadata specified in a link object\n            from a feed entry.\n\n            See usage in `Result._from_feed_entry`.\n            \"\"\"\n            return Result.Link(\n                href=feed_link.href,\n                title=feed_link.get(\"title\"),\n                rel=feed_link.get(\"rel\"),\n                content_type=feed_link.get(\"content_type\"),\n            )\n\n        def __str__(self) -> str:\n            return self.href\n\n        def __repr__(self) -> str:\n            return \"{}({}, title={}, rel={}, content_type={})\".format(\n                _classname(self),\n                repr(self.href),\n                repr(self.title),\n                repr(self.rel),\n                repr(self.content_type),\n            )\n\n        def __eq__(self, other) -> bool:\n            if isinstance(other, Result.Link):\n                return self.href == other.href\n            return False\n\n    class MissingFieldError(Exception):\n        \"\"\"\n        An error indicating an entry is unparseable because it lacks required\n        fields.\n        \"\"\"\n\n        missing_field: str\n        \"\"\"The required field missing from the would-be entry.\"\"\"\n        message: str\n        \"\"\"Message describing what caused this error.\"\"\"\n\n        def __init__(self, missing_field):\n            self.missing_field = missing_field\n            self.message = \"Entry from arXiv missing required info\"\n\n        def __repr__(self) -> str:\n            return \"{}({})\".format(_classname(self), repr(self.missing_field))\n\n\nclass SortCriterion(Enum):\n    \"\"\"\n    A SortCriterion identifies a property by which search results can be\n    sorted.\n\n    See [the arXiv API User's Manual: sort order for return\n    results](https://arxiv.org/help/api/user-manual#sort).\n    \"\"\"\n\n    Relevance = \"relevance\"\n    LastUpdatedDate = \"lastUpdatedDate\"\n    SubmittedDate = \"submittedDate\"\n\n\nclass SortOrder(Enum):\n    \"\"\"\n    A SortOrder indicates order in which search results are sorted according\n    to the specified arxiv.SortCriterion.\n\n    See [the arXiv API User's Manual: sort order for return\n    results](https://arxiv.org/help/api/user-manual#sort).\n    \"\"\"\n\n    Ascending = \"ascending\"\n    Descending = \"descending\"\n\n\nclass Search(object):\n    \"\"\"\n    A specification for a search of arXiv's database.\n\n    To run a search, use `Search.run` to use a default client or `Client.run`\n    with a specific client.\n    \"\"\"\n\n    query: str\n    \"\"\"\n    A query string.\n\n    This should be unencoded. Use `au:del_maestro AND ti:checkerboard`, not\n    `au:del_maestro+AND+ti:checkerboard`.\n\n    See [the arXiv API User's Manual: Details of Query\n    Construction](https://arxiv.org/help/api/user-manual#query_details).\n    \"\"\"\n    id_list: List[str]\n    \"\"\"\n    A list of arXiv article IDs to which to limit the search.\n\n    See [the arXiv API User's\n    Manual](https://arxiv.org/help/api/user-manual#search_query_and_id_list)\n    for documentation of the interaction between `query` and `id_list`.\n    \"\"\"\n    max_results: int | None\n    \"\"\"\n    The maximum number of results to be returned in an execution of this\n    search. To fetch every result available, set `max_results=None`.\n\n    The API's limit is 300,000 results per query.\n    \"\"\"\n    sort_by: SortCriterion\n    \"\"\"The sort criterion for results.\"\"\"\n    sort_order: SortOrder\n    \"\"\"The sort order for results.\"\"\"\n\n    def __init__(\n        self,\n        query: str = \"\",\n        id_list: List[str] = [],\n        max_results: int | None = None,\n        sort_by: SortCriterion = SortCriterion.Relevance,\n        sort_order: SortOrder = SortOrder.Descending,\n    ):\n        \"\"\"\n        Constructs an arXiv API search with the specified criteria.\n        \"\"\"\n        self.query = query\n        self.id_list = id_list\n        # Handle deprecated v1 default behavior.\n        self.max_results = None if max_results == math.inf else max_results\n        self.sort_by = sort_by\n        self.sort_order = sort_order\n\n    def __str__(self) -> str:\n        # TODO: develop a more informative string representation.\n        return repr(self)\n\n    def __repr__(self) -> str:\n        return (\"{}(query={}, id_list={}, max_results={}, sort_by={}, sort_order={})\").format(\n            _classname(self),\n            repr(self.query),\n            repr(self.id_list),\n            repr(self.max_results),\n            repr(self.sort_by),\n            repr(self.sort_order),\n        )\n\n    def _url_args(self) -> Dict[str, str]:\n        \"\"\"\n        Returns a dict of search parameters that should be included in an API\n        request for this search.\n        \"\"\"\n        return {\n            \"search_query\": self.query,\n            \"id_list\": \",\".join(self.id_list),\n            \"sortBy\": self.sort_by.value,\n            \"sortOrder\": self.sort_order.value,\n        }\n\n    def results(self, offset: int = 0) -> Generator[Result, None, None]:\n        \"\"\"\n        Executes the specified search using a default arXiv API client. For info\n        on default behavior, see `Client.__init__` and `Client.results`.\n\n        **Deprecated** after 2.0.0; use `Client.results`.\n        \"\"\"\n        warnings.warn(\n            \"The 'Search.results' method is deprecated, use 'Client.results' instead\",\n            DeprecationWarning,\n            stacklevel=2,\n        )\n        return Client().results(self, offset=offset)\n\n\nclass Client(object):\n    \"\"\"\n    Specifies a strategy for fetching results from arXiv's API.\n\n    This class obscures pagination and retry logic, and exposes\n    `Client.results`.\n    \"\"\"\n\n    query_url_format = \"https://export.arxiv.org/api/query?{}\"\n    \"\"\"\n    The arXiv query API endpoint format.\n    \"\"\"\n    page_size: int\n    \"\"\"\n    Maximum number of results fetched in a single API request. Smaller pages can\n    be retrieved faster, but may require more round-trips.\n\n    The API's limit is 2000 results per page.\n    \"\"\"\n    delay_seconds: float\n    \"\"\"\n    Number of seconds to wait between API requests.\n\n    [arXiv's Terms of Use](https://arxiv.org/help/api/tou) ask that you \"make no\n    more than one request every three seconds.\"\n    \"\"\"\n    num_retries: int\n    \"\"\"\n    Number of times to retry a failing API request before raising an Exception.\n    \"\"\"\n\n    _last_request_dt: datetime\n    _session: requests.Session\n\n    def __init__(self, page_size: int = 100, delay_seconds: float = 3.0, num_retries: int = 3):\n        \"\"\"\n        Constructs an arXiv API client with the specified options.\n\n        Note: the default parameters should provide a robust request strategy\n        for most use cases. Extreme page sizes, delays, or retries risk\n        violating the arXiv [API Terms of Use](https://arxiv.org/help/api/tou),\n        brittle behavior, and inconsistent results.\n        \"\"\"\n        self.page_size = page_size\n        self.delay_seconds = delay_seconds\n        self.num_retries = num_retries\n        self._last_request_dt = None\n        self._session = requests.Session()\n\n    def __str__(self) -> str:\n        # TODO: develop a more informative string representation.\n        return repr(self)\n\n    def __repr__(self) -> str:\n        return \"{}(page_size={}, delay_seconds={}, num_retries={})\".format(\n            _classname(self),\n            repr(self.page_size),\n            repr(self.delay_seconds),\n            repr(self.num_retries),\n        )\n\n    def results(self, search: Search, offset: int = 0) -> Generator[Result, None, None]:\n        \"\"\"\n        Uses this client configuration to fetch one page of the search results\n        at a time, yielding the parsed `Result`s, until `max_results` results\n        have been yielded or there are no more search results.\n\n        If all tries fail, raises an `UnexpectedEmptyPageError` or `HTTPError`.\n\n        Setting a nonzero `offset` discards leading records in the result set.\n        When `offset` is greater than or equal to `search.max_results`, the full\n        result set is discarded.\n\n        For more on using generators, see\n        [Generators](https://wiki.python.org/moin/Generators).\n        \"\"\"\n        limit = search.max_results - offset if search.max_results else None\n        if limit and limit < 0:\n            return iter(())\n        return itertools.islice(self._results(search, offset), limit)\n\n    def _results(self, search: Search, offset: int = 0) -> Generator[Result, None, None]:\n        page_url = self._format_url(search, offset, self.page_size)\n        feed = self._parse_feed(page_url, first_page=True)\n        if not feed.entries:\n            logger.info(\"Got empty first page; stopping generation\")\n            return\n        total_results = int(feed.feed.opensearch_totalresults)\n        logger.info(\n            \"Got first page: %d of %d total results\",\n            len(feed.entries),\n            total_results,\n        )\n\n        while feed.entries:\n            for entry in feed.entries:\n                try:\n                    yield Result._from_feed_entry(entry)\n                except Result.MissingFieldError as e:\n                    logger.warning(\"Skipping partial result: %s\", e)\n            offset += len(feed.entries)\n            if offset >= total_results:\n                break\n            page_url = self._format_url(search, offset, self.page_size)\n            feed = self._parse_feed(page_url, first_page=False)\n\n    def _format_url(self, search: Search, start: int, page_size: int) -> str:\n        \"\"\"\n        Construct a request API for search that returns up to `page_size`\n        results starting with the result at index `start`.\n        \"\"\"\n        url_args = search._url_args()\n        url_args.update(\n            {\n                \"start\": start,\n                \"max_results\": page_size,\n            }\n        )\n        return self.query_url_format.format(urlencode(url_args))\n\n    def _parse_feed(\n        self, url: str, first_page: bool = True, _try_index: int = 0\n    ) -> feedparser.FeedParserDict:\n        \"\"\"\n        Fetches the specified URL and parses it with feedparser.\n\n        If a request fails or is unexpectedly empty, retries the request up to\n        `self.num_retries` times.\n        \"\"\"\n        try:\n            return self.__try_parse_feed(url, first_page=first_page, try_index=_try_index)\n        except (\n            HTTPError,\n            UnexpectedEmptyPageError,\n            requests.exceptions.ConnectionError,\n        ) as err:\n            if _try_index < self.num_retries:\n                logger.debug(\"Got error (try %d): %s\", _try_index, err)\n                return self._parse_feed(url, first_page=first_page, _try_index=_try_index + 1)\n            logger.debug(\"Giving up (try %d): %s\", _try_index, err)\n            raise err\n\n    def __try_parse_feed(\n        self,\n        url: str,\n        first_page: bool,\n        try_index: int,\n    ) -> feedparser.FeedParserDict:\n        \"\"\"\n        Recursive helper for _parse_feed. Enforces `self.delay_seconds`: if that\n        number of seconds has not passed since `_parse_feed` was last called,\n        sleeps until delay_seconds seconds have passed.\n        \"\"\"\n        # If this call would violate the rate limit, sleep until it doesn't.\n        if self._last_request_dt is not None:\n            required = timedelta(seconds=self.delay_seconds)\n            since_last_request = datetime.now() - self._last_request_dt\n            if since_last_request < required:\n                to_sleep = (required - since_last_request).total_seconds()\n                logger.info(\"Sleeping: %f seconds\", to_sleep)\n                time.sleep(to_sleep)\n\n        logger.info(\"Requesting page (first: %r, try: %d): %s\", first_page, try_index, url)\n\n        resp = self._session.get(url, headers={\"user-agent\": \"arxiv.py/2.3.1\"})\n        self._last_request_dt = datetime.now()\n        if resp.status_code != requests.codes.OK:\n            raise HTTPError(url, try_index, resp.status_code)\n\n        feed = feedparser.parse(resp.content)\n        if len(feed.entries) == 0 and not first_page:\n            raise UnexpectedEmptyPageError(url, try_index, feed)\n\n        if feed.bozo:\n            logger.warning(\n                \"Bozo feed; consider handling: %s\",\n                feed.bozo_exception if \"bozo_exception\" in feed else None,\n            )\n\n        return feed\n\n\nclass ArxivError(Exception):\n    \"\"\"This package's base Exception class.\"\"\"\n\n    url: str\n    \"\"\"The feed URL that could not be fetched.\"\"\"\n    retry: int\n    \"\"\"\n    The request try number which encountered this error; 0 for the initial try,\n    1 for the first retry, and so on.\n    \"\"\"\n    message: str\n    \"\"\"Message describing what caused this error.\"\"\"\n\n    def __init__(self, url: str, retry: int, message: str):\n        \"\"\"\n        Constructs an `ArxivError` encountered while fetching the specified URL.\n        \"\"\"\n        self.url = url\n        self.retry = retry\n        self.message = message\n        super().__init__(self.message)\n\n    def __str__(self) -> str:\n        return \"{} ({})\".format(self.message, self.url)\n\n\nclass UnexpectedEmptyPageError(ArxivError):\n    \"\"\"\n    An error raised when a page of results that should be non-empty is empty.\n\n    This should never happen in theory, but happens sporadically due to\n    brittleness in the underlying arXiv API; usually resolved by retries.\n\n    See `Client.results` for usage.\n    \"\"\"\n\n    raw_feed: feedparser.FeedParserDict\n    \"\"\"\n    The raw output of `feedparser.parse`. Sometimes this contains useful\n    diagnostic information, e.g. in 'bozo_exception'.\n    \"\"\"\n\n    def __init__(self, url: str, retry: int, raw_feed: feedparser.FeedParserDict):\n        \"\"\"\n        Constructs an `UnexpectedEmptyPageError` encountered for the specified\n        API URL after `retry` tries.\n        \"\"\"\n        self.url = url\n        self.raw_feed = raw_feed\n        super().__init__(url, retry, \"Page of results was unexpectedly empty\")\n\n    def __repr__(self) -> str:\n        return \"{}({}, {}, {})\".format(\n            _classname(self), repr(self.url), repr(self.retry), repr(self.raw_feed)\n        )\n\n\nclass HTTPError(ArxivError):\n    \"\"\"\n    A non-200 status encountered while fetching a page of results.\n\n    See `Client.results` for usage.\n    \"\"\"\n\n    status: int\n    \"\"\"The HTTP status reported by feedparser.\"\"\"\n\n    def __init__(self, url: str, retry: int, status: int):\n        \"\"\"\n        Constructs an `HTTPError` for the specified status code, encountered for\n        the specified API URL after `retry` tries.\n        \"\"\"\n        self.url = url\n        self.status = status\n        super().__init__(\n            url,\n            retry,\n            \"Page request resulted in HTTP {}\".format(self.status),\n        )\n\n    def __repr__(self) -> str:\n        return \"{}({}, {}, {})\".format(\n            _classname(self), repr(self.url), repr(self.retry), repr(self.status)\n        )\n\n\ndef _classname(o):\n    \"\"\"A helper function for use in __repr__ methods: arxiv.Result.Link.\"\"\"\n    return \"arxiv.{}\".format(o.__class__.__qualname__)\n",
+        "arxiv/arxiv.py": "\"\"\"\nThis submodule is only an alias included for backwards compatibility. Its use is\ndeprecated as of 2.1.0.\n\nUse `import arxiv`.\n\"\"\"\n\nfrom .__init__ import *  # noqa: F403\nimport warnings\n\nwarnings.warn(\"**Deprecated** after 2.1.0; use 'import arxiv' instead.\")\n",
+        "setup.py": "from setuptools import setup\n\nversion = \"2.3.1\"\n\nwith open(\"README.md\", \"r\") as fh:\n    long_description = fh.read()\n\nsetup(\n    name=\"arxiv\",\n    version=version,\n    packages=[\"arxiv\"],\n    # dependencies\n    python_requires=\">=3.7\",\n    install_requires=[\"feedparser~=6.0.10\", \"requests~=2.32.0\"],\n    tests_require=[\"pytest\", \"pdoc\", \"ruff\"],\n    # metadata for upload to PyPI\n    author=\"Lukas Schwab\",\n    author_email=\"lukas.schwab@gmail.com\",\n    description=\"Python wrapper for the arXiv API: https://arxiv.org/help/api/\",\n    long_description=long_description,\n    long_description_content_type=\"text/markdown\",\n    license=\"MIT\",\n    keywords=\"arxiv api wrapper academic journals papers\",\n    url=\"https://github.com/lukasschwab/arxiv.py\",\n    classifiers=[\n        \"Programming Language :: Python\",\n        \"Programming Language :: Python :: 3.9\",\n        \"Programming Language :: Python :: 3.10\",\n        \"Programming Language :: Python :: 3.11\",\n        \"Programming Language :: Python :: 3.12\",\n        \"Programming Language :: Python :: 3.13\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Operating System :: OS Independent\",\n    ],\n)\n",
+        "tests/__init__.py": "",
+        "tests/test_api_bugs.py": "\"\"\"\nTests for work-arounds to known arXiv API bugs.\n\"\"\"\n\nimport arxiv\nimport unittest\n\n\nclass TestAPIBugs(unittest.TestCase):\n    def test_missing_title(self):\n        \"\"\"\n        Papers with the title \"0\" do not have a title element in the Atom feed.\n\n        It's unclear whether other falsey titles (e.g. \"False\", \"null\", or empty\n        titles) are allowed by arXiv and are impacted by this bug. This may also\n        surface for other expected fields (e.g. author names).\n\n        + GitHub issue: https://github.com/lukasschwab/arxiv.py/issues/71\n        + Bug report: https://groups.google.com/u/1/g/arxiv-api/c/ORENISrc5gc\n        \"\"\"\n        paper_without_title = \"2104.12255v1\"\n        try:\n            results = list(arxiv.Search(id_list=[paper_without_title]).results())\n            self.assertEqual(len(results), 1)\n            self.assertEqual(results[0].get_short_id(), paper_without_title)\n        except AttributeError:\n            self.fail(\"got AttributeError fetching paper without title\")\n",
+        "tests/test_client.py": "import unittest\nfrom unittest.mock import MagicMock, call, patch\nimport arxiv\nfrom datetime import datetime, timedelta\nfrom pytest import approx\nfrom requests import Response\n\n\ndef empty_response(code: int) -> Response:\n    r = Response()\n    r.status_code = code\n    r._content = b\"\"\n    return r\n\n\nclass TestClient(unittest.TestCase):\n    def test_invalid_format_id(self):\n        with self.assertRaises(arxiv.HTTPError):\n            list(arxiv.Client(num_retries=0).results(arxiv.Search(id_list=[\"abc\"])))\n\n    def test_invalid_id(self):\n        results = list(arxiv.Search(id_list=[\"0000.0000\"]).results())\n        self.assertEqual(len(results), 0)\n\n    def test_nonexistent_id_in_list(self):\n        client = arxiv.Client()\n        # Assert thrown error is handled and hidden by generator.\n        results = list(client.results(arxiv.Search(id_list=[\"0808.05394\"])))\n        self.assertEqual(len(results), 0)\n        # Generator should still yield valid entries.\n        results = list(client.results(arxiv.Search(id_list=[\"0808.05394\", \"1707.08567\"])))\n        self.assertEqual(len(results), 1)\n\n    def test_max_results(self):\n        client = arxiv.Client(page_size=10)\n        search = arxiv.Search(query=\"testing\", max_results=2)\n        results = [r for r in client.results(search)]\n        self.assertEqual(len(results), 2)\n\n    def test_query_page_count(self):\n        client = arxiv.Client(page_size=10)\n        client._parse_feed = MagicMock(wraps=client._parse_feed)\n        generator = client.results(arxiv.Search(query=\"testing\", max_results=55))\n        results = [r for r in generator]\n\n        # NOTE: don't directly assert on call count; allow for retries.\n        unique_urls = set()\n        for parse_call in client._parse_feed.call_args_list:\n            args, _kwargs = parse_call\n            unique_urls.add(args[0])\n\n        self.assertEqual(len(results), 55)\n        self.assertSetEqual(\n            unique_urls,\n            {\n                \"https://export.arxiv.org/api/query?search_query=testing&id_list=&sortBy=relevance&sortOrder=descending&start=0&max_results=10\",\n                \"https://export.arxiv.org/api/query?search_query=testing&id_list=&sortBy=relevance&sortOrder=descending&start=10&max_results=10\",\n                \"https://export.arxiv.org/api/query?search_query=testing&id_list=&sortBy=relevance&sortOrder=descending&start=20&max_results=10\",\n                \"https://export.arxiv.org/api/query?search_query=testing&id_list=&sortBy=relevance&sortOrder=descending&start=30&max_results=10\",\n                \"https://export.arxiv.org/api/query?search_query=testing&id_list=&sortBy=relevance&sortOrder=descending&start=40&max_results=10\",\n                \"https://export.arxiv.org/api/query?search_query=testing&id_list=&sortBy=relevance&sortOrder=descending&start=50&max_results=10\",\n            },\n        )\n\n    def test_offset(self):\n        max_results = 10\n        search = arxiv.Search(query=\"testing\", max_results=max_results)\n        client = arxiv.Client(page_size=10)\n\n        default = list(client.results(search))\n        no_offset = list(client.results(search))\n        self.assertListEqual(default, no_offset)\n\n        offset = max_results // 2\n        half_offset = list(client.results(search, offset=offset))\n        self.assertListEqual(default[offset:], half_offset)\n\n        offset_above_max_results = list(client.results(search, offset=max_results))\n        self.assertListEqual(offset_above_max_results, [])\n\n    def test_search_results_offset(self):\n        # NOTE: page size is irrelevant here.\n        client = arxiv.Client(page_size=15)\n        search = arxiv.Search(query=\"testing\", max_results=10)\n        all_results = list(client.results(search, offset=0))\n        self.assertEqual(len(all_results), 10)\n\n        for offset in [0, 5, 9, 10, 11]:\n            client_results = list(client.results(search, offset=offset))\n            self.assertEqual(len(client_results), max(0, search.max_results - offset))\n            if client_results:\n                self.assertEqual(all_results[offset].entry_id, client_results[0].entry_id)\n\n    def test_no_duplicates(self):\n        search = arxiv.Search(\"testing\", max_results=100)\n        ids = set()\n        for r in search.results():\n            self.assertFalse(r.entry_id in ids)\n            ids.add(r.entry_id)\n\n    @patch(\"requests.Session.get\", return_value=empty_response(500))\n    @patch(\"time.sleep\", return_value=None)\n    def test_retry(self, mock_sleep, mock_get):\n        broken_client = arxiv.Client()\n\n        def broken_get():\n            search = arxiv.Search(query=\"quantum\")\n            return next(broken_client.results(search))\n\n        self.assertRaises(arxiv.HTTPError, broken_get)\n\n        for num_retries in [2, 5]:\n            broken_client.num_retries = num_retries\n            try:\n                broken_get()\n                self.fail(\"broken_get didn't throw HTTPError\")\n            except arxiv.HTTPError as e:\n                self.assertEqual(e.status, 500)\n                self.assertEqual(e.retry, broken_client.num_retries)\n\n    @patch(\"requests.Session.get\", return_value=empty_response(200))\n    @patch(\"time.sleep\", return_value=None)\n    def test_sleep_standard(self, mock_sleep, mock_get):\n        client = arxiv.Client()\n        url = client._format_url(arxiv.Search(query=\"quantum\"), 0, 1)\n        # A client should sleep until delay_seconds have passed.\n        client._parse_feed(url)\n        mock_sleep.assert_not_called()\n        # Overwrite _last_request_dt to minimize flakiness: different\n        # environments will have different page fetch times.\n        client._last_request_dt = datetime.now()\n        client._parse_feed(url)\n        mock_sleep.assert_called_once_with(approx(client.delay_seconds, rel=1e-3))\n\n    @patch(\"requests.Session.get\", return_value=empty_response(200))\n    @patch(\"time.sleep\", return_value=None)\n    def test_sleep_multiple_requests(self, mock_sleep, mock_get):\n        client = arxiv.Client()\n        url1 = client._format_url(arxiv.Search(query=\"quantum\"), 0, 1)\n        url2 = client._format_url(arxiv.Search(query=\"testing\"), 0, 1)\n        # Rate limiting is URL-independent; expect same behavior as in\n        # `test_sleep_standard`.\n        client._parse_feed(url1)\n        mock_sleep.assert_not_called()\n        client._last_request_dt = datetime.now()\n        client._parse_feed(url2)\n        mock_sleep.assert_called_once_with(approx(client.delay_seconds, rel=1e-3))\n\n    @patch(\"requests.Session.get\", return_value=empty_response(200))\n    @patch(\"time.sleep\", return_value=None)\n    def test_sleep_elapsed(self, mock_sleep, mock_get):\n        client = arxiv.Client()\n        url = client._format_url(arxiv.Search(query=\"quantum\"), 0, 1)\n        # If _last_request_dt is less than delay_seconds ago, sleep.\n        client._last_request_dt = datetime.now() - timedelta(seconds=client.delay_seconds - 1)\n        client._parse_feed(url)\n        mock_sleep.assert_called_once()\n        mock_sleep.reset_mock()\n        # If _last_request_dt is at least delay_seconds ago, don't sleep.\n        client._last_request_dt = datetime.now() - timedelta(seconds=client.delay_seconds)\n        client._parse_feed(url)\n        mock_sleep.assert_not_called()\n\n    @patch(\"requests.Session.get\", return_value=empty_response(200))\n    @patch(\"time.sleep\", return_value=None)\n    def test_sleep_zero_delay(self, mock_sleep, mock_get):\n        client = arxiv.Client(delay_seconds=0)\n        url = client._format_url(arxiv.Search(query=\"quantum\"), 0, 1)\n        client._parse_feed(url)\n        client._parse_feed(url)\n        mock_sleep.assert_not_called()\n\n    @patch(\"requests.Session.get\", return_value=empty_response(500))\n    @patch(\"time.sleep\", return_value=None)\n    def test_sleep_between_errors(self, mock_sleep, mock_get):\n        client = arxiv.Client()\n        url = client._format_url(arxiv.Search(query=\"quantum\"), 0, 1)\n        try:\n            client._parse_feed(url)\n        except arxiv.HTTPError:\n            pass\n        # Should sleep between retries.\n        mock_sleep.assert_called()\n        self.assertEqual(mock_sleep.call_count, client.num_retries)\n        mock_sleep.assert_has_calls(\n            [\n                call(approx(client.delay_seconds, abs=1e-2)),\n            ]\n            * client.num_retries\n        )\n",
+        "tests/test_download.py": "from arxiv import arxiv\nimport os\nimport shutil\nimport tempfile\nimport unittest\n\n\nclass TestDownload(unittest.TestCase):\n    @classmethod\n    def setUpClass(self):\n        self.fetched_result = next(arxiv.Search(id_list=[\"1605.08386\"]).results())\n        self.fetched_result_with_slash = next(arxiv.Search(id_list=[\"hep-ex/0406020v1\"]).results())\n\n    @classmethod\n    def setUp(self):\n        self.temp_dir = tempfile.mkdtemp()\n\n    @classmethod\n    def tearDown(self):\n        shutil.rmtree(self.temp_dir)\n\n    def test_download_from_query(self):\n        self.fetched_result.download_pdf(dirpath=self.temp_dir)\n        self.assertTrue(\n            os.path.exists(\n                os.path.join(\n                    self.temp_dir,\n                    \"1605.08386v1.Heat_bath_random_walks_with_Markov_bases.pdf\",\n                )\n            )\n        )\n        # Regression-tests https://github.com/lukasschwab/arxiv.py/issues/117.\n        self.fetched_result_with_slash.download_pdf(dirpath=self.temp_dir)\n        self.assertTrue(\n            os.path.exists(\n                os.path.join(\n                    self.temp_dir,\n                    \"hep-ex_0406020v1.Sparticle_Reconstruction_at_LHC.pdf\",\n                )\n            )\n        )\n\n    def test_download_tarfile_from_query(self):\n        self.fetched_result.download_source(dirpath=self.temp_dir)\n        self.assertTrue(\n            os.path.exists(\n                os.path.join(\n                    self.temp_dir,\n                    \"1605.08386v1.Heat_bath_random_walks_with_Markov_bases.tar.gz\",\n                )\n            )\n        )\n\n    def test_download_with_custom_slugify_from_query(self):\n        fn = \"custom-filename.extension\"\n        self.fetched_result.download_pdf(dirpath=self.temp_dir, filename=fn)\n        self.assertTrue(os.path.exists(os.path.join(self.temp_dir, fn)))\n",
+        "tests/test_package.py": "\"\"\"\nTests for work-arounds to known arXiv API bugs.\n\"\"\"\n\nimport unittest\nfrom typing import Set\n\n\n# ruff: noqa: F401\nclass TestPackage(unittest.TestCase):\n    def get_public_classes(module: object) -> Set[str]:\n        \"\"\"\n        Bodge: filter for the portion of the namespace that looks like exports.\n        \"\"\"\n        return {name for name in dir(module) if name[0].isupper()}\n\n    def test_deprecated_import_pattern(self):\n        import arxiv as nondeprecated\n\n        expected = TestPackage.get_public_classes(nondeprecated)\n        self.assertTrue(expected, \"should export non-empty set of classes; check the helper\")\n\n        from arxiv import arxiv as deprecated_from\n\n        self.assertSetEqual(expected, TestPackage.get_public_classes(deprecated_from))\n\n        import arxiv.arxiv as deprecated_dot\n\n        self.assertSetEqual(expected, TestPackage.get_public_classes(deprecated_dot))\n",
+        "tests/test_result.py": "import arxiv\nimport unittest\nimport re\nimport time\nfrom datetime import datetime, timezone\n\n\nclass TestResult(unittest.TestCase):\n    client = arxiv.Client()\n\n    def assert_nonempty(self, s):\n        self.assertIsNotNone(s)\n        self.assertNotEqual(s, \"\")\n\n    def assert_valid_author(self, a: arxiv.Result.Author):\n        self.assert_nonempty(a.name)\n\n    def assert_valid_link(self, link: arxiv.Result.Link):\n        self.assert_nonempty(link.href)\n\n    def assert_valid_result(self, result: arxiv.Result):\n        self.assert_nonempty(result.entry_id)\n        self.assertIsNotNone(result.updated)\n        self.assertIsNotNone(result.published)\n        self.assert_nonempty(result.title)\n        self.assertNotEqual(len(result.authors), 0)\n        for author in result.authors:\n            self.assert_valid_author(author)\n        self.assert_nonempty(result.summary)\n        self.assert_nonempty(result.primary_category)\n        self.assertNotEqual(len(result.categories), 0)\n        for category in result.categories:\n            self.assert_nonempty(category)\n        for link in result.links:\n            self.assert_valid_link(link)\n        self.assert_nonempty(result.pdf_url)\n\n    def test_result_shape(self):\n        max_results = 100\n        search = arxiv.Search(\"testing\", max_results=max_results)\n        results = [r for r in self.client.results(search)]\n        self.assertEqual(len(results), max_results)\n        for result in results:\n            self.assert_valid_result(result)\n\n    def test_from_feed_entry(self):\n        feed = self.client._parse_feed(\"https://export.arxiv.org/api/query?search_query=testing\")\n        feed_entry = feed.entries[0]\n        result = arxiv.Result._from_feed_entry(feed_entry)\n        self.assert_valid_result(result)\n\n    def test_get_short_id(self):\n        result_id = \"1707.08567\"\n        result = next(self.client.results(arxiv.Search(id_list=[result_id])))\n        got = result.get_short_id()\n        self.assertTrue(got.startswith(result_id))\n        # Should be of form `1707.08567v1`.\n        self.assertTrue(re.match(r\"^{}v\\d+$\".format(result_id), got))\n\n    def test_to_datetime(self):\n        \"\"\"Test time.struct_time to datetime conversion.\"\"\"\n        # paper_published and paper_published_parsed correspond to\n        # r._raw.published and r._raw.published_parsed for 1605.08386v1. It's\n        # critical to the test that they remain equivalent.\n        paper_published = \"2016-05-26T17:59:46Z\"\n        paper_published_parsed = time.struct_time((2016, 5, 26, 17, 59, 46, 3, 147, 0))\n        expected = datetime(2016, 5, 26, hour=17, minute=59, second=46, tzinfo=timezone.utc)\n        actual = arxiv.Result._to_datetime(paper_published_parsed)\n        self.assertEqual(actual, expected)\n        self.assertEqual(actual.strftime(\"%Y-%m-%dT%H:%M:%SZ\"), paper_published)\n\n    def test_eq(self):\n        # Results\n        id = \"some-result\"\n        result = arxiv.Result(entry_id=id)\n        self.assertTrue(result == result)\n        self.assertTrue(result == arxiv.Result(entry_id=id))\n        self.assertTrue(arxiv.Result(entry_id=id) == result)\n        self.assertFalse(result == arxiv.Result(entry_id=\"other\"))\n        self.assertFalse(result == id)\n        # Authors\n        name = \"some-name\"\n        author = arxiv.Result.Author(name)\n        self.assertTrue(author == author)\n        self.assertTrue(author == arxiv.Result.Author(name))\n        self.assertTrue(arxiv.Result.Author(name) == author)\n        self.assertFalse(author == arxiv.Result.Author(\"other\"))\n        self.assertFalse(author == id)\n        # Links\n        href = \"some-href\"\n        link = arxiv.Result.Link(href)\n        self.assertTrue(link == link)\n        self.assertTrue(link == arxiv.Result.Link(href))\n        self.assertTrue(arxiv.Result.Link(href) == link)\n        self.assertFalse(link == arxiv.Result.Link(\"other\"))\n        self.assertFalse(link == id)\n\n    def test_legacy_ids(self):\n        full_legacy_id = \"quant-ph/0201082v1\"\n        result = next(self.client.results(arxiv.Search(id_list=[full_legacy_id])))\n        self.assertEqual(result.get_short_id(), full_legacy_id)\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "lukasschwab/arxiv.py",
+  "repository_url": "https://github.com/lukasschwab/arxiv.py",
+  "review_data": {
+    "base": {
+      ".python-version": "3.10.4\n",
+      "requirements.txt": "feedparser~=6.0.10\nrequests~=2.32.0\n\n# Development dependencies\npytest>=6.2.2\nruff>=0.1.2\npdoc==14.5.1\npip-audit>=1.1.2\n",
+      "setup.cfg": "[metadata]\ndescription_file = README.md\n\n[tool:pytest]\naddopts = --verbose\nlog_cli = True\nlog_cli_level = DEBUG\n"
+    },
+    "head": {
+      ".python-version": "3.10.4\n",
+      "requirements.txt": "feedparser~=6.0.10\nrequests~=2.32.0\n\n# Development dependencies\npytest>=6.2.2\nruff>=0.1.2\npdoc==14.5.1\npip-audit>=1.1.2\n",
+      "setup.cfg": "[metadata]\ndescription_file = README.md\n\n[tool:pytest]\naddopts = --verbose\nlog_cli = True\nlog_cli_level = DEBUG\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA5ZjU0ZDQzNmY3NDhjYjNkNjAzNTk0ZDI4OTU4YzlhNDVjOWYxYTdhCnBhcmVudCAzMTU1NjE3NDgyM2MwMTE1ZDk0YTUwM2YxOTIwM2YwN2UwMmQwN2M4CmF1dGhvciBMdWthcyBTY2h3YWIgPGx1a2FzLnNjaHdhYkBnbWFpbC5jb20+IDE3NjE5NjEzOTUgLTA3MDAKY29tbWl0dGVyIEdpdEh1YiA8bm9yZXBseUBnaXRodWIuY29tPiAxNzYxOTYxMzk1IC0wNzAwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiB3c0ZjQkFBQkNBQVFCUUpwQldXekNSQzFhUTd1dTVVaGxBQUFkbGNRQUtNdi9zeVJKSXRrMnRKb1ZjNGRyVS9WCiBkWHovVU5wYkorYmk0RlQ0NTVhclViQ1pZNDNHamdWNGdqdWdBVnpQSUorZzB5MElFTmxPT2tmZW1DU3FBWGFyCiBwMnJuQllTVVBYTFBFbk9wWDFFbDhEVlhEbDlLaktrQUNpdnBTaEdTc3I0cldXY1BseHVRTlJlMnBrV2VXbUt5CiBGUmFPNy9JQWE1NWR0V3JCTFRObkdyYnpOWDU4OHJrYXRWNmYvblBleXhiNTdVa3FYVTZka2s0KzJoTitQS3NiCiB0dURMZVplclpDbDFVR2Y5MnpvUVgzdFM0MXp1bnBRUlJDcC92MjdkNDJYMytwMWhlNWZaSWlwQTdJZ1p5YVJYCiBzZ2U0akQ0akVBeVRPTTdKUXY0REJxM2UzemZxRkdkMzF3TllPWFB4KzhlbXlWMGU3dUtLaFYwR0dxa0xmd0NTCiAxZW1ZQ0pwbFNhUzUvQmY4SjduOG02OGN1R3R3VURvRjZqcXhqV2JpVEUzRE5ldW5lSHJkNTZUZmFXM3ZUUnNmCiB5WU1SNDFJalpmT2RaRjZhaEFLUmJSTE52Y3l0NVpKNURET1d1aVBBRlB1L3d6Wjc5Vm5xdzVLSDlLVEVTaDl3CiB4RmRtU3A0Y0l6MkliUmRUVGhia2xGeWs2aVlJKzNJU3lXeXNOK0RNUCtIa1dxL294WXdyemdySnBQdnNkT0ZXCiBQT1prc3BILzF4WlhvUFNWcjhpemNZL1NEdFh4ZnFHNU5CbVNUU3hLcUx1SW9qR3Q4Rm5HR1p4dkhvTC9RWjZoCiA2cEhWTEd5YjBJYkx0TUFlR0d0dVZvb0xLY0V1TWQ1ZkkvOER1aGJ5VFMwSk5CNXVYZThOQWZkL3ZLZ0tqRXVtCiB1VUVzbTdhaWtSNWRXNEVva20vUgogPWN1am4KIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQogCgpEZXByZWNhdGUgZG93bmxvYWQgaGVscGVycyAoIzE3OCkKCg==",
+      "receipt": {
+        "commit": {
+          "message": "Deprecate download helpers (#178)\n\n",
+          "parents": [
+            {
+              "sha": "31556174823c0115d94a503f19203f07e02d07c8"
+            }
+          ],
+          "sha": "cd33bb6e7cfa130bdeefd1b7d3743c2e0cbc03ae",
+          "tree": {
+            "sha": "9f54d436f748cb3d603594d28958c9a45c9f1a7a"
+          }
+        },
+        "license": {
+          "path": "LICENSE.txt",
+          "sha256": "ca2643bfec5841c34e5441eb0de26b7def730f753b780165a4611cc3dc4b5f2c",
+          "spdx": "MIT",
+          "text": "Copyright (c) 2015 Lukas Schwab\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "arxiv/__init__.py": "119cf4a0822055296a70feda65065077238da6516f50e27f54aadfa67ed0e2a5",
+          "arxiv/arxiv.py": "aa5dc123dbe003f7b2fa31b3ed431228e5e0c46e1a73303435860f48e4b7d031",
+          "setup.py": "53153287da51f27f1d5be3371a18e6900a48bfa80db67816ac1df9b6576266a3",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_api_bugs.py": "1e2bbb8162a92910da3cbb2f8799906bcf3448a7b9234470b3c8732b8ca33e3d",
+          "tests/test_client.py": "a38b2f53871103d7c31563bd250f172891af60075cbe67fa2f2ea9bec3595be2",
+          "tests/test_download.py": "65e9074637cad1c9f345aec3122a4164797fc072ec47939546db23184833c2ba",
+          "tests/test_package.py": "e822dcd3f9bc89ce31710c7a9e4a79041623bc2636da4917fadfd5238ce6e3cd",
+          "tests/test_result.py": "41f589545f98a0b53fafa2bbe5316c5942f6f1a47acd994798f3783b68e1269a"
+        },
+        "tree": {
+          "sha": "9f54d436f748cb3d603594d28958c9a45c9f1a7a",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "5ba303f87bd8a7fd05e5cae50147cc500b002382",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/ISSUE_TEMPLATE",
+              "sha": "4a19d4edfe96a21ee39ce61620a4f06a558049da",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/bug_report.md",
+              "sha": "40d73b79f2f439913598190453ea5714c8c39ab8",
+              "size": 559,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/feature_request.md",
+              "sha": "facd6f956cbd4f156155f9cc7960eeada3326bd1",
+              "size": 514,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/question.md",
+              "sha": "87a6373e79035edef3fa0b011f52b177c72b349f",
+              "size": 194,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/pull_request_template.md",
+              "sha": "1d3818f8b350420559d9e2f96ff7ac206135ad68",
+              "size": 338,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "06c9cf7d10ab107725ad9993b9fc1865716ea409",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/docs.yml",
+              "sha": "234ed564cd4c51fa0bb9f2fb28746f38cce494f1",
+              "size": 950,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-package.yml",
+              "sha": "f12baac7ed7565a467578e261230c913cdd63a32",
+              "size": 733,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/static-analysis.yaml",
+              "sha": "0bab72b2fd50baae6ccce260dbd291a42d9dc9fe",
+              "size": 642,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "2c77bf49abd36b68bb746950a1bdc15294a2b2e5",
+              "size": 752,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".python-version",
+              "sha": "8d7f852b57f0c49afd75b179fee6a0674f6ac6a4",
+              "size": 7,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE.txt",
+              "sha": "5ea880039873021c6b4c35d6fdec6fa864f7e494",
+              "size": 1056,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "f6bc934fc342e6ac2a2372828f76a89575f54539",
+              "size": 563,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "2b32607298334db25fca61a1236f03f04c7ae5ee",
+              "size": 4135,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "arxiv",
+              "sha": "e6f89a95794504f67dcaccd02f87bcda8f6379ff",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "arxiv/__init__.py",
+              "sha": "c39c4e043a44ca5028e5b6f4fa4de4d6bab2288f",
+              "size": 26698,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "arxiv/arxiv.py",
+              "sha": "f810eb9ab5d17c8fc843d7e30e78fe6fce6015b0",
+              "size": 263,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "065fb0110f7dd1b18fc40dac21851816e71488d4",
+              "size": 120,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "ruff.toml",
+              "sha": "3ea75fe06adfdc728c9adb1f5ae276d63ae18641",
+              "size": 402,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "9bf408dc255d605573c4df88c06181bf0d71b8dd",
+              "size": 112,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "79f01d16e003f77258288022b723f79a5a9a6f18",
+              "size": 1165,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "c500b6bac2803a7f3a3e38d9d685f8b5e1464546",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/.gitignore",
+              "sha": "65a10d72f9e08ae80acd1e6dd313d0e69d02ffbd",
+              "size": 9,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_api_bugs.py",
+              "sha": "6f74f6a15c8b24064b6c3e03a764adc0178e4d12",
+              "size": 1010,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_client.py",
+              "sha": "444e5ba00c54b379dbf352c0e8411debd401f9c2",
+              "size": 8335,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_download.py",
+              "sha": "fb3730aa411b346986c41858747f0455c55c901c",
+              "size": 1856,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_package.py",
+              "sha": "f167748e0950cc27d8ccce64997454192ff6e2b2",
+              "size": 900,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_result.py",
+              "sha": "bb9ec741fd3692af342b341112dfa9dfc8ce98ac",
+              "size": 4135,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA1NTlmNGRlZjZhNDY1NzU5NGYzYzgwZTE0MTQzYzlkNzZjYzJjMjhlCnBhcmVudCBjZDMzYmI2ZTdjZmExMzBiZGVlZmQxYjdkMzc0M2MyZTBjYmMwM2FlCmF1dGhvciBMdWthcyBTY2h3YWIgPGx1a2FzLnNjaHdhYkBnbWFpbC5jb20+IDE3NjMwMTQ4OTUgLTA4MDAKY29tbWl0dGVyIEdpdEh1YiA8bm9yZXBseUBnaXRodWIuY29tPiAxNzYzMDE0ODk1IC0wODAwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiB3c0ZjQkFBQkNBQVFCUUpwRlhqdkNSQzFhUTd1dTVVaGxBQUEvSkVRQUMxTmdJSEU1MFhsZjU0cnoraENzZzNNCiBXTUZZeFA3WThjck8vV05na3ZCVkRhaERrelFLSkpwYWJIUGhyN0ZLY2VLSWJOQzFJcUlrR09Bc3p6Rnh6bTk5CiArYys4NG1udGtuRzUyRUJybnRtd25DdVYzVVVXcVBIUFMwazRjSHE0cnNOK25pckkzWlE4Y2VRY0FyM2ZFSVI0CiBSZVo3RmRzbWVSRlhiVlJZcldiWmxQdWl0R1B3bHpxYnhiRUQrYzFsZmFUZVo3a1dtdG44L213b2l6UzNrYTNWCiBnU2ZPcVJkMUMxY3Bvc1N4NjNHQ3FNOHZJbFRyNGtuL0NOc2pML05hcW5BcUR6Y0NpeVpyb3EyVFpVT25LVERjCiBBVGZRb1h4d3laWWFOdE9rcWNwTXhrcXo4eFZ4Q2ZyYjc0YUh6UlBwUHcvYUwwTitvOFpBWFcwVC9BT0hQdW85CiBiRW9BODVaNlJlVG1nR0dHTnRIazRPekE0K3JYMVBRQWFoenVoVEhqVlpnWWIxemlGNzJ2cmVRNURUY2FwTWo1CiBrb0k5VisvZ3NINjE2cHpuU0FpQU9iUDFkNDBiTG5zR3UrS3hpUkdGc3hLcnd5aThGcUJzS2VvR3J4LzQyUGw1CiBsUjUxcW93NzlSR3R6ZW9GWUhGTVBzYTBrNDBuUmR6SGtKNkNBZElXMVptbmZUbkF6VUtza1A3Um9OWHg3YjNiCiArV05NbzF2Q2hHQTFzRkFTVk5UOTJjVWpnWDNENHRlOTZYdnJzVkN1dVFWL1kxOWhRd0Z2VlF6UEZkSUYrT2RNCiA0SnRtOW1zeVdmb3pYTEYvTTBrUmo2V0lKZXNpSmltYzdpUmREOG1URTVrUVFOUGg0M2EyWEF0TkdTaUV1QVJ2CiAzdEZ5TFNTdXRXN3ZJSHM2TzkxVQogPTIxOXIKIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQogCgpGYWxsYmFjayB0byBgL3BkZi9gIHN0cmluZyBtYXRjaDogbWlzc2luZyB0aXRsZXMgKCMxODUpCgo=",
+      "receipt": {
+        "commit": {
+          "message": "Fallback to `/pdf/` string match: missing titles (#185)\n\n",
+          "parents": [
+            {
+              "sha": "cd33bb6e7cfa130bdeefd1b7d3743c2e0cbc03ae"
+            }
+          ],
+          "sha": "d8fe7165a4007746dc4759a3c4bb0e99acce61b0",
+          "tree": {
+            "sha": "559f4def6a4657594f3c80e14143c9d76cc2c28e"
+          }
+        },
+        "license": {
+          "path": "LICENSE.txt",
+          "sha256": "ca2643bfec5841c34e5441eb0de26b7def730f753b780165a4611cc3dc4b5f2c",
+          "spdx": "MIT",
+          "text": "Copyright (c) 2015 Lukas Schwab\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "arxiv/__init__.py": "7590319fe755be0ef11c0299762db5932efebb12183a3b4d55beb1aa2ba39a8d",
+          "arxiv/arxiv.py": "aa5dc123dbe003f7b2fa31b3ed431228e5e0c46e1a73303435860f48e4b7d031",
+          "setup.py": "7806119f227bb21d96245946343b52b7060b1d85a6935958fab5ee7444efdc61",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_api_bugs.py": "1e2bbb8162a92910da3cbb2f8799906bcf3448a7b9234470b3c8732b8ca33e3d",
+          "tests/test_client.py": "a38b2f53871103d7c31563bd250f172891af60075cbe67fa2f2ea9bec3595be2",
+          "tests/test_download.py": "65e9074637cad1c9f345aec3122a4164797fc072ec47939546db23184833c2ba",
+          "tests/test_package.py": "e822dcd3f9bc89ce31710c7a9e4a79041623bc2636da4917fadfd5238ce6e3cd",
+          "tests/test_result.py": "41f589545f98a0b53fafa2bbe5316c5942f6f1a47acd994798f3783b68e1269a"
+        },
+        "tree": {
+          "sha": "559f4def6a4657594f3c80e14143c9d76cc2c28e",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "5ba303f87bd8a7fd05e5cae50147cc500b002382",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/ISSUE_TEMPLATE",
+              "sha": "4a19d4edfe96a21ee39ce61620a4f06a558049da",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/bug_report.md",
+              "sha": "40d73b79f2f439913598190453ea5714c8c39ab8",
+              "size": 559,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/feature_request.md",
+              "sha": "facd6f956cbd4f156155f9cc7960eeada3326bd1",
+              "size": 514,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/question.md",
+              "sha": "87a6373e79035edef3fa0b011f52b177c72b349f",
+              "size": 194,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/pull_request_template.md",
+              "sha": "1d3818f8b350420559d9e2f96ff7ac206135ad68",
+              "size": 338,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "06c9cf7d10ab107725ad9993b9fc1865716ea409",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/docs.yml",
+              "sha": "234ed564cd4c51fa0bb9f2fb28746f38cce494f1",
+              "size": 950,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-package.yml",
+              "sha": "f12baac7ed7565a467578e261230c913cdd63a32",
+              "size": 733,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/static-analysis.yaml",
+              "sha": "0bab72b2fd50baae6ccce260dbd291a42d9dc9fe",
+              "size": 642,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "2c77bf49abd36b68bb746950a1bdc15294a2b2e5",
+              "size": 752,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".python-version",
+              "sha": "8d7f852b57f0c49afd75b179fee6a0674f6ac6a4",
+              "size": 7,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE.txt",
+              "sha": "5ea880039873021c6b4c35d6fdec6fa864f7e494",
+              "size": 1056,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "f6bc934fc342e6ac2a2372828f76a89575f54539",
+              "size": 563,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "2b32607298334db25fca61a1236f03f04c7ae5ee",
+              "size": 4135,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "arxiv",
+              "sha": "bc2ff1a481b9f134bd3dafa3c76dc1c62b1f1f10",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "arxiv/__init__.py",
+              "sha": "8b47de34f716ce56cea33b4d5188ab8f7235127e",
+              "size": 26722,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "arxiv/arxiv.py",
+              "sha": "f810eb9ab5d17c8fc843d7e30e78fe6fce6015b0",
+              "size": 263,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "065fb0110f7dd1b18fc40dac21851816e71488d4",
+              "size": 120,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "ruff.toml",
+              "sha": "3ea75fe06adfdc728c9adb1f5ae276d63ae18641",
+              "size": 402,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "9bf408dc255d605573c4df88c06181bf0d71b8dd",
+              "size": 112,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "611b5784d30176b95b25bea8003bc1eec9e67ab3",
+              "size": 1165,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "c500b6bac2803a7f3a3e38d9d685f8b5e1464546",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/.gitignore",
+              "sha": "65a10d72f9e08ae80acd1e6dd313d0e69d02ffbd",
+              "size": 9,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_api_bugs.py",
+              "sha": "6f74f6a15c8b24064b6c3e03a764adc0178e4d12",
+              "size": 1010,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_client.py",
+              "sha": "444e5ba00c54b379dbf352c0e8411debd401f9c2",
+              "size": 8335,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_download.py",
+              "sha": "fb3730aa411b346986c41858747f0455c55c901c",
+              "size": 1856,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_package.py",
+              "sha": "f167748e0950cc27d8ccce64997454192ff6e2b2",
+              "size": 900,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_result.py",
+              "sha": "bb9ec741fd3692af342b341112dfa9dfc8ce98ac",
+              "size": 4135,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

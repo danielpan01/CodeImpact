@@ -1,0 +1,571 @@
+{
+  "change_url": "https://github.com/rayanht/paprika/commit/643b91df39d6d766d049378a197f68f3fc81912e",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_benchmark.py::BenchmarkTestCases.test_access_counter_dicts",
+        "tests/test_benchmark.py::BenchmarkTestCases.test_access_counter_lists",
+        "tests/test_benchmark.py::BenchmarkTestCases.test_access_counter_mixed_types",
+        "tests/test_benchmark.py::BenchmarkTestCases.test_access_counter_objects",
+        "tests/test_benchmark.py::BenchmarkTestCases.test_timeit",
+        "tests/test_benchmark.py::BenchmarkTestCases.test_timeit.test_handler",
+        "tests/test_error_handling.py::ErrorHandlingTestCases.test_catch_catches",
+        "tests/test_error_handling.py::ErrorHandlingTestCases.test_catch_catches_multiple",
+        "tests/test_error_handling.py::ErrorHandlingTestCases.test_catch_doesnt_catch_unspecified",
+        "tests/test_error_handling.py::ErrorHandlingTestCases.test_catch_uses_handler",
+        "tests/test_error_handling.py::ErrorHandlingTestCases.test_silent_catch_catches",
+        "tests/test_error_handling.py::ErrorHandlingTestCases.test_silent_catch_catches_multiple",
+        "tests/test_oo.py::OOTestCases.test_eq",
+        "tests/test_oo.py::OOTestCases.test_hash",
+        "tests/test_oo.py::OOTestCases.test_nonnull",
+        "tests/test_oo.py::OOTestCases.test_pickled",
+        "tests/test_oo.py::OOTestCases.test_pickled_protocol_4",
+        "tests/test_oo.py::OOTestCases.test_singleton",
+        "tests/test_oo.py::OOTestCases.test_to_string",
+        "tests/test_utility.py::UtilityTestCases.test_repeat",
+        "tests/test_utility.py::UtilityTestCases.test_sleep_after",
+        "tests/test_utility.py::UtilityTestCases.test_sleep_before"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 22,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_benchmark.py::BenchmarkTestCases.test_access_counter_dicts",
+        "tests/test_benchmark.py::BenchmarkTestCases.test_access_counter_lists",
+        "tests/test_benchmark.py::BenchmarkTestCases.test_access_counter_mixed_types",
+        "tests/test_benchmark.py::BenchmarkTestCases.test_access_counter_objects",
+        "tests/test_benchmark.py::BenchmarkTestCases.test_timeit",
+        "tests/test_benchmark.py::BenchmarkTestCases.test_timeit.test_handler",
+        "tests/test_error_handling.py::ErrorHandlingTestCases.test_catch_catches",
+        "tests/test_error_handling.py::ErrorHandlingTestCases.test_catch_catches_multiple",
+        "tests/test_error_handling.py::ErrorHandlingTestCases.test_catch_doesnt_catch_unspecified",
+        "tests/test_error_handling.py::ErrorHandlingTestCases.test_catch_uses_handler",
+        "tests/test_error_handling.py::ErrorHandlingTestCases.test_silent_catch_catches",
+        "tests/test_error_handling.py::ErrorHandlingTestCases.test_silent_catch_catches_multiple",
+        "tests/test_oo.py::OOTestCases.test_eq",
+        "tests/test_oo.py::OOTestCases.test_hash",
+        "tests/test_oo.py::OOTestCases.test_nonnull",
+        "tests/test_oo.py::OOTestCases.test_pickled",
+        "tests/test_oo.py::OOTestCases.test_pickled_protocol_4",
+        "tests/test_oo.py::OOTestCases.test_singleton",
+        "tests/test_oo.py::OOTestCases.test_to_string",
+        "tests/test_utility.py::UtilityTestCases.test_repeat",
+        "tests/test_utility.py::UtilityTestCases.test_sleep_after",
+        "tests/test_utility.py::UtilityTestCases.test_sleep_before"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 22,
+      "unparseable_files": []
+    }
+  },
+  "id": "life_hashing",
+  "inputs": {
+    "base": {
+      "files": {
+        "paprika/__init__.py": "from paprika.benchmark import *\nfrom paprika.oo import *\nfrom paprika.utility import *\nfrom paprika.error_handling import *\n",
+        "paprika/benchmark.py": "import cProfile\nimport functools\nimport inspect\nimport pstats\nimport time\nfrom pstats import SortKey\n\nfrom tabulate import tabulate\n\n\nclass Singleton(object):\n    _instance = None\n\n    def __new__(cls, *args, **kwargs):\n        if not isinstance(cls._instance, cls):\n            cls._instance = object.__new__(cls, *args, **kwargs)\n        return cls._instance\n\n\nclass PerformanceCounter(Singleton):\n    perf_dict = {}\n\n\ndef timeit(_func=None, *, timer=time.perf_counter, handler=None):\n    def decorator_timeit(func):\n        @functools.wraps(func)\n        def wrapper_timeit(*args, **kwargs):\n            start = timer()\n            ret = func(*args, **kwargs)\n            end = timer()\n            run_time = end - start\n            if handler:\n                handler(func.__name__, run_time)\n            print(f\"{func.__name__} executed in {run_time} seconds\")\n            return ret\n\n        return wrapper_timeit\n\n    if _func is None:\n        return decorator_timeit\n    else:\n        return decorator_timeit(_func)\n\n\ndef dispatch_access_counter_results(func, new_args, test_mode, test_handler):\n    print(f\"data access summary for function: {func.__name__}\")\n    if test_mode:\n        test_handler(\n            {\n                PerformanceCounter()\n                .perf_dict[arg][\"name\"]: PerformanceCounter()\n                .perf_dict[arg]\n                for arg in new_args\n            }\n        )\n    perf_data = [\n        [\n            PerformanceCounter().perf_dict[arg][\"name\"],\n            PerformanceCounter().perf_dict[arg][\"nReads\"],\n            PerformanceCounter().perf_dict[arg][\"nWrites\"],\n        ]\n        for arg in new_args\n    ]\n    print(\n        tabulate(\n            perf_data,\n            headers=[\"Arg Name\", \"nReads\", \"nWrites\"],\n            tablefmt=\"grid\",\n        )\n    )\n\n\nclass AccessCounter:\n    def __init__(self, delegate, name):\n        PerformanceCounter().perf_dict[self] = {\n            \"delegate\": delegate,\n            \"name\": name,\n            \"nReads\": 0,\n            \"nWrites\": 0,\n        }\n\n    def __getitem__(self, item):\n        PerformanceCounter().perf_dict[self][\"nReads\"] += 1\n        return PerformanceCounter().perf_dict[self][\"delegate\"][item]\n\n    def __setitem__(self, key, value):\n        PerformanceCounter().perf_dict[self][\"nWrites\"] += 1\n        PerformanceCounter().perf_dict[self][\"delegate\"][key] = value\n\n    def __getattr__(self, item):\n        PerformanceCounter().perf_dict[self][\"nReads\"] += 1\n        return PerformanceCounter().perf_dict[self][\"delegate\"].__getattribute__(item)\n\n    def __setattr__(self, key, value):\n        PerformanceCounter().perf_dict[self][\"nWrites\"] += 1\n        return PerformanceCounter().perf_dict[self][\"delegate\"].__setattr__(key, value)\n\n\ndef access_counter(_func=None, *, test_mode=False, test_handler=None):\n    def decorator_access_counter(func):\n        @functools.wraps(func)\n        def wrapper_access_counter(*args, **kwargs):\n            new_args = []\n            for arg, arg_name in zip(args, inspect.getfullargspec(func).args):\n                new_args.append(AccessCounter(delegate=arg, name=arg_name))\n            ret = func(*new_args, **kwargs)\n            if new_args:\n                dispatch_access_counter_results(func, new_args, test_mode, test_handler)\n\n            return ret\n\n        return wrapper_access_counter\n\n    if _func is None:\n        return decorator_access_counter\n    else:\n        return decorator_access_counter(_func)\n\n\ndef hotspots(_func=None, *, n_runs=1, top_n=10):\n    def decorator_hotspots(func):\n        @functools.wraps(func)\n        def wrapper_hotspots(*args, **kwargs):\n            pr = cProfile.Profile()\n            pr.enable()\n            ret = None\n            for n in range(n_runs):\n                ret = func(*args, **kwargs)\n            pr.disable()\n            pstats.Stats(pr).strip_dirs().sort_stats(SortKey.CUMULATIVE).print_stats(\n                top_n\n            )\n            return ret\n\n        return wrapper_hotspots\n\n    if _func is None:\n        return decorator_hotspots\n    else:\n        return decorator_hotspots(_func)\n\n\ndef profile(decorated_fn=None, *, n_runs=1, top_n=10):\n    decorated_class = access_counter(decorated_fn)\n    decorated_class = hotspots(decorated_class, n_runs=n_runs, top_n=top_n)\n    return decorated_class\n",
+        "paprika/error_handling.py": "import functools\nimport traceback\n\n\ndef silent_catch(_func=None, *, exception=None):\n    return catch(_func=_func, exception=exception, silent=True)    \n    \n\ndef catch(_func=None, *, exception=None, handler=None, silent=False):\n    if not exception:\n        exception = Exception\n    if type(exception) == list:\n        exception = tuple(exception)\n\n    def decorator_catch(func):\n        @functools.wraps(func)\n        def wrapper_catch(*args, **kwargs):\n            try:\n                return func(*args, **kwargs)\n            except exception as e:\n                if not silent:\n                    if not handler:\n                        traceback.print_exc()\n                    else:\n                        handler(e)\n\n        return wrapper_catch\n\n    if _func is None:\n        return decorator_catch\n    else:\n        return decorator_catch(_func)\n",
+        "paprika/oo.py": "import functools\nimport pickle\nfrom typing import Type, TypeVar, Generic\n\nT = TypeVar(\"T\")\n\n\nclass NonNull(Generic[T]):\n    pass\n\n\ndef to_string(decorated_class):\n    def __str__(self):\n        attributes = [\n            attr\n            for attr in dir(self)\n            if not attr.startswith(\"_\")\n            and not (\n                hasattr(self.__dict__[attr], \"__call__\")\n                if attr in self.__dict__\n                else hasattr(decorated_class.__dict__[attr], \"__call__\")\n            )\n        ]\n        output_format = [\n            f\"{attr}={self.__dict__[attr]}\"\n            if attr in self.__dict__\n            else f\"{attr}={decorated_class.__dict__[attr]}\"\n            for attr in attributes\n        ]\n        return f\"{decorated_class.__name__}@[{', '.join(output_format)}]\"\n\n    decorated_class.__str__ = __str__\n    return decorated_class\n\n\ndef collect_attributes(decorated_class):\n    attributes = [name for name in decorated_class.__dict__ if not name.startswith(\"_\")]\n    if \"__annotations__\" in decorated_class.__dict__:\n        for attr_name in decorated_class.__dict__[\"__annotations__\"]:\n            if attr_name not in attributes:\n                attributes.append(attr_name)\n    return attributes\n\n\ndef find_required_fields(decorated_class):\n    return [\n        F\n        for F, T in decorated_class.__dict__[\"__annotations__\"].items()\n        if hasattr(T, \"__dict__\") \\\n            and \"__origin__\" in T.__dict__ \\\n            and T.__dict__[\"__origin__\"] == NonNull\n    ]\n\n\ndef bind_fields(inst, fields, attributes, required_fields, kwargs=False):\n    for attr_name, value in fields:\n        if attr_name in required_fields and value is None:\n            raise ValueError(f\"Field {attr_name} is marked as non-null\")\n        if not kwargs or (kwargs and attr_name in attributes):\n            setattr(inst, attr_name, value)\n\n\ndef generate_generic_init(attributes, required_fields):\n    def __init__(self, *args, **kwargs):\n        bind_fields(self, zip(attributes, args), attributes, required_fields)\n        bind_fields(self, kwargs.items(), attributes, required_fields, True)\n\n    return __init__\n\n\ndef constructor(decorated_class):\n    required_fields = find_required_fields(decorated_class)\n    attributes = collect_attributes(decorated_class)\n\n    decorated_class.__init__ = generate_generic_init(attributes, required_fields)\n    return decorated_class\n\n\ndef equals_and_hashcode(decorated_class):\n    def __eq__(self, other):\n        same_class = getattr(self, \"__class__\") == getattr(other, \"__class__\")\n        same_attrs = getattr(self, \"__dict__\") == getattr(other, \"__dict__\")\n        return same_class and same_attrs\n\n    def __hash__(self):\n        attributes = tuple(sorted(tuple(getattr(self, \"__dict__\").keys())))\n        return hash(attributes)\n\n    decorated_class.__hash__ = __hash__\n    decorated_class.__eq__ = __eq__\n    return decorated_class\n\n\ndef data(decorated_class):\n    decorated_class = to_string(decorated_class)\n    decorated_class = constructor(decorated_class)\n    decorated_class = equals_and_hashcode(decorated_class)\n    return decorated_class\n\n\ndef singleton(cls):\n    @functools.wraps(cls)\n    def wrapper_singleton(*args, **kwargs):\n        if not wrapper_singleton.instance:\n            try:\n                wrapper_singleton.instance = cls(*args, **kwargs)\n            except TypeError:\n                # TODO test this case, do we really want to make it a dataclass?\n                wrapper_singleton.instance = data(cls)(*args, **kwargs)\n        return wrapper_singleton.instance\n\n    wrapper_singleton.instance = None\n    return wrapper_singleton\n\n\ndef pickled(decorated_class=None, protocol=None):\n    def decorator(decorated_class):\n        def __dump__(self, file_path):\n            with open(file_path, \"wb\") as f:\n                pickle.dump(self, f, protocol=protocol)\n\n        @staticmethod\n        def __load__(file_path):\n            with open(file_path, \"rb\") as f:\n                return pickle.load(f)\n\n        decorated_class.__dump__ = __dump__\n        decorated_class.__load__ = __load__\n\n        return decorated_class\n\n    if decorated_class is not None:\n        return decorator(decorated_class)\n\n    return decorator\n",
+        "paprika/utility.py": "import functools\nimport time\nfrom concurrent.futures import ThreadPoolExecutor\n\n_DEFAULT_POOL = ThreadPoolExecutor()\n\n\ndef threaded(f, executor=None):\n    @functools.wraps(f)\n    def wrapper_threaded(*args, **kwargs):\n        return (executor or _DEFAULT_POOL).submit(f, *args, **kwargs)\n\n    return wrapper_threaded\n\n\ndef repeat(n):\n    def decorator_repeat(func):\n        @functools.wraps(func)\n        def wrapper_repeat(*args, **kwargs):\n            for _ in range(n):\n                value = func(*args, **kwargs)\n            return value\n\n        return wrapper_repeat\n\n    return decorator_repeat\n\n\ndef sleep_after(duration):\n    def decorator_sleep(func):\n        @functools.wraps(func)\n        def wrapper_sleep(*args, **kwargs):\n            ret = func(*args, **kwargs)\n            time.sleep(duration)\n            return ret\n\n        return wrapper_sleep\n\n    return decorator_sleep\n\n\ndef sleep_before(duration):\n    def decorator_sleep(func):\n        @functools.wraps(func)\n        def wrapper_sleep(*args, **kwargs):\n            time.sleep(duration)\n            return func(*args, **kwargs)\n\n        return wrapper_sleep\n\n    return decorator_sleep\n",
+        "tests/__init__.py": "",
+        "tests/test_benchmark.py": "import time\nimport unittest\n\nfrom paprika import access_counter, data, timeit\n\n\nclass BenchmarkTestCases(unittest.TestCase):\n    @data\n    class Person:\n        age: int\n        name: str\n\n    def test_timeit(self):\n        def test_handler(_, run_time):\n            self.assertAlmostEqual(run_time, 5, delta=0.5)\n\n        @timeit(handler=test_handler)\n        def f():\n            time.sleep(5)\n\n        f()\n\n    def test_access_counter_mixed_types(self):\n        def handler(results):\n            self.assertEqual(results[\"list\"][\"nWrites\"], 100)\n            self.assertEqual(results[\"dict\"][\"nWrites\"], 100)\n            self.assertEqual(results[\"person\"][\"nWrites\"], 100)\n            self.assertEqual(results[\"tuple\"][\"nWrites\"], 0)\n\n            self.assertEqual(results[\"list\"][\"nReads\"], 0)\n            self.assertEqual(results[\"dict\"][\"nReads\"], 100)\n            self.assertEqual(results[\"person\"][\"nReads\"], 100)\n            self.assertEqual(results[\"tuple\"][\"nReads\"], 100)\n\n        @access_counter(test_mode=True, test_handler=handler)\n        def f(list, dict, person, tuple):\n            for i in range(100):\n                list[0] = dict[\"key\"]\n                dict[\"key\"] = person.age\n                person.age = tuple[0]\n\n        f([1, 2, 3, 4, 5], {\"key\": 0}, self.Person(name=\"Rayan\", age=19), (0, 0))\n\n    def test_access_counter_objects(self):\n        def handler(results):\n            self.assertEqual(results[\"person1\"][\"nWrites\"], 100)\n            self.assertEqual(results[\"person2\"][\"nWrites\"], 0)\n\n            self.assertEqual(results[\"person1\"][\"nReads\"], 0)\n            self.assertEqual(results[\"person2\"][\"nReads\"], 100)\n\n        @access_counter(test_mode=True, test_handler=handler)\n        def f(person1, person2):\n            for i in range(100):\n                person1.age = person2.age\n\n        f(self.Person(age=19, name=\"Rayan\"), self.Person(age=91, name=\"nayaR\"))\n\n    def test_access_counter_dicts(self):\n        def handler(results):\n            self.assertEqual(results[\"dict1\"][\"nWrites\"], 100)\n            self.assertEqual(results[\"dict2\"][\"nWrites\"], 0)\n\n            self.assertEqual(results[\"dict1\"][\"nReads\"], 0)\n            self.assertEqual(results[\"dict2\"][\"nReads\"], 100)\n\n        @access_counter(test_mode=True, test_handler=handler)\n        def f(dict1, dict2):\n            for i in range(100):\n                dict1[0] = dict2[0]\n\n        f({0: 1}, {0: 1})\n\n    def test_access_counter_lists(self):\n        def handler(results):\n            self.assertEqual(results[\"list1\"][\"nWrites\"], 100)\n            self.assertEqual(results[\"list2\"][\"nWrites\"], 0)\n\n            self.assertEqual(results[\"list1\"][\"nReads\"], 0)\n            self.assertEqual(results[\"list2\"][\"nReads\"], 100)\n\n        @access_counter(test_mode=True, test_handler=handler)\n        def f(list1, list2):\n            for i in range(100):\n                list1[0] = list2[0]\n\n        f([0], [0])\n",
+        "tests/test_error_handling.py": "import unittest\n\nfrom paprika import catch, silent_catch\n\n\nclass ErrorHandlingTestCases(unittest.TestCase):\n    def test_catch_catches(self):\n        @catch(exception=BlockingIOError)\n        def f():\n            raise BlockingIOError\n\n        f()\n        self.assertTrue(True)\n\n    def test_catch_doesnt_catch_unspecified(self):\n        @catch(exception=BlockingIOError)\n        def f():\n            raise ValueError\n\n        self.assertRaises(ValueError, f)\n\n    def test_catch_uses_handler(self):\n        def switcheroo_handler(e):\n            raise ConnectionError from e\n\n        @catch(exception=ValueError, handler=switcheroo_handler)\n        def f():\n            raise ValueError\n\n        self.assertRaises(ConnectionError, f)\n\n    def test_silent_catch_catches(self):\n        @silent_catch(exception=BlockingIOError)\n        def f():\n            raise BlockingIOError\n\n        f()\n        self.assertTrue(True)\n\n    def test_catch_catches_multiple(self):\n        @catch(exception=[FileExistsError, IndexError, IndentationError])\n        def f():\n            raise IndexError\n\n        f()\n        self.assertTrue(True)\n\n    def test_silent_catch_catches_multiple(self):\n        @catch(exception=[FileExistsError, IndexError, IndentationError])\n        def f():\n            raise IndentationError\n\n        f()\n        self.assertTrue(True)\n",
+        "tests/test_oo.py": "import unittest\nimport os\nimport tempfile\nfrom typing import Any\nfrom hypothesis import given, settings, strategies as st\nfrom paprika import data, NonNull, singleton, pickled\n\n\nclass OOTestCases(unittest.TestCase):\n    @data\n    class TestClass:\n        field1: NonNull[int]\n        field2: str\n\n    @singleton\n    class TestSingleton:\n        field1: str\n\n    def test_nonnull(self):\n        self.assertRaises(\n            ValueError, self.TestClass, None, {\"field1\": None, \"field2\": \"test\"}\n        )\n\n    def test_to_string(self):\n        self.assertEqual(\n            str(self.TestClass(field1=42, field2=\"test\")),\n            \"TestClass@[field1=42, field2=test]\",\n        )\n\n    def test_eq(self):\n        t1 = self.TestClass(field1=42, field2=\"test\")\n        t2 = self.TestClass(field1=42, field2=\"test\")\n        self.assertEqual(t1, t2)\n\n    def test_hash(self):\n        t1 = self.TestClass(field1=42, field2=\"test\")\n        t2 = self.TestClass(field1=42, field2=\"test\")\n        self.assertEqual(hash(t1), hash(t2))\n\n    def test_singleton(self):\n        s1 = self.TestSingleton(field1=\"test\")\n        s2 = self.TestSingleton()\n        self.assertEqual(s1, s2)\n\n    @data\n    @pickled\n    class TestPickledClass:\n        field1: Any\n\n    @given(st.binary(min_size=100))\n    @settings(max_examples=10)\n    def test_pickled(self, b):\n        with tempfile.TemporaryDirectory() as tmp_dir:\n            tmp_file_path = os.path.join(tmp_dir, \"data.pickle\")\n\n            c = self.TestPickledClass(b)\n            c.__dump__(tmp_file_path)\n            unpickled = self.TestPickledClass.__load__(tmp_file_path)\n\n            self.assertEqual(unpickled, c)\n\n    @data\n    @pickled(protocol=3)\n    class TestPickledClassProtocol3:\n        field1: Any\n\n    @given(st.binary(min_size=100))\n    @settings(max_examples=10)\n    def test_pickled_protocol_4(self, b):\n        with tempfile.TemporaryDirectory() as tmp_dir:\n            tmp_file_path = os.path.join(tmp_dir, \"data.pickle\")\n\n            c = self.TestPickledClassProtocol3(b)\n            c.__dump__(tmp_file_path)\n            unpickled = self.TestPickledClassProtocol3.__load__(tmp_file_path)\n\n            self.assertEqual(unpickled, c)\n",
+        "tests/test_utility.py": "import time\nimport unittest\n\nfrom paprika import sleep_after, sleep_before, repeat\n\n\nclass UtilityTestCases(unittest.TestCase):\n    # We cannot be too sure that sleeping exceeds the time, so give it 10ms leeway\n    SLEEP_TOLERANCE = 0.01\n\n    def test_sleep_after(self):\n        start = time.perf_counter()\n\n        @sleep_after(duration=2)\n        def f():\n            self.assertLess(time.perf_counter() - start, 0.5)\n\n        f()\n        self.assertGreaterEqual(time.perf_counter() - start, 2.0 - self.SLEEP_TOLERANCE)\n\n    def test_sleep_before(self):\n        start = time.perf_counter()\n\n        @sleep_before(duration=2)\n        def f():\n            self.assertGreaterEqual(time.perf_counter() - start, 1.5)\n\n        f()\n\n    def test_repeat(self):\n        cnt = [0]\n\n        @repeat(n=5)\n        def f(counter):\n            counter[0] += 1\n\n        f(cnt)\n\n        self.assertEqual(cnt, [5])\n"
+      }
+    },
+    "head": {
+      "files": {
+        "paprika/__init__.py": "from paprika.benchmark import *\nfrom paprika.oo import *\nfrom paprika.utility import *\nfrom paprika.error_handling import *\n",
+        "paprika/benchmark.py": "import cProfile\nimport functools\nimport inspect\nimport pstats\nimport time\nfrom pstats import SortKey\n\nfrom tabulate import tabulate\n\n\nclass Singleton(object):\n    _instance = None\n\n    def __new__(cls, *args, **kwargs):\n        if not isinstance(cls._instance, cls):\n            cls._instance = object.__new__(cls, *args, **kwargs)\n        return cls._instance\n\n\nclass PerformanceCounter(Singleton):\n    perf_dict = {}\n\n\ndef timeit(_func=None, *, timer=time.perf_counter, handler=None):\n    def decorator_timeit(func):\n        @functools.wraps(func)\n        def wrapper_timeit(*args, **kwargs):\n            start = timer()\n            ret = func(*args, **kwargs)\n            end = timer()\n            run_time = end - start\n            if handler:\n                handler(func.__name__, run_time)\n            print(f\"{func.__name__} executed in {run_time} seconds\")\n            return ret\n\n        return wrapper_timeit\n\n    if _func is None:\n        return decorator_timeit\n    else:\n        return decorator_timeit(_func)\n\n\ndef dispatch_access_counter_results(func, new_args, test_mode, test_handler):\n    print(f\"data access summary for function: {func.__name__}\")\n    if test_mode:\n        test_handler(\n            {\n                PerformanceCounter()\n                .perf_dict[arg][\"name\"]: PerformanceCounter()\n                .perf_dict[arg]\n                for arg in new_args\n            }\n        )\n    perf_data = [\n        [\n            PerformanceCounter().perf_dict[arg][\"name\"],\n            PerformanceCounter().perf_dict[arg][\"nReads\"],\n            PerformanceCounter().perf_dict[arg][\"nWrites\"],\n        ]\n        for arg in new_args\n    ]\n    print(\n        tabulate(\n            perf_data,\n            headers=[\"Arg Name\", \"nReads\", \"nWrites\"],\n            tablefmt=\"grid\",\n        )\n    )\n\n\nclass AccessCounter:\n    def __init__(self, delegate, name):\n        PerformanceCounter().perf_dict[self] = {\n            \"delegate\": delegate,\n            \"name\": name,\n            \"nReads\": 0,\n            \"nWrites\": 0,\n        }\n\n    def __getitem__(self, item):\n        PerformanceCounter().perf_dict[self][\"nReads\"] += 1\n        return PerformanceCounter().perf_dict[self][\"delegate\"][item]\n\n    def __setitem__(self, key, value):\n        PerformanceCounter().perf_dict[self][\"nWrites\"] += 1\n        PerformanceCounter().perf_dict[self][\"delegate\"][key] = value\n\n    def __getattr__(self, item):\n        PerformanceCounter().perf_dict[self][\"nReads\"] += 1\n        return PerformanceCounter().perf_dict[self][\"delegate\"].__getattribute__(item)\n\n    def __setattr__(self, key, value):\n        PerformanceCounter().perf_dict[self][\"nWrites\"] += 1\n        return PerformanceCounter().perf_dict[self][\"delegate\"].__setattr__(key, value)\n\n\ndef access_counter(_func=None, *, test_mode=False, test_handler=None):\n    def decorator_access_counter(func):\n        @functools.wraps(func)\n        def wrapper_access_counter(*args, **kwargs):\n            new_args = []\n            for arg, arg_name in zip(args, inspect.getfullargspec(func).args):\n                new_args.append(AccessCounter(delegate=arg, name=arg_name))\n            ret = func(*new_args, **kwargs)\n            if new_args:\n                dispatch_access_counter_results(func, new_args, test_mode, test_handler)\n\n            return ret\n\n        return wrapper_access_counter\n\n    if _func is None:\n        return decorator_access_counter\n    else:\n        return decorator_access_counter(_func)\n\n\ndef hotspots(_func=None, *, n_runs=1, top_n=10):\n    def decorator_hotspots(func):\n        @functools.wraps(func)\n        def wrapper_hotspots(*args, **kwargs):\n            pr = cProfile.Profile()\n            pr.enable()\n            ret = None\n            for n in range(n_runs):\n                ret = func(*args, **kwargs)\n            pr.disable()\n            pstats.Stats(pr).strip_dirs().sort_stats(SortKey.CUMULATIVE).print_stats(\n                top_n\n            )\n            return ret\n\n        return wrapper_hotspots\n\n    if _func is None:\n        return decorator_hotspots\n    else:\n        return decorator_hotspots(_func)\n\n\ndef profile(decorated_fn=None, *, n_runs=1, top_n=10):\n    decorated_class = access_counter(decorated_fn)\n    decorated_class = hotspots(decorated_class, n_runs=n_runs, top_n=top_n)\n    return decorated_class\n",
+        "paprika/error_handling.py": "import functools\nimport traceback\n\n\ndef silent_catch(_func=None, *, exception=None):\n    return catch(_func=_func, exception=exception, silent=True)    \n    \n\ndef catch(_func=None, *, exception=None, handler=None, silent=False):\n    if not exception:\n        exception = Exception\n    if type(exception) == list:\n        exception = tuple(exception)\n\n    def decorator_catch(func):\n        @functools.wraps(func)\n        def wrapper_catch(*args, **kwargs):\n            try:\n                return func(*args, **kwargs)\n            except exception as e:\n                if not silent:\n                    if not handler:\n                        traceback.print_exc()\n                    else:\n                        handler(e)\n\n        return wrapper_catch\n\n    if _func is None:\n        return decorator_catch\n    else:\n        return decorator_catch(_func)\n",
+        "paprika/oo.py": "import functools\nimport pickle\nfrom typing import Type, TypeVar, Generic\n\nT = TypeVar(\"T\")\n\n\nclass NonNull(Generic[T]):\n    pass\n\n\ndef to_string(decorated_class):\n    def __str__(self):\n        attributes = [\n            attr\n            for attr in dir(self)\n            if not attr.startswith(\"_\")\n            and not (\n                hasattr(self.__dict__[attr], \"__call__\")\n                if attr in self.__dict__\n                else hasattr(decorated_class.__dict__[attr], \"__call__\")\n            )\n        ]\n        output_format = [\n            f\"{attr}={self.__dict__[attr]}\"\n            if attr in self.__dict__\n            else f\"{attr}={decorated_class.__dict__[attr]}\"\n            for attr in attributes\n        ]\n        return f\"{decorated_class.__name__}@[{', '.join(output_format)}]\"\n\n    decorated_class.__str__ = __str__\n    return decorated_class\n\n\ndef collect_attributes(decorated_class):\n    attributes = [name for name in decorated_class.__dict__ if not name.startswith(\"_\")]\n    if \"__annotations__\" in decorated_class.__dict__:\n        for attr_name in decorated_class.__dict__[\"__annotations__\"]:\n            if attr_name not in attributes:\n                attributes.append(attr_name)\n    return attributes\n\n\ndef find_required_fields(decorated_class):\n    return [\n        F\n        for F, T in decorated_class.__dict__[\"__annotations__\"].items()\n        if hasattr(T, \"__dict__\") \\\n            and \"__origin__\" in T.__dict__ \\\n            and T.__dict__[\"__origin__\"] == NonNull\n    ]\n\n\ndef bind_fields(inst, fields, attributes, required_fields, kwargs=False):\n    for attr_name, value in fields:\n        if attr_name in required_fields and value is None:\n            raise ValueError(f\"Field {attr_name} is marked as non-null\")\n        if not kwargs or (kwargs and attr_name in attributes):\n            setattr(inst, attr_name, value)\n\n\ndef generate_generic_init(attributes, required_fields):\n    def __init__(self, *args, **kwargs):\n        bind_fields(self, zip(attributes, args), attributes, required_fields)\n        bind_fields(self, kwargs.items(), attributes, required_fields, True)\n\n    return __init__\n\n\ndef constructor(decorated_class):\n    required_fields = find_required_fields(decorated_class)\n    attributes = collect_attributes(decorated_class)\n\n    decorated_class.__init__ = generate_generic_init(attributes, required_fields)\n    return decorated_class\n\n\ndef equals_and_hashcode(decorated_class):\n    def __eq__(self, other):\n        same_class = getattr(self, \"__class__\") == getattr(other, \"__class__\")\n        same_attrs = getattr(self, \"__dict__\") == getattr(other, \"__dict__\")\n        return same_class and same_attrs\n\n    def __hash__(self):\n        attributes = tuple([getattr(self, \"__dict__\")[key] for key in\n                            sorted(getattr(self, \"__dict__\").keys())])\n        return hash(attributes)\n\n    decorated_class.__hash__ = __hash__\n    decorated_class.__eq__ = __eq__\n    return decorated_class\n\n\ndef data(decorated_class):\n    decorated_class = to_string(decorated_class)\n    decorated_class = constructor(decorated_class)\n    decorated_class = equals_and_hashcode(decorated_class)\n    return decorated_class\n\n\ndef singleton(cls):\n    @functools.wraps(cls)\n    def wrapper_singleton(*args, **kwargs):\n        if not wrapper_singleton.instance:\n            try:\n                wrapper_singleton.instance = cls(*args, **kwargs)\n            except TypeError:\n                # TODO test this case, do we really want to make it a dataclass?\n                wrapper_singleton.instance = data(cls)(*args, **kwargs)\n        return wrapper_singleton.instance\n\n    wrapper_singleton.instance = None\n    return wrapper_singleton\n\n\ndef pickled(decorated_class=None, protocol=None):\n    def decorator(decorated_class):\n        def __dump__(self, file_path):\n            with open(file_path, \"wb\") as f:\n                pickle.dump(self, f, protocol=protocol)\n\n        @staticmethod\n        def __load__(file_path):\n            with open(file_path, \"rb\") as f:\n                return pickle.load(f)\n\n        decorated_class.__dump__ = __dump__\n        decorated_class.__load__ = __load__\n\n        return decorated_class\n\n    if decorated_class is not None:\n        return decorator(decorated_class)\n\n    return decorator\n",
+        "paprika/utility.py": "import functools\nimport time\nfrom concurrent.futures import ThreadPoolExecutor\n\n_DEFAULT_POOL = ThreadPoolExecutor()\n\n\ndef threaded(f, executor=None):\n    @functools.wraps(f)\n    def wrapper_threaded(*args, **kwargs):\n        return (executor or _DEFAULT_POOL).submit(f, *args, **kwargs)\n\n    return wrapper_threaded\n\n\ndef repeat(n):\n    def decorator_repeat(func):\n        @functools.wraps(func)\n        def wrapper_repeat(*args, **kwargs):\n            for _ in range(n):\n                value = func(*args, **kwargs)\n            return value\n\n        return wrapper_repeat\n\n    return decorator_repeat\n\n\ndef sleep_after(duration):\n    def decorator_sleep(func):\n        @functools.wraps(func)\n        def wrapper_sleep(*args, **kwargs):\n            ret = func(*args, **kwargs)\n            time.sleep(duration)\n            return ret\n\n        return wrapper_sleep\n\n    return decorator_sleep\n\n\ndef sleep_before(duration):\n    def decorator_sleep(func):\n        @functools.wraps(func)\n        def wrapper_sleep(*args, **kwargs):\n            time.sleep(duration)\n            return func(*args, **kwargs)\n\n        return wrapper_sleep\n\n    return decorator_sleep\n",
+        "tests/__init__.py": "",
+        "tests/test_benchmark.py": "import time\nimport unittest\n\nfrom paprika import access_counter, data, timeit\n\n\nclass BenchmarkTestCases(unittest.TestCase):\n    @data\n    class Person:\n        age: int\n        name: str\n\n    def test_timeit(self):\n        def test_handler(_, run_time):\n            self.assertAlmostEqual(run_time, 5, delta=0.5)\n\n        @timeit(handler=test_handler)\n        def f():\n            time.sleep(5)\n\n        f()\n\n    def test_access_counter_mixed_types(self):\n        def handler(results):\n            self.assertEqual(results[\"list\"][\"nWrites\"], 100)\n            self.assertEqual(results[\"dict\"][\"nWrites\"], 100)\n            self.assertEqual(results[\"person\"][\"nWrites\"], 100)\n            self.assertEqual(results[\"tuple\"][\"nWrites\"], 0)\n\n            self.assertEqual(results[\"list\"][\"nReads\"], 0)\n            self.assertEqual(results[\"dict\"][\"nReads\"], 100)\n            self.assertEqual(results[\"person\"][\"nReads\"], 100)\n            self.assertEqual(results[\"tuple\"][\"nReads\"], 100)\n\n        @access_counter(test_mode=True, test_handler=handler)\n        def f(list, dict, person, tuple):\n            for i in range(100):\n                list[0] = dict[\"key\"]\n                dict[\"key\"] = person.age\n                person.age = tuple[0]\n\n        f([1, 2, 3, 4, 5], {\"key\": 0}, self.Person(name=\"Rayan\", age=19), (0, 0))\n\n    def test_access_counter_objects(self):\n        def handler(results):\n            self.assertEqual(results[\"person1\"][\"nWrites\"], 100)\n            self.assertEqual(results[\"person2\"][\"nWrites\"], 0)\n\n            self.assertEqual(results[\"person1\"][\"nReads\"], 0)\n            self.assertEqual(results[\"person2\"][\"nReads\"], 100)\n\n        @access_counter(test_mode=True, test_handler=handler)\n        def f(person1, person2):\n            for i in range(100):\n                person1.age = person2.age\n\n        f(self.Person(age=19, name=\"Rayan\"), self.Person(age=91, name=\"nayaR\"))\n\n    def test_access_counter_dicts(self):\n        def handler(results):\n            self.assertEqual(results[\"dict1\"][\"nWrites\"], 100)\n            self.assertEqual(results[\"dict2\"][\"nWrites\"], 0)\n\n            self.assertEqual(results[\"dict1\"][\"nReads\"], 0)\n            self.assertEqual(results[\"dict2\"][\"nReads\"], 100)\n\n        @access_counter(test_mode=True, test_handler=handler)\n        def f(dict1, dict2):\n            for i in range(100):\n                dict1[0] = dict2[0]\n\n        f({0: 1}, {0: 1})\n\n    def test_access_counter_lists(self):\n        def handler(results):\n            self.assertEqual(results[\"list1\"][\"nWrites\"], 100)\n            self.assertEqual(results[\"list2\"][\"nWrites\"], 0)\n\n            self.assertEqual(results[\"list1\"][\"nReads\"], 0)\n            self.assertEqual(results[\"list2\"][\"nReads\"], 100)\n\n        @access_counter(test_mode=True, test_handler=handler)\n        def f(list1, list2):\n            for i in range(100):\n                list1[0] = list2[0]\n\n        f([0], [0])\n",
+        "tests/test_error_handling.py": "import unittest\n\nfrom paprika import catch, silent_catch\n\n\nclass ErrorHandlingTestCases(unittest.TestCase):\n    def test_catch_catches(self):\n        @catch(exception=BlockingIOError)\n        def f():\n            raise BlockingIOError\n\n        f()\n        self.assertTrue(True)\n\n    def test_catch_doesnt_catch_unspecified(self):\n        @catch(exception=BlockingIOError)\n        def f():\n            raise ValueError\n\n        self.assertRaises(ValueError, f)\n\n    def test_catch_uses_handler(self):\n        def switcheroo_handler(e):\n            raise ConnectionError from e\n\n        @catch(exception=ValueError, handler=switcheroo_handler)\n        def f():\n            raise ValueError\n\n        self.assertRaises(ConnectionError, f)\n\n    def test_silent_catch_catches(self):\n        @silent_catch(exception=BlockingIOError)\n        def f():\n            raise BlockingIOError\n\n        f()\n        self.assertTrue(True)\n\n    def test_catch_catches_multiple(self):\n        @catch(exception=[FileExistsError, IndexError, IndentationError])\n        def f():\n            raise IndexError\n\n        f()\n        self.assertTrue(True)\n\n    def test_silent_catch_catches_multiple(self):\n        @catch(exception=[FileExistsError, IndexError, IndentationError])\n        def f():\n            raise IndentationError\n\n        f()\n        self.assertTrue(True)\n",
+        "tests/test_oo.py": "import unittest\nimport os\nimport tempfile\nfrom typing import Any\nfrom hypothesis import given, settings, strategies as st\nfrom paprika import data, NonNull, singleton, pickled\n\n\nclass OOTestCases(unittest.TestCase):\n    @data\n    class TestClass:\n        field1: NonNull[int]\n        field2: str\n\n    @singleton\n    class TestSingleton:\n        field1: str\n\n    def test_nonnull(self):\n        self.assertRaises(\n            ValueError, self.TestClass, None, {\"field1\": None, \"field2\": \"test\"}\n        )\n\n    def test_to_string(self):\n        self.assertEqual(\n            str(self.TestClass(field1=42, field2=\"test\")),\n            \"TestClass@[field1=42, field2=test]\",\n        )\n\n    def test_eq(self):\n        t1 = self.TestClass(field1=42, field2=\"test\")\n        t2 = self.TestClass(field1=42, field2=\"test\")\n        self.assertEqual(t1, t2)\n\n    def test_hash(self):\n        t1 = self.TestClass(field1=42, field2=\"test\")\n        t2 = self.TestClass(field1=42, field2=\"test\")\n        self.assertEqual(hash(t1), hash(t2))\n\n    def test_singleton(self):\n        s1 = self.TestSingleton(field1=\"test\")\n        s2 = self.TestSingleton()\n        self.assertEqual(s1, s2)\n\n    @data\n    @pickled\n    class TestPickledClass:\n        field1: Any\n\n    @given(st.binary(min_size=100))\n    @settings(max_examples=10)\n    def test_pickled(self, b):\n        with tempfile.TemporaryDirectory() as tmp_dir:\n            tmp_file_path = os.path.join(tmp_dir, \"data.pickle\")\n\n            c = self.TestPickledClass(b)\n            c.__dump__(tmp_file_path)\n            unpickled = self.TestPickledClass.__load__(tmp_file_path)\n\n            self.assertEqual(unpickled, c)\n\n    @data\n    @pickled(protocol=3)\n    class TestPickledClassProtocol3:\n        field1: Any\n\n    @given(st.binary(min_size=100))\n    @settings(max_examples=10)\n    def test_pickled_protocol_4(self, b):\n        with tempfile.TemporaryDirectory() as tmp_dir:\n            tmp_file_path = os.path.join(tmp_dir, \"data.pickle\")\n\n            c = self.TestPickledClassProtocol3(b)\n            c.__dump__(tmp_file_path)\n            unpickled = self.TestPickledClassProtocol3.__load__(tmp_file_path)\n\n            self.assertEqual(unpickled, c)\n",
+        "tests/test_utility.py": "import time\nimport unittest\n\nfrom paprika import sleep_after, sleep_before, repeat\n\n\nclass UtilityTestCases(unittest.TestCase):\n    # We cannot be too sure that sleeping exceeds the time, so give it 10ms leeway\n    SLEEP_TOLERANCE = 0.01\n\n    def test_sleep_after(self):\n        start = time.perf_counter()\n\n        @sleep_after(duration=2)\n        def f():\n            self.assertLess(time.perf_counter() - start, 0.5)\n\n        f()\n        self.assertGreaterEqual(time.perf_counter() - start, 2.0 - self.SLEEP_TOLERANCE)\n\n    def test_sleep_before(self):\n        start = time.perf_counter()\n\n        @sleep_before(duration=2)\n        def f():\n            self.assertGreaterEqual(time.perf_counter() - start, 1.5)\n\n        f()\n\n    def test_repeat(self):\n        cnt = [0]\n\n        @repeat(n=5)\n        def f(counter):\n            counter[0] += 1\n\n        f(cnt)\n\n        self.assertEqual(cnt, [5])\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "rayanht/paprika",
+  "repository_url": "https://github.com/rayanht/paprika",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[tool.poetry]\nname = \"paprika\"\nversion = \"1.2.0\"\ndescription = \"Paprika is a python library that reduces boilerplate. Heavily inspired by Project Lombok.\"\nauthors = [\"Rayan Hatout <rayan.hatout@gmail.com>\"]\nlicense = \"MIT\"\nreadme = \"README.md\"\nhomepage = \"https://github.com/rayanht/paprika\"\nrepository = \"https://github.com/rayanht/paprika\"\n\n[tool.poetry.dependencies]\npython = \"^3.8\"\ntabulate = \"^0.8.9\"\n\n[tool.poetry.dev-dependencies]\npytest = \"^5.2\"\nhypothesis = \"^6.3.3\"\ncoverage = \"^5.4\"\npre-commit = \"^2.10.1\"\n\n[build-system]\nrequires = [\"poetry>=0.12\"]\nbuild-backend = \"poetry.masonry.api\"\n"
+    },
+    "head": {
+      "pyproject.toml": "[tool.poetry]\nname = \"paprika\"\nversion = \"1.2.0\"\ndescription = \"Paprika is a python library that reduces boilerplate. Heavily inspired by Project Lombok.\"\nauthors = [\"Rayan Hatout <rayan.hatout@gmail.com>\"]\nlicense = \"MIT\"\nreadme = \"README.md\"\nhomepage = \"https://github.com/rayanht/paprika\"\nrepository = \"https://github.com/rayanht/paprika\"\n\n[tool.poetry.dependencies]\npython = \"^3.8\"\ntabulate = \"^0.8.9\"\n\n[tool.poetry.dev-dependencies]\npytest = \"^5.2\"\nhypothesis = \"^6.3.3\"\ncoverage = \"^5.4\"\npre-commit = \"^2.10.1\"\n\n[build-system]\nrequires = [\"poetry>=0.12\"]\nbuild-backend = \"poetry.masonry.api\"\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBiZTg2NWU2OTk2YjBlYmUwOGJjNTM0MTNjYmY2ODhkNWMxMTZmNDJmCnBhcmVudCA1ODUzZDZiMWVjYmU2MGU4NDM5ZDU0OTJmM2UzNjMzNjU3MGY5MmU0CmF1dGhvciBSYXlhbiBIYXRvdXQgPHJheWFuLmhhdG91dEBnbWFpbC5jb20+IDE2MTQ1NzA4MTYgKzAxMDAKY29tbWl0dGVyIFJheWFuIEhhdG91dCA8cmF5YW4uaGF0b3V0MThAaW1wZXJpYWwuYWMudWs+IDE2MjA4MjkzODggKzAxMDAKCkZpeCBpc3N1ZSAjMTc6IHRvcF9uIGFuZCBuX3J1bnMgbm90IHBhc3NlZCB0byBAaG90c3BvdHMgaW4gQHByb2ZpbGUK",
+      "receipt": {
+        "commit": {
+          "message": "Fix issue #17: top_n and n_runs not passed to @hotspots in @profile\n",
+          "parents": [
+            {
+              "sha": "5853d6b1ecbe60e8439d5492f3e36336570f92e4"
+            }
+          ],
+          "sha": "ec8265a7bc70c6bb42aec023dff378d5db654962",
+          "tree": {
+            "sha": "be865e6996b0ebe08bc53413cbf688d5c116f42f"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "ec61b3d45aae988e69bc2c8071c4cf0218a83e2cc37ce4d5ac52f86e6ba9318b",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2021 Rayan Hatout\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "paprika/__init__.py": "d6060f66ec2584e6731f9193d3990e012cd639cae5251f07f31f32b208298c77",
+          "paprika/benchmark.py": "b1d99deb95eb3660ad8c41860953545f2588d5fa5bdb0d1c5b8c8b5c2f504011",
+          "paprika/error_handling.py": "7e57da2bc70f256cf0ffd1de5998918fb453efc6ece6d1f2d218232cb7aebc49",
+          "paprika/oo.py": "eb0d750e27e992373a3e465a7e49a76c7e6becf375bb84935d563a7a07f79245",
+          "paprika/utility.py": "a9fdb0c0fd7f830c989a209a53e81dd69a4cc96df8328ad3930047da914c3cf5",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_benchmark.py": "12937b35b0d9716883b733b68e7832ccadadf9a776149000b6736edece75c97d",
+          "tests/test_error_handling.py": "2634e3a529bca81d776e1baccea35083af22e3f541a3e5343f67d9552d7d6ff6",
+          "tests/test_oo.py": "185bef0098af2ba65fccd6df96dd5a0dcdee2cfdabf3d27c2be030f4b261dc46",
+          "tests/test_utility.py": "d7ebafa91d78312f23ea85ee289f7962db360418a7609eced8417249b321f4f1"
+        },
+        "tree": {
+          "sha": "be865e6996b0ebe08bc53413cbf688d5c116f42f",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "3816c7fd88300a3fb3cd6333b95ecbce523ee954",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/ISSUE_TEMPLATE",
+              "sha": "297071d972c79764ba659d5a30f16877c96bdeca",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/bug_report.md",
+              "sha": "dd84ea7824f11be1eeda22377549cbc1aec7f980",
+              "size": 834,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/feature_request.md",
+              "sha": "bbcbbe7d61558adde3cbfd0c7a63a67c27ed6d30",
+              "size": 595,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "c4a4179e6be8c9464fc05da3cc19b231a182074b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/unittest.yml",
+              "sha": "5e832549976f66aabecc8eae219abffcbeec1840",
+              "size": 653,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/workflow.yml",
+              "sha": "81b192f83f3d2cc3741d022193ab770a6a1c6421",
+              "size": 614,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "b6e47617de110dea7ca47e087ff1347cc2646eda",
+              "size": 1799,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "a8f734aafbe117e65b67fec2bcc827c64ae85f6f",
+              "size": 260,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CODE_OF_CONDUCT.md",
+              "sha": "73cbe1cab5647e4171f8f652dce82e86fa1a5ff3",
+              "size": 3354,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "2938f62a4f671a43b787006e3abe7c1a654620a0",
+              "size": 1069,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "867b7ae57e7125ef298b0ba06b4cb5cb61ba06aa",
+              "size": 13788,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "paprika",
+              "sha": "6067cf9d57c5a520ca382603188ab3fbba9291e0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "paprika/__init__.py",
+              "sha": "38b17754e653d1f7bcb7f8208c56ad28d581f6cb",
+              "size": 124,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "paprika/benchmark.py",
+              "sha": "41104383cecd9e77636fee99ef3fc335c917cd3e",
+              "size": 4318,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "paprika/error_handling.py",
+              "sha": "2d821b95928a20995dbc96d283b2f4aa994524ab",
+              "size": 860,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "paprika/oo.py",
+              "sha": "217b5c118de1a35ee4d96b4987864d3cc723165f",
+              "size": 4222,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "paprika/utility.py",
+              "sha": "bd61543e810815eed4abecd7394497099f09b33d",
+              "size": 1161,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "b9f183420d957dda4b9b952f8d336c0cedb7bdeb",
+              "size": 598,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "static",
+              "sha": "493706c35ad8cdb1fc5c854a669d662dbb63edea",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "static/paprika.jpg",
+              "sha": "43bd325282ab1eb75745650f0a0c3abdbebbf28a",
+              "size": 110746,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "a61251da471d125a4691524a6918d366968a4f1c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_benchmark.py",
+              "sha": "0b8ea0012a337c1e8b736feeb0f281ac9c183339",
+              "size": 2909,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_error_handling.py",
+              "sha": "7e96df439f18eb1eaf9dac0cf469e7395e66d57f",
+              "size": 1347,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_oo.py",
+              "sha": "14e2053c910f36d0da1ee74ab9b386f80bb56af8",
+              "size": 2189,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_utility.py",
+              "sha": "f5dde4e473ad2121abf8dd70ccbcc21c6b7084d1",
+              "size": 899,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAzNDlmNDI5ZjRhNDI2NjA0YjMwYzc3NDkyYjk3NDhlZGRlODczNjE3CnBhcmVudCBlYzgyNjVhN2JjNzBjNmJiNDJhZWMwMjNkZmYzNzhkNWRiNjU0OTYyCmF1dGhvciBSYXlhbiBIYXRvdXQgPHJheWFuLmhhdG91dEBnbWFpbC5jb20+IDE2MTQ1NzE1MDYgKzAxMDAKY29tbWl0dGVyIFJheWFuIEhhdG91dCA8cmF5YW4uaGF0b3V0MThAaW1wZXJpYWwuYWMudWs+IDE2MjA4MjkzODggKzAxMDAKCkZpeCBpc3N1ZSAjMTY6IGhhc2ggb25seSBoYXNoZXMgb24ga2V5cyBub3QgdmFsdWVzCg==",
+      "receipt": {
+        "commit": {
+          "message": "Fix issue #16: hash only hashes on keys not values\n",
+          "parents": [
+            {
+              "sha": "ec8265a7bc70c6bb42aec023dff378d5db654962"
+            }
+          ],
+          "sha": "643b91df39d6d766d049378a197f68f3fc81912e",
+          "tree": {
+            "sha": "349f429f4a426604b30c77492b9748edde873617"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "ec61b3d45aae988e69bc2c8071c4cf0218a83e2cc37ce4d5ac52f86e6ba9318b",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2021 Rayan Hatout\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "paprika/__init__.py": "d6060f66ec2584e6731f9193d3990e012cd639cae5251f07f31f32b208298c77",
+          "paprika/benchmark.py": "b1d99deb95eb3660ad8c41860953545f2588d5fa5bdb0d1c5b8c8b5c2f504011",
+          "paprika/error_handling.py": "7e57da2bc70f256cf0ffd1de5998918fb453efc6ece6d1f2d218232cb7aebc49",
+          "paprika/oo.py": "8eba5af052f6563ea222bd027ef2995e950b43445d124e35da226c2541d7f191",
+          "paprika/utility.py": "a9fdb0c0fd7f830c989a209a53e81dd69a4cc96df8328ad3930047da914c3cf5",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_benchmark.py": "12937b35b0d9716883b733b68e7832ccadadf9a776149000b6736edece75c97d",
+          "tests/test_error_handling.py": "2634e3a529bca81d776e1baccea35083af22e3f541a3e5343f67d9552d7d6ff6",
+          "tests/test_oo.py": "185bef0098af2ba65fccd6df96dd5a0dcdee2cfdabf3d27c2be030f4b261dc46",
+          "tests/test_utility.py": "d7ebafa91d78312f23ea85ee289f7962db360418a7609eced8417249b321f4f1"
+        },
+        "tree": {
+          "sha": "349f429f4a426604b30c77492b9748edde873617",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "3816c7fd88300a3fb3cd6333b95ecbce523ee954",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/ISSUE_TEMPLATE",
+              "sha": "297071d972c79764ba659d5a30f16877c96bdeca",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/bug_report.md",
+              "sha": "dd84ea7824f11be1eeda22377549cbc1aec7f980",
+              "size": 834,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/feature_request.md",
+              "sha": "bbcbbe7d61558adde3cbfd0c7a63a67c27ed6d30",
+              "size": 595,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "c4a4179e6be8c9464fc05da3cc19b231a182074b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/unittest.yml",
+              "sha": "5e832549976f66aabecc8eae219abffcbeec1840",
+              "size": 653,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/workflow.yml",
+              "sha": "81b192f83f3d2cc3741d022193ab770a6a1c6421",
+              "size": 614,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "b6e47617de110dea7ca47e087ff1347cc2646eda",
+              "size": 1799,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "a8f734aafbe117e65b67fec2bcc827c64ae85f6f",
+              "size": 260,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CODE_OF_CONDUCT.md",
+              "sha": "73cbe1cab5647e4171f8f652dce82e86fa1a5ff3",
+              "size": 3354,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "2938f62a4f671a43b787006e3abe7c1a654620a0",
+              "size": 1069,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "867b7ae57e7125ef298b0ba06b4cb5cb61ba06aa",
+              "size": 13788,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "paprika",
+              "sha": "5c90ebb915f82b8dabdadd25638d8b4f27ad9195",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "paprika/__init__.py",
+              "sha": "38b17754e653d1f7bcb7f8208c56ad28d581f6cb",
+              "size": 124,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "paprika/benchmark.py",
+              "sha": "41104383cecd9e77636fee99ef3fc335c917cd3e",
+              "size": 4318,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "paprika/error_handling.py",
+              "sha": "2d821b95928a20995dbc96d283b2f4aa994524ab",
+              "size": 860,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "paprika/oo.py",
+              "sha": "4fcd52e25551e69bfb7a95bd722310011cad7532",
+              "size": 4287,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "paprika/utility.py",
+              "sha": "bd61543e810815eed4abecd7394497099f09b33d",
+              "size": 1161,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "b9f183420d957dda4b9b952f8d336c0cedb7bdeb",
+              "size": 598,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "static",
+              "sha": "493706c35ad8cdb1fc5c854a669d662dbb63edea",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "static/paprika.jpg",
+              "sha": "43bd325282ab1eb75745650f0a0c3abdbebbf28a",
+              "size": 110746,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "a61251da471d125a4691524a6918d366968a4f1c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_benchmark.py",
+              "sha": "0b8ea0012a337c1e8b736feeb0f281ac9c183339",
+              "size": 2909,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_error_handling.py",
+              "sha": "7e96df439f18eb1eaf9dac0cf469e7395e66d57f",
+              "size": 1347,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_oo.py",
+              "sha": "14e2053c910f36d0da1ee74ab9b386f80bb56af8",
+              "size": 2189,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_utility.py",
+              "sha": "f5dde4e473ad2121abf8dd70ccbcc21c6b7084d1",
+              "size": 899,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

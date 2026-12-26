@@ -303,3 +303,21 @@ jobs:
         run: make audit-accuracy
       - name: Compare frozen HTTP dispatch evidence and budgets
         run: make evaluate-http-dispatch
+  lifecycle-flow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: make setup-python
+      - name: Reconstruct all lifecycle observations in eight independent processes
+        run: make verify-lifecycle-determinism
+      - name: Audit rankings, protected selections and repeat the cross-language check
+        run: |
+          make audit-lifecycle-flow
+          make verify-lifecycle-comparisons

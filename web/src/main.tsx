@@ -671,6 +671,21 @@ function App() {
                           : "Before and after · exact analyzed source"}
                     </p>
                   </div>
+                  {view === "tests" && report.recommendations.length > 0 && (
+                    <button
+                      className="secondary trace-toggle"
+                      aria-pressed={!!testControls.trails}
+                      onClick={() =>
+                        setTestControls({
+                          ...testControls,
+                          trails: !testControls.trails,
+                        })
+                      }
+                    >
+                      <Icon name="evidence" />
+                      Trace view
+                    </button>
+                  )}
                   {view === "changes" && returnTest && (
                     <button
                       className="secondary back-to-test"

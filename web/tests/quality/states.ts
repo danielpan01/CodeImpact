@@ -14,6 +14,9 @@ export const states = [
   "review-limit",
   "comparison",
   "comparison-error",
+  "comparison-lifecycle",
+  "comparison-source",
+  "trace-review",
   "comparison-withheld",
   "review-plan",
   "evidence",
@@ -76,6 +79,23 @@ export async function renderState(page: Page, state: State, theme: Theme) {
     });
     await page.goto("/?compare");
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    if (state === "comparison-lifecycle" || state === "comparison-source") {
+      await page.getByRole("button", { name: "Explore example" }).click();
+      await page
+        .getByLabel("Show tests")
+        .selectOption(
+          state === "comparison-lifecycle" ? "conditional" : "recovered",
+        );
+      await page.locator(".comparison-row > summary").first().click();
+      if (state === "comparison-source") {
+        await page.getByRole("button", { name: /Changed operation/ }).click();
+        await expect(page.getByRole("dialog")).toBeVisible();
+      } else {
+        await page.locator(".lifecycle-contract summary").click();
+        await expect(page.locator(".lifecycle-steps")).toBeVisible();
+      }
+      return { release: () => {} };
+    }
     await page.getByLabel("Comparison JSON").setInputFiles({
       name: "comparison.json",
       mimeType: "application/json",
@@ -207,6 +227,10 @@ export async function renderState(page: Page, state: State, theme: Theme) {
   await expect(page.locator(".test-row")).toHaveCount(
     report.recommendations.length,
   );
+  if (state === "trace-review") {
+    await page.getByRole("button", { name: "Trace view" }).click();
+    await expect(page.locator(".inline-trail").first()).toBeVisible();
+  }
   if (state === "review-limit") {
     await page.getByLabel("Review limit").selectOption("1");
     await expect(page.locator(".test-row")).toHaveCount(1);

@@ -6,6 +6,8 @@ import {
   type KeyboardEvent,
 } from "react";
 import { Icon } from "./Icon";
+import { isIllustration } from "./lifecycle-comparison";
+import { LifecycleEvidence } from "./LifecycleEvidence";
 import { ComparisonProof } from "./ComparisonProof";
 import {
   readComparison,
@@ -15,7 +17,12 @@ import {
   type Comparison,
   type Side,
 } from "./comparison";
-import { filters, selection, type Filter } from "./comparison-selection";
+import {
+  filters,
+  reviewRows,
+  type selection,
+  type Filter,
+} from "./comparison-selection";
 import { reviewLimits } from "./test-review";
 import "./comparison.css";
 
@@ -26,6 +33,7 @@ const shortcuts = [
   ["removed", "Removed"],
   ["displaced", "Displaced"],
   ["uncertain", "Uncertain"],
+  ["conditional", "Conditional"],
 ] as const;
 
 function Metrics({
@@ -86,6 +94,12 @@ function FileInfo({ view, budget }: { view: Comparison; budget: Budget }) {
       <summary>How to read these results</summary>
       <div>
         <p>
+          The candidate’s picks come first, then tests only the reference
+          picked, then the remaining tests by ID. Use Show tests to separate
+          changes in the recorded path from changes in the decision or its
+          supporting facts.
+        </p>
+        <p>
           Precision counts affected picks among classified picks. Recall counts
           affected picks among all affected tests in this pool. A dash means the
           ratio is undefined. Source judgments cannot predict test failures.
@@ -137,7 +151,11 @@ function FileInfo({ view, budget }: { view: Comparison; budget: Budget }) {
         )}
         <p>
           <code>
-            {data ? "semantic-comparison-v1" : "impact-comparison-v1"}
+            {data?.lifecycle
+              ? "lifecycle-comparison-v1"
+              : data
+                ? "semantic-comparison-v1"
+                : "impact-comparison-v1"}
           </code>{" "}
           · Local file. Use the offline evaluation to verify its source and
           history.
@@ -235,6 +253,19 @@ function TestRow({
       </summary>
       {open && (
         <>
+          {view.experiment?.lifecycle && (
+            <div className="comparison-delta">
+              <b>
+                {isIllustration(view)
+                  ? "Authored example"
+                  : "Draft source review"}
+              </b>
+              {matches.evidence && <span>Path changed</span>}
+              {matches.decision && <span>Explanation changed</span>}
+              {matches.conditional && <span>Framework assumption</span>}
+              {matches.blocked && <span>Unresolved step</span>}
+            </div>
+          )}
           <div className="comparison-sides">
             {sides.map((side) => (
               <ComparisonProof
@@ -246,6 +277,17 @@ function TestRow({
               />
             ))}
           </div>
+          {sides.map(
+            (side) =>
+              row[side].lifecycle && (
+                <LifecycleEvidence
+                  key={side}
+                  side={side}
+                  trace={row[side].lifecycle!}
+                  removed={!!row[side].withheld}
+                />
+              ),
+          )}
           <div className="comparison-return">
             <button className="text-button" onClick={close}>
               <Icon name="back" /> Back to test
@@ -270,18 +312,17 @@ function Results({ view }: { view: Comparison }) {
     heading.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, []);
-  const all = useMemo(
-    () => view.rows.map((row) => selection(row, budget)),
-    [view, budget],
-  );
+  const all = useMemo(() => reviewRows(view.rows, budget), [view, budget]);
   const counts = useMemo(
     () =>
-      shortcuts.map(([key, label]) => ({
-        key,
-        label,
-        total: all.filter((item) => item.matches[key]).length,
-      })),
-    [all],
+      shortcuts
+        .filter(([key]) => view.experiment?.lifecycle || key !== "conditional")
+        .map(([key, label]) => ({
+          key,
+          label,
+          total: all.filter((item) => item.matches[key]).length,
+        })),
+    [all, view],
   );
   const term = query.toLowerCase().trim();
   const rows = useMemo(
@@ -373,8 +414,17 @@ function Results({ view }: { view: Comparison }) {
       </div>
       <div className="comparison-note">
         <p>
-          <b>Draft labels</b> Based on source review. Counts follow the selected
-          budget.
+          {isIllustration(view) ? (
+            <>
+              <b>Authored example</b> Illustrative labels and ranks. No measured
+              results.
+            </>
+          ) : (
+            <>
+              <b>Draft labels</b> Based on source review. Counts follow the
+              selected budget.
+            </>
+          )}
         </p>
         <FileInfo view={view} budget={budget} />
       </div>
@@ -389,6 +439,18 @@ function Results({ view }: { view: Comparison }) {
             . Only recorded ranks and selections are shown for that engine.
           </p>
         )}
+      {view.experiment?.lifecycle && (
+        <div className="comparison-summary">
+          <span>
+            {all.filter((x) => x.matches.unnecessary).length} unaffected removed
+            from the full order
+          </span>
+          <span>
+            {all.filter((x) => x.matches.excess).length} new unaffected picks at
+            this budget
+          </span>
+        </div>
+      )}
       <section className="comparison-list">
         <div className="test-toolbar">
           <label className="test-search">
@@ -500,14 +562,20 @@ export default function ComparisonView() {
   useLayoutEffect(() => {
     if (error) trigger.current?.focus();
   }, [error, busy]);
-  async function open(input: File) {
+  async function open(input?: File) {
     const id = ++session.current;
     setBusy(true);
     setError("");
     try {
-      const view = await readComparison(input);
+      const file =
+        input ??
+        new File(
+          [JSON.stringify((await import("./lifecycle-example.json")).default)],
+          "authored example",
+        );
+      const view = await readComparison(file);
       if (id !== session.current) return;
-      setFile({ view, name: input.name });
+      setFile({ view, name: file.name });
       setOpened(id);
     } catch (cause) {
       if (id === session.current)
@@ -565,22 +633,41 @@ export default function ComparisonView() {
       {file ? (
         <Results key={opened} view={file.view} />
       ) : (
-        <section className="comparison-help">
-          <h2>Start with a local JSON file</h2>
-          <p>
-            From the project root, export a case with two engines. Choose{" "}
-            <b>Open comparison</b> to inspect the result.
-          </p>
-          <code>
-            make export-semantic-comparison CASE=recv_document
-            REFERENCE=receivers CANDIDATE=combined &gt; comparison.json
-          </code>
-          <p>
-            Accepts draft semantic-comparison-v1 and impact-comparison-v1 files
-            up to 8 MiB. The viewer checks evidence, ranks and counts. Use the
-            offline evaluation to verify the recorded source.
-          </p>
-        </section>
+        <div className="comparison-start">
+          <section className="comparison-intro">
+            <span className="eyebrow">Authored example</span>
+            <h2>Follow a fixture into a constructor</h2>
+            <p>
+              Open a six-test review. Trace a returned function, check a branch
+              that skips the change and inspect a conditional pytest run.
+            </p>
+            <button
+              className="primary"
+              onClick={() => void open()}
+              disabled={busy}
+            >
+              Explore example <Icon name="arrow" />
+            </button>
+            <p>Local, read-only illustration. No study results.</p>
+          </section>
+          <section className="comparison-help">
+            <h2>Start with a local JSON file</h2>
+            <p>
+              From the project root, export a case with two engines. Choose{" "}
+              <b>Open comparison</b> to inspect the result.
+            </p>
+            <code>
+              make export-lifecycle-comparison CASE=sem_collection
+              OUTPUT=comparison.json
+            </code>
+            <p>
+              Accepts draft lifecycle-comparison-v1, semantic-comparison-v1 and
+              impact-comparison-v1 files up to 8 MiB. The viewer checks
+              evidence, ranks and counts. Use the offline evaluation to verify
+              the recorded source.
+            </p>
+          </section>
+        </div>
       )}
     </main>
   );

@@ -1,3 +1,4 @@
+import { verifyLifecycle } from "./lifecycle-comparison";
 import type { DependencyEdge } from "./types";
 import { reviewLimits } from "./test-review";
 import { parseSemantic, verifyIdentities } from "./semantic-comparison";
@@ -89,7 +90,11 @@ function checkScores(
 }
 
 export function parseComparison(input: unknown): Comparison {
-  if (record(input) && input.version === "semantic-comparison-v1")
+  if (
+    record(input) &&
+    (input.version === "semantic-comparison-v1" ||
+      input.version === "lifecycle-comparison-v1")
+  )
     return parseSemantic(input);
   requireValid(
     record(input) &&
@@ -210,6 +215,8 @@ export async function readComparison(file: File) {
     throw new Error("Choose a valid UTF-8 JSON comparison.");
   }
   const result = parseComparison(value);
+  if (result.experiment?.lifecycle && record(value))
+    await verifyLifecycle(value);
   if (result.experiment) await verifyIdentities(result);
   return result;
 }

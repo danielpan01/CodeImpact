@@ -10,6 +10,7 @@ export const categories = {
 export type Category = keyof typeof categories;
 export const reviewLimits = ["1", "3", "5", "10"] as const;
 export type TestControls = {
+  trails?: boolean;
   limit: "all" | (typeof reviewLimits)[number];
   query: string;
   category: "all" | Category;

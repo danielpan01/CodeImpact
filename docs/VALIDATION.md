@@ -1,5 +1,141 @@
 # Validation record
 
+## Lifecycle flow v1 · local verification
+
+This is a local, uncommitted successor to PR #176. At baseline verification
+the working tree was clean and `main`, `origin/main` and remote main pointed
+to `4dc7b45b66a23b34038825b17d8e2267433e8625`.
+[The hosted workflow](https://github.com/danielpan01/CodeImpact/actions/runs/51923348975)
+passed for that merged revision. Hosted CI has not tested these local
+edits. The workflow adds a bounded independent offline job for lifecycle
+reconstruction, audit and streamed comparison verification.
+
+The handoff check found remote main one commit ahead at
+`f681127763a770fc37912052728da6b0eda9c2b4`. The daily health update
+changed only `docs/maintenance/daily-health.md`. No push run was listed
+for that SHA at inspection. Local history and the working base were left intact.
+
+### Historical controls
+
+Before editing, `make evaluate-semantic-flow` reconstructed all 426 cases.
+The three materialized SHA-256 values were checked independently. All
+eight processes in `make verify-semantic-determinism` subsequently matched.
+`make audit-semantic-flow` and the
+[historical CI evaluations](../datasets/lifecycle-flow-v1/CHECKS.md)
+also succeeded locally.
+
+| Observation | SHA-256 |
+| --- | --- |
+| Semantic report | `cf3ddc685f696a7d470baddf2c2e47798ed054961f5339068822e00e70d9b885` |
+| Semantic budget matrix | `18ddf078f243a3c66d95d624fefc8df5dcf7a10b120e3efa804c03dcd2d9a5b5` |
+| Previous first prospective panel | `200f6d17b058e7ea3249de9952d46d7c747500c9569feac64bf7ee51ab210364` |
+
+The prior eighteen projects became development material. The challenger
+added 49 draft affected callers and withheld 61 draft false positives.
+Of these gains, 38 require [one driver scenario](../datasets/lifecycle-flow-v1/driver/README.md).
+The other eleven are distributed across four projects. Three retained
+callers gained operation evidence. Across all 426 cases, the stricter
+[header check](../datasets/lifecycle-flow-v1/EVIDENCE.md#restored-fallbacks)
+restored 42 draft unnecessary recommendations on Scrape.do. This
+leaves 19 fewer draft false positives across development. No change
+was made to the semantic study or any of its labels.
+
+### First prospective comparison
+
+The [prospective record](../datasets/lifecycle-flow-v1/FRESH.md) covers
+28 different projects, 550 head definitions and 18 directly edited
+definitions. Production and the combined challenger selected 99/126
+unchanged draft affected tests, 72 draft false positives and 14/28
+uncertain tests. There were no unclassified definitions. No strict
+gain occurred. The experiment remains offline regardless of the resource
+outcome. No label reflects an observed runtime failure or independent
+human adjudication.
+
+See the [complete results](../datasets/lifecycle-flow-v1/RESULTS.md),
+[exact ID ledger](../datasets/lifecycle-flow-v1/CHANGES.md),
+[comparison review](DASHBOARD_REVIEW.md#lifecycle-comparison),
+[resource trial](../datasets/lifecycle-flow-v1/PERFORMANCE.md)
+and [reproduction commands](../datasets/lifecycle-flow-v1/COMMANDS.md).
+[Post-freeze challenges](../datasets/lifecycle-flow-v1/SAFETY.md) exposed
+two additional proof problems, private attribute names across classes
+and unrelated autouse fixtures. They block wider use even if clocks
+or accuracy were to improve. These source probes were outside the
+measured populations and the ordinary regression suite.
+
+The quality record below distinguishes the original failures from the
+post-correction checks. Earlier sections of this file describe their
+respective historical revisions.
+
+
+### Successor outcomes
+
+The [release policy](../datasets/lifecycle-flow-v1/RELEASE.md) was frozen
+before any prospective recommendation. All figures are draft source
+judgments. The previous 18 and the previous 408 both count as development.
+
+| Unchanged tests, uncapped | TP | FP | FN | TN | Uncertain selected | Precision | Recall | F1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Development, shipped | 879 | 741 | 122 | 433 | 382 | 54.26% | 87.81% | 67.07% |
+| Development, receivers | 941 | 679 | 60 | 495 | 382 | 58.09% | 94.01% | 71.80% |
+| Development, semantic | 943 | 568 | 58 | 606 | 382 | 62.41% | 94.21% | 75.08% |
+| Development, source only | 952 | 549 | 49 | 625 | 382 | 63.42% | 95.10% | 76.10% |
+| Development, combined | 992 | 549 | 9 | 625 | 382 | 64.37% | 99.10% | 78.05% |
+| Development, combined without plugin project | 952 | 549 | 9 | 622 | 382 | 63.42% | 99.06% | 77.34% |
+| Prospective, primary engines | 99 | 72 | 27 | 306 | 14 | 57.89% | 78.57% | 66.67% |
+
+The 38 conditional controller selections explain most of the incremental
+development recall. Source-only also omits two inherited HTTP assumptions.
+The combined order showed zero protected losses, zero weaker retained precise
+paths in the recorded comparisons and no affected-count reductions across
+the measured budgets. A header veto can add noise. The 42 added conservative
+recommendations are distinct from the 49 recovered affected callers.
+
+In the first 13-engine trial the new Riprova median was 210.806 ms versus
+175.229 ms shipped (+20.303%). Python-aioretry reached 82.454 ms versus
+65.883 ms shipped (+25.151%). Both exceed their original limits. Traitlets
+and every RSS comparison passed. The [measurement record](../datasets/lifecycle-flow-v1/PERFORMANCE.md)
+reports the clock interruption and short concurrent parser check during
+the first workload. There was no replacement trial.
+
+### Local quality checks
+
+| Check | Local outcome |
+| --- | --- |
+| `make check-static` | Ruff lint and format passed, 722 files formatted. Strict mypy passed on 144 source files. |
+| `make check-fast` | Final run passed 2,048 tests in 268.96 s plus `make evaluate` and `make evaluate-fixed-budget`. |
+| `make evaluate-lifecycle-flow` and `make audit-lifecycle-flow` | Passed, 454 cases and 199,760 case, engine, pool and budget comparisons. |
+| `make verify-lifecycle-determinism` | Eight of eight independent replays matched the report, matrix, first observation and negative release decision. |
+| Focused lifecycle Python suite | 391 passed with coverage disabled. |
+| `make check` | 6,749 passed, zero failed, one skipped and 136 warnings in 1,827.33 s of pytest. The TypeScript and Vite build then passed. |
+| Production package statement coverage | 92% as displayed, 18,534 statements and 1,466 missed. Offline experiment scripts are outside this denominator. |
+| `tests/test_execution.py::test_linux_address_space_limit` | Skipped on macOS, passed separately on Linux ARM64 with Python 3.12.16. |
+| `make verify-pilot` | Passed with the rebuilt static UI. Readiness, protected requests, exact frozen report and absence of report storage were verified locally. |
+| `npm run format:check` and `npm run build` in `web` | Both passed after the last spacing correction. |
+| `npm run test:e2e` | 398 passed across five browser profiles. After a text spacing correction the 108 impacted tests passed again. |
+| `npm run quality:container -- visual` | 26 of 26 matched on Linux ARM64 after the correction. No tolerance relaxation. |
+| `npm run quality:container -- a11y` | 88 of 88 passed, zero reported violations. All 20 affected scans passed again after the correction. The full run had 38 incomplete contrast results. |
+
+The full Python run used CPython 3.12.0, four work-stealing workers and
+sysmon coverage. Four warnings were Starlette test-client deprecations.
+The other 132 came from parsing invalid escape sequences in Schema
+source fragments. No warning suppression was added to the test run.
+See the [verification ledger](../datasets/lifecycle-flow-v1/CHECKS.md)
+for intermediate failures and the [browser checks](DASHBOARD_REVIEW.md#lifecycle-workspace-verification)
+for the original timeouts and pixel-level discrepancy. A supplementary
+Chromium inspection revisited the incomplete contrast targets. It found
+314 decorative arrows and 60 text instances, with the latter's computed
+colors measuring at least 4.96 to 1. Manual review remains necessary.
+
+
+The Python exporters sent 11,076 predecessor and
+3,632 lifecycle exports through the TypeScript reader with
+`make verify-lifecycle-comparisons`.
+All 94,683 rows parsed. The stream preserved 688 and 32 missing historical
+sides respectively. Node 24.2.0 emitted experimental type-stripping
+warnings. [Import validation](DASHBOARD_REVIEW.md#lifecycle-comparison)
+records the distinction between internal consistency and source authenticity.
+
+
 ## Original setup record
 
 Verified locally on November 5, 2026, on macOS with Python 3.12.0 and Node 24.2.0.

@@ -196,6 +196,36 @@ export function TestsView({
         </div>
       )}
       <div className="test-list">
+        {controls.trails && (
+          <div className="trace-tools">
+            <p>
+              Read each path from test to edit. Unselected tests can still fail.
+              Run the full suite.
+            </p>
+            <div role="group" aria-label="Filter by evidence">
+              {Object.entries(categories).map(
+                ([key, label]) =>
+                  counts.has(key) && (
+                    <button
+                      key={key}
+                      aria-pressed={controls.category === key}
+                      onClick={() =>
+                        setControls({
+                          ...controls,
+                          category:
+                            controls.category === key
+                              ? "all"
+                              : (key as TestControls["category"]),
+                        })
+                      }
+                    >
+                      {label} <b>{counts.get(key)}</b>
+                    </button>
+                  ),
+              )}
+            </div>
+          </div>
+        )}
         <div className="list-columns" aria-hidden="true">
           <span>Analysis rank / test / evidence</span>
           <span>Heuristic priority</span>
@@ -254,6 +284,34 @@ export function TestsView({
                   )}
                 </span>
               </span>
+              {controls.trails && (
+                <span className="inline-trail">
+                  <span>
+                    {r.path_revision === "mixed"
+                      ? "Incomplete across revisions"
+                      : {
+                          resolved:
+                            "A call chain connects this test to the edit.",
+                          fixture: "The requested fixture depends on the edit.",
+                          conservative:
+                            "An import connects the files. Execution remains unproven.",
+                          changed: "The test definition changed.",
+                          other:
+                            "Check the source before relying on this path.",
+                        }[explanationCategory(r.reason)]}
+                  </span>
+                  {r.evidence_path.length > 1 && (
+                    <code>
+                      {r.evidence_path
+                        .map((id) => {
+                          const [path, name] = id.split("::");
+                          return name === "<module>" ? path : name;
+                        })
+                        .join(" → ")}
+                    </code>
+                  )}
+                </span>
+              )}
             </span>
             <span className="test-priority">
               <b>{r.score}</b>

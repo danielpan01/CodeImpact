@@ -1,0 +1,524 @@
+{
+  "change_url": "https://github.com/night-crawler/async-fetcher/commit/0a00cfd1953bf7665c97d2d500f991f6f882ca65",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_fetch_result.py::test_bool_expression",
+        "tests/test_fetch_result.py::test_fetch_result_eq",
+        "tests/test_fetch_result.py::test_init",
+        "tests/test_fetch_result.py::test_is_jsonrpc",
+        "tests/test_fetch_result.py::test_jsonrpc_fail_get_status_code",
+        "tests/test_fetch_result.py::test_repr",
+        "tests/test_fetch_result.py::test_result_is_not_iterable",
+        "tests/test_fetcher.py::FetcherTest.test_502",
+        "tests/test_fetcher.py::FetcherTest.test__mk_task__api_key_modifies_headers",
+        "tests/test_fetcher.py::FetcherTest.test__mk_task__language_code_modifies_headers",
+        "tests/test_fetcher.py::FetcherTest.test__mk_task__query_modifies_bundle_url",
+        "tests/test_fetcher.py::FetcherTest.test_connection_error",
+        "tests/test_fetcher.py::FetcherTest.test_external_tcp_connector_alive",
+        "tests/test_fetcher.py::FetcherTest.test_fetch",
+        "tests/test_fetcher.py::FetcherTest.test_fetch__do_not_wait_flag_return_empty_response",
+        "tests/test_fetcher.py::FetcherTest.test_fetch_handles_timeout_error",
+        "tests/test_fetcher.py::FetcherTest.test_fetch_raises_network_error",
+        "tests/test_fetcher.py::FetcherTest.test_go",
+        "tests/test_fetcher.py::FetcherTest.test_mk_task",
+        "tests/test_fetcher.py::FetcherTest.test_really_async",
+        "tests/test_fetcher.py::FetcherTest.test_retry_only_one_url",
+        "tests/test_fetcher.py::FetcherTest.test_tcp_connector_closed_on__del__"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 22,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_fetch_result.py::test_bool_expression",
+        "tests/test_fetch_result.py::test_fetch_result_eq",
+        "tests/test_fetch_result.py::test_init",
+        "tests/test_fetch_result.py::test_is_jsonrpc",
+        "tests/test_fetch_result.py::test_jsonrpc_fail_get_status_code",
+        "tests/test_fetch_result.py::test_repr",
+        "tests/test_fetch_result.py::test_result_is_not_iterable",
+        "tests/test_fetcher.py::FetcherTest.test_502",
+        "tests/test_fetcher.py::FetcherTest.test__mk_task__api_key_modifies_headers",
+        "tests/test_fetcher.py::FetcherTest.test__mk_task__language_code_modifies_headers",
+        "tests/test_fetcher.py::FetcherTest.test__mk_task__query_modifies_bundle_url",
+        "tests/test_fetcher.py::FetcherTest.test_connection_error",
+        "tests/test_fetcher.py::FetcherTest.test_external_tcp_connector_alive",
+        "tests/test_fetcher.py::FetcherTest.test_fetch",
+        "tests/test_fetcher.py::FetcherTest.test_fetch__do_not_wait_flag_return_empty_response",
+        "tests/test_fetcher.py::FetcherTest.test_fetch_handles_timeout_error",
+        "tests/test_fetcher.py::FetcherTest.test_fetch_raises_network_error",
+        "tests/test_fetcher.py::FetcherTest.test_go",
+        "tests/test_fetcher.py::FetcherTest.test_mk_task",
+        "tests/test_fetcher.py::FetcherTest.test_really_async",
+        "tests/test_fetcher.py::FetcherTest.test_retry_only_one_url",
+        "tests/test_fetcher.py::FetcherTest.test_tcp_connector_closed_on__del__"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 22,
+      "unparseable_files": []
+    }
+  },
+  "id": "life_connector",
+  "inputs": {
+    "base": {
+      "files": {
+        "async_fetcher/__init__.py": "__version__ = '0.3.4'\n",
+        "async_fetcher/exceptions.py": "import os\nimport typing as t\n\nfrom async_fetcher.utils import IMPORT_EXCEPTION_NAMES\n\n\ndef fake_ugettext_lazy(raw_str: str):\n    return raw_str\n\n\n# check if we have an active django environment (not just installed django package)\nif os.getenv('DJANGO_SETTINGS_MODULE'):\n    from django.utils.translation import ugettext_lazy as _\nelse:  # django package is not installed\n    _ = fake_ugettext_lazy\n\ntry:\n    from rest_framework.exceptions import APIException\nexcept Exception as e:  # django.core.exceptions.ImproperlyConfigured\n    if e.__class__.__name__ in IMPORT_EXCEPTION_NAMES:\n        class APIException(Exception):\n            default_detail = _('API error occurred.')\n            default_code = 'error'\n\n            # noinspection PyUnusedLocal\n            def __init__(self, detail=None, code=None):\n                self.detail = ''\n\n            def __str__(self):\n                return self.detail\n    else:\n        raise\n\n\nclass AsyncFetchError(APIException):\n    def get_template(self):\n        raise NotImplementedError()\n\n\nclass AsyncFetchReceiveError(AsyncFetchError):\n    def __init__(self, detail=None, code=None,\n                 service_name: str = '',\n                 original_exception: t.Union[Exception, None] = None):\n        self.original_exception = original_exception\n        self.detail = str(self.get_template().format(service_name, str(original_exception)))\n\n    def get_template(self):\n        return _('Failed to receive data from `{0}` service. Original exception: `{1}`.')\n\n\nclass AsyncFetchNetworkError(AsyncFetchError):\n    def __init__(self, detail=None, code=None,\n                 service_name: str = '',\n                 url: str = '',\n                 original_exception: t.Union[Exception, None] = None,\n                 retries_left: int = 0,\n                 max_retries: int = 0,\n                 response_code: int = 500):\n        self.original_exception = original_exception\n        self.code = code\n        self.url = url\n        self.retries_left = retries_left\n        self.max_retries = max_retries\n        self.response_code = response_code\n\n        self.detail = str(self.get_template().format(\n            str(service_name),\n            str(url),\n            str(retries_left),\n            str(max_retries),\n            str(response_code),\n            str(original_exception) or type(original_exception)\n        ))\n\n    def get_template(self) -> str:\n        return _('Network issue while requesting `{0}` service data from url `{1}` [{2} of {3} left]. '\n                 'Last response code: {4}. Original exception: `{5}`.')\n",
+        "async_fetcher/fetch.py": "import asyncio\nimport json\nimport os\nimport typing as t\nfrom asyncio import TimeoutError\nfrom collections import OrderedDict\n\nimport aiohttp\nfrom aiohttp.client_exceptions import ClientOSError\nfrom aiohttp.formdata import FormData\nfrom furl import furl\n\nfrom async_fetcher.exceptions import (\n    AsyncFetchNetworkError, AsyncFetchReceiveError\n)\nfrom async_fetcher.fetch_result import FetchResult\nfrom async_fetcher.utils import (\n    IMPORT_EXCEPTION_NAMES, TCPConnectorMixIn, get_or_create_event_loop\n)\n\n# try to use drf encoder first\ntry:\n    from rest_framework.utils.encoders import JSONEncoder\nexcept Exception as _e:  # ImportError, django.core.exceptions.ImproperlyConfigured\n    if _e.__class__.__name__ in IMPORT_EXCEPTION_NAMES:\n        from json import JSONEncoder\n    else:\n        raise\n\ntry:\n    from django.conf import settings\n\n    DEV_SKIP_RETRIES = settings.DEBUG\nexcept Exception as _e:  # ImportError, django.core.exceptions.ImproperlyConfigured\n    if _e.__class__.__name__ in IMPORT_EXCEPTION_NAMES:\n        DEV_SKIP_RETRIES = bool(int(os.environ.get('DEV_SKIP_RETRIES', '0')) or 0)\n    else:\n        raise\n\ndict_or_none = t.Union[t.Dict, None]\nstr_or_none = t.Union[str, None]\nfloat_or_none = t.Union[float, None]\n\nreceive_error_class_type = t.Union[t.Type[AsyncFetchReceiveError], t.Type[Exception]]\nnetwork_error_class_type = t.Union[t.Type[AsyncFetchNetworkError], t.Type[Exception]]\n\n\nclass AsyncFetch(TCPConnectorMixIn):\n    def __init__(self,\n                 task_map: dict,\n                 timeout: int = 10,\n                 num_retries: int = 0,\n                 retry_timeout: float = 1.0,\n                 service_name: str = 'api',\n                 cafile: str = None,\n                 loop: t.Optional[asyncio.AbstractEventLoop] = None,\n                 tcp_connector: t.Union[aiohttp.TCPConnector, None] = None,\n                 keepalive_timeout: int = 60,\n                 receive_error_class: receive_error_class_type = AsyncFetchReceiveError,\n                 network_error_class: network_error_class_type = AsyncFetchNetworkError):\n        \"\"\"\n        :param task_map: dict, task bundle mapping like {'task_name': <task_bundle>}\n        :param timeout: int, request timeout\n        :param num_retries: int, max retry count before exception rising\n        :param retry_timeout: float, wait before retry\n        :param service_name: str, service name label for verbose logging\n        :param cafile: certificate\n        :param loop: asyncio.AbstractEventLoop\n        :param tcp_connector: aiohttp.TCPConnector\n        :param keepalive_timeout: int, keepalive timeout for TCPConnector created __internally__\n        :param receive_error_class: Error class for receive exception handling, default is AsyncFetchReceiveError\n        :param network_error_class: Error class for network exception handling, default is AsyncFetchReceiveError\n        \"\"\"\n        self.task_map = OrderedDict(task_map.items())\n        self.timeout = timeout\n        self.num_retries = num_retries\n        self.max_retries = num_retries\n        self.retry_timeout = retry_timeout\n        self.service_name = service_name\n\n        self.cafile = cafile\n        self.loop = loop or get_or_create_event_loop()\n        self._tcp_connector = tcp_connector\n        self._connector_owner = not bool(tcp_connector)\n\n        # keepalive_timeout for __internally__ created connector\n        self.keepalive_timeout = keepalive_timeout\n\n        self.receive_error_class = receive_error_class\n        self.network_error_class = network_error_class\n\n    @staticmethod\n    def mk_task(url: str,\n                method: str = 'get',\n                data: t.Any = None,  # JSON serializable value\n                headers: dict_or_none = None,\n                api_key: str_or_none = '',\n\n                response_type: str = 'json',\n                language_code: str_or_none = None,\n                timeout: float_or_none = None,\n                query: dict_or_none = None,\n                do_not_wait: bool = False,\n                json_encoder: JSONEncoder = JSONEncoder,\n                num_retries: int = -1,\n                fail_silently: bool = False,\n                autodetect_content_type: bool = True) -> dict:\n        \"\"\"\n        Creates task bundle dict with all request-specific necessary information.\n        :param fail_silently: bool, do not raise exceptions, default is False;\n            for test purpose, do not use in production\n        :param num_retries: int, *optional*, default is -1; -1 - no retries; 0 - use AsyncFetch.num_retries\n        :param autodetect_content_type: if no `content-type` header was specified, set `content-type` as\n            `application/json` for dict, and `text/html` otherwise; default is True\n        :param json_encoder: JSONEncoder, *optional*, JSON encoder for data serialization\n            tries to use DRF's encoder, or default JSONEncoder from json package; default is JSONEncoder\n        :param url: str, *required*, url address\n        :param api_key: str, optional API key passed into HEADERS dict\n        :param data: dict, *optional*, request data. Default is None,\n        :param method: str, *optional*, HTTP request method. Default is True.\n        :param headers: dict, *optional*, optional HTTP headers\n        :param response_type: str, *optional*, HTTP response type\n            (in fact it's just aiohttp's method name, i.e. text, or json); default is 'json'\n        :param language_code: str, set `accept-language` header\n        :param timeout: float, *optional*, time to wait for response in seconds before TimeoutError\n        :param query: dict, *optional*, url get arguments\n        :param do_not_wait: bool, *optional*, fail silently with no retries and empty resultset\n\n        :return: dict, task bundle\n\n        AsyncFetch.mk_task('http://cas/msa/cas/v1/users/user/', api_key='key', data={},  method='get',\n                           headers={'content-type': 'application/json'}, response_type='json') ->\n        {\n            'method': 'get'\n            'url': 'http://cas/msa/cas/v1/users/user/?api_key=key',\n            'data': {},\n            'headers': {'content-type': 'application/json'},\n            'response_type': 'json'\n        }\n        \"\"\"\n        if query:\n            url = furl(url).set(query).url\n\n        headers = headers or {}\n\n        # if no content-type specified and autodetect flag was set\n        if autodetect_content_type and 'content-type' not in headers:\n            if isinstance(data, dict):\n                headers['content-type'] = 'application/json'\n            elif isinstance(data, str):\n                headers['content-type'] = 'text/html'\n\n        # Do not serialize FormData instances\n        if data and not isinstance(data, (bytes, str, FormData)):\n            data = json.dumps(data, cls=json_encoder)\n\n        if api_key:\n            headers['api-key'] = api_key\n\n        if language_code:\n            headers['accept-language'] = language_code\n\n        bundle = {\n            'method': method.lower(),\n            'url': url,\n            'data': data or {},\n            'headers': headers,\n            'response_type': response_type.lower(),\n            'timeout': timeout,\n            'do_not_wait': do_not_wait,\n            'num_retries': num_retries,\n            'fail_silently': fail_silently,\n        }\n        return bundle\n\n    def get_client_session(self) -> aiohttp.ClientSession:\n        return aiohttp.ClientSession(\n            connector=self.get_tcp_connector(),\n            connector_owner=self._connector_owner\n        )\n\n    async def fetch(self, session: aiohttp.ClientSession, bundle: dict) -> FetchResult:\n        \"\"\"\n        Runs HTTP request asynchronously.\n        :param session: instance of aiohttp.ClientSession\n        :param bundle: dict, `AsyncFetch.mk_task()` return dict\n        :return: FetchResult, resulting namedtuple with response headers, content and status.\n        \"\"\"\n        aio_bundle = bundle.copy()\n        method, url = aio_bundle.pop('method', 'get'), aio_bundle.pop('url')\n        response_type = aio_bundle.pop('response_type')\n        timeout = aiohttp.ClientTimeout(total=aio_bundle.pop('timeout') or self.timeout)\n        do_not_wait = aio_bundle.pop('do_not_wait')\n        fail_silently = aio_bundle.pop('fail_silently')\n\n        # use num_retries from task bundle or AsyncFetcher.max_retries by default\n        num_retries = aio_bundle.pop('num_retries')\n        if num_retries < 0:\n            num_retries = self.max_retries\n\n        if num_retries <= 1:  # whe have to perform request once at least\n            num_retries = 1\n\n        max_retries = num_retries\n        # save last exception for verbose logging\n        last_exception = None\n\n        while num_retries > 0:\n            num_retries -= 1\n\n            try:  # catch TimeoutError and AsyncFetchNetworkError\n                response = await session.request(method, url, timeout=timeout, **aio_bundle)\n                if do_not_wait:  # satisfied with any emptiness\n                    await response.release()\n                    return FetchResult(url=url, result=None, headers=None, status=0)\n\n                # catch all network timeout status codes and retry\n                if response.status in [524, 504, 502, 408]:\n                    await response.release()\n                    raise self.network_error_class(\n                        service_name=self.service_name, url=url,\n                        response_code=response.status, code=response.status,\n                        retries_left=num_retries, max_retries=max_retries\n                    )\n\n                # TODO: in case of wrong content-type specified workaround\n                if response_type == 'json' and response_type not in response.content_type.lower():\n                    gen = getattr(response, 'text')()\n                else:\n                    gen = getattr(response, response_type)()\n\n                res = await gen\n                return FetchResult(url=url, result=res, headers=response.headers, status=response.status)\n\n            except (TimeoutError, self.network_error_class, ClientOSError) as e:\n                last_exception = e\n                if not isinstance(last_exception, self.network_error_class):\n                    last_exception = self.network_error_class(\n                        service_name=self.service_name, url=url, original_exception=e,\n                        retries_left=num_retries, max_retries=max_retries,\n                        response_code=0  # no response code for TimeoutError or ClientOSError\n                    )\n                await asyncio.sleep(self.retry_timeout)\n\n        # reraise last exception (timeout or network error)\n        if fail_silently:\n            return FetchResult(url=url, result=None, headers=None, status=0)\n\n        raise last_exception\n\n    async def go_async(self) -> OrderedDict:\n        \"\"\"\n        Executes stored task_map asynchronously.\n        :return: HTTP Response OrderedDict\n            af_obj.go() -> OrderedDict([('profile', {'status': 200, 'result': {some data}}), ...])\n        \"\"\"\n        try:\n            async with self.get_client_session() as session:\n                tasks = [self.fetch(session, bundle) for bundle in self.task_map.values()]\n                res = await asyncio.gather(*tasks)\n                return OrderedDict(zip(self.task_map.keys(), res))\n        except ValueError as e:\n            raise self.receive_error_class(service_name=self.service_name, original_exception=e)\n\n    def go(self):\n        return self.loop.run_until_complete(self.go_async())\n",
+        "async_fetcher/fetch_result.py": "import typing as t\n\n\nclass FetchResult:\n    \"\"\"\n    It replaces this:\n        FetchResult = namedtuple('FetchResult', ['headers', 'result', 'status'])\n    \"\"\"\n    def __init__(self, \n                 headers: t.Optional[dict]=None, \n                 result: t.Optional[t.Any]=None,\n                 status: t.Optional[int]=None,\n                 url: t.Optional[str]=None):\n        self.headers = headers\n        self._status = status\n        self._result = result or {}\n        self._url = url\n\n    def __repr__(self) -> str:\n        return '<FetchResult: url={0.url} status={0.status}, headers={0.headers}, result={0.result}>'.format(self)\n\n    def __bool__(self) -> bool:\n        return self.is_success()\n\n    __nonzero__ = __bool__\n\n    def __eq__(self, other: 'FetchResult') -> bool:\n        return self.status == other.status and \\\n               self.headers == other.headers and \\\n               self.result == other.result and \\\n               self.url == other.url\n\n    def is_jsonrpc(self) -> bool:\n        return isinstance(self._result, dict) and \\\n               'jsonrpc' in self._result\n\n    def is_success(self) -> bool:\n        return 200 <= self.status <= 299\n\n    def is_client_error(self) -> bool:\n        return 400 <= self.status <= 499\n\n    def is_informational(self) -> bool:\n        return 100 <= self.status <= 199\n\n    def is_redirect(self) -> bool:\n        return 300 <= self.status <= 399\n\n    def is_server_error(self) -> bool:\n        return 500 <= self.status <= 599\n\n    @property\n    def status(self) -> int:\n        if self.is_jsonrpc() and 'error' in self._result:\n            return self._result['error']['code']\n        return self._status\n\n    @property\n    def result(self):\n        return self._result\n\n    @property\n    def url(self):\n        return self._url\n",
+        "async_fetcher/utils.py": "import asyncio\nimport ssl\n\nimport aiohttp\n\n# if sys.version_info >= (3, 5):\n#     EventLoopType = t.Union[asyncio.BaseEventLoop, asyncio.AbstractEventLoop]\n# else:\n#     EventLoopType = asyncio.AbstractEventLoop\n\n\ndef get_or_create_event_loop() -> asyncio.AbstractEventLoop:\n    try:\n        loop = asyncio.get_event_loop()\n        return loop\n    except (RuntimeError, AssertionError):\n        loop = asyncio.new_event_loop()\n        asyncio.set_event_loop(loop)\n        return loop\n\n\n# noinspection PyUnresolvedReferences\nclass TCPConnectorMixIn:\n\n    # noinspection PyUnresolvedReferences\n    def get_tcp_connector(self) -> aiohttp.TCPConnector:\n        if not self._connector_owner:\n            return self._tcp_connector\n\n        # return valid connector\n        if self._tcp_connector and not self._tcp_connector.closed:\n            return self._tcp_connector\n        # create ssl context if no valid connector is present\n        ssl_context = ssl.create_default_context(cafile=self.cafile)\n\n        # memoize tcp_connector for reuse\n        # noinspection PyAttributeOutsideInit\n        self._tcp_connector = aiohttp.TCPConnector(\n            loop=self.loop,\n            ssl_context=ssl_context,\n            keepalive_timeout=self.keepalive_timeout,\n        )\n        return self._tcp_connector\n\n    def __del__(self):\n        \"\"\"\n        Properly close owned connector on exit\n        :return:\n        \"\"\"\n        if self._connector_owner:\n            connector = self.get_tcp_connector()\n            not connector.closed and connector.close()\n\n\nIMPORT_EXCEPTION_NAMES = ['ImportError', 'ImproperlyConfigured', 'ModuleNotFoundError']\n",
+        "conftest.py": "import pytest\n\nimport subprocess\nfrom time import sleep\n\n\n@pytest.fixture(scope=\"session\", autouse=True)\ndef start_server(request):\n    proc = subprocess.Popen(['python', './tests/server.py'])\n    sleep(1)\n    request.addfinalizer(proc.kill)\n",
+        "setup.py": "from setuptools import setup, find_packages\nfrom async_fetcher import __version__\n\nwith open('README.rst', 'r') as f:\n    long_description = f.read()\n\nsetup(\n    name='async-fetcher',\n    version=__version__,\n    packages=find_packages(),\n    url='https://github.com/night-crawler/async-fetcher',\n    license='MIT',\n    author='night-crawler',\n    author_email='lilo.panic@gmail.com',\n    description='Tiny aiohttp wrapper for http request gathering in sync mode',\n    long_description=long_description,\n    classifiers=[\n        'Environment :: Web Environment',\n        'Intended Audience :: Developers',\n        'Operating System :: OS Independent',\n        'Programming Language :: Python',\n        'Programming Language :: Python :: 3',\n        'Programming Language :: Python :: 3.6',\n        'Programming Language :: Python :: 3.7',\n        'License :: OSI Approved :: MIT License',\n    ],\n    python_requires='>=3.6',\n    install_requires=['aiohttp>=3.3.2', 'furl']\n)\n",
+        "tests/__init__.py": "",
+        "tests/server.py": "import asyncio\nimport json\n\nfrom aiohttp import web\nfrom aiohttp.web_request import Request\n\n\n# noinspection PyUnusedLocal\nasync def home(request: Request):\n    return web.Response(text='Home')\n\n\nasync def request_info(request: Request):\n    bundle = {\n        'cookies': dict(request.cookies.items()),\n        'headers': dict(request.headers.items()),\n        'query': dict(request.query.items()),\n        'query_string': request.query_string,\n        'charset': request.charset,\n        'method': request.method\n    }\n    b_content = await request.read()\n    try:\n        encoding = request.charset or 'utf-8'\n        t_content = b_content.decode(encoding)\n    except UnicodeDecodeError:\n        t_content = None\n\n    if t_content is None:\n        content = 'binary'\n    else:\n        try:\n            content = json.loads(t_content)\n        except json.JSONDecodeError:\n            content = t_content\n\n    bundle['content'] = content\n    return web.json_response(bundle)\n\n\nasync def sleep_time(request: Request):\n    st = float(request.match_info['sleep'])\n    await asyncio.sleep(st)\n    return web.json_response({'slept': st})\n\n\n# noinspection PyUnusedLocal\nasync def view502(request: Request):\n    message = 'GTFO. Gateway Took Fantastic Outing.'\n    return web.Response(text=message, status=502)\n\n\ndef run_server():\n    app = web.Application()\n    app.router.add_get('/', home)\n    app.router.add_route('*', '/request-info', request_info)\n    app.router.add_route('*', '/502', view502)\n\n    sleep_time_resource = app.router.add_resource('/sleep/{sleep:\\d+}')\n    sleep_time_resource.add_route('*', sleep_time)\n\n    web.run_app(app, port=21571)\n\n\nif __name__ == '__main__':\n    run_server()\n",
+        "tests/test_fetch_result.py": "import pytest\n\nfrom async_fetcher.fetch import FetchResult\n\npytestmark = pytest.mark.fetch_result\n\nJSONRPC_RESULT_OK = {\n    'id': 'some-unique-id',\n    'jsonrpc': '2.0',\n    'result': {'pong': 'ok'},\n}\nJSONRPC_RESULT_FAIL = {\n    'id': 'some-unique-id',\n    'jsonrpc': '2.0',\n    'error': {\n        'code': 500,\n        'data': None,\n        'message': 'OtherError: \"some exception detail\"',\n        'name': 'OtherError'\n    },\n}\n\n\ndef test_init():\n    fr = FetchResult(status=200, result={'res': 'res'}, headers={'headers': 'headers'})\n\n    assert fr.status == 200\n    assert fr.result == {'res': 'res'}\n    assert fr.headers == {'headers': 'headers'}\n\n\ndef test_repr():\n    fr = FetchResult(status=200, result='result', headers={'header': 'test'})\n    assert fr.__repr__() == '<FetchResult: url=None status=200, headers={\\'header\\': \\'test\\'}, result=result>'\n\n\ndef test_bool_expression():\n    fr1 = FetchResult(status=200)\n    assert fr1\n\n    fr2 = FetchResult(status=500)\n    assert not fr2\n\n    fr3 = FetchResult(status=200, result=JSONRPC_RESULT_FAIL)\n    assert not fr3\n\n    fr3 = FetchResult(status=500, result=JSONRPC_RESULT_FAIL)\n    assert not fr3\n\n\ndef test_is_jsonrpc():\n    fr = FetchResult(status=200, result=JSONRPC_RESULT_OK)\n    assert fr.is_jsonrpc()\n\n\ndef test_jsonrpc_fail_get_status_code():\n    fr = FetchResult(status=200, result=JSONRPC_RESULT_FAIL)\n\n    assert fr.is_jsonrpc()\n    assert fr.status == 500\n\n\ndef test_result_is_not_iterable():\n    fr = FetchResult(status=200, result=1)\n    assert not fr.is_jsonrpc()\n\n    # make it safer =)\n    fr = FetchResult(status=200, result='')\n    assert not fr.is_jsonrpc()\n\n    fr = FetchResult(status=200, result=())\n    assert not fr.is_jsonrpc()\n\n\ndef test_fetch_result_eq():\n    fr1 = FetchResult(status=200, result=1, url='1', headers={1: 2})\n\n    fr2 = FetchResult(status=200, result=1, url='1', headers={1: 3})\n    fr3 = FetchResult(status=200, result=1, url='2', headers={1: 2})\n    fr4 = FetchResult(status=200, result=2, url='1', headers={1: 2})\n    fr5 = FetchResult(status=201, result=1, url='1', headers={1: 2})\n\n    assert fr1 != fr2\n    assert fr1 != fr3\n    assert fr1 != fr4\n    assert fr1 != fr5\n",
+        "tests/test_fetcher.py": "import pytest\n\nimport asyncio\nimport os\nimport time\n\nfrom async_fetcher.exceptions import AsyncFetchNetworkError\nfrom async_fetcher.fetch import AsyncFetch, FetchResult\n\ntry:\n    from aiohttp.client_exceptions import TimeoutError\nexcept ImportError:  # aiohttp > 2.2.5\n    from asyncio import TimeoutError\n\npytestmark = pytest.mark.fetcher\n\nTEST_SERVER_URL = 'http://127.0.0.1:21571'\n\n\ndef build_url(*path_parts: str) -> str:\n    return os.path.join(TEST_SERVER_URL, *path_parts)\n\n\n# noinspection PyMethodMayBeStatic,PyShadowingNames\nclass FetcherTest:\n    def test_mk_task(self):\n        # request_info view in server.py\n        url = build_url('request-info')\n        tm = AsyncFetch.mk_task(url)\n\n        assert tm == {\n            'url': url, 'method': 'get', 'response_type': 'json', 'data': {},\n            'timeout': None, 'do_not_wait': False, 'headers': {},\n            'num_retries': -1, 'fail_silently': False\n        }\n\n        tm = AsyncFetch.mk_task(url, data={'test': 1}, method='post', headers={'X-LOL': 1})\n        assert tm == {\n            'url': url, 'data': '{\"test\": 1}', 'headers': {'X-LOL': 1, 'content-type': 'application/json'},\n            'timeout': None, 'response_type': 'json', 'do_not_wait': False, 'method': 'post',\n            'num_retries': -1, 'fail_silently': False\n        }\n\n    def test__mk_task__api_key_modifies_headers(self):\n        url = build_url('request-info')\n        tm = AsyncFetch.mk_task(url, api_key='api!key')\n        assert tm['headers'] == {'api-key': 'api!key'}\n\n    def test__mk_task__query_modifies_bundle_url(self):\n        url = build_url('request-info')\n        tm = AsyncFetch.mk_task(url, query={'key': True})\n        assert tm['url'] == 'http://127.0.0.1:21571/request-info?key=True'\n\n    def test__mk_task__language_code_modifies_headers(self):\n        url = build_url('request-info')\n        tm = AsyncFetch.mk_task(url, language_code='lol', headers={'X-LOL': 666})\n        assert tm['headers'] == {'X-LOL': 666, 'accept-language': 'lol'}\n\n    async def test_fetch(self):\n        url = build_url('request-info')\n        task_bundle = AsyncFetch.mk_task(url, data='lol')\n\n        af = AsyncFetch({})\n\n        async with af.get_client_session() as session:\n            response = await af.fetch(session, task_bundle)\n            assert type(response) == FetchResult\n            assert response.status == 200\n            assert response.result['content'] == 'lol'\n\n    async def test_fetch__do_not_wait_flag_return_empty_response(self):\n        url = build_url('error_url')\n        task_bundle = AsyncFetch.mk_task(url, data='lol', do_not_wait=True)\n        af = AsyncFetch({})\n\n        async with af.get_client_session() as session:\n            response = await af.fetch(session, task_bundle)\n\n            assert type(response) == FetchResult\n            assert response.status == 0\n            assert response.result == {}\n            assert response.headers is None\n            assert response.url == url\n\n    def test_go(self):\n        af = AsyncFetch({\n            'first': AsyncFetch.mk_task(build_url('request-info')),\n            'second': AsyncFetch.mk_task(build_url('request-info')),\n            'fail': AsyncFetch.mk_task(build_url('404'))\n        })\n        responses = af.go()\n        assert responses['fail'].status == 404\n        assert responses['first'].status == 200\n        assert responses['second'].status == 200\n        assert responses['first'].url == build_url('request-info')\n        assert responses['second'].url == build_url('request-info')\n        assert responses['fail'].url == build_url('404')\n\n    def test_external_tcp_connector_alive(self):\n        # check `AsyncFetch._connector_owner` flag set properly\n        af0 = AsyncFetch({})\n        tcp_connector = af0.get_tcp_connector()\n\n        def af1__del__isolator():\n            af1 = AsyncFetch({\n                '1': AsyncFetch.mk_task(build_url('request-info')),\n                '2': AsyncFetch.mk_task(build_url('request-info')),\n            }, tcp_connector=tcp_connector)\n            responses = af1.go()\n            assert responses['1'].status == 200\n\n        af1__del__isolator()\n        assert tcp_connector.closed is False\n\n    def test_tcp_connector_closed_on__del__(self):\n        af0 = AsyncFetch({})\n        tcp_connector = af0.get_tcp_connector()\n        af0.__del__()\n        assert tcp_connector.closed is True\n\n    def test_connection_error(self):\n        url = 'http://unknown'\n        af = AsyncFetch({'0': AsyncFetch.mk_task(url)})\n\n        with pytest.raises(AsyncFetchNetworkError):\n            af.go()\n\n    def test_502(self):\n        url = build_url('502')\n        af = AsyncFetch({i: AsyncFetch.mk_task(url) for i in range(10)}, num_retries=2, retry_timeout=0.1)\n\n        with pytest.raises(AsyncFetchNetworkError):\n            af.go()\n\n    def test_really_async(self):\n        task_map = {}\n\n        def f():\n            time1 = time.time()\n            for i in range(10):\n                task_map[len(task_map)] = AsyncFetch.mk_task(build_url('sleep', '0'))\n                task_map[len(task_map)] = AsyncFetch.mk_task(build_url('sleep', '1'))\n\n            af = AsyncFetch(task_map, num_retries=10, retry_timeout=0.1)\n            af.go()\n            time2 = time.time()\n            return time2 - time1\n\n        execution_time = f()\n        assert execution_time < 2\n\n    async def test_fetch_raises_network_error(self):\n        url = build_url('502')\n        task_bundle = AsyncFetch.mk_task(url)\n        af = AsyncFetch({}, num_retries=2, timeout=1, retry_timeout=1)\n\n        with pytest.raises(AsyncFetchNetworkError):\n            async with af.get_client_session() as session:\n                await af.fetch(session, task_bundle)\n\n    async def test_fetch_handles_timeout_error(self):\n        url = build_url('sleep', '10')\n        task_bundle = AsyncFetch.mk_task(url)\n        af = AsyncFetch({}, num_retries=1, timeout=1, retry_timeout=1)\n\n        try:\n            async with af.get_client_session() as session:\n                await af.fetch(session, task_bundle)\n        except Exception as e:\n            assert isinstance(e, AsyncFetchNetworkError)\n            assert isinstance(e.original_exception, TimeoutError)\n\n    def test_retry_only_one_url(self):\n        task_map = {\n            0: AsyncFetch.mk_task(build_url('sleep', '1')),\n            1: AsyncFetch.mk_task(build_url('502'), fail_silently=True)\n        }\n        af = AsyncFetch(task_map, num_retries=10, retry_timeout=0.2)\n        res = af.go()\n        assert res[1] == FetchResult(headers=None, result=None, status=0, url=build_url('502'))\n"
+      }
+    },
+    "head": {
+      "files": {
+        "async_fetcher/__init__.py": "__version__ = '0.3.4'\n",
+        "async_fetcher/exceptions.py": "import os\nimport typing as t\n\nfrom async_fetcher.utils import IMPORT_EXCEPTION_NAMES\n\n\ndef fake_ugettext_lazy(raw_str: str):\n    return raw_str\n\n\n# check if we have an active django environment (not just installed django package)\nif os.getenv('DJANGO_SETTINGS_MODULE'):\n    from django.utils.translation import ugettext_lazy as _\nelse:  # django package is not installed\n    _ = fake_ugettext_lazy\n\ntry:\n    from rest_framework.exceptions import APIException\nexcept Exception as e:  # django.core.exceptions.ImproperlyConfigured\n    if e.__class__.__name__ in IMPORT_EXCEPTION_NAMES:\n        class APIException(Exception):\n            default_detail = _('API error occurred.')\n            default_code = 'error'\n\n            # noinspection PyUnusedLocal\n            def __init__(self, detail=None, code=None):\n                self.detail = ''\n\n            def __str__(self):\n                return self.detail\n    else:\n        raise\n\n\nclass AsyncFetchError(APIException):\n    def get_template(self):\n        raise NotImplementedError()\n\n\nclass AsyncFetchReceiveError(AsyncFetchError):\n    def __init__(self, detail=None, code=None,\n                 service_name: str = '',\n                 original_exception: t.Union[Exception, None] = None):\n        self.original_exception = original_exception\n        self.detail = str(self.get_template().format(service_name, str(original_exception)))\n\n    def get_template(self):\n        return _('Failed to receive data from `{0}` service. Original exception: `{1}`.')\n\n\nclass AsyncFetchNetworkError(AsyncFetchError):\n    def __init__(self, detail=None, code=None,\n                 service_name: str = '',\n                 url: str = '',\n                 original_exception: t.Union[Exception, None] = None,\n                 retries_left: int = 0,\n                 max_retries: int = 0,\n                 response_code: int = 500):\n        self.original_exception = original_exception\n        self.code = code\n        self.url = url\n        self.retries_left = retries_left\n        self.max_retries = max_retries\n        self.response_code = response_code\n\n        self.detail = str(self.get_template().format(\n            str(service_name),\n            str(url),\n            str(retries_left),\n            str(max_retries),\n            str(response_code),\n            str(original_exception) or type(original_exception)\n        ))\n\n    def get_template(self) -> str:\n        return _('Network issue while requesting `{0}` service data from url `{1}` [{2} of {3} left]. '\n                 'Last response code: {4}. Original exception: `{5}`.')\n",
+        "async_fetcher/fetch.py": "import asyncio\nimport json\nimport os\nimport typing as t\nfrom asyncio import TimeoutError\nfrom collections import OrderedDict\n\nimport aiohttp\nfrom aiohttp.client_exceptions import ClientOSError\nfrom aiohttp.formdata import FormData\nfrom furl import furl\n\nfrom async_fetcher.exceptions import (\n    AsyncFetchNetworkError, AsyncFetchReceiveError\n)\nfrom async_fetcher.fetch_result import FetchResult\nfrom async_fetcher.utils import (\n    IMPORT_EXCEPTION_NAMES, TCPConnectorMixIn, get_or_create_event_loop\n)\n\n# try to use drf encoder first\ntry:\n    from rest_framework.utils.encoders import JSONEncoder\nexcept Exception as _e:  # ImportError, django.core.exceptions.ImproperlyConfigured\n    if _e.__class__.__name__ in IMPORT_EXCEPTION_NAMES:\n        from json import JSONEncoder\n    else:\n        raise\n\ntry:\n    from django.conf import settings\n\n    DEV_SKIP_RETRIES = settings.DEBUG\nexcept Exception as _e:  # ImportError, django.core.exceptions.ImproperlyConfigured\n    if _e.__class__.__name__ in IMPORT_EXCEPTION_NAMES:\n        DEV_SKIP_RETRIES = bool(int(os.environ.get('DEV_SKIP_RETRIES', '0')) or 0)\n    else:\n        raise\n\ndict_or_none = t.Union[t.Dict, None]\nstr_or_none = t.Union[str, None]\nfloat_or_none = t.Union[float, None]\n\nreceive_error_class_type = t.Union[t.Type[AsyncFetchReceiveError], t.Type[Exception]]\nnetwork_error_class_type = t.Union[t.Type[AsyncFetchNetworkError], t.Type[Exception]]\n\n\nclass AsyncFetch(TCPConnectorMixIn):\n    def __init__(self,\n                 task_map: dict,\n                 timeout: int = 10,\n                 num_retries: int = 0,\n                 retry_timeout: float = 1.0,\n                 service_name: str = 'api',\n                 cafile: str = None,\n                 loop: t.Optional[asyncio.AbstractEventLoop] = None,\n                 tcp_connector: t.Union[aiohttp.TCPConnector, None] = None,\n                 keepalive_timeout: int = 60,\n                 receive_error_class: receive_error_class_type = AsyncFetchReceiveError,\n                 network_error_class: network_error_class_type = AsyncFetchNetworkError):\n        \"\"\"\n        :param task_map: dict, task bundle mapping like {'task_name': <task_bundle>}\n        :param timeout: int, request timeout\n        :param num_retries: int, max retry count before exception rising\n        :param retry_timeout: float, wait before retry\n        :param service_name: str, service name label for verbose logging\n        :param cafile: certificate\n        :param loop: asyncio.AbstractEventLoop\n        :param tcp_connector: aiohttp.TCPConnector\n        :param keepalive_timeout: int, keepalive timeout for TCPConnector created __internally__\n        :param receive_error_class: Error class for receive exception handling, default is AsyncFetchReceiveError\n        :param network_error_class: Error class for network exception handling, default is AsyncFetchReceiveError\n        \"\"\"\n        self.task_map = OrderedDict(task_map.items())\n        self.timeout = timeout\n        self.num_retries = num_retries\n        self.max_retries = num_retries\n        self.retry_timeout = retry_timeout\n        self.service_name = service_name\n\n        self.cafile = cafile\n        self.loop = loop or get_or_create_event_loop()\n        self._tcp_connector = tcp_connector\n        self._connector_owner = not bool(tcp_connector)\n\n        # keepalive_timeout for __internally__ created connector\n        self.keepalive_timeout = keepalive_timeout\n\n        self.receive_error_class = receive_error_class\n        self.network_error_class = network_error_class\n\n    @staticmethod\n    def mk_task(url: str,\n                method: str = 'get',\n                data: t.Any = None,  # JSON serializable value\n                headers: dict_or_none = None,\n                api_key: str_or_none = '',\n\n                response_type: str = 'json',\n                language_code: str_or_none = None,\n                timeout: float_or_none = None,\n                query: dict_or_none = None,\n                do_not_wait: bool = False,\n                json_encoder: JSONEncoder = JSONEncoder,\n                num_retries: int = -1,\n                fail_silently: bool = False,\n                autodetect_content_type: bool = True) -> dict:\n        \"\"\"\n        Creates task bundle dict with all request-specific necessary information.\n        :param fail_silently: bool, do not raise exceptions, default is False;\n            for test purpose, do not use in production\n        :param num_retries: int, *optional*, default is -1; -1 - no retries; 0 - use AsyncFetch.num_retries\n        :param autodetect_content_type: if no `content-type` header was specified, set `content-type` as\n            `application/json` for dict, and `text/html` otherwise; default is True\n        :param json_encoder: JSONEncoder, *optional*, JSON encoder for data serialization\n            tries to use DRF's encoder, or default JSONEncoder from json package; default is JSONEncoder\n        :param url: str, *required*, url address\n        :param api_key: str, optional API key passed into HEADERS dict\n        :param data: dict, *optional*, request data. Default is None,\n        :param method: str, *optional*, HTTP request method. Default is True.\n        :param headers: dict, *optional*, optional HTTP headers\n        :param response_type: str, *optional*, HTTP response type\n            (in fact it's just aiohttp's method name, i.e. text, or json); default is 'json'\n        :param language_code: str, set `accept-language` header\n        :param timeout: float, *optional*, time to wait for response in seconds before TimeoutError\n        :param query: dict, *optional*, url get arguments\n        :param do_not_wait: bool, *optional*, fail silently with no retries and empty resultset\n\n        :return: dict, task bundle\n\n        AsyncFetch.mk_task('http://cas/msa/cas/v1/users/user/', api_key='key', data={},  method='get',\n                           headers={'content-type': 'application/json'}, response_type='json') ->\n        {\n            'method': 'get'\n            'url': 'http://cas/msa/cas/v1/users/user/?api_key=key',\n            'data': {},\n            'headers': {'content-type': 'application/json'},\n            'response_type': 'json'\n        }\n        \"\"\"\n        if query:\n            url = furl(url).set(query).url\n\n        headers = headers or {}\n\n        # if no content-type specified and autodetect flag was set\n        if autodetect_content_type and 'content-type' not in headers:\n            if isinstance(data, dict):\n                headers['content-type'] = 'application/json'\n            elif isinstance(data, str):\n                headers['content-type'] = 'text/html'\n\n        # Do not serialize FormData instances\n        if data and not isinstance(data, (bytes, str, FormData)):\n            data = json.dumps(data, cls=json_encoder)\n\n        if api_key:\n            headers['api-key'] = api_key\n\n        if language_code:\n            headers['accept-language'] = language_code\n\n        bundle = {\n            'method': method.lower(),\n            'url': url,\n            'data': data or {},\n            'headers': headers,\n            'response_type': response_type.lower(),\n            'timeout': timeout,\n            'do_not_wait': do_not_wait,\n            'num_retries': num_retries,\n            'fail_silently': fail_silently,\n        }\n        return bundle\n\n    def get_client_session(self) -> aiohttp.ClientSession:\n        return aiohttp.ClientSession(\n            connector=self.get_tcp_connector(),\n            connector_owner=self._connector_owner\n        )\n\n    async def fetch(self, session: aiohttp.ClientSession, bundle: dict) -> FetchResult:\n        \"\"\"\n        Runs HTTP request asynchronously.\n        :param session: instance of aiohttp.ClientSession\n        :param bundle: dict, `AsyncFetch.mk_task()` return dict\n        :return: FetchResult, resulting namedtuple with response headers, content and status.\n        \"\"\"\n        aio_bundle = bundle.copy()\n        method, url = aio_bundle.pop('method', 'get'), aio_bundle.pop('url')\n        response_type = aio_bundle.pop('response_type')\n        timeout = aiohttp.ClientTimeout(total=aio_bundle.pop('timeout') or self.timeout)\n        do_not_wait = aio_bundle.pop('do_not_wait')\n        fail_silently = aio_bundle.pop('fail_silently')\n\n        # use num_retries from task bundle or AsyncFetcher.max_retries by default\n        num_retries = aio_bundle.pop('num_retries')\n        if num_retries < 0:\n            num_retries = self.max_retries\n\n        if num_retries <= 1:  # whe have to perform request once at least\n            num_retries = 1\n\n        max_retries = num_retries\n        # save last exception for verbose logging\n        last_exception = None\n\n        while num_retries > 0:\n            num_retries -= 1\n\n            try:  # catch TimeoutError and AsyncFetchNetworkError\n                response = await session.request(method, url, timeout=timeout, **aio_bundle)\n                if do_not_wait:  # satisfied with any emptiness\n                    await response.release()\n                    return FetchResult(url=url, result=None, headers=None, status=0)\n\n                # catch all network timeout status codes and retry\n                if response.status in [524, 504, 502, 408]:\n                    await response.release()\n                    raise self.network_error_class(\n                        service_name=self.service_name, url=url,\n                        response_code=response.status, code=response.status,\n                        retries_left=num_retries, max_retries=max_retries\n                    )\n\n                # TODO: in case of wrong content-type specified workaround\n                if response_type == 'json' and response_type not in response.content_type.lower():\n                    gen = getattr(response, 'text')()\n                else:\n                    gen = getattr(response, response_type)()\n\n                res = await gen\n                return FetchResult(url=url, result=res, headers=response.headers, status=response.status)\n\n            except (TimeoutError, self.network_error_class, ClientOSError) as e:\n                last_exception = e\n                if not isinstance(last_exception, self.network_error_class):\n                    last_exception = self.network_error_class(\n                        service_name=self.service_name, url=url, original_exception=e,\n                        retries_left=num_retries, max_retries=max_retries,\n                        response_code=0  # no response code for TimeoutError or ClientOSError\n                    )\n                await asyncio.sleep(self.retry_timeout)\n\n        # reraise last exception (timeout or network error)\n        if fail_silently:\n            return FetchResult(url=url, result=None, headers=None, status=0)\n\n        raise last_exception\n\n    async def go_async(self) -> OrderedDict:\n        \"\"\"\n        Executes stored task_map asynchronously.\n        :return: HTTP Response OrderedDict\n            af_obj.go() -> OrderedDict([('profile', {'status': 200, 'result': {some data}}), ...])\n        \"\"\"\n        try:\n            async with self.get_client_session() as session:\n                tasks = [self.fetch(session, bundle) for bundle in self.task_map.values()]\n                res = await asyncio.gather(*tasks)\n                return OrderedDict(zip(self.task_map.keys(), res))\n        except ValueError as e:\n            raise self.receive_error_class(service_name=self.service_name, original_exception=e)\n\n    def go(self):\n        return self.loop.run_until_complete(self.go_async())\n",
+        "async_fetcher/fetch_result.py": "import typing as t\n\n\nclass FetchResult:\n    \"\"\"\n    It replaces this:\n        FetchResult = namedtuple('FetchResult', ['headers', 'result', 'status'])\n    \"\"\"\n    def __init__(self, \n                 headers: t.Optional[dict]=None, \n                 result: t.Optional[t.Any]=None,\n                 status: t.Optional[int]=None,\n                 url: t.Optional[str]=None):\n        self.headers = headers\n        self._status = status\n        self._result = result or {}\n        self._url = url\n\n    def __repr__(self) -> str:\n        return '<FetchResult: url={0.url} status={0.status}, headers={0.headers}, result={0.result}>'.format(self)\n\n    def __bool__(self) -> bool:\n        return self.is_success()\n\n    __nonzero__ = __bool__\n\n    def __eq__(self, other: 'FetchResult') -> bool:\n        return self.status == other.status and \\\n               self.headers == other.headers and \\\n               self.result == other.result and \\\n               self.url == other.url\n\n    def is_jsonrpc(self) -> bool:\n        return isinstance(self._result, dict) and \\\n               'jsonrpc' in self._result\n\n    def is_success(self) -> bool:\n        return 200 <= self.status <= 299\n\n    def is_client_error(self) -> bool:\n        return 400 <= self.status <= 499\n\n    def is_informational(self) -> bool:\n        return 100 <= self.status <= 199\n\n    def is_redirect(self) -> bool:\n        return 300 <= self.status <= 399\n\n    def is_server_error(self) -> bool:\n        return 500 <= self.status <= 599\n\n    @property\n    def status(self) -> int:\n        if self.is_jsonrpc() and 'error' in self._result:\n            return self._result['error']['code']\n        return self._status\n\n    @property\n    def result(self):\n        return self._result\n\n    @property\n    def url(self):\n        return self._url\n",
+        "async_fetcher/utils.py": "import asyncio\nimport ssl\n\nimport aiohttp\n\n# if sys.version_info >= (3, 5):\n#     EventLoopType = t.Union[asyncio.BaseEventLoop, asyncio.AbstractEventLoop]\n# else:\n#     EventLoopType = asyncio.AbstractEventLoop\n\n\ndef get_or_create_event_loop() -> asyncio.AbstractEventLoop:\n    try:\n        loop = asyncio.get_event_loop()\n        return loop\n    except (RuntimeError, AssertionError):\n        loop = asyncio.new_event_loop()\n        asyncio.set_event_loop(loop)\n        return loop\n\n\n# noinspection PyUnresolvedReferences\nclass TCPConnectorMixIn:\n\n    # noinspection PyUnresolvedReferences\n    def get_tcp_connector(self) -> aiohttp.TCPConnector:\n        if not self._connector_owner:\n            return self._tcp_connector\n\n        # return valid connector\n        if self._tcp_connector and not self._tcp_connector.closed:\n            return self._tcp_connector\n        # create ssl context if no valid connector is present\n        _ssl = ssl.create_default_context(cafile=self.cafile)\n\n        # memoize tcp_connector for reuse\n        # noinspection PyAttributeOutsideInit\n        self._tcp_connector = aiohttp.TCPConnector(\n            loop=self.loop,\n            ssl=_ssl,\n            keepalive_timeout=self.keepalive_timeout,\n        )\n        return self._tcp_connector\n\n    def __del__(self):\n        \"\"\"\n        Properly close owned connector on exit\n        :return:\n        \"\"\"\n        if self._connector_owner:\n            connector = self.get_tcp_connector()\n            not connector.closed and connector.close()\n\n\nIMPORT_EXCEPTION_NAMES = ['ImportError', 'ImproperlyConfigured', 'ModuleNotFoundError']\n",
+        "conftest.py": "import pytest\n\nimport subprocess\nfrom time import sleep\n\n\n@pytest.fixture(scope=\"session\", autouse=True)\ndef start_server(request):\n    proc = subprocess.Popen(['python', './tests/server.py'])\n    sleep(1)\n    request.addfinalizer(proc.kill)\n",
+        "setup.py": "from setuptools import setup, find_packages\nfrom async_fetcher import __version__\n\nwith open('README.rst', 'r') as f:\n    long_description = f.read()\n\nsetup(\n    name='async-fetcher',\n    version=__version__,\n    packages=find_packages(),\n    url='https://github.com/night-crawler/async-fetcher',\n    license='MIT',\n    author='night-crawler',\n    author_email='lilo.panic@gmail.com',\n    description='Tiny aiohttp wrapper for http request gathering in sync mode',\n    long_description=long_description,\n    classifiers=[\n        'Environment :: Web Environment',\n        'Intended Audience :: Developers',\n        'Operating System :: OS Independent',\n        'Programming Language :: Python',\n        'Programming Language :: Python :: 3',\n        'Programming Language :: Python :: 3.6',\n        'Programming Language :: Python :: 3.7',\n        'License :: OSI Approved :: MIT License',\n    ],\n    python_requires='>=3.6',\n    install_requires=['aiohttp>=3.3.2', 'furl']\n)\n",
+        "tests/__init__.py": "",
+        "tests/server.py": "import asyncio\nimport json\n\nfrom aiohttp import web\nfrom aiohttp.web_request import Request\n\n\n# noinspection PyUnusedLocal\nasync def home(request: Request):\n    return web.Response(text='Home')\n\n\nasync def request_info(request: Request):\n    bundle = {\n        'cookies': dict(request.cookies.items()),\n        'headers': dict(request.headers.items()),\n        'query': dict(request.query.items()),\n        'query_string': request.query_string,\n        'charset': request.charset,\n        'method': request.method\n    }\n    b_content = await request.read()\n    try:\n        encoding = request.charset or 'utf-8'\n        t_content = b_content.decode(encoding)\n    except UnicodeDecodeError:\n        t_content = None\n\n    if t_content is None:\n        content = 'binary'\n    else:\n        try:\n            content = json.loads(t_content)\n        except json.JSONDecodeError:\n            content = t_content\n\n    bundle['content'] = content\n    return web.json_response(bundle)\n\n\nasync def sleep_time(request: Request):\n    st = float(request.match_info['sleep'])\n    await asyncio.sleep(st)\n    return web.json_response({'slept': st})\n\n\n# noinspection PyUnusedLocal\nasync def view502(request: Request):\n    message = 'GTFO. Gateway Took Fantastic Outing.'\n    return web.Response(text=message, status=502)\n\n\ndef run_server():\n    app = web.Application()\n    app.router.add_get('/', home)\n    app.router.add_route('*', '/request-info', request_info)\n    app.router.add_route('*', '/502', view502)\n\n    sleep_time_resource = app.router.add_resource('/sleep/{sleep:\\d+}')\n    sleep_time_resource.add_route('*', sleep_time)\n\n    web.run_app(app, port=21571)\n\n\nif __name__ == '__main__':\n    run_server()\n",
+        "tests/test_fetch_result.py": "import pytest\n\nfrom async_fetcher.fetch import FetchResult\n\npytestmark = pytest.mark.fetch_result\n\nJSONRPC_RESULT_OK = {\n    'id': 'some-unique-id',\n    'jsonrpc': '2.0',\n    'result': {'pong': 'ok'},\n}\nJSONRPC_RESULT_FAIL = {\n    'id': 'some-unique-id',\n    'jsonrpc': '2.0',\n    'error': {\n        'code': 500,\n        'data': None,\n        'message': 'OtherError: \"some exception detail\"',\n        'name': 'OtherError'\n    },\n}\n\n\ndef test_init():\n    fr = FetchResult(status=200, result={'res': 'res'}, headers={'headers': 'headers'})\n\n    assert fr.status == 200\n    assert fr.result == {'res': 'res'}\n    assert fr.headers == {'headers': 'headers'}\n\n\ndef test_repr():\n    fr = FetchResult(status=200, result='result', headers={'header': 'test'})\n    assert fr.__repr__() == '<FetchResult: url=None status=200, headers={\\'header\\': \\'test\\'}, result=result>'\n\n\ndef test_bool_expression():\n    fr1 = FetchResult(status=200)\n    assert fr1\n\n    fr2 = FetchResult(status=500)\n    assert not fr2\n\n    fr3 = FetchResult(status=200, result=JSONRPC_RESULT_FAIL)\n    assert not fr3\n\n    fr3 = FetchResult(status=500, result=JSONRPC_RESULT_FAIL)\n    assert not fr3\n\n\ndef test_is_jsonrpc():\n    fr = FetchResult(status=200, result=JSONRPC_RESULT_OK)\n    assert fr.is_jsonrpc()\n\n\ndef test_jsonrpc_fail_get_status_code():\n    fr = FetchResult(status=200, result=JSONRPC_RESULT_FAIL)\n\n    assert fr.is_jsonrpc()\n    assert fr.status == 500\n\n\ndef test_result_is_not_iterable():\n    fr = FetchResult(status=200, result=1)\n    assert not fr.is_jsonrpc()\n\n    # make it safer =)\n    fr = FetchResult(status=200, result='')\n    assert not fr.is_jsonrpc()\n\n    fr = FetchResult(status=200, result=())\n    assert not fr.is_jsonrpc()\n\n\ndef test_fetch_result_eq():\n    fr1 = FetchResult(status=200, result=1, url='1', headers={1: 2})\n\n    fr2 = FetchResult(status=200, result=1, url='1', headers={1: 3})\n    fr3 = FetchResult(status=200, result=1, url='2', headers={1: 2})\n    fr4 = FetchResult(status=200, result=2, url='1', headers={1: 2})\n    fr5 = FetchResult(status=201, result=1, url='1', headers={1: 2})\n\n    assert fr1 != fr2\n    assert fr1 != fr3\n    assert fr1 != fr4\n    assert fr1 != fr5\n",
+        "tests/test_fetcher.py": "import pytest\n\nimport asyncio\nimport os\nimport time\n\nfrom async_fetcher.exceptions import AsyncFetchNetworkError\nfrom async_fetcher.fetch import AsyncFetch, FetchResult\n\ntry:\n    from aiohttp.client_exceptions import TimeoutError\nexcept ImportError:  # aiohttp > 2.2.5\n    from asyncio import TimeoutError\n\npytestmark = pytest.mark.fetcher\n\nTEST_SERVER_URL = 'http://127.0.0.1:21571'\n\n\ndef build_url(*path_parts: str) -> str:\n    return os.path.join(TEST_SERVER_URL, *path_parts)\n\n\n# noinspection PyMethodMayBeStatic,PyShadowingNames\nclass FetcherTest:\n    def test_mk_task(self):\n        # request_info view in server.py\n        url = build_url('request-info')\n        tm = AsyncFetch.mk_task(url)\n\n        assert tm == {\n            'url': url, 'method': 'get', 'response_type': 'json', 'data': {},\n            'timeout': None, 'do_not_wait': False, 'headers': {},\n            'num_retries': -1, 'fail_silently': False\n        }\n\n        tm = AsyncFetch.mk_task(url, data={'test': 1}, method='post', headers={'X-LOL': 1})\n        assert tm == {\n            'url': url, 'data': '{\"test\": 1}', 'headers': {'X-LOL': 1, 'content-type': 'application/json'},\n            'timeout': None, 'response_type': 'json', 'do_not_wait': False, 'method': 'post',\n            'num_retries': -1, 'fail_silently': False\n        }\n\n    def test__mk_task__api_key_modifies_headers(self):\n        url = build_url('request-info')\n        tm = AsyncFetch.mk_task(url, api_key='api!key')\n        assert tm['headers'] == {'api-key': 'api!key'}\n\n    def test__mk_task__query_modifies_bundle_url(self):\n        url = build_url('request-info')\n        tm = AsyncFetch.mk_task(url, query={'key': True})\n        assert tm['url'] == 'http://127.0.0.1:21571/request-info?key=True'\n\n    def test__mk_task__language_code_modifies_headers(self):\n        url = build_url('request-info')\n        tm = AsyncFetch.mk_task(url, language_code='lol', headers={'X-LOL': 666})\n        assert tm['headers'] == {'X-LOL': 666, 'accept-language': 'lol'}\n\n    async def test_fetch(self):\n        url = build_url('request-info')\n        task_bundle = AsyncFetch.mk_task(url, data='lol')\n\n        af = AsyncFetch({})\n\n        async with af.get_client_session() as session:\n            response = await af.fetch(session, task_bundle)\n            assert type(response) == FetchResult\n            assert response.status == 200\n            assert response.result['content'] == 'lol'\n\n    async def test_fetch__do_not_wait_flag_return_empty_response(self):\n        url = build_url('error_url')\n        task_bundle = AsyncFetch.mk_task(url, data='lol', do_not_wait=True)\n        af = AsyncFetch({})\n\n        async with af.get_client_session() as session:\n            response = await af.fetch(session, task_bundle)\n\n            assert type(response) == FetchResult\n            assert response.status == 0\n            assert response.result == {}\n            assert response.headers is None\n            assert response.url == url\n\n    def test_go(self):\n        af = AsyncFetch({\n            'first': AsyncFetch.mk_task(build_url('request-info')),\n            'second': AsyncFetch.mk_task(build_url('request-info')),\n            'fail': AsyncFetch.mk_task(build_url('404'))\n        })\n        responses = af.go()\n        assert responses['fail'].status == 404\n        assert responses['first'].status == 200\n        assert responses['second'].status == 200\n        assert responses['first'].url == build_url('request-info')\n        assert responses['second'].url == build_url('request-info')\n        assert responses['fail'].url == build_url('404')\n\n    def test_external_tcp_connector_alive(self):\n        # check `AsyncFetch._connector_owner` flag set properly\n        af0 = AsyncFetch({})\n        tcp_connector = af0.get_tcp_connector()\n\n        def af1__del__isolator():\n            af1 = AsyncFetch({\n                '1': AsyncFetch.mk_task(build_url('request-info')),\n                '2': AsyncFetch.mk_task(build_url('request-info')),\n            }, tcp_connector=tcp_connector)\n            responses = af1.go()\n            assert responses['1'].status == 200\n\n        af1__del__isolator()\n        assert tcp_connector.closed is False\n\n    def test_tcp_connector_closed_on__del__(self):\n        af0 = AsyncFetch({})\n        tcp_connector = af0.get_tcp_connector()\n        af0.__del__()\n        assert tcp_connector.closed is True\n\n    def test_connection_error(self):\n        url = 'http://unknown'\n        af = AsyncFetch({'0': AsyncFetch.mk_task(url)})\n\n        with pytest.raises(AsyncFetchNetworkError):\n            af.go()\n\n    def test_502(self):\n        url = build_url('502')\n        af = AsyncFetch({i: AsyncFetch.mk_task(url) for i in range(10)}, num_retries=2, retry_timeout=0.1)\n\n        with pytest.raises(AsyncFetchNetworkError):\n            af.go()\n\n    def test_really_async(self):\n        task_map = {}\n\n        def f():\n            time1 = time.time()\n            for i in range(10):\n                task_map[len(task_map)] = AsyncFetch.mk_task(build_url('sleep', '0'))\n                task_map[len(task_map)] = AsyncFetch.mk_task(build_url('sleep', '1'))\n\n            af = AsyncFetch(task_map, num_retries=10, retry_timeout=0.1)\n            af.go()\n            time2 = time.time()\n            return time2 - time1\n\n        execution_time = f()\n        assert execution_time < 2\n\n    async def test_fetch_raises_network_error(self):\n        url = build_url('502')\n        task_bundle = AsyncFetch.mk_task(url)\n        af = AsyncFetch({}, num_retries=2, timeout=1, retry_timeout=1)\n\n        with pytest.raises(AsyncFetchNetworkError):\n            async with af.get_client_session() as session:\n                await af.fetch(session, task_bundle)\n\n    async def test_fetch_handles_timeout_error(self):\n        url = build_url('sleep', '10')\n        task_bundle = AsyncFetch.mk_task(url)\n        af = AsyncFetch({}, num_retries=1, timeout=1, retry_timeout=1)\n\n        try:\n            async with af.get_client_session() as session:\n                await af.fetch(session, task_bundle)\n        except Exception as e:\n            assert isinstance(e, AsyncFetchNetworkError)\n            assert isinstance(e.original_exception, TimeoutError)\n\n    def test_retry_only_one_url(self):\n        task_map = {\n            0: AsyncFetch.mk_task(build_url('sleep', '1')),\n            1: AsyncFetch.mk_task(build_url('502'), fail_silently=True)\n        }\n        af = AsyncFetch(task_map, num_retries=10, retry_timeout=0.2)\n        res = af.go()\n        assert res[1] == FetchResult(headers=None, result=None, status=0, url=build_url('502'))\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "night-crawler/async-fetcher",
+  "repository_url": "https://github.com/night-crawler/async-fetcher",
+  "review_data": {
+    "base": {
+      "pytest.ini": "[pytest]\ntestpaths = tests\npython_files =  test_*.py\npython_classes = *Test\n",
+      "requirements.txt": "-r requirements/base.txt\n"
+    },
+    "head": {
+      "pytest.ini": "[pytest]\ntestpaths = tests\npython_files =  test_*.py\npython_classes = *Test\n",
+      "requirements.txt": "-r requirements/base.txt\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA2YzljZTBiYTQ5NmJlMjVjMWI0YTNmZjdhNDE2MzI3NmJjMTFjNmNlCnBhcmVudCBmOWQwOTMyYjlmMTY1YTYyNDhlMzI3N2UyOGUxN2M4ZjMxYzZkMjE5CmF1dGhvciBuaWdodC1jcmF3bGVyIDxsaWxvLnBhbmljQGdtYWlsLmNvbT4gMTU0NDQzMzg2OSArMDMwMApjb21taXR0ZXIgbmlnaHQtY3Jhd2xlciA8bGlsby5wYW5pY0BnbWFpbC5jb20+IDE1NDQ0MzM4NjkgKzAzMDAKCmZpeGVkIGEgdHlwbwo=",
+      "receipt": {
+        "commit": {
+          "message": "fixed a typo\n",
+          "parents": [
+            {
+              "sha": "f9d0932b9f165a6248e3277e28e17c8f31c6d219"
+            }
+          ],
+          "sha": "63445ba1393b0dffed773f72f39322391f7b9ce7",
+          "tree": {
+            "sha": "6c9ce0ba496be25c1b4a3ff7a4163276bc11c6ce"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "106e09f3ca00240ae3fbe2366c75e01680b5f57305afe7bfce08ca37390e782e",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright (c) 2017 Igor Kalishevsky\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."
+        },
+        "source_sha256": {
+          "async_fetcher/__init__.py": "632cfdaca252b0fee403ba21de5f974f1385cc4bae491f4bcbba185c0d617c53",
+          "async_fetcher/exceptions.py": "d67cbc6537fd03c2f5acb08d9681f4d547f64d0ceb999925ebacd05a9c07d1f6",
+          "async_fetcher/fetch.py": "e9ebb5bf50b92415c35d96f2e638757b0f0427c45a99823c85ca5e4b17ebe403",
+          "async_fetcher/fetch_result.py": "24a66f8d1f23debe44540cebfed9b1d2537ffa58f02c8438d7bf708aaa9141d9",
+          "async_fetcher/utils.py": "90fe29ec3f61d1d507c69d1d863b01b7d841e26e63de38846428508e56b18779",
+          "conftest.py": "7dd55b8ea71154c0d8fbb8398b496c75784a745f4acc05ca34942aa258e01a51",
+          "setup.py": "8fdb2367024b56c9f80d453f83679dfafa2f63d518b6cb903341339a5c846756",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/server.py": "3fa03649eec7867a716e3b8065f85b448eb206c9d18352b6f04b3418b4d9172b",
+          "tests/test_fetch_result.py": "1f34613a79cf199688ef7857a7b8dab1af22dab471afe2be35b8b9c2a9359a8c",
+          "tests/test_fetcher.py": "17326613f7a958eeaf6314d3cc6879f38b54345c1cecdaef8e6c2647a218b866"
+        },
+        "tree": {
+          "sha": "6c9ce0ba496be25c1b4a3ff7a4163276bc11c6ce",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".bumpversion.cfg",
+              "sha": "fa740848612241c94eac82b6f439fc04a4512c4e",
+              "size": 280,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "456b5f54a78d843d88890df55d2e5dc1ca2c4b2a",
+              "size": 168,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "f81be9646b813b5fbb1211f962c93bae80bba905",
+              "size": 675,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "7cbfd9c31398da1be5bd08a5131cad7ceb3e04ed",
+              "size": 1082,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "76c0d661bcc4ad30c4084b43319103b7b18fd6dd",
+              "size": 3269,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "async_fetcher",
+              "sha": "e02125ef0819c8b7434fc8cf7e68c5b0e869078a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "async_fetcher/__init__.py",
+              "sha": "bfeb9e74abec8f5d7e6608ce1315d7d679763dfe",
+              "size": 22,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "async_fetcher/exceptions.py",
+              "sha": "da46b9c6f6feb01db7cdfb71c84123dfe0eccbef",
+              "size": 2584,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "async_fetcher/fetch.py",
+              "sha": "bdf6fcb4ad4c7f24031971ca5398f68431cdedd3",
+              "size": 11591,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "async_fetcher/fetch_result.py",
+              "sha": "1850c87a66bcd778f2de7b3cb301078b496ecad9",
+              "size": 1803,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "async_fetcher/utils.py",
+              "sha": "19bbd194cef7ebe6e27eff5b62093bce83136c79",
+              "size": 1642,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "conftest.py",
+              "sha": "ddf256f603a1cee42b8302f0fad97de86ba7f7f9",
+              "size": 242,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest.ini",
+              "sha": "ede349bf680e8bc5db135c447a0a543a8dcffb0f",
+              "size": 76,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "5603c3777cb5bbecb32057c4c616d35578b02fb3",
+              "size": 25,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "requirements",
+              "sha": "6a363938136a98f2c2cb70935f7eb1a7c5d1c066",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/base.txt",
+              "sha": "e0cd311ddf4f19edeb5340fc57a36fc71976bfb0",
+              "size": 47,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/dev.txt",
+              "sha": "664721e27d875105fd23d445d31c58294d9d0387",
+              "size": 43,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "766150fa6773ee323f86392e2cf6260615c6e3a9",
+              "size": 976,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "45ca4391066b319331e2af39ded0407f39b1a386",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/server.py",
+              "sha": "4322ab50fad62c77bdb9f145c62b7e21cbeabfd0",
+              "size": 1698,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_fetch_result.py",
+              "sha": "9bdc1b35cf6b9a9d02a6ca4e6ff06139750a00b0",
+              "size": 2182,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_fetcher.py",
+              "sha": "a9799f459f2963eafcb673a06427713debf91e17",
+              "size": 6595,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAwYjI0NmNlMzg2OGZmOGI0MGIzMTZmYjI0MGQ5OWJhNTY4M2FjNjJiCnBhcmVudCA2MzQ0NWJhMTM5M2IwZGZmZWQ3NzNmNzJmMzkzMjIzOTFmN2I5Y2U3CnBhcmVudCA1YWVkZTZjZDE2YmI3OTkzZTY5YTk1ZDVjMzY5NWJhOGJmMTFjOTA3CmF1dGhvciBuaWdodC1jcmF3bGVyIDxsaWxvLnBhbmljQGdtYWlsLmNvbT4gMTU0NDQzNjI5MiArMDMwMApjb21taXR0ZXIgbmlnaHQtY3Jhd2xlciA8bGlsby5wYW5pY0BnbWFpbC5jb20+IDE1NDQ0MzYyOTIgKzAzMDAKCk1lcmdlIGJyYW5jaCAnZmVhdHVyZS9maXgtZGVwcmVjYXRpb24nCg==",
+      "receipt": {
+        "commit": {
+          "message": "Merge branch 'feature/fix-deprecation'\n",
+          "parents": [
+            {
+              "sha": "63445ba1393b0dffed773f72f39322391f7b9ce7"
+            },
+            {
+              "sha": "5aede6cd16bb7993e69a95d5c3695ba8bf11c907"
+            }
+          ],
+          "sha": "0a00cfd1953bf7665c97d2d500f991f6f882ca65",
+          "tree": {
+            "sha": "0b246ce3868ff8b40b316fb240d99ba5683ac62b"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "106e09f3ca00240ae3fbe2366c75e01680b5f57305afe7bfce08ca37390e782e",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright (c) 2017 Igor Kalishevsky\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."
+        },
+        "source_sha256": {
+          "async_fetcher/__init__.py": "632cfdaca252b0fee403ba21de5f974f1385cc4bae491f4bcbba185c0d617c53",
+          "async_fetcher/exceptions.py": "d67cbc6537fd03c2f5acb08d9681f4d547f64d0ceb999925ebacd05a9c07d1f6",
+          "async_fetcher/fetch.py": "e9ebb5bf50b92415c35d96f2e638757b0f0427c45a99823c85ca5e4b17ebe403",
+          "async_fetcher/fetch_result.py": "24a66f8d1f23debe44540cebfed9b1d2537ffa58f02c8438d7bf708aaa9141d9",
+          "async_fetcher/utils.py": "bea161b0ffa41fa92f7281e5628a0005b8d732c100b72ceed28c8339974df91c",
+          "conftest.py": "7dd55b8ea71154c0d8fbb8398b496c75784a745f4acc05ca34942aa258e01a51",
+          "setup.py": "8fdb2367024b56c9f80d453f83679dfafa2f63d518b6cb903341339a5c846756",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/server.py": "3fa03649eec7867a716e3b8065f85b448eb206c9d18352b6f04b3418b4d9172b",
+          "tests/test_fetch_result.py": "1f34613a79cf199688ef7857a7b8dab1af22dab471afe2be35b8b9c2a9359a8c",
+          "tests/test_fetcher.py": "17326613f7a958eeaf6314d3cc6879f38b54345c1cecdaef8e6c2647a218b866"
+        },
+        "tree": {
+          "sha": "0b246ce3868ff8b40b316fb240d99ba5683ac62b",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".bumpversion.cfg",
+              "sha": "fa740848612241c94eac82b6f439fc04a4512c4e",
+              "size": 280,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "456b5f54a78d843d88890df55d2e5dc1ca2c4b2a",
+              "size": 168,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "64130804aee1ee914b32d6465288d481979275ba",
+              "size": 760,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "7cbfd9c31398da1be5bd08a5131cad7ceb3e04ed",
+              "size": 1082,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "bb4954bb7e632a6d1588ea20dc3ac907d13372a1",
+              "size": 3267,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "async_fetcher",
+              "sha": "2696e220a4f81c80e61d9b5201007a84bfe691e8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "async_fetcher/__init__.py",
+              "sha": "bfeb9e74abec8f5d7e6608ce1315d7d679763dfe",
+              "size": 22,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "async_fetcher/exceptions.py",
+              "sha": "da46b9c6f6feb01db7cdfb71c84123dfe0eccbef",
+              "size": 2584,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "async_fetcher/fetch.py",
+              "sha": "bdf6fcb4ad4c7f24031971ca5398f68431cdedd3",
+              "size": 11591,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "async_fetcher/fetch_result.py",
+              "sha": "1850c87a66bcd778f2de7b3cb301078b496ecad9",
+              "size": 1803,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "async_fetcher/utils.py",
+              "sha": "4cbd7f0ceb36ac64523357f2fb498d4f5b2d4707",
+              "size": 1620,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "conftest.py",
+              "sha": "ddf256f603a1cee42b8302f0fad97de86ba7f7f9",
+              "size": 242,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest.ini",
+              "sha": "ede349bf680e8bc5db135c447a0a543a8dcffb0f",
+              "size": 76,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "5603c3777cb5bbecb32057c4c616d35578b02fb3",
+              "size": 25,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "requirements",
+              "sha": "6a363938136a98f2c2cb70935f7eb1a7c5d1c066",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/base.txt",
+              "sha": "e0cd311ddf4f19edeb5340fc57a36fc71976bfb0",
+              "size": 47,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/dev.txt",
+              "sha": "664721e27d875105fd23d445d31c58294d9d0387",
+              "size": 43,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "766150fa6773ee323f86392e2cf6260615c6e3a9",
+              "size": 976,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "45ca4391066b319331e2af39ded0407f39b1a386",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/server.py",
+              "sha": "4322ab50fad62c77bdb9f145c62b7e21cbeabfd0",
+              "size": 1698,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_fetch_result.py",
+              "sha": "9bdc1b35cf6b9a9d02a6ca4e6ff06139750a00b0",
+              "size": 2182,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_fetcher.py",
+              "sha": "a9799f459f2963eafcb673a06427713debf91e17",
+              "size": 6595,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

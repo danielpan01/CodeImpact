@@ -724,6 +724,57 @@ The [review tool](../datasets/receiver-dispatch-v1/GUIDE.md) separates
 the graph explanation from the dispatch proof. The [first comparison](../datasets/receiver-dispatch-v1/FRESH.md)
 had identical selections across ten references and four candidate arms.
 
+## Lifecycle analysis and review
+
+The [successor](../datasets/lifecycle-flow-v1/README.md) lives under
+`scripts/`. No server route loads it. It takes a pair of snapshots and
+verified supporting data. A separate evaluator supplies the old references
+and joins draft judgments.
+
+```mermaid
+flowchart LR
+  A[Base file map] --> B[Revision index]
+  C[Head file map] --> D[Revision index]
+  B --> E[Request and receiver flow]
+  D --> E
+  E --> F[Bilateral operation proof]
+  K[Versioned driver assumptions] --> F
+  G[Semantic predecessor] --> H[Protection and exclusion checks]
+  F --> H
+  H --> I[Experimental orders and witnesses]
+  I --> J[Replay and graph validation]
+  J --> L[Sealed offline comparison]
+  L --> M[Local TypeScript reader]
+```
+
+The lexical index resolves module identity, import order, shadowing,
+declarations and a bounded inheritance tree. Lookup depth includes any
+already indexed ancestor. The value layer assigns per-trace object
+identities and closure environments. A provider can return a receiver or
+a callable. Only an explicit invocation, setup operation or separately
+documented delivery contract crosses into its body. A failed prerequisite
+or unproved predecessor stops the path. See the
+[proof contract and exact limits](../datasets/lifecycle-flow-v1/CONTRACTS.md).
+
+Additional structural proofs cover sentinel identity, field-specific
+allocation, wrapper equality, integer conversion failure, system file rows
+and a versioned nested pytest scenario. These bounded grammars do not
+interpret arbitrary Python. A proof records the test, ordered events and
+edited operation on **each** side. The graph projects a complete certificate
+to one test-to-definition dependency. The displayed lifecycle trace carries
+the intermediate source sites. Retained precise paths stay intact when
+fan-in changes their scores. An exclusion has a second obligation to close
+all independent paths and preserve its original conservative witness.
+
+The comparison exporter joins a verified case with its actual source
+inventory, checks symbol ranges and emits bounded excerpts. The client
+independently checks the [comparison format](DASHBOARD_REVIEW.md#lifecycle-comparison).
+It stores both orders and derives budget views locally. A changed explanation,
+a changed dependency path and a changed rank are separate observations.
+Import rejection preserves the last valid result. The UI never runs the
+experimental engines on ordinary input.
+
+
 ## Offline semantic flow and review
 
 The [successor](../scripts/semantic_engine.py) adapts the #175 result

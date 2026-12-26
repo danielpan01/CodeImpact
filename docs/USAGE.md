@@ -37,6 +37,47 @@ make dev
 
 Ensure `python3` selects Python 3.12 or newer before running `make setup`. The checked-in baseline uses Python 3.12 and Node 24.
 
+## Inspect lifecycle evidence
+
+Run `make dev`, then visit [the comparison workspace](http://127.0.0.1:5173/?compare)
+and choose **Explore example**. The example is local, authored and read-only.
+[Follow the walkthrough](WALKTHROUGH.md) or use an actual sealed research
+comparison. The following commands need the local Python environment and
+an unused output name. They do not need credentials or network access.
+
+```sh
+make compare-lifecycle-flow CASE=sem_head BUDGET=5
+make explain-lifecycle-flow CASE=sem_head TEST=tests/test_iterable.py::IterableTests.test_match_iterable_HEAD
+make explain-lifecycle-flow CASE=sem_head TEST=tests/test_basic.py::PampyBasicTests.test_match
+make export-lifecycle-comparison CASE=sem_head OUTPUT=matcher.json
+make export-lifecycle-comparison CASE=sem_collection REFERENCE=source CANDIDATE=combined OUTPUT=controller.json
+```
+
+Choose **Open comparison** and select `matcher.json`. With the budget at
+**All**, inspect the first added sentinel caller, then a removed basic test.
+Expand the original dependency, compare **Base** and **Head** and open a
+linked location. Check `test_match_iterable_with_tuples` separately. The
+source review disputes the frozen judgment because the test can invoke
+other methods dynamically. Open `controller.json` to inspect the external
+driver requirement. Check the worker options on `test_bug_75`. A skipped
+zero-worker row supplies no witness.
+
+The default comparison is `semantic` against `combined` in the `unchanged`
+pool, uncapped. Set `POOL=whole_head` to include direct edits. Set `BUDGET`
+to `1`, `3`, `5`, `10` or `all`. Choose the head population first.
+Changing the visible budget preserves the complete imported orders.
+A displacement can still be selected at a larger budget.
+
+After `make evaluate-lifecycle-flow`, add `MATERIALIZED=1` to the export,
+compare or explain command to require the pinned local report. Otherwise
+the command checks the full receipt chain. Comparison files can contain draft labels, source
+locations and short excerpts. Treat them as project data. The browser
+validates internal consistency locally and cannot prove authentic provenance
+from uploaded metadata. Use the [offline checks](../datasets/lifecycle-flow-v1/README.md)
+to reproduce the measurements. See the
+[comparison guide](DASHBOARD_REVIEW.md#lifecycle-comparison) for navigation.
+
+
 ## Compare two offline recommendations
 
 From the repository root with dependencies installed, choose unused
@@ -123,12 +164,14 @@ create a phone-accessible website.
    it across open tabs. If storage is unavailable, switching still works for the
    current page. Reports, filters, expanded evidence and graph position stay intact.
 
-Tests initially retains the analyzer's order and scores. **Search tests** matches test
-and file names, ignoring case and surrounding spaces; multiple words must all match.
-**Explanation** filters resolved calls, conservative fallback or changed tests.
-Category counts describe the full report; the result count shows filtered/total tests.
-**Sort tests** offers analysis order, test name, file name or ascending priority;
-name/file sorts use deterministic code-point ordering and full-symbol tie breakers.
+**Tests** initially retains the analyzer's order and scores. **Review limit** cuts
+the original order before search, filtering or sorting. **Search tests** matches
+test and file names, ignoring case and surrounding spaces. All words must match.
+The evidence filters include **Resolved calls**, **Fixture dependencies**,
+**Conservative fallback**, **Test changed** and **Other explanation**.
+Counts describe the selected review limit. Use **All ranks** to expand it.
+**Sort tests** offers analysis order, test name, file name or ascending priority.
+Name and file sorts use deterministic code-point ordering and full-symbol tie breakers.
 Row numbers retain the original analysis rank. **Reset tests** restores the full list
 and original order. A hidden selection keeps its evidence; **Show selected test**
 resets the controls and focuses that row. Controls persist across views and reset
@@ -174,7 +217,7 @@ once per file per revision, never once per symbol. Previews show at most 120 lin
 Only the exact analyzed snapshots are used. Definitions include decorators; absent
 files, empty files and parse failures have distinct displays. Source renders as text.
 Old 1.0 reports require re-analysis from snapshots; update API and dashboard together.
-Snapshot upload input is unchanged. See [the report contract](ARCHITECTURE.md#report-20-contract).
+Snapshot upload input is unchanged. See [the report contract](ARCHITECTURE.md#report-20-and-21-contracts).
 
 The displayed timing is measured for that request. It is not a benchmark claim.
 

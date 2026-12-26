@@ -1,0 +1,383 @@
+{
+  "change_url": "https://github.com/Hackathonners/vania/commit/5778005fe1ccdcacf72d786d058aa500abe917b2",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_example.py::TestFairDistributor.test_constructor",
+        "tests/test_example.py::TestFairDistributor.test_set_data",
+        "tests/test_example.py::TestFairDistributor.test_validate_correct_data",
+        "tests/test_example.py::TestFairDistributor.test_validate_negative_weights",
+        "tests/test_example.py::TestFairDistributor.test_validate_objects_weights_mismatch",
+        "tests/test_example.py::TestFairDistributor.test_validate_targets_weights_mismatch"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 6,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_example.py::TestFairDistributor.test_constructor",
+        "tests/test_example.py::TestFairDistributor.test_set_data",
+        "tests/test_example.py::TestFairDistributor.test_validate_correct_data",
+        "tests/test_example.py::TestFairDistributor.test_validate_negative_weights",
+        "tests/test_example.py::TestFairDistributor.test_validate_objects_weights_mismatch",
+        "tests/test_example.py::TestFairDistributor.test_validate_targets_weights_mismatch"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 6,
+      "unparseable_files": []
+    }
+  },
+  "id": "life_weights",
+  "inputs": {
+    "base": {
+      "files": {
+        "examples/random_valid_test_generator.py": "import sys\nimport time\nfrom random import shuffle\nfrom vania.fair_distributor import FairDistributor\n\n\ndef main():\n    # User input for the number of targets and objects.\n    number_of_targets = int(sys.argv[1])\n    number_of_objects = int(sys.argv[2])\n\n    # Generate dummy lists for objects, targets and dummy matrix for weights\n    targets = ['target_{0}'.format(str(s))\n               for s in range(number_of_targets)]\n    objects = ['object_{0}'.format(str(s))\n               for s in range(number_of_objects)]\n    dummy_weights = list(range(1, number_of_objects+1))\n    weights_matrix = list()\n    for _ in range(number_of_targets):\n        new_random_weight_list = list(dummy_weights)\n        shuffle(new_random_weight_list)\n        weights_matrix.append(new_random_weight_list)\n\n    # Benchmark solver\n    start_time = time.time()\n    distributor = FairDistributor(targets, objects, weights_matrix)\n    distributor.distribute()\n    elapsed_time = time.time() - start_time\n\n    # Output\n    print('Number of Targets: {0}\\nNumber of Objects: {1}\\nTime elapsed: {2}'.format(\n        number_of_targets, number_of_objects, elapsed_time))\n\nif __name__ == '__main__':\n    main()\n",
+        "examples/simple_distribution.py": "import sys\nimport time\nfrom random import shuffle\nfrom vania.fair_distributor import FairDistributor\n\n\ndef main():\n    # User input for the number of targets and objects.\n    users = ['user1', 'user2']\n    tasks = ['task1', 'task2']\n    preferences = [\n        [1, 2],\n        [2, 1],\n    ]\n\n    # Run solver\n    distributor = FairDistributor(users, tasks, preferences)\n    output = distributor.distribute(output='problem.lp')\n\n    # Output\n    print(output)\n\nif __name__ == '__main__':\n    main()\n",
+        "setup.py": "# -*- coding: utf-8 -*-\nfrom setuptools import setup, find_packages\nimport setuptools.command.build_py\nimport subprocess\n\n\nclass GenDocsCommand(setuptools.command.build_py.build_py):\n\n    \"\"\"Command to generate docs.\"\"\"\n\n    def run(self):\n        subprocess.Popen(\n            ['pdoc', '--html', 'vania/', '--html-dir=docs', '--overwrite'])\n        setuptools.command.build_py.build_py.run(self)\n\ntry:\n    long_description = open(\"README.md\").read()\nexcept IOError:\n    long_description = \"\"\n\nsetup(\n    name=\"vania\",\n    version=\"0.1.0\",\n    description=\"A module to fairly distribute objects among targets considering weights.\",\n    license=\"MIT\",\n    author=\"Hackathonners\",\n    author_email=\"contact@hackathonners.org\",\n    packages=find_packages(),\n    install_requires=[\n        'pulp',\n        'pdoc'\n    ],\n    package_dir={'': '.'},\n    long_description=long_description,\n    classifiers=[\n        \"Programming Language :: Python\",\n        \"Programming Language :: Python :: 3\",\n    ],\n    test_suite='nose.collector',\n    tests_require=['nose'],\n    cmdclass={\n        'gendocs': GenDocsCommand\n    },\n)\n",
+        "tests/__init__.py": "",
+        "tests/test_example.py": "from unittest import TestCase\nfrom vania.fair_distributor import FairDistributor\n\n\nclass TestFairDistributor(TestCase):\n\n    def setUp(self):\n        self.distributor = FairDistributor()\n\n    def tearDown(self):\n        self.distributor = None\n\n    def test_constructor(self):\n        objects = ['t1', 't2', 't3']\n        targets = ['u1', 'u2', 'u3']\n        weights = [\n            [1, 2, 3],\n            [3, 2, 1],\n            [2, 3, 1]\n        ]\n\n        instance = FairDistributor(targets, objects, weights)\n\n        self.assertEqual(objects, instance._objects)\n        self.assertEqual(targets, instance._targets)\n        self.assertEqual(weights, instance._weights)\n\n    def test_set_data(self):\n        objects = ['t1', 't2', 't3']\n        targets = ['u1', 'u2', 'u3']\n        weights = [\n            [1, 2, 3],\n            [3, 2, 1],\n            [2, 3, 1]\n        ]\n\n        self.distributor.set_data(targets, objects, weights)\n\n        self.assertEqual(objects, self.distributor._objects)\n        self.assertEqual(targets, self.distributor._targets)\n        self.assertEqual(weights, self.distributor._weights)\n\n    def test_validate_correct_data(self):\n        objects = ['t1', 't2', 't3']\n        targets = ['u1', 'u2', 'u3']\n        weights = [\n            [1, 2, 3],\n            [3, 2, 1],\n            [2, 3, 1]\n        ]\n\n        self.distributor._objects = objects\n        self.distributor._targets = targets\n        self.distributor._weights = weights\n\n        self.assertTrue(self.distributor.validate())\n\n    def test_validate_objects_weights_mismatch(self):\n        objects = ['t1', 't2', 't3']\n        targets = ['u1']\n        weights = [\n            [1, 2, 3, 2]\n        ]\n\n        self.distributor._objects = objects\n        self.distributor._targets = targets\n        self.distributor._weights = weights\n\n        self.assertFalse(self.distributor.validate())\n\n    def test_validate_targets_weights_mismatch(self):\n        objects = ['t1', 't2']\n        targets = ['u1', 'u2']\n        weights = [\n            [1, 2]\n        ]\n\n        self.distributor._objects = objects\n        self.distributor._targets = targets\n        self.distributor._weights = weights\n\n        self.assertFalse(self.distributor.validate())\n\n    def test_validate_negative_weights(self):\n        objects = ['t1', 't2']\n        targets = ['u1', 'u2']\n        weights = [\n            [1, 2],\n            [-1, -2]\n        ]\n\n        self.distributor._objects = objects\n        self.distributor._targets = targets\n        self.distributor._weights = weights\n\n        self.assertFalse(self.distributor.validate())\n",
+        "vania/__init__.py": "",
+        "vania/fair_distributor.py": "\"\"\"\nThis module allows fair distribution of any number of **objects** through a group of **targets**.\nBy means of a linear programming solver, the module takes into consideration the **weights**/self._weights of the **targets** relative to the **objects**.\nand distributes them in the **fairest way possible**.\n\"\"\"\nfrom pulp import pulp\nfrom itertools import dropwhile\n\n\nclass FairDistributor:\n\n    \"\"\"\n    This class represents a general fair distributor.\n    Objects of this class allow solving fair distribution problems.\n    \"\"\"\n\n    def __init__(self, targets=[], objects=[], weights=[]):\n        \"\"\"\n        This constructor is simply a way to simplify the flow of solving a problem.\n        \"\"\"\n        self.set_data(targets, objects, weights)\n\n    def set_data(self, targets, objects, weights):\n        \"\"\"\n        This method is a general setter for the data associated with the problem.\n        Data is being validated by the validator method.\n        \"\"\"\n        self._targets = targets\n        self._objects = objects\n        self._weights = weights\n\n    def validate(self):\n        \"\"\"\n        This method validates the current data.\n        \"\"\"\n        try:\n            self._validate()\n            return True\n        except ValueError:\n            return False\n\n    def _validate(self):\n        if len(self._weights) != len(self._targets):\n            raise ValueError(\n                \"The number of lines on the weights should match the targets' length\")\n\n        # All values should be positive\n        s = list(\n            dropwhile(lambda x: len(x) == len(self._objects), self._weights))\n        if len(s) != 0:\n            raise ValueError(\n                \"The number of columns on the weights should match the objects' length\")\n        for lines in self._weights:\n            for i in lines:\n                if i < 0:\n                    raise ValueError(\n                        \"All values on the weights should be positive\")\n\n    def distribute(self, fairness=True, output=None):\n        \"\"\"\n        This method is responsible for actually solving the linear programming problem.\n        It uses the data in the instance variables.\n        The optional parameter **fairness** indicates if the solution should minimize individual effort. By default the solution will enforce this condition.\n        \"\"\"\n\n        # State problem\n        problem = pulp.LpProblem(\"Fair Distribution Problem\", pulp.LpMinimize)\n\n        # Prepare variables\n        targets_objects = {}\n        for (t, target) in enumerate(self._targets):\n            for (o, object) in enumerate(self._objects):\n                variable = pulp.LpVariable(\n                    'x' + str(t) + str(o), lowBound=0, cat='Binary')\n                position = {'target': t, 'object': o}\n                targets_objects['x' + str(t) + str(o)] = (variable, position)\n\n        # Generate linear expression for self._weights (Summation #1)\n        weights = [(variable, self._weights[weight_position['target']][weight_position['object']])\n                   for (variable, weight_position) in targets_objects.values()]\n        weight_expression = pulp.LpAffineExpression(weights)\n\n        # Generate linear expression for effort distribution (Summation #2)\n        weight_diff_vars = []\n        if fairness:\n            total_targets = len(self._targets)\n            for (t, target) in enumerate(self._targets):\n                weight_diff_aux_variable = pulp.LpVariable(\n                    'weight_diff_'+str(t), lowBound=0)\n                weight_diff_vars.append(weight_diff_aux_variable)\n\n                negative_effort_diff_weights = []\n                positive_effort_diff_weights = []\n                negative_factor = -1 * total_targets\n                positive_factor = 1 * total_targets\n                for (o, object) in enumerate(self._objects):\n                    id = 'x' + str(t) + str(o)\n                    negative_effort_diff_weights.append(\n                        (targets_objects[id][0], negative_factor * self._weights[t][o]))\n                    positive_effort_diff_weights.append(\n                        (targets_objects[id][0], positive_factor * self._weights[t][o]))\n\n                negative_effort_diff = pulp.LpAffineExpression(\n                    negative_effort_diff_weights) + weight_expression\n                positive_effort_diff = pulp.LpAffineExpression(\n                    positive_effort_diff_weights) - weight_expression\n\n                problem += negative_effort_diff <= weight_diff_aux_variable, 'abs negative effort diff ' + \\\n                    str(t)\n                problem += positive_effort_diff <= weight_diff_aux_variable, 'abs positive effort diff ' + \\\n                    str(t)\n\n        # Constraints - Each task must be done\n        for (o, object) in enumerate(self._objects):\n            constraints = []\n            for (t, target) in enumerate(self._targets):\n                constraints.append(targets_objects['x' + str(t) + str(o)][0])\n            problem += pulp.lpSum(constraints) == 1, 'Task ' + \\\n                str(o) + ' must be done'\n\n        # Set objective function\n        problem += weight_expression + \\\n            pulp.lpSum(weight_diff_vars), \"obj\"\n\n        if output:\n            problem.writeLP(output)\n\n        problem.solve()\n\n        # Build output\n        data = {}\n        for v in filter(lambda x: x.varValue > 0, problem.variables()):\n            if v.name not in targets_objects:\n                continue\n            position = targets_objects[v.name][1]\n            target = self._targets[position['target']]\n            object = self._objects[position['object']]\n\n            if target not in data:\n                data[target] = []\n\n            data[target].append(object)\n\n        return data\n"
+      }
+    },
+    "head": {
+      "files": {
+        "examples/random_valid_test_generator.py": "import sys\nimport time\nfrom random import shuffle\nfrom vania.fair_distributor import FairDistributor\n\n\ndef main():\n    # User input for the number of targets and objects.\n    number_of_targets = int(sys.argv[1])\n    number_of_objects = int(sys.argv[2])\n\n    # Generate dummy lists for objects, targets and dummy matrix for weights\n    targets = ['target_{0}'.format(str(s))\n               for s in range(number_of_targets)]\n    objects = ['object_{0}'.format(str(s))\n               for s in range(number_of_objects)]\n    dummy_weights = list(range(1, number_of_objects+1))\n    weights_matrix = list()\n    for _ in range(number_of_targets):\n        new_random_weight_list = list(dummy_weights)\n        shuffle(new_random_weight_list)\n        weights_matrix.append(new_random_weight_list)\n\n    # Benchmark solver\n    start_time = time.time()\n    distributor = FairDistributor(targets, objects, weights_matrix)\n    distributor.distribute()\n    elapsed_time = time.time() - start_time\n\n    # Output\n    print('Number of Targets: {0}\\nNumber of Objects: {1}\\nTime elapsed: {2}'.format(\n        number_of_targets, number_of_objects, elapsed_time))\n\nif __name__ == '__main__':\n    main()\n",
+        "examples/simple_distribution.py": "import sys\nimport time\nfrom random import shuffle\nfrom vania.fair_distributor import FairDistributor\n\n\ndef main():\n    # User input for the number of targets and objects.\n    users = ['user1', 'user2']\n    tasks = ['task1', 'task2']\n    preferences = [\n        [1, 2],\n        [2, 1],\n    ]\n\n    # Run solver\n    distributor = FairDistributor(users, tasks, preferences)\n    output = distributor.distribute(output='problem.lp')\n\n    # Output\n    print(output)\n\nif __name__ == '__main__':\n    main()\n",
+        "setup.py": "# -*- coding: utf-8 -*-\nfrom setuptools import setup, find_packages\nimport setuptools.command.build_py\nimport subprocess\n\n\nclass GenDocsCommand(setuptools.command.build_py.build_py):\n\n    \"\"\"Command to generate docs.\"\"\"\n\n    def run(self):\n        subprocess.Popen(\n            ['pdoc', '--html', 'vania/', '--html-dir=docs', '--overwrite'])\n        setuptools.command.build_py.build_py.run(self)\n\ntry:\n    long_description = open(\"README.md\").read()\nexcept IOError:\n    long_description = \"\"\n\nsetup(\n    name=\"vania\",\n    version=\"0.1.1\",\n    description=\"A module to fairly distribute objects among targets considering weights.\",\n    license=\"MIT\",\n    author=\"Hackathonners\",\n    author_email=\"contact@hackathonners.org\",\n    packages=find_packages(),\n    install_requires=[\n        'pulp',\n        'pdoc'\n    ],\n    package_dir={'': '.'},\n    long_description=long_description,\n    classifiers=[\n        \"Programming Language :: Python\",\n        \"Programming Language :: Python :: 3\",\n    ],\n    test_suite='nose.collector',\n    tests_require=['nose'],\n    cmdclass={\n        'gendocs': GenDocsCommand\n    },\n)\n",
+        "tests/__init__.py": "",
+        "tests/test_example.py": "from unittest import TestCase\nfrom vania.fair_distributor import FairDistributor\n\n\nclass TestFairDistributor(TestCase):\n\n    def setUp(self):\n        self.distributor = FairDistributor()\n\n    def tearDown(self):\n        self.distributor = None\n\n    def test_constructor(self):\n        objects = ['t1', 't2', 't3']\n        targets = ['u1', 'u2', 'u3']\n        weights = [\n            [1, 2, 3],\n            [3, 2, 1],\n            [2, 3, 1]\n        ]\n\n        instance = FairDistributor(targets, objects, weights)\n\n        self.assertEqual(objects, instance._objects)\n        self.assertEqual(targets, instance._targets)\n        self.assertEqual(weights, instance._weights)\n\n    def test_set_data(self):\n        objects = ['t1', 't2', 't3']\n        targets = ['u1', 'u2', 'u3']\n        weights = [\n            [1, 2, 3],\n            [3, 2, 1],\n            [2, 3, 1]\n        ]\n\n        self.distributor.set_data(targets, objects, weights)\n\n        self.assertEqual(objects, self.distributor._objects)\n        self.assertEqual(targets, self.distributor._targets)\n        self.assertEqual(weights, self.distributor._weights)\n\n    def test_validate_correct_data(self):\n        objects = ['t1', 't2', 't3']\n        targets = ['u1', 'u2', 'u3']\n        weights = [\n            [1, 2, 3],\n            [3, 2, 1],\n            [2, 3, 1]\n        ]\n\n        self.distributor._objects = objects\n        self.distributor._targets = targets\n        self.distributor._weights = weights\n\n        self.assertTrue(self.distributor.validate())\n\n    def test_validate_objects_weights_mismatch(self):\n        objects = ['t1', 't2', 't3']\n        targets = ['u1']\n        weights = [\n            [1, 2, 3, 2]\n        ]\n\n        self.distributor._objects = objects\n        self.distributor._targets = targets\n        self.distributor._weights = weights\n\n        self.assertFalse(self.distributor.validate())\n\n    def test_validate_targets_weights_mismatch(self):\n        objects = ['t1', 't2']\n        targets = ['u1', 'u2']\n        weights = [\n            [1, 2]\n        ]\n\n        self.distributor._objects = objects\n        self.distributor._targets = targets\n        self.distributor._weights = weights\n\n        self.assertFalse(self.distributor.validate())\n\n    def test_validate_negative_weights(self):\n        objects = ['t1', 't2']\n        targets = ['u1', 'u2']\n        weights = [\n            [1, 2],\n            [-1, -2]\n        ]\n\n        self.distributor._objects = objects\n        self.distributor._targets = targets\n        self.distributor._weights = weights\n\n        self.assertFalse(self.distributor.validate())\n",
+        "vania/__init__.py": "",
+        "vania/fair_distributor.py": "\"\"\"\nThis module allows fair distribution of any number of **objects** through a group of **targets**.\nBy means of a linear programming solver, the module takes into consideration the **weights**/self._weights of the **targets** relative to the **objects**.\nand distributes them in the **fairest way possible**.\n\"\"\"\nfrom pulp import pulp\nfrom itertools import dropwhile\n\n\nclass FairDistributor:\n\n    \"\"\"\n    This class represents a general fair distributor.\n    Objects of this class allow solving fair distribution problems.\n    \"\"\"\n\n    def __init__(self, targets=[], objects=[], weights=[]):\n        \"\"\"\n        This constructor is simply a way to simplify the flow of solving a problem.\n        \"\"\"\n        self.set_data(targets, objects, weights)\n\n    def set_data(self, targets, objects, weights):\n        \"\"\"\n        This method is a general setter for the data associated with the problem.\n        Data is being validated by the validator method.\n        \"\"\"\n        self._targets = targets\n        self._objects = objects\n        self._weights = weights\n\n    def validate(self):\n        \"\"\"\n        This method validates the current data.\n        \"\"\"\n        try:\n            self._validate()\n            return True\n        except ValueError:\n            return False\n\n    def _validate(self):\n        if len(self._weights) != len(self._targets):\n            raise ValueError(\n                \"The amount of weight lines should match the amount of targets\")\n\n        # All values should be positive\n        s = list(\n            dropwhile(lambda x: len(x) == len(self._objects), self._weights))\n        if len(s) != 0:\n            raise ValueError(\n                \"The amount of weight columns should match the amount of objects\")\n        for lines in self._weights:\n            for i in lines:\n                if i < 0:\n                    raise ValueError(\n                        \"All weights must be positive\")\n\n    def distribute(self, fairness=True, output=None):\n        \"\"\"\n        This method is responsible for actually solving the linear programming problem.\n        It uses the data in the instance variables.\n        The optional parameter **fairness** indicates if the solution should minimize individual effort. By default the solution will enforce this condition.\n        \"\"\"\n\n        # State problem\n        problem = pulp.LpProblem(\"Fair Distribution Problem\", pulp.LpMinimize)\n\n        # Prepare variables\n        targets_objects = {}\n        for (t, target) in enumerate(self._targets):\n            for (o, object) in enumerate(self._objects):\n                variable = pulp.LpVariable(\n                    'x' + str(t) + str(o), lowBound=0, cat='Binary')\n                position = {'target': t, 'object': o}\n                targets_objects['x' + str(t) + str(o)] = (variable, position)\n\n        # Generate linear expression for self._weights (Summation #1)\n        weights = [(variable, self._weights[weight_position['target']][weight_position['object']])\n                   for (variable, weight_position) in targets_objects.values()]\n        weight_expression = pulp.LpAffineExpression(weights)\n\n        # Generate linear expression for effort distribution (Summation #2)\n        weight_diff_vars = []\n        if fairness:\n            total_targets = len(self._targets)\n            for (t, target) in enumerate(self._targets):\n                weight_diff_aux_variable = pulp.LpVariable(\n                    'weight_diff_'+str(t), lowBound=0)\n                weight_diff_vars.append(weight_diff_aux_variable)\n\n                negative_effort_diff_weights = []\n                positive_effort_diff_weights = []\n                negative_factor = -1 * total_targets\n                positive_factor = 1 * total_targets\n                for (o, object) in enumerate(self._objects):\n                    id = 'x' + str(t) + str(o)\n                    negative_effort_diff_weights.append(\n                        (targets_objects[id][0], negative_factor * self._weights[t][o]))\n                    positive_effort_diff_weights.append(\n                        (targets_objects[id][0], positive_factor * self._weights[t][o]))\n\n                negative_effort_diff = pulp.LpAffineExpression(\n                    negative_effort_diff_weights) + weight_expression\n                positive_effort_diff = pulp.LpAffineExpression(\n                    positive_effort_diff_weights) - weight_expression\n\n                problem += negative_effort_diff <= weight_diff_aux_variable, 'abs negative effort diff ' + \\\n                    str(t)\n                problem += positive_effort_diff <= weight_diff_aux_variable, 'abs positive effort diff ' + \\\n                    str(t)\n\n        # Constraints - Each task must be done\n        for (o, object) in enumerate(self._objects):\n            constraints = []\n            for (t, target) in enumerate(self._targets):\n                constraints.append(targets_objects['x' + str(t) + str(o)][0])\n            problem += pulp.lpSum(constraints) == 1, 'Task ' + \\\n                str(o) + ' must be done'\n\n        # Set objective function\n        problem += weight_expression + \\\n            pulp.lpSum(weight_diff_vars), \"obj\"\n\n        if output:\n            problem.writeLP(output)\n\n        problem.solve()\n\n        # Build output\n        data = {}\n        for v in filter(lambda x: x.varValue > 0, problem.variables()):\n            if v.name not in targets_objects:\n                continue\n            position = targets_objects[v.name][1]\n            target = self._targets[position['target']]\n            object = self._objects[position['object']]\n\n            if target not in data:\n                data[target] = []\n\n            data[target].append(object)\n\n        return data\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "Hackathonners/vania",
+  "repository_url": "https://github.com/Hackathonners/vania",
+  "review_data": {
+    "base": {},
+    "head": {}
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSAwMjljZTQ3OGFjZjFmMjVjYjA1M2FiZjc5OTQ0YWE1NDczZTM3NzdkCnBhcmVudCAyYWRjMDY2Njc5MzhlYjkyZWZkNGY3NTcwZTczZDBlNzM4Y2NhZTcwCmF1dGhvciBGcmFuY2lzY28gTmV2ZXMgPGZudG5ldmVzQGdtYWlsLmNvbT4gMTQ5MDQ4NDQ1MSArMDAwMApjb21taXR0ZXIgRnJhbmNpc2NvIE5ldmVzIDxmbnRuZXZlc0BnbWFpbC5jb20+IDE0OTA0ODQ0NTEgKzAwMDAKClVwZGF0ZSBhdXRob3IgaW5mbwo=",
+      "receipt": {
+        "commit": {
+          "message": "Update author info\n",
+          "parents": [
+            {
+              "sha": "2adc06667938eb92efd4f7570e73d0e738ccae70"
+            }
+          ],
+          "sha": "835329692dc4c37acc7b16fae922f72485360f24",
+          "tree": {
+            "sha": "029ce478acf1f25cb053abf79944aa5473e3777d"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "77f7eddd3de8ca3d1a0133be466b66505759a5afff935c3fba29fc36ecc45b1a",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2017 Hackathonners\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "examples/random_valid_test_generator.py": "2e261546c8dbcd3565f77f1c9b51c27fe9d4ee55dc3564c3695136c2b3979fae",
+          "examples/simple_distribution.py": "70472fb8c97c051d3e6b2fbc0d250070317596e2295b351e70e406f855afcc16",
+          "setup.py": "42748653a8a5ddde8fba7b99ca28cd0d0917e23c2c5f85e8b666e998ec4958fb",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_example.py": "e8c67e0656a1580f5da530fa48fc8724e37cf414a22cb60d080deea31e4ed274",
+          "vania/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "vania/fair_distributor.py": "135ed1faed06a76e383a1b976fcaa5eaa2279b22dcc35d869853c65874da39e2"
+        },
+        "tree": {
+          "sha": "029ce478acf1f25cb053abf79944aa5473e3777d",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "72364f99fe4bf8d5262df3b19b33102aeaa791e5",
+              "size": 1045,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "8965d15c01a15f00a3d95c5282b49b19831c219f",
+              "size": 1070,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "76cb1ccbb9bb3789394bbcee02b2e565cd141e1c",
+              "size": 2514,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "f4f9fe75e532c7aa0cf8a3bef79648678821798c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/vania",
+              "sha": "62ac5886350cb5432e094678427e789b29094870",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/vania/fair_distributor.m.html",
+              "sha": "37c7440a6cef5d61b9ea08fe7592fed8660a0a4a",
+              "size": 38848,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/vania/index.html",
+              "sha": "e369fd47d6378f5397dea428744c84642a3d345c",
+              "size": 18979,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples",
+              "sha": "e37e9ce7e4754896ede1b5c60237ee59291448f7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/random_valid_test_generator.py",
+              "sha": "f796a74a43fd681e3769ab903b30c6726c89ab50",
+              "size": 1181,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/simple_distribution.py",
+              "sha": "36ea7beba4a078692c44b94748b3993d25800ca1",
+              "size": 498,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "e73b3802d671070579f0a82c3617570300d3a598",
+              "size": 1115,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "258ec17bedec6043aa3df44240a798a234ada739",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_example.py",
+              "sha": "2b4cf50fe3ccb8b778e052edcdacd5e33f83da3c",
+              "size": 2604,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "vania",
+              "sha": "b69df3b05e0bc45da56f8496febd6221372e4329",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "vania/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "vania/fair_distributor.py",
+              "sha": "5e5563f29bc5cffd96cf42b706d296b55fd66b18",
+              "size": 5771,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAzODU4YjIyMzJmOGMwZmJkODExNDNjM2QyZTAxYmVmM2E2NzdjNmE1CnBhcmVudCA4MzUzMjk2OTJkYzRjMzdhY2M3YjE2ZmFlOTIyZjcyNDg1MzYwZjI0CmF1dGhvciBGcmFuY2lzY28gTmV2ZXMgPGZudG5ldmVzQGdtYWlsLmNvbT4gMTQ5MDQ4NTQyOSArMDAwMApjb21taXR0ZXIgRnJhbmNpc2NvIE5ldmVzIDxmbnRuZXZlc0BnbWFpbC5jb20+IDE0OTA0ODU0MjkgKzAwMDAKClVwZGF0ZSBlcnJvciBkb2NzCg==",
+      "receipt": {
+        "commit": {
+          "message": "Update error docs\n",
+          "parents": [
+            {
+              "sha": "835329692dc4c37acc7b16fae922f72485360f24"
+            }
+          ],
+          "sha": "5778005fe1ccdcacf72d786d058aa500abe917b2",
+          "tree": {
+            "sha": "3858b2232f8c0fbd81143c3d2e01bef3a677c6a5"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "77f7eddd3de8ca3d1a0133be466b66505759a5afff935c3fba29fc36ecc45b1a",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2017 Hackathonners\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "examples/random_valid_test_generator.py": "2e261546c8dbcd3565f77f1c9b51c27fe9d4ee55dc3564c3695136c2b3979fae",
+          "examples/simple_distribution.py": "70472fb8c97c051d3e6b2fbc0d250070317596e2295b351e70e406f855afcc16",
+          "setup.py": "130a9004a0d6b29c30f5537b84c6cbf7c437d185db9f52fc50b16accfb074dc2",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_example.py": "e8c67e0656a1580f5da530fa48fc8724e37cf414a22cb60d080deea31e4ed274",
+          "vania/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "vania/fair_distributor.py": "a3afe9808adb29fea8ca5ed594743150595f81a02ef6654d1bcc1ce798fb703e"
+        },
+        "tree": {
+          "sha": "3858b2232f8c0fbd81143c3d2e01bef3a677c6a5",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "72364f99fe4bf8d5262df3b19b33102aeaa791e5",
+              "size": 1045,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "8965d15c01a15f00a3d95c5282b49b19831c219f",
+              "size": 1070,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "76cb1ccbb9bb3789394bbcee02b2e565cd141e1c",
+              "size": 2514,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "f4f9fe75e532c7aa0cf8a3bef79648678821798c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/vania",
+              "sha": "62ac5886350cb5432e094678427e789b29094870",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/vania/fair_distributor.m.html",
+              "sha": "37c7440a6cef5d61b9ea08fe7592fed8660a0a4a",
+              "size": 38848,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/vania/index.html",
+              "sha": "e369fd47d6378f5397dea428744c84642a3d345c",
+              "size": 18979,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples",
+              "sha": "e37e9ce7e4754896ede1b5c60237ee59291448f7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/random_valid_test_generator.py",
+              "sha": "f796a74a43fd681e3769ab903b30c6726c89ab50",
+              "size": 1181,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/simple_distribution.py",
+              "sha": "36ea7beba4a078692c44b94748b3993d25800ca1",
+              "size": 498,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "2c3ea9db8f7400708fe66e8f64ec9324247afa60",
+              "size": 1115,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "258ec17bedec6043aa3df44240a798a234ada739",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_example.py",
+              "sha": "2b4cf50fe3ccb8b778e052edcdacd5e33f83da3c",
+              "size": 2604,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "vania",
+              "sha": "556419168ef17216b598a202d593c4a9b67e5981",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "vania/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "vania/fair_distributor.py",
+              "sha": "c03397b1147cb5cdb8ab7fda628662149a3f0994",
+              "size": 5743,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}
