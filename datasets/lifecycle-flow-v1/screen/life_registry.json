@@ -1,0 +1,496 @@
+{
+  "change_url": "https://github.com/orsinium-labs/astypes/commit/7de28f7eb79ecd8d1f9f1d9b9a133ae04bd684c4",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_ast.py::test_smoke",
+        "tests/test_handlers.py::test_astroid_inference",
+        "tests/test_handlers.py::test_cannot_infer_expr",
+        "tests/test_handlers.py::test_cannot_infer_type_from_signature",
+        "tests/test_handlers.py::test_expr",
+        "tests/test_handlers.py::test_infer_type_from_signature",
+        "tests/test_type.py::test_annotation",
+        "tests/test_type.py::test_imports",
+        "tests/test_type.py::test_merge",
+        "tests/test_type.py::test_supertype_of"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 10,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_ast.py::test_smoke",
+        "tests/test_handlers.py::test_astroid_inference",
+        "tests/test_handlers.py::test_cannot_infer_expr",
+        "tests/test_handlers.py::test_cannot_infer_type_from_signature",
+        "tests/test_handlers.py::test_expr",
+        "tests/test_handlers.py::test_infer_type_from_signature",
+        "tests/test_type.py::test_annotation",
+        "tests/test_type.py::test_imports",
+        "tests/test_type.py::test_merge",
+        "tests/test_type.py::test_supertype_of"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 10,
+      "unparseable_files": []
+    }
+  },
+  "id": "life_registry",
+  "inputs": {
+    "base": {
+      "files": {
+        "astypes/__init__.py": "\"\"\"Infer types for AST nodes.\n\"\"\"\nfrom ._ass import Ass\nfrom ._ast import find_node\nfrom ._handlers import get_type\nfrom ._type import Type\n\n\n__version__ = '0.2.5'\n__all__ = ['find_node', 'get_type', 'Ass', 'Type']\n",
+        "astypes/_ass.py": "from __future__ import annotations\n\nfrom enum import Enum\n\n\nclass Ass(Enum):\n    \"\"\"Assumptions about the types that might be not true but usually are true.\n    \"\"\"\n    # cannot infer type of one or more of the return statements,\n    # assume all return statements to have the same type.\n    # It is here for the sake of infer-types.\n    ALL_RETURNS_SAME = 'all-returns-same'\n    # cannot infer type of one or more of the assignment to a variable,\n    # assume all assignments to have the same type.\n    ALL_ASSIGNS_SAME = 'all-assigns-same'\n    # assume that comparison operations aren't overloaded\n    NO_COMP_OVERLOAD = 'no-comp-overload'\n    # assume that unary operators aren't overloaded\n    NO_UNARY_OVERLOAD = 'no-unary-overload'\n    # assume that all CamelCase names are types\n    CAMEL_CASE_IS_TYPE = 'camel-case-is-type'\n    # assume that built-in types and functions aren't shadowed\n    NO_SHADOWING = 'camel-case-is-type'\n    # assume that if variable is once annotated its type never changes in the scope\n    NO_REDEF = 'camel-case-is-type'\n",
+        "astypes/_ast.py": "import ast\nfrom collections import deque\nfrom inspect import getdoc\nfrom typing import Iterator\n\nimport astroid\n\n\ndef walk(module: astroid.Module) -> Iterator[astroid.NodeNG]:\n    \"\"\"Recursively iterate over all nodes in the given astroid module.\n    \"\"\"\n    stack = deque([module])\n    while stack:\n        node = stack.pop()\n        doc_node = getattr(node, 'doc_node', None)\n        if doc_node is not None and doc_node is not node:\n            stack.append(doc_node)\n        stack.extend(node.get_children())\n        yield node\n\n\ndef find_node(module: astroid.Module, ast_node: ast.AST) -> astroid.NodeNG:\n    \"\"\"Find astroid node matching the given AST node.\n    \"\"\"\n    if isinstance(ast_node, ast.Module):\n        return module\n    matches = []\n    for node in walk(module):\n        if node.lineno != ast_node.lineno:\n            continue\n        if node.col_offset != ast_node.col_offset:\n            continue\n        matches.append(node)\n    if len(matches) == 1:\n        return matches[0]\n\n    if not matches:\n        if isinstance(ast_node, ast.Expr):\n            return find_node(module, ast_node.value)\n        # different version of Python point either at the function start\n        # or at the first decorator. Astroid is consistent.\n        if isinstance(ast_node, ast.FunctionDef):\n            for node in walk(module):\n                if not isinstance(node, astroid.FunctionDef):\n                    continue\n                if node.name == ast_node.name:\n                    return node\n\n    node_name = type(ast_node).__name__\n    doc_entry = f':class:`ast.{node_name}`'\n    for match in matches:\n        doc = getdoc(type(match))\n        if doc is not None and doc_entry in doc:\n            return match\n    if matches:\n        return matches[0]\n    msg = f'no matches for {type(ast_node).__name__} node '\n    msg += f'at {ast_node.lineno}:{ast_node.col_offset}'\n    raise LookupError(msg)\n",
+        "astypes/_handlers.py": "from __future__ import annotations\n\nimport ast\nfrom dataclasses import dataclass, field\nfrom itertools import chain\nfrom logging import getLogger\nfrom typing import Callable, Iterator, TypeVar\n\nimport astroid\nimport typeshed_client\n\nfrom ._ass import Ass\nfrom ._helpers import (\n    conv_node_to_type, get_parent_function, get_ret_type_of_fun, infer,\n    is_camel, qname_to_type,\n)\nfrom ._type import Type\n\n\nlogger = getLogger(__package__)\nHandler = Callable[[astroid.NodeNG], 'Type | None']\nT = TypeVar('T', bound=Handler)\n\n\n@dataclass\nclass Handlers:\n    _registry: list[tuple[type, Handler]] = field(default_factory=list)\n\n    def get_type(self, node: astroid.NodeNG) -> Type | None:\n        \"\"\"Infer type of the given astroid node.\n\n        If the type cannot be inferred, None is returned.\n        Keep in mind that a number of assumptions can be made about the code\n        in order to infer the type. Use `Type.assumptions` to see them.\n        \"\"\"\n        for supported_type, handler in self._registry:\n            if isinstance(node, supported_type):\n                result = handler(node)\n                if result is not None:\n                    return result\n        return None\n\n    def register(self, t: type) -> Callable[[T], T]:\n        def callback(handler):\n            self._registry.append((t, handler))\n            return handler\n        return callback\n\n\nhandlers = Handlers()\nget_type = handlers.get_type\n\n\n@handlers.register(astroid.Return)\ndef _handle_return(node: astroid.Return) -> Type | None:\n    return get_type(node.value)\n\n\n@handlers.register(astroid.Const)\ndef _handle_const(node: astroid.Const) -> Type | None:\n    if node.value is None:\n        return Type.new('None')\n    return Type.new(type(node.value).__name__)\n\n\n@handlers.register(astroid.JoinedStr)\ndef _handle_fstring(node: astroid.JoinedStr) -> Type | None:\n    return Type.new('str')\n\n\n@handlers.register(astroid.List)\ndef _handle_list(node: astroid.List) -> Type | None:\n    return Type.new('list')\n\n\n@handlers.register(astroid.Tuple)\ndef _handle_tuple(node: astroid.Tuple) -> Type | None:\n    return Type.new('tuple')\n\n\n@handlers.register(astroid.Dict)\ndef _handle_dict(node: astroid.Dict) -> Type | None:\n    return Type.new('dict')\n\n\n@handlers.register(astroid.Set)\ndef _handle_set(node: astroid.Set) -> Type | None:\n    return Type.new('set')\n\n\n@handlers.register(astroid.UnaryOp)\ndef _handle_unary_op(node: astroid.UnaryOp) -> Type | None:\n    if node.op == 'not':\n        return Type.new('bool')\n    result = get_type(node.operand)\n    if result is not None:\n        result = result.add_ass(Ass.NO_UNARY_OVERLOAD)\n        return result\n    return None\n\n\n@handlers.register(astroid.BinOp)\ndef _handle_binary_op(node: astroid.BinOp) -> Type | None:\n    assert node.op\n    lt = get_type(node.left)\n    if lt is None:\n        return None\n    rt = get_type(node.right)\n    if rt is None:\n        return None\n    if lt.name == rt.name == 'int':\n        if node.op == '/':\n            return Type.new('float')\n        return lt\n    if lt.name in ('float', 'int') and rt.name in ('float', 'int'):\n        return Type.new('float')\n    if lt.name == rt.name:\n        return rt\n    return None\n\n\n@handlers.register(astroid.BoolOp)\ndef _handle_bool_op(node: astroid.BoolOp) -> Type | None:\n    assert node.op\n    result = Type.new('')\n    for subnode in node.values:\n        type = get_type(subnode)\n        if type is None:\n            return None\n        result = result.merge(type)\n    return result\n\n\n@handlers.register(astroid.Compare)\ndef _handle_compare(node: astroid.Compare) -> Type | None:\n    if node.ops[0][0] == 'is':\n        return Type.new('bool')\n    return Type.new('bool', ass={Ass.NO_COMP_OVERLOAD})\n\n\n@handlers.register(astroid.ListComp)\ndef _handle_list_comp(node: astroid.ListComp) -> Type | None:\n    return Type.new('list')\n\n\n@handlers.register(astroid.SetComp)\ndef _handle_set_comp(node: astroid.SetComp) -> Type | None:\n    return Type.new('set')\n\n\n@handlers.register(astroid.DictComp)\ndef _handle_dict_comp(node: astroid.DictComp) -> Type | None:\n    return Type.new('dict')\n\n\n@handlers.register(astroid.GeneratorExp)\ndef _handle_gen_expr(node: astroid.GeneratorExp) -> Type | None:\n    return Type.new('Iterator', module='typing')\n\n\n@handlers.register(astroid.Call)\ndef _handle_call(node: astroid.Call) -> Type | None:\n    if isinstance(node.func, astroid.Attribute):\n        result = _get_attr_call_type(node.func)\n        if result is not None:\n            return result\n    if isinstance(node.func, astroid.Name):\n        _, symbol_defs = node.func.lookup(node.func.name)\n        mod_name = 'builtins'\n        if symbol_defs:\n            symbol_def = symbol_defs[0]\n            if isinstance(symbol_def, astroid.ImportFrom):\n                mod_name = symbol_def.modname\n        result = get_ret_type_of_fun(mod_name, node.func.name)\n        if result is not None:\n            return result\n        if is_camel(node.func.name):\n            return Type.new(node.func.name, ass={Ass.CAMEL_CASE_IS_TYPE})\n    return None\n\n\n@handlers.register(astroid.Name)\ndef _handle_annotated_attribute(node: astroid.Name) -> Type | None:\n    \"\"\"\n    If the node is a name of an annotated function argument,\n    use that annotation.\n    \"\"\"\n    func_node = get_parent_function(node)\n    if func_node is None:\n        return None\n    args = func_node.args\n    anns: Iterator[tuple[astroid.AssignName, astroid.NodeNG]] = chain(\n        zip(args.args, args.annotations),\n        zip(args.posonlyargs, args.posonlyargs_annotations),\n        zip(args.kwonlyargs, args.kwonlyargs_annotations),\n    )\n    for arg, ann in anns:\n        if arg.name != node.name:\n            continue\n        if ann is None:\n            continue\n        result = conv_node_to_type('__main__', ann)\n        if result is None:\n            return None\n        return result.add_ass(Ass.NO_REDEF)\n\n    if args.vararg is not None and args.vararg == node.name:\n        ann = args.varargannotation\n        if ann is not None:\n            result = conv_node_to_type('__main__', ann)\n            if result is not None:\n                return Type.new('tuple', args=[result], ass={Ass.NO_REDEF})\n        return Type.new('tuple', ass={Ass.NO_REDEF})\n\n    if args.kwarg is not None and args.kwarg == node.name:\n        ann = args.kwargannotation\n        if ann is not None:\n            result = conv_node_to_type('__main__', ann)\n            if result is not None:\n                targs = [Type.new('str'), result]\n                return Type.new('dict', args=targs, ass={Ass.NO_REDEF})\n        targs = [Type.new('str'), Type.new('Any', module='typing')]\n        return Type.new(name='dict', args=targs, ass={Ass.NO_REDEF})\n\n    return None\n\n\n@handlers.register(astroid.NodeNG)\ndef _handle_infer_any(node: astroid.NodeNG) -> Type | None:\n    result = Type.new('')\n    for def_node in infer(node):\n        if not isinstance(def_node, astroid.Instance):\n            result = result.add_ass(Ass.ALL_ASSIGNS_SAME)\n            continue\n        type = qname_to_type(def_node.pytype())\n        if type is None:\n            result = result.add_ass(Ass.ALL_ASSIGNS_SAME)\n            continue\n        result = result.merge(type)\n    if result.name in ('', 'None'):\n        return None\n    return result\n\n\n@handlers.register(astroid.Call)\ndef _handle_call_infer(node: astroid.Call) -> Type | None:\n    for def_node in infer(node.func):\n        if not isinstance(def_node, astroid.FunctionDef):\n            continue\n        mod_name, _, fun_name = def_node.qname().rpartition('.')\n        ret_type = conv_node_to_type(mod_name, def_node.returns)\n        if ret_type is not None:\n            return ret_type\n        ret_type = get_ret_type_of_fun(mod_name, fun_name)\n        if ret_type is not None:\n            return ret_type\n    return None\n\n\ndef _get_attr_call_type(node: astroid.Attribute) -> Type | None:\n    expr_type = get_type(node.expr)\n    if expr_type is None:\n        logger.debug('cannot get type of the left side of attribute')\n        return None\n    module = typeshed_client.get_stub_names('builtins')\n    assert module is not None\n    try:\n        child_nodes = module[expr_type.name].child_nodes\n        assert child_nodes is not None\n        method_def = child_nodes[node.attrname]\n    except KeyError:\n        logger.debug('not a built-in function')\n        return None\n    if not isinstance(method_def.ast, ast.FunctionDef):\n        logger.debug('resolved call target of attr is not a function')\n        return None\n    ret_node = method_def.ast.returns\n    return conv_node_to_type('builtins', ret_node)\n",
+        "astypes/_helpers.py": "from __future__ import annotations\n\nimport ast\nfrom logging import getLogger\n\nimport astroid\nimport typeshed_client\n\nfrom ._ass import Ass\nfrom ._type import Type\n\n\nlogger = getLogger(__package__)\n\n\ndef infer(node: astroid.NodeNG) -> list:\n    try:\n        return list(node.infer())\n    except astroid.InferenceError:\n        return []\n\n\ndef qname_to_type(qname: str) -> Type:\n    if qname.startswith('builtins.'):\n        qname = qname.split('.')[-1]\n    if qname == 'NoneType':\n        qname = 'None'\n    if '.' not in qname:\n        return Type.new(qname)\n    mod_name, _, obj_name = qname.rpartition('.')\n    return Type.new(obj_name, module=mod_name)\n\n\ndef is_camel(name: str) -> bool:\n    if not name:\n        return False\n    if not name[0].isupper():\n        return False\n    if not any(c.islower() for c in name):\n        return False\n    return True\n\n\ndef get_ret_type_of_fun(\n    mod_name: str,\n    fun_name: str,\n) -> Type | None:\n    \"\"\"For the given module and function name, get return type of the function.\n    \"\"\"\n    module = typeshed_client.get_stub_names(mod_name)\n    if module is None:\n        logger.debug(f'no typeshed stubs for module {mod_name}')\n        return None\n    fun_def = module.get(fun_name)\n    if fun_def is None:\n        logger.debug('no typeshed stubs for module')\n        return None\n    if not isinstance(fun_def.ast, ast.FunctionDef):\n        logger.debug('resolved call target is not a function')\n        return None\n    ret_node = fun_def.ast.returns\n    return conv_node_to_type(mod_name, ret_node)\n\n\ndef conv_node_to_type(\n    mod_name: str,\n    node: ast.AST | astroid.NodeNG | None,\n) -> Type | None:\n    \"\"\"Resolve AST node representing a type annotation into a type.\n    \"\"\"\n    import builtins\n    import typing\n\n    if node is None:\n        logger.debug('no return type annotation for called function def')\n        return None\n\n    # for generics, try to convert parameters too.\n    if isinstance(node, (ast.Subscript, astroid.Subscript)):\n        base_type = conv_node_to_type(mod_name, node.value)\n        if base_type is None:\n            return None\n        args: list[Type] = []\n        if isinstance(node.slice, (ast.Tuple, astroid.Tuple)):\n            for arg_node in node.slice.elts:\n                arg_type = conv_node_to_type(mod_name, arg_node)\n                if arg_type is None:\n                    return base_type\n                args.append(arg_type)\n        else:\n            arg_type = conv_node_to_type(mod_name, node.slice)\n            if arg_type is None:\n                return base_type\n            args.append(arg_type)\n        return base_type.add_args(args)\n\n    # for regular name, check if it is a typing primitive or a built-in\n    name: str | None = None\n    if isinstance(node, ast.Name):\n        name = node.id\n    if isinstance(node, astroid.Name):\n        name = node.name\n    if name is not None:\n        if hasattr(builtins, name):\n            return Type.new(name, ass={Ass.NO_SHADOWING})\n        if name in typing.__all__:\n            return Type.new(name, module='typing')\n        logger.debug(f'cannot resolve {name} into a known type')\n        return None\n\n    logger.debug('cannot resolve return AST node into a known type')\n    return None\n\n\ndef get_parent_function(node: astroid.NodeNG) -> astroid.FunctionDef | None:\n    \"\"\"Find the node of the function that contains the given node.\n    \"\"\"\n    for parent in node.node_ancestors():\n        if isinstance(parent, astroid.FunctionDef):\n            return parent\n    return None\n",
+        "astypes/_type.py": "from __future__ import annotations\n\nfrom dataclasses import dataclass, replace\nfrom typing import TYPE_CHECKING\n\n\ntry:\n    from functools import cached_property\nexcept ImportError:\n    cached_property = property  # type: ignore\n\n\nif TYPE_CHECKING:\n    from ._ass import Ass\n\n\nUNION = 'Union'\nMODULE_ALIASES = {\n    '_datetime': 'datetime',\n    '_datetime.datetime': 'datetime',\n}\n\n\n@dataclass(frozen=True)\nclass Type:\n    \"\"\"The type of a Python expression.\n\n    It is currently limited to what can be represented by type annotations.\n    \"\"\"\n    _name: str\n    _args: list[Type]   # arguments of the type for generic types\n    _ass: set[Ass]      # assumptions that  were made to infer the type\n    _module: str        # the module where the type is defined, empty for built-ins\n\n    @classmethod\n    def new(\n        cls,\n        name: str, *,\n        args: list[Type] | None = None,\n        ass: set[Ass] | None = None,\n        module: str = '',\n    ):\n        \"\"\"Construct a new Type.\n        \"\"\"\n        return cls(\n            _name=name,\n            _args=args or [],\n            _ass=ass or set(),\n            _module=module,\n        )\n\n    @property\n    def name(self) -> str:\n        \"\"\"The name of the type.\n\n        For example, `Iterable` or `list`.\n        \"\"\"\n        return self._name\n\n    @property\n    def args(self) -> tuple[Type, ...]:\n        \"\"\"Arguments of a generic type if any.\n\n        For example, `(str, int)` if the type is `dict[str, int]`.\n        \"\"\"\n        return tuple(self._args)\n\n    @property\n    def module(self) -> str:\n        \"\"\"The module where the type is defined.\n\n        For example, `typing` if the type is `Iterable`.\n        Empty string for built-ins.\n        \"\"\"\n        return MODULE_ALIASES.get(self._module, self._module)\n\n    @cached_property\n    def imports(self) -> frozenset[str]:\n        \"\"\"Import statements required to define the type.\n        \"\"\"\n        result = set()\n        if self._module:\n            result.add(f'from {self.module} import {self._name}')\n        for arg in self._args:\n            result.update(arg.imports)\n        return frozenset(result)\n\n    @cached_property\n    def assumptions(self) -> frozenset[Ass]:\n        \"\"\"Assumptions that were made when inferring the type.\n        \"\"\"\n        result = set()\n        result.update(self._ass)\n        for arg in self._args:\n            result.update(arg.assumptions)\n        return frozenset(result)\n\n    @property\n    def unknown(self) -> bool:\n        \"\"\"\n        infer-types can create Type with empty name.\n        It is used to denote an unknown type.\n        \"\"\"\n        return not self._name\n\n    @property\n    def signature(self) -> str:\n        \"\"\"Alias for `Type.annotation`.\n        \"\"\"\n        return self.annotation\n\n    @property\n    def is_union(self) -> bool:\n        return self._name == UNION\n\n    @cached_property\n    def annotation(self) -> str:\n        \"\"\"Represent the type as a string suitable for type annotations.\n\n        The string is a valid Python 3.10 expression.\n        For example, `str | dict[str, Any]`.\n        \"\"\"\n        if self.unknown:\n            return 'Any'\n        if self.is_union:\n            return ' | '.join(arg.annotation for arg in self._args)\n        if self._args:\n            args = ', '.join(arg.annotation for arg in self._args)\n            return f'{self._name}[{args}]'\n        return self._name\n\n    def merge(self, other: Type) -> Type:\n        \"\"\"Get a union of the two given types.\n\n        If any of the types is unknown, the other is returned.\n        When possible, the type is simplified. For instance, `int | int` will be\n        simplified to just `int`.\n        \"\"\"\n        if self.unknown:\n            return other\n        if other.unknown:\n            return self\n        if self.supertype_of(other):\n            return self\n        if other.supertype_of(self):\n            return other\n\n        # if one type is already union, extend it\n        if self.is_union and other.is_union:\n            return type(self).new(\n                name=UNION,\n                args=self._args + other._args,\n                ass=self._ass | other._ass,\n            )\n        if self.is_union:\n            return replace(self, _args=self._args + [other])\n        if other.is_union:\n            return replace(other, _args=[self] + other._args)\n\n        # none goes last\n        if self.name == 'None':\n            args = [other, self]\n        else:\n            args = [self, other]\n        return type(self).new(\n            name=UNION,\n            args=args,\n        )\n\n    def add_ass(self, ass: Ass) -> Type:\n        \"\"\"Get a copy of the Type with the given Ass added in the list of assertions.\n        \"\"\"\n        return replace(self, _ass=self._ass | {ass})\n\n    def add_args(self, args: list[Type]) -> Type:\n        \"\"\"Get a copy of the Type with the given args added in the list of args.\n        \"\"\"\n        return replace(self, _args=self._args + args)\n\n    def supertype_of(self, other: Type) -> bool:\n        if self.name == 'float' and other.name == 'int':\n            return True\n        if self.name in ('Any', 'object'):\n            return True\n        if self.is_union:\n            for arg in self._args:\n                if arg.supertype_of(other):\n                    return True\n\n        if self.name != other.name:\n            return False\n        if self.module != other.module:\n            return False\n        if self.args != other.args:\n            return False\n        return True\n",
+        "tests/__init__.py": "",
+        "tests/test_ast.py": "import ast\nfrom pathlib import Path\n\nimport astroid\nimport pytest\n\nimport astypes\n\n\nROOT = Path(astypes.__path__[0])\npaths = [pytest.param(p, id=p.name) for p in ROOT.glob('*.py')]\nUNSUPPORTED = (\n    ast.alias, ast.expr_context,\n    ast.arguments, ast.cmpop, ast.operator,\n    ast.boolop, ast.unaryop, ast.comprehension,\n    ast.keyword, ast.Index,  # Python <3.9\n)\n\n\n@pytest.mark.parametrize('path', sorted(paths))\ndef test_smoke(path: Path):\n    source = path.read_text()\n    astroid_tree = astroid.parse(source)\n    ast_tree = ast.parse(source)\n    for ast_node in ast.walk(ast_tree):\n        if isinstance(ast_node, UNSUPPORTED):\n            continue\n        astroid_node = astypes.find_node(astroid_tree, ast_node)\n        if hasattr(ast_node, 'lineno'):\n            assert astroid_node.lineno <= ast_node.lineno\n",
+        "tests/test_handlers.py": "import astroid\nimport pytest\n\nfrom astypes import get_type\n\n\n@pytest.mark.parametrize('expr, type', [\n    # literals\n    ('1',       'int'),\n    ('1.2',     'float'),\n    ('\"hi\"',    'str'),\n    ('f\"hi\"',   'str'),\n    ('b\"hi\"',   'bytes'),\n    ('\"\"',      'str'),\n    ('None',    'None'),\n    ('True',    'bool'),\n\n    # collection literals\n    ('[]',      'list'),\n    ('[1]',     'list'),\n    ('()',      'tuple'),\n    ('(1,)',    'tuple'),\n    ('{}',      'dict'),\n    ('{1:2}',   'dict'),\n    ('{1,2}',   'set'),\n\n    # collection constructors\n    ('list()',      'list'),\n    ('list(x)',     'list'),\n    ('dict()',      'dict'),\n    ('dict(x)',     'dict'),\n    ('set()',       'set'),\n    ('set(x)',      'set'),\n    ('tuple()',     'tuple'),\n    ('tuple(x)',    'tuple'),\n\n    # other type constructors\n    ('int()',       'int'),\n    ('int(x)',      'int'),\n    ('str()',       'str'),\n    ('str(x)',      'str'),\n    ('float()',     'float'),\n    ('float(x)',    'float'),\n\n    # math operations\n    ('3 + 2',       'int'),\n    ('3 * 2',       'int'),\n    ('3 + 2.',      'float'),\n    ('3. + 2',      'float'),\n    ('3 / 2',       'float'),\n    ('\"a\" + \"b\"',   'str'),\n\n    # binary \"bool\" operations\n    ('3 and 2',     'int'),\n    ('3 or 2',      'int'),\n    ('3. and 2.',   'float'),\n    ('3. or 2.',    'float'),\n\n    # operations with known type\n    ('not x',       'bool'),\n    ('x is str',    'bool'),\n\n    # operations with assumptions\n    ('x in (1, 2, 3)',  'bool'),\n    ('x < 10',          'bool'),\n    ('~13',             'int'),\n    ('+13',             'int'),\n\n    # methods of builtins\n    ('\"\".join(x)',      'str'),\n    ('[1,2].count(1)',  'int'),\n    ('list(x).copy()',  'list'),\n    ('[].copy()',       'list'),\n    ('[].__iter__()',   'Iterator'),\n\n    # builtin functions\n    ('len(x)',          'int'),\n    ('oct(20)',         'str'),\n\n    # comprehensions\n    ('[x for x in y]',      'list'),\n    ('{x for x in y}',      'set'),\n    ('{x: y for x in z}',   'dict'),\n    ('(x for x in y)',      'Iterator'),\n\n    # misc\n    ('Some(x)',             'Some'),\n])\ndef test_expr(expr, type):\n    node = astroid.extract_node(f'None\\n{expr}')\n    t = get_type(node)\n    assert t is not None\n    assert t.annotation == type\n\n\n@pytest.mark.parametrize('expr', [\n    'min(x)',\n    'x',\n    'X',\n    'WAT',\n    'wat()',\n    'WAT()',\n    '+x',\n    'x + y',\n    '1 + y',\n    'x + 1',\n    '\"a\" + 1',\n    'str.wat',\n    '\"hi\".wat',\n    'None.hi',\n    'None.hi()',\n    '\"hi\".wat()',\n    'wat.wat',\n    'super().something()',\n    'len(x).something()',\n    '[].__getitem__(x)',\n    'x or y',\n    'x and y',\n    'x = None; x = b(); x',\n    'def g() -> x: pass; g()',\n])\ndef test_cannot_infer_expr(expr):\n    node = astroid.extract_node(expr)\n    assert get_type(node) is None\n\n\n@pytest.mark.parametrize('setup, expr, type', [\n    ('import math',                 'math.sin(x)',  'float'),\n    ('from math import sin',        'sin(x)',       'float'),\n    ('my_list = list',              'my_list(x)',   'list'),\n    ('def g(x): return 0',          'g(x)',         'int'),\n    ('x = 13',                      'x',            'int'),\n    ('x = 1\\nif x:\\n  x=True',      'x',            'int | bool'),\n    ('from datetime import *',      'date(1,2,3)',  'date'),\n])\ndef test_astroid_inference(setup, expr, type):\n    stmt = astroid.parse(f'{setup}\\n{expr}').body[-1]\n    assert isinstance(stmt, astroid.Expr)\n    t = get_type(stmt.value)\n    assert t is not None\n    assert t.annotation == type\n\n\n@pytest.mark.parametrize('sig, type', [\n    ('a: int', 'int'),\n    ('b, a: int, c', 'int'),\n    ('b: float, a: int, c: float', 'int'),\n    ('*, a: int', 'int'),\n    ('a: int, /', 'int'),\n    ('a: list', 'list'),\n\n    # *args and **kwargs\n    ('*a: int', 'tuple[int]'),\n    ('*a: garbage', 'tuple'),\n    ('*a', 'tuple'),\n    ('**a: int', 'dict[str, int]'),\n    ('**a: garbage', 'dict[str, Any]'),\n    ('**a', 'dict[str, Any]'),\n\n    # parametrized generics\n    ('a: list[str]', 'list[str]'),\n    ('a: list[garbage]', 'list'),\n    ('a: dict[str, int]', 'dict[str, int]'),\n    ('a: tuple[str, int, float]', 'tuple[str, int, float]'),\n    ('a: tuple[str, garbage]', 'tuple'),\n])\ndef test_infer_type_from_signature(sig, type):\n    given = f\"\"\"\n        def f({sig}):\n            return a\n    \"\"\"\n    func = astroid.parse(given).body[-1]\n    assert isinstance(func, astroid.FunctionDef)\n    stmt = func.body[-1]\n    assert isinstance(stmt, astroid.Return)\n    t = get_type(stmt)\n    assert t is not None\n    assert t.annotation == type\n\n\n@pytest.mark.parametrize('sig', [\n    '',\n    'b',\n    'b: int',\n    'a',\n    'a: garbage',\n    'a: garbage[int]',\n])\ndef test_cannot_infer_type_from_signature(sig):\n    given = f\"\"\"\n        def f({sig}):\n            return a\n    \"\"\"\n    func = astroid.parse(given).body[-1]\n    assert isinstance(func, astroid.FunctionDef)\n    stmt = func.body[-1]\n    assert isinstance(stmt, astroid.Return)\n    t = get_type(stmt)\n    assert t is None\n",
+        "tests/test_type.py": "from __future__ import annotations\n\nimport pytest\n\nfrom astypes import Type\n\n\nt = Type.new\n\n\ndef u(*args):\n    new_args = []\n    for arg in args:\n        if isinstance(arg, str):\n            arg = t(arg)\n        new_args.append(arg)\n    return t('Union', args=new_args)\n\n\n@pytest.mark.parametrize('left, right, result', [\n    # simplify the same type twice\n    ('float',   'float',    'float'),\n    ('str',     'str',      'str'),\n\n    # simplify int+float\n    ('float',   'int',      'float'),\n    ('int',     'float',    'float'),\n    ('int',     'int',      'int'),\n\n    # simplify one unknown\n    ('',        'int',      'int'),\n    ('int',     '',         'int'),\n    ('',        '',         ''),\n\n    # actual unions\n    ('str',     'int',      u('str', 'int')),\n    ('int',     'str',      u('int', 'str')),\n    ('int',     'None',     u('int', 'None')),\n    ('None',    'int',      u('int', 'None')),\n\n    # unwrap nested unions\n    (u('str', 'bool'), 'int', u('str', 'bool', 'int')),\n    ('int', u('str', 'bool'), u('int', 'str', 'bool')),\n    (u('str', 'bool'), u('int', 'bytes'), u('str', 'bool', 'int', 'bytes')),\n    (u('str', 'float'), 'int', u('str', 'float')),\n    (u('float', 'str'), 'int', u('float', 'str')),\n])\ndef test_merge(left, right, result):\n    if isinstance(left, str):\n        left = t(left)\n    if isinstance(right, str):\n        right = t(right)\n    if isinstance(result, str):\n        result = t(result)\n    assert left.merge(right) == result\n\n\n@pytest.mark.parametrize('given, expected', [\n    (t('int'),                      'int'),\n    (u('int', 'str'),               'int | str'),\n    (t('list', args=[t('int')]),    'list[int]'),\n    (t(''),                         'Any'),\n])\ndef test_annotation(given: Type, expected: str):\n    assert given.annotation == expected\n    assert given.signature == expected\n\n\n@pytest.mark.parametrize('given, expected', [\n    (t(''), []),\n    (t('int'), []),\n    (\n        t('Iterator', module='typing'),\n        ['from typing import Iterator'],\n    ),\n    (\n        t('list', args=[t('Iterator', module='typing')]),\n        ['from typing import Iterator'],\n    ),\n    (\n        u('list', t('Iterator', module='typing')),\n        ['from typing import Iterator'],\n    ),\n])\ndef test_imports(given: Type, expected: str):\n    assert given.imports == frozenset(expected)\n    assert given.assumptions == frozenset()\n\n\n@pytest.mark.parametrize('left, right, expected', [\n    (t('int'), t('int'), True),\n    (t('Any'), t('int'), True),\n    (t('object'), t('int'), True),\n    (t('float'), t('int'), True),\n    (u('int', 'str'), t('int'), True),\n    (u('str', 'int'), t('int'), True),\n\n    (t('str'), t('int'), False),\n    (t('int'), t('float'), False),\n    (u('str', 'int'), t('bytes'), False),\n])\ndef test_supertype_of(left: Type, right: Type, expected: bool):\n    assert left.supertype_of(right) is expected\n"
+      }
+    },
+    "head": {
+      "files": {
+        "astypes/__init__.py": "\"\"\"Infer types for AST nodes.\n\"\"\"\nfrom ._ass import Ass\nfrom ._ast import find_node\nfrom ._handlers import get_type\nfrom ._type import Type\n\n\n__version__ = '0.2.5'\n__all__ = ['find_node', 'get_type', 'Ass', 'Type']\n",
+        "astypes/_ass.py": "from __future__ import annotations\n\nfrom enum import Enum\n\n\nclass Ass(Enum):\n    \"\"\"Assumptions about the types that might be not true but usually are true.\n    \"\"\"\n    # cannot infer type of one or more of the return statements,\n    # assume all return statements to have the same type.\n    # It is here for the sake of infer-types.\n    ALL_RETURNS_SAME = 'all-returns-same'\n    # cannot infer type of one or more of the assignment to a variable,\n    # assume all assignments to have the same type.\n    ALL_ASSIGNS_SAME = 'all-assigns-same'\n    # assume that comparison operations aren't overloaded\n    NO_COMP_OVERLOAD = 'no-comp-overload'\n    # assume that unary operators aren't overloaded\n    NO_UNARY_OVERLOAD = 'no-unary-overload'\n    # assume that all CamelCase names are types\n    CAMEL_CASE_IS_TYPE = 'camel-case-is-type'\n    # assume that built-in types and functions aren't shadowed\n    NO_SHADOWING = 'camel-case-is-type'\n    # assume that if variable is once annotated its type never changes in the scope\n    NO_REDEF = 'camel-case-is-type'\n",
+        "astypes/_ast.py": "import ast\nfrom collections import deque\nfrom inspect import getdoc\nfrom typing import Iterator\n\nimport astroid\n\n\ndef walk(module: astroid.Module) -> Iterator[astroid.NodeNG]:\n    \"\"\"Recursively iterate over all nodes in the given astroid module.\n    \"\"\"\n    stack = deque([module])\n    while stack:\n        node = stack.pop()\n        doc_node = getattr(node, 'doc_node', None)\n        if doc_node is not None and doc_node is not node:\n            stack.append(doc_node)\n        stack.extend(node.get_children())\n        yield node\n\n\ndef find_node(module: astroid.Module, ast_node: ast.AST) -> astroid.NodeNG:\n    \"\"\"Find astroid node matching the given AST node.\n    \"\"\"\n    if isinstance(ast_node, ast.Module):\n        return module\n    matches = []\n    for node in walk(module):\n        if node.lineno != ast_node.lineno:\n            continue\n        if node.col_offset != ast_node.col_offset:\n            continue\n        matches.append(node)\n    if len(matches) == 1:\n        return matches[0]\n\n    if not matches:\n        if isinstance(ast_node, ast.Expr):\n            return find_node(module, ast_node.value)\n        # different version of Python point either at the function start\n        # or at the first decorator. Astroid is consistent.\n        if isinstance(ast_node, ast.FunctionDef):\n            for node in walk(module):\n                if not isinstance(node, astroid.FunctionDef):\n                    continue\n                if node.name == ast_node.name:\n                    return node\n\n    node_name = type(ast_node).__name__\n    doc_entry = f':class:`ast.{node_name}`'\n    for match in matches:\n        doc = getdoc(type(match))\n        if doc is not None and doc_entry in doc:\n            return match\n    if matches:\n        return matches[0]\n    msg = f'no matches for {type(ast_node).__name__} node '\n    msg += f'at {ast_node.lineno}:{ast_node.col_offset}'\n    raise LookupError(msg)\n",
+        "astypes/_handlers.py": "from __future__ import annotations\n\nimport ast\nfrom dataclasses import dataclass, field\nfrom itertools import chain\nfrom logging import getLogger\nfrom typing import Callable, Iterator, TypeVar\n\nimport astroid\nimport typeshed_client\n\nfrom ._ass import Ass\nfrom ._helpers import (\n    conv_node_to_type, get_parent_function, get_ret_type_of_fun, infer,\n    is_camel, qname_to_type,\n)\nfrom ._type import Type\n\n\nlogger = getLogger(__package__)\nHandler = Callable[[astroid.NodeNG], 'Type | None']\nT = TypeVar('T', bound=Handler)\n\n\n@dataclass\nclass Handlers:\n    _registry: list[tuple[type, Handler]] = field(default_factory=list)\n\n    def get_type(self, node: astroid.NodeNG) -> Type | None:\n        \"\"\"Infer type of the given astroid node.\n\n        If the type cannot be inferred, None is returned.\n        Keep in mind that a number of assumptions can be made about the code\n        in order to infer the type. Use `Type.assumptions` to see them.\n        \"\"\"\n        for supported_type, handler in self._registry:\n            if isinstance(node, supported_type):\n                result = handler(node)\n                if result is not None:\n                    assert not result.unknown\n                    return result\n        return None\n\n    def register(self, t: type) -> Callable[[T], T]:\n        def callback(handler):\n            self._registry.append((t, handler))\n            return handler\n        return callback\n\n\nhandlers = Handlers()\nget_type = handlers.get_type\n\n\n@handlers.register(astroid.Return)\ndef _handle_return(node: astroid.Return) -> Type | None:\n    return get_type(node.value)\n\n\n@handlers.register(astroid.Const)\ndef _handle_const(node: astroid.Const) -> Type | None:\n    if node.value is None:\n        return Type.new('None')\n    return Type.new(type(node.value).__name__)\n\n\n@handlers.register(astroid.JoinedStr)\ndef _handle_fstring(node: astroid.JoinedStr) -> Type | None:\n    return Type.new('str')\n\n\n@handlers.register(astroid.List)\ndef _handle_list(node: astroid.List) -> Type | None:\n    subtype = Type.new('')\n    for element_node in node.elts:\n        element_type = get_type(element_node)\n        if element_type is None:\n            return Type.new('list')\n        subtype = subtype.merge(element_type)\n    if subtype.unknown:\n        return Type.new('list')\n    return Type.new('list', args=[subtype])\n\n\n@handlers.register(astroid.Tuple)\ndef _handle_tuple(node: astroid.Tuple) -> Type | None:\n    subtypes = []\n    for element_node in node.elts:\n        element_type = get_type(element_node)\n        if element_type is None:\n            return Type.new('tuple')\n        subtypes.append(element_type)\n    if not subtypes:\n        return Type.new('tuple')\n    return Type.new('tuple', args=subtypes)\n\n\n@handlers.register(astroid.Dict)\ndef _handle_dict(node: astroid.Dict) -> Type | None:\n    keys_type = Type.new('')\n    for key_node, _ in node.items:\n        key_type = get_type(key_node)\n        if key_type is None:\n            key_type = Type.new('')\n            break\n        keys_type = keys_type.merge(key_type)\n\n    values_type = Type.new('')\n    for _, value_node in node.items:\n        value_type = get_type(value_node)\n        if value_type is None:\n            value_type = Type.new('')\n            break\n        values_type = values_type.merge(value_type)\n\n    if keys_type.unknown and values_type.unknown:\n        return Type.new('dict')\n    if keys_type.unknown:\n        keys_type = Type.new('Any', module='typing')\n    if values_type.unknown:\n        values_type = Type.new('Any', module='typing')\n    return Type.new('dict', args=[keys_type, values_type])\n\n\n@handlers.register(astroid.Set)\ndef _handle_set(node: astroid.Set) -> Type | None:\n    subtype = Type.new('')\n    for element_node in node.elts:\n        element_type = get_type(element_node)\n        if element_type is None:\n            return Type.new('set')\n        subtype = subtype.merge(element_type)\n    assert not subtype.unknown\n    return Type.new('set', args=[subtype])\n\n\n@handlers.register(astroid.UnaryOp)\ndef _handle_unary_op(node: astroid.UnaryOp) -> Type | None:\n    if node.op == 'not':\n        return Type.new('bool')\n    result = get_type(node.operand)\n    if result is not None:\n        result = result.add_ass(Ass.NO_UNARY_OVERLOAD)\n        return result\n    return None\n\n\n@handlers.register(astroid.BinOp)\ndef _handle_binary_op(node: astroid.BinOp) -> Type | None:\n    assert node.op\n    lt = get_type(node.left)\n    if lt is None:\n        return None\n    rt = get_type(node.right)\n    if rt is None:\n        return None\n    if lt.name == rt.name == 'int':\n        if node.op == '/':\n            return Type.new('float')\n        return lt\n    if lt.name in ('float', 'int') and rt.name in ('float', 'int'):\n        return Type.new('float')\n    if lt.name == rt.name:\n        return rt\n    return None\n\n\n@handlers.register(astroid.BoolOp)\ndef _handle_bool_op(node: astroid.BoolOp) -> Type | None:\n    assert node.op\n    result = Type.new('')\n    for subnode in node.values:\n        type = get_type(subnode)\n        if type is None:\n            return None\n        result = result.merge(type)\n    return result\n\n\n@handlers.register(astroid.Compare)\ndef _handle_compare(node: astroid.Compare) -> Type | None:\n    if node.ops[0][0] == 'is':\n        return Type.new('bool')\n    return Type.new('bool', ass={Ass.NO_COMP_OVERLOAD})\n\n\n@handlers.register(astroid.ListComp)\ndef _handle_list_comp(node: astroid.ListComp) -> Type | None:\n    return Type.new('list')\n\n\n@handlers.register(astroid.SetComp)\ndef _handle_set_comp(node: astroid.SetComp) -> Type | None:\n    return Type.new('set')\n\n\n@handlers.register(astroid.DictComp)\ndef _handle_dict_comp(node: astroid.DictComp) -> Type | None:\n    return Type.new('dict')\n\n\n@handlers.register(astroid.GeneratorExp)\ndef _handle_gen_expr(node: astroid.GeneratorExp) -> Type | None:\n    return Type.new('Iterator', module='typing')\n\n\n@handlers.register(astroid.Call)\ndef _handle_call(node: astroid.Call) -> Type | None:\n    if isinstance(node.func, astroid.Attribute):\n        result = _get_attr_call_type(node.func)\n        if result is not None:\n            return result\n    if isinstance(node.func, astroid.Name):\n        _, symbol_defs = node.func.lookup(node.func.name)\n        mod_name = 'builtins'\n        if symbol_defs:\n            symbol_def = symbol_defs[0]\n            if isinstance(symbol_def, astroid.ImportFrom):\n                mod_name = symbol_def.modname\n        result = get_ret_type_of_fun(mod_name, node.func.name)\n        if result is not None:\n            return result\n        if is_camel(node.func.name):\n            return Type.new(node.func.name, ass={Ass.CAMEL_CASE_IS_TYPE})\n    return None\n\n\n@handlers.register(astroid.Name)\ndef _handle_annotated_attribute(node: astroid.Name) -> Type | None:\n    \"\"\"\n    If the node is a name of an annotated function argument,\n    use that annotation.\n    \"\"\"\n    func_node = get_parent_function(node)\n    if func_node is None:\n        return None\n    args = func_node.args\n    anns: Iterator[tuple[astroid.AssignName, astroid.NodeNG]] = chain(\n        zip(args.args, args.annotations),\n        zip(args.posonlyargs, args.posonlyargs_annotations),\n        zip(args.kwonlyargs, args.kwonlyargs_annotations),\n    )\n    for arg, ann in anns:\n        if arg.name != node.name:\n            continue\n        if ann is None:\n            continue\n        result = conv_node_to_type('__main__', ann)\n        if result is None:\n            return None\n        return result.add_ass(Ass.NO_REDEF)\n\n    if args.vararg is not None and args.vararg == node.name:\n        ann = args.varargannotation\n        if ann is not None:\n            result = conv_node_to_type('__main__', ann)\n            if result is not None:\n                return Type.new('tuple', args=[result], ass={Ass.NO_REDEF})\n        return Type.new('tuple', ass={Ass.NO_REDEF})\n\n    if args.kwarg is not None and args.kwarg == node.name:\n        ann = args.kwargannotation\n        if ann is not None:\n            result = conv_node_to_type('__main__', ann)\n            if result is not None:\n                targs = [Type.new('str'), result]\n                return Type.new('dict', args=targs, ass={Ass.NO_REDEF})\n        targs = [Type.new('str'), Type.new('Any', module='typing')]\n        return Type.new(name='dict', args=targs, ass={Ass.NO_REDEF})\n\n    return None\n\n\n@handlers.register(astroid.NodeNG)\ndef _handle_infer_any(node: astroid.NodeNG) -> Type | None:\n    result = Type.new('')\n    for def_node in infer(node):\n        if not isinstance(def_node, astroid.Instance):\n            result = result.add_ass(Ass.ALL_ASSIGNS_SAME)\n            continue\n        type = qname_to_type(def_node.pytype())\n        if type is None:\n            result = result.add_ass(Ass.ALL_ASSIGNS_SAME)\n            continue\n        result = result.merge(type)\n    if result.name in ('', 'None'):\n        return None\n    return result\n\n\n@handlers.register(astroid.Call)\ndef _handle_call_infer(node: astroid.Call) -> Type | None:\n    for def_node in infer(node.func):\n        if not isinstance(def_node, astroid.FunctionDef):\n            continue\n        mod_name, _, fun_name = def_node.qname().rpartition('.')\n        ret_type = conv_node_to_type(mod_name, def_node.returns)\n        if ret_type is not None:\n            return ret_type\n        ret_type = get_ret_type_of_fun(mod_name, fun_name)\n        if ret_type is not None:\n            return ret_type\n    return None\n\n\ndef _get_attr_call_type(node: astroid.Attribute) -> Type | None:\n    expr_type = get_type(node.expr)\n    if expr_type is None:\n        logger.debug('cannot get type of the left side of attribute')\n        return None\n    module = typeshed_client.get_stub_names('builtins')\n    assert module is not None\n    try:\n        child_nodes = module[expr_type.name].child_nodes\n        assert child_nodes is not None\n        method_def = child_nodes[node.attrname]\n    except KeyError:\n        logger.debug('not a built-in function')\n        return None\n    if not isinstance(method_def.ast, ast.FunctionDef):\n        logger.debug('resolved call target of attr is not a function')\n        return None\n    ret_node = method_def.ast.returns\n    return conv_node_to_type('builtins', ret_node)\n",
+        "astypes/_helpers.py": "from __future__ import annotations\n\nimport ast\nfrom logging import getLogger\n\nimport astroid\nimport typeshed_client\n\nfrom ._ass import Ass\nfrom ._type import Type\n\n\nlogger = getLogger(__package__)\n\n\ndef infer(node: astroid.NodeNG) -> list:\n    try:\n        return list(node.infer())\n    except astroid.InferenceError:\n        return []\n\n\ndef qname_to_type(qname: str) -> Type:\n    if qname.startswith('builtins.'):\n        qname = qname.split('.')[-1]\n    if qname == 'NoneType':\n        qname = 'None'\n    if '.' not in qname:\n        return Type.new(qname)\n    mod_name, _, obj_name = qname.rpartition('.')\n    return Type.new(obj_name, module=mod_name)\n\n\ndef is_camel(name: str) -> bool:\n    if not name:\n        return False\n    if not name[0].isupper():\n        return False\n    if not any(c.islower() for c in name):\n        return False\n    return True\n\n\ndef get_ret_type_of_fun(\n    mod_name: str,\n    fun_name: str,\n) -> Type | None:\n    \"\"\"For the given module and function name, get return type of the function.\n    \"\"\"\n    module = typeshed_client.get_stub_names(mod_name)\n    if module is None:\n        logger.debug(f'no typeshed stubs for module {mod_name}')\n        return None\n    fun_def = module.get(fun_name)\n    if fun_def is None:\n        logger.debug('no typeshed stubs for module')\n        return None\n    if not isinstance(fun_def.ast, ast.FunctionDef):\n        logger.debug('resolved call target is not a function')\n        return None\n    ret_node = fun_def.ast.returns\n    return conv_node_to_type(mod_name, ret_node)\n\n\ndef conv_node_to_type(\n    mod_name: str,\n    node: ast.AST | astroid.NodeNG | None,\n) -> Type | None:\n    \"\"\"Resolve AST node representing a type annotation into a type.\n    \"\"\"\n    import builtins\n    import typing\n\n    if node is None:\n        logger.debug('no return type annotation for called function def')\n        return None\n\n    # for generics, try to convert parameters too.\n    if isinstance(node, (ast.Subscript, astroid.Subscript)):\n        base_type = conv_node_to_type(mod_name, node.value)\n        if base_type is None:\n            return None\n        args: list[Type] = []\n        if isinstance(node.slice, (ast.Tuple, astroid.Tuple)):\n            for arg_node in node.slice.elts:\n                arg_type = conv_node_to_type(mod_name, arg_node)\n                if arg_type is None:\n                    return base_type\n                args.append(arg_type)\n        else:\n            arg_type = conv_node_to_type(mod_name, node.slice)\n            if arg_type is None:\n                return base_type\n            args.append(arg_type)\n        return base_type.add_args(args)\n\n    # for regular name, check if it is a typing primitive or a built-in\n    name: str | None = None\n    if isinstance(node, ast.Name):\n        name = node.id\n    if isinstance(node, astroid.Name):\n        name = node.name\n    if name is not None:\n        if hasattr(builtins, name):\n            return Type.new(name, ass={Ass.NO_SHADOWING})\n        if name in typing.__all__:\n            return Type.new(name, module='typing')\n        logger.debug(f'cannot resolve {name} into a known type')\n        return None\n\n    logger.debug('cannot resolve return AST node into a known type')\n    return None\n\n\ndef get_parent_function(node: astroid.NodeNG) -> astroid.FunctionDef | None:\n    \"\"\"Find the node of the function that contains the given node.\n    \"\"\"\n    for parent in node.node_ancestors():\n        if isinstance(parent, astroid.FunctionDef):\n            return parent\n    return None\n",
+        "astypes/_type.py": "from __future__ import annotations\n\nfrom dataclasses import dataclass, replace\nfrom typing import TYPE_CHECKING\n\n\ntry:\n    from functools import cached_property\nexcept ImportError:\n    cached_property = property  # type: ignore\n\n\nif TYPE_CHECKING:\n    from ._ass import Ass\n\n\nUNION = 'Union'\nMODULE_ALIASES = {\n    '_datetime': 'datetime',\n    '_datetime.datetime': 'datetime',\n}\n\n\n@dataclass(frozen=True)\nclass Type:\n    \"\"\"The type of a Python expression.\n\n    It is currently limited to what can be represented by type annotations.\n    \"\"\"\n    _name: str\n    _args: list[Type]   # arguments of the type for generic types\n    _ass: set[Ass]      # assumptions that  were made to infer the type\n    _module: str        # the module where the type is defined, empty for built-ins\n\n    @classmethod\n    def new(\n        cls,\n        name: str, *,\n        args: list[Type] | None = None,\n        ass: set[Ass] | None = None,\n        module: str = '',\n    ):\n        \"\"\"Construct a new Type.\n        \"\"\"\n        return cls(\n            _name=name,\n            _args=args or [],\n            _ass=ass or set(),\n            _module=module,\n        )\n\n    @property\n    def name(self) -> str:\n        \"\"\"The name of the type.\n\n        For example, `Iterable` or `list`.\n        \"\"\"\n        return self._name\n\n    @property\n    def args(self) -> tuple[Type, ...]:\n        \"\"\"Arguments of a generic type if any.\n\n        For example, `(str, int)` if the type is `dict[str, int]`.\n        \"\"\"\n        return tuple(self._args)\n\n    @property\n    def module(self) -> str:\n        \"\"\"The module where the type is defined.\n\n        For example, `typing` if the type is `Iterable`.\n        Empty string for built-ins.\n        \"\"\"\n        return MODULE_ALIASES.get(self._module, self._module)\n\n    @cached_property\n    def imports(self) -> frozenset[str]:\n        \"\"\"Import statements required to define the type.\n        \"\"\"\n        result = set()\n        if self._module:\n            result.add(f'from {self.module} import {self._name}')\n        for arg in self._args:\n            result.update(arg.imports)\n        return frozenset(result)\n\n    @cached_property\n    def assumptions(self) -> frozenset[Ass]:\n        \"\"\"Assumptions that were made when inferring the type.\n        \"\"\"\n        result = set()\n        result.update(self._ass)\n        for arg in self._args:\n            result.update(arg.assumptions)\n        return frozenset(result)\n\n    @property\n    def unknown(self) -> bool:\n        \"\"\"\n        infer-types can create Type with empty name.\n        It is used to denote an unknown type.\n        \"\"\"\n        return not self._name\n\n    @property\n    def signature(self) -> str:\n        \"\"\"Alias for `Type.annotation`.\n        \"\"\"\n        return self.annotation\n\n    @property\n    def is_union(self) -> bool:\n        return self._name == UNION\n\n    @cached_property\n    def annotation(self) -> str:\n        \"\"\"Represent the type as a string suitable for type annotations.\n\n        The string is a valid Python 3.10 expression.\n        For example, `str | dict[str, Any]`.\n        \"\"\"\n        if self.unknown:\n            return 'Any'\n        if self.is_union:\n            return ' | '.join(arg.annotation for arg in self._args)\n        if self._args:\n            args = ', '.join(arg.annotation for arg in self._args)\n            return f'{self._name}[{args}]'\n        return self._name\n\n    def merge(self, other: Type) -> Type:\n        \"\"\"Get a union of the two given types.\n\n        If any of the types is unknown, the other is returned.\n        When possible, the type is simplified. For instance, `int | int` will be\n        simplified to just `int`.\n        \"\"\"\n        if self.unknown:\n            return other\n        if other.unknown:\n            return self\n        if self.supertype_of(other):\n            return self\n        if other.supertype_of(self):\n            return other\n\n        # if one type is already union, extend it\n        if self.is_union and other.is_union:\n            return type(self).new(\n                name=UNION,\n                args=self._args + other._args,\n                ass=self._ass | other._ass,\n            )\n        if self.is_union:\n            return replace(self, _args=self._args + [other])\n        if other.is_union:\n            return replace(other, _args=[self] + other._args)\n\n        # none goes last\n        if self.name == 'None':\n            args = [other, self]\n        else:\n            args = [self, other]\n        return type(self).new(\n            name=UNION,\n            args=args,\n        )\n\n    def add_ass(self, ass: Ass) -> Type:\n        \"\"\"Get a copy of the Type with the given Ass added in the list of assertions.\n        \"\"\"\n        return replace(self, _ass=self._ass | {ass})\n\n    def add_args(self, args: list[Type]) -> Type:\n        \"\"\"Get a copy of the Type with the given args added in the list of args.\n        \"\"\"\n        return replace(self, _args=self._args + args)\n\n    def supertype_of(self, other: Type) -> bool:\n        if self.name == 'float' and other.name == 'int':\n            return True\n        if self.name in ('Any', 'object'):\n            return True\n        if self.is_union:\n            for arg in self._args:\n                if arg.supertype_of(other):\n                    return True\n\n        if self.name != other.name:\n            return False\n        if self.module != other.module:\n            return False\n        if self.args != other.args:\n            return False\n        return True\n",
+        "tests/__init__.py": "",
+        "tests/test_ast.py": "import ast\nfrom pathlib import Path\n\nimport astroid\nimport pytest\n\nimport astypes\n\n\nROOT = Path(astypes.__path__[0])\npaths = [pytest.param(p, id=p.name) for p in ROOT.glob('*.py')]\nUNSUPPORTED = (\n    ast.alias, ast.expr_context,\n    ast.arguments, ast.cmpop, ast.operator,\n    ast.boolop, ast.unaryop, ast.comprehension,\n    ast.keyword, ast.Index,  # Python <3.9\n)\n\n\n@pytest.mark.parametrize('path', sorted(paths))\ndef test_smoke(path: Path):\n    source = path.read_text()\n    astroid_tree = astroid.parse(source)\n    ast_tree = ast.parse(source)\n    for ast_node in ast.walk(ast_tree):\n        if isinstance(ast_node, UNSUPPORTED):\n            continue\n        astroid_node = astypes.find_node(astroid_tree, ast_node)\n        if hasattr(ast_node, 'lineno'):\n            assert astroid_node.lineno <= ast_node.lineno\n",
+        "tests/test_handlers.py": "import astroid\nimport pytest\n\nfrom astypes import get_type\n\n\n@pytest.mark.parametrize('expr, type', [\n    # literals\n    ('1',       'int'),\n    ('1.2',     'float'),\n    ('\"hi\"',    'str'),\n    ('f\"hi\"',   'str'),\n    ('b\"hi\"',   'bytes'),\n    ('\"\"',      'str'),\n    ('None',    'None'),\n    ('True',    'bool'),\n\n    # collection literals\n    ('[]',          'list'),\n    ('[1]',         'list[int]'),\n    ('[1, 2]',      'list[int]'),\n    ('[x]',         'list'),\n    ('[1, \"\"]',     'list[int | str]'),\n    ('()',          'tuple'),\n    ('(1,)',        'tuple[int]'),\n    ('(x,)',        'tuple'),\n    ('(1, x)',      'tuple'),\n    ('(1, 2)',      'tuple[int, int]'),\n    ('(1, \"\")',     'tuple[int, str]'),\n    ('{}',          'dict'),\n    ('{1:2}',       'dict[int, int]'),\n    ('{1:x}',       'dict[int, Any]'),\n    ('{1:x,2:y}',   'dict[int, Any]'),\n    ('{1:x,\"\":y}',  'dict[int | str, Any]'),\n    ('{x:1,y:2}',   'dict[Any, int]'),\n    ('{x:1,y:\"\"}',  'dict[Any, int | str]'),\n    ('{1,2}',       'set[int]'),\n    ('{1,2}',       'set[int]'),\n    ('{1,x}',       'set'),\n    ('{x}',         'set'),\n    ('{x,y}',       'set'),\n    ('{1,\"\"}',      'set[int | str]'),\n\n    # collection constructors\n    ('list()',      'list'),\n    ('list(x)',     'list'),\n    ('dict()',      'dict'),\n    ('dict(x)',     'dict'),\n    ('set()',       'set'),\n    ('set(x)',      'set'),\n    ('tuple()',     'tuple'),\n    ('tuple(x)',    'tuple'),\n\n    # other type constructors\n    ('int()',       'int'),\n    ('int(x)',      'int'),\n    ('str()',       'str'),\n    ('str(x)',      'str'),\n    ('float()',     'float'),\n    ('float(x)',    'float'),\n\n    # math operations\n    ('3 + 2',       'int'),\n    ('3 * 2',       'int'),\n    ('3 + 2.',      'float'),\n    ('3. + 2',      'float'),\n    ('3 / 2',       'float'),\n    ('\"a\" + \"b\"',   'str'),\n\n    # binary \"bool\" operations\n    ('3 and 2',     'int'),\n    ('3 or 2',      'int'),\n    ('3. and 2.',   'float'),\n    ('3. or 2.',    'float'),\n\n    # operations with known type\n    ('not x',       'bool'),\n    ('x is str',    'bool'),\n\n    # operations with assumptions\n    ('x in (1, 2, 3)',  'bool'),\n    ('x < 10',          'bool'),\n    ('~13',             'int'),\n    ('+13',             'int'),\n\n    # methods of builtins\n    ('\"\".join(x)',      'str'),\n    ('[1,2].count(1)',  'int'),\n    ('list(x).copy()',  'list'),\n    ('[].copy()',       'list'),\n    ('[].__iter__()',   'Iterator'),\n\n    # builtin functions\n    ('len(x)',          'int'),\n    ('oct(20)',         'str'),\n\n    # comprehensions\n    ('[x for x in y]',      'list'),\n    ('{x for x in y}',      'set'),\n    ('{x: y for x in z}',   'dict'),\n    ('(x for x in y)',      'Iterator'),\n\n    # misc\n    ('Some(x)',             'Some'),\n])\ndef test_expr(expr, type):\n    node = astroid.extract_node(f'None\\n{expr}')\n    t = get_type(node)\n    assert t is not None\n    assert t.annotation == type\n\n\n@pytest.mark.parametrize('expr', [\n    'min(x)',\n    'x',\n    'X',\n    'WAT',\n    'wat()',\n    'WAT()',\n    '+x',\n    'x + y',\n    '1 + y',\n    'x + 1',\n    '\"a\" + 1',\n    'str.wat',\n    '\"hi\".wat',\n    'None.hi',\n    'None.hi()',\n    '\"hi\".wat()',\n    'wat.wat',\n    'super().something()',\n    'len(x).something()',\n    '[].__getitem__(x)',\n    'x or y',\n    'x and y',\n    'x = None; x = b(); x',\n    'def g() -> x: pass; g()',\n])\ndef test_cannot_infer_expr(expr):\n    node = astroid.extract_node(expr)\n    assert get_type(node) is None\n\n\n@pytest.mark.parametrize('setup, expr, type', [\n    ('import math',                 'math.sin(x)',  'float'),\n    ('from math import sin',        'sin(x)',       'float'),\n    ('my_list = list',              'my_list(x)',   'list'),\n    ('def g(x): return 0',          'g(x)',         'int'),\n    ('x = 13',                      'x',            'int'),\n    ('x = 1\\nif x:\\n  x=True',      'x',            'int | bool'),\n    ('from datetime import *',      'date(1,2,3)',  'date'),\n])\ndef test_astroid_inference(setup, expr, type):\n    stmt = astroid.parse(f'{setup}\\n{expr}').body[-1]\n    assert isinstance(stmt, astroid.Expr)\n    t = get_type(stmt.value)\n    assert t is not None\n    assert t.annotation == type\n\n\n@pytest.mark.parametrize('sig, type', [\n    ('a: int', 'int'),\n    ('b, a: int, c', 'int'),\n    ('b: float, a: int, c: float', 'int'),\n    ('*, a: int', 'int'),\n    ('a: int, /', 'int'),\n    ('a: list', 'list'),\n\n    # *args and **kwargs\n    ('*a: int', 'tuple[int]'),\n    ('*a: garbage', 'tuple'),\n    ('*a', 'tuple'),\n    ('**a: int', 'dict[str, int]'),\n    ('**a: garbage', 'dict[str, Any]'),\n    ('**a', 'dict[str, Any]'),\n\n    # parametrized generics\n    ('a: list[str]', 'list[str]'),\n    ('a: list[garbage]', 'list'),\n    ('a: dict[str, int]', 'dict[str, int]'),\n    ('a: tuple[str, int, float]', 'tuple[str, int, float]'),\n    ('a: tuple[str, garbage]', 'tuple'),\n])\ndef test_infer_type_from_signature(sig, type):\n    given = f\"\"\"\n        def f({sig}):\n            return a\n    \"\"\"\n    func = astroid.parse(given).body[-1]\n    assert isinstance(func, astroid.FunctionDef)\n    stmt = func.body[-1]\n    assert isinstance(stmt, astroid.Return)\n    t = get_type(stmt)\n    assert t is not None\n    assert t.annotation == type\n\n\n@pytest.mark.parametrize('sig', [\n    '',\n    'b',\n    'b: int',\n    'a',\n    'a: garbage',\n    'a: garbage[int]',\n])\ndef test_cannot_infer_type_from_signature(sig):\n    given = f\"\"\"\n        def f({sig}):\n            return a\n    \"\"\"\n    func = astroid.parse(given).body[-1]\n    assert isinstance(func, astroid.FunctionDef)\n    stmt = func.body[-1]\n    assert isinstance(stmt, astroid.Return)\n    t = get_type(stmt)\n    assert t is None\n",
+        "tests/test_type.py": "from __future__ import annotations\n\nimport pytest\n\nfrom astypes import Type\n\n\nt = Type.new\n\n\ndef u(*args):\n    new_args = []\n    for arg in args:\n        if isinstance(arg, str):\n            arg = t(arg)\n        new_args.append(arg)\n    return t('Union', args=new_args)\n\n\n@pytest.mark.parametrize('left, right, result', [\n    # simplify the same type twice\n    ('float',   'float',    'float'),\n    ('str',     'str',      'str'),\n\n    # simplify int+float\n    ('float',   'int',      'float'),\n    ('int',     'float',    'float'),\n    ('int',     'int',      'int'),\n\n    # simplify one unknown\n    ('',        'int',      'int'),\n    ('int',     '',         'int'),\n    ('',        '',         ''),\n\n    # actual unions\n    ('str',     'int',      u('str', 'int')),\n    ('int',     'str',      u('int', 'str')),\n    ('int',     'None',     u('int', 'None')),\n    ('None',    'int',      u('int', 'None')),\n\n    # unwrap nested unions\n    (u('str', 'bool'), 'int', u('str', 'bool', 'int')),\n    ('int', u('str', 'bool'), u('int', 'str', 'bool')),\n    (u('str', 'bool'), u('int', 'bytes'), u('str', 'bool', 'int', 'bytes')),\n    (u('str', 'float'), 'int', u('str', 'float')),\n    (u('float', 'str'), 'int', u('float', 'str')),\n])\ndef test_merge(left, right, result):\n    if isinstance(left, str):\n        left = t(left)\n    if isinstance(right, str):\n        right = t(right)\n    if isinstance(result, str):\n        result = t(result)\n    assert left.merge(right) == result\n\n\n@pytest.mark.parametrize('given, expected', [\n    (t('int'),                      'int'),\n    (u('int', 'str'),               'int | str'),\n    (t('list', args=[t('int')]),    'list[int]'),\n    (t(''),                         'Any'),\n])\ndef test_annotation(given: Type, expected: str):\n    assert given.annotation == expected\n    assert given.signature == expected\n\n\n@pytest.mark.parametrize('given, expected', [\n    (t(''), []),\n    (t('int'), []),\n    (\n        t('Iterator', module='typing'),\n        ['from typing import Iterator'],\n    ),\n    (\n        t('list', args=[t('Iterator', module='typing')]),\n        ['from typing import Iterator'],\n    ),\n    (\n        u('list', t('Iterator', module='typing')),\n        ['from typing import Iterator'],\n    ),\n])\ndef test_imports(given: Type, expected: str):\n    assert given.imports == frozenset(expected)\n    assert given.assumptions == frozenset()\n\n\n@pytest.mark.parametrize('left, right, expected', [\n    (t('int'), t('int'), True),\n    (t('Any'), t('int'), True),\n    (t('object'), t('int'), True),\n    (t('float'), t('int'), True),\n    (u('int', 'str'), t('int'), True),\n    (u('str', 'int'), t('int'), True),\n\n    (t('str'), t('int'), False),\n    (t('int'), t('float'), False),\n    (u('str', 'int'), t('bytes'), False),\n])\ndef test_supertype_of(left: Type, right: Type, expected: bool):\n    assert left.supertype_of(right) is expected\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "orsinium-labs/astypes",
+  "repository_url": "https://github.com/orsinium-labs/astypes",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires = [\"flit_core >=3.2,<4\"]\nbuild-backend = \"flit_core.buildapi\"\n\n[project]\nname = \"astypes\"\nauthors = [\n    {name = \"Gram\", email = \"git@orsinium.dev\"},\n]\nlicense = {file = \"LICENSE\"}\nreadme = \"README.md\"\nrequires-python = \">=3.8\"\ndynamic = [\"version\", \"description\"]\nclassifiers = [\n    \"Development Status :: 5 - Production/Stable\",\n    \"Intended Audience :: Developers\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Programming Language :: Python\",\n    \"Typing :: Typed\",\n]\nkeywords = [\n    \"typing\",\n    \"annotations\",\n    \"type annotations\",\n    \"ast\",\n    \"astroid\",\n]\ndependencies = [\"astroid\", \"typeshed_client\"]\n\n[project.optional-dependencies]\ntest = [\n    \"pytest\",\n    \"pytest-cov\",\n]\nlint = [\n    \"flake8\",\n    \"isort\",\n    \"mypy\",\n    \"types-protobuf\",\n    \"unify\",\n]\n\n[project.urls]\nSource = \"https://github.com/orsinium-labs/astypes\"\n\n[tool.mypy]\nfiles = [\"astypes\"]\npython_version = 3.8\nignore_missing_imports = true\n# follow_imports = \"silent\"\nshow_error_codes = true\ncheck_untyped_defs = true\nno_implicit_optional = true\nstrict_equality = true\nwarn_redundant_casts = true\nwarn_unused_ignores = true\n\n[tool.isort]\nprofile = \"django\"\nlines_after_imports = 2\nskip = \".venvs/\"\n\n[tool.pytest.ini_options]\naddopts = [\n    \"--cov=astypes\",\n    \"--cov-report=html\",\n    \"--cov-report=term-missing:skip-covered\",\n    \"--cov-fail-under=95\",\n]\n\n[tool.coverage.report]\nexclude_lines = [\n    \"pragma: no cover\",\n    \"if TYPE_CHECKING\",\n    \"    pass\",\n    \"except ImportError:\",\n]\n\n[tool.coverage.run]\nbranch = true\n",
+      "setup.cfg": "[flake8]\nmax-line-length = 90\nignore = E241\nexclude =\n    .venvs/\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires = [\"flit_core >=3.2,<4\"]\nbuild-backend = \"flit_core.buildapi\"\n\n[project]\nname = \"astypes\"\nauthors = [\n    {name = \"Gram\", email = \"git@orsinium.dev\"},\n]\nlicense = {file = \"LICENSE\"}\nreadme = \"README.md\"\nrequires-python = \">=3.8\"\ndynamic = [\"version\", \"description\"]\nclassifiers = [\n    \"Development Status :: 5 - Production/Stable\",\n    \"Intended Audience :: Developers\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Programming Language :: Python\",\n    \"Typing :: Typed\",\n]\nkeywords = [\n    \"typing\",\n    \"annotations\",\n    \"type annotations\",\n    \"ast\",\n    \"astroid\",\n]\ndependencies = [\"astroid\", \"typeshed_client\"]\n\n[project.optional-dependencies]\ntest = [\n    \"pytest\",\n    \"pytest-cov\",\n]\nlint = [\n    \"flake8\",\n    \"isort\",\n    \"mypy\",\n    \"types-protobuf\",\n    \"unify\",\n]\n\n[project.urls]\nSource = \"https://github.com/orsinium-labs/astypes\"\n\n[tool.mypy]\nfiles = [\"astypes\"]\npython_version = 3.8\nignore_missing_imports = true\n# follow_imports = \"silent\"\nshow_error_codes = true\ncheck_untyped_defs = true\nno_implicit_optional = true\nstrict_equality = true\nwarn_redundant_casts = true\nwarn_unused_ignores = true\n\n[tool.isort]\nprofile = \"django\"\nlines_after_imports = 2\nskip = \".venvs/\"\n\n[tool.pytest.ini_options]\naddopts = [\n    \"--cov=astypes\",\n    \"--cov-report=html\",\n    \"--cov-report=term-missing:skip-covered\",\n    \"--cov-fail-under=95\",\n]\n\n[tool.coverage.report]\nexclude_lines = [\n    \"pragma: no cover\",\n    \"if TYPE_CHECKING\",\n    \"    pass\",\n    \"except ImportError:\",\n]\n\n[tool.coverage.run]\nbranch = true\n",
+      "setup.cfg": "[flake8]\nmax-line-length = 90\nignore = E241\nexclude =\n    .venvs/\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSAyOWQzNzM1OWJiZThlMmY0MzkwN2VlNjlkZjRkZWE3YjczNDI5ZDAyCnBhcmVudCAzN2I0MTYyNWQ4NGU2Yzg3ZTQxNzVhNzk3ODcyZDBiYmI2MzYxYjE0CmF1dGhvciBncmFtIDxnaXRAb3JzaW5pdW0uZGV2PiAxNjc4OTgzNTk5ICswMTAwCmNvbW1pdHRlciBncmFtIDxnaXRAb3JzaW5pdW0uZGV2PiAxNjc4OTgzNTk5ICswMTAwCgphbGlhcyBfZGF0ZXRpbWUK",
+      "receipt": {
+        "commit": {
+          "message": "alias _datetime\n",
+          "parents": [
+            {
+              "sha": "37b41625d84e6c87e4175a797872d0bbb6361b14"
+            }
+          ],
+          "sha": "978436056103066ef1c766920dc4923d21775ca6",
+          "tree": {
+            "sha": "29d37359bbe8e2f43907ee69df4dea7b73429d02"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "b355ff26425c8808166352f0e1fe1cc521eba687144db0ec2af177f35e33119c",
+          "spdx": "MIT",
+          "text": "MIT License\n\n 2022 Gram\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included\nin all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "astypes/__init__.py": "ef6a97e246bfd60f43502a14cfd139de0699670290fe57ccb95a3d11bd108032",
+          "astypes/_ass.py": "c14800460b66fc7c55a6826dc7fa0f5a766b3a83d5c5503a46869a2e657d9dbf",
+          "astypes/_ast.py": "0832bedc5c07a65938ef3202ce3bc8f32e0efb1e67cd9d38c02445b795e3805a",
+          "astypes/_handlers.py": "04be76d66f9bed536766d4504740e12cafc1de83f34fb539d00fc4903ceac2e0",
+          "astypes/_helpers.py": "8e217dc05d852fe4e9761f1da8e88e581cf629f1ba8a00c7e664fe2ee7e5dcac",
+          "astypes/_type.py": "5de00fe563164905c1ac29f31d35c4c1a1d6e454f8182f05b7aa71d95d24c081",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_ast.py": "126ef21d63b04b22ae646066b6d261c3f68a16794a913fd804b8bd605f9aa1ad",
+          "tests/test_handlers.py": "62dac3d4cdce24f4fac0264bd3f0d0e3b21e5b48de579220166e77203cb68e4b",
+          "tests/test_type.py": "7d5e73c84c32144e1b70eb52339757417f2d0884b1ed288fc3a2343e5da8b0fc"
+        },
+        "tree": {
+          "sha": "29d37359bbe8e2f43907ee69df4dea7b73429d02",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "0e4698fbeb56bce22834a705f66fb37ae9803f46",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "466ae67e22aa9defe002a1432339b2f905a1265c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/main.yml",
+              "sha": "59b70e1799adf99d0d8fb43d5e851bc97909934b",
+              "size": 1121,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "b56a470609f5c70a618bb12b6e1813c000feae40",
+              "size": 70,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".markdownlint.yaml",
+              "sha": "7fabf3883abae073fd7ec9aa85c75bfdc2f8f1a9",
+              "size": 277,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "6a48a7fe73fe7adefe61070a588fe98514d1ad60",
+              "size": 1048,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "ff430676e7231a667bb0a4cff14306e2c592096c",
+              "size": 2137,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Taskfile.yml",
+              "sha": "79d06a165507b93f88be2f34cb86d63e9f250440",
+              "size": 2959,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "astypes",
+              "sha": "ede92a3e3251262e72239ef2bb8dc30a8db74d9e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "astypes/__init__.py",
+              "sha": "3634a322251a0ea25f3e0f997067e8c870f89b39",
+              "size": 215,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "astypes/_ass.py",
+              "sha": "b3b6a1ee4ea8b6d990fa5ede9cd34f733e066ae1",
+              "size": 1055,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "astypes/_ast.py",
+              "sha": "aac94c5a44ba8d82d6643e2aad460ffe78a0d60a",
+              "size": 1912,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "astypes/_handlers.py",
+              "sha": "30a72d95421208b1a13db9a809cb3197bf887644",
+              "size": 8580,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "astypes/_helpers.py",
+              "sha": "f49f7f055935d2e56d60ca579970cd6b4fbee5c9",
+              "size": 3527,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "astypes/_type.py",
+              "sha": "f2749898d83310e2482da83e345357f9bf29ea81",
+              "size": 5490,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "astypes/py.typed",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "179dc9478ea626de98ab1a19fc09039c05d7e5c0",
+              "size": 1550,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "5ead8bd32db4cd652831c37155f4b763f5db1949",
+              "size": 66,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "96148aa8f2d33f7af1f1e27427d6ac91cdb08e02",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_ast.py",
+              "sha": "b1ee5b7a144650b2c9e63392d2e0aa233e53051d",
+              "size": 819,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_handlers.py",
+              "sha": "33a9cad2a059c2be6522c22b95b076751a274151",
+              "size": 4976,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_type.py",
+              "sha": "7a841ac5d365368d9adb3da7aa30ae8d363066bc",
+              "size": 2870,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA0ZDA5MGM5MmFkNzlkNTZjOThlNTA1ODcxNzZlMGI4ZTU0YjUzZWFjCnBhcmVudCA5Nzg0MzYwNTYxMDMwNjZlZjFjNzY2OTIwZGM0OTIzZDIxNzc1Y2E2CnBhcmVudCAyNTUyNjVlOTAxODViYjU4YWZlODc1M2Y5MDc0N2E5MmFjNzQxNjgxCmF1dGhvciBHcmFtIDxnaXRAb3JzaW5pdW0uZGV2PiAxNjc5MDM5ODQ2ICswMTAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTY3OTAzOTg0NiArMDEwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogd3NCY0JBQUJDQUFRQlFKa0ZCMW1DUkJLN2hqNE92M3JJd0FBcFJJSUFES0dZQzBVazd6OGN3L0l5eDRiaWV3QwogZElzdXJsRVR3SnBlUW93d3JBeTBLWGtkQUhqUzlKNk9GM2F1SU9nYy9vRUJUNmkzMjZDdjNqOG1wMDZQV0NxYwogeW9lQlFEUGRnRzZYZzhDdDhTSGNSREhiWks5WXFjVlN2Vmo4VjR1bEtETTBkck0yTjRIQ3ltY1FkLzQwUjluYwogVkw5TWExS1lBb3ZuOTFlaDZYcnFVeVlCYk9FODNmY1d4Nm10cFhaazY0WkhPdFNzQ2d2dXpmRWJBc1dtQVB0cAogSTF6ZStnOE9RdVlUNHZUVjZhS2FBNTdVS3lSdVkyalFBY3R4K3dpeWRobzQ0ZDdTSGlmWU5EZDA3MEM0aDYrRwogVjVnbU51ZUN1YXhyZlg0KzQ5UkJJWXA4TUExTzdsSzhZMGo1YnFrbC8wNjQ2cWI5VzU5dXFDUm9MUTU2ZHJNPQogPTVsbXIKIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQogCgpNZXJnZSBwdWxsIHJlcXVlc3QgIzUgZnJvbSBvcnNpbml1bS1sYWJzL3JlZmluZS1nZW5lcmljLWxpdGVyYWxzCgpSZWZpbmUgbGl0ZXJhbHM=",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #5 from orsinium-labs/refine-generic-literals\n\nRefine literals",
+          "parents": [
+            {
+              "sha": "978436056103066ef1c766920dc4923d21775ca6"
+            },
+            {
+              "sha": "255265e90185bb58afe8753f90747a92ac741681"
+            }
+          ],
+          "sha": "7de28f7eb79ecd8d1f9f1d9b9a133ae04bd684c4",
+          "tree": {
+            "sha": "4d090c92ad79d56c98e50587176e0b8e54b53eac"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "b355ff26425c8808166352f0e1fe1cc521eba687144db0ec2af177f35e33119c",
+          "spdx": "MIT",
+          "text": "MIT License\n\n 2022 Gram\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included\nin all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "astypes/__init__.py": "ef6a97e246bfd60f43502a14cfd139de0699670290fe57ccb95a3d11bd108032",
+          "astypes/_ass.py": "c14800460b66fc7c55a6826dc7fa0f5a766b3a83d5c5503a46869a2e657d9dbf",
+          "astypes/_ast.py": "0832bedc5c07a65938ef3202ce3bc8f32e0efb1e67cd9d38c02445b795e3805a",
+          "astypes/_handlers.py": "abbbfb2b110a6bb0e152a2e03c656e57ed5b99c12822f4d41c6cff32ec0ffd04",
+          "astypes/_helpers.py": "8e217dc05d852fe4e9761f1da8e88e581cf629f1ba8a00c7e664fe2ee7e5dcac",
+          "astypes/_type.py": "5de00fe563164905c1ac29f31d35c4c1a1d6e454f8182f05b7aa71d95d24c081",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_ast.py": "126ef21d63b04b22ae646066b6d261c3f68a16794a913fd804b8bd605f9aa1ad",
+          "tests/test_handlers.py": "437fe091b55554f315d109246b1ff640e2d25d9d23401acb920bf743a851d8f5",
+          "tests/test_type.py": "7d5e73c84c32144e1b70eb52339757417f2d0884b1ed288fc3a2343e5da8b0fc"
+        },
+        "tree": {
+          "sha": "4d090c92ad79d56c98e50587176e0b8e54b53eac",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "0e4698fbeb56bce22834a705f66fb37ae9803f46",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "466ae67e22aa9defe002a1432339b2f905a1265c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/main.yml",
+              "sha": "59b70e1799adf99d0d8fb43d5e851bc97909934b",
+              "size": 1121,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "b56a470609f5c70a618bb12b6e1813c000feae40",
+              "size": 70,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".markdownlint.yaml",
+              "sha": "7fabf3883abae073fd7ec9aa85c75bfdc2f8f1a9",
+              "size": 277,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "6a48a7fe73fe7adefe61070a588fe98514d1ad60",
+              "size": 1048,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "c76be70c0a291d6d65f36ac9cacbbf1f7a2d0cdf",
+              "size": 2138,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Taskfile.yml",
+              "sha": "79d06a165507b93f88be2f34cb86d63e9f250440",
+              "size": 2959,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "astypes",
+              "sha": "bd8725d60aaf7dd0ca422f7072fc31394bec213b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "astypes/__init__.py",
+              "sha": "3634a322251a0ea25f3e0f997067e8c870f89b39",
+              "size": 215,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "astypes/_ass.py",
+              "sha": "b3b6a1ee4ea8b6d990fa5ede9cd34f733e066ae1",
+              "size": 1055,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "astypes/_ast.py",
+              "sha": "aac94c5a44ba8d82d6643e2aad460ffe78a0d60a",
+              "size": 1912,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "astypes/_handlers.py",
+              "sha": "a80d9c852e6f2e6c8dca576d2892934b6d107575",
+              "size": 10223,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "astypes/_helpers.py",
+              "sha": "f49f7f055935d2e56d60ca579970cd6b4fbee5c9",
+              "size": 3527,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "astypes/_type.py",
+              "sha": "f2749898d83310e2482da83e345357f9bf29ea81",
+              "size": 5490,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "astypes/py.typed",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "179dc9478ea626de98ab1a19fc09039c05d7e5c0",
+              "size": 1550,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "5ead8bd32db4cd652831c37155f4b763f5db1949",
+              "size": 66,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "a1a7245cbbae127f15207aec37ee7584e676fa91",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_ast.py",
+              "sha": "b1ee5b7a144650b2c9e63392d2e0aa233e53051d",
+              "size": 819,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_handlers.py",
+              "sha": "5792c1355af1a3835aa5d1695239f9acf7a5dbfa",
+              "size": 5635,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_type.py",
+              "sha": "7a841ac5d365368d9adb3da7aa30ae8d363066bc",
+              "size": 2870,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

@@ -1,0 +1,727 @@
+{
+  "change_url": "https://github.com/SeraphicCorp/py-switchbot-api/commit/6304b6abe65d87a50ad5c76e8da92163a03facde",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_client.py::test_client_error",
+        "tests/test_client.py::test_device_list",
+        "tests/test_client.py::test_device_status",
+        "tests/test_client.py::test_device_status_ir_remote",
+        "tests/test_client.py::test_providing_session",
+        "tests/test_client.py::test_using_default_session"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 6,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_client.py::test_client_error",
+        "tests/test_client.py::test_device_list",
+        "tests/test_client.py::test_device_status",
+        "tests/test_client.py::test_device_status_ir_remote",
+        "tests/test_client.py::test_providing_session",
+        "tests/test_client.py::test_using_default_session"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 6,
+      "unparseable_files": []
+    }
+  },
+  "id": "life_device",
+  "inputs": {
+    "base": {
+      "files": {
+        "switchbot_api/__init__.py": "\"\"\"Tools to query the SwitchBot API.\"\"\"\n\nfrom __future__ import annotations\n\nimport base64\nfrom dataclasses import dataclass\nimport hashlib\nimport hmac\nimport logging\nimport socket\nimport time\nfrom typing import Any, Self\nimport uuid\n\nfrom aiohttp import ClientError, ClientResponseError, ClientSession\nfrom aiohttp.hdrs import METH_GET, METH_POST\nfrom Crypto.Cipher import AES\nfrom Crypto.Util.Padding import unpad\n\nfrom switchbot_api.commands import (\n    AirConditionerCommands,\n    AirPurifierCommands,\n    ArtFrameCommands,\n    BatteryCirculatorFanCommands,\n    BlindTiltCommands,\n    BotCommands,\n    CeilingLightCommands,\n    Commands,\n    CommonCommands,\n    CurtainCommands,\n    DoorBellCommands,\n    DVDCommands,\n    FanCommands,\n    HumidifierCommands,\n    HumidifierV2Commands,\n    KataFriendsCommands,\n    KeyPadCommands,\n    LightCommands,\n    LockCommands,\n    LockV2Commands,\n    LockV3Commands,\n    OthersCommands,\n    RGBICWWCeilingLightCommands,\n    RGBWLightCommands,\n    RGBWWLightCommands,\n    RollerShadeCommands,\n    SmartRadiatorThermostatCommands,\n    SpeakerCommands,\n    Switch2PMCommands,\n    SwitchCommands,\n    T,\n    TVCommands,\n    VacuumCleanerV2Commands,\n    VacuumCleanerV3Commands,\n    VacuumCommands,\n)\nfrom switchbot_api.exceptions import (\n    SwitchBotAuthenticationError,\n    SwitchBotConnectionError,\n    SwitchBotDeviceOfflineError,\n    SwitchBotDeviceRequestError,\n    SwitchBotError,\n)\nfrom switchbot_api.models import (\n    AirPurifierFanGear,\n    AirPurifierMode,\n    AirPurifierModeV2,\n    BatteryCirculatorFan2ProMode,\n    BatteryCirculatorFanMode,\n    BatteryLevel,\n    Humidifier2Mode,\n    KataFriendsHospitalizedStatus,\n    KataFriendsMode,\n    KataFriendsWorkStatus,\n    PowerState,\n    SmartRadiatorThermostatMode,\n    Switch,\n    SwitchbotCloudDeviceLockState,\n    VacuumCleanMode,\n    VacuumFanSpeed,\n    VacuumFanSpeedV2,\n)\n\n__all__ = [\n    \"AirConditionerCommands\",\n    \"AirPurifierCommands\",\n    \"AirPurifierFanGear\",\n    \"AirPurifierMode\",\n    \"AirPurifierModeV2\",\n    \"ArtFrameCommands\",\n    \"BatteryCirculatorFan2ProMode\",\n    \"BatteryCirculatorFanCommands\",\n    \"BatteryCirculatorFanMode\",\n    \"BatteryLevel\",\n    \"BlindTiltCommands\",\n    \"BotCommands\",\n    \"CeilingLightCommands\",\n    \"Commands\",\n    \"CommonCommands\",\n    \"CurtainCommands\",\n    \"DVDCommands\",\n    \"Device\",\n    \"DoorBellCommands\",\n    \"FanCommands\",\n    \"Humidifier2Mode\",\n    \"HumidifierCommands\",\n    \"HumidifierV2Commands\",\n    \"KataFriendsCommands\",\n    \"KataFriendsHospitalizedStatus\",\n    \"KataFriendsMode\",\n    \"KataFriendsWorkStatus\",\n    \"KeyPadCommands\",\n    \"LightCommands\",\n    \"LockCommands\",\n    \"LockV2Commands\",\n    \"LockV3Commands\",\n    \"OthersCommands\",\n    \"PowerState\",\n    \"RGBICWWCeilingLightCommands\",\n    \"RGBWLightCommands\",\n    \"RGBWWLightCommands\",\n    \"Remote\",\n    \"RollerShadeCommands\",\n    \"SmartRadiatorThermostatCommands\",\n    \"SmartRadiatorThermostatMode\",\n    \"SpeakerCommands\",\n    \"Switch\",\n    \"Switch2PMCommands\",\n    \"SwitchBotAPI\",\n    \"SwitchBotAuthenticationError\",\n    \"SwitchBotConnectionError\",\n    \"SwitchBotDeviceOfflineError\",\n    \"SwitchBotDeviceRequestError\",\n    \"SwitchBotError\",\n    \"SwitchCommands\",\n    \"SwitchbotCloudDeviceLockState\",\n    \"T\",\n    \"TVCommands\",\n    \"VacuumCleanMode\",\n    \"VacuumCleanerV2Commands\",\n    \"VacuumCleanerV3Commands\",\n    \"VacuumCommands\",\n    \"VacuumFanSpeed\",\n    \"VacuumFanSpeedV2\",\n]\n\n_API_HOST = \"https://api.switch-bot.com\"\n\n_LOGGER = logging.getLogger(__name__)\nNON_OBSERVED_REMOTE_TYPES = [\"Others\"]\n\n\n@dataclass\nclass Device:\n    \"\"\"Device.\"\"\"\n\n    device_id: str\n    device_name: str\n    device_type: str\n    hub_device_id: str\n    group: bool\n    master: bool | None\n\n    def __init__(self, **kwargs: Any) -> None:\n        \"\"\"Initialize.\"\"\"\n        self.device_id = kwargs[\"deviceId\"]\n        self.device_name = kwargs[\"deviceName\"]\n        self.device_type = kwargs.get(\"deviceType\", \"-\")\n        self.hub_device_id = kwargs[\"hubDeviceId\"]\n        self.group = kwargs.get(\"group\", False)\n        self.master = kwargs.get(\"master\")\n\n\n@dataclass\nclass Remote:\n    \"\"\"Remote device.\"\"\"\n\n    device_id: str\n    device_name: str\n    device_type: str\n    hub_device_id: str\n\n    def __init__(self, **kwargs: Any) -> None:\n        \"\"\"Initialize.\"\"\"\n        self.device_id = kwargs[\"deviceId\"]\n        self.device_name = kwargs[\"deviceName\"]\n        self.device_type = kwargs.get(\"remoteType\", \"-\")\n        self.hub_device_id = kwargs[\"hubDeviceId\"]\n\n\nclass SwitchBotAPI:\n    \"\"\"SwitchBot API.\"\"\"\n\n    _close_session: bool = False\n\n    def __init__(\n        self, token: str, secret: str, session: ClientSession | None = None\n    ) -> None:\n        \"\"\"Initialize.\"\"\"\n        self.token = token\n        self.secret = secret\n        self.session = session\n\n    def make_headers(self, token: str, secret: str) -> dict[str, Any]:\n        \"\"\"Make headers.\"\"\"\n        nonce = uuid.uuid4()\n        timestamp = int(round(time.time() * 1000))\n        string_to_sign = bytes(f\"{token}{timestamp}{nonce}\", \"utf-8\")\n        secret_bytes = bytes(secret, \"utf-8\")\n\n        sign = base64.b64encode(\n            hmac.new(\n                secret_bytes, msg=string_to_sign, digestmod=hashlib.sha256\n            ).digest()\n        )\n\n        return {\n            \"Authorization\": token,\n            \"Content-Type\": \"application/json\",\n            \"charset\": \"utf8\",\n            \"t\": str(timestamp),\n            \"sign\": str(sign, \"utf-8\"),\n            \"nonce\": str(nonce),\n        }\n\n    async def _request(\n        self, method: str, path: str, json: dict[str, Any] | None = None\n    ) -> dict[str, Any]:\n        if not self.session:\n            self.session = ClientSession()\n            self._close_session = True\n        try:\n            response = await self.session.request(\n                method,\n                f\"{_API_HOST}/v1.1/{path}\",\n                headers=self.make_headers(self.token, self.secret),\n                json=json,\n            )\n        except (\n            ClientError,\n            ClientResponseError,\n            socket.gaierror,\n        ) as exception:\n            msg = \"Error occurred while communicating with the SwitchBot API\"\n            raise SwitchBotConnectionError(msg) from exception\n        if response.status == 403:\n            raise SwitchBotAuthenticationError\n\n        body = await response.json()\n\n        if response.status >= 400:\n            _LOGGER.error(\"Error %d: %s\", response.status, body)\n            raise SwitchBotConnectionError\n\n        match body.get(\"statusCode\"):\n            case 100:\n                return body[\"body\"]  # type: ignore[no-any-return]\n            case 161 | 171:\n                # SwitchBot docs claim that 161 is the code for device\n                # being offline, and 171 for a _hub_ being offline.\n                # In testing, the Plug Mini (JP) return 171 when not\n                # online too.\n                raise SwitchBotDeviceOfflineError\n            case _:\n                _LOGGER.error(\"Error %d: %s\", response.status, body)\n                raise SwitchBotConnectionError\n\n    async def list_devices(self) -> list[Device | Remote]:\n        \"\"\"List devices.\"\"\"\n        body = await self._request(METH_GET, \"devices\")\n        _LOGGER.debug(\"Devices: %s\", body)\n        devices = [Device(**device) for device in body.get(\"deviceList\")]  # type: ignore[union-attr]\n        remotes = [\n            Remote(**remote)\n            for remote in body.get(\"infraredRemoteList\")  # type: ignore[union-attr]\n            if remote.get(\"remoteType\") not in NON_OBSERVED_REMOTE_TYPES\n        ]\n        return [*devices, *remotes]\n\n    async def get_device(self, device_id: str) -> dict[str, Any]:\n        \"\"\"Get target device.\"\"\"\n        body = await self._request(METH_GET, \"devices\")\n        for device in body[\"deviceList\"]:\n            if device_id == device[\"deviceId\"]:\n                return device  # type: ignore[no-any-return]\n        return {}\n\n    async def get_status(self, device_id: str) -> dict[str, Any]:\n        \"\"\"No status for IR devices.\"\"\"\n        response = await self._request(METH_GET, f\"devices/{device_id}/status\")\n\n        device_type = response.get(\"deviceType\")\n        if device_type and device_type in KeyPadCommands.get_supported_devices():\n            return await self.get_device(device_id)\n        return response\n\n    async def get_webook_configuration(self) -> dict[str, Any]:\n        \"\"\"List webhooks.\"\"\"\n        json = {\"action\": \"queryUrl\"}\n        return await self._request(METH_POST, \"webhook/queryWebhook\", json=json)\n\n    async def setup_webhook(self, url: str) -> None:\n        \"\"\"Set up webhook to receive device status updates.\"\"\"\n        json = {\"deviceList\": \"ALL\", \"action\": \"setupWebhook\", \"url\": url}\n        await self._request(METH_POST, \"webhook/setupWebhook\", json=json)\n\n    async def delete_webhook(self, url: str) -> None:\n        \"\"\"Delete webhook.\"\"\"\n        json = {\"action\": \"deleteWebhook\", \"url\": url}\n        await self._request(METH_POST, \"webhook/deleteWebhook\", json=json)\n\n    async def send_command(\n        self,\n        device_id: str,\n        command: T | str,\n        command_type: str = \"command\",\n        parameters: dict | str = \"default\",  # type: ignore[type-arg]\n    ) -> None:\n        \"\"\"Send command to device.\n\n        Args:\n            device_id (str): The ID of the device.\n            command (string | extends CommonCommands): The command to be sent.\n            command_type (str, optional): The type of the command.\n            Defaults to \"command\".\n            parameters (dict | str, optional): The parameters for the command.\n            Defaults to \"default\".\n\n        Example JSON:\n            {\n                \"commandType\": \"customize\",\n                \"command\": \"ボタン\", // the name of the customized button\n                \"parameter\": \"default\"\n            }\n\n        \"\"\"\n        json = {\n            \"commandType\": command_type,\n            \"command\": command.value if isinstance(command, Commands) else command,\n            \"parameter\": parameters,\n        }\n        await self._request(METH_POST, f\"devices/{device_id}/commands\", json=json)\n\n    async def close(self) -> None:\n        \"\"\"Close the client session.\"\"\"\n        if self.session and self._close_session:\n            await self.session.close()\n\n    def aes_128_cbc_decrypt(self, encrypt_text: str, aes_iv: str) -> str:\n        \"\"\"Aes 128 cbc decrypt.\n\n        Args:\n            encrypt_text (str):\n            aes_iv (str):\n\n        Notes :  only for [Keypad, Keypad Touch, Keypad Vision, Keypad Vision Pro]\n\n        \"\"\"\n        encrypt_bytes = base64.b64decode(encrypt_text)\n        cipher = AES.new(\n            bytes.fromhex(self.secret), AES.MODE_CBC, bytes.fromhex(aes_iv)\n        )\n        decrypt_bytes = unpad(cipher.decrypt(encrypt_bytes), AES.block_size)\n        return decrypt_bytes.decode(\"utf-8\")\n\n    async def __aenter__(self) -> Self:\n        \"\"\"Async enter.\n\n        Returns\n        -------\n            The SwitchBotAPI object.\n\n        \"\"\"\n        return self\n\n    async def __aexit__(self, *_exc_info: object) -> None:\n        \"\"\"Async exit.\n\n        Args:\n        ----\n            _exc_info: Exec type.\n\n        \"\"\"\n        await self.close()\n",
+        "switchbot_api/commands.py": "\"\"\"Base Commands for SwitchBot API.\"\"\"\n\nfrom __future__ import annotations\n\nfrom enum import Enum\nfrom typing import TypeVar\n\n\nclass Commands(Enum):\n    \"\"\"Base command class.\"\"\"\n\n    @classmethod\n    def is_supported(cls, device_type: str) -> bool:\n        \"\"\"Is this commands supported this device type.\"\"\"\n        return device_type in cls.get_supported_devices()\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return []\n\n\nclass CommonCommands(Commands):\n    \"\"\"Common commands.\"\"\"\n\n    ON = \"turnOn\"\n    OFF = \"turnOff\"\n    TOGGLE = \"toggle\"\n    PRESS = \"press\"\n\n    # Considering the wide range of CommonCommands, they are not inherited here.\n    @classmethod\n    def is_supported(cls, device_type: str) -> bool:\n        \"\"\"Is this commands supported this device type.\"\"\"\n        error_msg = \"CommonCommands not implement this method\"\n        raise NotImplementedError(error_msg)\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        error_msg = \"CommonCommands not implement this method\"\n        raise NotImplementedError(error_msg)\n\n\nclass BotCommands(Commands):\n    \"\"\"Bot commands.\"\"\"\n\n    PRESS = \"press\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Bot\"]\n\n\nclass OthersCommands(Commands):\n    \"\"\"Others commands.\"\"\"\n\n    CUSTOMIZE = \"customize\"  # Command {user-defined button name}\n\n\nclass CurtainCommands(Commands):\n    \"\"\"Curtain & Curtain3  & Curtain4 commands.\"\"\"\n\n    SET_POSITION = \"setPosition\"  # parameter(str): index0,mode0,position0  e.g. 0,ff,80\n    PAUSE = \"pause\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Curtain\", \"Curtain 3\", \"Curtain 4\"]\n\n\nclass LockCommands(Commands):\n    \"\"\"Lock commands.\"\"\"\n\n    LOCK = \"lock\"\n    UNLOCK = \"unlock\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Smart Lock\", \"Smart Lock Lite\", \"Smart Lock Pro\", \"Smart Lock Ultra\"]\n\n\nclass LockV2Commands(Commands):\n    \"\"\"Lock commands.\"\"\"\n\n    LOCK = \"lock\"\n    UNLOCK = \"unlock\"\n    DEADBOLT = \"deadbolt\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Smart Lock\", \"Smart Lock Pro\", \"Smart Lock Ultra\", \"Smart Lock Vision\"]\n\n\nclass LockV3Commands(Commands):\n    \"\"\"Lock commands.\"\"\"\n\n    LOCK = \"lock\"\n    UNLOCK = \"unlock\"\n    DEADBOLT = \"deadbolt\"\n    NIGHT_LATCH_UNLOCK = \"nightLatchUnlock\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Smart Lock Vision Pro\"]\n\n\nclass HumidifierCommands(Commands):\n    \"\"\"Humidifier commands.\"\"\"\n\n    # parameter: auto, set to Auto Mode\n    # 101, set atomization efficiency to 34%\n    # 102, set atomization efficiency to 67%\n    # 103, set atomization efficiency to 100%\n    SET_MODE = \"setMode\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Humidifier\"]\n\n\nclass HumidifierV2Commands(Commands):\n    \"\"\"Humidifier 2 commands.\"\"\"\n\n    SET_MODE = \"setMode\"\n    SET_CHILD_LOCK = \"setChildLock\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Humidifier 2\"]\n\n\nclass AirPurifierCommands(Commands):\n    \"\"\"Purifier commands.\"\"\"\n\n    # Supported Device list:\n    # Air Purifier VOC\n    # Air Purifier Table VOC\n    # Air Purifier PM2.5\n    # Air Purifier Table PM2.5\n\n    SET_MODE = \"setMode\"\n    SET_CHILD_LOCK = \"setChildLock\"\n    SET_LIGHT_COLOR = \"setLightColor\"\n    SET_BRIGHTNESS = \"setBrightness\"\n    SET_LIGHT_SENSOR = \"setLightSensor\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\n            \"Air Purifier VOC\",\n            \"Air Purifier Table VOC\",\n            \"Air Purifier PM2.5\",\n            \"Air Purifier Table PM2.5\",\n        ]\n\n\nclass AirConditionerCommands(Commands):\n    \"\"\"Air conditioner commands.\"\"\"\n\n    SET_ALL = \"setAll\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Air Conditioner\"]\n\n\nclass SwitchCommands(Commands):\n    \"\"\"Switch commands.\"\"\"\n\n    # Supported Device list:\n    # Relay Switch 1\n    # Relay Switch 1PM\n    SET_MODE = \"setMode\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Relay Switch 1\", \"Relay Switch 1PM\"]\n\n\nclass Switch2PMCommands(Commands):\n    \"\"\"Switch commands.\"\"\"\n\n    # Supported Device list:\n    # Relay Switch 2PM\n    SET_MODE = \"setMode\"\n    SET_POSITION = \"setPosition\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Relay Switch 2PM\"]\n\n\nclass RGBWLightCommands(Commands):\n    \"\"\"RGBWLight commands.\"\"\"\n\n    # Supported Device list:\n    # Strip Light\n    # RGBIC Neon Rope Light\n    # RGBIC Neon Wire Rope Light\n    SET_BRIGHTNESS = \"setBrightness\"\n    SET_COLOR = \"setColor\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Strip Light\", \"RGBIC Neon Rope Light\", \"RGBIC Neon Wire Rope Light\"]\n\n\nclass RGBWWLightCommands(Commands):\n    \"\"\"RGBWwLight commands.\"\"\"\n\n    # Supported Device list:\n    # Floor Lamp\n    # Strip Light 3\n    # Color Bulb\n    # RGBICWW Floor Lamp\n    # RGBICWW Strip Light\n    SET_BRIGHTNESS = \"setBrightness\"\n    SET_COLOR = \"setColor\"\n    SET_COLOR_TEMPERATURE = \"setColorTemperature\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\n            \"Strip Light 3\",\n            \"Floor Lamp\",\n            \"Color Bulb\",\n            \"RGBICWW Floor Lamp\",\n            \"RGBICWW Strip Light\",\n            \"Permanent Outdoor Lights\",\n            \"RGBICWW Light Bars\",\n        ]\n\n\nclass CeilingLightCommands(Commands):\n    \"\"\"Ceiling light commands.\"\"\"\n\n    # 1-100\n    SET_BRIGHTNESS = \"setBrightness\"\n    # 2700-6500\n    SET_COLOR_TEMPERATURE = \"setColorTemperature\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Ceiling Light\", \"Ceiling Light Pro\"]\n\n\nclass RGBICWWCeilingLightCommands(Commands):\n    \"\"\"RGBICWW Ceiling Light commands.\n\n    The RGBICWW Ceiling Light has two independent sub-lights:\n    a main light (color temperature + brightness) and a\n    color light (RGB + brightness).\n    \"\"\"\n\n    TURN_ON_MAIN_LIGHT = \"turnOnMainLight\"\n    TURN_OFF_MAIN_LIGHT = \"turnOffMainLight\"\n    TURN_ON_COLOR_LIGHT = \"turnOnColorLight\"\n    TURN_OFF_COLOR_LIGHT = \"turnOffColorLight\"\n    # 1-100\n    SET_MAIN_LIGHT_BRIGHTNESS = \"setMainLightBrightness\"\n    # 2700-6500\n    SET_MAIN_LIGHT_COLOR_TEMP = \"setMainLightColorTemp\"\n    # 1-100\n    SET_COLOR_LIGHT_BRIGHTNESS = \"setColorLightBrightness\"\n    # R:G:B\n    SET_COLOR_LIGHT_RGB = \"setColorLightRGB\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"RGBICWW Ceiling Light\"]\n\n\nclass ArtFrameCommands(Commands):\n    \"\"\"AI Art Frame commands.\"\"\"\n\n    PREVIOUS = \"previous\"\n    NEXT = \"next\"\n    UPLOAD = \"uploadImage\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"AI Art Frame\", \"AI Art Frame Luma\"]\n\n\nclass DoorBellCommands(Commands):\n    \"\"\"Door Bell commands.\"\"\"\n\n    ENABLE = \"enableMotionDetection\"\n    DISABLE = \"disableMotionDetection\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Video Doorbell\"]\n\n\nclass VacuumCommands(Commands):\n    \"\"\"Vacuum commands.\"\"\"\n\n    START = \"start\"\n    STOP = \"stop\"\n    DOCK = \"dock\"\n    POW_LEVEL = \"PowLevel\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\n            \"K10+\",\n            \"K10+ Pro\",\n            \"Robot Vacuum Cleaner S1\",\n            \"Robot Vacuum Cleaner S1 Plus\",\n        ]\n\n\nclass VacuumCleanerV2Commands(Commands):\n    \"\"\"VacuumCleanerV2 commands.\"\"\"\n\n    # Supported Device list:\n    # K20+ Pro\n    # Robot Vacuum Cleaner K10+ Pro Combo\n    START_CLEAN = \"startClean\"\n    PAUSE = \"pause\"\n    DOCK = \"dock\"\n    SET_VOLUME = \"setVolume\"\n    CHANGE_PARAM = \"changeParam\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"K20+ Pro\", \"Robot Vacuum Cleaner K10+ Pro Combo\"]\n\n\nclass VacuumCleanerV3Commands(Commands):\n    \"\"\"VacuumCleanerV3 commands.\"\"\"\n\n    # Supported Device list:\n    # Floor Cleaning Robot S10\n    # S20\n    START_CLEAN = \"startClean\"\n    PAUSE = \"pause\"\n    DOCK = \"dock\"\n    SET_VOLUME = \"setVolume\"\n    CHANGE_PARAM = \"changeParam\"\n    ADD_WATER_FOR_HUMI = \"addWaterForHumi\"\n    SELF_CLEAN = \"selfClean\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Robot Vacuum Cleaner S10\", \"S20\"]\n\n\nclass BlindTiltCommands(Commands):\n    \"\"\"Blind Tilt commands.\"\"\"\n\n    SET_POSITION = \"setPosition\"\n    FULLY_OPEN = \"fullyOpen\"\n    CLOSE_UP = \"closeUp\"\n    CLOSE_DOWN = \"closeDown\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Blind Tilt\"]\n\n\nclass RollerShadeCommands(Commands):\n    \"\"\"Roller Shade commands.\"\"\"\n\n    SET_POSITION = \"setPosition\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Roller Shade\"]\n\n\nclass BatteryCirculatorFanCommands(Commands):\n    \"\"\"Command types for [Battery Circulator Fan] API.\"\"\"\n\n    SET_WIND_SPEED = \"setWindSpeed\"\n    SET_WIND_MODE = \"setWindMode\"\n    SET_NIGHT_LIGHT_MODE = \"setNightLightMode\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\n            \"Circulator Fan\",\n            \"Battery Circulator Fan\",\n            \"Battery Circulator Fan 2 Pro\",\n        ]\n\n\nclass TVCommands(Commands):\n    \"\"\"TV commands.\"\"\"\n\n    SET_CHANNEL = \"SetChannel\"\n    VOLUME_ADD = \"volumeAdd\"\n    VOLUME_SUB = \"volumeSub\"\n    CHANNEL_ADD = \"channelAdd\"\n    CHANNEL_SUB = \"channelSub\"\n\n\nclass DVDCommands(Commands):\n    \"\"\"DVD commands.\"\"\"\n\n    SET_MUTE = \"setMute\"\n    FAST_FORWARD = \"FastForward\"\n    REWIND = \"Rewind\"\n    NEXT = \"Next\"\n    PREVIOUS = \"Previous\"\n    PAUSE = \"Pause\"\n    PLAY = \"Play\"\n    STOP = \"Stop\"\n\n\nclass SpeakerCommands(Commands):\n    \"\"\"Speaker commands.\"\"\"\n\n    VOLUME_ADD = \"volumeAdd\"\n    VOLUME_SUB = \"volumeSub\"\n\n\nclass FanCommands(Commands):\n    \"\"\"Fan commands.\"\"\"\n\n    SWING = \"swing\"\n    TIMER = \"timer\"\n    LOW_SPEED = \"lowSpeed\"\n    MIDDLE_SPEED = \"middleSpeed\"\n    HIGH_SPEED = \"highSpeed\"\n\n\nclass LightCommands(Commands):\n    \"\"\"Light commands.\"\"\"\n\n    BRIGHTNESS_UP = \"brightnessUp\"\n    BRIGHTNESS_DOWN = \"brightnessDown\"\n\n\nclass SmartRadiatorThermostatCommands(Commands):\n    \"\"\"Smart Radiator Thermostat commands.\"\"\"\n\n    SET_MODE = \"setMode\"\n    SET_MANUAL_MODE_TEMPERATURE = \"setManualModeTemperature\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Smart Radiator Thermostat\"]\n\n\nclass KeyPadCommands(Commands):\n    \"\"\"Keypad commands.\"\"\"\n\n    DELETE_KEY = \"deleteKey\"\n    CREATE_KEY = \"createKey\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Keypad\", \"Keypad Touch\", \"Keypad Vision\", \"Keypad Vision Pro\"]\n\n\nclass KataFriendsCommands(Commands):\n    \"\"\"Kata Friends commands.\"\"\"\n\n    MODE = \"mode\"\n    BACK_HOME = \"backHome\"\n    SNAPSHOTS = \"snapshots\"\n    CHILD_LOCK = \"childLock\"\n    PICTURE_TAKING = \"pictureTaking\"\n    TALK = \"talk\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Kata Friends\"]\n\n\nT = TypeVar(\"T\", bound=CommonCommands)\n",
+        "switchbot_api/exceptions.py": "\"\"\"Exceptions for the SwitchBot API.\"\"\"\n\n\nclass SwitchBotError(Exception):\n    \"\"\"General SwitchBot error occurred.\"\"\"\n\n\nclass SwitchBotConnectionError(SwitchBotError):\n    \"\"\"Cannot connect to the SwitchBot API.\"\"\"\n\n\nclass SwitchBotAuthenticationError(SwitchBotError):\n    \"\"\"Invalid auth for the SwitchBot API.\"\"\"\n\n\nclass SwitchBotDeviceOfflineError(SwitchBotError):\n    \"\"\"Device currently offline.\"\"\"\n\n\nclass SwitchBotDeviceRequestError(SwitchBotError):\n    \"\"\"Device request error.\"\"\"\n",
+        "switchbot_api/models.py": "\"\"\"constant for  SwitchBot API.\"\"\"\n\nfrom __future__ import annotations\n\nfrom enum import Enum, StrEnum\n\n\nclass PowerState(Enum):\n    \"\"\"Power state.\"\"\"\n\n    ON = \"on\"\n    OFF = \"off\"\n\n\nclass BatteryCirculatorFanMode(StrEnum):\n    \"\"\"Fan mode types [Battery Circulator Fan] API.\"\"\"\n\n    DIRECT = \"direct\"\n    NATURAL = \"natural\"\n    SLEEP = \"sleep\"\n    BABY = \"baby\"\n\n\nclass BatteryCirculatorFan2ProMode(StrEnum):\n    \"\"\"Fan mode types [Battery Circulator Fan2 Pro] API.\"\"\"\n\n    DIRECT = \"direct\"\n    NATURAL = \"natural\"\n    SLEEP = \"sleep\"\n    BABY = \"baby\"\n    HURRICANE = \"hurricane\"\n\n\nclass AirPurifierMode(Enum):\n    \"\"\"mode types [Air Purifier] API.\"\"\"\n\n    LEVEL = 1\n    AUTO = 2\n    SLEEP = 3\n    PET = 4\n\n\nclass AirPurifierModeV2(Enum):\n    \"\"\"Air Purifier Modes.\"\"\"\n\n    NORMAL = 1\n    AUTO = 2\n    SLEEP = 3\n    PET = 4\n\n    @classmethod\n    def get_modes(cls) -> list[str]:\n        \"\"\"Return a list of available air purifier modes as lowercase strings.\"\"\"\n        return [mode.name.lower() for mode in cls]\n\n\nclass AirPurifierFanGear(Enum):\n    \"\"\"Air Purifier Fan Gear.\"\"\"\n\n    High = 3\n    Medium = 2\n    Low = 1\n\n\nclass VacuumFanSpeed(StrEnum):\n    \"\"\"Fan options for VacuumCommands supported devices.\"\"\"\n\n    VACUUM_FAN_SPEED_QUIET = \"0\"\n    VACUUM_FAN_SPEED_STANDARD = \"1\"\n    VACUUM_FAN_SPEED_STRONG = \"2\"\n    VACUUM_FAN_SPEED_MAX = \"3\"\n\n\nclass VacuumFanSpeedV2(StrEnum):\n    \"\"\"Fan options for VacuumV2Commands & VacuumV3Commands supported devices.\"\"\"\n\n    VACUUM_FAN_SPEED_QUIET = \"1\"\n    VACUUM_FAN_SPEED_STANDARD = \"2\"\n    VACUUM_FAN_SPEED_STRONG = \"3\"\n    VACUUM_FAN_SPEED_MAX = \"4\"\n\n\nclass VacuumCleanMode(StrEnum):\n    \"\"\"Clean mode for Vacuum.\"\"\"\n\n    SWEEP = \"sweep\"\n    MOP = \"mop\"\n    SWEEP_MOP = \"sweep_mop\"\n\n\nclass SmartRadiatorThermostatMode(Enum):\n    \"\"\"mode for Smart Radiator Thermostat .\"\"\"\n\n    SCHEDULE = 0\n    MANUAL = 1\n    OFF = 2\n    ENERGY_SAVING = 3\n    COMFORT = 4\n    FAST_HEATING = 5\n\n    @classmethod\n    def get_all_modes(cls) -> list[SmartRadiatorThermostatMode]:\n        \"\"\"Get all modes as a list.\"\"\"\n        return [\n            cls.SCHEDULE,\n            cls.MANUAL,\n            cls.OFF,\n            cls.ENERGY_SAVING,\n            cls.COMFORT,\n            cls.FAST_HEATING,\n        ]\n\n\nclass BatteryLevel(Enum):\n    \"\"\"Battery Level modes.\"\"\"\n\n    High = \"high\"\n    Medium = \"medium\"\n    Low = \"low\"\n    Critical = \"critical\"\n    Unknown = \"unknown\"\n\n    @classmethod\n    def get_battery_level(cls, value: int) -> BatteryLevel:\n        \"\"\"Return a battery level.\"\"\"\n        if 100 >= value >= 60:\n            return cls.High\n        if 60 > value >= 20:\n            return cls.Medium\n        if 20 > value >= 10:\n            return cls.Low\n        if 10 > value >= 0:\n            return cls.Critical\n        return cls.Unknown\n\n\nclass Switch(Enum):\n    \"\"\"Switch parameter.\"\"\"\n\n    ON = \"on\"\n    OFF = \"off\"\n\n\nclass KataFriendsMode(Enum):\n    \"\"\"Kata Friends Mode.\"\"\"\n\n    NORMAL = \"Normal\"\n    STANDBY = \"Standby\"\n    SLEEP = \"Sleep\"\n\n\nclass KataFriendsWorkStatus(Enum):\n    \"\"\"Kata Friends Work Status.\"\"\"\n\n    STROLLING = \"Strolling\"\n    WELCOMING_HOME = \"Welcoming Home\"\n    WAKE_UP_CALL = \"Wake-up Call\"\n    SLEEPING = \"Sleeping\"\n    PLAYING = \"Playing\"\n    RETURNING = \"Returning\"\n\n\nclass KataFriendsHospitalizedStatus(Enum):\n    \"\"\"Kata Friends Hospitalized Status.\"\"\"\n\n    NORMAL = 0\n    REPAIR = 1\n    MAINTAIN = 2\n    CLEAN = 3\n\n\nclass Humidifier2Mode(Enum):\n    \"\"\"Enumerates the available modes for a SwitchBot humidifier2.\"\"\"\n\n    HIGH = 1\n    MEDIUM = 2\n    LOW = 3\n    QUIET = 4\n    TARGET_HUMIDITY = 5\n    SLEEP = 6\n    AUTO = 7\n    DRYING_FILTER = 8\n\n    @classmethod\n    def get_modes(cls) -> list[str]:\n        \"\"\"Return a list of available humidifier2 modes as lowercase strings.\"\"\"\n        return [mode.name.lower() for mode in cls]\n\n\nclass SwitchbotCloudDeviceLockState(Enum):\n    \"\"\"Lock State.\"\"\"\n\n    LOCKED = \"locked\"\n    UNLOCKED = \"unlocked\"\n    LOCKING = \"locking\"\n    UNLOCKING = \"unlocking\"\n    JAMMED = \"jammed\"\n    LATCH_BOLT_LOCKED = \"latchBoltLocked\"\n    HALF_LOCKED = \"halfLocked\"\n\n    @classmethod\n    def get_states(cls) -> list[SwitchbotCloudDeviceLockState]:\n        \"\"\"Get lock states.\"\"\"\n        return list(cls)\n\n    @classmethod\n    def get_values(cls) -> list[str]:\n        \"\"\"Get lock value.\"\"\"\n        return [mode.value for mode in cls]\n",
+        "switchbot_api/utils.py": "\"\"\"util for  SwitchBot API.\"\"\"\n\nimport aiohttp\nfrom aiohttp import ClientResponse\n\nfrom .exceptions import SwitchBotDeviceRequestError\n\n\ndef check_response_status(response: ClientResponse) -> None:\n    \"\"\"Check https response status.\"\"\"\n    if response.status != 200:\n        msg = f\"status code != 200 (actual: {response.status})\"\n        raise SwitchBotDeviceRequestError(msg)\n\n\nasync def get_file_stream_from_cloud(url: str, timeout: float = 5) -> bytes:\n    \"\"\"Get file stream from cloud.\"\"\"\n    # now only for download <AI Art Frame> Picture\n    try:\n        async with (\n            aiohttp.ClientSession() as session,\n            session.get(url, timeout=aiohttp.ClientTimeout(total=timeout)) as response,\n        ):\n            check_response_status(response)\n            return await response.read()\n    except Exception as e:\n        msg = f\"{e}\"\n        raise SwitchBotDeviceRequestError(msg) from e\n",
+        "tests/__init__.py": "\"\"\"Asynchronous Python client for SwitchBot.\"\"\"\n\nfrom pathlib import Path\n\n\ndef load_fixture(filename: str) -> str:\n    \"\"\"Load a fixture.\"\"\"\n    path = Path(__package__) / \"fixtures\" / filename\n    return path.read_text(encoding=\"utf-8\")\n",
+        "tests/conftest.py": "\"\"\"Asynchronous Python client for SwitchBot.\"\"\"\n\nfrom collections.abc import AsyncGenerator, Generator\n\nfrom aiohttp import ClientSession\nfrom aioresponses import aioresponses\nimport pytest\n\nfrom switchbot_api import SwitchBotAPI\nfrom syrupy import SnapshotAssertion\n\nfrom .syrupy import SwitchBotSnapshotExtension\n\n\n@pytest.fixture(name=\"snapshot\")\ndef snapshot_assertion(snapshot: SnapshotAssertion) -> SnapshotAssertion:\n    \"\"\"Return snapshot assertion fixture with the SwitchBot extension.\"\"\"\n    return snapshot.use_extension(SwitchBotSnapshotExtension)\n\n\n@pytest.fixture\nasync def client() -> AsyncGenerator[SwitchBotAPI, None]:\n    \"\"\"Return a SwitchBot client.\"\"\"\n    async with (\n        ClientSession() as session,\n        SwitchBotAPI(\"token\", \"secret\", session) as client,\n    ):\n        yield client\n\n\n@pytest.fixture(name=\"responses\")\ndef aioresponses_fixture() -> Generator[aioresponses, None, None]:\n    \"\"\"Return aioresponses fixture.\"\"\"\n    with aioresponses() as mocked_responses:\n        yield mocked_responses\n",
+        "tests/const.py": "\"\"\"Constants for tests.\"\"\"\n\nMOCK_HOST = \"api.switch-bot.com\"\n\nMOCK_URL = f\"https://{MOCK_HOST}/v1.1\"\n",
+        "tests/syrupy.py": "\"\"\"Asynchronous Python client for SwitchBot.\"\"\"\n\nfrom __future__ import annotations\n\nfrom dataclasses import asdict, is_dataclass\nfrom typing import TYPE_CHECKING, Any\n\nfrom syrupy.extensions import AmberSnapshotExtension\nfrom syrupy.extensions.amber import AmberDataSerializer\n\nif TYPE_CHECKING:\n    from syrupy.types import (\n        PropertyFilter,\n        PropertyMatcher,\n        PropertyPath,\n        SerializableData,\n    )\n\n\nclass SwitchBotSnapshotSerializer(AmberDataSerializer):\n    \"\"\"SwitchBot snapshot serializer for Syrupy.\n\n    Handles special cases for SwitchBot data structures.\n    \"\"\"\n\n    @classmethod\n    def _serialize(  # pylint: disable=too-many-arguments\n        cls,\n        data: SerializableData,\n        *,\n        depth: int = 0,\n        exclude: PropertyFilter | None = None,\n        include: PropertyFilter | None = None,\n        matcher: PropertyMatcher | None = None,\n        path: PropertyPath = (),\n        visited: set[Any] | None = None,\n    ) -> str:\n        \"\"\"Pre-process data before serializing.\n\n        This allows us to handle specific cases for\n        SwitchBot data structures.\n        \"\"\"\n        serializable_data = data\n        if is_dataclass(type(data)):\n            serializable_data = asdict(data)\n\n        return super()._serialize(\n            serializable_data,\n            depth=depth,\n            exclude=exclude,\n            include=include,\n            matcher=matcher,\n            path=path,\n            visited=visited,\n        )\n\n\nclass SwitchBotSnapshotExtension(AmberSnapshotExtension):\n    \"\"\"SwitchBot extension for Syrupy.\"\"\"\n\n    VERSION = \"1\"\n    \"\"\"Current version of serialization format.\n\n    Need to be bumped when we change the SwitchBotSnapshotSerializer.\n    \"\"\"\n\n    serializer_class: type[AmberDataSerializer] = SwitchBotSnapshotSerializer\n",
+        "tests/test_client.py": "\"\"\"Tests for the client.\"\"\"\n\nfrom __future__ import annotations\n\nfrom typing import TYPE_CHECKING, Any\n\nfrom aiohttp import ClientError, ClientSession\nfrom aioresponses import CallbackResult, aioresponses\nimport pytest\n\nfrom switchbot_api import SwitchBotAPI, SwitchBotConnectionError\nfrom tests import load_fixture\nfrom tests.const import MOCK_URL\n\nif TYPE_CHECKING:\n    from syrupy import SnapshotAssertion\n\n\nasync def test_providing_session(\n    responses: aioresponses,\n) -> None:\n    \"\"\"Test putting in own session.\"\"\"\n    responses.get(\n        f\"{MOCK_URL}/devices\",\n        status=200,\n        body=load_fixture(\"device_list.json\"),\n    )\n    async with ClientSession() as session:\n        client = SwitchBotAPI(\"abc\", \"def\", session=session)\n        await client.list_devices()\n        assert client.session is not None\n        assert not client.session.closed\n        await client.close()\n        assert not client.session.closed\n\n\nasync def test_using_default_session(\n    responses: aioresponses,\n) -> None:\n    \"\"\"Test creating own session.\"\"\"\n    responses.get(\n        f\"{MOCK_URL}/devices\",\n        status=200,\n        body=load_fixture(\"device_list.json\"),\n    )\n    client = SwitchBotAPI(\"abc\", \"def\")\n    await client.list_devices()\n    assert client.session is not None\n    assert not client.session.closed\n    await client.close()\n    assert client.session.closed\n\n\nasync def test_client_error(\n    client: SwitchBotAPI,\n    responses: aioresponses,\n) -> None:\n    \"\"\"Test client error.\"\"\"\n\n    async def response_handler(_: str, **_kwargs: Any) -> CallbackResult:\n        \"\"\"Response handler for this test.\"\"\"\n        raise ClientError\n\n    responses.get(\n        f\"{MOCK_URL}/devices\",\n        callback=response_handler,\n    )\n    with pytest.raises(SwitchBotConnectionError):\n        await client.list_devices()\n\n\nasync def test_device_list(\n    client: SwitchBotAPI,\n    responses: aioresponses,\n    snapshot: SnapshotAssertion,\n) -> None:\n    \"\"\"Test listing devices.\"\"\"\n    responses.get(\n        f\"{MOCK_URL}/devices\",\n        status=200,\n        body=load_fixture(\"device_list.json\"),\n    )\n    assert await client.list_devices() == snapshot\n\n\n@pytest.mark.parametrize(\n    \"device_fixture\",\n    [\n        \"curtain\",\n        \"curtain3\",\n        \"hub_2\",\n    ],\n)\nasync def test_device_status(\n    client: SwitchBotAPI,\n    responses: aioresponses,\n    snapshot: SnapshotAssertion,\n    device_fixture: str,\n) -> None:\n    \"\"\"Test fetching device status.\"\"\"\n    responses.get(\n        f\"{MOCK_URL}/devices/abc/status\",\n        status=200,\n        body=load_fixture(f\"{device_fixture}.json\"),\n    )\n    assert await client.get_status(\"abc\") == snapshot\n\n\nasync def test_device_status_ir_remote(\n    client: SwitchBotAPI,\n    responses: aioresponses,\n) -> None:\n    \"\"\"Test that fetching status for an IR remote does not raise.\n\n    The SwitchBot Cloud API returns an empty body for IR remote devices\n    (the docstring on ``get_status`` already notes \"No status for IR\n    devices\"), so the unwrapped response has no ``deviceType`` key.\n    Regression test: previously this raised ``KeyError: 'deviceType'``.\n    \"\"\"\n    responses.get(\n        f\"{MOCK_URL}/devices/abc/status\",\n        status=200,\n        body=load_fixture(\"ir_remote.json\"),\n    )\n    assert await client.get_status(\"abc\") == {}\n"
+      }
+    },
+    "head": {
+      "files": {
+        "switchbot_api/__init__.py": "\"\"\"Tools to query the SwitchBot API.\"\"\"\n\nfrom __future__ import annotations\n\nimport base64\nfrom dataclasses import dataclass\nimport hashlib\nimport hmac\nimport logging\nimport socket\nimport time\nfrom typing import Any, Self\nimport uuid\n\nfrom aiohttp import ClientError, ClientResponseError, ClientSession\nfrom aiohttp.hdrs import METH_GET, METH_POST\nfrom Crypto.Cipher import AES\nfrom Crypto.Util.Padding import unpad\n\nfrom switchbot_api.commands import (\n    AirConditionerCommands,\n    AirPurifierCommands,\n    ArtFrameCommands,\n    BatteryCirculatorFanCommands,\n    BlindTiltCommands,\n    BotCommands,\n    CeilingLightCommands,\n    Commands,\n    CommonCommands,\n    CurtainCommands,\n    DoorBellCommands,\n    DVDCommands,\n    FanCommands,\n    HumidifierCommands,\n    HumidifierV2Commands,\n    KataFriendsCommands,\n    KeyPadCommands,\n    LightCommands,\n    LockCommands,\n    LockV2Commands,\n    LockV3Commands,\n    OthersCommands,\n    RGBICWWCeilingLightCommands,\n    RGBWLightCommands,\n    RGBWWLightCommands,\n    RollerShadeCommands,\n    SmartRadiatorThermostatCommands,\n    SpeakerCommands,\n    Switch2PMCommands,\n    SwitchCommands,\n    T,\n    TVCommands,\n    VacuumCleanerV2Commands,\n    VacuumCleanerV3Commands,\n    VacuumCommands,\n)\nfrom switchbot_api.exceptions import (\n    SwitchBotAuthenticationError,\n    SwitchBotConnectionError,\n    SwitchBotDeviceOfflineError,\n    SwitchBotDeviceRequestError,\n    SwitchBotError,\n)\nfrom switchbot_api.models import (\n    AirPurifierFanGear,\n    AirPurifierMode,\n    AirPurifierModeV2,\n    BatteryCirculatorFan2ProMode,\n    BatteryCirculatorFanMode,\n    BatteryLevel,\n    Humidifier2Mode,\n    KataFriendsHospitalizedStatus,\n    KataFriendsMode,\n    KataFriendsWorkStatus,\n    PowerState,\n    SmartRadiatorThermostatMode,\n    Switch,\n    SwitchbotCloudDeviceLockState,\n    VacuumCleanMode,\n    VacuumFanSpeed,\n    VacuumFanSpeedV2,\n)\n\n__all__ = [\n    \"AirConditionerCommands\",\n    \"AirPurifierCommands\",\n    \"AirPurifierFanGear\",\n    \"AirPurifierMode\",\n    \"AirPurifierModeV2\",\n    \"ArtFrameCommands\",\n    \"BatteryCirculatorFan2ProMode\",\n    \"BatteryCirculatorFanCommands\",\n    \"BatteryCirculatorFanMode\",\n    \"BatteryLevel\",\n    \"BlindTiltCommands\",\n    \"BotCommands\",\n    \"CeilingLightCommands\",\n    \"Commands\",\n    \"CommonCommands\",\n    \"CurtainCommands\",\n    \"DVDCommands\",\n    \"Device\",\n    \"DoorBellCommands\",\n    \"FanCommands\",\n    \"Humidifier2Mode\",\n    \"HumidifierCommands\",\n    \"HumidifierV2Commands\",\n    \"KataFriendsCommands\",\n    \"KataFriendsHospitalizedStatus\",\n    \"KataFriendsMode\",\n    \"KataFriendsWorkStatus\",\n    \"KeyPadCommands\",\n    \"LightCommands\",\n    \"LockCommands\",\n    \"LockV2Commands\",\n    \"LockV3Commands\",\n    \"OthersCommands\",\n    \"PowerState\",\n    \"RGBICWWCeilingLightCommands\",\n    \"RGBWLightCommands\",\n    \"RGBWWLightCommands\",\n    \"Remote\",\n    \"RollerShadeCommands\",\n    \"SmartRadiatorThermostatCommands\",\n    \"SmartRadiatorThermostatMode\",\n    \"SpeakerCommands\",\n    \"Switch\",\n    \"Switch2PMCommands\",\n    \"SwitchBotAPI\",\n    \"SwitchBotAuthenticationError\",\n    \"SwitchBotConnectionError\",\n    \"SwitchBotDeviceOfflineError\",\n    \"SwitchBotDeviceRequestError\",\n    \"SwitchBotError\",\n    \"SwitchCommands\",\n    \"SwitchbotCloudDeviceLockState\",\n    \"T\",\n    \"TVCommands\",\n    \"VacuumCleanMode\",\n    \"VacuumCleanerV2Commands\",\n    \"VacuumCleanerV3Commands\",\n    \"VacuumCommands\",\n    \"VacuumFanSpeed\",\n    \"VacuumFanSpeedV2\",\n]\n\n_API_HOST = \"https://api.switch-bot.com\"\n\n_LOGGER = logging.getLogger(__name__)\nNON_OBSERVED_REMOTE_TYPES = [\"Others\"]\n\n\n@dataclass\nclass Device:\n    \"\"\"Device.\"\"\"\n\n    device_id: str\n    device_name: str\n    device_type: str\n    hub_device_id: str\n    group: bool\n    master: bool | None\n\n    def __init__(self, **kwargs: Any) -> None:\n        \"\"\"Initialize.\"\"\"\n        self.device_id = kwargs[\"deviceId\"]\n        self.device_name = kwargs[\"deviceName\"]\n        self.device_type = kwargs.get(\"deviceType\", \"-\")\n        self.hub_device_id = kwargs[\"hubDeviceId\"]\n        self.group = kwargs.get(\"group\", False)\n        self.master = kwargs.get(\"master\")\n\n\n@dataclass\nclass Remote:\n    \"\"\"Remote device.\"\"\"\n\n    device_id: str\n    device_name: str\n    device_type: str\n    hub_device_id: str\n\n    def __init__(self, **kwargs: Any) -> None:\n        \"\"\"Initialize.\"\"\"\n        self.device_id = kwargs[\"deviceId\"]\n        self.device_name = kwargs[\"deviceName\"]\n        self.device_type = kwargs.get(\"remoteType\", \"-\")\n        self.hub_device_id = kwargs[\"hubDeviceId\"]\n\n\nclass SwitchBotAPI:\n    \"\"\"SwitchBot API.\"\"\"\n\n    _close_session: bool = False\n\n    def __init__(\n        self, token: str, secret: str, session: ClientSession | None = None\n    ) -> None:\n        \"\"\"Initialize.\"\"\"\n        self.token = token\n        self.secret = secret\n        self.session = session\n\n    def make_headers(self, token: str, secret: str) -> dict[str, Any]:\n        \"\"\"Make headers.\"\"\"\n        nonce = uuid.uuid4()\n        timestamp = int(round(time.time() * 1000))\n        string_to_sign = bytes(f\"{token}{timestamp}{nonce}\", \"utf-8\")\n        secret_bytes = bytes(secret, \"utf-8\")\n\n        sign = base64.b64encode(\n            hmac.new(\n                secret_bytes, msg=string_to_sign, digestmod=hashlib.sha256\n            ).digest()\n        )\n\n        return {\n            \"Authorization\": token,\n            \"Content-Type\": \"application/json\",\n            \"charset\": \"utf8\",\n            \"t\": str(timestamp),\n            \"sign\": str(sign, \"utf-8\"),\n            \"nonce\": str(nonce),\n        }\n\n    async def _request(\n        self, method: str, path: str, json: dict[str, Any] | None = None\n    ) -> dict[str, Any]:\n        if not self.session:\n            self.session = ClientSession()\n            self._close_session = True\n        try:\n            response = await self.session.request(\n                method,\n                f\"{_API_HOST}/v1.1/{path}\",\n                headers=self.make_headers(self.token, self.secret),\n                json=json,\n            )\n        except (\n            ClientError,\n            ClientResponseError,\n        ) as exception:\n            msg = f\"Error occurred while communicating, Status Code: {exception}\"\n            raise SwitchBotConnectionError(msg) from exception\n        except socket.gaierror as exception:\n            msg = \"DNS resolution failed.\"\n            raise SwitchBotConnectionError(msg) from exception\n        if response.status == 403:\n            raise SwitchBotAuthenticationError\n\n        body = await response.json()\n\n        if response.status >= 400:\n            _LOGGER.error(\"Error %d: %s\", response.status, body)\n            raise SwitchBotConnectionError\n\n        match body.get(\"statusCode\"):\n            case 100:\n                return body[\"body\"]  # type: ignore[no-any-return]\n            case 161 | 171:\n                # SwitchBot docs claim that 161 is the code for device\n                # being offline, and 171 for a _hub_ being offline.\n                # In testing, the Plug Mini (JP) return 171 when not\n                # online too.\n                raise SwitchBotDeviceOfflineError\n            case _:\n                _LOGGER.error(\"Error %d: %s\", response.status, body)\n                raise SwitchBotConnectionError\n\n    async def list_devices(self) -> list[Device | Remote]:\n        \"\"\"List devices.\"\"\"\n        body = await self._request(METH_GET, \"devices\")\n        _LOGGER.debug(\"Devices: %s\", body)\n        devices = [Device(**device) for device in body.get(\"deviceList\")]  # type: ignore[union-attr]\n        remotes = [\n            Remote(**remote)\n            for remote in body.get(\"infraredRemoteList\")  # type: ignore[union-attr]\n            if remote.get(\"remoteType\") not in NON_OBSERVED_REMOTE_TYPES\n        ]\n        return [*devices, *remotes]\n\n    async def get_device(self, device_id: str) -> dict[str, Any]:\n        \"\"\"Get target device.\"\"\"\n        body = await self._request(METH_GET, \"devices\")\n        for device in body[\"deviceList\"]:\n            if device_id == device[\"deviceId\"]:\n                return device  # type: ignore[no-any-return]\n        return {}\n\n    async def get_status(self, device_id: str) -> dict[str, Any]:\n        \"\"\"No status for IR devices.\"\"\"\n        response = await self._request(METH_GET, f\"devices/{device_id}/status\")\n\n        device_type = response.get(\"deviceType\")\n        if device_type and device_type in KeyPadCommands.get_supported_devices():\n            return await self.get_device(device_id)\n        return response\n\n    async def get_webook_configuration(self) -> dict[str, Any]:\n        \"\"\"List webhooks.\"\"\"\n        json = {\"action\": \"queryUrl\"}\n        return await self._request(METH_POST, \"webhook/queryWebhook\", json=json)\n\n    async def setup_webhook(self, url: str) -> None:\n        \"\"\"Set up webhook to receive device status updates.\"\"\"\n        json = {\"deviceList\": \"ALL\", \"action\": \"setupWebhook\", \"url\": url}\n        await self._request(METH_POST, \"webhook/setupWebhook\", json=json)\n\n    async def delete_webhook(self, url: str) -> None:\n        \"\"\"Delete webhook.\"\"\"\n        json = {\"action\": \"deleteWebhook\", \"url\": url}\n        await self._request(METH_POST, \"webhook/deleteWebhook\", json=json)\n\n    async def send_command(\n        self,\n        device_id: str,\n        command: T | str,\n        command_type: str = \"command\",\n        parameters: dict | str = \"default\",  # type: ignore[type-arg]\n    ) -> None:\n        \"\"\"Send command to device.\n\n        Args:\n            device_id (str): The ID of the device.\n            command (string | extends CommonCommands): The command to be sent.\n            command_type (str, optional): The type of the command.\n            Defaults to \"command\".\n            parameters (dict | str, optional): The parameters for the command.\n            Defaults to \"default\".\n\n        Example JSON:\n            {\n                \"commandType\": \"customize\",\n                \"command\": \"ボタン\", // the name of the customized button\n                \"parameter\": \"default\"\n            }\n\n        \"\"\"\n        json = {\n            \"commandType\": command_type,\n            \"command\": command.value if isinstance(command, Commands) else command,\n            \"parameter\": parameters,\n        }\n        await self._request(METH_POST, f\"devices/{device_id}/commands\", json=json)\n\n    async def close(self) -> None:\n        \"\"\"Close the client session.\"\"\"\n        if self.session and self._close_session:\n            await self.session.close()\n\n    def aes_128_cbc_decrypt(self, encrypt_text: str, aes_iv: str) -> str:\n        \"\"\"Aes 128 cbc decrypt.\n\n        Args:\n            encrypt_text (str):\n            aes_iv (str):\n\n        Notes :  only for [Keypad, Keypad Touch, Keypad Vision, Keypad Vision Pro]\n\n        \"\"\"\n        encrypt_bytes = base64.b64decode(encrypt_text)\n        cipher = AES.new(\n            bytes.fromhex(self.secret), AES.MODE_CBC, bytes.fromhex(aes_iv)\n        )\n        decrypt_bytes = unpad(cipher.decrypt(encrypt_bytes), AES.block_size)\n        return decrypt_bytes.decode(\"utf-8\")\n\n    async def __aenter__(self) -> Self:\n        \"\"\"Async enter.\n\n        Returns\n        -------\n            The SwitchBotAPI object.\n\n        \"\"\"\n        return self\n\n    async def __aexit__(self, *_exc_info: object) -> None:\n        \"\"\"Async exit.\n\n        Args:\n        ----\n            _exc_info: Exec type.\n\n        \"\"\"\n        await self.close()\n",
+        "switchbot_api/commands.py": "\"\"\"Base Commands for SwitchBot API.\"\"\"\n\nfrom __future__ import annotations\n\nfrom enum import Enum\nfrom typing import TypeVar\n\n\nclass Commands(Enum):\n    \"\"\"Base command class.\"\"\"\n\n    @classmethod\n    def is_supported(cls, device_type: str) -> bool:\n        \"\"\"Is this commands supported this device type.\"\"\"\n        return device_type in cls.get_supported_devices()\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return []\n\n\nclass CommonCommands(Commands):\n    \"\"\"Common commands.\"\"\"\n\n    ON = \"turnOn\"\n    OFF = \"turnOff\"\n    TOGGLE = \"toggle\"\n    PRESS = \"press\"\n\n    # Considering the wide range of CommonCommands, they are not inherited here.\n    @classmethod\n    def is_supported(cls, device_type: str) -> bool:\n        \"\"\"Is this commands supported this device type.\"\"\"\n        error_msg = \"CommonCommands not implement this method\"\n        raise NotImplementedError(error_msg)\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        error_msg = \"CommonCommands not implement this method\"\n        raise NotImplementedError(error_msg)\n\n\nclass BotCommands(Commands):\n    \"\"\"Bot commands.\"\"\"\n\n    PRESS = \"press\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Bot\"]\n\n\nclass OthersCommands(Commands):\n    \"\"\"Others commands.\"\"\"\n\n    CUSTOMIZE = \"customize\"  # Command {user-defined button name}\n\n\nclass CurtainCommands(Commands):\n    \"\"\"Curtain & Curtain3  & Curtain4 commands.\"\"\"\n\n    SET_POSITION = \"setPosition\"  # parameter(str): index0,mode0,position0  e.g. 0,ff,80\n    PAUSE = \"pause\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Curtain\", \"Curtain 3\", \"Curtain 4\"]\n\n\nclass LockCommands(Commands):\n    \"\"\"Lock commands.\"\"\"\n\n    LOCK = \"lock\"\n    UNLOCK = \"unlock\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Smart Lock\", \"Smart Lock Lite\", \"Smart Lock Pro\", \"Smart Lock Ultra\"]\n\n\nclass LockV2Commands(Commands):\n    \"\"\"Lock commands.\"\"\"\n\n    LOCK = \"lock\"\n    UNLOCK = \"unlock\"\n    DEADBOLT = \"deadbolt\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Smart Lock\", \"Smart Lock Pro\", \"Smart Lock Ultra\", \"Smart Lock Vision\"]\n\n\nclass LockV3Commands(Commands):\n    \"\"\"Lock commands.\"\"\"\n\n    LOCK = \"lock\"\n    UNLOCK = \"unlock\"\n    DEADBOLT = \"deadbolt\"\n    NIGHT_LATCH_UNLOCK = \"nightLatchUnlock\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Smart Lock Vision Pro\"]\n\n\nclass HumidifierCommands(Commands):\n    \"\"\"Humidifier commands.\"\"\"\n\n    # parameter: auto, set to Auto Mode\n    # 101, set atomization efficiency to 34%\n    # 102, set atomization efficiency to 67%\n    # 103, set atomization efficiency to 100%\n    SET_MODE = \"setMode\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Humidifier\"]\n\n\nclass HumidifierV2Commands(Commands):\n    \"\"\"Humidifier 2 commands.\"\"\"\n\n    SET_MODE = \"setMode\"\n    SET_CHILD_LOCK = \"setChildLock\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Humidifier 2\"]\n\n\nclass AirPurifierCommands(Commands):\n    \"\"\"Purifier commands.\"\"\"\n\n    # Supported Device list:\n    # Air Purifier VOC\n    # Air Purifier Table VOC\n    # Air Purifier PM2.5\n    # Air Purifier Table PM2.5\n\n    SET_MODE = \"setMode\"\n    SET_CHILD_LOCK = \"setChildLock\"\n    SET_LIGHT_COLOR = \"setLightColor\"\n    SET_BRIGHTNESS = \"setBrightness\"\n    SET_LIGHT_SENSOR = \"setLightSensor\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\n            \"Air Purifier VOC\",\n            \"Air Purifier Table VOC\",\n            \"Air Purifier PM2.5\",\n            \"Air Purifier Table PM2.5\",\n        ]\n\n\nclass AirConditionerCommands(Commands):\n    \"\"\"Air conditioner commands.\"\"\"\n\n    SET_ALL = \"setAll\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Air Conditioner\"]\n\n\nclass SwitchCommands(Commands):\n    \"\"\"Switch commands.\"\"\"\n\n    # Supported Device list:\n    # Relay Switch 1\n    # Relay Switch 1PM\n    SET_MODE = \"setMode\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Relay Switch 1\", \"Relay Switch 1PM\"]\n\n\nclass Switch2PMCommands(Commands):\n    \"\"\"Switch commands.\"\"\"\n\n    # Supported Device list:\n    # Relay Switch 2PM\n    SET_MODE = \"setMode\"\n    SET_POSITION = \"setPosition\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Relay Switch 2PM\"]\n\n\nclass RGBWLightCommands(Commands):\n    \"\"\"RGBWLight commands.\"\"\"\n\n    # Supported Device list:\n    # Strip Light\n    # RGBIC Neon Rope Light\n    # RGBIC Neon Wire Rope Light\n    SET_BRIGHTNESS = \"setBrightness\"\n    SET_COLOR = \"setColor\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Strip Light\", \"RGBIC Neon Rope Light\", \"RGBIC Neon Wire Rope Light\"]\n\n\nclass RGBWWLightCommands(Commands):\n    \"\"\"RGBWwLight commands.\"\"\"\n\n    # Supported Device list:\n    # Floor Lamp\n    # Strip Light 3\n    # Color Bulb\n    # RGBICWW Floor Lamp\n    # RGBICWW Strip Light\n    SET_BRIGHTNESS = \"setBrightness\"\n    SET_COLOR = \"setColor\"\n    SET_COLOR_TEMPERATURE = \"setColorTemperature\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\n            \"Strip Light 3\",\n            \"Floor Lamp\",\n            \"Color Bulb\",\n            \"RGBICWW Floor Lamp\",\n            \"RGBICWW Strip Light\",\n            \"Permanent Outdoor Lights\",\n            \"RGBICWW Light Bars\",\n        ]\n\n\nclass CeilingLightCommands(Commands):\n    \"\"\"Ceiling light commands.\"\"\"\n\n    # 1-100\n    SET_BRIGHTNESS = \"setBrightness\"\n    # 2700-6500\n    SET_COLOR_TEMPERATURE = \"setColorTemperature\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Ceiling Light\", \"Ceiling Light Pro\"]\n\n\nclass RGBICWWCeilingLightCommands(Commands):\n    \"\"\"RGBICWW Ceiling Light commands.\n\n    The RGBICWW Ceiling Light has two independent sub-lights:\n    a main light (color temperature + brightness) and a\n    color light (RGB + brightness).\n    \"\"\"\n\n    TURN_ON_MAIN_LIGHT = \"turnOnMainLight\"\n    TURN_OFF_MAIN_LIGHT = \"turnOffMainLight\"\n    TURN_ON_COLOR_LIGHT = \"turnOnColorLight\"\n    TURN_OFF_COLOR_LIGHT = \"turnOffColorLight\"\n    # 1-100\n    SET_MAIN_LIGHT_BRIGHTNESS = \"setMainLightBrightness\"\n    # 2700-6500\n    SET_MAIN_LIGHT_COLOR_TEMP = \"setMainLightColorTemp\"\n    # 1-100\n    SET_COLOR_LIGHT_BRIGHTNESS = \"setColorLightBrightness\"\n    # R:G:B\n    SET_COLOR_LIGHT_RGB = \"setColorLightRGB\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"RGBICWW Ceiling Light\"]\n\n\nclass ArtFrameCommands(Commands):\n    \"\"\"AI Art Frame commands.\"\"\"\n\n    PREVIOUS = \"previous\"\n    NEXT = \"next\"\n    UPLOAD = \"uploadImage\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"AI Art Frame\", \"AI Art Frame Luma\"]\n\n\nclass DoorBellCommands(Commands):\n    \"\"\"Door Bell commands.\"\"\"\n\n    ENABLE = \"enableMotionDetection\"\n    DISABLE = \"disableMotionDetection\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Video Doorbell\"]\n\n\nclass VacuumCommands(Commands):\n    \"\"\"Vacuum commands.\"\"\"\n\n    START = \"start\"\n    STOP = \"stop\"\n    DOCK = \"dock\"\n    POW_LEVEL = \"PowLevel\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\n            \"K10+\",\n            \"K10+ Pro\",\n            \"Robot Vacuum Cleaner S1\",\n            \"Robot Vacuum Cleaner S1 Plus\",\n        ]\n\n\nclass VacuumCleanerV2Commands(Commands):\n    \"\"\"VacuumCleanerV2 commands.\"\"\"\n\n    # Supported Device list:\n    # K20+ Pro\n    # Robot Vacuum Cleaner K10+ Pro Combo\n    START_CLEAN = \"startClean\"\n    PAUSE = \"pause\"\n    DOCK = \"dock\"\n    SET_VOLUME = \"setVolume\"\n    CHANGE_PARAM = \"changeParam\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"K20+ Pro\", \"Robot Vacuum Cleaner K10+ Pro Combo\"]\n\n\nclass VacuumCleanerV3Commands(Commands):\n    \"\"\"VacuumCleanerV3 commands.\"\"\"\n\n    # Supported Device list:\n    # Floor Cleaning Robot S10\n    # S20\n    START_CLEAN = \"startClean\"\n    PAUSE = \"pause\"\n    DOCK = \"dock\"\n    SET_VOLUME = \"setVolume\"\n    CHANGE_PARAM = \"changeParam\"\n    ADD_WATER_FOR_HUMI = \"addWaterForHumi\"\n    SELF_CLEAN = \"selfClean\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Robot Vacuum Cleaner S10\", \"S20\"]\n\n\nclass BlindTiltCommands(Commands):\n    \"\"\"Blind Tilt commands.\"\"\"\n\n    SET_POSITION = \"setPosition\"\n    FULLY_OPEN = \"fullyOpen\"\n    CLOSE_UP = \"closeUp\"\n    CLOSE_DOWN = \"closeDown\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Blind Tilt\"]\n\n\nclass RollerShadeCommands(Commands):\n    \"\"\"Roller Shade commands.\"\"\"\n\n    SET_POSITION = \"setPosition\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Roller Shade\"]\n\n\nclass BatteryCirculatorFanCommands(Commands):\n    \"\"\"Command types for [Battery Circulator Fan] API.\"\"\"\n\n    SET_WIND_SPEED = \"setWindSpeed\"\n    SET_WIND_MODE = \"setWindMode\"\n    SET_NIGHT_LIGHT_MODE = \"setNightLightMode\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\n            \"Circulator Fan\",\n            \"Battery Circulator Fan\",\n            \"Battery Circulator Fan 2 Pro\",\n        ]\n\n\nclass TVCommands(Commands):\n    \"\"\"TV commands.\"\"\"\n\n    SET_CHANNEL = \"SetChannel\"\n    VOLUME_ADD = \"volumeAdd\"\n    VOLUME_SUB = \"volumeSub\"\n    CHANNEL_ADD = \"channelAdd\"\n    CHANNEL_SUB = \"channelSub\"\n\n\nclass DVDCommands(Commands):\n    \"\"\"DVD commands.\"\"\"\n\n    SET_MUTE = \"setMute\"\n    FAST_FORWARD = \"FastForward\"\n    REWIND = \"Rewind\"\n    NEXT = \"Next\"\n    PREVIOUS = \"Previous\"\n    PAUSE = \"Pause\"\n    PLAY = \"Play\"\n    STOP = \"Stop\"\n\n\nclass SpeakerCommands(Commands):\n    \"\"\"Speaker commands.\"\"\"\n\n    VOLUME_ADD = \"volumeAdd\"\n    VOLUME_SUB = \"volumeSub\"\n\n\nclass FanCommands(Commands):\n    \"\"\"Fan commands.\"\"\"\n\n    SWING = \"swing\"\n    TIMER = \"timer\"\n    LOW_SPEED = \"lowSpeed\"\n    MIDDLE_SPEED = \"middleSpeed\"\n    HIGH_SPEED = \"highSpeed\"\n\n\nclass LightCommands(Commands):\n    \"\"\"Light commands.\"\"\"\n\n    BRIGHTNESS_UP = \"brightnessUp\"\n    BRIGHTNESS_DOWN = \"brightnessDown\"\n\n\nclass SmartRadiatorThermostatCommands(Commands):\n    \"\"\"Smart Radiator Thermostat commands.\"\"\"\n\n    SET_MODE = \"setMode\"\n    SET_MANUAL_MODE_TEMPERATURE = \"setManualModeTemperature\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Smart Radiator Thermostat\"]\n\n\nclass KeyPadCommands(Commands):\n    \"\"\"Keypad commands.\"\"\"\n\n    DELETE_KEY = \"deleteKey\"\n    CREATE_KEY = \"createKey\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Keypad\", \"Keypad Touch\", \"Keypad Vision\", \"Keypad Vision Pro\"]\n\n\nclass KataFriendsCommands(Commands):\n    \"\"\"Kata Friends commands.\"\"\"\n\n    MODE = \"mode\"\n    BACK_HOME = \"backHome\"\n    SNAPSHOTS = \"snapshots\"\n    CHILD_LOCK = \"childLock\"\n    PICTURE_TAKING = \"pictureTaking\"\n    TALK = \"talk\"\n\n    @classmethod\n    def get_supported_devices(cls) -> list[str]:\n        \"\"\"Get supported devices.\"\"\"\n        return [\"Kata Friends\"]\n\n\nT = TypeVar(\"T\", bound=CommonCommands)\n",
+        "switchbot_api/exceptions.py": "\"\"\"Exceptions for the SwitchBot API.\"\"\"\n\n\nclass SwitchBotError(Exception):\n    \"\"\"General SwitchBot error occurred.\"\"\"\n\n\nclass SwitchBotConnectionError(SwitchBotError):\n    \"\"\"Cannot connect to the SwitchBot API.\"\"\"\n\n\nclass SwitchBotAuthenticationError(SwitchBotError):\n    \"\"\"Invalid auth for the SwitchBot API.\"\"\"\n\n\nclass SwitchBotDeviceOfflineError(SwitchBotError):\n    \"\"\"Device currently offline.\"\"\"\n\n\nclass SwitchBotDeviceRequestError(SwitchBotError):\n    \"\"\"Device request error.\"\"\"\n",
+        "switchbot_api/models.py": "\"\"\"constant for  SwitchBot API.\"\"\"\n\nfrom __future__ import annotations\n\nfrom enum import Enum, StrEnum\n\n\nclass PowerState(Enum):\n    \"\"\"Power state.\"\"\"\n\n    ON = \"on\"\n    OFF = \"off\"\n\n\nclass BatteryCirculatorFanMode(StrEnum):\n    \"\"\"Fan mode types [Battery Circulator Fan] API.\"\"\"\n\n    DIRECT = \"direct\"\n    NATURAL = \"natural\"\n    SLEEP = \"sleep\"\n    BABY = \"baby\"\n\n\nclass BatteryCirculatorFan2ProMode(StrEnum):\n    \"\"\"Fan mode types [Battery Circulator Fan2 Pro] API.\"\"\"\n\n    DIRECT = \"direct\"\n    NATURAL = \"natural\"\n    SLEEP = \"sleep\"\n    BABY = \"baby\"\n    HURRICANE = \"hurricane\"\n\n\nclass AirPurifierMode(Enum):\n    \"\"\"mode types [Air Purifier] API.\"\"\"\n\n    LEVEL = 1\n    AUTO = 2\n    SLEEP = 3\n    PET = 4\n\n\nclass AirPurifierModeV2(Enum):\n    \"\"\"Air Purifier Modes.\"\"\"\n\n    NORMAL = 1\n    AUTO = 2\n    SLEEP = 3\n    PET = 4\n\n    @classmethod\n    def get_modes(cls) -> list[str]:\n        \"\"\"Return a list of available air purifier modes as lowercase strings.\"\"\"\n        return [mode.name.lower() for mode in cls]\n\n\nclass AirPurifierFanGear(Enum):\n    \"\"\"Air Purifier Fan Gear.\"\"\"\n\n    High = 3\n    Medium = 2\n    Low = 1\n\n\nclass VacuumFanSpeed(StrEnum):\n    \"\"\"Fan options for VacuumCommands supported devices.\"\"\"\n\n    VACUUM_FAN_SPEED_QUIET = \"0\"\n    VACUUM_FAN_SPEED_STANDARD = \"1\"\n    VACUUM_FAN_SPEED_STRONG = \"2\"\n    VACUUM_FAN_SPEED_MAX = \"3\"\n\n\nclass VacuumFanSpeedV2(StrEnum):\n    \"\"\"Fan options for VacuumV2Commands & VacuumV3Commands supported devices.\"\"\"\n\n    VACUUM_FAN_SPEED_QUIET = \"1\"\n    VACUUM_FAN_SPEED_STANDARD = \"2\"\n    VACUUM_FAN_SPEED_STRONG = \"3\"\n    VACUUM_FAN_SPEED_MAX = \"4\"\n\n\nclass VacuumCleanMode(StrEnum):\n    \"\"\"Clean mode for Vacuum.\"\"\"\n\n    SWEEP = \"sweep\"\n    MOP = \"mop\"\n    SWEEP_MOP = \"sweep_mop\"\n\n\nclass SmartRadiatorThermostatMode(Enum):\n    \"\"\"mode for Smart Radiator Thermostat .\"\"\"\n\n    SCHEDULE = 0\n    MANUAL = 1\n    OFF = 2\n    ENERGY_SAVING = 3\n    COMFORT = 4\n    FAST_HEATING = 5\n\n    @classmethod\n    def get_all_modes(cls) -> list[SmartRadiatorThermostatMode]:\n        \"\"\"Get all modes as a list.\"\"\"\n        return [\n            cls.SCHEDULE,\n            cls.MANUAL,\n            cls.OFF,\n            cls.ENERGY_SAVING,\n            cls.COMFORT,\n            cls.FAST_HEATING,\n        ]\n\n\nclass BatteryLevel(Enum):\n    \"\"\"Battery Level modes.\"\"\"\n\n    High = \"high\"\n    Medium = \"medium\"\n    Low = \"low\"\n    Critical = \"critical\"\n    Unknown = \"unknown\"\n\n    @classmethod\n    def get_battery_level(cls, value: int) -> BatteryLevel:\n        \"\"\"Return a battery level.\"\"\"\n        if 100 >= value >= 60:\n            return cls.High\n        if 60 > value >= 20:\n            return cls.Medium\n        if 20 > value >= 10:\n            return cls.Low\n        if 10 > value >= 0:\n            return cls.Critical\n        return cls.Unknown\n\n\nclass Switch(Enum):\n    \"\"\"Switch parameter.\"\"\"\n\n    ON = \"on\"\n    OFF = \"off\"\n\n\nclass KataFriendsMode(Enum):\n    \"\"\"Kata Friends Mode.\"\"\"\n\n    NORMAL = \"Normal\"\n    STANDBY = \"Standby\"\n    SLEEP = \"Sleep\"\n\n\nclass KataFriendsWorkStatus(Enum):\n    \"\"\"Kata Friends Work Status.\"\"\"\n\n    STROLLING = \"Strolling\"\n    WELCOMING_HOME = \"Welcoming Home\"\n    WAKE_UP_CALL = \"Wake-up Call\"\n    SLEEPING = \"Sleeping\"\n    PLAYING = \"Playing\"\n    RETURNING = \"Returning\"\n\n\nclass KataFriendsHospitalizedStatus(Enum):\n    \"\"\"Kata Friends Hospitalized Status.\"\"\"\n\n    NORMAL = 0\n    REPAIR = 1\n    MAINTAIN = 2\n    CLEAN = 3\n\n\nclass Humidifier2Mode(Enum):\n    \"\"\"Enumerates the available modes for a SwitchBot humidifier2.\"\"\"\n\n    HIGH = 1\n    MEDIUM = 2\n    LOW = 3\n    QUIET = 4\n    TARGET_HUMIDITY = 5\n    SLEEP = 6\n    AUTO = 7\n    DRYING_FILTER = 8\n\n    @classmethod\n    def get_modes(cls) -> list[str]:\n        \"\"\"Return a list of available humidifier2 modes as lowercase strings.\"\"\"\n        return [mode.name.lower() for mode in cls]\n\n\nclass SwitchbotCloudDeviceLockState(Enum):\n    \"\"\"Lock State.\"\"\"\n\n    LOCKED = \"locked\"\n    UNLOCKED = \"unlocked\"\n    LOCKING = \"locking\"\n    UNLOCKING = \"unlocking\"\n    JAMMED = \"jammed\"\n    LATCH_BOLT_LOCKED = \"latchBoltLocked\"\n    HALF_LOCKED = \"halfLocked\"\n\n    @classmethod\n    def get_states(cls) -> list[SwitchbotCloudDeviceLockState]:\n        \"\"\"Get lock states.\"\"\"\n        return list(cls)\n\n    @classmethod\n    def get_values(cls) -> list[str]:\n        \"\"\"Get lock value.\"\"\"\n        return [mode.value for mode in cls]\n",
+        "switchbot_api/utils.py": "\"\"\"util for  SwitchBot API.\"\"\"\n\nimport aiohttp\nfrom aiohttp import ClientResponse\n\nfrom .exceptions import SwitchBotDeviceRequestError\n\n\ndef check_response_status(response: ClientResponse) -> None:\n    \"\"\"Check https response status.\"\"\"\n    if response.status != 200:\n        msg = f\"status code != 200 (actual: {response.status})\"\n        raise SwitchBotDeviceRequestError(msg)\n\n\nasync def get_file_stream_from_cloud(url: str, timeout: float = 5) -> bytes:\n    \"\"\"Get file stream from cloud.\"\"\"\n    # now only for download <AI Art Frame> Picture\n    try:\n        async with (\n            aiohttp.ClientSession() as session,\n            session.get(url, timeout=aiohttp.ClientTimeout(total=timeout)) as response,\n        ):\n            check_response_status(response)\n            return await response.read()\n    except Exception as e:\n        msg = f\"{e}\"\n        raise SwitchBotDeviceRequestError(msg) from e\n",
+        "tests/__init__.py": "\"\"\"Asynchronous Python client for SwitchBot.\"\"\"\n\nfrom pathlib import Path\n\n\ndef load_fixture(filename: str) -> str:\n    \"\"\"Load a fixture.\"\"\"\n    path = Path(__package__) / \"fixtures\" / filename\n    return path.read_text(encoding=\"utf-8\")\n",
+        "tests/conftest.py": "\"\"\"Asynchronous Python client for SwitchBot.\"\"\"\n\nfrom collections.abc import AsyncGenerator, Generator\n\nfrom aiohttp import ClientSession\nfrom aioresponses import aioresponses\nimport pytest\n\nfrom switchbot_api import SwitchBotAPI\nfrom syrupy import SnapshotAssertion\n\nfrom .syrupy import SwitchBotSnapshotExtension\n\n\n@pytest.fixture(name=\"snapshot\")\ndef snapshot_assertion(snapshot: SnapshotAssertion) -> SnapshotAssertion:\n    \"\"\"Return snapshot assertion fixture with the SwitchBot extension.\"\"\"\n    return snapshot.use_extension(SwitchBotSnapshotExtension)\n\n\n@pytest.fixture\nasync def client() -> AsyncGenerator[SwitchBotAPI, None]:\n    \"\"\"Return a SwitchBot client.\"\"\"\n    async with (\n        ClientSession() as session,\n        SwitchBotAPI(\"token\", \"secret\", session) as client,\n    ):\n        yield client\n\n\n@pytest.fixture(name=\"responses\")\ndef aioresponses_fixture() -> Generator[aioresponses, None, None]:\n    \"\"\"Return aioresponses fixture.\"\"\"\n    with aioresponses() as mocked_responses:\n        yield mocked_responses\n",
+        "tests/const.py": "\"\"\"Constants for tests.\"\"\"\n\nMOCK_HOST = \"api.switch-bot.com\"\n\nMOCK_URL = f\"https://{MOCK_HOST}/v1.1\"\n",
+        "tests/syrupy.py": "\"\"\"Asynchronous Python client for SwitchBot.\"\"\"\n\nfrom __future__ import annotations\n\nfrom dataclasses import asdict, is_dataclass\nfrom typing import TYPE_CHECKING, Any\n\nfrom syrupy.extensions import AmberSnapshotExtension\nfrom syrupy.extensions.amber import AmberDataSerializer\n\nif TYPE_CHECKING:\n    from syrupy.types import (\n        PropertyFilter,\n        PropertyMatcher,\n        PropertyPath,\n        SerializableData,\n    )\n\n\nclass SwitchBotSnapshotSerializer(AmberDataSerializer):\n    \"\"\"SwitchBot snapshot serializer for Syrupy.\n\n    Handles special cases for SwitchBot data structures.\n    \"\"\"\n\n    @classmethod\n    def _serialize(  # pylint: disable=too-many-arguments\n        cls,\n        data: SerializableData,\n        *,\n        depth: int = 0,\n        exclude: PropertyFilter | None = None,\n        include: PropertyFilter | None = None,\n        matcher: PropertyMatcher | None = None,\n        path: PropertyPath = (),\n        visited: set[Any] | None = None,\n    ) -> str:\n        \"\"\"Pre-process data before serializing.\n\n        This allows us to handle specific cases for\n        SwitchBot data structures.\n        \"\"\"\n        serializable_data = data\n        if is_dataclass(type(data)):\n            serializable_data = asdict(data)\n\n        return super()._serialize(\n            serializable_data,\n            depth=depth,\n            exclude=exclude,\n            include=include,\n            matcher=matcher,\n            path=path,\n            visited=visited,\n        )\n\n\nclass SwitchBotSnapshotExtension(AmberSnapshotExtension):\n    \"\"\"SwitchBot extension for Syrupy.\"\"\"\n\n    VERSION = \"1\"\n    \"\"\"Current version of serialization format.\n\n    Need to be bumped when we change the SwitchBotSnapshotSerializer.\n    \"\"\"\n\n    serializer_class: type[AmberDataSerializer] = SwitchBotSnapshotSerializer\n",
+        "tests/test_client.py": "\"\"\"Tests for the client.\"\"\"\n\nfrom __future__ import annotations\n\nfrom typing import TYPE_CHECKING, Any\n\nfrom aiohttp import ClientError, ClientSession\nfrom aioresponses import CallbackResult, aioresponses\nimport pytest\n\nfrom switchbot_api import SwitchBotAPI, SwitchBotConnectionError\nfrom tests import load_fixture\nfrom tests.const import MOCK_URL\n\nif TYPE_CHECKING:\n    from syrupy import SnapshotAssertion\n\n\nasync def test_providing_session(\n    responses: aioresponses,\n) -> None:\n    \"\"\"Test putting in own session.\"\"\"\n    responses.get(\n        f\"{MOCK_URL}/devices\",\n        status=200,\n        body=load_fixture(\"device_list.json\"),\n    )\n    async with ClientSession() as session:\n        client = SwitchBotAPI(\"abc\", \"def\", session=session)\n        await client.list_devices()\n        assert client.session is not None\n        assert not client.session.closed\n        await client.close()\n        assert not client.session.closed\n\n\nasync def test_using_default_session(\n    responses: aioresponses,\n) -> None:\n    \"\"\"Test creating own session.\"\"\"\n    responses.get(\n        f\"{MOCK_URL}/devices\",\n        status=200,\n        body=load_fixture(\"device_list.json\"),\n    )\n    client = SwitchBotAPI(\"abc\", \"def\")\n    await client.list_devices()\n    assert client.session is not None\n    assert not client.session.closed\n    await client.close()\n    assert client.session.closed\n\n\nasync def test_client_error(\n    client: SwitchBotAPI,\n    responses: aioresponses,\n) -> None:\n    \"\"\"Test client error.\"\"\"\n\n    async def response_handler(_: str, **_kwargs: Any) -> CallbackResult:\n        \"\"\"Response handler for this test.\"\"\"\n        raise ClientError\n\n    responses.get(\n        f\"{MOCK_URL}/devices\",\n        callback=response_handler,\n    )\n    with pytest.raises(SwitchBotConnectionError):\n        await client.list_devices()\n\n\nasync def test_device_list(\n    client: SwitchBotAPI,\n    responses: aioresponses,\n    snapshot: SnapshotAssertion,\n) -> None:\n    \"\"\"Test listing devices.\"\"\"\n    responses.get(\n        f\"{MOCK_URL}/devices\",\n        status=200,\n        body=load_fixture(\"device_list.json\"),\n    )\n    assert await client.list_devices() == snapshot\n\n\n@pytest.mark.parametrize(\n    \"device_fixture\",\n    [\n        \"curtain\",\n        \"curtain3\",\n        \"hub_2\",\n    ],\n)\nasync def test_device_status(\n    client: SwitchBotAPI,\n    responses: aioresponses,\n    snapshot: SnapshotAssertion,\n    device_fixture: str,\n) -> None:\n    \"\"\"Test fetching device status.\"\"\"\n    responses.get(\n        f\"{MOCK_URL}/devices/abc/status\",\n        status=200,\n        body=load_fixture(f\"{device_fixture}.json\"),\n    )\n    assert await client.get_status(\"abc\") == snapshot\n\n\nasync def test_device_status_ir_remote(\n    client: SwitchBotAPI,\n    responses: aioresponses,\n) -> None:\n    \"\"\"Test that fetching status for an IR remote does not raise.\n\n    The SwitchBot Cloud API returns an empty body for IR remote devices\n    (the docstring on ``get_status`` already notes \"No status for IR\n    devices\"), so the unwrapped response has no ``deviceType`` key.\n    Regression test: previously this raised ``KeyError: 'deviceType'``.\n    \"\"\"\n    responses.get(\n        f\"{MOCK_URL}/devices/abc/status\",\n        status=200,\n        body=load_fixture(\"ir_remote.json\"),\n    )\n    assert await client.get_status(\"abc\") == {}\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "SeraphicCorp/py-switchbot-api",
+  "repository_url": "https://github.com/SeraphicCorp/py-switchbot-api",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[tool.poetry]\nname = \"switchbot_api\"\nversion = \"2.13.0\"\ndescription = \"An asynchronous library to use Switchbot API\"\nauthors = [\"Ravaka Razafimanantsoa <contact@ravaka.dev>\"]\nlicense = \"MIT\"\nreadme = \"README.md\"\npackages = [{include = \"switchbot_api\"}]\nrepository = \"https://github.com/SeraphicCorp/py-switchbot-api\"\n\n[tool.poetry.dependencies]\npython = \"^3.10\"\naiohttp = \">=3.0.0\"\npycryptodome = \"^3.23.0\"\n\n\n[tool.poetry.group.dev.dependencies]\ncoverage = {version = \"7.6.10\", extras = [\"toml\"]}\nmypy = \"^1.4.1\"\npytest-asyncio = \"^0.25.2\"\npytest-freezer = \"^0.4.9\"\npytest = \"^8.3.4\"\nsyrupy = \"^4.8.1\"\naioresponses = \"^0.7.7\"\nruff = \"^0.9.2\"\npytest-cov = \"^6.0.0\"\ncovdefaults = \"^2.3.0\"\ncodespell = \"^2.3.0\"\npre-commit = \"^4.0.1\"\npre-commit-hooks = \"^5.0.0\"\nyamllint = \"^1.35.1\"\n\n[tool.mypy]\n# Specify the target platform details in config, so your developers are\n# free to run mypy on Windows, Linux, or macOS and get consistent\n# results.\nplatform = \"linux\"\npython_version = \"3.11\"\n\n# show error messages from unrelated files\nfollow_imports = \"normal\"\n\n# suppress errors about unsatisfied imports\nignore_missing_imports = true\n\n# be strict\ncheck_untyped_defs = true\ndisallow_any_generics = true\ndisallow_incomplete_defs = true\ndisallow_subclassing_any = true\ndisallow_untyped_calls = true\ndisallow_untyped_decorators = true\ndisallow_untyped_defs = true\nno_implicit_optional = true\nstrict_optional = true\nwarn_incomplete_stub = true\nwarn_no_return = true\nwarn_redundant_casts = true\nwarn_return_any = true\nwarn_unused_configs = true\nwarn_unused_ignores = true\n\n\n[tool.pytest.ini_options]\naddopts = \"--cov\"\nasyncio_mode = \"auto\"\npythonpath = [\"switchbot_api\"]\n\n[tool.coverage.report]\nskip_empty = true\nshow_missing = true\nfail_under = 50\n\n[tool.coverage.run]\nplugins = [\"covdefaults\"]\nsource = [\"switchbot_api\"]\n\n\n[tool.ruff.lint]\nignore = [\n  \"ANN401\", # Opinioated warning on disallowing dynamically typed expressions\n  \"COM812\", # Conflicts with other rules\n  \"D203\", # Conflicts with other rules\n  \"D213\", # Conflicts with other rules\n  \"D417\", # False positives in some occasions\n  \"ISC001\", # Conflicts with other rules\n  \"PLR2004\", # Just annoying, not really useful\n]\nselect = [\"ALL\"]\n\n[tool.ruff.lint.flake8-pytest-style]\nfixture-parentheses = false\nmark-parentheses = false\n\n[tool.ruff.lint.isort]\nknown-first-party = [\"switchbot_api\"]\nforce-sort-within-sections = true\nsplit-on-trailing-comma = false\ncombine-as-imports = true\n\n[tool.ruff.lint.mccabe]\nmax-complexity = 25\n\n\n[build-system]\nrequires = [\"poetry-core\"]\nbuild-backend = \"poetry.core.masonry.api\"\n",
+      "tests/fixtures/curtain.json": "{\n  \"statusCode\": 100,\n  \"body\": {\n    \"version\": \"V6.3\",\n    \"calibrate\": false,\n    \"group\": false,\n    \"moving\": false,\n    \"battery\": 0,\n    \"slidePosition\": 0,\n    \"deviceId\": \"FCE84BB8B04F\",\n    \"deviceType\": \"Curtain\",\n    \"hubDeviceId\": \"000000000000\"\n  },\n  \"message\": \"success\"\n}\n",
+      "tests/fixtures/curtain3.json": "{\n  \"statusCode\": 100,\n  \"body\": {\n    \"version\": \"V1.2\",\n    \"calibrate\": true,\n    \"group\": false,\n    \"moving\": false,\n    \"battery\": 44,\n    \"slidePosition\": 0,\n    \"deviceId\": \"FF711F51601E\",\n    \"deviceType\": \"Curtain3\",\n    \"hubDeviceId\": \"D82812821F08\"\n  },\n  \"message\": \"success\"\n}\n",
+      "tests/fixtures/device_list.json": "{\n  \"statusCode\": 100,\n  \"body\": {\n    \"deviceList\": [\n      {\n        \"deviceId\": \"D82812821F08\",\n        \"deviceName\": \"Hub 2 08\",\n        \"deviceType\": \"Hub 2\",\n        \"enableCloudService\": true,\n        \"hubDeviceId\": \"\"\n      },\n      {\n        \"deviceId\": \"E2562C1DCC1A\",\n        \"deviceName\": \"Curtain 1A\",\n        \"deviceType\": \"Curtain3\",\n        \"enableCloudService\": true,\n        \"hubDeviceId\": \"D82812821F08\",\n        \"calibrate\": true,\n        \"master\": true,\n        \"openDirection\": \"left\"\n      },\n      {\n        \"deviceId\": \"FCE84BB8B04F\",\n        \"deviceName\": \"Curtain 4F\",\n        \"deviceType\": \"Curtain\",\n        \"enableCloudService\": false,\n        \"hubDeviceId\": \"\",\n        \"curtainDevicesIds\": [],\n        \"calibrate\": true,\n        \"group\": false,\n        \"master\": true\n      },\n      {\n        \"deviceId\": \"FF711F51601E\",\n        \"deviceName\": \"Curtain 1E\",\n        \"deviceType\": \"Curtain3\",\n        \"enableCloudService\": true,\n        \"hubDeviceId\": \"D82812821F08\",\n        \"calibrate\": true,\n        \"master\": true,\n        \"openDirection\": \"left\"\n      }\n    ],\n    \"infraredRemoteList\": [\n      {\n        \"deviceId\": \"01-202501201703-63754985\",\n        \"deviceName\": \"TV\",\n        \"remoteType\": \"DIY TV\",\n        \"hubDeviceId\": \"D82812821F08\"\n      }\n    ]\n  },\n  \"message\": \"success\"\n}\n",
+      "tests/fixtures/hub_2.json": "{\n  \"statusCode\": 100,\n  \"body\": {\n    \"version\": \"V2.3-1.4\",\n    \"temperature\": 17.8,\n    \"lightLevel\": 1,\n    \"humidity\": 52,\n    \"deviceId\": \"D82812821F08\",\n    \"deviceType\": \"Hub 2\",\n    \"hubDeviceId\": \"D82812821F08\"\n  },\n  \"message\": \"success\"\n}\n",
+      "tests/fixtures/ir_remote.json": "{\n  \"statusCode\": 100,\n  \"body\": {},\n  \"message\": \"success\"\n}\n"
+    },
+    "head": {
+      "pyproject.toml": "[tool.poetry]\nname = \"switchbot_api\"\nversion = \"2.13.1\"\ndescription = \"An asynchronous library to use Switchbot API\"\nauthors = [\"Ravaka Razafimanantsoa <contact@ravaka.dev>\"]\nlicense = \"MIT\"\nreadme = \"README.md\"\npackages = [{include = \"switchbot_api\"}]\nrepository = \"https://github.com/SeraphicCorp/py-switchbot-api\"\n\n[tool.poetry.dependencies]\npython = \"^3.10\"\naiohttp = \">=3.0.0\"\npycryptodome = \"^3.23.0\"\n\n\n[tool.poetry.group.dev.dependencies]\ncoverage = {version = \"7.6.10\", extras = [\"toml\"]}\nmypy = \"^1.4.1\"\npytest-asyncio = \"^0.25.2\"\npytest-freezer = \"^0.4.9\"\npytest = \"^8.3.4\"\nsyrupy = \"^4.8.1\"\naioresponses = \"^0.7.7\"\nruff = \"^0.9.2\"\npytest-cov = \"^6.0.0\"\ncovdefaults = \"^2.3.0\"\ncodespell = \"^2.3.0\"\npre-commit = \"^4.0.1\"\npre-commit-hooks = \"^5.0.0\"\nyamllint = \"^1.35.1\"\n\n[tool.mypy]\n# Specify the target platform details in config, so your developers are\n# free to run mypy on Windows, Linux, or macOS and get consistent\n# results.\nplatform = \"linux\"\npython_version = \"3.11\"\n\n# show error messages from unrelated files\nfollow_imports = \"normal\"\n\n# suppress errors about unsatisfied imports\nignore_missing_imports = true\n\n# be strict\ncheck_untyped_defs = true\ndisallow_any_generics = true\ndisallow_incomplete_defs = true\ndisallow_subclassing_any = true\ndisallow_untyped_calls = true\ndisallow_untyped_decorators = true\ndisallow_untyped_defs = true\nno_implicit_optional = true\nstrict_optional = true\nwarn_incomplete_stub = true\nwarn_no_return = true\nwarn_redundant_casts = true\nwarn_return_any = true\nwarn_unused_configs = true\nwarn_unused_ignores = true\n\n\n[tool.pytest.ini_options]\naddopts = \"--cov\"\nasyncio_mode = \"auto\"\npythonpath = [\"switchbot_api\"]\n\n[tool.coverage.report]\nskip_empty = true\nshow_missing = true\nfail_under = 50\n\n[tool.coverage.run]\nplugins = [\"covdefaults\"]\nsource = [\"switchbot_api\"]\n\n\n[tool.ruff.lint]\nignore = [\n  \"ANN401\", # Opinioated warning on disallowing dynamically typed expressions\n  \"COM812\", # Conflicts with other rules\n  \"D203\", # Conflicts with other rules\n  \"D213\", # Conflicts with other rules\n  \"D417\", # False positives in some occasions\n  \"ISC001\", # Conflicts with other rules\n  \"PLR2004\", # Just annoying, not really useful\n]\nselect = [\"ALL\"]\n\n[tool.ruff.lint.flake8-pytest-style]\nfixture-parentheses = false\nmark-parentheses = false\n\n[tool.ruff.lint.isort]\nknown-first-party = [\"switchbot_api\"]\nforce-sort-within-sections = true\nsplit-on-trailing-comma = false\ncombine-as-imports = true\n\n[tool.ruff.lint.mccabe]\nmax-complexity = 25\n\n\n[build-system]\nrequires = [\"poetry-core\"]\nbuild-backend = \"poetry.core.masonry.api\"\n",
+      "tests/fixtures/curtain.json": "{\n  \"statusCode\": 100,\n  \"body\": {\n    \"version\": \"V6.3\",\n    \"calibrate\": false,\n    \"group\": false,\n    \"moving\": false,\n    \"battery\": 0,\n    \"slidePosition\": 0,\n    \"deviceId\": \"FCE84BB8B04F\",\n    \"deviceType\": \"Curtain\",\n    \"hubDeviceId\": \"000000000000\"\n  },\n  \"message\": \"success\"\n}\n",
+      "tests/fixtures/curtain3.json": "{\n  \"statusCode\": 100,\n  \"body\": {\n    \"version\": \"V1.2\",\n    \"calibrate\": true,\n    \"group\": false,\n    \"moving\": false,\n    \"battery\": 44,\n    \"slidePosition\": 0,\n    \"deviceId\": \"FF711F51601E\",\n    \"deviceType\": \"Curtain3\",\n    \"hubDeviceId\": \"D82812821F08\"\n  },\n  \"message\": \"success\"\n}\n",
+      "tests/fixtures/device_list.json": "{\n  \"statusCode\": 100,\n  \"body\": {\n    \"deviceList\": [\n      {\n        \"deviceId\": \"D82812821F08\",\n        \"deviceName\": \"Hub 2 08\",\n        \"deviceType\": \"Hub 2\",\n        \"enableCloudService\": true,\n        \"hubDeviceId\": \"\"\n      },\n      {\n        \"deviceId\": \"E2562C1DCC1A\",\n        \"deviceName\": \"Curtain 1A\",\n        \"deviceType\": \"Curtain3\",\n        \"enableCloudService\": true,\n        \"hubDeviceId\": \"D82812821F08\",\n        \"calibrate\": true,\n        \"master\": true,\n        \"openDirection\": \"left\"\n      },\n      {\n        \"deviceId\": \"FCE84BB8B04F\",\n        \"deviceName\": \"Curtain 4F\",\n        \"deviceType\": \"Curtain\",\n        \"enableCloudService\": false,\n        \"hubDeviceId\": \"\",\n        \"curtainDevicesIds\": [],\n        \"calibrate\": true,\n        \"group\": false,\n        \"master\": true\n      },\n      {\n        \"deviceId\": \"FF711F51601E\",\n        \"deviceName\": \"Curtain 1E\",\n        \"deviceType\": \"Curtain3\",\n        \"enableCloudService\": true,\n        \"hubDeviceId\": \"D82812821F08\",\n        \"calibrate\": true,\n        \"master\": true,\n        \"openDirection\": \"left\"\n      }\n    ],\n    \"infraredRemoteList\": [\n      {\n        \"deviceId\": \"01-202501201703-63754985\",\n        \"deviceName\": \"TV\",\n        \"remoteType\": \"DIY TV\",\n        \"hubDeviceId\": \"D82812821F08\"\n      }\n    ]\n  },\n  \"message\": \"success\"\n}\n",
+      "tests/fixtures/hub_2.json": "{\n  \"statusCode\": 100,\n  \"body\": {\n    \"version\": \"V2.3-1.4\",\n    \"temperature\": 17.8,\n    \"lightLevel\": 1,\n    \"humidity\": 52,\n    \"deviceId\": \"D82812821F08\",\n    \"deviceType\": \"Hub 2\",\n    \"hubDeviceId\": \"D82812821F08\"\n  },\n  \"message\": \"success\"\n}\n",
+      "tests/fixtures/ir_remote.json": "{\n  \"statusCode\": 100,\n  \"body\": {},\n  \"message\": \"success\"\n}\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBmZTE2YjViZDc4ZWE5OTliNWQ4ZjVjNDRjODBiODBmZWU2NDg1OTAxCnBhcmVudCBhMzFhMGY1NTIxYjYyMWRhZjA3NDljOGY0ZTEwN2E1ZDU3MGQxMDg1CmF1dGhvciBTYW11ZWwgWGlhbyA8NDA2Nzk3NTcrWGlhb0xpbmctZ2l0QHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc4NjM1MjU4NiArMDgwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE3ODYzNTI1ODYgKzA5MDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzRmNCQUFCQ0FBUUJRSnFlWlBLQ1JDMWFRN3V1NVVobEFBQTBtZ1FBRDlTTlRNT1ZEL3ZJY3NaaW1rZnhaNnIKIHQrVEFrL2gwZk8xbFFUSjZmTUtKUnJhOUlLa3lkVTNTc0JKNWovRXNzZkVYYU1uRFF5OVd3YXZiRXovcVhTQVkKIFp1bkNweFV6V0VtamFpU1VlR1lmZzhocEovbTNSaVJSb1o1R3BpSG92WU1xbXdlQVJyODhxL3N0M2VHU1VLQ3oKIGFGdkdlMU9SaXYya1VCdGZic0YvanExRmE2dXJDYlBzbG9hVk90NWFJMldmWk9RY05MLzk1em4zcTg2YWdmMjQKIEI4WGtpc05WWDFXU2orcGc3NStJQ2Rhd3Zxb3JZb3RzZC9HRDFoeUNTZmcyR0w1MFJ5SWExZW02QnNad1U1eS8KIGY2WnYySkNXeDd1OHdnQlBIei9NQlFiQmNBNlN4Y3lGYkswckI5VnN1VVpiQjcwM2xtQ3dpeTA1QXEzQUNGVWUKIGs0dlZ3WGs1T0V4R1RPT0JpREVaUTNQN0doRnRSa1Z6VjJ2d3UvSFRVQWVUZ1Y5MmFITFNBNGhVa3NNMjJDZjUKIFdodkE1VEV4WjkwdDRSeTRSYnFMVWlNTGM2VkVpalZZTUNRSXJnWEJqbmxpS1N0R202QndKTy9kd3VMdnMvUm8KIDY1OUliUEFXMVcvZFpRbUJDdzZjVFAxemxON3J6K2dwZEpoSC9pandyY0J3eDMyU1k3dVAxYTA1VE9nWENFY2EKIEJmMzFSUGw3TTVmYXBWRks2bTg4NHNIdzRIc1dHbmVLMmJSdTl3QlZ0aGpwMVNsSWxha2FoRU4ybVBZbHIrSVAKIHY0VzFFZGJSbjJJTTBJNVpTLytiUmU4TlZJWmFLUm5ONFZSS0hNZ2RjQnE4N2hyR3Nzc3ZTdjJnZ1FzYlVGL3oKIHVlcDY0bVBqNDFuL1p2WjNpOGNvCiA9SE5yZgogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCiAKCmFkZGVkICgjNTEp",
+      "receipt": {
+        "commit": {
+          "message": "added (#51)",
+          "parents": [
+            {
+              "sha": "a31a0f5521b621daf0749c8f4e107a5d570d1085"
+            }
+          ],
+          "sha": "6bb31fea64ff705bd377cdaed498ba8fb82d3664",
+          "tree": {
+            "sha": "fe16b5bd78ea999b5d8f5c44c80b80fee6485901"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "4e4812da4bcbf4e1c57d5ac1f2336a133d7f9244788f4b3b7ec3a05e496e42aa",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2023 Seraphic Corp\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "switchbot_api/__init__.py": "981d3405794e39ce400cc41580b8ccc99547457f003ddd92dcce7a4ce876303d",
+          "switchbot_api/commands.py": "8d96e1df6424fa27ed4632b045d6bb9b35de17a5969c1fce955a0515726ff97b",
+          "switchbot_api/exceptions.py": "a6b2f9f18f0db107070c0afc02db2b107b468cab26dd9b4098cc4f4d207d7ae7",
+          "switchbot_api/models.py": "325485950a69416e6dde25861a8e061eda358292d1867ca24a20e385a02f8aef",
+          "switchbot_api/utils.py": "a833acc0a192d8629aedff91c8e5a3b156d1355e964cba02fb1ee3359edb2fcc",
+          "tests/__init__.py": "44e96b53a55f6bfaed94141cae8e173fb50ee3213b3e503cbc2fe33b32cb23cd",
+          "tests/conftest.py": "63777e1ca9f284ab9d9f22d1d312eddb0d27a7dc6959263d374b558635472555",
+          "tests/const.py": "f21bee4920b15df8dfc06a1e2aece924e653111b659adca81ec20d7fbcc6f4b6",
+          "tests/syrupy.py": "80fa817765d55cb1c90bea64ba8d7dd4d4d021432b218e7a20a2d75d5005a666",
+          "tests/test_client.py": "b2f67f3734f07aaf249081ba0c3a335020e28f2a1004d3474f7d9b9735305c2d"
+        },
+        "tree": {
+          "sha": "fe16b5bd78ea999b5d8f5c44c80b80fee6485901",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "8099ea959e4f3140b636c791c522792c1d7ce0fd",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/CODEOWNERS",
+              "sha": "388e607824bb28c7649f4e2a64aad18e5a7d12dc",
+              "size": 15,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/ISSUE_TEMPLATE",
+              "sha": "5041f24234ca5dfbefa79a0583e842bcdf537e40",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/config.yml",
+              "sha": "0d358a03f9f2d0bc38ab35d7e586bc6013ff8c8d",
+              "size": 590,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "d5bc725f981c1d6febbd8e8923d83fbbbbf3f39d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/checking.yaml",
+              "sha": "3b4e0abd78210210673018d624db8c8ec7ff8efc",
+              "size": 5859,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/release.yml",
+              "sha": "4f337ec2dd852a66112b089f584bc57e63a737ae",
+              "size": 1434,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "2dc53ca34ca78153451a0c01f67518ec2e81ac36",
+              "size": 3077,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "505816476f3b9c3bc260c4c1e211ed39392dcd6b",
+              "size": 4075,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".yamllint",
+              "sha": "e6b1813903ff0ee566dfba8d3d3125f52b1918ee",
+              "size": 1280,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "79dd249c37d0072d966b530d068ff3a679d3bbdf",
+              "size": 1070,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "4242e4de8fd008a963db87018270183fac220d94",
+              "size": 521,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "makefile",
+              "sha": "1955c2d2b84bda7e001f1f79c4edd4affacf4aa7",
+              "size": 214,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "00956c55d22b222e553237f0022a3c2afebf6580",
+              "size": 184397,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "379d7cbfc415c6c16bdbb3bd718c151a99d8eb0b",
+              "size": 2569,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "switchbot_api",
+              "sha": "1cdc4092a25f1ee88ffb217959f203e3db305e46",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "switchbot_api/__init__.py",
+              "sha": "118be682aa963f6a554d006c867bf1ebbf50b0ca",
+              "size": 11222,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "switchbot_api/commands.py",
+              "sha": "23f1ef5b872a5e46c0c3bef119dc71c05eed325c",
+              "size": 12184,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "switchbot_api/exceptions.py",
+              "sha": "bd91ec9e6ddd8cee85b7c08c44bfcdbfeee78de2",
+              "size": 490,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "switchbot_api/models.py",
+              "sha": "911120db2dc06cfe049b1096dffda6f07b44777c",
+              "size": 4338,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "switchbot_api/utils.py",
+              "sha": "f8e068bbe0ff782353ba16072f2369b9ba818125",
+              "size": 911,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "e29176f8ab8b5d5d01b6d7c3d419babe920296de",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "9a08d6c303937ab703d70cd9ff9aaf63ed402f08",
+              "size": 239,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/__snapshots__",
+              "sha": "2871319804b7ee5d6c515c7c4040a7061065f497",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__snapshots__/test_client.ambr",
+              "sha": "617270e352e10aa92d117968acc81ca9bd3b020c",
+              "size": 1829,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "47aa4efcc6f11680dad3dd90d360cf3b63c3c20f",
+              "size": 1032,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/const.py",
+              "sha": "7410364e74fa8aafa88a64bfead4a145d09de88f",
+              "size": 101,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/fixtures",
+              "sha": "af356cb40dc577b92335b7aee8ffe38bdbf339cc",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fixtures/curtain.json",
+              "sha": "5095bcfb19080027f066ad19800b0093316a0039",
+              "size": 290,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fixtures/curtain3.json",
+              "sha": "9d51b34186b76413236f9db5f2d734327d02e771",
+              "size": 291,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fixtures/device_list.json",
+              "sha": "a243cfa999033230b15eeb6ba1dfae05a9ab6871",
+              "size": 1322,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fixtures/hub_2.json",
+              "sha": "021275c162d7310f77f2dee9fe4333d6365acbf0",
+              "size": 251,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fixtures/ir_remote.json",
+              "sha": "9b05a015734594c96cbc297402321136a4a478e0",
+              "size": 62,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/ruff.toml",
+              "sha": "05f0731110057d7a642ba2d36f7831eba8a0c97a",
+              "size": 497,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/syrupy.py",
+              "sha": "c9e37594478f59e98f6336c4b4b31e2c82d8b138",
+              "size": 1821,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_client.py",
+              "sha": "7a3d487a905a53c52d3eaedc1aa515e403ab2d57",
+              "size": 3323,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA3NGIwZWI0ZmQzMDU2ZjE5NTg5YjRjNjExYTc1YmM5ZDg3MWZjMDEzCnBhcmVudCA2YmIzMWZlYTY0ZmY3MDViZDM3N2NkYWVkNDk4YmE4ZmI4MmQzNjY0CmF1dGhvciBTYW11ZWwgWGlhbyA8NDA2Nzk3NTcrWGlhb0xpbmctZ2l0QHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5MjQwMDUyMSArMDgwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE3OTI0MDA1MjEgKzA5MDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzRmNCQUFCQ0FBUUJRSnExZHlKQ1JDMWFRN3V1NVVobEFBQWh1WVFBQTRaL0pkR0E1d1VzVUVLcm1zZ0gxYUsKIDg3VGI1UW1VOGdTWUprdE5CKzQ4RC9LUW02VEd5Nm5kc2lxZFhkODVsRndiTEJsVzlzd1k5RFd6YTJUbGxWb00KIE00bFF4TDhpeTUyWktpQWRLYVpRTzl0VHh2czVnU0FxV1ZUOEpnTUFmL3poZ2xyNUdSeVowTzB6c0JiQU9xdTcKIGtYME9mWVZGSWQrdHBaMzh3bSt2ekRhNTE2RWFRTFhoRU1uL3BMeW5iQWdZVHNRWXdnWmMxdFNQbDBFM1BCZnoKIExKT1ltb0Y1UkFGdlJJaFB2eGJ2Z2g5V2tXdFZRN3QvTWwrKzJKMVBHREo5Ykh3SDdweTB3TFluVzdqaUlTc1EKIGlTOStHTytRaFZsbnVhc1gveG5janIwbkcwRHRiZUhCTVZ4WFR2c0wyVHFqdHhWbE5BcUp3aERRRFEwcnB6aysKIHh3cjhLZzhncmJjMFRjUWpxVkVaWTAwcGQ5UlVpMitKMXFSMnRITnpVRktNWUQ5RUx6R1RnYTNQSTZiZGphbEQKIGlrR1VGM2h0eXdNOEFPUlYyV1F6ZW9KMXdaTncya0ZDaWg0VGo4UGtuQUdQOUJWMCt3cEg1VU9yUDFEM3VsNzQKIGlKUDdTNHIwUFlnSnZyT0ZOeEZXM292SE5pNU43RUxWS1J1U3pxSXpqKy9jUThVNGNkejNUcWNMWlhGVHoxK0wKIExuMFJDNDdEMUo4cEFPdjJ3TG1lRkdBMi9ic0pZcWQrRFhzaHBrd3ljcXdRSFRaMzhHemJtSTdXN2E2UWVvOUsKIFdOUTUwSHJzei9wR2owb3BNeGluSXBzZGxFNWdZR2l5Z2NkL2dJMTU0Y0hwNnE5R0xZUm5JZisxNGpLMmo0dFUKIHJ3TC9BWGJCbWNLWmVnb212OW1BCiA9dDNyOAogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCiAKClJlZmluZSBhbm9tYWx5IGNsYXNzaWZpY2F0aW9uICgjNTIpCgpMZXQgbWUgZXhwbGFpbiB3aHkgdGhpcyBjaGFuZ2Ugd2FzIG1hZGU6IFJlY2VudGx5LCBtYW55IGN1c3RvbWVycyBoYXZlCnJlcG9ydGVkIHVuc3RhYmxlIGNvbm5lY3Rpb25zIGJldHdlZW4gdGhlaXIgZGV2aWNlcyBhbmQgdGhlIGJhY2tlbmQKc2VydmVyLiBEZXNwaXRlIGNvbnRpbnVvdXMgYW5hbHlzaXMsIHRoZSBzcGVjaWZpYyBwcm9ibGVtIGhhcyBub3QgYmVlbgppZGVudGlmaWVkLiBUaGlzIGNoYW5nZSBpcyB0byByZWZpbmUgdGhlIGNsYXNzaWZpY2F0aW9uIG9mIGFub21hbGllcy4=",
+      "receipt": {
+        "commit": {
+          "message": "Refine anomaly classification (#52)\n\nLet me explain why this change was made: Recently, many customers have\nreported unstable connections between their devices and the backend\nserver. Despite continuous analysis, the specific problem has not been\nidentified. This change is to refine the classification of anomalies.",
+          "parents": [
+            {
+              "sha": "6bb31fea64ff705bd377cdaed498ba8fb82d3664"
+            }
+          ],
+          "sha": "6304b6abe65d87a50ad5c76e8da92163a03facde",
+          "tree": {
+            "sha": "74b0eb4fd3056f19589b4c611a75bc9d871fc013"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "4e4812da4bcbf4e1c57d5ac1f2336a133d7f9244788f4b3b7ec3a05e496e42aa",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2023 Seraphic Corp\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "switchbot_api/__init__.py": "c7b4e99fd33a6d8bc5911c8684971c270ad3efaadb5fdde90d670a765e79d159",
+          "switchbot_api/commands.py": "8d96e1df6424fa27ed4632b045d6bb9b35de17a5969c1fce955a0515726ff97b",
+          "switchbot_api/exceptions.py": "a6b2f9f18f0db107070c0afc02db2b107b468cab26dd9b4098cc4f4d207d7ae7",
+          "switchbot_api/models.py": "325485950a69416e6dde25861a8e061eda358292d1867ca24a20e385a02f8aef",
+          "switchbot_api/utils.py": "a833acc0a192d8629aedff91c8e5a3b156d1355e964cba02fb1ee3359edb2fcc",
+          "tests/__init__.py": "44e96b53a55f6bfaed94141cae8e173fb50ee3213b3e503cbc2fe33b32cb23cd",
+          "tests/conftest.py": "63777e1ca9f284ab9d9f22d1d312eddb0d27a7dc6959263d374b558635472555",
+          "tests/const.py": "f21bee4920b15df8dfc06a1e2aece924e653111b659adca81ec20d7fbcc6f4b6",
+          "tests/syrupy.py": "80fa817765d55cb1c90bea64ba8d7dd4d4d021432b218e7a20a2d75d5005a666",
+          "tests/test_client.py": "b2f67f3734f07aaf249081ba0c3a335020e28f2a1004d3474f7d9b9735305c2d"
+        },
+        "tree": {
+          "sha": "74b0eb4fd3056f19589b4c611a75bc9d871fc013",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "8099ea959e4f3140b636c791c522792c1d7ce0fd",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/CODEOWNERS",
+              "sha": "388e607824bb28c7649f4e2a64aad18e5a7d12dc",
+              "size": 15,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/ISSUE_TEMPLATE",
+              "sha": "5041f24234ca5dfbefa79a0583e842bcdf537e40",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/config.yml",
+              "sha": "0d358a03f9f2d0bc38ab35d7e586bc6013ff8c8d",
+              "size": 590,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "d5bc725f981c1d6febbd8e8923d83fbbbbf3f39d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/checking.yaml",
+              "sha": "3b4e0abd78210210673018d624db8c8ec7ff8efc",
+              "size": 5859,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/release.yml",
+              "sha": "4f337ec2dd852a66112b089f584bc57e63a737ae",
+              "size": 1434,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "2dc53ca34ca78153451a0c01f67518ec2e81ac36",
+              "size": 3077,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "505816476f3b9c3bc260c4c1e211ed39392dcd6b",
+              "size": 4075,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".yamllint",
+              "sha": "e6b1813903ff0ee566dfba8d3d3125f52b1918ee",
+              "size": 1280,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "79dd249c37d0072d966b530d068ff3a679d3bbdf",
+              "size": 1070,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "4242e4de8fd008a963db87018270183fac220d94",
+              "size": 521,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "makefile",
+              "sha": "1955c2d2b84bda7e001f1f79c4edd4affacf4aa7",
+              "size": 214,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "00956c55d22b222e553237f0022a3c2afebf6580",
+              "size": 184397,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "9974e14ade1ff25273ff96d8551c80e4c26cc4bc",
+              "size": 2569,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "switchbot_api",
+              "sha": "6f9337388855d4e793249fb22bf8c54a18214e9a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "switchbot_api/__init__.py",
+              "sha": "4f761ca444c6eb42679cf728b7a173472d248cbb",
+              "size": 11348,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "switchbot_api/commands.py",
+              "sha": "23f1ef5b872a5e46c0c3bef119dc71c05eed325c",
+              "size": 12184,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "switchbot_api/exceptions.py",
+              "sha": "bd91ec9e6ddd8cee85b7c08c44bfcdbfeee78de2",
+              "size": 490,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "switchbot_api/models.py",
+              "sha": "911120db2dc06cfe049b1096dffda6f07b44777c",
+              "size": 4338,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "switchbot_api/utils.py",
+              "sha": "f8e068bbe0ff782353ba16072f2369b9ba818125",
+              "size": 911,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "e29176f8ab8b5d5d01b6d7c3d419babe920296de",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "9a08d6c303937ab703d70cd9ff9aaf63ed402f08",
+              "size": 239,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/__snapshots__",
+              "sha": "2871319804b7ee5d6c515c7c4040a7061065f497",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__snapshots__/test_client.ambr",
+              "sha": "617270e352e10aa92d117968acc81ca9bd3b020c",
+              "size": 1829,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "47aa4efcc6f11680dad3dd90d360cf3b63c3c20f",
+              "size": 1032,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/const.py",
+              "sha": "7410364e74fa8aafa88a64bfead4a145d09de88f",
+              "size": 101,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/fixtures",
+              "sha": "af356cb40dc577b92335b7aee8ffe38bdbf339cc",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fixtures/curtain.json",
+              "sha": "5095bcfb19080027f066ad19800b0093316a0039",
+              "size": 290,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fixtures/curtain3.json",
+              "sha": "9d51b34186b76413236f9db5f2d734327d02e771",
+              "size": 291,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fixtures/device_list.json",
+              "sha": "a243cfa999033230b15eeb6ba1dfae05a9ab6871",
+              "size": 1322,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fixtures/hub_2.json",
+              "sha": "021275c162d7310f77f2dee9fe4333d6365acbf0",
+              "size": 251,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fixtures/ir_remote.json",
+              "sha": "9b05a015734594c96cbc297402321136a4a478e0",
+              "size": 62,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/ruff.toml",
+              "sha": "05f0731110057d7a642ba2d36f7831eba8a0c97a",
+              "size": 497,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/syrupy.py",
+              "sha": "c9e37594478f59e98f6336c4b4b31e2c82d8b138",
+              "size": 1821,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_client.py",
+              "sha": "7a3d487a905a53c52d3eaedc1aa515e403ab2d57",
+              "size": 3323,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {
+      "tests/fixtures/curtain.json": {
+        "blob": "5095bcfb19080027f066ad19800b0093316a0039",
+        "bytes": 290,
+        "sha256": "3a813b90f40acf07356b312c607a1026f71e4d58dc27a40bfdf6504ef9d86a82"
+      },
+      "tests/fixtures/curtain3.json": {
+        "blob": "9d51b34186b76413236f9db5f2d734327d02e771",
+        "bytes": 291,
+        "sha256": "2882e2695be7d31977d8668c81c4b71e74772d28cfbd5b85774caaabaf7cfee1"
+      },
+      "tests/fixtures/device_list.json": {
+        "blob": "a243cfa999033230b15eeb6ba1dfae05a9ab6871",
+        "bytes": 1322,
+        "sha256": "722eeac60eaf455d4f4d2623cbb1cc9ee267091b6f88042a84057add243e0109"
+      },
+      "tests/fixtures/hub_2.json": {
+        "blob": "021275c162d7310f77f2dee9fe4333d6365acbf0",
+        "bytes": 251,
+        "sha256": "2e6f74ca09e6f5e867f2dd2b6638cd6e3b6a99b46271631820876a2930f940db"
+      },
+      "tests/fixtures/ir_remote.json": {
+        "blob": "9b05a015734594c96cbc297402321136a4a478e0",
+        "bytes": 62,
+        "sha256": "2e7a08684e8c966fc870f5220bfcba87634d900e67c869890d8728c1129660b6"
+      }
+    },
+    "head": {
+      "tests/fixtures/curtain.json": {
+        "blob": "5095bcfb19080027f066ad19800b0093316a0039",
+        "bytes": 290,
+        "sha256": "3a813b90f40acf07356b312c607a1026f71e4d58dc27a40bfdf6504ef9d86a82"
+      },
+      "tests/fixtures/curtain3.json": {
+        "blob": "9d51b34186b76413236f9db5f2d734327d02e771",
+        "bytes": 291,
+        "sha256": "2882e2695be7d31977d8668c81c4b71e74772d28cfbd5b85774caaabaf7cfee1"
+      },
+      "tests/fixtures/device_list.json": {
+        "blob": "a243cfa999033230b15eeb6ba1dfae05a9ab6871",
+        "bytes": 1322,
+        "sha256": "722eeac60eaf455d4f4d2623cbb1cc9ee267091b6f88042a84057add243e0109"
+      },
+      "tests/fixtures/hub_2.json": {
+        "blob": "021275c162d7310f77f2dee9fe4333d6365acbf0",
+        "bytes": 251,
+        "sha256": "2e6f74ca09e6f5e867f2dd2b6638cd6e3b6a99b46271631820876a2930f940db"
+      },
+      "tests/fixtures/ir_remote.json": {
+        "blob": "9b05a015734594c96cbc297402321136a4a478e0",
+        "bytes": 62,
+        "sha256": "2e7a08684e8c966fc870f5220bfcba87634d900e67c869890d8728c1129660b6"
+      }
+    }
+  }
+}

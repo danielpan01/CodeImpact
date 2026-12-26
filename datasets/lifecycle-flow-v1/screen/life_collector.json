@@ -1,0 +1,541 @@
+{
+  "change_url": "https://github.com/ByteInternet/elasticmetrics/commit/31a9bf3ff4fc05ad7e2249eecab7d49f7cc32670",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_collectors.py::TestElasticSearchCollector.test_elasitcsearch_collector_is_an_http_client_instance",
+        "tests/test_collectors.py::TestElasticSearchCollector.test_elasticsearch_collector_cluster_health_queries_api_and_returns_parsed_json",
+        "tests/test_collectors.py::TestElasticSearchCollector.test_elasticsearch_collector_cluster_pending_tasks_queries_api_and_returns_parsed_json",
+        "tests/test_collectors.py::TestElasticSearchCollector.test_elasticsearch_collector_cluster_stats_queries_api_and_returns_parsed_json",
+        "tests/test_collectors.py::TestElasticSearchCollector.test_elasticsearch_collector_init_uses_es_port_by_default",
+        "tests/test_collectors.py::TestElasticSearchCollector.test_elasticsearch_collector_init_uses_es_port_by_default_for_https",
+        "tests/test_collectors.py::TestElasticSearchCollector.test_elasticsearch_collector_node_stats_queries_api_and_returns_parsed_json",
+        "tests/test_http.py::TestHttpClient.test_http_client_headers_are_immutable",
+        "tests/test_http.py::TestHttpClient.test_http_client_init_has_default_params_for_http",
+        "tests/test_http.py::TestHttpClient.test_http_client_init_has_default_params_for_https",
+        "tests/test_http.py::TestHttpClient.test_http_client_init_raises_on_invalid_scheme",
+        "tests/test_http.py::TestHttpClient.test_http_client_init_sets_attrs_from_params",
+        "tests/test_http.py::TestHttpClient.test_http_client_init_sets_authorization_header_from_user_password",
+        "tests/test_http.py::TestHttpClient.test_http_client_init_uses_safe_ssl_context_by_default",
+        "tests/test_http.py::TestHttpClient.test_http_client_ssl_context_as_dict_with_no_cert_verify_disables_cert_verification",
+        "tests/test_http.py::TestHttpClient.test_http_client_ssl_context_is_mutable",
+        "tests/test_http.py::TestHttpClient.test_http_client_supports_utf8_credentials",
+        "tests/test_tool.py::TestToolMain.test_run_tool_to_show_help_message",
+        "tests/test_tool.py::TestToolMain.test_run_tool_to_show_version",
+        "tests/test_tool.py::TestToolMain.test_run_tool_with_invalid_arguments_exits_nok_prints_usage_stderr"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 20,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_collectors.py::TestElasticSearchCollector.test_elasitcsearch_collector_is_an_http_client_instance",
+        "tests/test_collectors.py::TestElasticSearchCollector.test_elasticsearch_collector_cluster_health_queries_api_and_returns_parsed_json",
+        "tests/test_collectors.py::TestElasticSearchCollector.test_elasticsearch_collector_cluster_pending_tasks_queries_api_and_returns_parsed_json",
+        "tests/test_collectors.py::TestElasticSearchCollector.test_elasticsearch_collector_cluster_stats_queries_api_and_returns_parsed_json",
+        "tests/test_collectors.py::TestElasticSearchCollector.test_elasticsearch_collector_init_uses_es_port_by_default",
+        "tests/test_collectors.py::TestElasticSearchCollector.test_elasticsearch_collector_init_uses_es_port_by_default_for_https",
+        "tests/test_collectors.py::TestElasticSearchCollector.test_elasticsearch_collector_node_stats_queries_api_and_returns_parsed_json",
+        "tests/test_http.py::TestHttpClient.test_http_client_headers_are_immutable",
+        "tests/test_http.py::TestHttpClient.test_http_client_init_has_default_params_for_http",
+        "tests/test_http.py::TestHttpClient.test_http_client_init_has_default_params_for_https",
+        "tests/test_http.py::TestHttpClient.test_http_client_init_raises_on_invalid_scheme",
+        "tests/test_http.py::TestHttpClient.test_http_client_init_sets_attrs_from_params",
+        "tests/test_http.py::TestHttpClient.test_http_client_init_sets_authorization_header_from_user_password",
+        "tests/test_http.py::TestHttpClient.test_http_client_init_uses_safe_ssl_context_by_default",
+        "tests/test_http.py::TestHttpClient.test_http_client_ssl_context_as_dict_with_no_cert_verify_disables_cert_verification",
+        "tests/test_http.py::TestHttpClient.test_http_client_ssl_context_is_mutable",
+        "tests/test_http.py::TestHttpClient.test_http_client_supports_utf8_credentials",
+        "tests/test_tool.py::TestToolMain.test_run_tool_to_show_help_message",
+        "tests/test_tool.py::TestToolMain.test_run_tool_to_show_version",
+        "tests/test_tool.py::TestToolMain.test_run_tool_with_invalid_arguments_exits_nok_prints_usage_stderr"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 20,
+      "unparseable_files": []
+    }
+  },
+  "id": "life_collector",
+  "inputs": {
+    "base": {
+      "files": {
+        "elasticmetrics/__init__.py": "\"\"\"\nelasticmetrics\n~~~~~~~~~~~~~~\nCollect performance metrics from ElasticSearch.\n\n:license: MIT Licencse. See LICENSE file for details\n\"\"\"\n\n__version__ = \"0.0.1\"\n",
+        "elasticmetrics/collectors.py": "from logging import getLogger\nfrom .http import HttpClient\n\n\nPATH_CLUSTER_HEALTH = '_cluster/health'\nPATH_CLUSTER_STATS = '_cluster/stats'\nPATH_CLUSTER_PENDING_TASKS = '_cluster/pending_tasks'\nPATH_NODE_STATS = '_nodes/_local/stats'\n\n\nlogger = getLogger(__name__)\n\n\nclass ElasticSearchCollector(HttpClient):\n    \"\"\"Collect ElasticSearch metrics\n\n    :param str host: ES server hostname/address\n    :param int port: ES server port number\n    :param str user: HTTP basic auth user\n    :param str password: HTTP basic auth password\n    :param str scheme: URL scheme, http/https\n    :param dict headers: dictionary of additional headers\n    \"\"\"\n\n    default_port_http = 9200\n    default_port_https = 9200\n\n    def cluster_health(self):\n        \"\"\"Collect cluster health status\n\n        :rtype: dict\n        \"\"\"\n        logger.debug('getting cluster health info')\n        return self._get_json(PATH_CLUSTER_HEALTH)\n\n    def cluster_stats(self):\n        \"\"\"Collect statistics from a cluster point of view, includes\n        basic index metrics and node information.\n\n        :rtype: dict\n        \"\"\"\n        logger.debug('getting cluster statistics')\n        return self._get_json(PATH_CLUSTER_STATS)\n\n    def cluster_pending_tasks(self):\n        \"\"\"Collect information about pending cluster-level changes\n\n        :rtype: dict\n        \"\"\"\n        logger.debug('getting cluster pending tasks')\n        return self._get_json(PATH_CLUSTER_PENDING_TASKS)\n\n    def node_stats(self):\n        \"\"\"Collect statistics from local node.\n\n        :rtype: dict\n        \"\"\"\n        logger.debug('getting node statistics')\n        return self._get_json(PATH_NODE_STATS)\n",
+        "elasticmetrics/exceptions.py": "\"\"\"\nelasticmetrics.exceptions\n~~~~~~~~~~~~~~~~~~~~~~~~~\nException classes for the package\n\"\"\"\n\n\nclass ElasticMetricsError(Exception):\n    \"\"\"Base exception class for all exceptions thrown by this package\"\"\"\n    pass\n\n\nclass ElasticMetricsRequestError(ElasticMetricsError):\n    \"\"\"Errors on failure to query ElasticSearch\"\"\"\n    pass\n",
+        "elasticmetrics/http.py": "\"\"\"\nelasticmetrics.http\n~~~~~~~~~~~~~~~~~~~\ncommon functionality over HTTP\n\"\"\"\nimport ssl\nimport json\nfrom logging import getLogger\nfrom contextlib import closing\nfrom base64 import b64encode\nfrom .pystdlib.urllib_request import urlopen, Request\nfrom .exceptions import ElasticMetricsError, ElasticMetricsRequestError\n\n\nlogger = getLogger(__name__)\n\n\nclass HttpClient(object):\n    \"\"\"Provides functionality to request URLs via HTTP/HTTPS,\n\n    SSL settings for HTTPS calls can be tuned by passing an instance\n    of ssl.SSLContext, or a dictionary with these keys:\n        - no_cert_verify: skip certificate verification (insecure)\n    (Python 2.7.9+)\n\n    :param str host: server hostname/address\n    :param int port: server port number\n    :param str user: HTTP basic auth user\n    :param str password: HTTP basic auth password\n    :param str scheme: URL scheme, http/https\n    :param dict headers: dictionary of additional headers\n    :param ssl.SSLContext|dict ssl_context: an SSLContext instance, or dict for SSL config\n    \"\"\"\n\n    default_port_http = 80\n    default_port_https = 443\n\n    def __init__(self, host, port=None, user='', password='', scheme='http', headers=None,\n                 ssl_context=None):\n        if scheme not in ('http', 'https'):\n            raise ElasticMetricsError('invalid scheme \"{}\"'.format(scheme))\n\n        self._host = host\n        self._port = port or (self.default_port_https if scheme == 'https' else self.default_port_http)\n        self._user = user\n        self._scheme = scheme\n        self._password = password\n        self._headers = headers or {}\n        if user and password:\n            # b64encode wants/returns bytes, we encode input and decode results\n            basic_auth = b64encode(\n                            u'{}:{}'.format(user, password).encode('utf-8')\n                        ).decode('utf-8').strip()\n            self._headers['Authorization'] = 'Basic {}'.format(basic_auth)\n\n        ssl_context = ssl_context or {}\n        if scheme == 'https' and hasattr(ssl, 'create_default_context'):\n            # Python < 2.7.9 doesn't support create_default_context, but also\n            # urlopen wouldn't accept the context, so we won't use SSL context\n            if isinstance(ssl_context, ssl.SSLContext):\n                self._ssl_context = ssl_context\n            else:\n                self._ssl_context = ssl.create_default_context()\n                if ssl_context.get('no_cert_verify'):\n                    self._ssl_context.check_hostname = False\n                    self._ssl_context.verify_mode = ssl.CERT_NONE\n        else:\n            self._ssl_context = None\n\n    def _urlopen(self, request):\n        \"\"\"Send a request the response file like object (urllib2 style)\n        :param urllib2.Request request: the request\n        :return: response file like object\n        \"\"\"\n        if self._ssl_context:\n            return urlopen(request, context=self._ssl_context)\n        return urlopen(request)\n\n    def _create_request(self, path='/'):\n        \"\"\"Create a Request object from the specified URL path.\n        :param str path: the URL path\n        :return: Request\n        \"\"\"\n        url = '{}://{}:{}/{}'.format(self._scheme, self._host, self._port, path)\n        return Request(url, headers=self._headers)\n\n    def _get_json(self, path):\n        \"\"\"Send a GET request to the URL path, expecting a JSON response.\n        Returns the decoded data from response.\n\n        :param str path: the URL path that responds with JSON\n        :raise ElasticMetricsRequestError\n        \"\"\"\n        request = self._create_request(path)\n        url = request.get_full_url()\n        try:\n            logger.debug('requesting URL \"{}\"'.format(url))\n            with closing(self._urlopen(request)) as response:\n                logger.debug('URL \"{}\" response code \"{}\". decoding JSON'.format(url, response.getcode()))\n                return json.load(response)\n        except IOError as err:\n            logger.error('failed to request URL \"{}\": {}'.format(url, err))\n            raise ElasticMetricsRequestError('request error to URL \"{}\": {}'.format(url, err))\n        except ValueError as err:\n            logger.error('invalid JSON response from \"{}\": {}'.format(url, err))\n            raise ElasticMetricsRequestError(\n                      'invalid JSON response from \"{}\": {}'.format(url, err)\n                  )\n\n    @property\n    def host(self):\n        return self._host\n\n    @property\n    def port(self):\n        return self._port\n\n    @property\n    def user(self):\n        return self._user\n\n    @property\n    def password(self):\n        return self._password\n\n    @property\n    def scheme(self):\n        return self._scheme\n\n    @property\n    def headers(self):\n        return self._headers.copy()\n\n    @property\n    def ssl_context(self):\n        return self._ssl_context\n",
+        "elasticmetrics/pystdlib/__init__.py": "\"\"\"\nelasticmetrics.pystdlib\n~~~~~~~~~~~~~~~~~~~~~~~\nProxy to Python standard library, abstracing 2/3 differences,\nto keep try/imports in one place.\n\"\"\"\n",
+        "elasticmetrics/pystdlib/urllib_request.py": "\"\"\"\nelasticmetrics.pystdlib.urllib_request\n~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\nProxy to Python standard library, abstracing 2/3 differences,\nto keep try/imports in one place.\n\"\"\"\ntry:\n    from urllib2 import urlopen, Request\nexcept ImportError:\n    from urllib.request import urlopen, Request\n",
+        "elasticmetrics/tool.py": "import sys\nimport os\nfrom logging import getLogger, DEBUG, INFO, ERROR, Formatter, StreamHandler, NullHandler\nfrom argparse import ArgumentParser\nfrom elasticmetrics import __version__\nfrom elasticmetrics.collectors import ElasticSearchCollector\n\n\nEX_OK = getattr(os, 'EX_OK', 0)\nEX_DATAERR = getattr(os, 'EX_DATAERR', 65)\nEX_SOFTWARE = getattr(os, 'EX_SOFTWARE', 70)\nEX_TEMPFAIL = getattr(os, 'EX_TEMPFAIL', 75)\n\nPROG_NAME = 'elasticmetrics.tool'\nCOLLECT_TARGETS = ['cluster_health', 'cluster_stats', 'cluster_tasks', 'node_stats']\n\nlogger = getLogger(PROG_NAME)\n\n\ndef parse_args(args=None):\n    parser = ArgumentParser(\n                prog=PROG_NAME,\n                description='collect and report metrics from Elastic stack'\n            )\n    parser.add_argument('--host', default='localhost', help='ElasticSearch server hostname')\n    parser.add_argument('--port', default=9200, type=int, help='ElasticSearch server port')\n    parser.add_argument('--user', '-u', default=os.environ.get('ELASTICSEARCH_USER'),\n                        help='ElasticSearch username')\n    parser.add_argument('--password', '-p', default=os.environ.get('ELASTICSEARCH_PASSWORD'),\n                        help='ElasticSearch password')\n    parser.add_argument('--ssl', action='store_true',\n                        help='use SSL (when applicable)')\n    parser.add_argument('--insecure', action='store_true',\n                        help='perform insecure SSL connections, skip certificate verification')\n    parser.add_argument('--verbose', action='store_true', help='more output'),\n    parser.add_argument('--quiet', '-q', action='store_true', help='less output (overrides verbose)'),\n    parser.add_argument('--collect', default='cluster_health,cluster_stats,cluster_tasks,node_stats',\n                        help='comma separated list of targets to collect: {}. Default is all'.format(\n                            ','.join(COLLECT_TARGETS))),\n    parser.add_argument('--version', action='version', version=__version__)\n    return parser.parse_args(args)\n\n\ndef _ensure_logging_handler(logger, handler=None):\n    if logger.handlers:\n        return\n    logger.addHandler(handler or NullHandler())\n\n\ndef config_loggers(quiet=False, verbose=False):\n    log_level = ERROR if quiet else DEBUG\n    logger.setLevel(log_level)\n    stream_handler = StreamHandler(sys.stderr)\n    stream_handler.setFormatter(Formatter('[%(levelname)s] %(name)s: %(message)s'))\n    stream_handler.setLevel(DEBUG if verbose else INFO)\n    logger.addHandler(stream_handler)\n\n    # silent warnings like \"No handlers could be found for logger ...\" for loggers\n    # from other modules\n    sublogger_handler = stream_handler if verbose else None\n    subloggers = [getLogger('elasticmetrics.collectors'), getLogger('elasticmetrics.http')]\n    for sublogger in subloggers:\n        sublogger.setLevel(log_level)\n        _ensure_logging_handler(sublogger, sublogger_handler)\n\n\ndef create_es_collector(opts):\n    \"\"\"Create an ElasticSearchCollector configured by options provided by\n    parsing arguments\n    \"\"\"\n    ssl_context = {}\n    if opts.insecure:\n        ssl_context['no_cert_verify'] = True\n        logger.warning('disabled SSL certificate verification. requests are insecure')\n\n    return ElasticSearchCollector(\n            opts.host, port=opts.port,\n            user=opts.user, password=opts.password,\n            scheme='https' if opts.ssl else 'http',\n            ssl_context=ssl_context\n            )\n\n\ndef main(args=None):\n    try:\n        opts = parse_args(args)\n        config_loggers(opts.quiet, opts.verbose)\n        targets = set([word.strip().lower() for word in opts.collect.split(',')])\n        for target in targets:\n            if target not in COLLECT_TARGETS:\n                logger.error(\"invalid argument to collect: {}\".format(target))\n                return EX_DATAERR\n\n        es_collector = create_es_collector(opts)\n        logger.debug('collecting ElasticSearch metrics')\n        if 'cluster_health' in targets:\n            print(es_collector.cluster_health())\n        if 'cluster_stats' in targets:\n            print(es_collector.cluster_stats())\n        if 'cluster_tasks' in targets:\n            print(es_collector.cluster_pending_tasks())\n        if 'node_stats' in targets:\n            print(es_collector.node_stats())\n        return EX_OK\n    except KeyboardInterrupt:\n        return EX_TEMPFAIL\n    except Exception as err:\n        logger.error(err)\n        return EX_SOFTWARE\n\n\nsys.exit(main())\n",
+        "setup.py": "#!/usr/bin/env python\n\"\"\"\nelasticmetrics\n--------------\n\nElasticSearch metrics\n\"\"\"\nimport os\nimport os.path\nfrom setuptools import setup, find_packages\nfrom elasticmetrics import __version__\n\nclassifiers = [\n    \"Development Status :: 2 - Pre-Alpha\",\n    \"Intended Audience :: Developers\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Operating System :: OS Independent\",\n    \"Programming Language :: Python\",\n    \"Programming Language :: Python :: 2\",\n    \"Programming Language :: Python :: 2.7\",\n    \"Programming Language :: Python :: 3\",\n    \"Programming Language :: Python :: 3.4\",\n    \"Programming Language :: Python :: 3.5\",\n    \"Programming Language :: Python :: 3.6\",\n    \"Programming Language :: Python :: 3.7\",\n    \"Programming Language :: Python :: Implementation :: CPython\",\n    \"Topic :: Software Development :: Libraries :: Python Modules\",\n    \"Topic :: System :: Networking :: Monitoring\"\n]\n\nlong_description = __doc__\nwith open(os.path.join(os.path.dirname(__file__), \"README.rst\")) as fh:\n    long_description = fh.read()\n\nsetup_params = dict(\n    name=\"elasticmetrics\",\n    packages=find_packages(exclude=['tests']),\n    version=__version__,\n    description=\"ElasticSearch metrics\",\n    long_description=long_description,\n    author=\"Farzad Ghanei\",\n    author_email=\"farzad.ghanei@byte.nl\",\n    url=\"https://github.com/ByteInternet/elasticmetrics\",\n    license=\"MIT\",\n    classifiers=classifiers,\n    keywords=\"elasticsearch metrics\",\n    test_suite=\"tests\",\n    zip_safe=True\n)\n\nsetup_params[\"extras_require\"] = {\"dev\": [\"pytest\", \"mock\", \"pycodestyle\"]}\n\n\nif __name__ == \"__main__\":\n    setup(**setup_params)\n",
+        "tests/__init__.py": "import os\nimport unittest\nimport mock\n\n\nTESTS_PATH = os.path.abspath(os.path.dirname(__file__))\nROOT_PATH = os.path.dirname(TESTS_PATH)\nFIXTURES_PATH = os.path.join(TESTS_PATH, 'fixtures')\n\n\nclass BaseTestCase(unittest.TestCase):\n    def set_up_patch(self, target, mock_=None, **kwargs):\n        if mock_ is None:\n            mock_ = mock.Mock()\n        if 'return_value' in kwargs:\n            mock_.return_value = kwards['return_value']\n        patcher = mock.patch(target, mock_)\n        self.addCleanup(patcher.stop)\n        return patcher.start()\n\n    def _mock_urlopen_response(self, body=b'', status=200, url=''):\n        mock_resp = mock.Mock()\n        mock_resp.getcode.return_value = status\n        mock_resp.read.return_value = body\n        mock_resp.geturl.return_value = url\n        return mock_resp\n",
+        "tests/test_collectors.py": "from elasticmetrics.collectors import ElasticSearchCollector\nfrom elasticmetrics.http import HttpClient\nfrom elasticmetrics.pystdlib.urllib_request import Request\nfrom . import BaseTestCase\n\n\nclass TestElasticSearchCollector(BaseTestCase):\n    def setUp(self):\n        self.mock_urlopen = self.set_up_patch('elasticmetrics.http.urlopen')\n        self.mock_urlopen.return_value = self._mock_urlopen_response('{\"_nodes\": []}')\n\n    def test_elasitcsearch_collector_is_an_http_client_instance(self):\n        es_collector = ElasticSearchCollector('localhost')\n        self.assertIsInstance(es_collector, HttpClient)\n\n    def test_elasticsearch_collector_init_uses_es_port_by_default(self):\n        es_collector = ElasticSearchCollector('localhost')\n        self.assertEqual(es_collector.port, 9200)\n\n    def test_elasticsearch_collector_init_uses_es_port_by_default_for_https(self):\n        es_collector = ElasticSearchCollector('localhost', scheme='https')\n        self.assertEqual(es_collector.port, 9200)\n\n    def test_elasticsearch_collector_cluster_health_queries_api_and_returns_parsed_json(self):\n        es_collector = ElasticSearchCollector('localhost')\n        resp = es_collector.cluster_health()\n\n        self.assertEqual(resp, {\"_nodes\": []})\n        self.assertTrue(self.mock_urlopen.called)\n        urlopen_arg = self.mock_urlopen.call_args[0][0]\n        self.assertIsInstance(urlopen_arg, Request)\n        self.assertEqual(\n            urlopen_arg.get_full_url(),\n            'http://localhost:9200/_cluster/health'\n        )\n\n    def test_elasticsearch_collector_cluster_stats_queries_api_and_returns_parsed_json(self):\n        es_collector = ElasticSearchCollector('es.example.org', port=9300, scheme='https')\n        resp = es_collector.cluster_stats()\n\n        self.assertEqual(resp, {\"_nodes\": []})\n        self.assertTrue(self.mock_urlopen.called)\n        urlopen_arg = self.mock_urlopen.call_args[0][0]\n        self.assertIsInstance(urlopen_arg, Request)\n        self.assertEqual(\n            urlopen_arg.get_full_url(),\n            'https://es.example.org:9300/_cluster/stats'\n        )\n\n    def test_elasticsearch_collector_node_stats_queries_api_and_returns_parsed_json(self):\n        es_collector = ElasticSearchCollector('127.0.1.1', port=9200, scheme='https')\n        resp = es_collector.node_stats()\n\n        self.assertEqual(resp, {\"_nodes\": []})\n        self.assertTrue(self.mock_urlopen.called)\n        urlopen_arg = self.mock_urlopen.call_args[0][0]\n        self.assertIsInstance(urlopen_arg, Request)\n        self.assertEqual(\n            urlopen_arg.get_full_url(),\n            'https://127.0.1.1:9200/_nodes/_local/stats'\n        )\n\n    def test_elasticsearch_collector_cluster_pending_tasks_queries_api_and_returns_parsed_json(self):\n        es_collector = ElasticSearchCollector('localhost', port=9300)\n        resp = es_collector.cluster_pending_tasks()\n\n        self.assertEqual(resp, {\"_nodes\": []})\n        self.assertTrue(self.mock_urlopen.called)\n        urlopen_arg = self.mock_urlopen.call_args[0][0]\n        self.assertIsInstance(urlopen_arg, Request)\n        self.assertEqual(\n            urlopen_arg.get_full_url(),\n            'http://localhost:9300/_cluster/pending_tasks'\n        )\n",
+        "tests/test_http.py": "# -*- coding: utf-8 -*-\nimport ssl\nfrom elasticmetrics.http import HttpClient\nfrom elasticmetrics.exceptions import ElasticMetricsError\nfrom . import BaseTestCase\n\n\nclass TestHttpClient(BaseTestCase):\n    def test_http_client_init_has_default_params_for_http(self):\n        http_client = HttpClient('localhost')\n        self.assertEqual(http_client.host, 'localhost')\n        self.assertEqual(http_client.port, 80)\n        self.assertEqual(http_client.scheme, 'http')\n        self.assertEqual(http_client.user, '')\n        self.assertEqual(http_client.password, '')\n        self.assertEqual(http_client.headers, {})\n        self.assertIsNone(http_client.ssl_context)\n\n    def test_http_client_init_has_default_params_for_https(self):\n        http_client = HttpClient('localhost', scheme='https')\n        self.assertEqual(http_client.host, 'localhost')\n        self.assertEqual(http_client.port, 443)\n        self.assertEqual(http_client.scheme, 'https')\n        self.assertEqual(http_client.user, '')\n        self.assertEqual(http_client.password, '')\n        self.assertEqual(http_client.headers, {})\n        self.assertIsInstance(http_client.ssl_context, ssl.SSLContext)\n\n    def test_http_client_init_uses_safe_ssl_context_by_default(self):\n        http_client = HttpClient('localhost', scheme='https')\n        self.assertTrue(http_client.ssl_context.check_hostname)\n        self.assertEqual(http_client.ssl_context.verify_mode, ssl.CERT_REQUIRED)\n\n    def test_http_client_init_sets_attrs_from_params(self):\n        ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLSv1_1)\n        http_client = HttpClient(\n            host='www.example.org',\n            port=443,\n            user='testuser',\n            password='testpassword',\n            scheme='https',\n            headers={'CustomHeader': 'header_value'},\n            ssl_context=ssl_context\n        )\n        self.assertEqual(http_client.host, 'www.example.org')\n        self.assertEqual(http_client.port, 443)\n        self.assertEqual(http_client.user, 'testuser')\n        self.assertEqual(http_client.password, 'testpassword')\n        self.assertEqual(http_client.scheme, 'https')\n        self.assertIsInstance(http_client.headers, dict)\n        self.assertIn(http_client.headers['CustomHeader'], 'header_value')\n        self.assertEqual(http_client.ssl_context, ssl_context)\n\n    def test_http_client_init_sets_authorization_header_from_user_password(self):\n        http_client = HttpClient(\n            'localhost',\n            user='testuser',\n            password='testpassword',\n        )\n        self.assertEqual(\n            http_client.headers['Authorization'],\n            'Basic dGVzdHVzZXI6dGVzdHBhc3N3b3Jk',\n        )\n\n    def test_http_client_supports_utf8_credentials(self):\n        http_client = HttpClient(\n            host='www.example.org',\n            user=u't€stuser',\n            password=u't€stpássword',\n        )\n        self.assertEqual(http_client.user, u't€stuser')\n        self.assertEqual(http_client.password, u't€stpássword')\n        self.assertEqual(\n            http_client.headers['Authorization'],\n            'Basic dOKCrHN0dXNlcjp04oKsc3Rww6Fzc3dvcmQ=',\n        )\n\n    def test_http_client_init_raises_on_invalid_scheme(self):\n        with self.assertRaises(ElasticMetricsError):\n            http_client = HttpClient(\n                'www.example.org',\n                scheme='nothttp',\n            )\n\n    def test_http_client_headers_are_immutable(self):\n        http_client = HttpClient('www.example.org')\n        headers = http_client.headers\n        headers['NewHeader'] = 'new value'\n        self.assertEqual(http_client.headers, {})\n\n    def test_http_client_ssl_context_is_mutable(self):\n        http_client = HttpClient('www.example.org', scheme='https')\n        ssl_context = http_client.ssl_context\n        ssl_context.check_hostname = False\n        ssl_context.verify_mode = ssl.CERT_OPTIONAL\n        self.assertEqual(http_client.ssl_context.verify_mode, ssl.CERT_OPTIONAL)\n        self.assertFalse(http_client.ssl_context.check_hostname)\n\n    def test_http_client_ssl_context_as_dict_with_no_cert_verify_disables_cert_verification(self):\n        http_client = HttpClient(\n                        'www.example.org',\n                        scheme='https',\n                        ssl_context={\n                            'no_cert_verify': True\n                        }\n                      )\n        self.assertFalse(http_client.ssl_context.check_hostname)\n        self.assertEqual(http_client.ssl_context.verify_mode, ssl.CERT_NONE)\n",
+        "tests/test_tool.py": "import sys\nimport os\nfrom copy import copy\nfrom subprocess import Popen, PIPE\nfrom elasticmetrics import __version__\nfrom . import BaseTestCase, ROOT_PATH\n\n\nclass TestToolMain(BaseTestCase):\n    def _run_python(self, args=(), stdin=None):\n        \"\"\"Run current Python with specified args. Returns\n        the results of the call, stdout/stderr are decoded to text values.\n        Returns (return code, stdout, stderr)\n        \"\"\"\n        env = copy(os.environ)\n        if 'PYTHONPATH' not in env or env['PYTHONPATH'] != ROOT_PATH:\n            env['PYTHONPATH'] = ROOT_PATH\n        command = [sys.executable]\n        command.extend(args)\n        py_proc = Popen(command, stdout=PIPE, stderr=PIPE, env=env)\n        stdout, stderr = py_proc.communicate(stdin)\n        return (py_proc.returncode, stdout.decode('utf-8'), stderr.decode('utf-8'))\n\n    def _run_tool(self, args):\n        \"\"\"Run the elasticmetrics.tool module with specified args,\n        and returns results, stdout/stderr are decoded to text values.\n\n        Returns (return code, stdout, stderr)\n        \"\"\"\n        python_args = ['-m', 'elasticmetrics.tool']\n        python_args.extend(args)\n        return self._run_python(python_args)\n\n    def test_run_tool_to_show_help_message(self):\n        returncode, stdout, stderr = self._run_tool(['--help'])\n        self.assertEqual(returncode, os.EX_OK)\n        self.assertIn(\n            'usage: elasticmetrics.tool',\n            stdout\n        )\n        self.assertEqual('', stderr)\n\n    def test_run_tool_to_show_version(self):\n        returncode, stdout, stderr = self._run_tool(['--version'])\n        # Python 2 prints version to stderr, Python 3 to stdout\n        output = stdout + stderr\n        self.assertIn(__version__, output)\n\n    def test_run_tool_with_invalid_arguments_exits_nok_prints_usage_stderr(self):\n        returncode, stdout, stderr = self._run_tool(['--invalid'])\n        self.assertGreater(returncode, 0)\n        self.assertIn(\n            'usage: elasticmetrics.tool',\n            stderr\n        )\n"
+      }
+    },
+    "head": {
+      "files": {
+        "elasticmetrics/__init__.py": "\"\"\"\nelasticmetrics\n~~~~~~~~~~~~~~\nCollect performance metrics from ElasticSearch.\n\n:license: MIT Licencse. See LICENSE file for details\n\"\"\"\n\n__version__ = \"0.0.1\"\n",
+        "elasticmetrics/collectors.py": "from logging import getLogger\nfrom .http import HttpClient\n\n\nPATH_CLUSTER_HEALTH = '_cluster/health'\nPATH_CLUSTER_STATS = '_cluster/stats'\nPATH_CLUSTER_PENDING_TASKS = '_cluster/pending_tasks'\nPATH_NODE_STATS = '_nodes/_local/stats'\n\n\nlogger = getLogger(__name__)\n\n\nclass ElasticSearchCollector(HttpClient):\n    \"\"\"Collect ElasticSearch metrics\n\n    :param str host: ES server hostname/address\n    :param int port: ES server port number\n    :param str user: HTTP basic auth user\n    :param str password: HTTP basic auth password\n    :param str scheme: URL scheme, http/https\n    :param dict headers: dictionary of additional headers\n    \"\"\"\n\n    default_port_http = 9200\n    default_port_https = 9200\n\n    def cluster_health(self):\n        \"\"\"Collect cluster health status\n\n        :rtype: dict\n        \"\"\"\n        logger.debug('getting cluster health info')\n        return self._get_json(PATH_CLUSTER_HEALTH)\n\n    def cluster_stats(self):\n        \"\"\"Collect statistics from a cluster point of view, includes\n        basic index metrics and node information.\n\n        :rtype: dict\n        \"\"\"\n        logger.debug('getting cluster statistics')\n        return self._get_json(PATH_CLUSTER_STATS)\n\n    def cluster_pending_tasks(self):\n        \"\"\"Collect information about pending cluster-level changes\n\n        :rtype: dict\n        \"\"\"\n        logger.debug('getting cluster pending tasks')\n        return self._get_json(PATH_CLUSTER_PENDING_TASKS)\n\n    def node_stats(self):\n        \"\"\"Collect statistics from local node.\n\n        :rtype: dict\n        \"\"\"\n        logger.debug('getting node statistics')\n        return self._get_json(PATH_NODE_STATS)\n",
+        "elasticmetrics/exceptions.py": "\"\"\"\nelasticmetrics.exceptions\n~~~~~~~~~~~~~~~~~~~~~~~~~\nException classes for the package\n\"\"\"\n\n\nclass ElasticMetricsError(Exception):\n    \"\"\"Base exception class for all exceptions thrown by this package\"\"\"\n    pass\n\n\nclass ElasticMetricsRequestError(ElasticMetricsError):\n    \"\"\"Errors on failure to query ElasticSearch\"\"\"\n    pass\n",
+        "elasticmetrics/http.py": "\"\"\"\nelasticmetrics.http\n~~~~~~~~~~~~~~~~~~~\ncommon functionality over HTTP\n\"\"\"\nimport ssl\nimport json\nfrom logging import getLogger\nfrom contextlib import closing\nfrom base64 import b64encode\nfrom .pystdlib.urllib_request import urlopen, Request\nfrom .exceptions import ElasticMetricsError, ElasticMetricsRequestError\n\n\nlogger = getLogger(__name__)\n\n\nclass HttpClient(object):\n    \"\"\"Provides functionality to request URLs via HTTP/HTTPS,\n\n    SSL settings for HTTPS calls can be tuned by passing an instance\n    of ssl.SSLContext, or a dictionary with these keys:\n        - no_cert_verify: skip certificate verification (insecure)\n    (Python 2.7.9+)\n\n    :param str host: server hostname/address\n    :param int port: server port number\n    :param str user: HTTP basic auth user\n    :param str password: HTTP basic auth password\n    :param str scheme: URL scheme, http/https\n    :param dict headers: dictionary of additional headers\n    :param ssl.SSLContext|dict ssl_context: an SSLContext instance, or dict for SSL config\n    \"\"\"\n\n    default_port_http = 80\n    default_port_https = 443\n\n    def __init__(self, host, port=None, user='', password='', scheme='http', headers=None,\n                 ssl_context=None):\n        if scheme not in ('http', 'https'):\n            raise ElasticMetricsError('invalid scheme \"{}\"'.format(scheme))\n\n        self._host = host\n        self._port = port or (self.default_port_https if scheme == 'https' else self.default_port_http)\n        self._user = user\n        self._scheme = scheme\n        self._password = password\n        self._headers = headers or {}\n        if user and password:\n            # b64encode wants/returns bytes, we encode input and decode results\n            basic_auth = b64encode(\n                            u'{}:{}'.format(user, password).encode('utf-8')\n                        ).decode('utf-8').strip()\n            self._headers['Authorization'] = 'Basic {}'.format(basic_auth)\n\n        ssl_context = ssl_context or {}\n        if scheme == 'https' and hasattr(ssl, 'create_default_context'):\n            # Python < 2.7.9 doesn't support create_default_context, but also\n            # urlopen wouldn't accept the context, so we won't use SSL context\n            if isinstance(ssl_context, ssl.SSLContext):\n                self._ssl_context = ssl_context\n            else:\n                self._ssl_context = ssl.create_default_context()\n                if ssl_context.get('no_cert_verify'):\n                    self._ssl_context.check_hostname = False\n                    self._ssl_context.verify_mode = ssl.CERT_NONE\n        else:\n            self._ssl_context = None\n\n    def _urlopen(self, request):\n        \"\"\"Send a request the response file like object (urllib2 style)\n        :param urllib2.Request request: the request\n        :return: response file like object\n        \"\"\"\n        if self._ssl_context:\n            return urlopen(request, context=self._ssl_context)\n        return urlopen(request)\n\n    def _create_request(self, path='/'):\n        \"\"\"Create a Request object from the specified URL path.\n        :param str path: the URL path\n        :return: Request\n        \"\"\"\n        url = '{}://{}:{}/{}'.format(self._scheme, self._host, self._port, path)\n        return Request(url, headers=self._headers)\n\n    def _get_json(self, path):\n        \"\"\"Send a GET request to the URL path, expecting a JSON response.\n        Returns the decoded data from response.\n\n        :param str path: the URL path that responds with JSON\n        :raise ElasticMetricsRequestError\n        \"\"\"\n        request = self._create_request(path)\n        url = request.get_full_url()\n        try:\n            logger.debug('requesting URL \"{}\"'.format(url))\n            with closing(self._urlopen(request)) as response:\n                logger.debug('URL \"{}\" response code \"{}\". decoding JSON'.format(url, response.getcode()))\n                return json.loads(response.read().decode('utf-8'))\n        except IOError as err:\n            logger.error('failed to request URL \"{}\": {}'.format(url, err))\n            raise ElasticMetricsRequestError('request error to URL \"{}\": {}'.format(url, err))\n        except ValueError as err:\n            logger.error('invalid JSON response from \"{}\": {}'.format(url, err))\n            raise ElasticMetricsRequestError(\n                      'invalid JSON response from \"{}\": {}'.format(url, err)\n                  )\n\n    @property\n    def host(self):\n        return self._host\n\n    @property\n    def port(self):\n        return self._port\n\n    @property\n    def user(self):\n        return self._user\n\n    @property\n    def password(self):\n        return self._password\n\n    @property\n    def scheme(self):\n        return self._scheme\n\n    @property\n    def headers(self):\n        return self._headers.copy()\n\n    @property\n    def ssl_context(self):\n        return self._ssl_context\n",
+        "elasticmetrics/pystdlib/__init__.py": "\"\"\"\nelasticmetrics.pystdlib\n~~~~~~~~~~~~~~~~~~~~~~~\nProxy to Python standard library, abstracing 2/3 differences,\nto keep try/imports in one place.\n\"\"\"\n",
+        "elasticmetrics/pystdlib/urllib_request.py": "\"\"\"\nelasticmetrics.pystdlib.urllib_request\n~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\nProxy to Python standard library, abstracing 2/3 differences,\nto keep try/imports in one place.\n\"\"\"\ntry:\n    from urllib2 import urlopen, Request\nexcept ImportError:\n    from urllib.request import urlopen, Request\n",
+        "elasticmetrics/tool.py": "import sys\nimport os\nfrom logging import getLogger, DEBUG, INFO, ERROR, Formatter, StreamHandler, NullHandler\nfrom argparse import ArgumentParser\nfrom elasticmetrics import __version__\nfrom elasticmetrics.collectors import ElasticSearchCollector\n\n\nEX_OK = getattr(os, 'EX_OK', 0)\nEX_DATAERR = getattr(os, 'EX_DATAERR', 65)\nEX_SOFTWARE = getattr(os, 'EX_SOFTWARE', 70)\nEX_TEMPFAIL = getattr(os, 'EX_TEMPFAIL', 75)\n\nPROG_NAME = 'elasticmetrics.tool'\nCOLLECT_TARGETS = ['cluster_health', 'cluster_stats', 'cluster_tasks', 'node_stats']\n\nlogger = getLogger(PROG_NAME)\n\n\ndef parse_args(args=None):\n    parser = ArgumentParser(\n                prog=PROG_NAME,\n                description='collect and report metrics from Elastic stack'\n            )\n    parser.add_argument('--host', default='localhost', help='ElasticSearch server hostname')\n    parser.add_argument('--port', default=9200, type=int, help='ElasticSearch server port')\n    parser.add_argument('--user', '-u', default=os.environ.get('ELASTICSEARCH_USER'),\n                        help='ElasticSearch username')\n    parser.add_argument('--password', '-p', default=os.environ.get('ELASTICSEARCH_PASSWORD'),\n                        help='ElasticSearch password')\n    parser.add_argument('--ssl', action='store_true',\n                        help='use SSL (when applicable)')\n    parser.add_argument('--insecure', action='store_true',\n                        help='perform insecure SSL connections, skip certificate verification')\n    parser.add_argument('--verbose', action='store_true', help='more output'),\n    parser.add_argument('--quiet', '-q', action='store_true', help='less output (overrides verbose)'),\n    parser.add_argument('--collect', default='cluster_health,cluster_stats,cluster_tasks,node_stats',\n                        help='comma separated list of targets to collect: {}. Default is all'.format(\n                            ','.join(COLLECT_TARGETS))),\n    parser.add_argument('--version', action='version', version=__version__)\n    return parser.parse_args(args)\n\n\ndef _ensure_logging_handler(logger, handler=None):\n    if logger.handlers:\n        return\n    logger.addHandler(handler or NullHandler())\n\n\ndef config_loggers(quiet=False, verbose=False):\n    log_level = ERROR if quiet else DEBUG\n    logger.setLevel(log_level)\n    stream_handler = StreamHandler(sys.stderr)\n    stream_handler.setFormatter(Formatter('[%(levelname)s] %(name)s: %(message)s'))\n    stream_handler.setLevel(DEBUG if verbose else INFO)\n    logger.addHandler(stream_handler)\n\n    # silent warnings like \"No handlers could be found for logger ...\" for loggers\n    # from other modules\n    sublogger_handler = stream_handler if verbose else None\n    subloggers = [getLogger('elasticmetrics.collectors'), getLogger('elasticmetrics.http')]\n    for sublogger in subloggers:\n        sublogger.setLevel(log_level)\n        _ensure_logging_handler(sublogger, sublogger_handler)\n\n\ndef create_es_collector(opts):\n    \"\"\"Create an ElasticSearchCollector configured by options provided by\n    parsing arguments\n    \"\"\"\n    ssl_context = {}\n    if opts.insecure:\n        ssl_context['no_cert_verify'] = True\n        logger.warning('disabled SSL certificate verification. requests are insecure')\n\n    return ElasticSearchCollector(\n            opts.host, port=opts.port,\n            user=opts.user, password=opts.password,\n            scheme='https' if opts.ssl else 'http',\n            ssl_context=ssl_context\n            )\n\n\ndef main(args=None):\n    try:\n        opts = parse_args(args)\n        config_loggers(opts.quiet, opts.verbose)\n        targets = set([word.strip().lower() for word in opts.collect.split(',')])\n        for target in targets:\n            if target not in COLLECT_TARGETS:\n                logger.error(\"invalid argument to collect: {}\".format(target))\n                return EX_DATAERR\n\n        es_collector = create_es_collector(opts)\n        logger.debug('collecting ElasticSearch metrics')\n        if 'cluster_health' in targets:\n            print(es_collector.cluster_health())\n        if 'cluster_stats' in targets:\n            print(es_collector.cluster_stats())\n        if 'cluster_tasks' in targets:\n            print(es_collector.cluster_pending_tasks())\n        if 'node_stats' in targets:\n            print(es_collector.node_stats())\n        return EX_OK\n    except KeyboardInterrupt:\n        return EX_TEMPFAIL\n    except Exception as err:\n        logger.error(err)\n        return EX_SOFTWARE\n\n\nsys.exit(main())\n",
+        "setup.py": "#!/usr/bin/env python\n\"\"\"\nelasticmetrics\n--------------\n\nElasticSearch metrics\n\"\"\"\nimport os\nimport os.path\nfrom setuptools import setup, find_packages\nfrom elasticmetrics import __version__\n\nclassifiers = [\n    \"Development Status :: 2 - Pre-Alpha\",\n    \"Intended Audience :: Developers\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Operating System :: OS Independent\",\n    \"Programming Language :: Python\",\n    \"Programming Language :: Python :: 2\",\n    \"Programming Language :: Python :: 2.7\",\n    \"Programming Language :: Python :: 3\",\n    \"Programming Language :: Python :: 3.4\",\n    \"Programming Language :: Python :: 3.5\",\n    \"Programming Language :: Python :: 3.6\",\n    \"Programming Language :: Python :: 3.7\",\n    \"Programming Language :: Python :: Implementation :: CPython\",\n    \"Topic :: Software Development :: Libraries :: Python Modules\",\n    \"Topic :: System :: Networking :: Monitoring\"\n]\n\nlong_description = __doc__\nwith open(os.path.join(os.path.dirname(__file__), \"README.rst\")) as fh:\n    long_description = fh.read()\n\nsetup_params = dict(\n    name=\"elasticmetrics\",\n    packages=find_packages(exclude=['tests']),\n    version=__version__,\n    description=\"ElasticSearch metrics\",\n    long_description=long_description,\n    author=\"Farzad Ghanei\",\n    author_email=\"farzad.ghanei@byte.nl\",\n    url=\"https://github.com/ByteInternet/elasticmetrics\",\n    license=\"MIT\",\n    classifiers=classifiers,\n    keywords=\"elasticsearch metrics\",\n    test_suite=\"tests\",\n    zip_safe=True\n)\n\nsetup_params[\"extras_require\"] = {\"dev\": [\"pytest\", \"mock\", \"pycodestyle\"]}\n\n\nif __name__ == \"__main__\":\n    setup(**setup_params)\n",
+        "tests/__init__.py": "import os\nimport unittest\nimport mock\n\n\nTESTS_PATH = os.path.abspath(os.path.dirname(__file__))\nROOT_PATH = os.path.dirname(TESTS_PATH)\nFIXTURES_PATH = os.path.join(TESTS_PATH, 'fixtures')\n\n\nclass BaseTestCase(unittest.TestCase):\n    def set_up_patch(self, target, mock_=None, **kwargs):\n        if mock_ is None:\n            mock_ = mock.Mock()\n        if 'return_value' in kwargs:\n            mock_.return_value = kwards['return_value']\n        patcher = mock.patch(target, mock_)\n        self.addCleanup(patcher.stop)\n        return patcher.start()\n\n    def _mock_urlopen_response(self, body=b'', status=200, url=''):\n        mock_resp = mock.Mock()\n        mock_resp.getcode.return_value = status\n        mock_resp.read.return_value = body\n        mock_resp.geturl.return_value = url\n        return mock_resp\n",
+        "tests/test_collectors.py": "from elasticmetrics.collectors import ElasticSearchCollector\nfrom elasticmetrics.http import HttpClient\nfrom elasticmetrics.pystdlib.urllib_request import Request\nfrom . import BaseTestCase\n\n\nclass TestElasticSearchCollector(BaseTestCase):\n    def setUp(self):\n        self.mock_urlopen = self.set_up_patch('elasticmetrics.http.urlopen')\n        self.mock_urlopen.return_value = self._mock_urlopen_response(b'{\"_nodes\": []}')\n\n    def test_elasitcsearch_collector_is_an_http_client_instance(self):\n        es_collector = ElasticSearchCollector('localhost')\n        self.assertIsInstance(es_collector, HttpClient)\n\n    def test_elasticsearch_collector_init_uses_es_port_by_default(self):\n        es_collector = ElasticSearchCollector('localhost')\n        self.assertEqual(es_collector.port, 9200)\n\n    def test_elasticsearch_collector_init_uses_es_port_by_default_for_https(self):\n        es_collector = ElasticSearchCollector('localhost', scheme='https')\n        self.assertEqual(es_collector.port, 9200)\n\n    def test_elasticsearch_collector_cluster_health_queries_api_and_returns_parsed_json(self):\n        es_collector = ElasticSearchCollector('localhost')\n        resp = es_collector.cluster_health()\n\n        self.assertEqual(resp, {\"_nodes\": []})\n        self.assertTrue(self.mock_urlopen.called)\n        urlopen_arg = self.mock_urlopen.call_args[0][0]\n        self.assertIsInstance(urlopen_arg, Request)\n        self.assertEqual(\n            urlopen_arg.get_full_url(),\n            'http://localhost:9200/_cluster/health'\n        )\n\n    def test_elasticsearch_collector_cluster_stats_queries_api_and_returns_parsed_json(self):\n        es_collector = ElasticSearchCollector('es.example.org', port=9300, scheme='https')\n        resp = es_collector.cluster_stats()\n\n        self.assertEqual(resp, {\"_nodes\": []})\n        self.assertTrue(self.mock_urlopen.called)\n        urlopen_arg = self.mock_urlopen.call_args[0][0]\n        self.assertIsInstance(urlopen_arg, Request)\n        self.assertEqual(\n            urlopen_arg.get_full_url(),\n            'https://es.example.org:9300/_cluster/stats'\n        )\n\n    def test_elasticsearch_collector_node_stats_queries_api_and_returns_parsed_json(self):\n        es_collector = ElasticSearchCollector('127.0.1.1', port=9200, scheme='https')\n        resp = es_collector.node_stats()\n\n        self.assertEqual(resp, {\"_nodes\": []})\n        self.assertTrue(self.mock_urlopen.called)\n        urlopen_arg = self.mock_urlopen.call_args[0][0]\n        self.assertIsInstance(urlopen_arg, Request)\n        self.assertEqual(\n            urlopen_arg.get_full_url(),\n            'https://127.0.1.1:9200/_nodes/_local/stats'\n        )\n\n    def test_elasticsearch_collector_cluster_pending_tasks_queries_api_and_returns_parsed_json(self):\n        es_collector = ElasticSearchCollector('localhost', port=9300)\n        resp = es_collector.cluster_pending_tasks()\n\n        self.assertEqual(resp, {\"_nodes\": []})\n        self.assertTrue(self.mock_urlopen.called)\n        urlopen_arg = self.mock_urlopen.call_args[0][0]\n        self.assertIsInstance(urlopen_arg, Request)\n        self.assertEqual(\n            urlopen_arg.get_full_url(),\n            'http://localhost:9300/_cluster/pending_tasks'\n        )\n",
+        "tests/test_http.py": "# -*- coding: utf-8 -*-\nimport ssl\nfrom elasticmetrics.http import HttpClient\nfrom elasticmetrics.exceptions import ElasticMetricsError\nfrom . import BaseTestCase\n\n\nclass TestHttpClient(BaseTestCase):\n    def test_http_client_init_has_default_params_for_http(self):\n        http_client = HttpClient('localhost')\n        self.assertEqual(http_client.host, 'localhost')\n        self.assertEqual(http_client.port, 80)\n        self.assertEqual(http_client.scheme, 'http')\n        self.assertEqual(http_client.user, '')\n        self.assertEqual(http_client.password, '')\n        self.assertEqual(http_client.headers, {})\n        self.assertIsNone(http_client.ssl_context)\n\n    def test_http_client_init_has_default_params_for_https(self):\n        http_client = HttpClient('localhost', scheme='https')\n        self.assertEqual(http_client.host, 'localhost')\n        self.assertEqual(http_client.port, 443)\n        self.assertEqual(http_client.scheme, 'https')\n        self.assertEqual(http_client.user, '')\n        self.assertEqual(http_client.password, '')\n        self.assertEqual(http_client.headers, {})\n        self.assertIsInstance(http_client.ssl_context, ssl.SSLContext)\n\n    def test_http_client_init_uses_safe_ssl_context_by_default(self):\n        http_client = HttpClient('localhost', scheme='https')\n        self.assertTrue(http_client.ssl_context.check_hostname)\n        self.assertEqual(http_client.ssl_context.verify_mode, ssl.CERT_REQUIRED)\n\n    def test_http_client_init_sets_attrs_from_params(self):\n        ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLSv1_1)\n        http_client = HttpClient(\n            host='www.example.org',\n            port=443,\n            user='testuser',\n            password='testpassword',\n            scheme='https',\n            headers={'CustomHeader': 'header_value'},\n            ssl_context=ssl_context\n        )\n        self.assertEqual(http_client.host, 'www.example.org')\n        self.assertEqual(http_client.port, 443)\n        self.assertEqual(http_client.user, 'testuser')\n        self.assertEqual(http_client.password, 'testpassword')\n        self.assertEqual(http_client.scheme, 'https')\n        self.assertIsInstance(http_client.headers, dict)\n        self.assertIn(http_client.headers['CustomHeader'], 'header_value')\n        self.assertEqual(http_client.ssl_context, ssl_context)\n\n    def test_http_client_init_sets_authorization_header_from_user_password(self):\n        http_client = HttpClient(\n            'localhost',\n            user='testuser',\n            password='testpassword',\n        )\n        self.assertEqual(\n            http_client.headers['Authorization'],\n            'Basic dGVzdHVzZXI6dGVzdHBhc3N3b3Jk',\n        )\n\n    def test_http_client_supports_utf8_credentials(self):\n        http_client = HttpClient(\n            host='www.example.org',\n            user=u't€stuser',\n            password=u't€stpássword',\n        )\n        self.assertEqual(http_client.user, u't€stuser')\n        self.assertEqual(http_client.password, u't€stpássword')\n        self.assertEqual(\n            http_client.headers['Authorization'],\n            'Basic dOKCrHN0dXNlcjp04oKsc3Rww6Fzc3dvcmQ=',\n        )\n\n    def test_http_client_init_raises_on_invalid_scheme(self):\n        with self.assertRaises(ElasticMetricsError):\n            http_client = HttpClient(\n                'www.example.org',\n                scheme='nothttp',\n            )\n\n    def test_http_client_headers_are_immutable(self):\n        http_client = HttpClient('www.example.org')\n        headers = http_client.headers\n        headers['NewHeader'] = 'new value'\n        self.assertEqual(http_client.headers, {})\n\n    def test_http_client_ssl_context_is_mutable(self):\n        http_client = HttpClient('www.example.org', scheme='https')\n        ssl_context = http_client.ssl_context\n        ssl_context.check_hostname = False\n        ssl_context.verify_mode = ssl.CERT_OPTIONAL\n        self.assertEqual(http_client.ssl_context.verify_mode, ssl.CERT_OPTIONAL)\n        self.assertFalse(http_client.ssl_context.check_hostname)\n\n    def test_http_client_ssl_context_as_dict_with_no_cert_verify_disables_cert_verification(self):\n        http_client = HttpClient(\n                        'www.example.org',\n                        scheme='https',\n                        ssl_context={\n                            'no_cert_verify': True\n                        }\n                      )\n        self.assertFalse(http_client.ssl_context.check_hostname)\n        self.assertEqual(http_client.ssl_context.verify_mode, ssl.CERT_NONE)\n",
+        "tests/test_tool.py": "import sys\nimport os\nfrom copy import copy\nfrom subprocess import Popen, PIPE\nfrom elasticmetrics import __version__\nfrom . import BaseTestCase, ROOT_PATH\n\n\nclass TestToolMain(BaseTestCase):\n    def _run_python(self, args=(), stdin=None):\n        \"\"\"Run current Python with specified args. Returns\n        the results of the call, stdout/stderr are decoded to text values.\n        Returns (return code, stdout, stderr)\n        \"\"\"\n        env = copy(os.environ)\n        if 'PYTHONPATH' not in env or env['PYTHONPATH'] != ROOT_PATH:\n            env['PYTHONPATH'] = ROOT_PATH\n        command = [sys.executable]\n        command.extend(args)\n        py_proc = Popen(command, stdout=PIPE, stderr=PIPE, env=env)\n        stdout, stderr = py_proc.communicate(stdin)\n        return (py_proc.returncode, stdout.decode('utf-8'), stderr.decode('utf-8'))\n\n    def _run_tool(self, args):\n        \"\"\"Run the elasticmetrics.tool module with specified args,\n        and returns results, stdout/stderr are decoded to text values.\n\n        Returns (return code, stdout, stderr)\n        \"\"\"\n        python_args = ['-m', 'elasticmetrics.tool']\n        python_args.extend(args)\n        return self._run_python(python_args)\n\n    def test_run_tool_to_show_help_message(self):\n        returncode, stdout, stderr = self._run_tool(['--help'])\n        self.assertEqual(returncode, os.EX_OK)\n        self.assertIn(\n            'usage: elasticmetrics.tool',\n            stdout\n        )\n        self.assertEqual('', stderr)\n\n    def test_run_tool_to_show_version(self):\n        returncode, stdout, stderr = self._run_tool(['--version'])\n        # Python 2 prints version to stderr, Python 3 to stdout\n        output = stdout + stderr\n        self.assertIn(__version__, output)\n\n    def test_run_tool_with_invalid_arguments_exits_nok_prints_usage_stderr(self):\n        returncode, stdout, stderr = self._run_tool(['--invalid'])\n        self.assertGreater(returncode, 0)\n        self.assertIn(\n            'usage: elasticmetrics.tool',\n            stderr\n        )\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "ByteInternet/elasticmetrics",
+  "repository_url": "https://github.com/ByteInternet/elasticmetrics",
+  "review_data": {
+    "base": {
+      "pytest.ini": "[pytest]\nnorecursedirs = .git .tox tmp*\n",
+      "tox.ini": "[tox]\nenvlist = py27,py3\n\n[testenv]\ndeps = -rrequirements/dev.txt\ncommands = pytest {posargs}\n           pycodestyle --config=pycodestyle.ini\nsetenv =\n    PYTHONPATH = {toxinidir}\n\n"
+    },
+    "head": {
+      "pytest.ini": "[pytest]\nnorecursedirs = .git .tox tmp*\n",
+      "tox.ini": "[tox]\nenvlist = py27,py3\n\n[testenv]\ndeps = -rrequirements/dev.txt\ncommands = pytest {posargs}\n           pycodestyle --config=pycodestyle.ini\nsetenv =\n    PYTHONPATH = {toxinidir}\n\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA0Yzk3ODNjNTk3MTdiN2U2ODcyYmIzMzYxODU5MTQ2M2QzMGRiZjhhCnBhcmVudCAzMWY4NTFhNjdkMmE3ZTdmZGJhMGYxZDU4NGNmNjdmM2IyYmVlZDgzCnBhcmVudCA4ZjBmNWE1ZDUwMTAyOGUzNmNjOGUzMmM0YThkYjgzMWQyZWM3MjFkCmF1dGhvciBGYXJ6YWQgR2hhbmVpIDw2NDQxMTMrZmFyemFkZ2hhbmVpQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTU1MjU2MzYxNCArMDEwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE1NTI1NjM2MTQgKzAxMDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzQmNCQUFCQ0FBUUJRSmNpajJlQ1JCSzdoajRPdjNySXdBQWRISUlBSlJYU1lWTTlFWVl2NGxRalgxYVBFaTcKIFNja3NWbTd6c3JGL0VRa2NUYXVjVXNjQ0o4VmVoUjVNVVBTaGtzWVZlMzZtWmxWazhZMlpGOFR2RE5tdk1zb3AKIHFvaSs4M3lzekhwNWxYdFJjbGhReUNOQzBPK1I4UW1IcHY3QVVPdFlCWHg5Qno0RVRxQ0djY0k5NlMyVzZsRjQKIGp6UWk4Tjh0MktwVmF0MzNteWhQNmRDS3pBRUU0ckUyN3AxQzBSeC9ZdjRiZDZnUnk5TU1aVkNGWnEzNUVZU3cKIHF1REx2VzZiQzg1Q2F2L3pwQXIwbmF4WWluaFg5cVZSTVlsUzBWVXQxdWZEcGJVR2NiNENrN2lTdnh3dDc2Y1oKIEZsMVlZeEVtK1RzOGJGQThVclpoZ0VGYnRTU3E0TFRHR3ZLWVBqa3A5ay9KQ0Y2WVdKRkJUbVpjY2dJektTVT0KID1tRXV4CiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKTWVyZ2UgcHVsbCByZXF1ZXN0ICMyIGZyb20gQnl0ZUludGVybmV0L2FkZC10ZXN0cy1wYXRocwoKQWRkIG1pc3NpbmcgYXR0cnMgdG8gdGVzdHMgcGFja2FnZQ==",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #2 from ByteInternet/add-tests-paths\n\nAdd missing attrs to tests package",
+          "parents": [
+            {
+              "sha": "31f851a67d2a7e7fdba0f1d584cf67f3b2beed83"
+            },
+            {
+              "sha": "8f0f5a5d501028e36cc8e32c4a8db831d2ec721d"
+            }
+          ],
+          "sha": "2f5ca4a82eaebe16960b6bed08b0b9337f8d06fb",
+          "tree": {
+            "sha": "4c9783c59717b7e6872bb33618591463d30dbf8a"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "67c40272a2323691c16a6d4481342a08bb1275179ec89510ee76765719b22167",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2019 Byte B.V.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "elasticmetrics/__init__.py": "41a29eedaf7ad8221dedf1a4d35c51685c7519451d82c84eff2006af5efa408c",
+          "elasticmetrics/collectors.py": "c0f86d9dab3f2423695e00965d1ea444b04b58aa74ddac0bb5957a706b9bf793",
+          "elasticmetrics/exceptions.py": "03cb55a443258ae95a129e7029c9d39e744d8d286b2f9412a1789b790a1fb0a5",
+          "elasticmetrics/http.py": "92fbe3dfe9b383c44596d24d418666c396b3f5dfe0841f0f1329b4c4218754c0",
+          "elasticmetrics/pystdlib/__init__.py": "cffeddaf762fd9a34faf0b4445d07eb568d887646e71bfad6f2348f573152de0",
+          "elasticmetrics/pystdlib/urllib_request.py": "4b810d4ad37f7df3eab196efb7c4eb5b5de43b7334a078a9f6827d4613e042da",
+          "elasticmetrics/tool.py": "43eb1902d7319514865e7d46d754cc32fa9ad6f979e7e8657cd07db32f515697",
+          "setup.py": "b949cfcb49683171676267504ae5785618b84bf6000b1c4be84bc36f5b40ae64",
+          "tests/__init__.py": "771c11bdbe39f1eb77e4cd40d04a035ef168b1fc5c57e32c565d19d230414ca1",
+          "tests/test_collectors.py": "4729fd88d8d0128c07a470764a50a11f92cf2ef1406c5d4d71eed683b75b5431",
+          "tests/test_http.py": "2270fd0782ceefef8c8ed221c819496ee6ff1ffb1887cfcf3e45e65099fbe24e",
+          "tests/test_tool.py": "162020d3cb243644d64e976359a25060436953f167eb44e0102c04b08de9fc19"
+        },
+        "tree": {
+          "sha": "4c9783c59717b7e6872bb33618591463d30dbf8a",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "68cc8a0626802a8e320ced9e37f8d204e02f879a",
+              "size": 1217,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "17f486e2da92995adebfd98aa545dbd00482dbee",
+              "size": 1066,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "9d5d250d095009403f66851f48866f5cfe39703b",
+              "size": 35,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "6086951db3db5e72267b6ba2f5d985db1aec2d49",
+              "size": 3048,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "elasticmetrics",
+              "sha": "e3201a2913deb206bcb3fa2e64bdb8a17c144bef",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "elasticmetrics/__init__.py",
+              "sha": "a5cc276d8add98f04c5ff7bc508f127c359a2e47",
+              "size": 163,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "elasticmetrics/collectors.py",
+              "sha": "04dc4acf922fc6eb5e595fec71a351fb8ae8c757",
+              "size": 1648,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "elasticmetrics/exceptions.py",
+              "sha": "7ffa0238a28a2b9634b810898dd8856c34d6f755",
+              "size": 333,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "elasticmetrics/http.py",
+              "sha": "a1d39e3f7b8f20ca825d51cfbcd623bab8aa33a6",
+              "size": 4849,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "elasticmetrics/pystdlib",
+              "sha": "0a629cc4050388002765fe3214d26a5a2f95ddc1",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "elasticmetrics/pystdlib/__init__.py",
+              "sha": "ada47686b429fde9585f8b115bc1940a1cd02d20",
+              "size": 152,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "elasticmetrics/pystdlib/urllib_request.py",
+              "sha": "4414f916c65fa2d84a63575a8a995851ffdfbce9",
+              "size": 296,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "elasticmetrics/tool.py",
+              "sha": "1634f7a6f2988c06d19d3a7083affd42261819f8",
+              "size": 4486,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pycodestyle.ini",
+              "sha": "cad13a7eb466f0034a051dff43e18729e48c712e",
+              "size": 106,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest.ini",
+              "sha": "1c2c79f77d07c1af048008d9bdb4b5e2714a848a",
+              "size": 40,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "requirements",
+              "sha": "98fe99fbb2708e9df5581095efb856984b24e36a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/dev.txt",
+              "sha": "3bddf735268b325ec09203186d7bef212913c336",
+              "size": 45,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "174f8399ca1c4ad81ad8d27d44a655ca6943f0a0",
+              "size": 1638,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "2c77b41c12c4a9d9bfcbc3fb328aaa798198fb63",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "0bae1579e1a65b64bcb70477257e02c0f9fd3b55",
+              "size": 813,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_collectors.py",
+              "sha": "25bc1054ef3097184fadfba19646ab4ebee35442",
+              "size": 3231,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_http.py",
+              "sha": "96a2cab338ee61e61e2e7439898d25998f0e2db6",
+              "size": 4553,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_tool.py",
+              "sha": "6c466d4477bfc6fb2289da4d130586cb541e2e9d",
+              "size": 2033,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "38baab5c746ea6225d582986339e596a24bf808c",
+              "size": 181,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA4NGQzZDgxMjk3MDgxMDY2OGZhMTZmZGJhNzg5YmY2ZDA3NDFjYzQ1CnBhcmVudCAyZjVjYTRhODJlYWViZTE2OTYwYjZiZWQwOGIwYjkzMzdmOGQwNmZiCnBhcmVudCBjMmJiNzQ3OTk3MDk5YWYwZTRlNjA2NDkwY2UzMDhhMzE5MDg0MWYxCmF1dGhvciBSaWNrIHZhbiBkZSBMb28gPHJpY2t2YW5kZWxvb0BnbWFpbC5jb20+IDE1NTI1ODQ4MzYgKzAxMDAKY29tbWl0dGVyIEdpdEh1YiA8bm9yZXBseUBnaXRodWIuY29tPiAxNTUyNTg0ODM2ICswMTAwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiB3c0JjQkFBQkNBQVFCUUpjaXBDRUNSQks3aGo0T3Yzckl3QUFkSElJQUFyaEJkeThZV0hiQ1REV0J2djAxbDJBCiBEdTEzSlJTSUtKVEEyM0lzZDZWNzd1ZzhwcEJMNTAzYmw2VWQrWlpBSkpnSlhtb3hlVVlqVTlzQ0R0Q1drNWlhCiAxRFBoUmpKcHI5VDgrK014aEhXWml1dkR5a1ludjZ2MHo4QWhDZjVzc0xUODExZVBla2ZXeFBiMGVsSFlaaUV3CiBkUE02b2U3Uit1U2lXcGsydmxiM3NiL1dFT09GRDVYZUxvOW1PUlhkeXl3VlAzRC84bkZUUCs5ajQ4VExHVGxHCiBIcWFuOWg3RFN5SDI1aWVBMzN2emdYRXdyMlI1RjhyeWRVQzJMc3BxamxuU291QkpmNjJEQXo0dWg2c1BlZFRHCiBPcnBCWnpTdjdsa3IzV2VOcVVWa0xEcXRzLzZQcmNzV0xTNE5zQjZzR09Oa21wcGRDQVhqM2JQMU8xRHVPTkk9CiA9SklvcwogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCiAKCk1lcmdlIHB1bGwgcmVxdWVzdCAjNCBmcm9tIEJ5dGVJbnRlcm5ldC9maXgtcHl0aG9uMy1yZXNwb25zZQoKRml4IEVsYXN0aWNTZWFyY2ggY29sbGVjdG9yIHJlYWRpbiBBUEkgcmVzcG9uc2Ugb24gUHl0aG9uIDM=",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #4 from ByteInternet/fix-python3-response\n\nFix ElasticSearch collector readin API response on Python 3",
+          "parents": [
+            {
+              "sha": "2f5ca4a82eaebe16960b6bed08b0b9337f8d06fb"
+            },
+            {
+              "sha": "c2bb747997099af0e4e606490ce308a3190841f1"
+            }
+          ],
+          "sha": "31a9bf3ff4fc05ad7e2249eecab7d49f7cc32670",
+          "tree": {
+            "sha": "84d3d812970810668fa16fdba789bf6d0741cc45"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "67c40272a2323691c16a6d4481342a08bb1275179ec89510ee76765719b22167",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2019 Byte B.V.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "elasticmetrics/__init__.py": "41a29eedaf7ad8221dedf1a4d35c51685c7519451d82c84eff2006af5efa408c",
+          "elasticmetrics/collectors.py": "c0f86d9dab3f2423695e00965d1ea444b04b58aa74ddac0bb5957a706b9bf793",
+          "elasticmetrics/exceptions.py": "03cb55a443258ae95a129e7029c9d39e744d8d286b2f9412a1789b790a1fb0a5",
+          "elasticmetrics/http.py": "45e01500c729ccffe380ba42758698b37c4aa269fba6e922a5c1389e0b71fe52",
+          "elasticmetrics/pystdlib/__init__.py": "cffeddaf762fd9a34faf0b4445d07eb568d887646e71bfad6f2348f573152de0",
+          "elasticmetrics/pystdlib/urllib_request.py": "4b810d4ad37f7df3eab196efb7c4eb5b5de43b7334a078a9f6827d4613e042da",
+          "elasticmetrics/tool.py": "43eb1902d7319514865e7d46d754cc32fa9ad6f979e7e8657cd07db32f515697",
+          "setup.py": "b949cfcb49683171676267504ae5785618b84bf6000b1c4be84bc36f5b40ae64",
+          "tests/__init__.py": "771c11bdbe39f1eb77e4cd40d04a035ef168b1fc5c57e32c565d19d230414ca1",
+          "tests/test_collectors.py": "06b6a4ef54adf0a83ac634e9d7042070d5c477b4610ed362810fea2ecafff12a",
+          "tests/test_http.py": "2270fd0782ceefef8c8ed221c819496ee6ff1ffb1887cfcf3e45e65099fbe24e",
+          "tests/test_tool.py": "162020d3cb243644d64e976359a25060436953f167eb44e0102c04b08de9fc19"
+        },
+        "tree": {
+          "sha": "84d3d812970810668fa16fdba789bf6d0741cc45",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "68cc8a0626802a8e320ced9e37f8d204e02f879a",
+              "size": 1217,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "17f486e2da92995adebfd98aa545dbd00482dbee",
+              "size": 1066,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "9d5d250d095009403f66851f48866f5cfe39703b",
+              "size": 35,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "6086951db3db5e72267b6ba2f5d985db1aec2d49",
+              "size": 3048,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "elasticmetrics",
+              "sha": "0297d5b8d0bde06d0b87e103f98821f33d7d367c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "elasticmetrics/__init__.py",
+              "sha": "a5cc276d8add98f04c5ff7bc508f127c359a2e47",
+              "size": 163,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "elasticmetrics/collectors.py",
+              "sha": "04dc4acf922fc6eb5e595fec71a351fb8ae8c757",
+              "size": 1648,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "elasticmetrics/exceptions.py",
+              "sha": "7ffa0238a28a2b9634b810898dd8856c34d6f755",
+              "size": 333,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "elasticmetrics/http.py",
+              "sha": "a3a8b8736df8ad6b53d29255283e42b72ca53c46",
+              "size": 4873,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "elasticmetrics/pystdlib",
+              "sha": "0a629cc4050388002765fe3214d26a5a2f95ddc1",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "elasticmetrics/pystdlib/__init__.py",
+              "sha": "ada47686b429fde9585f8b115bc1940a1cd02d20",
+              "size": 152,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "elasticmetrics/pystdlib/urllib_request.py",
+              "sha": "4414f916c65fa2d84a63575a8a995851ffdfbce9",
+              "size": 296,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "elasticmetrics/tool.py",
+              "sha": "1634f7a6f2988c06d19d3a7083affd42261819f8",
+              "size": 4486,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pycodestyle.ini",
+              "sha": "cad13a7eb466f0034a051dff43e18729e48c712e",
+              "size": 106,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest.ini",
+              "sha": "1c2c79f77d07c1af048008d9bdb4b5e2714a848a",
+              "size": 40,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "requirements",
+              "sha": "98fe99fbb2708e9df5581095efb856984b24e36a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/dev.txt",
+              "sha": "3bddf735268b325ec09203186d7bef212913c336",
+              "size": 45,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "174f8399ca1c4ad81ad8d27d44a655ca6943f0a0",
+              "size": 1638,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "81e92ee70542a0393947be1ac429666fb9db4f19",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "0bae1579e1a65b64bcb70477257e02c0f9fd3b55",
+              "size": 813,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_collectors.py",
+              "sha": "175518824bb1c03e5e4764cb8e586dcc95f374a1",
+              "size": 3232,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_http.py",
+              "sha": "96a2cab338ee61e61e2e7439898d25998f0e2db6",
+              "size": 4553,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_tool.py",
+              "sha": "6c466d4477bfc6fb2289da4d130586cb541e2e9d",
+              "size": 2033,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "38baab5c746ea6225d582986339e596a24bf808c",
+              "size": 181,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

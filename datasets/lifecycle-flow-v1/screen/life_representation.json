@@ -1,0 +1,548 @@
+{
+  "change_url": "https://github.com/chrisbouchard/easyrepr/commit/7257124d71d6f23f685bb657310512b925574783",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_basic.py::test_basic_repr_direct_binding",
+        "tests/test_basic.py::test_basic_repr_free",
+        "tests/test_basic.py::test_basic_repr_instance_binding",
+        "tests/test_basic.py::test_basic_repr_with_objects",
+        "tests/test_basic.py::test_easyrepr_preserves_relevant_attributes",
+        "tests/test_inheritance.py::test_derived_repr",
+        "tests/test_style.py::test_angle_style_repr",
+        "tests/test_style.py::test_call_style_repr",
+        "tests/test_style.py::test_fn_style_repr"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 9,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_basic.py::test_basic_repr_direct_binding",
+        "tests/test_basic.py::test_basic_repr_free",
+        "tests/test_basic.py::test_basic_repr_instance_binding",
+        "tests/test_basic.py::test_basic_repr_with_objects",
+        "tests/test_basic.py::test_easyrepr_preserves_relevant_attributes",
+        "tests/test_inheritance.py::test_derived_ellipsis",
+        "tests/test_inheritance.py::test_derived_repr",
+        "tests/test_style.py::test_angle_style_repr",
+        "tests/test_style.py::test_call_style_repr",
+        "tests/test_style.py::test_fn_style_repr"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 10,
+      "unparseable_files": []
+    }
+  },
+  "id": "life_representation",
+  "inputs": {
+    "base": {
+      "files": {
+        "docs/conf.py": "import easyrepr\nimport importlib.metadata\nimport inspect\nimport logging\nimport os\nimport pathlib\nimport subprocess\nimport sys\n\n\nlogging.basicConfig(level=logging.INFO)\nlogger = logging.getLogger(__name__)\n\n\n# -- Project information -----------------------------------------------------\n\neasyrepr_dist = importlib.metadata.distribution(\"easyrepr\")\n\nproject = easyrepr_dist.metadata[\"Name\"]\nauthor = easyrepr_dist.metadata[\"Author\"]\ncopyright = f\"2021 {author} & Contributors\"\n\n# The full version, including alpha/beta/rc tags\nrelease = easyrepr_dist.version\n\n\n# -- General configuration ---------------------------------------------------\n\n# Add any Sphinx extension module names here, as strings. They can be\n# extensions coming with Sphinx (named 'sphinx.ext.*') or your custom\n# ones.\nextensions = [\n    \"sphinx.ext.autodoc\",\n    \"sphinx.ext.intersphinx\",\n    \"sphinx.ext.linkcode\",\n]\n\n# Add any paths that contain templates here, relative to this directory.\ntemplates_path = [\"_templates\"]\n\n# List of patterns, relative to source directory, that match files and\n# directories to ignore when looking for source files.\n# This pattern also affects html_static_path and html_extra_path.\nexclude_patterns = [\"_build\", \"Thumbs.db\", \".DS_Store\"]\n\n\n# -- Options for HTML output -------------------------------------------------\n\n# The theme to use for HTML and HTML Help pages.  See the documentation for\n# a list of builtin themes.\n#\nhtml_theme = \"alabaster\"\n\nhtml_theme_options = {\n    \"github_user\": \"chrisbouchard\",\n    \"github_repo\": \"easyrepr\",\n    \"extra_nav_links\": {\n        \"GitHub\": \"https://github.com/chrisbouchard/easyrepr\",\n        \"Issues\": \"https://github.com/chrisbouchard/easyrepr/issues\",\n        \"PyPI\": \"https://pypi.org/project/easyrepr/\",\n    },\n}\n\n# Add any paths that contain custom static files (such as style sheets) here,\n# relative to this directory. They are copied after the builtin static files,\n# so a file named \"default.css\" will overwrite the builtin \"default.css\".\nhtml_static_path = [\"_static\"]\n\n\n# -- Extension configuration -------------------------------------------------\n\nintersphinx_mapping = {\"python\": (\"https://docs.python.org/3\", None)}\n\n\ntry:\n    linkcode_url_format = os.environ[\"LINKCODE_URL_FORMAT\"]\n    # Read the Docs sometimes adds unnecessary quotes to environment variables.\n    # Until readthedocs/readthedocs.org#8636 is resolved, we need to strip them\n    # manually to be safe.\n    linkcode_url_format = linkcode_url_format.strip(\"'\")\nexcept KeyError:\n    logger.exception(\n        \"Environment variable LINKCODE_URL_FORMAT is not set, disabling linkcode.\"\n    )\n    extensions.remove(\"sphinx.ext.linkcode\")\n\n# Get git commit and GitHub URL for linkcode\ntry:\n    git_hash = subprocess.run(\n        \"git rev-parse --short HEAD\",\n        capture_output=True,\n        shell=True,\n        check=True,\n        text=True,\n    ).stdout.strip()\nexcept subprocess.SubprocessError:\n    logger.exception(\"Cannot get git commit, disabling linkcode.\")\n    extensions.remove(\"sphinx.ext.linkcode\")\n\n# Get the parent directory of the easyrepr module. We'll resolve files against\n# this directory.\n# E.g., if easyrepr's source file is /foo/bar/easyrepr/__init__.py, we'll\n# resolve against /foo/bar.\neasyrepr_dir = pathlib.Path(inspect.getsourcefile(easyrepr)).parent.parent.resolve()\n\n\ndef find_source(module, fullname):\n    obj = sys.modules[module]\n    for part in fullname.split(\".\"):\n        obj = getattr(obj, part)\n\n    source_file = pathlib.Path(inspect.getsourcefile(obj)).resolve()\n    filename = source_file.relative_to(easyrepr_dir)\n\n    source, start_line = inspect.getsourcelines(obj)\n    end_line = start_line + len(source) - 1\n\n    return filename, start_line, end_line\n\n\n# Resolve function for the linkcode extension.\ndef linkcode_resolve(domain, info):\n    module = info[\"module\"]\n    fullname = info[\"fullname\"]\n\n    if domain != \"py\" or not module:\n        return None\n\n    filename, start_line, end_line = find_source(module, fullname)\n\n    return linkcode_url_format.format(\n        git_hash=git_hash,\n        filename=filename,\n        start_line=start_line,\n        end_line=end_line,\n    )\n",
+        "easyrepr/__init__.py": "__all__ = [\"easyrepr\"]\n\nfrom .decorator import easyrepr\n",
+        "easyrepr/decorator.py": "from .descriptor import EasyRepr\n\n\n__all__ = [\"easyrepr\"]\n\n\ndef easyrepr(wrapped=None, **kwargs):\n    \"\"\"Decorator for an automatic `__repr__` method.\n\n    :param wrapped: the function to wrap\n\n    See `.descriptor.EasyRepr` for a full description of the accepted\n    keyword parameters.\n\n    This decorator wraps a function (which is available as `__wrapped__`). The\n    wrapped function should return a description of the attributes that should\n    be included in the repr.\n\n    >>> class UseEasyRepr:\n    ...     def __init__(self, foo, bar):\n    ...         self.foo = foo\n    ...         self.bar = bar\n    ...     @easyrepr\n    ...     def __repr__(self):\n    ...         ...\n    ...\n    >>> x = UseEasyRepr(1, 2)\n    >>> repr(x)\n    'UseEasyRepr(foo=1, bar=2)'\n\n    This function may be called with all arguments up-front (wrapped function\n    and keyword arguments) ::\n\n        easyrepr(fn, style=\"<>\")\n\n    or the wrapped function may be provided in a second call ::\n\n        easyrepr(style=\"<>\")(fn)\n\n    to make it easier to use this function as a decorator.\n    \"\"\"\n\n    def _easyrepr(_wrapped):\n        return EasyRepr(_wrapped, **kwargs)\n\n    if wrapped is None:\n        return _easyrepr\n\n    return _easyrepr(wrapped)\n",
+        "easyrepr/descriptor.py": "import functools\nimport types\nfrom collections.abc import Sequence\n\nfrom .style import angle_style, call_style\n\n\n__all__ = [\"EasyRepr\"]\n\n\nclass _EasyReprBootstrap(type):\n    def __new__(cls, name, bases, dct):\n        klass = super().__new__(cls, name, bases, dct)\n        klass.__repr__ = klass(klass.__repr__)\n        return klass\n\n\nclass EasyRepr(metaclass=_EasyReprBootstrap):\n    \"\"\"Descriptor for an automatic `__repr__` method.\n\n    :param wrapped: the function to wrap\n    :param skip_private: skip private attributes --- i.e., those whose names\n      start with an underscore (\"_\") --- when finding attributes for `None` or\n      `Ellipsis`. Default is `True`.\n    :param style: the style to use. Default is `None`.\n\n    :ivar __wrapped__: the wrapped function\n\n    This descriptor wraps a function (which is available as `__wrapped__`). The\n    wrapped function should return a description of the attributes that should\n    be included in the repr.\n\n    Valid attribute descriptions include:\n\n    * `None` --- include all attributes of the instance (via `vars`)\n\n      .. note:: A function whose body is :keyword:`pass` or `Ellipsis`\n         (:any:`...`) implicitly returns `None`.\n\n    * An iterable containing zero or more of any of the following:\n\n      * `str` --- include the attribute with the given name\n      * ``(key, value)`` --- include a virtual attribute\n      * ``(value,)`` --- include a nameless virtual attribute\n      * `Ellipsis` (:any:`...`) --- include all attributes of the instance (via\n        :func:`vars`)\n\n    The style of the repr string returned is determined by the `style`\n    parameter, which may be one of:\n\n    * `None` --- inherit style from super class, or else default to \"call\"\n      style. (This is the default.)\n    * ``\"()\"`` --- use the \"call\" style, defined by :func:`.style.call_style`::\n\n          \"Klass(foo=1, bar=2)\"\n\n    * ``\"<>\"`` --- use the \"angle\" style, defined by :func:`.style.angle_style`::\n\n          \"<Klass foo=1 bar=2>\"\n\n    * `~collections.abc.Callable` --- use a user-defined style function, which\n      should accept three parameters: the object instance, the computed class\n      name, and an iterable of attributes, which may be either ``(key, value)``\n      or ``(value,)``, as described above.\n    \"\"\"\n\n    def __init__(self, wrapped, *, skip_private=True, style=None):\n        functools.update_wrapper(self, wrapped)\n        self.skip_private = skip_private\n        self.style = style\n\n    def __set_name__(self, owner, name):\n        self.__objclass__ = owner\n\n    def __get__(self, instance, owner=None):\n        if instance is None:\n            return self\n        return types.MethodType(self, instance)\n\n    def __call__(self, instance):\n        attributes = []\n        style_fn = None\n\n        for mro_type in reversed(type(instance).__mro__):\n            repr_fn = getattr(mro_type, \"__repr__\", None)\n\n            if not isinstance(repr_fn, EasyRepr):\n                continue\n\n            if repr_fn.style is not None and style_fn is None:\n                style_fn = self._resolve_style(repr_fn.style)\n\n            return_value = repr_fn.__wrapped__(instance)\n            new_attributes = repr_fn._parse_repr_return_value(instance, return_value)\n            attributes.extend(new_attributes)\n\n        if style_fn is None:\n            style_fn = self._resolve_style(self._default_style())\n\n        klass_name = type(instance).__qualname__\n        return style_fn(instance, klass_name, attributes)\n\n    # This method is not annotated with @easyrepr because it's not available\n    # yet -- it needs *this* class to be defined. Instead, our metaclass,\n    # EasyReprBootstrap, will replace this method with an EasyRepr instance.\n    def __repr__(self):\n        return ((\"wrapped\", self.__wrapped__), ...)\n\n    def _default_style(self):\n        return call_style\n\n    def _find_all_attributes(self, instance):\n        attributes = vars(instance).items()\n\n        if self.skip_private:\n            attributes = (\n                (name, value) for name, value in attributes if not name.startswith(\"_\")\n            )\n\n        return attributes\n\n    def _parse_repr_return_value(self, instance, return_value):\n        if return_value is None:\n            return self._find_all_attributes(instance)\n        if isinstance(return_value, str):\n            raise ValueError(\"for a string repr, remove @easyrepr or EasyRepr\")\n\n        attributes = []\n\n        for item in return_value:\n            if isinstance(item, str):\n                attributes.append(\n                    (item, getattr(instance, item)),\n                )\n            elif item == Ellipsis:\n                attributes.extend(self._find_all_attributes(instance))\n            else:\n                if not isinstance(item, Sequence):\n                    raise ValueError(f\"attribute is not a sequence: {item}\")\n                if len(item) < 1:\n                    raise ValueError(f\"empty attribute: {item}\")\n                if len(item) > 2:\n                    raise ValueError(f\"attribute has too many items: {item!r}\")\n\n                attributes.append(tuple(item))\n\n        return attributes\n\n    def _resolve_style(self, style):\n        if style == \"<>\":\n            return angle_style\n        elif style == \"()\":\n            return call_style\n        return style\n",
+        "easyrepr/style.py": "import itertools\n\n\n__all__ = [\"angle_style\", \"call_style\", \"format_attribute\"]\n\n\ndef angle_style(instance, class_name, attributes):\n    \"\"\"Style function for an angular repr in the style of `object`.\n\n    :param instance: the object whose repr is being formatted\n    :param klass_name: the class name that should be displayed\n    :param attributes: the sequence of attribute tuples\n    :returns: the styled repr string\n\n    ..\n        >>> obj = object()\n\n    >>> angle_style(obj, \"Klass\", [(\"foo\", 1), (\"bar\", 2)])\n    '<Klass foo=1 bar=2>'\n    \"\"\"\n\n    formatted_attributes = map(format_attribute, attributes)\n    name_and_attributes = itertools.chain((class_name,), formatted_attributes)\n    joined_contents = \" \".join(name_and_attributes)\n\n    return f\"<{joined_contents}>\"\n\n\ndef call_style(instance, class_name, attributes):\n    \"\"\"Style function for an angular repr in the style of a constructor call.\n\n    :param instance: the object whose repr is being formatted\n    :param klass_name: the class name that should be displayed\n    :param attributes: the sequence of attribute tuples\n    :returns: the styled repr string\n\n    ..\n        >>> obj = object()\n\n    >>> call_style(obj, \"Klass\", [(\"foo\", 1), (\"bar\", 2)])\n    'Klass(foo=1, bar=2)'\n    \"\"\"\n\n    formatted_attributes = map(format_attribute, attributes)\n    joined_attributes = \", \".join(formatted_attributes)\n\n    return f\"{class_name}({joined_attributes})\"\n\n\ndef format_attribute(attribute):\n    \"\"\"Format a tuple describing an attribute.\n\n    :param attribute: attribute tuple, which may be either ``(key, value)`` or\n      ``(value,)``.\n    :return: the formatted string\n\n    If given, `key` is either formatted as itself, if it's a `str`, or else as\n    ``repr(key)``, and is separated from `value` by an equal sign (\"=\").\n    `value` is always formatted as ``repr(value)``.\n    \"\"\"\n    if len(attribute) == 1:\n        (value,) = attribute\n        return repr(value)\n\n    key, value = attribute\n    value_str = repr(value)\n\n    if isinstance(key, str):\n        key_str = key\n    else:\n        key_str = repr(key)\n\n    return f\"{key_str}={value_str}\"\n",
+        "tests/__init__.py": "",
+        "tests/test_basic.py": "from easyrepr import easyrepr\n\n\nclass BasicRepr:\n    \"\"\"Basic class using an unconfigured easyrepr for its __repr__\"\"\"\n\n    def __init__(self, foo, bar):\n        self.foo = foo\n        self.bar = bar\n\n    # We ignore type errors and the undefined name \"Return\" because this is\n    # just for testing.\n    @easyrepr\n    def __repr__(self) -> \"Return\":  # type: ignore # noqa: F821\n        \"\"\"Docstring for BasicRepr.__repr__\"\"\"\n        return (\"foo\", \"bar\")\n\n\nclass Named:\n    def __init__(self, name):\n        self.name = name\n\n    def __repr__(self):\n        return f\"<object named {self.name}>\"\n\n\ndef test_basic_repr_free():\n    \"\"\"Free repr function with simple arguments returns repr\"\"\"\n    obj = BasicRepr(1, 2)\n    actual_repr = repr(obj)\n\n    assert actual_repr == \"BasicRepr(foo=1, bar=2)\"\n\n\ndef test_basic_repr_instance_binding():\n    \"\"\"Call through instance with simple arguments returns repr\"\"\"\n    obj = BasicRepr(1, 2)\n    actual_repr = obj.__repr__()\n\n    assert actual_repr == \"BasicRepr(foo=1, bar=2)\"\n\n\ndef test_basic_repr_direct_binding():\n    \"\"\"Direct call with simple arguments returns repr\"\"\"\n    obj = BasicRepr(1, 2)\n    actual_repr = BasicRepr.__repr__(obj)\n\n    assert actual_repr == \"BasicRepr(foo=1, bar=2)\"\n\n\ndef test_basic_repr_with_objects():\n    \"\"\"Call with object arguments calls repr on arguments\"\"\"\n    foo = Named(\"foo\")\n    bar = Named(\"bar\")\n    obj = BasicRepr(foo, bar)\n    actual_repr = repr(obj)\n\n    assert actual_repr == \"BasicRepr(foo=<object named foo>, bar=<object named bar>)\"\n\n\ndef test_easyrepr_preserves_relevant_attributes():\n    assert BasicRepr.__repr__.__module__ == \"tests.test_basic\"\n    assert BasicRepr.__repr__.__name__ == \"__repr__\"\n    assert BasicRepr.__repr__.__qualname__ == \"BasicRepr.__repr__\"\n    assert BasicRepr.__repr__.__doc__ == \"Docstring for BasicRepr.__repr__\"\n    assert BasicRepr.__repr__.__annotations__ == {\"return\": \"Return\"}\n",
+        "tests/test_inheritance.py": "from easyrepr import easyrepr\n\n\nclass AB:\n    def __init__(self, *, a, b):\n        self.a = a\n        self.b = b\n\n    @easyrepr\n    def __repr__(self):\n        return (\"a\", \"b\")\n\n\nclass CD(AB):\n    def __init__(self, *, c, d, **kwargs):\n        super().__init__(**kwargs)\n        self.c = c\n        self.d = d\n\n    @easyrepr\n    def __repr__(self):\n        return (\"c\", \"d\")\n\n\nclass EF(AB):\n    def __init__(self, *, e, f, **kwargs):\n        super().__init__(**kwargs)\n        self.e = e\n        self.f = f\n\n    @easyrepr\n    def __repr__(self):\n        return (\"e\", \"f\")\n\n\nclass Ignored:\n    def __repr__(self):\n        return \"<Ignored has its own non-easyrepr __repr__>\"\n\n\nclass GH(EF, CD, Ignored):\n    def __init__(self, *, g, h, **kwargs):\n        super().__init__(**kwargs)\n        self.g = g\n        self.h = h\n\n    @easyrepr\n    def __repr__(self):\n        return (\"g\", \"h\")\n\n\ndef test_derived_repr():\n    \"\"\"Repr of a class hierarchy has attributes in reverse MRO\"\"\"\n    obj = GH(a=1, b=2, c=3, d=4, e=5, f=6, g=7, h=8)\n    actual_repr = repr(obj)\n\n    assert actual_repr == \"GH(a=1, b=2, c=3, d=4, e=5, f=6, g=7, h=8)\"\n",
+        "tests/test_style.py": "from easyrepr import easyrepr\n\n\nclass Base:\n    def __init__(self, foo, bar):\n        self.foo = foo\n        self.bar = bar\n\n\nclass AngleStyleRepr(Base):\n    @easyrepr(style=\"<>\")\n    def __repr__(self):\n        return (\"foo\", \"bar\")\n\n\nclass CallStyleRepr(Base):\n    @easyrepr(style=\"()\")\n    def __repr__(self):\n        return (\"foo\", \"bar\")\n\n\ndef asserting_style_fn(instance, klass_name, attributes):\n    instance.assert_fn(klass_name, attributes)\n    return \"Fancy repr string\"\n\n\nclass FnStyleRepr(Base):\n    def __init__(self, foo, bar, assert_fn):\n        super().__init__(foo, bar)\n        self.assert_fn = assert_fn\n\n    @easyrepr(style=asserting_style_fn)\n    def __repr__(self):\n        return (\"foo\", \"bar\")\n\n\ndef test_angle_style_repr():\n    obj = AngleStyleRepr(1, 2)\n    actual_repr = repr(obj)\n\n    assert actual_repr == \"<AngleStyleRepr foo=1 bar=2>\"\n\n\ndef test_call_style_repr():\n    obj = CallStyleRepr(1, 2)\n    actual_repr = repr(obj)\n\n    assert actual_repr == \"CallStyleRepr(foo=1, bar=2)\"\n\n\ndef test_fn_style_repr():\n    def assert_fn(klass_name, attributes):\n        assert klass_name == \"FnStyleRepr\"\n        assert tuple(attributes) == ((\"foo\", 1), (\"bar\", 2))\n\n    obj = FnStyleRepr(1, 2, assert_fn)\n    actual_repr = repr(obj)\n\n    assert actual_repr == \"Fancy repr string\"\n"
+      }
+    },
+    "head": {
+      "files": {
+        "docs/conf.py": "import easyrepr\nimport importlib.metadata\nimport inspect\nimport logging\nimport os\nimport pathlib\nimport subprocess\nimport sys\n\n\nlogging.basicConfig(level=logging.INFO)\nlogger = logging.getLogger(__name__)\n\n\n# -- Project information -----------------------------------------------------\n\neasyrepr_dist = importlib.metadata.distribution(\"easyrepr\")\n\nproject = easyrepr_dist.metadata[\"Name\"]\nauthor = easyrepr_dist.metadata[\"Author\"]\ncopyright = f\"2021 {author} & Contributors\"\n\n# The full version, including alpha/beta/rc tags\nrelease = easyrepr_dist.version\n\n\n# -- General configuration ---------------------------------------------------\n\n# Add any Sphinx extension module names here, as strings. They can be\n# extensions coming with Sphinx (named 'sphinx.ext.*') or your custom\n# ones.\nextensions = [\n    \"sphinx.ext.autodoc\",\n    \"sphinx.ext.intersphinx\",\n    \"sphinx.ext.linkcode\",\n]\n\n# Add any paths that contain templates here, relative to this directory.\ntemplates_path = [\"_templates\"]\n\n# List of patterns, relative to source directory, that match files and\n# directories to ignore when looking for source files.\n# This pattern also affects html_static_path and html_extra_path.\nexclude_patterns = [\"_build\", \"Thumbs.db\", \".DS_Store\"]\n\n\n# -- Options for HTML output -------------------------------------------------\n\n# The theme to use for HTML and HTML Help pages.  See the documentation for\n# a list of builtin themes.\n#\nhtml_theme = \"alabaster\"\n\nhtml_theme_options = {\n    \"github_user\": \"chrisbouchard\",\n    \"github_repo\": \"easyrepr\",\n    \"extra_nav_links\": {\n        \"GitHub\": \"https://github.com/chrisbouchard/easyrepr\",\n        \"Issues\": \"https://github.com/chrisbouchard/easyrepr/issues\",\n        \"PyPI\": \"https://pypi.org/project/easyrepr/\",\n    },\n}\n\n# Add any paths that contain custom static files (such as style sheets) here,\n# relative to this directory. They are copied after the builtin static files,\n# so a file named \"default.css\" will overwrite the builtin \"default.css\".\nhtml_static_path = [\"_static\"]\n\n\n# -- Extension configuration -------------------------------------------------\n\nintersphinx_mapping = {\"python\": (\"https://docs.python.org/3\", None)}\n\n\ntry:\n    linkcode_url_format = os.environ[\"LINKCODE_URL_FORMAT\"]\n    # Read the Docs sometimes adds unnecessary quotes to environment variables.\n    # Until readthedocs/readthedocs.org#8636 is resolved, we need to strip them\n    # manually to be safe.\n    linkcode_url_format = linkcode_url_format.strip(\"'\")\nexcept KeyError:\n    logger.exception(\n        \"Environment variable LINKCODE_URL_FORMAT is not set, disabling linkcode.\"\n    )\n    extensions.remove(\"sphinx.ext.linkcode\")\n\n# Get git commit and GitHub URL for linkcode\ntry:\n    git_hash = subprocess.run(\n        \"git rev-parse --short HEAD\",\n        capture_output=True,\n        shell=True,\n        check=True,\n        text=True,\n    ).stdout.strip()\nexcept subprocess.SubprocessError:\n    logger.exception(\"Cannot get git commit, disabling linkcode.\")\n    extensions.remove(\"sphinx.ext.linkcode\")\n\n# Get the parent directory of the easyrepr module. We'll resolve files against\n# this directory.\n# E.g., if easyrepr's source file is /foo/bar/easyrepr/__init__.py, we'll\n# resolve against /foo/bar.\neasyrepr_dir = pathlib.Path(inspect.getsourcefile(easyrepr)).parent.parent.resolve()\n\n\ndef find_source(module, fullname):\n    obj = sys.modules[module]\n    for part in fullname.split(\".\"):\n        obj = getattr(obj, part)\n\n    source_file = pathlib.Path(inspect.getsourcefile(obj)).resolve()\n    filename = source_file.relative_to(easyrepr_dir)\n\n    source, start_line = inspect.getsourcelines(obj)\n    end_line = start_line + len(source) - 1\n\n    return filename, start_line, end_line\n\n\n# Resolve function for the linkcode extension.\ndef linkcode_resolve(domain, info):\n    module = info[\"module\"]\n    fullname = info[\"fullname\"]\n\n    if domain != \"py\" or not module:\n        return None\n\n    filename, start_line, end_line = find_source(module, fullname)\n\n    return linkcode_url_format.format(\n        git_hash=git_hash,\n        filename=filename,\n        start_line=start_line,\n        end_line=end_line,\n    )\n",
+        "easyrepr/__init__.py": "__all__ = [\"easyrepr\"]\n\nfrom .decorator import easyrepr\n",
+        "easyrepr/decorator.py": "from .descriptor import EasyRepr\n\n\n__all__ = [\"easyrepr\"]\n\n\ndef easyrepr(wrapped=None, **kwargs):\n    \"\"\"Decorator for an automatic `__repr__` method.\n\n    :param wrapped: the function to wrap\n\n    See `.descriptor.EasyRepr` for a full description of the accepted\n    keyword parameters.\n\n    This decorator wraps a function (which is available as `__wrapped__`). The\n    wrapped function should return a description of the attributes that should\n    be included in the repr.\n\n    >>> class UseEasyRepr:\n    ...     def __init__(self, foo, bar):\n    ...         self.foo = foo\n    ...         self.bar = bar\n    ...     @easyrepr\n    ...     def __repr__(self):\n    ...         ...\n    ...\n    >>> x = UseEasyRepr(1, 2)\n    >>> repr(x)\n    'UseEasyRepr(foo=1, bar=2)'\n\n    This function may be called with all arguments up-front (wrapped function\n    and keyword arguments) ::\n\n        easyrepr(fn, style=\"<>\")\n\n    or the wrapped function may be provided in a second call ::\n\n        easyrepr(style=\"<>\")(fn)\n\n    to make it easier to use this function as a decorator.\n    \"\"\"\n\n    def _easyrepr(_wrapped):\n        return EasyRepr(_wrapped, **kwargs)\n\n    if wrapped is None:\n        return _easyrepr\n\n    return _easyrepr(wrapped)\n",
+        "easyrepr/descriptor.py": "import functools\nimport types\nfrom collections.abc import Sequence\n\nfrom .style import angle_style, call_style\n\n\n__all__ = [\"EasyRepr\"]\n\n\nclass _EasyReprBootstrap(type):\n    def __new__(cls, name, bases, dct):\n        klass = super().__new__(cls, name, bases, dct)\n        klass.__repr__ = klass(klass.__repr__)\n        return klass\n\n\nclass EasyRepr(metaclass=_EasyReprBootstrap):\n    \"\"\"Descriptor for an automatic `__repr__` method.\n\n    :param wrapped: the function to wrap\n    :param skip_private: skip private attributes --- i.e., those whose names\n      start with an underscore (\"_\") --- when finding attributes for `None` or\n      `Ellipsis`. Default is `True`.\n    :param style: the style to use. Default is `None`.\n\n    :ivar __wrapped__: the wrapped function\n\n    This descriptor wraps a function (which is available as `__wrapped__`). The\n    wrapped function should return a description of the attributes that should\n    be included in the repr.\n\n    Valid attribute descriptions include:\n\n    * `None` --- include all attributes of the instance (via `vars`)\n\n      .. note:: A function whose body is :keyword:`pass` or `Ellipsis`\n         (:any:`...`) implicitly returns `None`.\n\n    * An iterable containing zero or more of any of the following:\n\n      * `str` --- include the attribute with the given name\n      * ``(key, value)`` --- include a virtual attribute\n      * ``(value,)`` --- include a nameless virtual attribute\n      * `Ellipsis` (:any:`...`) --- include all attributes of the instance (via\n        :func:`vars`)\n\n    The style of the repr string returned is determined by the `style`\n    parameter, which may be one of:\n\n    * `None` --- inherit style from super class, or else default to \"call\"\n      style. (This is the default.)\n    * ``\"()\"`` --- use the \"call\" style, defined by :func:`.style.call_style`::\n\n          \"Klass(foo=1, bar=2)\"\n\n    * ``\"<>\"`` --- use the \"angle\" style, defined by :func:`.style.angle_style`::\n\n          \"<Klass foo=1 bar=2>\"\n\n    * `~collections.abc.Callable` --- use a user-defined style function, which\n      should accept three parameters: the object instance, the computed class\n      name, and an iterable of attributes, which may be either ``(key, value)``\n      or ``(value,)``, as described above.\n    \"\"\"\n\n    def __init__(self, wrapped, *, skip_private=True, style=None):\n        functools.update_wrapper(self, wrapped)\n        self.skip_private = skip_private\n        self.style = style\n\n    def __set_name__(self, owner, name):\n        self.__objclass__ = owner\n\n    def __get__(self, instance, owner=None):\n        if instance is None:\n            return self\n        return types.MethodType(self, instance)\n\n    def __call__(self, instance):\n        attributes = []\n        style_fn = None\n\n        for mro_type in reversed(type(instance).__mro__):\n            repr_fn = mro_type.__dict__.get(\"__repr__\", None)\n\n            if not isinstance(repr_fn, EasyRepr):\n                continue\n\n            if repr_fn.style is not None and style_fn is None:\n                style_fn = self._resolve_style(repr_fn.style)\n\n            return_value = repr_fn.__wrapped__(instance)\n            new_attributes = repr_fn._parse_repr_return_value(instance, return_value)\n            attributes.extend(new_attributes)\n\n        if style_fn is None:\n            style_fn = self._resolve_style(self._default_style())\n\n        klass_name = type(instance).__qualname__\n        return style_fn(instance, klass_name, attributes)\n\n    # This method is not annotated with @easyrepr because it's not available\n    # yet -- it needs *this* class to be defined. Instead, our metaclass,\n    # EasyReprBootstrap, will replace this method with an EasyRepr instance.\n    def __repr__(self):\n        return ((\"wrapped\", self.__wrapped__), ...)\n\n    def _default_style(self):\n        return call_style\n\n    def _find_all_attributes(self, instance):\n        attributes = vars(instance).items()\n\n        if self.skip_private:\n            attributes = (\n                (name, value) for name, value in attributes if not name.startswith(\"_\")\n            )\n\n        return attributes\n\n    def _parse_repr_return_value(self, instance, return_value):\n        if return_value is None:\n            return self._find_all_attributes(instance)\n        if isinstance(return_value, str):\n            raise ValueError(\"for a string repr, remove @easyrepr or EasyRepr\")\n\n        attributes = []\n\n        for item in return_value:\n            if isinstance(item, str):\n                attributes.append(\n                    (item, getattr(instance, item)),\n                )\n            elif item == Ellipsis:\n                attributes.extend(self._find_all_attributes(instance))\n            else:\n                if not isinstance(item, Sequence):\n                    raise ValueError(f\"attribute is not a sequence: {item}\")\n                if len(item) < 1:\n                    raise ValueError(f\"empty attribute: {item}\")\n                if len(item) > 2:\n                    raise ValueError(f\"attribute has too many items: {item!r}\")\n\n                attributes.append(tuple(item))\n\n        return attributes\n\n    def _resolve_style(self, style):\n        if style == \"<>\":\n            return angle_style\n        elif style == \"()\":\n            return call_style\n        return style\n",
+        "easyrepr/style.py": "import itertools\n\n\n__all__ = [\"angle_style\", \"call_style\", \"format_attribute\"]\n\n\ndef angle_style(instance, class_name, attributes):\n    \"\"\"Style function for an angular repr in the style of `object`.\n\n    :param instance: the object whose repr is being formatted\n    :param klass_name: the class name that should be displayed\n    :param attributes: the sequence of attribute tuples\n    :returns: the styled repr string\n\n    ..\n        >>> obj = object()\n\n    >>> angle_style(obj, \"Klass\", [(\"foo\", 1), (\"bar\", 2)])\n    '<Klass foo=1 bar=2>'\n    \"\"\"\n\n    formatted_attributes = map(format_attribute, attributes)\n    name_and_attributes = itertools.chain((class_name,), formatted_attributes)\n    joined_contents = \" \".join(name_and_attributes)\n\n    return f\"<{joined_contents}>\"\n\n\ndef call_style(instance, class_name, attributes):\n    \"\"\"Style function for an angular repr in the style of a constructor call.\n\n    :param instance: the object whose repr is being formatted\n    :param klass_name: the class name that should be displayed\n    :param attributes: the sequence of attribute tuples\n    :returns: the styled repr string\n\n    ..\n        >>> obj = object()\n\n    >>> call_style(obj, \"Klass\", [(\"foo\", 1), (\"bar\", 2)])\n    'Klass(foo=1, bar=2)'\n    \"\"\"\n\n    formatted_attributes = map(format_attribute, attributes)\n    joined_attributes = \", \".join(formatted_attributes)\n\n    return f\"{class_name}({joined_attributes})\"\n\n\ndef format_attribute(attribute):\n    \"\"\"Format a tuple describing an attribute.\n\n    :param attribute: attribute tuple, which may be either ``(key, value)`` or\n      ``(value,)``.\n    :return: the formatted string\n\n    If given, `key` is either formatted as itself, if it's a `str`, or else as\n    ``repr(key)``, and is separated from `value` by an equal sign (\"=\").\n    `value` is always formatted as ``repr(value)``.\n    \"\"\"\n    if len(attribute) == 1:\n        (value,) = attribute\n        return repr(value)\n\n    key, value = attribute\n    value_str = repr(value)\n\n    if isinstance(key, str):\n        key_str = key\n    else:\n        key_str = repr(key)\n\n    return f\"{key_str}={value_str}\"\n",
+        "tests/__init__.py": "",
+        "tests/test_basic.py": "from easyrepr import easyrepr\n\n\nclass BasicRepr:\n    \"\"\"Basic class using an unconfigured easyrepr for its __repr__\"\"\"\n\n    def __init__(self, foo, bar):\n        self.foo = foo\n        self.bar = bar\n\n    # We ignore type errors and the undefined name \"Return\" because this is\n    # just for testing.\n    @easyrepr\n    def __repr__(self) -> \"Return\":  # type: ignore # noqa: F821\n        \"\"\"Docstring for BasicRepr.__repr__\"\"\"\n        return (\"foo\", \"bar\")\n\n\nclass Named:\n    def __init__(self, name):\n        self.name = name\n\n    def __repr__(self):\n        return f\"<object named {self.name}>\"\n\n\ndef test_basic_repr_free():\n    \"\"\"Free repr function with simple arguments returns repr\"\"\"\n    obj = BasicRepr(1, 2)\n    actual_repr = repr(obj)\n\n    assert actual_repr == \"BasicRepr(foo=1, bar=2)\"\n\n\ndef test_basic_repr_instance_binding():\n    \"\"\"Call through instance with simple arguments returns repr\"\"\"\n    obj = BasicRepr(1, 2)\n    actual_repr = obj.__repr__()\n\n    assert actual_repr == \"BasicRepr(foo=1, bar=2)\"\n\n\ndef test_basic_repr_direct_binding():\n    \"\"\"Direct call with simple arguments returns repr\"\"\"\n    obj = BasicRepr(1, 2)\n    actual_repr = BasicRepr.__repr__(obj)\n\n    assert actual_repr == \"BasicRepr(foo=1, bar=2)\"\n\n\ndef test_basic_repr_with_objects():\n    \"\"\"Call with object arguments calls repr on arguments\"\"\"\n    foo = Named(\"foo\")\n    bar = Named(\"bar\")\n    obj = BasicRepr(foo, bar)\n    actual_repr = repr(obj)\n\n    assert actual_repr == \"BasicRepr(foo=<object named foo>, bar=<object named bar>)\"\n\n\ndef test_easyrepr_preserves_relevant_attributes():\n    assert BasicRepr.__repr__.__module__ == \"tests.test_basic\"\n    assert BasicRepr.__repr__.__name__ == \"__repr__\"\n    assert BasicRepr.__repr__.__qualname__ == \"BasicRepr.__repr__\"\n    assert BasicRepr.__repr__.__doc__ == \"Docstring for BasicRepr.__repr__\"\n    assert BasicRepr.__repr__.__annotations__ == {\"return\": \"Return\"}\n",
+        "tests/test_inheritance.py": "from easyrepr import easyrepr\n\n\nclass AB:\n    def __init__(self, *, a, b):\n        self.a = a\n        self.b = b\n\n    @easyrepr\n    def __repr__(self):\n        return (\"a\", \"b\")\n\n\nclass CD(AB):\n    def __init__(self, *, c, d, **kwargs):\n        super().__init__(**kwargs)\n        self.c = c\n        self.d = d\n\n    @easyrepr\n    def __repr__(self):\n        return (\"c\", \"d\")\n\n\nclass EF(AB):\n    def __init__(self, *, e, f, **kwargs):\n        super().__init__(**kwargs)\n        self.e = e\n        self.f = f\n\n    @easyrepr\n    def __repr__(self):\n        return (\"e\", \"f\")\n\n\nclass Ignored:\n    def __repr__(self):\n        return \"<Ignored has its own non-easyrepr __repr__>\"\n\n\nclass GH(EF, CD, Ignored):\n    def __init__(self, *, g, h, **kwargs):\n        super().__init__(**kwargs)\n        self.g = g\n        self.h = h\n\n    @easyrepr\n    def __repr__(self):\n        return (\"g\", \"h\")\n\n\nclass BaseWithEllipsis:\n    def __init__(self, *, a, b):\n        self.a = a\n        self.b = b\n\n    @easyrepr\n    def __repr__(self):\n        ...\n\n\nclass EmptyDerived(BaseWithEllipsis):\n    pass\n\n\ndef test_derived_repr():\n    \"\"\"Repr of a class hierarchy has attributes in reverse MRO\"\"\"\n    obj = GH(a=1, b=2, c=3, d=4, e=5, f=6, g=7, h=8)\n    actual_repr = repr(obj)\n\n    assert actual_repr == \"GH(a=1, b=2, c=3, d=4, e=5, f=6, g=7, h=8)\"\n\n\ndef test_derived_ellipsis():\n    \"\"\"Repr of a class does not have duplicated attributes with inheritance\"\"\"\n    obj = EmptyDerived(a=1, b=2)\n    actual_repr = repr(obj)\n\n    assert actual_repr == \"EmptyDerived(a=1, b=2)\"\n",
+        "tests/test_style.py": "from easyrepr import easyrepr\n\n\nclass Base:\n    def __init__(self, foo, bar):\n        self.foo = foo\n        self.bar = bar\n\n\nclass AngleStyleRepr(Base):\n    @easyrepr(style=\"<>\")\n    def __repr__(self):\n        return (\"foo\", \"bar\")\n\n\nclass CallStyleRepr(Base):\n    @easyrepr(style=\"()\")\n    def __repr__(self):\n        return (\"foo\", \"bar\")\n\n\ndef asserting_style_fn(instance, klass_name, attributes):\n    instance.assert_fn(klass_name, attributes)\n    return \"Fancy repr string\"\n\n\nclass FnStyleRepr(Base):\n    def __init__(self, foo, bar, assert_fn):\n        super().__init__(foo, bar)\n        self.assert_fn = assert_fn\n\n    @easyrepr(style=asserting_style_fn)\n    def __repr__(self):\n        return (\"foo\", \"bar\")\n\n\ndef test_angle_style_repr():\n    obj = AngleStyleRepr(1, 2)\n    actual_repr = repr(obj)\n\n    assert actual_repr == \"<AngleStyleRepr foo=1 bar=2>\"\n\n\ndef test_call_style_repr():\n    obj = CallStyleRepr(1, 2)\n    actual_repr = repr(obj)\n\n    assert actual_repr == \"CallStyleRepr(foo=1, bar=2)\"\n\n\ndef test_fn_style_repr():\n    def assert_fn(klass_name, attributes):\n        assert klass_name == \"FnStyleRepr\"\n        assert tuple(attributes) == ((\"foo\", 1), (\"bar\", 2))\n\n    obj = FnStyleRepr(1, 2, assert_fn)\n    actual_repr = repr(obj)\n\n    assert actual_repr == \"Fancy repr string\"\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "chrisbouchard/easyrepr",
+  "repository_url": "https://github.com/chrisbouchard/easyrepr",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[tool.poetry]\nname = \"easyrepr\"\nversion = \"0.3.1\"\ndescription = \"Python decorator to automatically generate repr strings\"\nauthors = [\"Chris Bouchard <chris@upliftinglemma.net>\"]\nlicense = \"MIT\"\nreadme = \"README.rst\"\nhomepage = \"https://github.com/chrisbouchard/easyrepr\"\nrepository = \"https://github.com/chrisbouchard/easyrepr\"\ndocumentation = \"https://easyrepr.readthedocs.io/\"\nclassifiers = [\n    \"Intended Audience :: Developers\",\n    \"Topic :: Documentation :: Sphinx\",\n    \"Topic :: Software Development :: Libraries\",\n    \"Topic :: Utilities\"\n]\n\n[tool.poetry.dependencies]\npython = \"^3.8\"\n\n[tool.poetry.dev-dependencies]\npytest = \"^6.2\"\nblack = \"^21.8b0\"\nmypy = \"^0.910\"\nflake8 = \"^3.9.2\"\nSphinx = \"^4.1.2\"\n\n[tool.pytest.ini_options]\naddopts = \"--doctest-glob=*.rst --doctest-modules\"\n\n[build-system]\nrequires = [\"poetry-core>=1.0.0\"]\nbuild-backend = \"poetry.core.masonry.api\"\n"
+    },
+    "head": {
+      "pyproject.toml": "[tool.poetry]\nname = \"easyrepr\"\nversion = \"0.3.1\"\ndescription = \"Python decorator to automatically generate repr strings\"\nauthors = [\"Chris Bouchard <chris@upliftinglemma.net>\"]\nlicense = \"MIT\"\nreadme = \"README.rst\"\nhomepage = \"https://github.com/chrisbouchard/easyrepr\"\nrepository = \"https://github.com/chrisbouchard/easyrepr\"\ndocumentation = \"https://easyrepr.readthedocs.io/\"\nclassifiers = [\n    \"Intended Audience :: Developers\",\n    \"Topic :: Documentation :: Sphinx\",\n    \"Topic :: Software Development :: Libraries\",\n    \"Topic :: Utilities\"\n]\n\n[tool.poetry.dependencies]\npython = \"^3.8\"\n\n[tool.poetry.dev-dependencies]\npytest = \"^6.2\"\nblack = \"^21.8b0\"\nmypy = \"^0.910\"\nflake8 = \"^3.9.2\"\nSphinx = \"^4.1.2\"\n\n[tool.pytest.ini_options]\naddopts = \"--doctest-glob=*.rst --doctest-modules\"\n\n[build-system]\nrequires = [\"poetry-core>=1.0.0\"]\nbuild-backend = \"poetry.core.masonry.api\"\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA4Mzg4MzNlYjYzN2RlN2U3M2UwYTZlYTk4ODhmZmI2ZmVhZTRjNzRlCnBhcmVudCA3MTNmZDdkMzNhMWU3NjkzMzFhZWY1NTJkOTllZjI3NWVkZmJhMGNmCnBhcmVudCAyYTBhOTc1MGJhZDc1MWU4ZGY0MTVlMjFlMzZiODZlOTU0Njk2NzhkCmF1dGhvciBDaHJpcyBCb3VjaGFyZCA8Y2hyaXNAdXBsaWZ0aW5nbGVtbWEubmV0PiAxNjM1NDczNjcyIC0wNDAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTYzNTQ3MzY3MiAtMDQwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogd3NCY0JBQUJDQUFRQlFKaGUxa0lDUkJLN2hqNE92M3JJd0FBZWkwSUFJa2V0Y0g4MWVyMmVCZ1Z4ZzN1aXdkTgogN21ZU2ZEVzB6d2NIRDRLWVpQZldFSUNtaHcrWmtjeEJsOEhpODh2VUUvTUNGYWRXRVVxVHlySVZDbndRc0ZTcgogb0tPYU1BaHVrYjJNZHZGZHpPMkMxM05YUGpwMFh1MXh0Y0pNdDB4SnQ0aGlKSW83bnFFSTVUNFVIOGRWSVptbQogRDNGajFKRGtLNm1JQzd1MDRZZFZybnNoQlQ2Yk5qeWZoYW9oMXBRaXdodG9JUjhxN3dENUpacjhxMEhoTzM3cgogSWZHMm1QOTlBRzJhRzkyT2c5N2dwdUF3c2VZeDc2YkV4TmV1enVURnhXQmh6NUlqSFBPeGVLOWYvZzc3OWFHNQogOHNBMDRhSHFxRDVDNEFyZ0dLa2xJMnZIdjk5NVZRQ2ZoNnJoWUw0NVNsT0gxOEFWZnBUalJXSDlxellnS1pJPQogPU9aUVIKIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQogCgpNZXJnZSBwdWxsIHJlcXVlc3QgIzYgZnJvbSBjaHJpc2JvdWNoYXJkL2ZlYXR1cmUvdXJsLWZvcm1hdAoKVXNlIGEgVVJMIGZvcm1hdCBzdHJpbmcgcmVhZCBmcm9tIHRoZSBlbnZpcm9ubWVudA==",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #6 from chrisbouchard/feature/url-format\n\nUse a URL format string read from the environment",
+          "parents": [
+            {
+              "sha": "713fd7d33a1e769331aef552d99ef275edfba0cf"
+            },
+            {
+              "sha": "2a0a9750bad751e8df415e21e36b86e95469678d"
+            }
+          ],
+          "sha": "20253ccdb2b3b7992a97fadb49b39317794a1dac",
+          "tree": {
+            "sha": "838833eb637de7e73e0a6ea9888ffb6feae4c74e"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "f9872c54dd7511d1a7f9f320d8b572a6e15c00d0363bc5ebd5967f03ea64f323",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright © 2021 Chris Bouchard & Contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "docs/conf.py": "b82c4572440225dffdccdaf87c62f76c4c79df39f6010619a21ad5205ecfd5cb",
+          "easyrepr/__init__.py": "4fcaf4f445a930878514beb83b3db0580b55212750c66a5022d0948413e8c281",
+          "easyrepr/decorator.py": "bbed1762d1c98bb49fc824cd18a1a8cbe2a3c80168c3a1da63f05a46c1c62566",
+          "easyrepr/descriptor.py": "3bbaae6ef1ae012c4394887d6fafce8e7f6de14eec4c970adc0db8ed8b369c23",
+          "easyrepr/style.py": "01fbfd104ddb57d8bd358623e10202f5818f7a4e60fbb4d53ae2a60ca017f1e2",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_basic.py": "bdedb866a0e813894cf4051b88649e57b9b859f722aaf22741131b07275b8a64",
+          "tests/test_inheritance.py": "1a7a2e573dc402f6ad052eedc081b0afce510e468f6a87c2b1c6e9f0c1358236",
+          "tests/test_style.py": "21385dce957c94f115ec321f615106f198d027dc21dc72d2d45fcd42f987621f"
+        },
+        "tree": {
+          "sha": "838833eb637de7e73e0a6ea9888ffb6feae4c74e",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".circleci",
+              "sha": "b1f8315d4bad198445fda161f000d0afd4af834b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".circleci/config.yml",
+              "sha": "1882439c421adb801e707444593283d4c14119ec",
+              "size": 3438,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".flake8",
+              "sha": "04fea255b55cc10e82c25506cabbeb7e87b4fbe7",
+              "size": 240,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "b6e47617de110dea7ca47e087ff1347cc2646eda",
+              "size": 1799,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".readthedocs.yaml",
+              "sha": "6827a0719245d81e80af2ec09b8188828f04f720",
+              "size": 403,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "2e17d25b7fdfde3f65f1745e67db7524146b3654",
+              "size": 1085,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "57681b0c875bf3af490eeda214f32f4b5ecf5a06",
+              "size": 1067,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "da540e2f8db28cbbfcd7054e343248b733357b27",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/Makefile",
+              "sha": "d4bb2cbb9eddb1bb1b4f366623044af8e4830919",
+              "size": 634,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/api.rst",
+              "sha": "ce9325dc1981cb375a16b2ae3fddcdaa6ab0e036",
+              "size": 373,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/conf.py",
+              "sha": "862ea032b09fefe79a699f07a95e6c2e6ae78be0",
+              "size": 4156,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/guide.rst",
+              "sha": "c49272e7bea3ef46158269237f26800791b50191",
+              "size": 8283,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/index.rst",
+              "sha": "73c26b738ca128a20cf5168eb0577a58a5700f1d",
+              "size": 608,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/license.rst",
+              "sha": "6bed1d5ace955d4d20b87f35703aa37211da4373",
+              "size": 193,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/make.bat",
+              "sha": "2119f51099bf37e4fdb6071dce9f451ea44c62dd",
+              "size": 795,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "easyrepr",
+              "sha": "24c6b32ed179418531545ad7b29dda575b18c007",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "easyrepr/__init__.py",
+              "sha": "1f915090277ea553f4a10d1840ab78e6694ca0f7",
+              "size": 56,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "easyrepr/decorator.py",
+              "sha": "eca64f46b859dc9f0fbbfd0c3722289c89299a99",
+              "size": 1233,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "easyrepr/descriptor.py",
+              "sha": "4780b64c383b45e35267b77e60f6df9bd359f32e",
+              "size": 5317,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "easyrepr/style.py",
+              "sha": "5b37363b14e3ee269cce939da26d48f285c314b4",
+              "size": 2118,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "34faca2540d8f9f16a441c52e2f9821b47ac86a1",
+              "size": 43071,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "79da023742e8c5b53b64f53f87f302f70a95e32b",
+              "size": 883,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "ed912b18c7f0a793aff84a7b39818ef617292546",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_basic.py",
+              "sha": "9894d8fd8212297ac106e292032a3c6eb03c165c",
+              "size": 1909,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_inheritance.py",
+              "sha": "1f80eebc46ff70cd71293b4a2dad896684a4f1d1",
+              "size": 1130,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_style.py",
+              "sha": "f1eaa36c41b49ad3e4d97201e0c49b5e3897659a",
+              "size": 1301,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAzODdlNmEwMDdmMTViZTM1ZDBlZTYyNjg3M2E3ZDkzNzAzYTYzOTE2CnBhcmVudCAyMDI1M2NjZGIyYjNiNzk5MmE5N2ZhZGI0OWIzOTMxNzc5NGExZGFjCnBhcmVudCA3YjkzOWViYzcyZDA3MzRhNDA2MmI2NDIxNmIzNTExMGFjNzAxNTI1CmF1dGhvciBDaHJpcyBCb3VjaGFyZCA8Y2hyaXNAdXBsaWZ0aW5nbGVtbWEubmV0PiAxNjM4MDc0NzYxIC0wNTAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTYzODA3NDc2MSAtMDUwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogd3NCY0JBQUJDQUFRQlFKaG93bUtDUkJLN2hqNE92M3JJd0FBNko0SUFMREx0RW1ENXlJS0FyRjNNcGZWV3pDYgogT3ZKcW9LK3J2cys0cVZVWVJlTW5xT1hJMWlzL0hHYlFuTEJZVGlhZVRFamNYbjE3WjBmaVAvVXZ4N1BpUUZnaQogUHJ1ZVJtNkZnTVFLUHlVT0ZGZWw1Y21IRUtKb1EvQnlyNWczVXd6ejlEN3NzdnJEb0pCTVhTZnIveGEyTkZJZAogb2U2a1JVU0FIdDZTWGZjVDJSeklBek1ZVzA0UTJqUCtvZXFMbjRQV3E2OFhUOFdrcXBqTCtFZkozU1JvWHB2ZgogWEdYVmZYTHdSTGJLeDhFYzNvcXJ3TFBuMUNjNUw2ejdDelVSZGVPSzRIQ2NJdk5NaEdXQ2E4R0wrcmcvVkFkagogdUJFL0JBV05zWVNsU04xS0FWRGZ1YThjb1B2dG5ydDg2dWtYaXlTRVJEcmJyZGJveDU3ZTVLQUwyY2t2Y2xzPQogPWd5V1kKIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQogCgpNZXJnZSBwdWxsIHJlcXVlc3QgIzggZnJvbSBjaHJpc2JvdWNoYXJkL2J1Z2ZpeC9pbmhlcml0YW5jZS1lbGxpcHNpcwoKRml4IHNlYXJjaCBmb3IgX19yZXByX19zIGluIE1STw==",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #8 from chrisbouchard/bugfix/inheritance-ellipsis\n\nFix search for __repr__s in MRO",
+          "parents": [
+            {
+              "sha": "20253ccdb2b3b7992a97fadb49b39317794a1dac"
+            },
+            {
+              "sha": "7b939ebc72d0734a4062b64216b35110ac701525"
+            }
+          ],
+          "sha": "7257124d71d6f23f685bb657310512b925574783",
+          "tree": {
+            "sha": "387e6a007f15be35d0ee626873a7d93703a63916"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "f9872c54dd7511d1a7f9f320d8b572a6e15c00d0363bc5ebd5967f03ea64f323",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright © 2021 Chris Bouchard & Contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "docs/conf.py": "b82c4572440225dffdccdaf87c62f76c4c79df39f6010619a21ad5205ecfd5cb",
+          "easyrepr/__init__.py": "4fcaf4f445a930878514beb83b3db0580b55212750c66a5022d0948413e8c281",
+          "easyrepr/decorator.py": "bbed1762d1c98bb49fc824cd18a1a8cbe2a3c80168c3a1da63f05a46c1c62566",
+          "easyrepr/descriptor.py": "ed453ad3c320a037727193312542fec1d37fa6b952fd6ec7d439eb27797527cf",
+          "easyrepr/style.py": "01fbfd104ddb57d8bd358623e10202f5818f7a4e60fbb4d53ae2a60ca017f1e2",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_basic.py": "bdedb866a0e813894cf4051b88649e57b9b859f722aaf22741131b07275b8a64",
+          "tests/test_inheritance.py": "2921264f43150da2a3f33a94b2768853a12f38a7c98bccbbc2912e10d74be91d",
+          "tests/test_style.py": "21385dce957c94f115ec321f615106f198d027dc21dc72d2d45fcd42f987621f"
+        },
+        "tree": {
+          "sha": "387e6a007f15be35d0ee626873a7d93703a63916",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".circleci",
+              "sha": "b1f8315d4bad198445fda161f000d0afd4af834b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".circleci/config.yml",
+              "sha": "1882439c421adb801e707444593283d4c14119ec",
+              "size": 3438,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".flake8",
+              "sha": "04fea255b55cc10e82c25506cabbeb7e87b4fbe7",
+              "size": 240,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "b6e47617de110dea7ca47e087ff1347cc2646eda",
+              "size": 1799,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".readthedocs.yaml",
+              "sha": "6827a0719245d81e80af2ec09b8188828f04f720",
+              "size": 403,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "2e17d25b7fdfde3f65f1745e67db7524146b3654",
+              "size": 1085,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "57681b0c875bf3af490eeda214f32f4b5ecf5a06",
+              "size": 1067,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "da540e2f8db28cbbfcd7054e343248b733357b27",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/Makefile",
+              "sha": "d4bb2cbb9eddb1bb1b4f366623044af8e4830919",
+              "size": 634,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/api.rst",
+              "sha": "ce9325dc1981cb375a16b2ae3fddcdaa6ab0e036",
+              "size": 373,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/conf.py",
+              "sha": "862ea032b09fefe79a699f07a95e6c2e6ae78be0",
+              "size": 4156,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/guide.rst",
+              "sha": "c49272e7bea3ef46158269237f26800791b50191",
+              "size": 8283,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/index.rst",
+              "sha": "73c26b738ca128a20cf5168eb0577a58a5700f1d",
+              "size": 608,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/license.rst",
+              "sha": "6bed1d5ace955d4d20b87f35703aa37211da4373",
+              "size": 193,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/make.bat",
+              "sha": "2119f51099bf37e4fdb6071dce9f451ea44c62dd",
+              "size": 795,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "easyrepr",
+              "sha": "e9e3430bfc9c73606f4a79d92814f4044cf48c84",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "easyrepr/__init__.py",
+              "sha": "1f915090277ea553f4a10d1840ab78e6694ca0f7",
+              "size": 56,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "easyrepr/decorator.py",
+              "sha": "eca64f46b859dc9f0fbbfd0c3722289c89299a99",
+              "size": 1233,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "easyrepr/descriptor.py",
+              "sha": "d7526fa75ff251b31d130d44993ad0c95eab2a33",
+              "size": 5321,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "easyrepr/style.py",
+              "sha": "5b37363b14e3ee269cce939da26d48f285c314b4",
+              "size": 2118,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "34faca2540d8f9f16a441c52e2f9821b47ac86a1",
+              "size": 43071,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "79da023742e8c5b53b64f53f87f302f70a95e32b",
+              "size": 883,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "5af2e79ebd05b76a2ad150401b6cb35924039781",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_basic.py",
+              "sha": "9894d8fd8212297ac106e292032a3c6eb03c165c",
+              "size": 1909,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_inheritance.py",
+              "sha": "b7cf891697e2873be7b17ddabdd95913d85b134d",
+              "size": 1550,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_style.py",
+              "sha": "f1eaa36c41b49ad3e4d97201e0c49b5e3897659a",
+              "size": 1301,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

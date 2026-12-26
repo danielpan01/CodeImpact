@@ -41,7 +41,9 @@ export type ComparisonDetail = {
   missing_proof: string | null;
   edges: DependencyEdge[];
   operations: Record<"base" | "head", Record<string, Location>>;
+  lifecycle?: import("./lifecycle-comparison").Trace;
   unavailable?: boolean;
+  inherited?: boolean;
   withheld?: Recommendation | null;
   decision?: Decision | null;
   target?: Partial<Record<"base" | "head", Location>>;
@@ -66,6 +68,7 @@ export type Comparison = Record<Side, string> & {
   candidate_scores: Scores;
   experiment?: {
     population: string;
+    lifecycle?: boolean;
     inputs_sha256: string;
     base: string;
     head: string;

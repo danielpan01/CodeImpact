@@ -1,0 +1,881 @@
+{
+  "change_url": "https://github.com/Undertone0809/cushy-storage/commit/246f8479cf3841a9b3bf7674461826b307c19cda",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_base_dict.py::TestBaseDict.test_basic_operations",
+        "tests/test_base_dict.py::TestBaseDict.test_compression",
+        "tests/test_cushy_dict.py::TestCushyDict.test_data_type",
+        "tests/test_cushy_dict.py::TestCushyDict.test_read_and_write_data",
+        "tests/test_dict_cache.py::TestDiskCache.test_basic_usage",
+        "tests/test_dict_cache.py::TestDiskCache.test_compression",
+        "tests/test_dict_cache.py::TestDiskCache.test_serialization",
+        "tests/test_orm.py::TestORM.test_orm_add_and_query",
+        "tests/test_orm.py::TestORM.test_orm_delete",
+        "tests/test_orm.py::TestORM.test_orm_remove_duplicates",
+        "tests/test_orm.py::TestORM.test_orm_set",
+        "tests/test_orm.py::TestORM.test_orm_update",
+        "tests/test_orm.py::TestORM.test_queryset_base"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 13,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_base_dict.py::TestBaseDict.test_basic_operations",
+        "tests/test_base_dict.py::TestBaseDict.test_compression",
+        "tests/test_cushy_dict.py::TestCushyDict.test_data_type",
+        "tests/test_cushy_dict.py::TestCushyDict.test_read_and_write_data",
+        "tests/test_dict_cache.py::TestDiskCache.test_basic_usage",
+        "tests/test_dict_cache.py::TestDiskCache.test_compression",
+        "tests/test_dict_cache.py::TestDiskCache.test_serialization",
+        "tests/test_orm.py::TestORM.test_orm_add_and_query",
+        "tests/test_orm.py::TestORM.test_orm_delete",
+        "tests/test_orm.py::TestORM.test_orm_remove_duplicates",
+        "tests/test_orm.py::TestORM.test_orm_set",
+        "tests/test_orm.py::TestORM.test_orm_update",
+        "tests/test_orm.py::TestORM.test_queryset_base"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 13,
+      "unparseable_files": []
+    }
+  },
+  "id": "life_queryset",
+  "inputs": {
+    "base": {
+      "files": {
+        "cushy_storage/__init__.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\n\nfrom cushy_storage._core import disk_cache, CushyDict, BaseDict\nfrom cushy_storage.orm import BaseORMModel, CushyOrmCache\n\n__all__ = [\"disk_cache\", \"CushyDict\", \"BaseDict\", \"BaseORMModel\", \"CushyOrmCache\"]\n",
+        "cushy_storage/_core.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\nimport os\nimport zlib\nimport lzma\nimport json\nimport pickle\nimport hashlib\nimport threading\nfrom pathlib import Path\nfrom typing import MutableMapping, Callable, Tuple, Union, Any, List\n\nfrom cushy_storage.base import EnhancedList, BASE_TYPE\nfrom cushy_storage.utils import get_default_cache_path\n\n__all__ = [\"BaseDict\", \"CushyDict\", \"disk_cache\"]\n\n# Compression algorithms and their corresponding functions\n_COMPRESS = {\n    \"zlib\": (\n        zlib.compress,\n        zlib.decompress,\n    ),\n    \"lzma\": (\n        lzma.compress,\n        lzma.decompress,\n    ),\n}\n\n# Serialization algorithms and their corresponding functions\n_SERIALIZATION = {\n    \"pickle\": (\n        pickle.dumps,\n        pickle.loads,\n    ),\n    \"json\": (\n        lambda x: json.dumps(\n            x, sort_keys=True, ensure_ascii=False, separators=(\",\", \":\")\n        ).encode(\"utf8\"),\n        json.loads,\n    ),\n}\n\n# Locks for each hash value (hexadecimal representation of 0-255)\n_LOCKS = {hex(i)[2:].zfill(2): threading.Lock() for i in range(256)}\n\n\ndef _method_convert_helper(\n        s: Union[str, Tuple[Callable, Callable], None], d: dict\n) -> Tuple[Callable, Callable]:\n    \"\"\"\n    Helper function to get the compression or serialization functions based on input parameter\n    \"\"\"\n    if s is None:\n        return lambda x: x, lambda x: x\n    elif isinstance(s, str):\n        return d[s]\n    else:\n        return s\n\n\nclass BaseDict(MutableMapping[str, bytes]):\n    def __init__(\n            self, path: str, compress: Union[str, Tuple[Callable, Callable], None] = None\n    ):\n        self.path = Path(path)\n        if self.path.is_file():\n            raise Exception(\n                \"path has exist\"\n            )  # Raise an exception if the path already exists as a file\n        self.path.mkdir(parents=True, exist_ok=True)\n        self.dirs = set()\n        self.compress, self.decompress = _method_convert_helper(compress, _COMPRESS)\n\n    def __contains__(self, k: str):\n        \"\"\"\n        Check if the file exists in the cache\n\n        Args:\n            k: key\n\n        Examples:\n            from cushy_storage import CushyDict\n\n            cache = CushyDict()\n            if 'my_key' in cache:\n                print(\"[my_key] in my cache\")\n            else:\n                print(\"[my_key] not in my cache\")\n        \"\"\"\n        return (self.path / k[:2] / (k[2:] + \"_\")).is_file()\n\n    def __getitem__(self, k: str):\n        \"\"\"\n        Retrieve the cached item using its key and decompress it\n        \"\"\"\n        if k not in self:\n            raise KeyError(k)\n        rk = hashlib.md5(k.encode(\"utf8\")).hexdigest()[:2]\n        with _LOCKS[rk]:\n            with open(self.path / k[:2] / (k[2:] + \"_\"), \"rb\") as f:\n                t = f.read()\n        return self.decompress(t)\n\n    def __setitem__(self, k: str, v: bytes):\n        \"\"\"\n        Compress the value and store it in the cache using its key\n        \"\"\"\n        if k[:2] not in self.dirs:\n            (self.path / k[:2]).mkdir(exist_ok=True)\n            self.dirs.add(k[:2])\n        t = self.compress(v)\n        rk = hashlib.md5(k.encode(\"utf8\")).hexdigest()[:2]\n        with _LOCKS[rk]:\n            with open(self.path / k[:2] / (k[2:] + \"_\"), \"wb\") as f:\n                f.write(t)\n\n    def __delitem__(self, k: str):\n        \"\"\"\n        Remove the cached item using its key\n        \"\"\"\n        os.remove(self.path / k[:2] / (k[2:] + \"_\"))\n\n    def __len__(self):\n        \"\"\"\n        Get the total number of items in the cache\n        \"\"\"\n        return sum([len(os.listdir(self.path / a)) for a in os.listdir(self.path)])\n\n    def __iter__(self):\n        \"\"\"\n        Iterate over all keys in the cache\n        \"\"\"\n        for a in os.listdir(self.path):\n            for b in os.listdir(self.path / a):\n                yield a + b[:-1]\n\n\nclass CushyDict(BaseDict):\n    \"\"\"\n    A subclass of BaseDict that can serialize and deserialize values using different algorithms\n    \"\"\"\n\n    def __init__(\n            self,\n            path: str = get_default_cache_path(),\n            compress: Union[str, Tuple[Callable, Callable], None] = None,\n            serialize: Union[str, Tuple[Callable, Callable], None] = \"json\",\n    ):\n        \"\"\"\n        Args:\n            path: the path to save\n            compress: zlib or lzma\n            serialize: json or pickle\n        \"\"\"\n        super().__init__(path, compress)\n        self.serialize, self.deserialize = _method_convert_helper(\n            serialize, _SERIALIZATION\n        )\n\n    def __getitem__(self, k: str) -> Any:\n        ret = self.deserialize(super().__getitem__(k))\n\n        if isinstance(ret, list):\n            ret: List = EnhancedList(ret)\n        return ret\n\n    def __setitem__(self, k: str, v: Any):\n        if (\n                isinstance(v, list)\n                and self.deserialize is json.loads\n                and len(v) > 0\n                and type(v[0]) not in BASE_TYPE\n        ):\n            raise ValueError(\n                (\n                    f\"Can not use 'json' to serialize your '{type(v[0])}' data in '{k}'. If you want to store \"\n                    \"complex data or custom data, please use 'pickle' to serialize.\"\n                )\n            )\n        return super().__setitem__(k, self.serialize(v))\n\n\ndef disk_cache(path: str = None, compress: str = None, serialize: str = \"json\"):\n    \"\"\"\n    Decorator that caches the output of a function to disk\n    \"\"\"\n    if serialize not in [\"pickle\", \"json\"]:\n        ValueError(\"Your serializer must be 'pickle' or 'json'\")\n    dump = _method_convert_helper(serialize, _SERIALIZATION)[0]\n\n    def decorator(func):\n        nonlocal path\n        name = func.__name__\n        if path is None:\n            # If no cache path is specified, create a default one based on the function name and serialization algorithm\n            path = f\"./_cushycache_{name}_{serialize}\"\n        map = CushyDict(path, serialize=serialize, compress=compress)\n\n        def cached_func(*args, **kwargs):\n            # Serialize the function arguments and use their MD5 hash as the cache key\n            input_data = [name, args, kwargs]\n            md5 = hashlib.md5(dump(input_data)).hexdigest()\n            ext = \"pkl\" if serialize == \"pickle\" else \"json\"\n            filename = f\"{md5}.{ext}\"\n\n            if filename in map:\n                # If the cached output exists, return it\n                input_data, output_data = map[filename]\n                return output_data\n            else:\n                # Otherwise, call the original function and cache its output\n                output_data = func(*args, **kwargs)\n                cache_data = [input_data, output_data]\n                map[filename] = cache_data\n                return output_data\n\n        return cached_func\n\n    return decorator\n",
+        "cushy_storage/base.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\nfrom typing import List\n\nBASE_TYPE = [int, str, float, dict, list, tuple, bytes]\n\n\nclass EnhancedList(list):\n    \"\"\"Custom List to provide more functions\"\"\"\n\n    def append(self, __object) -> List:\n        super().append(__object)\n        return self\n\n    def remove(self, __value) -> List:\n        super().remove(__value)\n        return self\n\n    def insert(self, __index, __object) -> List:\n        super().insert(__index, __object)\n        return self\n\n    def pop(self, __index=...) -> List:\n        super().pop(__index)\n        return self\n\n    def reverse(self) -> List:\n        super().reverse()\n        return self\n",
+        "cushy_storage/logger.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\nimport os\nimport logging\nimport datetime\nimport platform\nfrom cushy_storage import utils\n\nlogger = logging.getLogger(\"cushy-storage\")\n\n\ndef get_logger():\n    return logger\n\n\ndef _check_log_path():\n    \"\"\"check whether log file exist\"\"\"\n    if not os.path.exists(utils.get_default_log_path()):\n        os.makedirs(utils.get_default_log_path())\n\n\ndef get_log_name() -> str:\n    _check_log_path()\n    cur_time = datetime.datetime.now().strftime(\"%Y%m%d_%H%M%S\")\n    return f\"{utils.get_default_log_path()}/log_{cur_time}.log\"\n\n\ndef enable_log():\n    \"\"\"enable logging to terminal and file\"\"\"\n    logging.basicConfig(\n        level=logging.DEBUG,\n        format=\"[%(levelname)s] %(asctime)s %(message)s\",\n        datefmt=\"%Y-%m-%d %H:%M:%S\",\n        handlers=[\n            logging.FileHandler(f\"{get_log_name()}\", mode=\"w\", encoding=\"utf-8\"),\n            logging.StreamHandler(),\n        ],\n    )\n\n\ndef enable_log_no_file():\n    logging.basicConfig(\n        level=logging.DEBUG,\n        format=\"[%(levelname)s] %(asctime)s %(message)s\",\n        datefmt=\"%Y-%m-%d %H:%M:%S\",\n    )\n",
+        "cushy_storage/orm.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\nimport json\nimport uuid\nimport hashlib\nfrom abc import ABC\nfrom typing import Union, Tuple, Callable, List, Optional\n\nfrom cushy_storage import CushyDict\nfrom cushy_storage.utils import get_default_cache_path\nfrom cushy_storage.logger import get_logger\n\nlogger = get_logger()\n\n\nclass BaseORMModel(ABC):\n    def __init__(self):\n        self.__name__ = type(self).__name__\n        self.__unique_id__: str = str(uuid.uuid4())\n\n    def __get_element_hash__(self) -> str:\n        dic = self.__dict__.copy()\n        del dic[\"__unique_id__\"]\n\n        json_data = json.dumps(dic, sort_keys=True).encode(\"utf-8\")\n        hash256 = hashlib.sha256()\n        hash256.update(json_data)\n        return hash256.hexdigest()\n\n\nclass QuerySet:\n    def __init__(\n        self, obj: Union[List[BaseORMModel], BaseORMModel], name: Optional[str] = None\n    ):\n        self._data: List[BaseORMModel] = obj\n        if isinstance(obj, BaseORMModel):\n            self._data = [obj]\n        if len(self._data) == 0 and name:\n            self.__name__ = name\n        else:\n            self.__name__ = name if name else self._data[0].__name__\n\n    @classmethod\n    def _from_filter(\n        cls, obj: Union[List[BaseORMModel], BaseORMModel], name: Optional[str] = None\n    ) -> \"QuerySet\":\n        \"\"\"generate a new queryset from filter\"\"\"\n        return cls(obj, name)\n\n    def filter(self, **kwargs) -> \"QuerySet\":\n        \"\"\"\n        filter by specified parameter\n        Args:\n            **kwargs: The property of the object you want to query\n\n        Returns: return a new QuerySet object\n\n        Examples:\n            class User(BaseORMModel):\n                def __init__(self, name, age):\n                    super().__init__()\n                    self.name = name\n                    self.age = age\n            # get all user, you will get a List[User] type data.\n            # Actually, it will get two users named \"jack\" and \"jasmine\".\n            orm_cache.query(\"User\").filter(age=18).all()\n            # get first in queryset, you will get a User type data\n            orm_cache.query(\"User\").filter(name=\"jack\").first()\n            # filter by multiple parameters\n            orm_cache.query(\"User\").filter(name=\"jack\", age=18).first()\n        \"\"\"\n        result: List[BaseORMModel] = []\n        for item in self._data:\n            for query_key in kwargs.keys():\n                if item.__dict__[query_key] != kwargs[query_key]:\n                    continue\n                result.append(item)\n\n        return self._from_filter(result, self.__name__)\n\n    def all(self) -> Optional[List[BaseORMModel]]:\n        return self._data\n\n    def first(self) -> Optional[BaseORMModel]:\n        if len(self._data) == 0:\n            return None\n        return self._data[0]\n\n    def print_all(self):\n        for item in self._data:\n            print(f\"[cushy-storage orm] {item.__dict__}\")\n\n    @classmethod\n    def _from_remove_duplicates(\n        cls, obj: List[BaseORMModel], name: Optional[str] = None\n    ) -> \"QuerySet\":\n        return cls(obj, name)\n\n    def remove_duplicates(self) -> Optional[\"QuerySet\"]:\n        if len(self._data) == 0:\n            return None\n\n        result_element_hash = []\n        result: List[BaseORMModel] = []\n        for obj in self._data:\n            if obj.__get_element_hash__() not in result_element_hash:\n                result_element_hash.append(obj.__get_element_hash__())\n                result.append(obj)\n        return self._from_remove_duplicates(result, name=self.__name__)\n\n\ndef _get_class_name(class_name_or_obj: Union[str, type(BaseORMModel)]) -> str:\n    class_name: str = class_name_or_obj\n    if isinstance(class_name_or_obj, type(BaseORMModel)):\n        class_name = class_name_or_obj.__name__\n    return class_name\n\n\ndef _get_obj_name(obj: Union[BaseORMModel, QuerySet, List[BaseORMModel]]) -> str:\n    if isinstance(obj, BaseORMModel) or isinstance(obj, QuerySet):\n        return obj.__name__\n    elif isinstance(obj, List):\n        return obj[0].__name__\n\n\nclass ORMMixin(ABC):\n    def _get_original_data_from_cache(\n        self, class_name_or_obj: Union[str, type(BaseORMModel)]\n    ) -> List[BaseORMModel]:\n        class_name = _get_class_name(class_name_or_obj)\n        if class_name not in self:\n            self.__setitem__(class_name, [])\n        return self.__getitem__(class_name)\n\n    def query(self, class_name_or_obj: Union[str, type(BaseORMModel)]) -> QuerySet:\n        \"\"\"query all objects by class name\"\"\"\n        original_result = self._get_original_data_from_cache(class_name_or_obj)\n        if len(original_result) == 0:\n            return QuerySet(original_result, name=_get_class_name(class_name_or_obj))\n        return QuerySet(original_result)\n\n    def remove_duplicates(self, class_name_or_obj: Union[type(BaseORMModel), str]):\n        original_result = self._get_original_data_from_cache(class_name_or_obj)\n        if len(original_result) != 0:\n            queryset = QuerySet(original_result)\n            queryset = queryset.remove_duplicates()\n            self.set(queryset)\n\n    def add(self, obj: Union[BaseORMModel, QuerySet, List[BaseORMModel]]) -> QuerySet:\n        obj_name = _get_obj_name(obj)\n        original_result: List[BaseORMModel] = self._get_original_data_from_cache(\n            obj_name\n        )\n\n        if isinstance(obj, BaseORMModel):\n            original_result.append(obj)\n        elif isinstance(obj, QuerySet):\n            original_result += obj.all()\n        else:\n            original_result += obj\n\n        self[obj_name] = original_result\n        return QuerySet(self[obj_name])\n\n    def delete(self, obj: Union[List[BaseORMModel], QuerySet, BaseORMModel]):\n        \"\"\"delete obj by obj.__unique_id__\"\"\"\n        obj_name = _get_obj_name(obj)\n        original_result: List[BaseORMModel] = self._get_original_data_from_cache(\n            obj_name\n        )\n        copy_result: List[BaseORMModel] = original_result.copy()\n\n        if isinstance(obj, BaseORMModel):\n            obj = [obj]\n        elif isinstance(obj, QuerySet):\n            obj = obj.all()\n        if len(obj) == 0:\n            return\n\n        for cache_obj_item in original_result:\n            for input_obj_item in obj:\n                if cache_obj_item.__unique_id__ == input_obj_item.__unique_id__:\n                    copy_result.remove(cache_obj_item)\n        return self.__setitem__(obj_name, copy_result)\n\n    def set(self, obj: Union[BaseORMModel, QuerySet, List[BaseORMModel]]):\n        obj_name = _get_obj_name(obj)\n        if isinstance(obj, BaseORMModel):\n            obj = [obj]\n        elif isinstance(obj, QuerySet):\n            obj = obj.all()\n        if len(obj) == 0:\n            return\n        return self.__setitem__(obj_name, obj)\n\n    def update_obj(self, obj: BaseORMModel):\n        original_result: List[BaseORMModel] = self._get_original_data_from_cache(\n            obj.__name__\n        )\n        copy_result: List[BaseORMModel] = original_result.copy()\n\n        for i in range(len(copy_result)):\n            if copy_result[i].__unique_id__ == obj.__unique_id__:\n                copy_result[i] = obj\n                return self.__setitem__(obj.__name__, copy_result)\n\n        raise ValueError(f\"can not found object: {obj}\")\n\n    def __getitem__(self, item) -> List[BaseORMModel]:\n        \"\"\"implemented by CushyDict\"\"\"\n\n    def __setitem__(self, key, value) -> List[BaseORMModel]:\n        \"\"\"implemented by CushyDict\"\"\"\n\n\nclass CushyOrmCache(CushyDict, ORMMixin):\n    def __init__(\n        self,\n        path: str = get_default_cache_path(),\n        compress: Union[str, Tuple[Callable, Callable], None] = None,\n    ):\n        super().__init__(path, compress, \"pickle\")\n",
+        "cushy_storage/utils.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\nimport os\nimport tempfile\nimport platform\n\n\ndef get_project_root_path() -> str:\n    \"\"\"get project root path\"\"\"\n    project_path = os.getcwd()\n    max_depth = 10\n    count = 0\n    while not os.path.exists(os.path.join(project_path, \"README.md\")):\n        project_path = os.path.split(project_path)[0]\n        count += 1\n        if count > max_depth:\n            return os.getcwd()\n    return project_path\n\n\ndef get_default_storage_path(file_name) -> str:\n    if platform.system() == \"Windows\":\n        return f\"./{file_name}\"\n    elif platform.system() == \"Linux\" or \"Darwin\":\n        dir_path = os.environ.get(\"TMPDIR\")\n        if not dir_path:\n            dir_path = tempfile.gettempdir()\n        dir_path = os.path.join(dir_path, \"cushy_storage\")\n        return f\"{dir_path}/{file_name}\"\n    else:\n        return f\"./{file_name}\"\n\n\ndef get_default_cache_path() -> str:\n    return get_default_storage_path(\"cache\")\n\n\ndef get_default_log_path() -> str:\n    return get_default_storage_path(\"log\")\n",
+        "example/base_dict.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\n\nfrom cushy_storage import BaseDict\n\ncache = BaseDict(\"./cache\")\ncache[\"key\"] = b\"value\"\nprint(cache[\"key\"])\n",
+        "example/cushy_dict.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\nfrom cushy_storage import CushyDict\n\ncache = CushyDict(\"./cache\")\ncache[\"key\"] = {\"value\": 42}\nprint(cache[\"key\"])\n\ncache[\"a\"] = 1\nprint(cache[\"a\"])\n\ncache[\"b\"] = \"hello world\"\nprint(cache[\"b\"])\n\ncache[\"arr\"] = [1, 2, 3, 4, 5]\nprint(cache[\"arr\"])\n",
+        "example/cushy_dict_save_custom_obj.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\n\nfrom cushy_storage import CushyDict\n\n\nclass User:\n    def __init__(self, name, age):\n        self.name = name\n        self.age = age\n\n\ndef main():\n    cache = CushyDict(serialize=\"pickle\")\n    user = User(\"Jack\", 18)\n    cache[\"user\"] = user\n\n    user = cache[\"user\"]\n    print(type(user))\n    print(cache[\"user\"].name)\n    print(cache[\"user\"].age)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "example/decorator.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\n\nfrom cushy_storage import disk_cache\n\n\n@disk_cache(\"./cache\")\ndef my_func():\n    return {\"value\": 42}\n\n\nresult = my_func()\nprint(result)\n",
+        "example/orm_remove_duplicates.py": "from cushy_storage import CushyOrmCache, BaseORMModel\n\norm_cache = CushyOrmCache()\n\n\nclass User(BaseORMModel):\n\n    def __init__(self, name, age):\n        super().__init__()\n        self.name = name\n        self.age = age\n\n\ndef init_data():\n    for i in range(10):\n        orm_cache.add(User(\"jack\", 18))\n\n\nif __name__ == '__main__':\n    init_data()\n    orm_cache.remove_duplicates(User)\n    users = orm_cache.query(User).all()\n    for i, user in enumerate(users):\n        print(i, user.name)",
+        "example/orm_usage.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\nfrom cushy_storage.orm import BaseORMModel, CushyOrmCache\n\n\nclass User(BaseORMModel):\n    def __init__(self, name, age):\n        super().__init__()\n        self.name = name\n        self.age = age\n\n\norm_cache = CushyOrmCache()\n\n\"\"\"add user\"\"\"\nuser = User(\"jack\", 18)\norm_cache.add(user)\nuser = User(\"jasmine\", 18)\norm_cache.add(user)\n# or you can pass a list\norm_cache.add([User(\"Zeeland\", 10), User(\"Zero\", 20)])\n\n\n\"\"\"query all user\"\"\"\nusers = orm_cache.query(User).all()\norm_cache.query(User).print_all()\n\n\"\"\"query by filter\"\"\"\n# get all user, you will get a List[User] type data.\n# Actually, it will get two users named \"jack\" and \"jasmine\".\norm_cache.query(\"User\").filter(age=18).all()\n# get first in queryset, you will get a User type data\norm_cache.query(\"User\").filter(name=\"jack\").first()\n# filter by multiple parameters\norm_cache.query(\"User\").filter(name=\"jack\", age=18).first()\n\n\"\"\"update\"\"\"\nuser = orm_cache.query(\"User\").filter(name=\"jack\").first()\nuser.age = 18\norm_cache.update_obj(user)\n\n\"\"\"delete\"\"\"\nuser = orm_cache.query(\"User\").filter(name=\"jack\").first()\norm_cache.delete(user)\norm_cache.query(User).print_all()\n",
+        "setup.py": "# Copyright 2022 Zeeland(https://github.com/Undertone0809/). All Rights Reserved.\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#      http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n\nimport setuptools\nimport pathlib\n\nhere = pathlib.Path(__file__).parent.resolve()\nlong_description = (here / \"README.md\").read_text(encoding=\"utf-8\")\n\nsetuptools.setup(\n    name=\"cushy-storage\",\n    version=\"1.2.1\",\n    author=\"Zeeland\",\n    author_email=\"zeeland@foxmail.com\",\n    description=\"A data local persistence ORM framework\",\n    long_description=long_description,\n    long_description_content_type=\"text/markdown\",\n    url=\"https://github.com/Undertone0809/cushy-storage\",\n    packages=setuptools.find_packages(),\n    license=\"Apache 2.0\",\n    classifiers=[\n        \"Development Status :: 3 - Alpha\",\n        \"Intended Audience :: Developers\",\n        \"Programming Language :: Python :: 3\",\n        \"Programming Language :: Python :: 3.7\",\n        \"Programming Language :: Python :: 3.8\",\n        \"Programming Language :: Python :: 3.9\",\n        \"Programming Language :: Python :: 3.10\",\n        \"Programming Language :: Python :: 3 :: Only\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Operating System :: OS Independent\",\n    ],\n    keywords=\"storage, ORM, serialization, json, cushy-storage, cushy_storage\",\n)\n",
+        "tests/test_base_dict.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\nimport unittest\nfrom cushy_storage import BaseDict\n\n\nclass TestBaseDict(unittest.TestCase):\n    def test_basic_operations(self):\n        cache = BaseDict(\"./cache/test-base-dict\")\n\n        # Test adding items to the cache\n        cache[\"foo\"] = b\"bar\"\n        self.assertEqual(cache[\"foo\"], b\"bar\")\n\n        # Test deleting items from the cache\n        del cache[\"foo\"]\n        with self.assertRaises(KeyError):\n            cache[\"foo\"]\n\n        # Test checking if an item is in the cache\n        self.assertFalse(\"foo\" in cache)\n\n    def test_compression(self):\n        cache = BaseDict(\"./cache/test-base-dict\", compress=\"lzma\")\n\n        # Test storing and retrieving a large string in the cache using LZMA compression\n        data = \"a\" * (1024 * 1024)\n        cache[\"big_data\"] = data.encode()\n        self.assertEqual(cache[\"big_data\"].decode(), data)\n",
+        "tests/test_cushy_dict.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\nimport unittest\nfrom cushy_storage import CushyDict\nfrom cushy_storage.base import EnhancedList\n\n\nclass TestCushyDict(unittest.TestCase):\n    def test_read_and_write_data(self):\n        cache = CushyDict(\"./cache/test-cushy-dict\")\n        cache[\"a\"] = 10\n        self.assertEqual(cache[\"a\"], 10)\n\n        cache[\"b\"] = \"test\"\n        self.assertEqual(cache[\"b\"], \"test\")\n\n        cache[\"c\"] = [1, 2, 3, 4]\n        self.assertEqual(cache[\"c\"], [1, 2, 3, 4])\n\n        cache[\"d\"] = {\"key\": \"value\"}\n        self.assertEqual(cache[\"d\"], {\"key\": \"value\"})\n\n        cache[\"e\"] = (\"hello\", 1)\n        self.assertEqual(cache[\"e\"], [\"hello\", 1])\n\n    def test_data_type(self):\n        cache = CushyDict(\"./cache/test-cushy-dict\")\n        self.assertEqual(type(cache[\"a\"]), int)\n        self.assertEqual(type(cache[\"b\"]), str)\n        self.assertEqual(type(cache[\"c\"]), EnhancedList)\n        self.assertEqual(type(cache[\"d\"]), dict)\n        # todo https://github.com/Undertone0809/cushy-stroage/issues/1\n        self.assertEqual(type(cache[\"e\"]), EnhancedList)\n",
+        "tests/test_dict_cache.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\nimport time\nimport unittest\nfrom cushy_storage import CushyDict, disk_cache\n\n\nclass TestDiskCache(unittest.TestCase):\n    def test_basic_usage(self):\n        @disk_cache(\"./cache/test-disk-cache\")\n        def slow_function(x):\n            time.sleep(0.1)\n            return x + 1\n\n        # Test calling the function with different arguments and caching the output\n        self.assertEqual(slow_function(5), 6)\n        self.assertEqual(slow_function(5), 6)  # Should use cache this time\n        self.assertEqual(slow_function(10), 11)\n\n    def test_serialization(self):\n        @disk_cache(\"./cache/test-disk-cache-serialize\", serialize=\"pickle\")\n        def slow_function(x):\n            time.sleep(0.1)\n            return {\"result\": x}\n\n        # Test caching the output of a function that returns a dictionary using pickle serialization\n        self.assertEqual(slow_function(5), {\"result\": 5})\n        self.assertEqual(slow_function(5), {\"result\": 5})  # Should use cache this time\n        self.assertEqual(slow_function(10), {\"result\": 10})\n\n    def test_compression(self):\n        @disk_cache(\"./cache/test-disk-cache-compress\", compress=\"lzma\")\n        def slow_function(x):\n            time.sleep(0.1)\n            return \"a\" * (1024 * 1024)\n\n        # Test caching the output of a function that returns a large string using LZMA compression\n        self.assertEqual(slow_function(5), \"a\" * (1024 * 1024))\n        self.assertEqual(\n            slow_function(5), \"a\" * (1024 * 1024)\n        )  # Should use cache this time\n        self.assertEqual(slow_function(10), \"a\" * (1024 * 1024))\n",
+        "tests/test_orm.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\nimport unittest\nfrom typing import List\n\nfrom cushy_storage.orm import QuerySet\nfrom cushy_storage import CushyOrmCache, BaseORMModel\nfrom cushy_storage.logger import enable_log\nfrom tests.utils import delete_cache\n\ncache_file = {\n    \"test_orm_add_and_query\": \"./cache/test-cushy-orm-cache\",\n    \"test_orm_delete\": \"./cache/test-cushy-orm-cache-orm-delete\",\n    \"test_orm_update\": \"./cache/test-cushy-orm-cache-orm-update\",\n    \"test_orm_set\": \"./cache/test-cushy-orm-cache-orm-set\",\n    \"test_orm_remove_duplicates\": \"./cache/test-cushy-orm-cache-orm-remove-duplicates\",\n}\nenable_log()\n\n\nclass User(BaseORMModel):\n    def __init__(self, name, age):\n        super().__init__()\n        self.name = name\n        self.age = age\n\n\nclass TestORM(unittest.TestCase):\n    @classmethod\n    def tearDownClass(cls):\n        delete_cache()\n\n    def test_queryset_base(self):\n        user_list: List[User] = [User(\"jack\", 18), User(\"jasmine\", 18)]\n        queryset = QuerySet(user_list)\n\n        # assert all() and first()\n        self.assertEqual(len(queryset.all()), 2)\n        self.assertEqual(queryset.first().name, \"jack\")\n        self.assertEqual(queryset.first().age, 18)\n\n        # assert filter()\n        queried_user = queryset.filter(name=\"jack\").first()\n        self.assertEqual(queried_user.name, \"jack\")\n        self.assertEqual(queried_user.age, 18)\n\n        # filter multiple result\n        queried_users = queryset.filter(age=18).all()\n        self.assertEqual(len(queried_users), 2)\n        self.assertEqual(queried_users[0].name, \"jack\")\n        self.assertEqual(queried_users[1].name, \"jasmine\")\n\n        # filter by multiple parameters\n        queried_user = queryset.filter(name=\"jack\", age=18).first()\n        self.assertEqual(queried_user.name, \"jack\")\n        self.assertEqual(queried_user.age, 18)\n\n    def test_orm_add_and_query(self):\n        orm_cache = CushyOrmCache(cache_file[\"test_orm_add_and_query\"])\n        user = User(\"jack\", 18)\n        # assert add()\n        queryset = orm_cache.add(user)\n        self.assertEqual(len(queryset.all()), 1)\n\n        # assert query()\n        queryset_by_class = orm_cache.query(User)\n        self.assertEqual(queryset_by_class.first().name, \"jack\")\n        self.assertEqual(queryset_by_class.first().age, 18)\n\n        queryset_by_str = orm_cache.query(\"User\")\n        self.assertEqual(queryset_by_str.first().name, \"jack\")\n        self.assertEqual(queryset_by_str.first().age, 18)\n\n        # add multiple users\n        user_list: List[User] = [\n            User(\"zeeland\", 22),\n            User(\"hizeros\", 20),\n            User(\"honey\", 18),\n        ]\n        queryset = orm_cache.add(user_list)\n        self.assertEqual(len(queryset.all()), 4)\n        self.assertIsNotNone(queryset.filter(name=\"zeeland\").first())\n\n    def test_orm_delete(self):\n        orm_cache = CushyOrmCache(cache_file[\"test_orm_delete\"])\n\n        # add single user\n        user_a = User(\"user a\", 20)\n        orm_cache.add(user_a)\n        user_b = User(\"user b\", 30)\n        orm_cache.add(user_b)\n        user_c = User(\"user c\", 40)\n        orm_cache.add(user_c)\n\n        self.assertEqual(len(orm_cache.query(User).all()), 3)\n        orm_cache.query(User).print_all()\n\n        # delete single user\n        orm_cache.delete(user_b)\n        orm_cache.query(User).print_all()\n        queryset = orm_cache.query(User)\n        self.assertEqual(len(queryset.all()), 2)\n        self.assertEqual(queryset.first().name, \"user a\")\n        self.assertEqual(queryset.first().age, 20)\n\n    def test_orm_update(self):\n        orm_cache = CushyOrmCache(cache_file[\"test_orm_update\"])\n        user = User(\"old username\", 18)\n        orm_cache.add(user)\n\n        # assert update\n        user.name = \"new username\"\n        orm_cache.update_obj(user)\n        queried_user = orm_cache.query(User).filter(name=\"new username\").first()\n        self.assertIsNotNone(queried_user)\n        self.assertEqual(queried_user.name, \"new username\")\n\n    def test_orm_set(self):\n        orm_cache = CushyOrmCache(cache_file[\"test_orm_set\"])\n        users = [User(\"no exist user\", 18)] * 10\n        orm_cache.add(users)\n        self.assertEqual(len(orm_cache.query(User).all()), 10)\n\n        orm_cache.set(User(\"existing user\", 10))\n        queryset = orm_cache.query(User).all()\n        self.assertEqual(len(queryset), 1)\n        self.assertEqual(queryset[0].name, \"existing user\")\n\n    def test_orm_remove_duplicates(self):\n        orm_cache = CushyOrmCache(cache_file[\"test_orm_remove_duplicates\"])\n        users = []\n        for i in range(10):\n            users.append(User(name=f\"user1\", age=1))\n        users.append(User(name=\"last user\", age=18))\n        orm_cache.add(users)\n        self.assertEqual(len(orm_cache.query(User).all()), 11)\n\n        orm_cache.remove_duplicates(User)\n        queryset = orm_cache.query(User).all()\n        self.assertEqual(len(queryset), 2)",
+        "tests/utils.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\nimport shutil\n\n\ndef delete_cache():\n    shutil.rmtree(\"cache\")\n\n\ndef delete_all_cache_files(cache_file: dict):\n    \"\"\"delete cache files generated from unittest\"\"\"\n    for cur_file_key in cache_file.keys():\n        shutil.rmtree(cache_file[cur_file_key])\n"
+      }
+    },
+    "head": {
+      "files": {
+        "cushy_storage/__init__.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\n\nfrom cushy_storage._core import disk_cache, CushyDict, BaseDict\nfrom cushy_storage.orm import BaseORMModel, CushyOrmCache\n\n__all__ = [\"disk_cache\", \"CushyDict\", \"BaseDict\", \"BaseORMModel\", \"CushyOrmCache\"]\n",
+        "cushy_storage/_core.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\nimport os\nimport zlib\nimport lzma\nimport json\nimport pickle\nimport hashlib\nimport threading\nfrom pathlib import Path\nfrom typing import MutableMapping, Callable, Tuple, Union, Any, List\n\nfrom cushy_storage.base import EnhancedList, BASE_TYPE\nfrom cushy_storage.utils import get_default_cache_path\n\n__all__ = [\"BaseDict\", \"CushyDict\", \"disk_cache\"]\n\n# Compression algorithms and their corresponding functions\n_COMPRESS = {\n    \"zlib\": (\n        zlib.compress,\n        zlib.decompress,\n    ),\n    \"lzma\": (\n        lzma.compress,\n        lzma.decompress,\n    ),\n}\n\n# Serialization algorithms and their corresponding functions\n_SERIALIZATION = {\n    \"pickle\": (\n        pickle.dumps,\n        pickle.loads,\n    ),\n    \"json\": (\n        lambda x: json.dumps(\n            x, sort_keys=True, ensure_ascii=False, separators=(\",\", \":\")\n        ).encode(\"utf8\"),\n        json.loads,\n    ),\n}\n\n# Locks for each hash value (hexadecimal representation of 0-255)\n_LOCKS = {hex(i)[2:].zfill(2): threading.Lock() for i in range(256)}\n\n\ndef _method_convert_helper(\n        s: Union[str, Tuple[Callable, Callable], None], d: dict\n) -> Tuple[Callable, Callable]:\n    \"\"\"\n    Helper function to get the compression or serialization functions based on input parameter\n    \"\"\"\n    if s is None:\n        return lambda x: x, lambda x: x\n    elif isinstance(s, str):\n        return d[s]\n    else:\n        return s\n\n\nclass BaseDict(MutableMapping[str, bytes]):\n    def __init__(\n            self, path: str, compress: Union[str, Tuple[Callable, Callable], None] = None\n    ):\n        self.path = Path(path)\n        if self.path.is_file():\n            raise Exception(\n                \"path has exist\"\n            )  # Raise an exception if the path already exists as a file\n        self.path.mkdir(parents=True, exist_ok=True)\n        self.dirs = set()\n        self.compress, self.decompress = _method_convert_helper(compress, _COMPRESS)\n\n    def __contains__(self, k: str):\n        \"\"\"\n        Check if the file exists in the cache\n\n        Args:\n            k: key\n\n        Examples:\n            from cushy_storage import CushyDict\n\n            cache = CushyDict()\n            if 'my_key' in cache:\n                print(\"[my_key] in my cache\")\n            else:\n                print(\"[my_key] not in my cache\")\n        \"\"\"\n        return (self.path / k[:2] / (k[2:] + \"_\")).is_file()\n\n    def __getitem__(self, k: str):\n        \"\"\"\n        Retrieve the cached item using its key and decompress it\n        \"\"\"\n        if k not in self:\n            raise KeyError(k)\n        rk = hashlib.md5(k.encode(\"utf8\")).hexdigest()[:2]\n        with _LOCKS[rk]:\n            with open(self.path / k[:2] / (k[2:] + \"_\"), \"rb\") as f:\n                t = f.read()\n        return self.decompress(t)\n\n    def __setitem__(self, k: str, v: bytes):\n        \"\"\"\n        Compress the value and store it in the cache using its key\n        \"\"\"\n        if k[:2] not in self.dirs:\n            (self.path / k[:2]).mkdir(exist_ok=True)\n            self.dirs.add(k[:2])\n        t = self.compress(v)\n        rk = hashlib.md5(k.encode(\"utf8\")).hexdigest()[:2]\n        with _LOCKS[rk]:\n            with open(self.path / k[:2] / (k[2:] + \"_\"), \"wb\") as f:\n                f.write(t)\n\n    def __delitem__(self, k: str):\n        \"\"\"\n        Remove the cached item using its key\n        \"\"\"\n        os.remove(self.path / k[:2] / (k[2:] + \"_\"))\n\n    def __len__(self):\n        \"\"\"\n        Get the total number of items in the cache\n        \"\"\"\n        return sum([len(os.listdir(self.path / a)) for a in os.listdir(self.path)])\n\n    def __iter__(self):\n        \"\"\"\n        Iterate over all keys in the cache\n        \"\"\"\n        for a in os.listdir(self.path):\n            for b in os.listdir(self.path / a):\n                yield a + b[:-1]\n\n\nclass CushyDict(BaseDict):\n    \"\"\"\n    A subclass of BaseDict that can serialize and deserialize values using different algorithms\n    \"\"\"\n\n    def __init__(\n            self,\n            path: str = get_default_cache_path(),\n            compress: Union[str, Tuple[Callable, Callable], None] = None,\n            serialize: Union[str, Tuple[Callable, Callable], None] = \"json\",\n    ):\n        \"\"\"\n        Args:\n            path: the path to save\n            compress: zlib or lzma\n            serialize: json or pickle\n        \"\"\"\n        super().__init__(path, compress)\n        self.serialize, self.deserialize = _method_convert_helper(\n            serialize, _SERIALIZATION\n        )\n\n    def __getitem__(self, k: str) -> Any:\n        ret = self.deserialize(super().__getitem__(k))\n\n        if isinstance(ret, list):\n            ret: List = EnhancedList(ret)\n        return ret\n\n    def __setitem__(self, k: str, v: Any):\n        if (\n                isinstance(v, list)\n                and self.deserialize is json.loads\n                and len(v) > 0\n                and type(v[0]) not in BASE_TYPE\n        ):\n            raise ValueError(\n                (\n                    f\"Can not use 'json' to serialize your '{type(v[0])}' data in '{k}'. If you want to store \"\n                    \"complex data or custom data, please use 'pickle' to serialize.\"\n                )\n            )\n        return super().__setitem__(k, self.serialize(v))\n\n\ndef disk_cache(path: str = None, compress: str = None, serialize: str = \"json\"):\n    \"\"\"\n    Decorator that caches the output of a function to disk\n    \"\"\"\n    if serialize not in [\"pickle\", \"json\"]:\n        ValueError(\"Your serializer must be 'pickle' or 'json'\")\n    dump = _method_convert_helper(serialize, _SERIALIZATION)[0]\n\n    def decorator(func):\n        nonlocal path\n        name = func.__name__\n        if path is None:\n            # If no cache path is specified, create a default one based on the function name and serialization algorithm\n            path = f\"./_cushycache_{name}_{serialize}\"\n        map = CushyDict(path, serialize=serialize, compress=compress)\n\n        def cached_func(*args, **kwargs):\n            # Serialize the function arguments and use their MD5 hash as the cache key\n            input_data = [name, args, kwargs]\n            md5 = hashlib.md5(dump(input_data)).hexdigest()\n            ext = \"pkl\" if serialize == \"pickle\" else \"json\"\n            filename = f\"{md5}.{ext}\"\n\n            if filename in map:\n                # If the cached output exists, return it\n                input_data, output_data = map[filename]\n                return output_data\n            else:\n                # Otherwise, call the original function and cache its output\n                output_data = func(*args, **kwargs)\n                cache_data = [input_data, output_data]\n                map[filename] = cache_data\n                return output_data\n\n        return cached_func\n\n    return decorator\n",
+        "cushy_storage/base.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\nfrom typing import List\n\nBASE_TYPE = [int, str, float, dict, list, tuple, bytes]\n\n\nclass EnhancedList(list):\n    \"\"\"Custom List to provide more functions\"\"\"\n\n    def append(self, __object) -> List:\n        super().append(__object)\n        return self\n\n    def remove(self, __value) -> List:\n        super().remove(__value)\n        return self\n\n    def insert(self, __index, __object) -> List:\n        super().insert(__index, __object)\n        return self\n\n    def pop(self, __index=...) -> List:\n        super().pop(__index)\n        return self\n\n    def reverse(self) -> List:\n        super().reverse()\n        return self\n",
+        "cushy_storage/logger.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\nimport os\nimport logging\nimport datetime\nimport platform\nfrom cushy_storage import utils\n\nlogger = logging.getLogger(\"cushy-storage\")\n\n\ndef get_logger():\n    return logger\n\n\ndef _check_log_path():\n    \"\"\"check whether log file exist\"\"\"\n    if not os.path.exists(utils.get_default_log_path()):\n        os.makedirs(utils.get_default_log_path())\n\n\ndef get_log_name() -> str:\n    _check_log_path()\n    cur_time = datetime.datetime.now().strftime(\"%Y%m%d_%H%M%S\")\n    return f\"{utils.get_default_log_path()}/log_{cur_time}.log\"\n\n\ndef enable_log():\n    \"\"\"enable logging to terminal and file\"\"\"\n    logging.basicConfig(\n        level=logging.DEBUG,\n        format=\"[%(levelname)s] %(asctime)s %(message)s\",\n        datefmt=\"%Y-%m-%d %H:%M:%S\",\n        handlers=[\n            logging.FileHandler(f\"{get_log_name()}\", mode=\"w\", encoding=\"utf-8\"),\n            logging.StreamHandler(),\n        ],\n    )\n\n\ndef enable_log_no_file():\n    logging.basicConfig(\n        level=logging.DEBUG,\n        format=\"[%(levelname)s] %(asctime)s %(message)s\",\n        datefmt=\"%Y-%m-%d %H:%M:%S\",\n    )\n",
+        "cushy_storage/orm.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\nimport json\nimport uuid\nimport hashlib\nfrom abc import ABC\nfrom typing import Union, Tuple, Callable, List, Optional\n\nfrom cushy_storage import CushyDict\nfrom cushy_storage.utils import get_default_cache_path\nfrom cushy_storage.logger import get_logger\n\nlogger = get_logger()\n\n\nclass BaseORMModel(ABC):\n    def __init__(self):\n        self.__name__ = type(self).__name__\n        self.__unique_id__: str = str(uuid.uuid4())\n\n    def __get_element_hash__(self) -> str:\n        dic = self.__dict__.copy()\n        del dic[\"__unique_id__\"]\n\n        json_data = json.dumps(dic, sort_keys=True).encode(\"utf-8\")\n        hash256 = hashlib.sha256()\n        hash256.update(json_data)\n        return hash256.hexdigest()\n\n\nclass QuerySet:\n    def __init__(\n        self, obj: Union[List[BaseORMModel], BaseORMModel], name: Optional[str] = None\n    ):\n        self._data: List[BaseORMModel] = obj\n        if isinstance(obj, BaseORMModel):\n            self._data = [obj]\n        if len(self._data) == 0 and name:\n            self.__name__ = name\n        else:\n            self.__name__ = name if name else self._data[0].__name__\n\n    @classmethod\n    def _from_filter(\n        cls, obj: Union[List[BaseORMModel], BaseORMModel], name: Optional[str] = None\n    ) -> \"QuerySet\":\n        \"\"\"generate a new queryset from filter\"\"\"\n        return cls(obj, name)\n\n    def filter(self, **kwargs) -> \"QuerySet\":\n        \"\"\"\n        filter by specified parameter\n        Args:\n            **kwargs: The property of the object you want to query\n\n        Returns: return a new QuerySet object\n\n        Examples:\n            class User(BaseORMModel):\n                def __init__(self, name, age):\n                    super().__init__()\n                    self.name = name\n                    self.age = age\n            # get all user, you will get a List[User] type data.\n            # Actually, it will get two users named \"jack\" and \"jasmine\".\n            orm_cache.query(\"User\").filter(age=18).all()\n            # get first in queryset, you will get a User type data\n            orm_cache.query(\"User\").filter(name=\"jack\").first()\n            # filter by multiple parameters\n            orm_cache.query(\"User\").filter(name=\"jack\", age=18).first()\n        \"\"\"\n        result: List[BaseORMModel] = []\n        for item in self._data:\n            is_target = True\n            for query_key in kwargs.keys():\n                if item.__dict__[query_key] != kwargs[query_key]:\n                    is_target = False\n                    continue\n            if is_target:\n                result.append(item)\n\n        return self._from_filter(result, self.__name__)\n\n    def all(self) -> Optional[List[BaseORMModel]]:\n        return self._data\n\n    def first(self) -> Optional[BaseORMModel]:\n        if len(self._data) == 0:\n            return None\n        return self._data[0]\n\n    def print_all(self):\n        for item in self._data:\n            print(f\"[cushy-storage orm] {item.__dict__}\")\n\n    @classmethod\n    def _from_remove_duplicates(\n        cls, obj: List[BaseORMModel], name: Optional[str] = None\n    ) -> \"QuerySet\":\n        return cls(obj, name)\n\n    def remove_duplicates(self) -> Optional[\"QuerySet\"]:\n        if len(self._data) == 0:\n            return None\n\n        result_element_hash = []\n        result: List[BaseORMModel] = []\n        for obj in self._data:\n            if obj.__get_element_hash__() not in result_element_hash:\n                result_element_hash.append(obj.__get_element_hash__())\n                result.append(obj)\n        return self._from_remove_duplicates(result, name=self.__name__)\n\n\ndef _get_class_name(class_name_or_obj: Union[str, type(BaseORMModel)]) -> str:\n    class_name: str = class_name_or_obj\n    if isinstance(class_name_or_obj, type(BaseORMModel)):\n        class_name = class_name_or_obj.__name__\n    return class_name\n\n\ndef _get_obj_name(obj: Union[BaseORMModel, QuerySet, List[BaseORMModel]]) -> str:\n    if isinstance(obj, BaseORMModel) or isinstance(obj, QuerySet):\n        return obj.__name__\n    elif isinstance(obj, List):\n        return obj[0].__name__\n\n\nclass ORMMixin(ABC):\n    def _get_original_data_from_cache(\n        self, class_name_or_obj: Union[str, type(BaseORMModel)]\n    ) -> List[BaseORMModel]:\n        class_name = _get_class_name(class_name_or_obj)\n        if class_name not in self:\n            self.__setitem__(class_name, [])\n        return self.__getitem__(class_name)\n\n    def query(self, class_name_or_obj: Union[str, type(BaseORMModel)]) -> QuerySet:\n        \"\"\"query all objects by class name\"\"\"\n        original_result = self._get_original_data_from_cache(class_name_or_obj)\n        if len(original_result) == 0:\n            return QuerySet(original_result, name=_get_class_name(class_name_or_obj))\n        return QuerySet(original_result)\n\n    def remove_duplicates(self, class_name_or_obj: Union[type(BaseORMModel), str]):\n        original_result = self._get_original_data_from_cache(class_name_or_obj)\n        if len(original_result) != 0:\n            queryset = QuerySet(original_result)\n            queryset = queryset.remove_duplicates()\n            self.set(queryset)\n\n    def add(self, obj: Union[BaseORMModel, QuerySet, List[BaseORMModel]]) -> QuerySet:\n        obj_name = _get_obj_name(obj)\n        original_result: List[BaseORMModel] = self._get_original_data_from_cache(\n            obj_name\n        )\n\n        if isinstance(obj, BaseORMModel):\n            original_result.append(obj)\n        elif isinstance(obj, QuerySet):\n            original_result += obj.all()\n        else:\n            original_result += obj\n\n        self[obj_name] = original_result\n        return QuerySet(self[obj_name])\n\n    def delete(self, obj: Union[List[BaseORMModel], QuerySet, BaseORMModel]):\n        \"\"\"delete obj by obj.__unique_id__\"\"\"\n        obj_name = _get_obj_name(obj)\n        original_result: List[BaseORMModel] = self._get_original_data_from_cache(\n            obj_name\n        )\n        copy_result: List[BaseORMModel] = original_result.copy()\n\n        if isinstance(obj, BaseORMModel):\n            obj = [obj]\n        elif isinstance(obj, QuerySet):\n            obj = obj.all()\n        if len(obj) == 0:\n            return\n\n        for cache_obj_item in original_result:\n            for input_obj_item in obj:\n                if cache_obj_item.__unique_id__ == input_obj_item.__unique_id__:\n                    copy_result.remove(cache_obj_item)\n        return self.__setitem__(obj_name, copy_result)\n\n    def set(self, obj: Union[BaseORMModel, QuerySet, List[BaseORMModel]]):\n        obj_name = _get_obj_name(obj)\n        if isinstance(obj, BaseORMModel):\n            obj = [obj]\n        elif isinstance(obj, QuerySet):\n            obj = obj.all()\n        if len(obj) == 0:\n            return\n        return self.__setitem__(obj_name, obj)\n\n    def update_obj(self, obj: BaseORMModel):\n        original_result: List[BaseORMModel] = self._get_original_data_from_cache(\n            obj.__name__\n        )\n        copy_result: List[BaseORMModel] = original_result.copy()\n\n        for i in range(len(copy_result)):\n            if copy_result[i].__unique_id__ == obj.__unique_id__:\n                copy_result[i] = obj\n                return self.__setitem__(obj.__name__, copy_result)\n\n        raise ValueError(f\"can not found object: {obj}\")\n\n    def __getitem__(self, item) -> List[BaseORMModel]:\n        \"\"\"implemented by CushyDict\"\"\"\n\n    def __setitem__(self, key, value) -> List[BaseORMModel]:\n        \"\"\"implemented by CushyDict\"\"\"\n\n\nclass CushyOrmCache(CushyDict, ORMMixin):\n    def __init__(\n        self,\n        path: str = get_default_cache_path(),\n        compress: Union[str, Tuple[Callable, Callable], None] = None,\n    ):\n        super().__init__(path, compress, \"pickle\")\n",
+        "cushy_storage/utils.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\nimport os\nimport tempfile\nimport platform\n\n\ndef get_project_root_path() -> str:\n    \"\"\"get project root path\"\"\"\n    project_path = os.getcwd()\n    max_depth = 10\n    count = 0\n    while not os.path.exists(os.path.join(project_path, \"README.md\")):\n        project_path = os.path.split(project_path)[0]\n        count += 1\n        if count > max_depth:\n            return os.getcwd()\n    return project_path\n\n\ndef get_default_storage_path(file_name) -> str:\n    if platform.system() == \"Windows\":\n        return f\"./{file_name}\"\n    elif platform.system() == \"Linux\" or \"Darwin\":\n        dir_path = os.environ.get(\"TMPDIR\")\n        if not dir_path:\n            dir_path = tempfile.gettempdir()\n        dir_path = os.path.join(dir_path, \"cushy_storage\")\n        return f\"{dir_path}/{file_name}\"\n    else:\n        return f\"./{file_name}\"\n\n\ndef get_default_cache_path() -> str:\n    return get_default_storage_path(\"cache\")\n\n\ndef get_default_log_path() -> str:\n    return get_default_storage_path(\"log\")\n",
+        "example/base_dict.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\n\nfrom cushy_storage import BaseDict\n\ncache = BaseDict(\"./cache\")\ncache[\"key\"] = b\"value\"\nprint(cache[\"key\"])\n",
+        "example/cushy_dict.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\nfrom cushy_storage import CushyDict\n\ncache = CushyDict(\"./cache\")\ncache[\"key\"] = {\"value\": 42}\nprint(cache[\"key\"])\n\ncache[\"a\"] = 1\nprint(cache[\"a\"])\n\ncache[\"b\"] = \"hello world\"\nprint(cache[\"b\"])\n\ncache[\"arr\"] = [1, 2, 3, 4, 5]\nprint(cache[\"arr\"])\n",
+        "example/cushy_dict_save_custom_obj.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\n\nfrom cushy_storage import CushyDict\n\n\nclass User:\n    def __init__(self, name, age):\n        self.name = name\n        self.age = age\n\n\ndef main():\n    cache = CushyDict(serialize=\"pickle\")\n    user = User(\"Jack\", 18)\n    cache[\"user\"] = user\n\n    user = cache[\"user\"]\n    print(type(user))\n    print(cache[\"user\"].name)\n    print(cache[\"user\"].age)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "example/decorator.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\n\nfrom cushy_storage import disk_cache\n\n\n@disk_cache(\"./cache\")\ndef my_func():\n    return {\"value\": 42}\n\n\nresult = my_func()\nprint(result)\n",
+        "example/orm_remove_duplicates.py": "from cushy_storage import CushyOrmCache, BaseORMModel\n\norm_cache = CushyOrmCache()\n\n\nclass User(BaseORMModel):\n\n    def __init__(self, name, age):\n        super().__init__()\n        self.name = name\n        self.age = age\n\n\ndef init_data():\n    for i in range(10):\n        orm_cache.add(User(\"jack\", 18))\n\n\nif __name__ == '__main__':\n    init_data()\n    orm_cache.remove_duplicates(User)\n    users = orm_cache.query(User).all()\n    for i, user in enumerate(users):\n        print(i, user.name)",
+        "example/orm_usage.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\nfrom cushy_storage.orm import BaseORMModel, CushyOrmCache\n\n\nclass User(BaseORMModel):\n    def __init__(self, name, age):\n        super().__init__()\n        self.name = name\n        self.age = age\n\n\norm_cache = CushyOrmCache()\n\n\"\"\"add user\"\"\"\nuser = User(\"jack\", 18)\norm_cache.add(user)\nuser = User(\"jasmine\", 18)\norm_cache.add(user)\n# or you can pass a list\norm_cache.add([User(\"Zeeland\", 10), User(\"Zero\", 20)])\n\n\n\"\"\"query all user\"\"\"\nusers = orm_cache.query(User).all()\norm_cache.query(User).print_all()\n\n\"\"\"query by filter\"\"\"\n# get all user, you will get a List[User] type data.\n# Actually, it will get two users named \"jack\" and \"jasmine\".\norm_cache.query(\"User\").filter(age=18).all()\n# get first in queryset, you will get a User type data\norm_cache.query(\"User\").filter(name=\"jack\").first()\n# filter by multiple parameters\norm_cache.query(\"User\").filter(name=\"jack\", age=18).first()\n\n\"\"\"update\"\"\"\nuser = orm_cache.query(\"User\").filter(name=\"jack\").first()\nuser.age = 18\norm_cache.update_obj(user)\n\n\"\"\"delete\"\"\"\nuser = orm_cache.query(\"User\").filter(name=\"jack\").first()\norm_cache.delete(user)\norm_cache.query(User).print_all()\n",
+        "setup.py": "# Copyright 2022 Zeeland(https://github.com/Undertone0809/). All Rights Reserved.\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#      http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n\nimport setuptools\nimport pathlib\n\nhere = pathlib.Path(__file__).parent.resolve()\nlong_description = (here / \"README.md\").read_text(encoding=\"utf-8\")\n\nsetuptools.setup(\n    name=\"cushy-storage\",\n    version=\"1.2.2\",\n    author=\"Zeeland\",\n    author_email=\"zeeland@foxmail.com\",\n    description=\"A data local persistence ORM framework\",\n    long_description=long_description,\n    long_description_content_type=\"text/markdown\",\n    url=\"https://github.com/Undertone0809/cushy-storage\",\n    packages=setuptools.find_packages(),\n    license=\"Apache 2.0\",\n    classifiers=[\n        \"Development Status :: 3 - Alpha\",\n        \"Intended Audience :: Developers\",\n        \"Programming Language :: Python :: 3\",\n        \"Programming Language :: Python :: 3.7\",\n        \"Programming Language :: Python :: 3.8\",\n        \"Programming Language :: Python :: 3.9\",\n        \"Programming Language :: Python :: 3.10\",\n        \"Programming Language :: Python :: 3 :: Only\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Operating System :: OS Independent\",\n    ],\n    keywords=\"storage, ORM, serialization, json, cushy-storage, cushy_storage\",\n)\n",
+        "tests/test_base_dict.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\nimport unittest\nfrom cushy_storage import BaseDict\n\n\nclass TestBaseDict(unittest.TestCase):\n    def test_basic_operations(self):\n        cache = BaseDict(\"./cache/test-base-dict\")\n\n        # Test adding items to the cache\n        cache[\"foo\"] = b\"bar\"\n        self.assertEqual(cache[\"foo\"], b\"bar\")\n\n        # Test deleting items from the cache\n        del cache[\"foo\"]\n        with self.assertRaises(KeyError):\n            cache[\"foo\"]\n\n        # Test checking if an item is in the cache\n        self.assertFalse(\"foo\" in cache)\n\n    def test_compression(self):\n        cache = BaseDict(\"./cache/test-base-dict\", compress=\"lzma\")\n\n        # Test storing and retrieving a large string in the cache using LZMA compression\n        data = \"a\" * (1024 * 1024)\n        cache[\"big_data\"] = data.encode()\n        self.assertEqual(cache[\"big_data\"].decode(), data)\n",
+        "tests/test_cushy_dict.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\nimport unittest\nfrom cushy_storage import CushyDict\nfrom cushy_storage.base import EnhancedList\n\n\nclass TestCushyDict(unittest.TestCase):\n    def test_read_and_write_data(self):\n        cache = CushyDict(\"./cache/test-cushy-dict\")\n        cache[\"a\"] = 10\n        self.assertEqual(cache[\"a\"], 10)\n\n        cache[\"b\"] = \"test\"\n        self.assertEqual(cache[\"b\"], \"test\")\n\n        cache[\"c\"] = [1, 2, 3, 4]\n        self.assertEqual(cache[\"c\"], [1, 2, 3, 4])\n\n        cache[\"d\"] = {\"key\": \"value\"}\n        self.assertEqual(cache[\"d\"], {\"key\": \"value\"})\n\n        cache[\"e\"] = (\"hello\", 1)\n        self.assertEqual(cache[\"e\"], [\"hello\", 1])\n\n    def test_data_type(self):\n        cache = CushyDict(\"./cache/test-cushy-dict\")\n        self.assertEqual(type(cache[\"a\"]), int)\n        self.assertEqual(type(cache[\"b\"]), str)\n        self.assertEqual(type(cache[\"c\"]), EnhancedList)\n        self.assertEqual(type(cache[\"d\"]), dict)\n        # todo https://github.com/Undertone0809/cushy-stroage/issues/1\n        self.assertEqual(type(cache[\"e\"]), EnhancedList)\n",
+        "tests/test_dict_cache.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\nimport time\nimport unittest\nfrom cushy_storage import CushyDict, disk_cache\n\n\nclass TestDiskCache(unittest.TestCase):\n    def test_basic_usage(self):\n        @disk_cache(\"./cache/test-disk-cache\")\n        def slow_function(x):\n            time.sleep(0.1)\n            return x + 1\n\n        # Test calling the function with different arguments and caching the output\n        self.assertEqual(slow_function(5), 6)\n        self.assertEqual(slow_function(5), 6)  # Should use cache this time\n        self.assertEqual(slow_function(10), 11)\n\n    def test_serialization(self):\n        @disk_cache(\"./cache/test-disk-cache-serialize\", serialize=\"pickle\")\n        def slow_function(x):\n            time.sleep(0.1)\n            return {\"result\": x}\n\n        # Test caching the output of a function that returns a dictionary using pickle serialization\n        self.assertEqual(slow_function(5), {\"result\": 5})\n        self.assertEqual(slow_function(5), {\"result\": 5})  # Should use cache this time\n        self.assertEqual(slow_function(10), {\"result\": 10})\n\n    def test_compression(self):\n        @disk_cache(\"./cache/test-disk-cache-compress\", compress=\"lzma\")\n        def slow_function(x):\n            time.sleep(0.1)\n            return \"a\" * (1024 * 1024)\n\n        # Test caching the output of a function that returns a large string using LZMA compression\n        self.assertEqual(slow_function(5), \"a\" * (1024 * 1024))\n        self.assertEqual(\n            slow_function(5), \"a\" * (1024 * 1024)\n        )  # Should use cache this time\n        self.assertEqual(slow_function(10), \"a\" * (1024 * 1024))\n",
+        "tests/test_orm.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\nimport unittest\nfrom typing import List\n\nfrom cushy_storage.orm import QuerySet\nfrom cushy_storage import CushyOrmCache, BaseORMModel\nfrom cushy_storage.logger import enable_log\nfrom tests.utils import delete_cache\n\ncache_file = {\n    \"test_orm_add_and_query\": \"./cache/test-cushy-orm-cache\",\n    \"test_orm_delete\": \"./cache/test-cushy-orm-cache-orm-delete\",\n    \"test_orm_update\": \"./cache/test-cushy-orm-cache-orm-update\",\n    \"test_orm_set\": \"./cache/test-cushy-orm-cache-orm-set\",\n    \"test_orm_remove_duplicates\": \"./cache/test-cushy-orm-cache-orm-remove-duplicates\",\n}\nenable_log()\n\n\nclass User(BaseORMModel):\n    def __init__(self, name, age):\n        super().__init__()\n        self.name = name\n        self.age = age\n\n\nclass TestORM(unittest.TestCase):\n    @classmethod\n    def tearDownClass(cls):\n        delete_cache()\n\n    def test_queryset_base(self):\n        user_list: List[User] = [User(\"jack\", 18), User(\"jasmine\", 18)]\n        queryset = QuerySet(user_list)\n\n        # assert all() and first()\n        self.assertEqual(len(queryset.all()), 2)\n        self.assertEqual(queryset.first().name, \"jack\")\n        self.assertEqual(queryset.first().age, 18)\n\n        # assert filter()\n        queried_user = queryset.filter(name=\"jack\").first()\n        self.assertEqual(queried_user.name, \"jack\")\n        self.assertEqual(queried_user.age, 18)\n\n        # fileter with multiple params\n        queried_users = queryset.filter(name=\"jack\", age=18).all()\n        self.assertEqual(len(queried_users), 1)\n        self.assertEqual(queried_users[0].name, \"jack\")\n        self.assertEqual(queried_users[0].age, 18)\n\n        # filter multiple result\n        queried_users = queryset.filter(age=18).all()\n        self.assertEqual(len(queried_users), 2)\n        self.assertEqual(queried_users[0].name, \"jack\")\n        self.assertEqual(queried_users[1].name, \"jasmine\")\n\n        # filter by multiple parameters\n        queried_user = queryset.filter(name=\"jack\", age=18).first()\n        self.assertEqual(queried_user.name, \"jack\")\n        self.assertEqual(queried_user.age, 18)\n\n    def test_orm_add_and_query(self):\n        orm_cache = CushyOrmCache(cache_file[\"test_orm_add_and_query\"])\n        user = User(\"jack\", 18)\n        # assert add()\n        queryset = orm_cache.add(user)\n        self.assertEqual(len(queryset.all()), 1)\n\n        # assert query()\n        queryset_by_class = orm_cache.query(User)\n        self.assertEqual(queryset_by_class.first().name, \"jack\")\n        self.assertEqual(queryset_by_class.first().age, 18)\n\n        queryset_by_str = orm_cache.query(\"User\")\n        self.assertEqual(queryset_by_str.first().name, \"jack\")\n        self.assertEqual(queryset_by_str.first().age, 18)\n\n        # add multiple users\n        user_list: List[User] = [\n            User(\"zeeland\", 22),\n            User(\"hizeros\", 20),\n            User(\"honey\", 18),\n        ]\n        queryset = orm_cache.add(user_list)\n        self.assertEqual(len(queryset.all()), 4)\n        self.assertIsNotNone(queryset.filter(name=\"zeeland\").first())\n\n    def test_orm_delete(self):\n        orm_cache = CushyOrmCache(cache_file[\"test_orm_delete\"])\n\n        # add single user\n        user_a = User(\"user a\", 20)\n        orm_cache.add(user_a)\n        user_b = User(\"user b\", 30)\n        orm_cache.add(user_b)\n        user_c = User(\"user c\", 40)\n        orm_cache.add(user_c)\n\n        self.assertEqual(len(orm_cache.query(User).all()), 3)\n        orm_cache.query(User).print_all()\n\n        # delete single user\n        orm_cache.delete(user_b)\n        orm_cache.query(User).print_all()\n        queryset = orm_cache.query(User)\n        self.assertEqual(len(queryset.all()), 2)\n        self.assertEqual(queryset.first().name, \"user a\")\n        self.assertEqual(queryset.first().age, 20)\n\n    def test_orm_update(self):\n        orm_cache = CushyOrmCache(cache_file[\"test_orm_update\"])\n        user = User(\"old username\", 18)\n        orm_cache.add(user)\n\n        # assert update\n        user.name = \"new username\"\n        orm_cache.update_obj(user)\n        queried_user = orm_cache.query(User).filter(name=\"new username\").first()\n        self.assertIsNotNone(queried_user)\n        self.assertEqual(queried_user.name, \"new username\")\n\n    def test_orm_set(self):\n        orm_cache = CushyOrmCache(cache_file[\"test_orm_set\"])\n        users = [User(\"no exist user\", 18)] * 10\n        orm_cache.add(users)\n        self.assertEqual(len(orm_cache.query(User).all()), 10)\n\n        orm_cache.set(User(\"existing user\", 10))\n        queryset = orm_cache.query(User).all()\n        self.assertEqual(len(queryset), 1)\n        self.assertEqual(queryset[0].name, \"existing user\")\n\n    def test_orm_remove_duplicates(self):\n        orm_cache = CushyOrmCache(cache_file[\"test_orm_remove_duplicates\"])\n        users = []\n        for i in range(10):\n            users.append(User(name=f\"user1\", age=1))\n        users.append(User(name=\"last user\", age=18))\n        orm_cache.add(users)\n        self.assertEqual(len(orm_cache.query(User).all()), 11)\n\n        orm_cache.remove_duplicates(User)\n        queryset = orm_cache.query(User).all()\n        self.assertEqual(len(queryset), 2)",
+        "tests/utils.py": "# Copyright (c) 2023 Zeeland\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n# Copyright Owner: Zeeland\n# GitHub Link: https://github.com/Undertone0809/\n# Project Link: https://github.com/Undertone0809/cushy-storage\n# Contact Email: zeeland@foxmail.com\n\nimport shutil\n\n\ndef delete_cache():\n    shutil.rmtree(\"cache\")\n\n\ndef delete_all_cache_files(cache_file: dict):\n    \"\"\"delete cache files generated from unittest\"\"\"\n    for cur_file_key in cache_file.keys():\n        shutil.rmtree(cache_file[cur_file_key])\n"
+      }
+    }
+  },
+  "license": "Apache-2.0",
+  "repository": "Undertone0809/cushy-storage",
+  "repository_url": "https://github.com/Undertone0809/cushy-storage",
+  "review_data": {
+    "base": {},
+    "head": {}
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBlZmYyMjAzNDlmYjE4Mzg5NzhlOTRjODMwNjgwNWRkMmY3Mzc0ZmFjCnBhcmVudCA3ZmQ4M2ZiYmY2ZTI2N2QyY2RkNTkxZmEzMDczZWExNjMzYmEyZjViCnBhcmVudCBhZWIwNzQzZDYzOTRlZGE2NGJjYmFlYmQ2ODZjZjlmZmEzOGZjZTVhCmF1dGhvciBaZWVsYW5kIDx6ZWVsYW5kQGZveG1haWwuY29tPiAxNjg3NDM5ODgwICswODAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTY4NzQzOTg4MCArMDgwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogd3NCY0JBQUJDQUFRQlFKa2xFb0lDUkJLN2hqNE92M3JJd0FBRVA4SUFFYmYxeVlQRGZQdmNQMk9DQVpQVStRWQoga21zWm1jTjIvdUJJSitVdHNPMXgzbFd6aEVvQUk0b0s4dVo5dEYwd21ZMDJaVDJyNG5HN1VBd2RRZTNyOEIrbwogSjd3RVh5UnBaV2x0VVdUbE1zZ2NURzdOdmJ0aEliK2ZUUFFLQndXNGJvbTBBSC9OV1pFT21vR0VtNWhybFJwLwogNVUwOEdVbE9GaVlPclNCWHdzNG01L3NPdGZVN3YydTZyQi8reXVTUzBBUHhzMmtpT1UvZGNkWDlQdWNUSURMMwogQWM2QTJoZk9EdUNYNVhaM1RnTHFwL3RISFlKSkUwVUJLR2x0WXRKaGhmWEtZTGZpaktDRnQzc1NNejBDYUNSRQogeHhBQ1hkTnp1elNwMklpRUN5NVdZSE5PV2FON2N4Qit0NEtTYzdsNklKREVjUk45TndWdkt3RXp1c2pQZldRPQogPTZncUsKIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQogCgpNZXJnZSBwdWxsIHJlcXVlc3QgIzkgZnJvbSBVbmRlcnRvbmUwODA5L2ZpeC1vcm0tZGVsZXRlCgpmaXg6IGVycm9yIHdoZW4gQ3VzaHlPUk1DYWNoZSBkZWxldGUgbGlzdCB0eXBlIGRhdGE=",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #9 from Undertone0809/fix-orm-delete\n\nfix: error when CushyORMCache delete list type data",
+          "parents": [
+            {
+              "sha": "7fd83fbbf6e267d2cdd591fa3073ea1633ba2f5b"
+            },
+            {
+              "sha": "aeb0743d6394eda64bcbaebd686cf9ffa38fce5a"
+            }
+          ],
+          "sha": "7f3bd958d9a940f91a0c5eb8d1734506ae535c7c",
+          "tree": {
+            "sha": "eff220349fb1838978e94c8306805dd2f7374fac"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "spdx": "Apache-2.0",
+          "text": "                                 Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets \"[]\"\n      replaced with your own identifying information. (Don't include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same \"printed page\" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright [yyyy] [name of copyright owner]\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n"
+        },
+        "source_sha256": {
+          "cushy_storage/__init__.py": "a14aa79f8f47c8a46ef7aea6802e1f6e63176422ecebc2ce9ba1dec103b11b9a",
+          "cushy_storage/_core.py": "dde9701fc7a637aa427448dac33478f4796b386e65c50a8d9d1ad3c1d1b4f2a8",
+          "cushy_storage/base.py": "3e13a9a3d0f43e228a1cdc002049a7dc676a46e585a62df455f654b7bb82f3b1",
+          "cushy_storage/logger.py": "3aa1ab0dc663e14bd606feeffe5b125bbd53972799ba8fa1fab3076dd7bfde55",
+          "cushy_storage/orm.py": "bf5a83064858b121bfd7d34e56902aaf47fa9983bbebdc2ccb39b0a155644ca1",
+          "cushy_storage/utils.py": "9aa91988dad3fa10ed05ba2b2a62489d0a2cb86212a97a23977e4847625f1bcc",
+          "example/base_dict.py": "a822b60b096a439af6f5ee336c56fbe473d006ccc0cfad640fd25f834263339b",
+          "example/cushy_dict.py": "3847987aa061f33176a0b36866dffa5a6ee9f030490b533a7cb6709bf19758ed",
+          "example/cushy_dict_save_custom_obj.py": "e20e4ed12b8392043eda819e89f8bb4ca07e616b40f80b89ab27ba02b883d5fa",
+          "example/decorator.py": "7f646b293b939cc12bcab4890981101308d3fbdf196f3ca7a03686b1561d8778",
+          "example/orm_remove_duplicates.py": "16a1c604990d131e0785e239001da0728a2a4e177215798af3a3f407253f6e5f",
+          "example/orm_usage.py": "766542a645797bd26bf23a3420839adb32dccb297c2ac2010c76e0f4dca3efa8",
+          "setup.py": "ec99c26782095477c9b94aab1c7897fb690d4f93b631d05620e69a204ecab213",
+          "tests/test_base_dict.py": "3f9eaad74ff41e09424836cad24fe308d49bfc66982a22598064219e9fa49c70",
+          "tests/test_cushy_dict.py": "03b8cdcc350cbf2d18147ff29ec118ab5e19d63eda47accca970875763ed1307",
+          "tests/test_dict_cache.py": "69bf455326c8f678e7998c4a01222d3c0e6634e4182e52a17d36b4fda42bb924",
+          "tests/test_orm.py": "bbb656ef06e52428bd94f939e0a24edb6dc76d9a5e1c6fae779b4741ce768eb1",
+          "tests/utils.py": "a55bcfdbc51d9733c356b89e2dbbbd259fcfef4de855bbaee56f9b59d920211b"
+        },
+        "tree": {
+          "sha": "eff220349fb1838978e94c8306805dd2f7374fac",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "7f9202f4e4217e9230ec6ea399b2144b039f0b78",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "fd9056678241a59feaf0215b2d460c0159c4c7ac",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-publish.yml",
+              "sha": "a9ba2bc33fbdbf7d7f1e8316034e75f5ccc5db71",
+              "size": 1084,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "65db507ad64d48f09fc0d00fde58a61ea0fe20ec",
+              "size": 1314,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+              "size": 11357,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "07d9144aa1e668bb2ab4769786d201ecaa2b3743",
+              "size": 3015,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README_en.md",
+              "sha": "e87ffac93a5d8ba8d905ca4265b3e3faca362cae",
+              "size": 7429,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "cushy_storage",
+              "sha": "1e5d891424b9116573d2a2a24d5ae45a2a26bd8a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "cushy_storage/__init__.py",
+              "sha": "cd5f356da87b6d4c0c927dc256fbc83d513d01ce",
+              "size": 961,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cushy_storage/_core.py",
+              "sha": "54788e08167754dc40ed0658b1dbdbc2cd76602b",
+              "size": 7509,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cushy_storage/base.py",
+              "sha": "3cc203d0677d2e9ddfb30e843e4361de3ff60427",
+              "size": 1377,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cushy_storage/logger.py",
+              "sha": "9f881e956a41a2f84a385192ae36bb2c329be439",
+              "size": 1830,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cushy_storage/orm.py",
+              "sha": "6d3de1d5f84d1bda77654e33b4d2d0d8ea12c5c1",
+              "size": 8412,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cushy_storage/utils.py",
+              "sha": "97fb60b4016aed7c97bc603c470fa5b649d9e0c5",
+              "size": 1751,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "7ec8d6ff51131280d4e89b1d2eafb663a55dc47e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/.nojekyll",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/README.md",
+              "sha": "191c1fde9d419539d56548d7e14f449eb72f4020",
+              "size": 3008,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/_coverpage.md",
+              "sha": "e00b47df1b232c96d2c07a943d2275ba1a9acb4c",
+              "size": 1113,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/_navbar.md",
+              "sha": "e5d0c0459ccba16bd29d93b635dd7b1d7e280375",
+              "size": 75,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/_sidebar.md",
+              "sha": "bf44cf94fc20dc605152cf7fe626ca0f457d47d8",
+              "size": 386,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/async.md",
+              "sha": "83d33c4281097956e59f84814ae80d1e24f6eb17",
+              "size": 250,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/base-dict.md",
+              "sha": "714f7ca7c2e0706622fa189a454f8812f057aa62",
+              "size": 548,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/compare.md",
+              "sha": "3018d5e7042261372625d058cc50ee60b1589e26",
+              "size": 812,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/contribution.md",
+              "sha": "d3466946c05dba87f0419cee785ee2597a976f7c",
+              "size": 186,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/cushy-dict.md",
+              "sha": "9002b7b3a48141fa31d68d974b578eab378191cf",
+              "size": 2516,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/cushy-orm-cache.md",
+              "sha": "c39446972188c2a9a10ce934b08a418438acd7da",
+              "size": 7755,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/disk-cache.md",
+              "sha": "73cf38a1e6bfc6435ac2bace6f6f11fb4fa493b3",
+              "size": 503,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/en",
+              "sha": "9923f7938a5387427b077ea246320ffd9a7e4a85",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/en/README.md",
+              "sha": "e87ffac93a5d8ba8d905ca4265b3e3faca362cae",
+              "size": 7429,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/index.html",
+              "sha": "e6c04c1d2a928e4f2a3e913a95db5de983b13a94",
+              "size": 1620,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/plan.md",
+              "sha": "1726fffd891ffb9400d859b1bfd4410779fccaed",
+              "size": 1275,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/qa.md",
+              "sha": "3b54ad3a5b0a21f58b481fc37018cdeb65873478",
+              "size": 460,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/quickstart.md",
+              "sha": "d3d208a9bdea71dbad0b1c8b18d11129cc9d4be8",
+              "size": 7559,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/update.md",
+              "sha": "4228a8914949b78cf41646b4c4cf67e75878fbfe",
+              "size": 484,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "example",
+              "sha": "46d84ca56a06fbc91d1dafc2e4561a8f7bd29058",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "example/base_dict.py",
+              "sha": "3ad6a141e13ae84dcf53a9525232d549a4bec289",
+              "size": 863,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "example/cushy_dict.py",
+              "sha": "51072e8a894b0265abaea7b83c82e82fe9e5c5b7",
+              "size": 1001,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "example/cushy_dict_save_custom_obj.py",
+              "sha": "b43c128558ad2957ae5c23dd566af1e26224afbc",
+              "size": 1144,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "example/decorator.py",
+              "sha": "10bf5b9093a4d3d81b1ba288c4cb237f39bec9cd",
+              "size": 892,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "example/orm_remove_duplicates.py",
+              "sha": "fe8e19ad9c3db08b7649d5b171f71c61245f5038",
+              "size": 492,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "example/orm_usage.py",
+              "sha": "2464c0e97c5a8c26fed1146c779cb6767291dcd3",
+              "size": 1886,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "07c9fc360fde0120185a7683c637b341b091218f",
+              "size": 1768,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "a063e2af49cb695c567747fbeba6526a9d851a49",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_base_dict.py",
+              "sha": "adebe289362ef76c2fc1c381cf985e8f9dce629f",
+              "size": 1611,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_cushy_dict.py",
+              "sha": "01470ffd41bdd29f3702a89b5d7c1215b03da235",
+              "size": 1804,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_dict_cache.py",
+              "sha": "174355fde67cad3c9c56f2129a66504561db368a",
+              "size": 2348,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_orm.py",
+              "sha": "42e3fbaaa952bdd6dc1efc8cd305275e1cf7b8a5",
+              "size": 5631,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/utils.py",
+              "sha": "e24409a734a4e2b3feb2c8edfd000f7ff77a34a8",
+              "size": 1009,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA0MWU4ODQ0OGU2NWIzYzFiOTIwODUzNjI0MGZkNjA5NmIzMDRmNTJkCnBhcmVudCA3ZjNiZDk1OGQ5YTk0MGY5MWEwYzVlYjhkMTczNDUwNmFlNTM1YzdjCnBhcmVudCAxZjQ3ODE5YmQ5MzhiNjViZTY2MjJjYzJiNjhiN2ZmZWRlMDg1OGIzCmF1dGhvciBaZWVsYW5kIDx6ZWVsYW5kQGZveG1haWwuY29tPiAxNjg3NTAyOTI3ICswODAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTY4NzUwMjkyNyArMDgwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogd3NCY0JBQUJDQUFRQlFKa2xVQlBDUkJLN2hqNE92M3JJd0FBNkhFSUFIVGlraTU1NFg3MHdlbTg3ZVRsbXhKegogaVlBMnhOSEtWMjQrb0d4eTYwSEZ1MWxySSs2WEVLUlpBcHcrOUt6MVh5b0k4TWNHM2lXbnBvMmZETHFpLzZIeAogek9VVXVoN0xEYlBnbUxtdXNBVWZsWmdYek1CS05DaDM2NzF0YnZ6WDYyYXJtR2tCc3l0NDhaaXQrWWM3RHZoYQogSWlKWFlEenJrbjFBblNJOGs3Z29SeEVYK0ZNcmxpeE1LUjE3OTJuaDJ4Ui9UYVlkUVFGL3hrQTBVT1A1eG1MdQogbTlSN25KTzd1a2Q4SUNHeHBOMHcvZUJDcFV0VDU3aFZ6TXczUWVwc3pLL3JOM1doZlBJNlRpSEJEanA5Q1BDegogSXVPUjV6ZVRIQkdlVkZiejVrYVgvaGFVMzJ4RHJMa3drYXNCcHFPY2RaTzlBcFM0WUlrOU1rU00zZjllVmxJPQogPURSdDUKIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQogCgpNZXJnZSBwdWxsIHJlcXVlc3QgIzEwIGZyb20gVW5kZXJ0b25lMDgwOS9maXgtZmlsdGVyLWdldC1tdWxpdHBsZS1yZXN1bHQKCmZpeDogZXJyb3Igd2hlbiBRdWVyeVNldCBmaWxldGVyIHdpdGggbXVsdGlwbGUgcGFyYW1ldGVycw==",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #10 from Undertone0809/fix-filter-get-mulitple-result\n\nfix: error when QuerySet fileter with multiple parameters",
+          "parents": [
+            {
+              "sha": "7f3bd958d9a940f91a0c5eb8d1734506ae535c7c"
+            },
+            {
+              "sha": "1f47819bd938b65be6622cc2b68b7ffede0858b3"
+            }
+          ],
+          "sha": "246f8479cf3841a9b3bf7674461826b307c19cda",
+          "tree": {
+            "sha": "41e88448e65b3c1b9208536240fd6096b304f52d"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "spdx": "Apache-2.0",
+          "text": "                                 Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets \"[]\"\n      replaced with your own identifying information. (Don't include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same \"printed page\" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright [yyyy] [name of copyright owner]\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n"
+        },
+        "source_sha256": {
+          "cushy_storage/__init__.py": "a14aa79f8f47c8a46ef7aea6802e1f6e63176422ecebc2ce9ba1dec103b11b9a",
+          "cushy_storage/_core.py": "dde9701fc7a637aa427448dac33478f4796b386e65c50a8d9d1ad3c1d1b4f2a8",
+          "cushy_storage/base.py": "3e13a9a3d0f43e228a1cdc002049a7dc676a46e585a62df455f654b7bb82f3b1",
+          "cushy_storage/logger.py": "3aa1ab0dc663e14bd606feeffe5b125bbd53972799ba8fa1fab3076dd7bfde55",
+          "cushy_storage/orm.py": "491d5da097475dfb1e0b7dae4f61ffc32a8ecb1b8ecf71cfe56fa8351ddaacae",
+          "cushy_storage/utils.py": "9aa91988dad3fa10ed05ba2b2a62489d0a2cb86212a97a23977e4847625f1bcc",
+          "example/base_dict.py": "a822b60b096a439af6f5ee336c56fbe473d006ccc0cfad640fd25f834263339b",
+          "example/cushy_dict.py": "3847987aa061f33176a0b36866dffa5a6ee9f030490b533a7cb6709bf19758ed",
+          "example/cushy_dict_save_custom_obj.py": "e20e4ed12b8392043eda819e89f8bb4ca07e616b40f80b89ab27ba02b883d5fa",
+          "example/decorator.py": "7f646b293b939cc12bcab4890981101308d3fbdf196f3ca7a03686b1561d8778",
+          "example/orm_remove_duplicates.py": "16a1c604990d131e0785e239001da0728a2a4e177215798af3a3f407253f6e5f",
+          "example/orm_usage.py": "766542a645797bd26bf23a3420839adb32dccb297c2ac2010c76e0f4dca3efa8",
+          "setup.py": "ca1e4e45e324a4e5cd5bc78373cf4a5d8b7384c629ea5fd8e56c407783eea645",
+          "tests/test_base_dict.py": "3f9eaad74ff41e09424836cad24fe308d49bfc66982a22598064219e9fa49c70",
+          "tests/test_cushy_dict.py": "03b8cdcc350cbf2d18147ff29ec118ab5e19d63eda47accca970875763ed1307",
+          "tests/test_dict_cache.py": "69bf455326c8f678e7998c4a01222d3c0e6634e4182e52a17d36b4fda42bb924",
+          "tests/test_orm.py": "e9df94afddc859b8bc19521ae378c8f27f1547eefe0f3f970a3fb7583729249d",
+          "tests/utils.py": "a55bcfdbc51d9733c356b89e2dbbbd259fcfef4de855bbaee56f9b59d920211b"
+        },
+        "tree": {
+          "sha": "41e88448e65b3c1b9208536240fd6096b304f52d",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "7f9202f4e4217e9230ec6ea399b2144b039f0b78",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "fd9056678241a59feaf0215b2d460c0159c4c7ac",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-publish.yml",
+              "sha": "a9ba2bc33fbdbf7d7f1e8316034e75f5ccc5db71",
+              "size": 1084,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "65db507ad64d48f09fc0d00fde58a61ea0fe20ec",
+              "size": 1314,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+              "size": 11357,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "07d9144aa1e668bb2ab4769786d201ecaa2b3743",
+              "size": 3015,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README_en.md",
+              "sha": "e87ffac93a5d8ba8d905ca4265b3e3faca362cae",
+              "size": 7429,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "cushy_storage",
+              "sha": "016892dff2c0441267c3d2c77b2cad5c803391c9",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "cushy_storage/__init__.py",
+              "sha": "cd5f356da87b6d4c0c927dc256fbc83d513d01ce",
+              "size": 961,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cushy_storage/_core.py",
+              "sha": "54788e08167754dc40ed0658b1dbdbc2cd76602b",
+              "size": 7509,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cushy_storage/base.py",
+              "sha": "3cc203d0677d2e9ddfb30e843e4361de3ff60427",
+              "size": 1377,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cushy_storage/logger.py",
+              "sha": "9f881e956a41a2f84a385192ae36bb2c329be439",
+              "size": 1830,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cushy_storage/orm.py",
+              "sha": "1a114c938e4d86b544944d5ca8f449952535dd09",
+              "size": 8505,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cushy_storage/utils.py",
+              "sha": "97fb60b4016aed7c97bc603c470fa5b649d9e0c5",
+              "size": 1751,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "b4ddb4146f0a3b69988401e80f95d16d2da38db5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/.nojekyll",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/README.md",
+              "sha": "191c1fde9d419539d56548d7e14f449eb72f4020",
+              "size": 3008,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/_coverpage.md",
+              "sha": "e00b47df1b232c96d2c07a943d2275ba1a9acb4c",
+              "size": 1113,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/_navbar.md",
+              "sha": "e5d0c0459ccba16bd29d93b635dd7b1d7e280375",
+              "size": 75,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/_sidebar.md",
+              "sha": "bf44cf94fc20dc605152cf7fe626ca0f457d47d8",
+              "size": 386,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/async.md",
+              "sha": "83d33c4281097956e59f84814ae80d1e24f6eb17",
+              "size": 250,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/base-dict.md",
+              "sha": "714f7ca7c2e0706622fa189a454f8812f057aa62",
+              "size": 548,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/compare.md",
+              "sha": "3018d5e7042261372625d058cc50ee60b1589e26",
+              "size": 812,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/contribution.md",
+              "sha": "d3466946c05dba87f0419cee785ee2597a976f7c",
+              "size": 186,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/cushy-dict.md",
+              "sha": "9002b7b3a48141fa31d68d974b578eab378191cf",
+              "size": 2516,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/cushy-orm-cache.md",
+              "sha": "c39446972188c2a9a10ce934b08a418438acd7da",
+              "size": 7755,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/disk-cache.md",
+              "sha": "73cf38a1e6bfc6435ac2bace6f6f11fb4fa493b3",
+              "size": 503,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/en",
+              "sha": "9923f7938a5387427b077ea246320ffd9a7e4a85",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/en/README.md",
+              "sha": "e87ffac93a5d8ba8d905ca4265b3e3faca362cae",
+              "size": 7429,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/index.html",
+              "sha": "e6c04c1d2a928e4f2a3e913a95db5de983b13a94",
+              "size": 1620,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/plan.md",
+              "sha": "b47edf0e548fd69180995073fa8bd1c6b8af5828",
+              "size": 1312,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/qa.md",
+              "sha": "3b54ad3a5b0a21f58b481fc37018cdeb65873478",
+              "size": 460,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/quickstart.md",
+              "sha": "d3d208a9bdea71dbad0b1c8b18d11129cc9d4be8",
+              "size": 7559,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/update.md",
+              "sha": "861195ca80c705c64570b817570db350ef1eae34",
+              "size": 597,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "example",
+              "sha": "46d84ca56a06fbc91d1dafc2e4561a8f7bd29058",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "example/base_dict.py",
+              "sha": "3ad6a141e13ae84dcf53a9525232d549a4bec289",
+              "size": 863,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "example/cushy_dict.py",
+              "sha": "51072e8a894b0265abaea7b83c82e82fe9e5c5b7",
+              "size": 1001,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "example/cushy_dict_save_custom_obj.py",
+              "sha": "b43c128558ad2957ae5c23dd566af1e26224afbc",
+              "size": 1144,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "example/decorator.py",
+              "sha": "10bf5b9093a4d3d81b1ba288c4cb237f39bec9cd",
+              "size": 892,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "example/orm_remove_duplicates.py",
+              "sha": "fe8e19ad9c3db08b7649d5b171f71c61245f5038",
+              "size": 492,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "example/orm_usage.py",
+              "sha": "2464c0e97c5a8c26fed1146c779cb6767291dcd3",
+              "size": 1886,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "f17e47b4d0a891ae9971b6c4e5f6924700264a52",
+              "size": 1768,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "e67f2ad28b4ff2013ef4a96f6836c392aa000c36",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_base_dict.py",
+              "sha": "adebe289362ef76c2fc1c381cf985e8f9dce629f",
+              "size": 1611,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_cushy_dict.py",
+              "sha": "01470ffd41bdd29f3702a89b5d7c1215b03da235",
+              "size": 1804,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_dict_cache.py",
+              "sha": "174355fde67cad3c9c56f2129a66504561db368a",
+              "size": 2348,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_orm.py",
+              "sha": "1922211c162adfe918ef8dfb03e96ff1e5d06298",
+              "size": 5893,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/utils.py",
+              "sha": "e24409a734a4e2b3feb2c8edfd000f7ff77a34a8",
+              "size": 1009,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

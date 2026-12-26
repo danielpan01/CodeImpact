@@ -1,0 +1,416 @@
+{
+  "change_url": "https://github.com/MarcoGorelli/auto-walrus/commit/a32e14443fe820843437e667dc38e1e82b9f17d6",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/main_test.py::test_complains_when_no_paths",
+        "tests/main_test.py::test_config_file_missing",
+        "tests/main_test.py::test_config_file_no_auto_walrus",
+        "tests/main_test.py::test_config_file_overridden_by_cmdline",
+        "tests/main_test.py::test_config_file_respected",
+        "tests/main_test.py::test_noop",
+        "tests/main_test.py::test_project_in_subdirectory_that_would_be_ignored",
+        "tests/main_test.py::test_rewrite",
+        "tests/main_test.py::test_rewrite_unsafe"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 9,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/main_test.py::test_complains_when_no_paths",
+        "tests/main_test.py::test_config_file_missing",
+        "tests/main_test.py::test_config_file_no_auto_walrus",
+        "tests/main_test.py::test_config_file_overridden_by_cmdline",
+        "tests/main_test.py::test_config_file_respected",
+        "tests/main_test.py::test_noop",
+        "tests/main_test.py::test_project_in_subdirectory_that_would_be_ignored",
+        "tests/main_test.py::test_rewrite",
+        "tests/main_test.py::test_rewrite_unsafe"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 9,
+      "unparseable_files": []
+    }
+  },
+  "id": "life_walrus",
+  "inputs": {
+    "base": {
+      "files": {
+        "auto_walrus.py": "from __future__ import annotations\n\nimport argparse\nimport ast\nimport dataclasses\nimport os\nimport pathlib\nimport re\nimport sys\nfrom typing import Any\nfrom typing import Iterable\nfrom typing import Sequence\nfrom typing import Tuple\n\nif sys.version_info >= (3, 11):  # pragma: no cover\n    import tomllib\nelse:  # pragma: no cover\n    import tomli as tomllib\n\nSEP_SYMBOLS = frozenset((\"(\", \")\", \",\", \":\"))\n# name, lineno, col_offset, end_lineno, end_col_offset\nToken = Tuple[str, int, int, int, int]\nSIMPLE_NODE = (ast.Name, ast.Constant)\nENDS_WITH_COMMENT = re.compile(r\"#.*$\")\nEXCLUDES = (\n    r\"/(\"\n    r\"\\.direnv|\\.eggs|\\.git|\\.hg|\\.ipynb_checkpoints|\\.mypy_cache|\\.nox|\\.svn|\"\n    r\"\\.tox|\\.venv|\"\n    r\"_build|buck-out|build|dist|venv\"\n    r\")/\"\n)\n\n\n@dataclasses.dataclass\nclass Config:\n    line_length: int\n    unsafe: bool = False\n\n\ndef name_lineno_coloffset_iterable(\n    tokens: Iterable[Token],\n) -> list[tuple[str, int, int]]:\n    return [(i[0], i[1], i[2]) for i in tokens]\n\n\ndef name_lineno_coloffset(tokens: Token) -> tuple[str, int, int]:\n    return (tokens[0], tokens[1], tokens[2])\n\n\ndef is_simple_test(node: ast.AST) -> bool:\n    return isinstance(node, SIMPLE_NODE) or (\n        isinstance(node, ast.Compare)\n        and isinstance(node.left, SIMPLE_NODE)\n        and (all(isinstance(_node, SIMPLE_NODE) for _node in node.comparators))\n    )\n\n\ndef record_name_lineno_coloffset(\n    node: ast.Name,\n    end_lineno: int | None = None,\n    end_col_offset: int | None = None,\n) -> Token:\n    if end_lineno is None:\n        assert node.end_lineno is not None\n        _end_lineno = node.end_lineno\n    else:\n        _end_lineno = end_lineno\n    if end_col_offset is None:\n        assert node.end_col_offset is not None\n        _end_col_offset = node.end_col_offset\n    else:\n        _end_col_offset = end_col_offset\n    return (\n        node.id,\n        node.lineno,\n        node.col_offset,\n        _end_lineno,\n        _end_col_offset,\n    )\n\n\ndef find_names(\n    node: ast.AST,\n    end_lineno: int | None = None,\n    end_col_offset: int | None = None,\n) -> set[Token]:\n    names = set()\n    for _node in ast.walk(node):\n        if isinstance(_node, ast.Name):\n            names.add(\n                record_name_lineno_coloffset(\n                    _node,\n                    end_lineno,\n                    end_col_offset,\n                ),\n            )\n    return names\n\n\ndef process_if(\n    node: ast.If,\n    in_body_vars: dict[Token, set[Token]],\n) -> set[Token]:\n    _names = find_names(node.test)\n    _body_names = {_name for _body in node.body for _name in find_names(_body)}\n    for _name in _names:\n        in_body_vars[_name] = _body_names\n    return _names\n\n\ndef process_assign(\n    node: ast.Assign,\n    assignments: set[Token],\n    related_vars: dict[str, list[Token]],\n) -> None:\n    if len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):\n        target = node.targets[0]\n        assignments.add(\n            record_name_lineno_coloffset(\n                target,\n                node.end_lineno,\n                node.end_col_offset,\n            ),\n        )\n        related_vars[target.id] = list(find_names(node.value))\n\n\ndef is_walrussable(\n    _assignment: Token,\n    _if_statement: Token,\n    sorted_names: list[Token],\n    assignment_idx: int,\n    if_statement_idx: int,\n    _other_assignments: list[Token],\n    _other_usages: list[Token],\n    names: set[Token],\n    in_body_vars: dict[Token, set[Token]],\n) -> bool:\n    return (\n        # check name doesn't appear between assignment and if statement\n        _assignment[0]\n        not in [sorted_names[i][0] for i in range(assignment_idx + 1, if_statement_idx)]\n        # check it's the variable's only assignment\n        and (len(_other_assignments) == 1)\n        # check this is the first usage of this name\n        and (\n            name_lineno_coloffset(\n                _other_usages[0],\n            )\n            == name_lineno_coloffset(_assignment)\n        )\n        # check it's used at least somewhere else\n        and (len(_other_usages) > 2)\n        # check it doesn't appear anywhere else\n        and not [\n            i\n            for i in names\n            if (\n                name_lineno_coloffset(i)\n                not in name_lineno_coloffset_iterable(in_body_vars[_if_statement])\n            )\n            and (\n                name_lineno_coloffset(\n                    i,\n                )\n                != name_lineno_coloffset(_assignment)\n            )\n            and (\n                name_lineno_coloffset(\n                    i,\n                )\n                != name_lineno_coloffset(_if_statement)\n            )\n            and i[0] == _assignment[0]\n        ]\n    )\n\n\ndef related_vars_are_unused(\n    related_vars: dict[str, list[Token]],\n    name: str,\n    sorted_names: list[Token],\n    assignment_idx: int,\n    if_statement_idx: int,\n) -> bool:\n    # Check that names which appear in right hand side of\n    # assignment aren't used between assignment and if-statement.\n    related = related_vars[name]\n    should_break = False\n    for rel in related:\n        usages = [i for i in sorted_names if i[0] == rel[0] if i != rel]\n        for usage in usages:\n            rel_used_idx = name_lineno_coloffset_iterable(\n                sorted_names,\n            ).index(name_lineno_coloffset(usage))\n            if assignment_idx < rel_used_idx < if_statement_idx:\n                should_break = True\n    return not should_break\n\n\ndef visit_function_def(\n    node: ast.FunctionDef,\n    config: Config,\n) -> list[tuple[Token, Token]]:\n    names = set()\n    assignments: set[Token] = set()\n    ifs = set()\n    for _node in ast.walk(node):\n        if isinstance(_node, ast.Name):\n            names.add(record_name_lineno_coloffset(_node))\n\n    related_vars: dict[str, list[Token]] = {}\n    in_body_vars: dict[Token, set[Token]] = {}\n\n    for _node in ast.walk(node) if config.unsafe else node.body:\n        if isinstance(_node, ast.Assign):\n            process_assign(_node, assignments, related_vars)\n        elif isinstance(_node, ast.If):\n            if is_simple_test(_node.test):\n                ifs.update(process_if(_node, in_body_vars))\n            for __node in _node.orelse:\n                if isinstance(__node, ast.If) and is_simple_test(__node.test):\n                    ifs.update(process_if(__node, in_body_vars))\n\n    sorted_names = sorted(names, key=lambda x: (x[1], x[2]))\n    sorted_assignments = sorted(assignments, key=lambda x: (x[1], x[2]))\n    sorted_ifs = sorted(ifs, key=lambda x: (x[1], x[2]))\n    walrus = []\n\n    for _assignment in sorted_assignments:\n        _if_statements = [i for i in sorted_ifs if i[0] == _assignment[0]]\n        if len(_if_statements) != 1:\n            continue\n        _if_statement = _if_statements[0]\n        assignment_idx = name_lineno_coloffset_iterable(\n            sorted_names,\n        ).index(name_lineno_coloffset(_assignment))\n        if_statement_idx = name_lineno_coloffset_iterable(\n            sorted_names,\n        ).index(name_lineno_coloffset(_if_statement))\n        _other_assignments = [i for i in sorted_assignments if i[0] == _assignment[0]]\n        _other_usages = [i for i in sorted_names if i[0] == _assignment[0]]\n        if is_walrussable(\n            _assignment,\n            _if_statement,\n            sorted_names,\n            assignment_idx,\n            if_statement_idx,\n            _other_assignments,\n            _other_usages,\n            names,\n            in_body_vars,\n        ) and related_vars_are_unused(\n            related_vars,\n            _assignment[0],\n            sorted_names,\n            assignment_idx,\n            if_statement_idx,\n        ):\n            walrus.append((_assignment, _if_statement))\n    return walrus\n\n\ndef auto_walrus(\n    content: str,\n    config: Config,\n) -> str | None:\n    lines = content.splitlines()\n    try:\n        tree = ast.parse(content)\n    except SyntaxError:  # pragma: no cover\n        return None\n\n    walruses = []\n    for node in ast.walk(tree):\n        if isinstance(node, ast.FunctionDef):\n            walruses.extend(visit_function_def(node, config))\n    lines_to_remove = []\n    walruses = sorted(walruses, key=lambda x: (-x[1][1], -x[1][2]))\n\n    if not walruses:\n        return None\n\n    for _assignment, _if_statement in walruses:\n        if _assignment[1] != _assignment[3]:\n            continue\n        txt = lines[_assignment[1] - 1][_assignment[2] : _assignment[4]]\n        if txt.count(\"=\") > 1:\n            continue\n        line = lines[_if_statement[1] - 1]\n        left_bit = line[: _if_statement[2]]\n        right_bit = line[_if_statement[4] :]\n        no_paren = any(left_bit.endswith(i) for i in SEP_SYMBOLS) and any(\n            right_bit.startswith(i) for i in SEP_SYMBOLS\n        )\n        replace = txt.replace(\"=\", \":=\")\n        if no_paren:\n            line_with_walrus = left_bit + replace + right_bit\n        else:\n            line_with_walrus = left_bit + \"(\" + replace + \")\" + right_bit\n        if len(line_with_walrus) > config.line_length:\n            # don't rewrite if it would split over multiple lines\n            continue\n        # replace assignment\n        line_without_assignment = (\n            f\"{lines[_assignment[1] - 1][: _assignment[2]]}\"\n            f\"{lines[_assignment[1] - 1][_assignment[4] :]}\"\n        )\n        if (ENDS_WITH_COMMENT.search(lines[_assignment[1] - 1]) is not None) or (\n            ENDS_WITH_COMMENT.search(lines[_if_statement[1] - 1]) is not None\n        ):\n            continue\n        lines[_assignment[1] - 1] = line_without_assignment\n        # add walrus\n        lines[_if_statement[1] - 1] = line_with_walrus\n        # remove empty line\n        if not lines[_assignment[1] - 1].strip():\n            lines_to_remove.append(_assignment[1] - 1)\n\n    newlines = [\n        line\n        for i, line in enumerate(\n            lines,\n        )\n        if i not in lines_to_remove\n    ]\n    newcontent = \"\\n\".join(newlines)\n    if newcontent and content.endswith(\"\\n\"):\n        newcontent += \"\\n\"\n    if newcontent != content:\n        return newcontent\n    return None\n\n\ndef _get_config(paths: list[pathlib.Path]) -> dict[str, Any]:\n    \"\"\"Get the configuration from a config file.\n\n    Search for a pyproject.toml in common parent directories\n    of the given list of paths.\n    \"\"\"\n    root = pathlib.Path(os.path.commonpath(paths))\n    root = root.parent if root.is_file() else root\n\n    while root != root.parent:\n        config_file = root / \"pyproject.toml\"\n        if config_file.is_file():\n            config = tomllib.loads(config_file.read_text())\n            config = config.get(\"tool\", {}).get(\"auto-walrus\", {})\n            if config:\n                return config\n\n        root = root.parent\n\n    return {}\n\n\ndef main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"paths\", nargs=\"+\", metavar=\"path\")\n    parser.add_argument(\n        \"--files\",\n        help=\"Regex pattern with which to match files to include\",\n        required=False,\n        default=r\"\",\n    )\n    parser.add_argument(\n        \"--exclude\",\n        help=\"Regex pattern with which to match files to exclude\",\n        required=False,\n        default=r\"^$\",\n    )\n    parser.add_argument(\n        \"--unsafe\",\n        action=\"store_true\",\n        help=\"Also process if statements inside other blocks (like for loops)\",\n    )\n    # black formatter's default\n    parser.add_argument(\"--line-length\", type=int, default=88)\n    args = parser.parse_args(argv)\n    paths = [pathlib.Path(path).resolve() for path in args.paths]\n\n    # Update defaults from pyproject.toml if present\n    defaults = {k.replace(\"-\", \"_\"): v for k, v in _get_config(paths).items()}\n    parser.set_defaults(**defaults)\n    args = parser.parse_args(argv)\n\n    ret = 0\n\n    config = Config(line_length=args.line_length, unsafe=args.unsafe)\n    for path in paths:\n        if path.is_file():\n            filepaths = iter((path,))\n        else:\n            filepaths = (\n                p\n                for p in path.rglob(\"*\")\n                if re.search(args.files, p.as_posix(), re.VERBOSE)\n                and not re.search(args.exclude, p.as_posix(), re.VERBOSE)\n                and not re.search(EXCLUDES, p.relative_to(path).as_posix())\n                and p.suffix == \".py\"\n            )\n\n        for filepath in filepaths:\n            try:\n                with open(filepath, encoding=\"utf-8\") as fd:\n                    content = fd.read()\n            except UnicodeDecodeError:\n                continue\n            new_content = auto_walrus(content, config)\n            if new_content is not None and content != new_content:\n                sys.stdout.write(f\"Rewriting {filepath}\\n\")\n                with open(filepath, \"w\", encoding=\"utf-8\") as fd:\n                    fd.write(new_content)\n                ret = 1\n    return ret\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n",
+        "tests/__init__.py": "",
+        "tests/main_test.py": "from __future__ import annotations\n\nimport pathlib\nfrom typing import Any\nfrom typing import List\nfrom typing import Tuple\n\nimport pytest\n\nfrom auto_walrus import Config\nfrom auto_walrus import auto_walrus\nfrom auto_walrus import main\n\n\n@pytest.mark.parametrize(\n    (\"src\", \"expected\"),\n    [\n        (\n            \"def foo():\\n    a = 0\\n    if a:\\n        print(a)\\n\",\n            \"def foo():\\n    if (a := 0):\\n        print(a)\\n\",\n        ),\n        (\n            \"def foo():\\n    a = 0\\n    if a > 3:\\n        print(a)\\n\",\n            \"def foo():\\n    if (a := 0) > 3:\\n        print(a)\\n\",\n        ),\n        (\n            \"def foo():\\n\"\n            \"    a = 0\\n\"\n            \"    if a:\\n\"\n            \"        print(a)\\n\"\n            \"    else:\\n\"\n            \"        pass\\n\",\n            \"def foo():\\n    if (a := 0):\\n        print(a)\\n    else:\\n        pass\\n\",\n        ),\n        (\n            \"def foo():\\n\"\n            \"    a = 0\\n\"\n            \"    if True:\\n\"\n            \"        print(1)\\n\"\n            \"    elif a:\\n\"\n            \"        print(a)\\n\",\n            \"def foo():\\n\"\n            \"    if True:\\n\"\n            \"        print(1)\\n\"\n            \"    elif (a := 0):\\n\"\n            \"        print(a)\\n\",\n        ),\n        (\n            \"def foo():\\n    a = 0\\n    print(0)\\n    if a:\\n        print(a)\\n\",\n            \"def foo():\\n    print(0)\\n    if (a := 0):\\n        print(a)\\n\",\n        ),\n        (\n            \"def foo():\\n    a = 0\\n    if (a):\\n        print(a)\\n\",\n            \"def foo():\\n    if (a := 0):\\n        print(a)\\n\",\n        ),\n        (\n            \"def foo():\\n    b = 0; a = 0\\n    if a:\\n        print(a)\\n\",\n            \"def foo():\\n    b = 0; \\n    if (a := 0):\\n        print(a)\\n\",\n        ),\n        (\n            \"def foo():\\n    a = 0\\n    if a:\\n        print(a)\",\n            \"def foo():\\n    if (a := 0):\\n        print(a)\",\n        ),\n        (\n            \"def foo():\\n\"\n            \"    a = 0\\n\"\n            \"    if a:\\n\"\n            \"        print(a)\\n\"\n            \"    if (b := 3) > 0:\\n\"\n            \"        print(b)\\n\",\n            \"def foo():\\n\"\n            \"    if (a := 0):\\n\"\n            \"        print(a)\\n\"\n            \"    if (b := 3) > 0:\\n\"\n            \"        print(b)\\n\",\n        ),\n        (\n            \"def foo():\\n\"\n            \"    a = 0\\n\"\n            \"    if np.sin(b) + np.cos(b) < np.tan(b):\\n\"\n            \"        pass\\n\"\n            \"    elif a:\\n\"\n            \"        print(a)\\n\",\n            \"def foo():\\n\"\n            \"    if np.sin(b) + np.cos(b) < np.tan(b):\\n\"\n            \"        pass\\n\"\n            \"    elif (a := 0):\\n\"\n            \"        print(a)\\n\",\n        ),\n    ],\n)\ndef test_rewrite(src: str, expected: str) -> None:\n    ret = auto_walrus(src, Config(line_length=88))\n    assert ret == expected\n\n\n@pytest.mark.parametrize(\n    \"src\",\n    [\n        \"def foo():\\n\"\n        \"    b = [0]\\n\"\n        \"    a = b[0]\\n\"\n        \"    b[0] = 1\\n\"\n        \"    if a:\\n\"\n        \"        print(a)\\n\",\n        \"def foo():\\n    a = 1\\n    a = 2\\n    if a:\\n        print(a)\\n\",\n        \"def foo():\\n    a = (\\n        0,)\\n    if a:\\n        print(a)\\n\",\n        \"def foo():\\n    a = (b==True)\\n    if a:\\n        print(a)\\n\",\n        \"def foo():\\n\"\n        \"    a = thequickbrownfoxjumpsoverthelazydog\\n\"\n        \"    if a:\\n\"\n        \"        print(a)\\n\",\n        \"def foo():\\n    a = 0  # no-walrus\\n    if a:\\n        print(a)\\n\",\n        \"def foo():\\n    a = 0\\n    if a:  # no-walrus\\n        print(a)\\n\",\n        \"n = 10\\nif foo(a := n+1):\\n    print(n)\\n\",\n        \"a = 0\\nif False and a:\\n    print(a)\\nelse:\\n    print(a)\\n\",\n        \"def foo():\\n    a = 1\\n    if a:\\n        print(a)\\n    a = 2\\n\",\n        \"def foo():\\n\"\n        \"    n = 10\\n\"\n        \"    if True:\\n\"\n        \"        pass\\n\"\n        \"    elif foo(a := n+1):\\n\"\n        \"        print(n)\\n\",\n        \"def foo():\\n    n = 10\\n    if n > np.sin(foo.bar.quox):\\n        print(n)\\n\",\n        \"def foo():\\n    n = 10\\n    if True or n > 3:\\n        print(n)\\n\",\n    ],\n)\ndef test_noop(src: str) -> None:\n    ret = auto_walrus(src, Config(line_length=40))\n    assert ret is None\n\n\n@pytest.mark.parametrize(\n    (\"src\", \"expected\"),\n    [\n        (\n            'def foo(data):\\n    if True:\\n        foo = data.get(\"blah\")\\n        if foo:\\n            return foo\\n    return data',\n            'def foo(data):\\n    if True:\\n        if (foo := data.get(\"blah\")):\\n            return foo\\n    return data',\n        ),\n    ],\n)\ndef test_rewrite_unsafe(src: str, expected: str) -> None:\n    ret = auto_walrus(src, Config(line_length=88, unsafe=True))\n    assert ret == expected\n\n\nProjectDirT = Tuple[pathlib.Path, List[pathlib.Path]]\n\nSRC_ORIG = \"def foo():\\n    a = 0\\n    if a:\\n        print(a)\\n\"\nSRC_CHANGED = \"def foo():\\n    if (a := 0):\\n        print(a)\\n\"\n\n\n@pytest.fixture\ndef project_dir(request: Any, tmp_path: pathlib.Path) -> ProjectDirT:\n    # tmp_path will be the root of the project, e.g.:\n    # tmp_path\n    # ├── submodule1/\n    # |   ├── submodule2/\n    # |   |   └── a.py\n    # |   └── b.py\n    # ├── submodule3/\n    # |   └── c.py\n    # └── pyproject.toml\n\n    if project_dir_name := request.node.get_closest_marker(\"project_dir_name\"):\n        tmp_path = tmp_path / project_dir_name.args[0]\n        tmp_path.mkdir(parents=True)\n\n    if config_content := request.node.get_closest_marker(\"config_content\"):\n        (tmp_path / \"pyproject.toml\").write_text(config_content.args[0])\n\n    python_files = [\n        tmp_path / \"submodule1\" / \"submodule2\" / \"a.py\",\n        tmp_path / \"submodule1\" / \"b.py\",\n        tmp_path / \"submodule3\" / \"c.py\",\n    ]\n    for file_path in python_files:\n        file_path.parent.mkdir(parents=True, exist_ok=True)\n        file_path.write_text(SRC_ORIG)\n\n    return tmp_path, python_files\n\n\nPROJECT_CONFIG_EXCLUDE_A = '[tool.auto-walrus]\\nexclude = \"/a\"\\n'\n\n\n@pytest.mark.config_content(PROJECT_CONFIG_EXCLUDE_A)\ndef test_config_file_respected(project_dir: ProjectDirT) -> None:\n    project_root, files = project_dir\n    main([str(project_root)])\n    for file in files:\n        expected = SRC_ORIG if file.name == \"a.py\" else SRC_CHANGED\n        assert file.read_text() == expected, f\"Unexpected result for {file}\"\n\n\n@pytest.mark.config_content(PROJECT_CONFIG_EXCLUDE_A)\ndef test_config_file_overridden_by_cmdline(\n    project_dir: ProjectDirT,\n) -> None:\n    project_root, files = project_dir\n    main([\"--exclude\", \"/b\", str(project_root)])\n    for file in files:\n        expected = SRC_ORIG if file.name == \"b.py\" else SRC_CHANGED\n        assert file.read_text() == expected, f\"Unexpected result for {file}\"\n\n\n@pytest.mark.config_content(\"\\n\")\ndef test_config_file_no_auto_walrus(project_dir: ProjectDirT) -> None:\n    project_root, files = project_dir\n    main([str(project_root)])\n    for file in files:\n        assert file.read_text() == SRC_CHANGED, f\"Unexpected result for {file}\"\n\n\ndef test_config_file_missing(project_dir: ProjectDirT) -> None:\n    project_root, files = project_dir\n    main([str(project_root)])\n    for file in files:\n        assert file.read_text() == SRC_CHANGED, f\"Unexpected result for {file}\"\n\n\n@pytest.mark.project_dir_name(\"build/zoop\")\ndef test_project_in_subdirectory_that_would_be_ignored(project_dir: ProjectDirT) -> None:\n    project_root, files = project_dir\n    main([str(project_root)])\n    for file in files:\n        assert file.read_text() == SRC_CHANGED, f\"Unexpected result for {file}\"\n\n\ndef test_complains_when_no_paths(capsys: pytest.CaptureFixture[str]) -> None:\n    with pytest.raises(SystemExit) as ei:\n        main([])\n    assert ei.value.code == 2\n    assert \"the following arguments are required\" in capsys.readouterr().err\n",
+        "utils/bump_version.py": "# mypy: ignore\n# ruff: noqa\nimport re\nimport subprocess\nimport sys\n\nhow = sys.argv[1]\n\nwith open(\"pyproject.toml\", encoding=\"utf-8\") as f:\n    content = f.read()\nold_version = re.search(r'version = \"(.*)\"', content).group(1)\nversion = old_version.split(\".\")\nif how == \"patch\":\n    version = \".\".join(version[:-1] + [str(int(version[-1]) + 1)])\nelif how == \"minor\":\n    version = \".\".join(version[:-2] + [str(int(version[-2]) + 1), \"0\"])\nelif how == \"major\":\n    version = \".\".join([str(int(version[0]) + 1), \"0\", \"0\"])\ncontent = content.replace(f'version = \"{old_version}\"', f'version = \"{version}\"')\nwith open(\"pyproject.toml\", \"w\", encoding=\"utf-8\") as f:\n    f.write(content)\n\nwith open(\"README.md\", encoding=\"utf-8\") as f:\n    content = f.read()\ncontent = content.replace(\n    f\"rev: {old_version}\",\n    f\"rev: {version}\",\n)\nwith open(\"README.md\", \"w\", encoding=\"utf-8\") as f:\n    f.write(content)\n\nsubprocess.run([\"git\", \"commit\", \"-a\", \"-m\", f\"Bump version to {version}\"])\nsubprocess.run([\"git\", \"tag\", \"-a\", version, \"-m\", version])\nsubprocess.run([\"git\", \"push\", \"--follow-tags\"])\n"
+      }
+    },
+    "head": {
+      "files": {
+        "auto_walrus.py": "from __future__ import annotations\n\nimport argparse\nimport ast\nimport dataclasses\nimport os\nimport pathlib\nimport re\nimport sys\nfrom typing import Any\nfrom typing import Iterable\nfrom typing import Sequence\nfrom typing import Tuple\n\nif sys.version_info >= (3, 11):  # pragma: no cover\n    import tomllib\nelse:  # pragma: no cover\n    import tomli as tomllib\n\nSEP_SYMBOLS = frozenset((\"(\", \")\", \",\", \":\"))\n# name, lineno, col_offset, end_lineno, end_col_offset\nToken = Tuple[str, int, int, int, int]\nSIMPLE_NODE = (ast.Name, ast.Constant)\nENDS_WITH_COMMENT = re.compile(r\"#.*$\")\nEXCLUDES = (\n    r\"/(\"\n    r\"\\.direnv|\\.eggs|\\.git|\\.hg|\\.ipynb_checkpoints|\\.mypy_cache|\\.nox|\\.svn|\"\n    r\"\\.tox|\\.venv|\"\n    r\"_build|buck-out|build|dist|venv\"\n    r\")/\"\n)\n\n\n@dataclasses.dataclass\nclass Config:\n    line_length: int\n    unsafe: bool = False\n\n\ndef name_lineno_coloffset_iterable(\n    tokens: Iterable[Token],\n) -> list[tuple[str, int, int]]:\n    return [(i[0], i[1], i[2]) for i in tokens]\n\n\ndef name_lineno_coloffset(tokens: Token) -> tuple[str, int, int]:\n    return (tokens[0], tokens[1], tokens[2])\n\n\ndef is_simple_test(node: ast.AST) -> bool:\n    return isinstance(node, SIMPLE_NODE) or (\n        isinstance(node, ast.Compare)\n        and isinstance(node.left, SIMPLE_NODE)\n        and (all(isinstance(_node, SIMPLE_NODE) for _node in node.comparators))\n    )\n\n\ndef record_name_lineno_coloffset(\n    node: ast.Name,\n    end_lineno: int | None = None,\n    end_col_offset: int | None = None,\n) -> Token:\n    if end_lineno is None:\n        assert node.end_lineno is not None\n        _end_lineno = node.end_lineno\n    else:\n        _end_lineno = end_lineno\n    if end_col_offset is None:\n        assert node.end_col_offset is not None\n        _end_col_offset = node.end_col_offset\n    else:\n        _end_col_offset = end_col_offset\n    return (\n        node.id,\n        node.lineno,\n        node.col_offset,\n        _end_lineno,\n        _end_col_offset,\n    )\n\n\ndef find_names(\n    node: ast.AST,\n    end_lineno: int | None = None,\n    end_col_offset: int | None = None,\n) -> set[Token]:\n    names = set()\n    for _node in ast.walk(node):\n        if isinstance(_node, ast.Name):\n            names.add(\n                record_name_lineno_coloffset(\n                    _node,\n                    end_lineno,\n                    end_col_offset,\n                ),\n            )\n    return names\n\n\ndef process_if(\n    node: ast.If,\n    in_body_vars: dict[Token, set[Token]],\n) -> set[Token]:\n    _names = find_names(node.test)\n    _body_names = {_name for _body in node.body for _name in find_names(_body)}\n    for _name in _names:\n        in_body_vars[_name] = _body_names\n    return _names\n\n\ndef process_assign(\n    node: ast.Assign,\n    assignments: set[Token],\n    related_vars: dict[str, list[Token]],\n) -> None:\n    if len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):\n        target = node.targets[0]\n        assignments.add(\n            record_name_lineno_coloffset(\n                target,\n                node.end_lineno,\n                node.end_col_offset,\n            ),\n        )\n        related_vars[target.id] = list(find_names(node.value))\n\n\ndef is_walrussable(\n    _assignment: Token,\n    _if_statement: Token,\n    sorted_names: list[Token],\n    assignment_idx: int,\n    if_statement_idx: int,\n    _other_assignments: list[Token],\n    _other_usages: list[Token],\n    names: set[Token],\n    in_body_vars: dict[Token, set[Token]],\n) -> bool:\n    return (\n        # check name doesn't appear between assignment and if statement\n        _assignment[0]\n        not in [sorted_names[i][0] for i in range(assignment_idx + 1, if_statement_idx)]\n        # check it's the variable's only assignment\n        and (len(_other_assignments) == 1)\n        # check this is the first usage of this name\n        and (\n            name_lineno_coloffset(\n                _other_usages[0],\n            )\n            == name_lineno_coloffset(_assignment)\n        )\n        # check it's used at least somewhere else\n        and (len(_other_usages) > 2)\n        # check it doesn't appear anywhere else\n        and not [\n            i\n            for i in names\n            if (\n                name_lineno_coloffset(i)\n                not in name_lineno_coloffset_iterable(in_body_vars[_if_statement])\n            )\n            and (\n                name_lineno_coloffset(\n                    i,\n                )\n                != name_lineno_coloffset(_assignment)\n            )\n            and (\n                name_lineno_coloffset(\n                    i,\n                )\n                != name_lineno_coloffset(_if_statement)\n            )\n            and i[0] == _assignment[0]\n        ]\n    )\n\n\ndef related_vars_are_unused(\n    related_vars: dict[str, list[Token]],\n    name: str,\n    sorted_names: list[Token],\n    assignment_idx: int,\n    if_statement_idx: int,\n) -> bool:\n    # Check that names which appear in right hand side of\n    # assignment aren't used between assignment and if-statement.\n    related = related_vars[name]\n    should_break = False\n    for rel in related:\n        usages = [i for i in sorted_names if i[0] == rel[0] if i != rel]\n        for usage in usages:\n            rel_used_idx = name_lineno_coloffset_iterable(\n                sorted_names,\n            ).index(name_lineno_coloffset(usage))\n            if assignment_idx < rel_used_idx < if_statement_idx:\n                should_break = True\n    return not should_break\n\n\ndef visit_function_def(\n    node: ast.FunctionDef,\n    config: Config,\n) -> list[tuple[Token, Token]]:\n    names = set()\n    assignments: set[Token] = set()\n    ifs = set()\n    for _node in ast.walk(node):\n        if isinstance(_node, ast.Name):\n            names.add(record_name_lineno_coloffset(_node))\n\n    related_vars: dict[str, list[Token]] = {}\n    in_body_vars: dict[Token, set[Token]] = {}\n\n    for _node in ast.walk(node) if config.unsafe else node.body:\n        if isinstance(_node, ast.Assign):\n            process_assign(_node, assignments, related_vars)\n        elif isinstance(_node, ast.If):\n            if is_simple_test(_node.test):\n                ifs.update(process_if(_node, in_body_vars))\n            for __node in _node.orelse:\n                if isinstance(__node, ast.If) and is_simple_test(__node.test):\n                    ifs.update(process_if(__node, in_body_vars))\n\n    sorted_names = sorted(names, key=lambda x: (x[1], x[2]))\n    sorted_assignments = sorted(assignments, key=lambda x: (x[1], x[2]))\n    sorted_ifs = sorted(ifs, key=lambda x: (x[1], x[2]))\n    walrus = []\n\n    for _assignment in sorted_assignments:\n        _if_statements = [i for i in sorted_ifs if i[0] == _assignment[0]]\n        if len(_if_statements) != 1:\n            continue\n        _if_statement = _if_statements[0]\n        assignment_idx = name_lineno_coloffset_iterable(\n            sorted_names,\n        ).index(name_lineno_coloffset(_assignment))\n        if_statement_idx = name_lineno_coloffset_iterable(\n            sorted_names,\n        ).index(name_lineno_coloffset(_if_statement))\n        _other_assignments = [i for i in sorted_assignments if i[0] == _assignment[0]]\n        _other_usages = [i for i in sorted_names if i[0] == _assignment[0]]\n        if is_walrussable(\n            _assignment,\n            _if_statement,\n            sorted_names,\n            assignment_idx,\n            if_statement_idx,\n            _other_assignments,\n            _other_usages,\n            names,\n            in_body_vars,\n        ) and related_vars_are_unused(\n            related_vars,\n            _assignment[0],\n            sorted_names,\n            assignment_idx,\n            if_statement_idx,\n        ):\n            walrus.append((_assignment, _if_statement))\n    return walrus\n\n\ndef auto_walrus(\n    content: str,\n    config: Config,\n) -> str | None:\n    lines = content.splitlines()\n    try:\n        tree = ast.parse(content)\n    except SyntaxError:  # pragma: no cover\n        return None\n\n    walrus_set: set[tuple[Token, Token]] = set()\n    for node in ast.walk(tree):\n        if isinstance(node, ast.FunctionDef):\n            walrus_set.update(visit_function_def(node, config))\n    lines_to_remove = []\n    walruses = sorted(walrus_set, key=lambda x: (-x[1][1], -x[1][2]))\n\n    if not walruses:\n        return None\n\n    for _assignment, _if_statement in walruses:\n        if _assignment[1] != _assignment[3]:\n            continue\n        txt = lines[_assignment[1] - 1][_assignment[2] : _assignment[4]]\n        if txt.count(\"=\") > 1:\n            continue\n        line = lines[_if_statement[1] - 1]\n        left_bit = line[: _if_statement[2]]\n        right_bit = line[_if_statement[4] :]\n        no_paren = any(left_bit.endswith(i) for i in SEP_SYMBOLS) and any(\n            right_bit.startswith(i) for i in SEP_SYMBOLS\n        )\n        replace = txt.replace(\"=\", \":=\")\n        if no_paren:\n            line_with_walrus = left_bit + replace + right_bit\n        else:\n            line_with_walrus = left_bit + \"(\" + replace + \")\" + right_bit\n        if len(line_with_walrus) > config.line_length:\n            # don't rewrite if it would split over multiple lines\n            continue\n        # replace assignment\n        line_without_assignment = (\n            f\"{lines[_assignment[1] - 1][: _assignment[2]]}\"\n            f\"{lines[_assignment[1] - 1][_assignment[4] :]}\"\n        )\n        if (ENDS_WITH_COMMENT.search(lines[_assignment[1] - 1]) is not None) or (\n            ENDS_WITH_COMMENT.search(lines[_if_statement[1] - 1]) is not None\n        ):\n            continue\n        lines[_assignment[1] - 1] = line_without_assignment\n        # add walrus\n        lines[_if_statement[1] - 1] = line_with_walrus\n        # remove empty line\n        if not lines[_assignment[1] - 1].strip():\n            lines_to_remove.append(_assignment[1] - 1)\n\n    newlines = [\n        line\n        for i, line in enumerate(\n            lines,\n        )\n        if i not in lines_to_remove\n    ]\n    newcontent = \"\\n\".join(newlines)\n    if newcontent and content.endswith(\"\\n\"):\n        newcontent += \"\\n\"\n    if newcontent != content:\n        return newcontent\n    return None\n\n\ndef _get_config(paths: list[pathlib.Path]) -> dict[str, Any]:\n    \"\"\"Get the configuration from a config file.\n\n    Search for a pyproject.toml in common parent directories\n    of the given list of paths.\n    \"\"\"\n    root = pathlib.Path(os.path.commonpath(paths))\n    root = root.parent if root.is_file() else root\n\n    while root != root.parent:\n        config_file = root / \"pyproject.toml\"\n        if config_file.is_file():\n            config = tomllib.loads(config_file.read_text())\n            config = config.get(\"tool\", {}).get(\"auto-walrus\", {})\n            if config:\n                return config\n\n        root = root.parent\n\n    return {}\n\n\ndef main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"paths\", nargs=\"+\", metavar=\"path\")\n    parser.add_argument(\n        \"--files\",\n        help=\"Regex pattern with which to match files to include\",\n        required=False,\n        default=r\"\",\n    )\n    parser.add_argument(\n        \"--exclude\",\n        help=\"Regex pattern with which to match files to exclude\",\n        required=False,\n        default=r\"^$\",\n    )\n    parser.add_argument(\n        \"--unsafe\",\n        action=\"store_true\",\n        help=\"Also process if statements inside other blocks (like for loops)\",\n    )\n    # black formatter's default\n    parser.add_argument(\"--line-length\", type=int, default=88)\n    args = parser.parse_args(argv)\n    paths = [pathlib.Path(path).resolve() for path in args.paths]\n\n    # Update defaults from pyproject.toml if present\n    defaults = {k.replace(\"-\", \"_\"): v for k, v in _get_config(paths).items()}\n    parser.set_defaults(**defaults)\n    args = parser.parse_args(argv)\n\n    ret = 0\n\n    config = Config(line_length=args.line_length, unsafe=args.unsafe)\n    for path in paths:\n        if path.is_file():\n            filepaths = iter((path,))\n        else:\n            filepaths = (\n                p\n                for p in path.rglob(\"*\")\n                if re.search(args.files, p.as_posix(), re.VERBOSE)\n                and not re.search(args.exclude, p.as_posix(), re.VERBOSE)\n                and not re.search(EXCLUDES, p.relative_to(path).as_posix())\n                and p.suffix == \".py\"\n            )\n\n        for filepath in filepaths:\n            try:\n                with open(filepath, encoding=\"utf-8\") as fd:\n                    content = fd.read()\n            except UnicodeDecodeError:\n                continue\n            new_content = auto_walrus(content, config)\n            if new_content is not None and content != new_content:\n                sys.stdout.write(f\"Rewriting {filepath}\\n\")\n                with open(filepath, \"w\", encoding=\"utf-8\") as fd:\n                    fd.write(new_content)\n                ret = 1\n    return ret\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n",
+        "tests/__init__.py": "",
+        "tests/main_test.py": "from __future__ import annotations\n\nimport pathlib\nfrom typing import Any\nfrom typing import List\nfrom typing import Tuple\n\nimport pytest\n\nfrom auto_walrus import Config\nfrom auto_walrus import auto_walrus\nfrom auto_walrus import main\n\n\n@pytest.mark.parametrize(\n    (\"src\", \"expected\"),\n    [\n        (\n            \"def foo():\\n    a = 0\\n    if a:\\n        print(a)\\n\",\n            \"def foo():\\n    if (a := 0):\\n        print(a)\\n\",\n        ),\n        (\n            \"def foo():\\n    a = 0\\n    if a > 3:\\n        print(a)\\n\",\n            \"def foo():\\n    if (a := 0) > 3:\\n        print(a)\\n\",\n        ),\n        (\n            \"def foo():\\n\"\n            \"    a = 0\\n\"\n            \"    if a:\\n\"\n            \"        print(a)\\n\"\n            \"    else:\\n\"\n            \"        pass\\n\",\n            \"def foo():\\n    if (a := 0):\\n        print(a)\\n    else:\\n        pass\\n\",\n        ),\n        (\n            \"def foo():\\n\"\n            \"    a = 0\\n\"\n            \"    if True:\\n\"\n            \"        print(1)\\n\"\n            \"    elif a:\\n\"\n            \"        print(a)\\n\",\n            \"def foo():\\n\"\n            \"    if True:\\n\"\n            \"        print(1)\\n\"\n            \"    elif (a := 0):\\n\"\n            \"        print(a)\\n\",\n        ),\n        (\n            \"def foo():\\n    a = 0\\n    print(0)\\n    if a:\\n        print(a)\\n\",\n            \"def foo():\\n    print(0)\\n    if (a := 0):\\n        print(a)\\n\",\n        ),\n        (\n            \"def foo():\\n    a = 0\\n    if (a):\\n        print(a)\\n\",\n            \"def foo():\\n    if (a := 0):\\n        print(a)\\n\",\n        ),\n        (\n            \"def foo():\\n    b = 0; a = 0\\n    if a:\\n        print(a)\\n\",\n            \"def foo():\\n    b = 0; \\n    if (a := 0):\\n        print(a)\\n\",\n        ),\n        (\n            \"def foo():\\n    a = 0\\n    if a:\\n        print(a)\",\n            \"def foo():\\n    if (a := 0):\\n        print(a)\",\n        ),\n        (\n            \"def foo():\\n\"\n            \"    a = 0\\n\"\n            \"    if a:\\n\"\n            \"        print(a)\\n\"\n            \"    if (b := 3) > 0:\\n\"\n            \"        print(b)\\n\",\n            \"def foo():\\n\"\n            \"    if (a := 0):\\n\"\n            \"        print(a)\\n\"\n            \"    if (b := 3) > 0:\\n\"\n            \"        print(b)\\n\",\n        ),\n        (\n            \"def foo():\\n\"\n            \"    a = 0\\n\"\n            \"    if np.sin(b) + np.cos(b) < np.tan(b):\\n\"\n            \"        pass\\n\"\n            \"    elif a:\\n\"\n            \"        print(a)\\n\",\n            \"def foo():\\n\"\n            \"    if np.sin(b) + np.cos(b) < np.tan(b):\\n\"\n            \"        pass\\n\"\n            \"    elif (a := 0):\\n\"\n            \"        print(a)\\n\",\n        ),\n    ],\n)\ndef test_rewrite(src: str, expected: str) -> None:\n    ret = auto_walrus(src, Config(line_length=88))\n    assert ret == expected\n\n\n@pytest.mark.parametrize(\n    \"src\",\n    [\n        \"def foo():\\n\"\n        \"    b = [0]\\n\"\n        \"    a = b[0]\\n\"\n        \"    b[0] = 1\\n\"\n        \"    if a:\\n\"\n        \"        print(a)\\n\",\n        \"def foo():\\n    a = 1\\n    a = 2\\n    if a:\\n        print(a)\\n\",\n        \"def foo():\\n    a = (\\n        0,)\\n    if a:\\n        print(a)\\n\",\n        \"def foo():\\n    a = (b==True)\\n    if a:\\n        print(a)\\n\",\n        \"def foo():\\n\"\n        \"    a = thequickbrownfoxjumpsoverthelazydog\\n\"\n        \"    if a:\\n\"\n        \"        print(a)\\n\",\n        \"def foo():\\n    a = 0  # no-walrus\\n    if a:\\n        print(a)\\n\",\n        \"def foo():\\n    a = 0\\n    if a:  # no-walrus\\n        print(a)\\n\",\n        \"n = 10\\nif foo(a := n+1):\\n    print(n)\\n\",\n        \"a = 0\\nif False and a:\\n    print(a)\\nelse:\\n    print(a)\\n\",\n        \"def foo():\\n    a = 1\\n    if a:\\n        print(a)\\n    a = 2\\n\",\n        \"def foo():\\n\"\n        \"    n = 10\\n\"\n        \"    if True:\\n\"\n        \"        pass\\n\"\n        \"    elif foo(a := n+1):\\n\"\n        \"        print(n)\\n\",\n        \"def foo():\\n    n = 10\\n    if n > np.sin(foo.bar.quox):\\n        print(n)\\n\",\n        \"def foo():\\n    n = 10\\n    if True or n > 3:\\n        print(n)\\n\",\n    ],\n)\ndef test_noop(src: str) -> None:\n    ret = auto_walrus(src, Config(line_length=40))\n    assert ret is None\n\n\n@pytest.mark.parametrize(\n    (\"src\", \"expected\"),\n    [\n        (\n            'def foo(data):\\n    if True:\\n        foo = data.get(\"blah\")\\n        if foo:\\n            return foo\\n    return data',\n            'def foo(data):\\n    if True:\\n        if (foo := data.get(\"blah\")):\\n            return foo\\n    return data',\n        ),\n        # Nested functions - issue #89\n        (\n            \"def foo():\\n\"\n            \"    def bar():\\n\"\n            \"        def quox():\\n\"\n            \"            conn_time_zone = fetch_rel_time_zone(df.native)\\n\"\n            \"            if conn_time_zone != time_zone:\\n\"\n            \"                print(conn_time_zone)\\n\",\n            \"def foo():\\n\"\n            \"    def bar():\\n\"\n            \"        def quox():\\n\"\n            \"            if (conn_time_zone := fetch_rel_time_zone(df.native)) != time_zone:\\n\"\n            \"                print(conn_time_zone)\\n\",\n        ),\n    ],\n)\ndef test_rewrite_unsafe(src: str, expected: str) -> None:\n    ret = auto_walrus(src, Config(line_length=88, unsafe=True))\n    assert ret == expected\n\n\nProjectDirT = Tuple[pathlib.Path, List[pathlib.Path]]\n\nSRC_ORIG = \"def foo():\\n    a = 0\\n    if a:\\n        print(a)\\n\"\nSRC_CHANGED = \"def foo():\\n    if (a := 0):\\n        print(a)\\n\"\n\n\n@pytest.fixture\ndef project_dir(request: Any, tmp_path: pathlib.Path) -> ProjectDirT:\n    # tmp_path will be the root of the project, e.g.:\n    # tmp_path\n    # ├── submodule1/\n    # |   ├── submodule2/\n    # |   |   └── a.py\n    # |   └── b.py\n    # ├── submodule3/\n    # |   └── c.py\n    # └── pyproject.toml\n\n    if project_dir_name := request.node.get_closest_marker(\"project_dir_name\"):\n        tmp_path = tmp_path / project_dir_name.args[0]\n        tmp_path.mkdir(parents=True)\n\n    if config_content := request.node.get_closest_marker(\"config_content\"):\n        (tmp_path / \"pyproject.toml\").write_text(config_content.args[0])\n\n    python_files = [\n        tmp_path / \"submodule1\" / \"submodule2\" / \"a.py\",\n        tmp_path / \"submodule1\" / \"b.py\",\n        tmp_path / \"submodule3\" / \"c.py\",\n    ]\n    for file_path in python_files:\n        file_path.parent.mkdir(parents=True, exist_ok=True)\n        file_path.write_text(SRC_ORIG)\n\n    return tmp_path, python_files\n\n\nPROJECT_CONFIG_EXCLUDE_A = '[tool.auto-walrus]\\nexclude = \"/a\"\\n'\n\n\n@pytest.mark.config_content(PROJECT_CONFIG_EXCLUDE_A)\ndef test_config_file_respected(project_dir: ProjectDirT) -> None:\n    project_root, files = project_dir\n    main([str(project_root)])\n    for file in files:\n        expected = SRC_ORIG if file.name == \"a.py\" else SRC_CHANGED\n        assert file.read_text() == expected, f\"Unexpected result for {file}\"\n\n\n@pytest.mark.config_content(PROJECT_CONFIG_EXCLUDE_A)\ndef test_config_file_overridden_by_cmdline(\n    project_dir: ProjectDirT,\n) -> None:\n    project_root, files = project_dir\n    main([\"--exclude\", \"/b\", str(project_root)])\n    for file in files:\n        expected = SRC_ORIG if file.name == \"b.py\" else SRC_CHANGED\n        assert file.read_text() == expected, f\"Unexpected result for {file}\"\n\n\n@pytest.mark.config_content(\"\\n\")\ndef test_config_file_no_auto_walrus(project_dir: ProjectDirT) -> None:\n    project_root, files = project_dir\n    main([str(project_root)])\n    for file in files:\n        assert file.read_text() == SRC_CHANGED, f\"Unexpected result for {file}\"\n\n\ndef test_config_file_missing(project_dir: ProjectDirT) -> None:\n    project_root, files = project_dir\n    main([str(project_root)])\n    for file in files:\n        assert file.read_text() == SRC_CHANGED, f\"Unexpected result for {file}\"\n\n\n@pytest.mark.project_dir_name(\"build/zoop\")\ndef test_project_in_subdirectory_that_would_be_ignored(project_dir: ProjectDirT) -> None:\n    project_root, files = project_dir\n    main([str(project_root)])\n    for file in files:\n        assert file.read_text() == SRC_CHANGED, f\"Unexpected result for {file}\"\n\n\ndef test_complains_when_no_paths(capsys: pytest.CaptureFixture[str]) -> None:\n    with pytest.raises(SystemExit) as ei:\n        main([])\n    assert ei.value.code == 2\n    assert \"the following arguments are required\" in capsys.readouterr().err\n",
+        "utils/bump_version.py": "# mypy: ignore\n# ruff: noqa\nimport re\nimport subprocess\nimport sys\n\nhow = sys.argv[1]\n\nwith open(\"pyproject.toml\", encoding=\"utf-8\") as f:\n    content = f.read()\nold_version = re.search(r'version = \"(.*)\"', content).group(1)\nversion = old_version.split(\".\")\nif how == \"patch\":\n    version = \".\".join(version[:-1] + [str(int(version[-1]) + 1)])\nelif how == \"minor\":\n    version = \".\".join(version[:-2] + [str(int(version[-2]) + 1), \"0\"])\nelif how == \"major\":\n    version = \".\".join([str(int(version[0]) + 1), \"0\", \"0\"])\ncontent = content.replace(f'version = \"{old_version}\"', f'version = \"{version}\"')\nwith open(\"pyproject.toml\", \"w\", encoding=\"utf-8\") as f:\n    f.write(content)\n\nwith open(\"README.md\", encoding=\"utf-8\") as f:\n    content = f.read()\ncontent = content.replace(\n    f\"rev: {old_version}\",\n    f\"rev: {version}\",\n)\nwith open(\"README.md\", \"w\", encoding=\"utf-8\") as f:\n    f.write(content)\n\nsubprocess.run([\"git\", \"commit\", \"-a\", \"-m\", f\"Bump version to {version}\"])\nsubprocess.run([\"git\", \"tag\", \"-a\", version, \"-m\", version])\nsubprocess.run([\"git\", \"push\", \"--follow-tags\"])\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "MarcoGorelli/auto-walrus",
+  "repository_url": "https://github.com/MarcoGorelli/auto-walrus",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires = [\"hatchling\"]\nbuild-backend = \"hatchling.build\"\n\n[project]\nname = \"auto-walrus\"\nversion = \"0.4.0\"\nauthors = [\n  { name=\"Marco Gorelli\", email=\"33491632+MarcoGorelli@users.noreply.github.com\" },\n]\ndescription = \"Automatically apply the awesome walrus operator\"\nreadme = \"README.md\"\nrequires-python = \">=3.8\"\nclassifiers = [\n    \"Programming Language :: Python :: 3\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Operating System :: OS Independent\",\n]\ndependencies = [\n    'tomli; python_version<\"3.11\"',\n]\n\n[project.scripts]\nauto-walrus = \"auto_walrus:main\"\n\n[project.urls]\n\"Homepage\" = \"https://github.com/MarcoGorelli/auto-walrus\"\n\"Bug Tracker\" = \"https://github.com/MarcoGorelli/auto-walrus\"\n\n[tool.ruff]\nline-length = 90\nfix = true\ntarget-version = \"py38\"\n\nlint.select = [\n  \"ALL\",\n]\nlint.ignore = [\n  'A001',\n  'A003',\n  'ANN101',\n  'ANN401',\n  'ARG002',  # todo: enable\n  'ARG003',  # todo: enable\n  'C901',\n  'COM812',\n  'D',\n  'DTZ',\n  'E501',\n  'EM101',  # todo: enable\n  'ERA001',  # todo: enable\n  'FBT003',  # todo: enable\n  'FIX',\n  'ICN001',\n  'ISC001',\n  'PD',\n  'PLR0911',\n  'PLR0912',\n  'PLR5501',\n  'PLR2004',\n  'PT011',\n  'PTH',\n  'RET505',\n  'S',\n  'SLF001',\n  'TD',\n  'TRY003',  # todo: enable\n  'TRY004'\n]\n\n[tool.ruff.lint.isort]\nforce-single-line = true\n\n[tool.black]\nline-length = 90\n\n[tool.pytest.ini_options]\nfilterwarnings = [\n  \"error\",\n  'ignore:distutils Version classes are deprecated:DeprecationWarning',\n]\nxfail_strict = true\nmarkers = [\"config_content\", \"project_dir_name\"]\n\n[tool.coverage.run]\nplugins = [\"covdefaults\"]\n\n[tool.coverage.report]\nexclude_also = [\n  \"> POLARS_VERSION\",\n  \"if sys.version_info() <\",\n]\n\n[tool.mypy]\nstrict = true\n\n",
+      "requirements-dev.txt": "covdefaults\npytest\npytest-cov\npytest-randomly\n",
+      "tox.ini": "[tox]\nenvlist = py{38,39,310,311,312,313,314}\n\n[testenv]\ndeps =\n    -rrequirements-dev.txt\ncommands =\n    coverage erase\n    coverage run -m pytest {posargs:tests -vv -W error}\n    coverage xml\n    coverage report --show-missing\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires = [\"hatchling\"]\nbuild-backend = \"hatchling.build\"\n\n[project]\nname = \"auto-walrus\"\nversion = \"0.4.0\"\nauthors = [\n  { name=\"Marco Gorelli\", email=\"33491632+MarcoGorelli@users.noreply.github.com\" },\n]\ndescription = \"Automatically apply the awesome walrus operator\"\nreadme = \"README.md\"\nrequires-python = \">=3.8\"\nclassifiers = [\n    \"Programming Language :: Python :: 3\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Operating System :: OS Independent\",\n]\ndependencies = [\n    'tomli; python_version<\"3.11\"',\n]\n\n[project.scripts]\nauto-walrus = \"auto_walrus:main\"\n\n[project.urls]\n\"Homepage\" = \"https://github.com/MarcoGorelli/auto-walrus\"\n\"Bug Tracker\" = \"https://github.com/MarcoGorelli/auto-walrus\"\n\n[tool.ruff]\nline-length = 90\nfix = true\ntarget-version = \"py38\"\n\nlint.select = [\n  \"ALL\",\n]\nlint.ignore = [\n  'A001',\n  'A003',\n  'ANN101',\n  'ANN401',\n  'ARG002',  # todo: enable\n  'ARG003',  # todo: enable\n  'C901',\n  'COM812',\n  'D',\n  'DTZ',\n  'E501',\n  'EM101',  # todo: enable\n  'ERA001',  # todo: enable\n  'FBT003',  # todo: enable\n  'FIX',\n  'ICN001',\n  'ISC001',\n  'PD',\n  'PLR0911',\n  'PLR0912',\n  'PLR5501',\n  'PLR2004',\n  'PT011',\n  'PTH',\n  'RET505',\n  'S',\n  'SLF001',\n  'TD',\n  'TRY003',  # todo: enable\n  'TRY004'\n]\n\n[tool.ruff.lint.isort]\nforce-single-line = true\n\n[tool.black]\nline-length = 90\n\n[tool.pytest.ini_options]\nfilterwarnings = [\n  \"error\",\n  'ignore:distutils Version classes are deprecated:DeprecationWarning',\n]\nxfail_strict = true\nmarkers = [\"config_content\", \"project_dir_name\"]\n\n[tool.coverage.run]\nplugins = [\"covdefaults\"]\n\n[tool.coverage.report]\nexclude_also = [\n  \"> POLARS_VERSION\",\n  \"if sys.version_info() <\",\n]\n\n[tool.mypy]\nstrict = true\n\n",
+      "requirements-dev.txt": "covdefaults\npytest\npytest-cov\npytest-randomly\n",
+      "tox.ini": "[tox]\nenvlist = py{38,39,310,311,312,313,314}\n\n[testenv]\ndeps =\n    -rrequirements-dev.txt\ncommands =\n    coverage erase\n    coverage run -m pytest {posargs:tests -vv -W error}\n    coverage xml\n    coverage report --show-missing\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBmZjFkNWJlZjhhNTIyOWI1NDczZTllY2IxNGQzZDZhYjI4OWUyYmRlCnBhcmVudCA0N2Y3OTk3OTNhNmM5ZDUwOWViYzVjNDhhODZkZmRhNjJjYTVhNDYyCmF1dGhvciBNYXJjbyBHb3JlbGxpIDwzMzQ5MTYzMitNYXJjb0dvcmVsbGlAdXNlcnMubm9yZXBseS5naXRodWIuY29tPiAxNzcwMDQwOTM1ICswMDAwCmNvbW1pdHRlciBNYXJjbyBHb3JlbGxpIDwzMzQ5MTYzMitNYXJjb0dvcmVsbGlAdXNlcnMubm9yZXBseS5naXRodWIuY29tPiAxNzcwMDQwOTM1ICswMDAwCgpCdW1wIHZlcnNpb24gdG8gMC40LjAK",
+      "receipt": {
+        "commit": {
+          "message": "Bump version to 0.4.0\n",
+          "parents": [
+            {
+              "sha": "47f799793a6c9d509ebc5c48a86dfda62ca5a462"
+            }
+          ],
+          "sha": "d1f1f71b6e68e70cd0edaa073814bf5186e540f8",
+          "tree": {
+            "sha": "ff1d5bef8a5229b5473e9ecb14d3d6ab289e2bde"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "621241719cd09937d4c1cac0fb7143641de189221ac033c3f95252ba00195cb6",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2022, Marco Gorelli\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "auto_walrus.py": "a08ff5bf4f5a0fab6ebe05f3eff0478ba954b78c568238f149e4b3173fdd5983",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/main_test.py": "cf0081448b62465a4fccef434a007efa921760a5e74a0e7f17ab515396f8df2c",
+          "utils/bump_version.py": "de1806b733e692b3956527d98f852dbec817fe58ea3aac06008d3dfd676cd6a7"
+        },
+        "tree": {
+          "sha": "ff1d5bef8a5229b5473e9ecb14d3d6ab289e2bde",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "85d97f9636a8bade04321644208e329a18fe6cf3",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yml",
+              "sha": "be006de9a1ae3b9628e796c74277cd6d61e0a34a",
+              "size": 579,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "097bf13afbbf7b585b362cd06d6d2b7d74a35216",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish_to_pypi.yml",
+              "sha": "7145fe84d5cba0b0834c40a7f4e972294d4585ff",
+              "size": 2748,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/tox.yml",
+              "sha": "29ebe25b12fd7a06fe990804f65cdef2b88e713a",
+              "size": 893,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "470ea67b3c2bc45fb7e03597aab6f90b5a242600",
+              "size": 69,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "e1b6217c08fa3c23bc77ffe15952664f5a599752",
+              "size": 527,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-hooks.yaml",
+              "sha": "68896d3c5d37f57e877a82586d5c63a3b70e8a77",
+              "size": 162,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "3795c9b803923de9b8396d903764fafa7b906b2f",
+              "size": 1071,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "ac77559e0874f79be19c1dbd0d20c3c45a79010f",
+              "size": 2377,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "auto_walrus.py",
+              "sha": "35cec8fcf1518c3b586a2f5aa0328c1896dd449a",
+              "size": 12958,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "fabc425be95c12a65b76f5af14c3b8307390aeab",
+              "size": 1708,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-dev.txt",
+              "sha": "cc0df8ab71772fc6a538755f3da73954089d876d",
+              "size": 46,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "279a648ba791dbb61f850692837971e48faaf31d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/main_test.py",
+              "sha": "cc4355028b6d60c5410c4fe6a48b2d8e793a3cb1",
+              "size": 7747,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "d3b76d67f531d106df468f69502e1d02065b1deb",
+              "size": 229,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "utils",
+              "sha": "f5d3e7dc0276a2e8101208c0eec6c6c1c935705d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "utils/bump_version.py",
+              "sha": "07942513b9026b8b69f5d95bae4eaa29b23b9f8c",
+              "size": 1089,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA0ZTc0MGU0YTU3NzE3YTI4N2E1ZjE2MzkzNmZiOGM3YzAyMDE4NmFiCnBhcmVudCBkMWYxZjcxYjZlNjhlNzBjZDBlZGFhMDczODE0YmY1MTg2ZTU0MGY4CnBhcmVudCBjOWZlNjczMDM2MWU4M2Q4ZDc1NGIxMjYxZTViYjlhYTY2MTg5ZTY2CmF1dGhvciBNYXJjbyBFZHdhcmQgR29yZWxsaSA8MzM0OTE2MzIrTWFyY29Hb3JlbGxpQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc3MDA0NDE2MCArMDAwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE3NzAwNDQxNjAgKzAwMDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzRmNCQUFCQ0FBUUJRSnBnTHNBQ1JDMWFRN3V1NVVobEFBQWo3d1FBSVQraHRVcC9iRjFaVGovT0Q2UVlLWmcKIFFFNjJzVlY4ZHlKeEpGdFpNdHVLTFhwbEZ2TmxaWHFxUWZJVDdmMFU5WHV0QWZ1UkNnYkh1aDdTTzYyNE5MYUkKIG1tbFZpZGs3QnNCTmNqUWFjUGVzZE11bk5rRDdjZkpDMlVwZjRrR2JycERsbmRuVUVIbmlIbTQrZjNMUExtZVMKIEEydzhIeGVFRGNVWXR6aXdSdUtzK1Q5Z2VaRTFjbEVPS2tXb053eTlRUDVuYkZTQlIxUmVBbWluWHF1c3NMcnUKIGRiaUpzM09kbFZPNzdyYVQ5YWQzMEhrT1lDdkdZT1VMMU4yLzl6S2NRMHNuRVVlRzRNWmFuNy9kWjl0TGx4M1oKIGd5MEw0bWhzUU0yVTYzM25BZTFvK0F5ckR4cTd4MVN0OE1TUGlDRHFEckV3WUd1WWw4MTZlUHVtTEJJUjNEdW8KIC8rT0FtQ2ttNVFZbktIYy9HdURjTTAxdEZDa0hPQlFoU0lnV20rSEh4N0FvbXF6VnR1ek15K1NrMjN0VXZ4S0IKIDJFWUJFY2Y0NC9xU2FYS3lyZmpHc21lalZ4SVBsUVZQaVJpRGVQRy9nSnNyRzNpVFh4WU00dy9MbUxZTFo3Q3oKIFVBS2ZXb0krVGtmYTc0RUNsblYvNDRiZDVFUGNXajZtbmV0V1ZHT3BJNUxBRHFNa0lFQ0hwNkhZWlRNQmMyaDUKIExNYXdpNEdpczZtKzdsM2NDTFdZNDJVbk91ZjhyVElISUF3M0xWNS9Jcmx3SWgvZWRHaDArMnMzM045N1JZaXEKIEZrYTlncWk0Y0YxaXVzaEZGLzlZcHdNNFpiNDlpVmlGdHVONFNyNnZWNU5LVTlxLzIrc3BqZG5HWnFyWU9IOE8KIGMxT1pnalRWbjlEczdBaWdoKyszCiA9Nk9KYQogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCiAKCk1lcmdlIHB1bGwgcmVxdWVzdCAjOTAgZnJvbSBha3gvYXZvaWQtZHVwbGljYXRlLXdhbHJ1cy1yZW1vdmFsCgpGaXggaW5jb3JyZWN0IHJld3JpdGUgd2l0aCAtLXVuc2FmZSBvbiBuZXN0ZWQgZnVuY3Rpb25z",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #90 from akx/avoid-duplicate-walrus-removal\n\nFix incorrect rewrite with --unsafe on nested functions",
+          "parents": [
+            {
+              "sha": "d1f1f71b6e68e70cd0edaa073814bf5186e540f8"
+            },
+            {
+              "sha": "c9fe6730361e83d8d754b1261e5bb9aa66189e66"
+            }
+          ],
+          "sha": "a32e14443fe820843437e667dc38e1e82b9f17d6",
+          "tree": {
+            "sha": "4e740e4a57717a287a5f163936fb8c7c020186ab"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "621241719cd09937d4c1cac0fb7143641de189221ac033c3f95252ba00195cb6",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2022, Marco Gorelli\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "auto_walrus.py": "f6630250e2a4bb570f0532a392622f5e148d97980c99c7aff6d209772235dff1",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/main_test.py": "db12d66484a8df5da292f0d3e1c6a4b6258d4f951710813d296f2708c6ae90ef",
+          "utils/bump_version.py": "de1806b733e692b3956527d98f852dbec817fe58ea3aac06008d3dfd676cd6a7"
+        },
+        "tree": {
+          "sha": "4e740e4a57717a287a5f163936fb8c7c020186ab",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "85d97f9636a8bade04321644208e329a18fe6cf3",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yml",
+              "sha": "be006de9a1ae3b9628e796c74277cd6d61e0a34a",
+              "size": 579,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "097bf13afbbf7b585b362cd06d6d2b7d74a35216",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish_to_pypi.yml",
+              "sha": "7145fe84d5cba0b0834c40a7f4e972294d4585ff",
+              "size": 2748,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/tox.yml",
+              "sha": "29ebe25b12fd7a06fe990804f65cdef2b88e713a",
+              "size": 893,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "470ea67b3c2bc45fb7e03597aab6f90b5a242600",
+              "size": 69,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "e1b6217c08fa3c23bc77ffe15952664f5a599752",
+              "size": 527,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-hooks.yaml",
+              "sha": "68896d3c5d37f57e877a82586d5c63a3b70e8a77",
+              "size": 162,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "3795c9b803923de9b8396d903764fafa7b906b2f",
+              "size": 1071,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "ac77559e0874f79be19c1dbd0d20c3c45a79010f",
+              "size": 2377,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "auto_walrus.py",
+              "sha": "4cbfe6eef40ce3707d734752d4fb2345d3838375",
+              "size": 12993,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "fabc425be95c12a65b76f5af14c3b8307390aeab",
+              "size": 1708,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-dev.txt",
+              "sha": "cc0df8ab71772fc6a538755f3da73954089d876d",
+              "size": 46,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "c286b190303d556e67425365b0c31c6146ce5288",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/main_test.py",
+              "sha": "f7bf66d31697d5d33429a2ae29b98a51b6c873b5",
+              "size": 8337,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "d3b76d67f531d106df468f69502e1d02065b1deb",
+              "size": 229,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "utils",
+              "sha": "f5d3e7dc0276a2e8101208c0eec6c6c1c935705d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "utils/bump_version.py",
+              "sha": "07942513b9026b8b69f5d95bae4eaa29b23b9f8c",
+              "size": 1089,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

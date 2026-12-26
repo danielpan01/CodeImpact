@@ -1,0 +1,552 @@
+{
+  "change_url": "https://github.com/syenchuk/smspdudecoder/commit/9a2283ec732227a4e2c94d11815ce609844ec55f",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_codecs.py::GSMEncodingTestCase.test_8chars",
+        "tests/test_codecs.py::GSMEncodingTestCase.test_8n_1_encode",
+        "tests/test_codecs.py::GSMEncodingTestCase.test_double_cr",
+        "tests/test_codecs.py::GSMEncodingTestCase.test_empty",
+        "tests/test_codecs.py::GSMEncodingTestCase.test_ext_alphabet",
+        "tests/test_codecs.py::GSMEncodingTestCase.test_extended",
+        "tests/test_codecs.py::GSMEncodingTestCase.test_hello",
+        "tests/test_codecs.py::GSMEncodingTestCase.test_long",
+        "tests/test_elements.py::NumberTestCase.test_empty",
+        "tests/test_elements.py::TypeOfAddressTestCase.test_decode_invalid_extension",
+        "tests/test_elements.py::TypeOfAddressTestCase.test_decode_invalid_npi",
+        "tests/test_elements.py::TypeOfAddressTestCase.test_encode_invalid_dict",
+        "tests/test_elements.py::TypeOfAddressTestCase.test_encode_invalid_npi",
+        "tests/test_elements.py::TypeOfAddressTestCase.test_encode_invalid_ton",
+        "tests/test_elements.py::TypeOfAddressTestCase.test_unknown"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 15,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_codecs.py::GSMEncodingTestCase.test_8chars",
+        "tests/test_codecs.py::GSMEncodingTestCase.test_8n_1_encode",
+        "tests/test_codecs.py::GSMEncodingTestCase.test_double_cr",
+        "tests/test_codecs.py::GSMEncodingTestCase.test_empty",
+        "tests/test_codecs.py::GSMEncodingTestCase.test_ext_alphabet",
+        "tests/test_codecs.py::GSMEncodingTestCase.test_extended",
+        "tests/test_codecs.py::GSMEncodingTestCase.test_hello",
+        "tests/test_codecs.py::GSMEncodingTestCase.test_long",
+        "tests/test_elements.py::NumberTestCase.test_empty",
+        "tests/test_elements.py::TypeOfAddressTestCase.test_decode_invalid_extension",
+        "tests/test_elements.py::TypeOfAddressTestCase.test_decode_invalid_npi",
+        "tests/test_elements.py::TypeOfAddressTestCase.test_encode_invalid_dict",
+        "tests/test_elements.py::TypeOfAddressTestCase.test_encode_invalid_npi",
+        "tests/test_elements.py::TypeOfAddressTestCase.test_encode_invalid_ton",
+        "tests/test_elements.py::TypeOfAddressTestCase.test_unknown"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 15,
+      "unparseable_files": []
+    }
+  },
+  "id": "life_number",
+  "inputs": {
+    "base": {
+      "files": {
+        "setup.py": "#!/usr/bin/env python\n\nfrom setuptools import setup\n\nwith open(\"README.md\", \"r\") as fh:\n    long_description = fh.read()\n\nif __name__ == '__main__':\n    setup(\n        name='smspdudecoder',\n        version='2.1.0',\n        url='https://github.com/qotto/smspdudecoder',\n        license='MIT',\n        author='Alexandre Syenchuk',\n        author_email='sacha@qotto.net',\n        description='Python SMS PDU Decoder',\n        long_description=long_description,\n        long_description_content_type=\"text/markdown\",\n        packages=['smspdudecoder'],\n        include_package_data=True,\n        zip_safe=False,\n        install_requires=[\n            'bitstring >= 3.1',\n            'pytz',\n        ],\n        classifiers=[\n            'Development Status :: 5 - Production/Stable',\n            'Intended Audience :: Developers',\n            'Intended Audience :: Telecommunications Industry',\n            'License :: OSI Approved :: MIT License',\n            'Topic :: Communications :: Telephony',\n            'Programming Language :: Python :: 3.7',\n            'Programming Language :: Python :: 3.8',\n            'Programming Language :: Python :: 3.9',\n            'Programming Language :: Python :: 3.10',\n        ],\n    )\n",
+        "smspdudecoder/__init__.py": "",
+        "smspdudecoder/codecs.py": "# Copyright (c) Qotto, 2018-2023\n# Open-source software, see LICENSE file for details\n\n\"\"\"\nImplementation of different codecs used in SMS PDUs, according to the GSM 03.38 specification.\n\"\"\"\n\nfrom binascii import hexlify\nfrom binascii import unhexlify\nfrom bitstring import BitStream\n\n__all__ = ['GSM', 'UCS2']\n\n\nclass GSM:\n    \"\"\"\n    GSM 7-bit SMS codec\n    \"\"\"\n    ALPHABET = (\n        '@£$¥èéùìòÇ\\nØø\\rÅåΔ_ΦΓΛΩΠΨΣΘΞ\\x1BÆæßÉ !\"#¤%&\\'()*+,-./0123456789:;<=>?'\n        '¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà'\n    )\n\n    ALPHABET_EXT = {\n        10: '\\f',\n        20: '^',\n        40: '{',\n        41: '}',\n        47: '\\\\',\n        60: '[',\n        61: '~',\n        62: ']',\n        64: '|',\n        101: '€',\n    }\n    ALPHABET_EXT_INV = dict([(v[1], v[0]) for v in ALPHABET_EXT.items()])\n\n    CHAR_EXT = 0x1B\n\n    @classmethod\n    def decode(cls, data: str, strip_padding: bool = False) -> str:\n        r\"\"\"\n        Returns decoded message from PDU string.\n\n        When strip_padding argument equals True, checks if the last symbol is a padding character (CR) and removes it.\n\n        For more details, read the ETSI GSM 03.38 specification (version 5.6.1) that can be found at:\n        https://www.etsi.org/deliver/etsi_i_ets/300900_300999/300900/03_60/ets_300900e03p.pdf\n\n        Some examples:\n\n        >>> GSM.decode('C8F71D14969741F977FD07')\n        'How are you?'\n\n        >>> GSM.decode('32D0A60C8287E5A0F63B3D07')\n        '2 € par mois'\n\n        Decodes without stripping the padding character:\n\n        >>> GSM.decode('AA58ACA6AA8D1A')\n        '*115*5#\\r'\n\n        Decodes the same PDU, and strips the padding character:\n\n        >>> GSM.decode('AA58ACA6AA8D1A', True)\n        '*115*5#'\n        \"\"\"\n        reversed_bits = BitStream(hex=cls.reversed_octets(data)).bin\n        septets = [int(reversed_bits[k:k+7], 2) for k in range(len(reversed_bits)-7, -1, -7)]\n        res = ''\n        is_extended = False\n        for char_index in septets:\n            if char_index == cls.CHAR_EXT:\n                is_extended = True\n                continue\n            if is_extended:\n                is_extended = False\n                res += cls.ALPHABET_EXT.get(char_index, ' ')\n            else:\n                res += cls.ALPHABET[char_index]\n\n        if strip_padding and len(septets) % 8 == 0 and res.endswith('\\r'):\n            return res[:-1]\n        return res\n\n    @classmethod\n    def encode(cls, data: str, with_padding: bool = False) -> str:\n        \"\"\"\n        Returns an encoded PDU string.\n\n        If the total number of characters to be sent equals to 8n + 7 where n ≥ 0, then there are 7 spare bits at the\n        end of the last octet. To avoid the situation where the receiving entity confuses these 7 zero bits as the @\n        character, a padding character (CR) can replace these empty bits.\n\n        If CR is intended to be the last character and the message (including the wanted <CR>) ends on an\n        octet boundary, then another CR can be added together with a padding bit 0.\n\n        For more details, read the ETSI GSM 03.38 specification (version 5.6.1) that can be found at:\n        https://www.etsi.org/deliver/etsi_i_ets/300900_300999/300900/03_60/ets_300900e03p.pdf\n\n        Set with_paddign to True in order to enable the use of this padding character.\n\n        Example:\n\n        >>> GSM.encode(\"hellohello\")\n        'E8329BFD4697D9EC37'\n\n        You can also use characters from the extended table:\n\n        >>> GSM.encode(\"2 € par mois\")\n        '32D0A60C8287E5A0F63B3D07'\n\n        Encodes 7 characters without padding:\n\n        >>> GSM.encode('1234567')\n        '31D98C56B3DD00'\n\n        Encodes 7 characters and uses padding:\n\n        >>> GSM.encode('1234567', with_padding=True)\n        '31D98C56B3DD1A'\n        \"\"\"\n        chars = list()\n        for char in data:\n            try:\n                # tries the standard alphabet\n                char_index = cls.ALPHABET.index(char)\n            except ValueError:\n                chars.append(cls.CHAR_EXT)\n                # tries the extended alphabet\n                try:\n                    char_index = cls.ALPHABET_EXT_INV[char]\n                except KeyError:\n                    char_index = cls.CHAR_EXT\n            if char_index == cls.CHAR_EXT:\n                raise ValueError(f\"Char \\\"{char}\\\" can not be encoded with the GSM 7-bit codec\")\n            chars.append(char_index)\n\n        if with_padding:\n            if len(chars) % 8 == 0 and data[-1:] == '\\r':\n                chars.append(cls.ALPHABET.index('\\r'))\n            if len(chars) % 8 == 7:\n                chars.append(cls.ALPHABET.index('\\r'))\n\n        res = '0' * (len(chars) % 8) + ''.join([f'{char:07b}' for char in chars][::-1])\n        return cls.reversed_octets(BitStream(bin=res).hex.upper())\n\n    @classmethod\n    def reversed_octets(cls, data: str) -> str:\n        \"\"\"\n        Reverses octets in a PDU string.\n\n        >>> GSM.reversed_octets(\"00F1F2F3\")\n        'F3F2F100'\n        \"\"\"\n        return ''.join([data[k:k+2] for k in range(0, len(data), 2)][::-1])\n\n\nclass UCS2:\n    \"\"\"\n    UCS-2 SMS codec.\n\n    This codec actually uses the UTF-16 extension, and doesn't warn if\n    some characters are out of the pure UCS-2 charset range.\n    \"\"\"\n    @classmethod\n    def encode(cls, data: str) -> str:\n        \"\"\"\n        Returns an encoded PDU string.\n\n        Example:\n\n        >>> UCS2.encode(\"Je pompe donc je suis.\")\n        '004A006500200070006F006D0070006500200064006F006E00630020006A006500200073007500690073002E'\n        \"\"\"\n        return hexlify(data.encode('utf-16be')).decode('ascii').upper()\n\n    @classmethod\n    def decode(cls, data: str) -> str:\n        \"\"\"\n        Returns decoded message from PDU string.\n\n        Example:\n\n        >>> UCS2.decode('004C006F00720065006D00200049007000730075006D')\n        'Lorem Ipsum'\n        \"\"\"\n        return unhexlify(data).decode('utf-16be')\n",
+        "smspdudecoder/easy.py": "# Copyright (c) Qotto, 2018-2023\n# Open-source software, see LICENSE file for details\n\nfrom io import StringIO\nfrom typing import Any, Dict\n\nfrom .fields import SMSDeliver, SMSSubmit\n\n__all__ = [\n    'read_incoming_sms',\n    'read_outgoing_sms',\n]\n\n\ndef read_incoming_sms(data: str) -> Dict[str, Any]:\n    sms = SMSDeliver.decode(StringIO(data))\n    sender = sms['sender']['number']\n    if sms['sender']['toa']['ton'] == 'international':\n        sender = '+' + sender\n    date = sms['scts']\n    content = sms['user_data']['data']\n    header = sms['user_data'].get('header')\n    partial: Any = False\n    if header:\n        for element in header.get('elements', list()):\n            if element['iei'] in [0x00, 0x08]:\n                el_data = element['data']\n                partial = {\n                    'reference': f\"{el_data['reference']}-{el_data['parts_count']}\",\n                    'parts_count': el_data['parts_count'],\n                    'part_number': el_data['part_number'],\n                }\n    return {\n        'date': date,\n        'sender': sender,\n        'content': content,\n        'partial': partial,\n    }\n\n\ndef read_outgoing_sms(data: str) -> Dict[str, Any]:\n    sms = SMSSubmit.decode(StringIO(data))\n    recipient = sms['recipient']['number']\n    if sms['recipient']['toa']['ton'] == 'international':\n        recipient = '+' + recipient\n    content = sms['user_data']['data']\n    return {\n        'recipient': recipient,\n        'content': content,\n    }\n",
+        "smspdudecoder/elements.py": "# Copyright (c) Qotto, 2018-2023\n# Open-source software, see LICENSE file for details\n\n\"\"\"\nVarious elements used in TP-DU, according to GSM 03.40.\n\nAll these elements are encoded in strings and decoded in native Python objects.\n\"\"\"\n\nfrom datetime import datetime\nfrom datetime import timedelta\nfrom datetime import timezone\nfrom io import StringIO\nfrom typing import Dict\n\nimport pytz\n\nfrom bitstring import BitStream\n\n__all__ = [\n    'Date',\n    'Number',\n    'TypeOfAddress',\n]\n\n\ndef swap_nibbles(data: str) -> str:\n    \"\"\"\n    Swaps nibbles (semi-octets) in the PDU hex string and returns the result.\n\n    Example:\n\n    >>> swap_nibbles('0123')\n    '1032'\n    \"\"\"\n    res = ''\n    for k in range(0, len(data), 2):\n        res += data[k+1] + data[k]\n    return res\n\n\nclass Date:\n    \"\"\"\n    Date representation.\n    \"\"\"\n    @classmethod\n    def decode(cls, data: str) -> datetime:\n        \"\"\"\n        Returns a datetime object, read from the PDU.\n        Keep in mind that the resulting datetime is timezone-aware and always converted to UTC.\n\n        Examples:\n\n        >>> Date.decode('70402132522400')\n        datetime.datetime(2007, 4, 12, 23, 25, 42, tzinfo=datetime.timezone.utc)\n\n        The same date, with a different offset, results in a different UTC date:\n\n        >>> Date.decode('70402132522423')\n        datetime.datetime(2007, 4, 12, 15, 25, 42, tzinfo=datetime.timezone.utc)\n\n        And negative offsets are supported too:\n\n        >>> Date.decode('3130523210658A')\n        datetime.datetime(2013, 3, 26, 6, 1, 56, tzinfo=datetime.timezone.utc)\n\n        >>> (Date.decode('11101131522400') - Date.decode('11101131521440')).total_seconds()\n        3601.0\n        \"\"\"\n        io_data = StringIO(swap_nibbles(data))\n        year = 2000 + int(io_data.read(2))\n        month = int(io_data.read(2))\n        day = int(io_data.read(2))\n        hour = int(io_data.read(2))\n        minute = int(io_data.read(2))\n        second = int(io_data.read(2))\n        tz_data = int(io_data.read(2), 16)\n        tz_multiplier = -1 if tz_data & 0x80 else +1\n        tz_offset_abs = int(f'{tz_data&0x7f:x}')\n        tz_delta = timedelta(minutes=15*tz_multiplier*tz_offset_abs)\n        local_date = datetime(year, month, day, hour, minute, second, tzinfo=timezone(tz_delta))\n        return local_date.astimezone(timezone.utc)\n\n    @classmethod\n    def encode(cls, date: datetime) -> str:\n        \"\"\"\n        Returns a PDU hex string representating the date.\n\n        If the date is not timezone-aware, UTC timezone is used by default.\n\n        >>> Date.encode(datetime(2018, 1, 1))\n        '81101000000000'\n\n        >>> Date.encode(pytz.timezone('Europe/Paris').localize(datetime(2020, 1, 29, 13, 25, 41)))\n        '02109231521440'\n\n        >>> Date.encode(pytz.timezone('US/Pacific').localize(datetime(2013, 3, 25, 23, 1, 56)))\n        '3130523210658a'\n        \"\"\"\n        result = date.strftime('%y%m%d%H%M%S')\n        tz_delta = date.utcoffset()\n        if tz_delta is None:\n            tz_delta_seconds = 0.0\n        else:\n            tz_delta_seconds = tz_delta.total_seconds()\n        tz_delta_gsm = int(str(int(abs(tz_delta_seconds) / 60 / 15)), 16)\n        if tz_delta_seconds < 0:\n            tz_delta_gsm |= 0x80\n        result += f'{tz_delta_gsm:02x}'\n        return swap_nibbles(result)\n\n\nclass Number:\n    \"\"\"\n    Telephone number representation.\n    \"\"\"\n    @classmethod\n    def decode(cls, data: str) -> str:\n        \"\"\"\n        Decodes a telephone number from PDU hex string.\n\n        Example:\n\n        >>> Number.decode('5155214365F7')\n        '15551234567'\n        >>> Number.decode('1032547698')\n        '0123456789'\n        \"\"\"\n        data = swap_nibbles(data)\n        if data[-1:] == 'F':\n            data = data[:-1]\n        return data\n\n    @classmethod\n    def encode(cls, data: str) -> str:\n        \"\"\"\n        Encodes a telephone number as a PDU hex string.\n\n        Example:\n\n        >>> Number.encode('15551234567')\n        '5155214365F7'\n        >>> Number.encode('0123456789')\n        '1032547698'\n        \"\"\"\n        if len(data) % 2:\n            data += 'F'\n        return swap_nibbles(data)\n\n\nclass TypeOfAddress:\n    \"\"\"\n    Type Of Address representation.\n    \"\"\"\n    TON = {\n        0b000: 'unknown',\n        0b001: 'international',\n        0b010: 'national',\n        0b011: 'specific',\n        0b100: 'subscriber',\n        0b101: 'alphanumeric',\n        0b110: 'abbreviated',\n        0b111: 'extended',\n    }\n    TON_INV = dict([(v[1], v[0]) for v in TON.items()])\n\n    NPI = {\n        0b0000: 'unknown',\n        0b0001: 'isdn',\n        0b0011: 'data',\n        0b0100: 'telex',\n        0b0101: 'specific1',\n        0b0110: 'specific2',\n        0b1000: 'national',\n        0b1001: 'private',\n        0b1010: 'ermes',\n        0b1111: 'extended',\n    }\n    NPI_INV = dict([(v[1], v[0]) for v in NPI.items()])\n\n    @classmethod\n    def decode(cls, data: str) -> Dict[str, str]:\n        \"\"\"\n        Decodes the Type Of Address octet. Returns a dictionary.\n\n        Example:\n\n        >>> TypeOfAddress.decode('91')\n        {'ton': 'international', 'npi': 'isdn'}\n        \"\"\"\n        io_data = BitStream(hex=data)\n        first_bit = io_data.read('bool')\n        if not first_bit:\n            raise ValueError(\"Invalid first bit of the Type Of Address octet\")\n        # Type Of Number\n        ton = cls.TON.get(io_data.read('bits:3').uint)\n        if ton is None:\n            assert False, \"Type-Of-Number bits should be exaustive\"\n            raise ValueError(\"Invalid Type Of Number bits\")\n        # Numbering Plan Identification\n        npi =  cls.NPI.get(io_data.read('bits:4').uint)\n        if npi is None:\n            raise ValueError(\"Invalid Numbering Plan Identification bits\")\n        return {\n            'ton': ton,\n            'npi': npi,\n        }\n\n    @classmethod\n    def encode(cls, data: Dict[str, str]) -> str:\n        \"\"\"\n        Encodes the Type Of Address dictionary, and returns a PDU hex string.\n\n        Example:\n\n        >>> TypeOfAddress.encode({'ton': 'international', 'npi': 'isdn'})\n        '91'\n        \"\"\"\n        ton = cls.TON_INV.get(data.get('ton'))\n        npi = cls.NPI_INV.get(data.get('npi'))\n        if ton is None:\n            raise ValueError(\"Invalid Type Of Address\")\n        if npi is None:\n            raise ValueError(\"Invalid Numbering Plan Identification\")\n        return f'{0x80 | (ton << 4) | npi:02x}'\n",
+        "smspdudecoder/fields.py": "# Copyright (c) Qotto, 2018-2023\n# Open-source software, see LICENSE file for details\n\n\"\"\"\nTP-DU fields according to GSM 03.40.\n\nUnlike elements, fields represent independent datagram chunks, and are decoded from a file-like object.\n\nFields may contain one or multiple elements.\n\"\"\"\n\nfrom .codecs import GSM\nfrom .codecs import UCS2\nfrom .elements import Date\nfrom .elements import Number\nfrom .elements import TypeOfAddress\nfrom binascii import unhexlify\nfrom bitstring import BitStream\nfrom io import StringIO\n\nfrom typing import Any, Dict\n\n\nclass Address:\n    \"\"\"\n    GSM address representation. Typically a telephone number, or an alphanumeric identifier.\n    \"\"\"\n    @classmethod\n    def decode(cls, pdu_data: StringIO) -> Dict[str, Any]:\n        \"\"\"\n        Decodes an address from PDU.\n\n        Example:\n\n        >>> Address.decode(StringIO('0B915155214365F7'))\n        {'length': 11, 'toa': {'ton': 'international', 'npi': 'isdn'}, 'number': '15551234567'}\n\n        An address can also be alphanumeric:\n\n        >>> Address.decode(StringIO('0BD0CDE6DB5DCE03'))\n        {'length': 11, 'toa': {'ton': 'alphanumeric', 'npi': 'unknown'}, 'number': 'MMoney'}\n\n        Or contain extended characters\n\n        >>> Address.decode(StringIO('14D0C4F23C7D760390EF7619'))\n        {'length': 20, 'toa': {'ton': 'alphanumeric', 'npi': 'unknown'}, 'number': 'Design@Home'}\n        \"\"\"\n        length = int(pdu_data.read(2), 16)\n        toa = TypeOfAddress.decode(pdu_data.read(2))\n        encoded_number = pdu_data.read(length + length % 2)\n        if toa['ton'] == 'alphanumeric':\n            number = GSM.decode(encoded_number)\n        else:\n            number = Number.decode(encoded_number)\n        return {\n            'length': length,\n            'toa': toa,\n            'number': number,\n        }\n\n\nclass SMSC:\n    \"\"\"\n    SMS-C datagram.\n    \"\"\"\n    @classmethod\n    def decode(cls, pdu_data: StringIO):\n        \"\"\"\n        Decodes the SMS-C information PDU.\n\n        Example:\n\n        >>> SMSC.decode(StringIO('07912299976758F2'))\n        {'length': 7, 'toa': {'ton': 'international', 'npi': 'isdn'}, 'number': '22997976852'}\n        \"\"\"\n        length = int(pdu_data.read(2), 16)\n        if not length:\n            return {\n                'length': 0,\n                'toa': None,\n                'number': None,\n            }\n\n        toa = TypeOfAddress.decode(pdu_data.read(2))\n        encoded_number = pdu_data.read(2*(length-1))\n        if toa['ton'] == 'alphanumeric':\n            number = GSM.decode(encoded_number)\n        else:\n            number = Number.decode(encoded_number)\n        return {\n            'length': length,\n            'toa': toa,\n            'number': number,\n        }\n\n\nclass PDUHeader:\n    \"\"\"\n    Describes the incomming TPDU header of SM-TP\n    \"\"\"\n    MTI = {\n        0b00: 'deliver',\n        0b01: 'submit-report',\n        0b10: 'status-report',\n    }\n    MTI_INV = dict([(v[1], v[0]) for v in MTI.items()])\n\n    @classmethod\n    def decode(cls, pdu_data: StringIO) -> Dict[str, Any]:\n        \"\"\"\n        Decodes an incomming PDU header.\n\n        >>> PDUHeader.decode(StringIO('44'))\n        {'rp': False, 'udhi': True, 'sri': False, 'lp': False, 'mms': True, 'mti': 'deliver'}\n        \"\"\"\n        result = dict()\n        io_data = BitStream(hex=pdu_data.read(2))\n        # Reply Path\n        result['rp'] = io_data.read('bool')\n        # User Data PDUHeader Indicator\n        result['udhi'] = io_data.read('bool')\n        # Status Report Indication\n        result['sri'] = io_data.read('bool'); io_data.pos += 1 # skips a bit\n        # Loop Prevention\n        result['lp'] = io_data.read('bool')\n        # More Messages to Send\n        result['mms'] = io_data.read('bool')\n        # Message Type Indicator\n        result['mti'] = cls.MTI.get(io_data.read('bits:2').uint)\n        if result['mti'] is None:\n            raise ValueError(\"Invalid Message Type Indicator\")\n        return result\n\n\nclass OutgoingPDUHeader:\n    \"\"\"\n    Describes the outgoing TPDU header of SM-TP\n    \"\"\"\n    MTI = {\n        0b00: 'deliver',\n        0b01: 'submit',\n        0b10: 'status',\n    }\n    MTI_INV = dict([(v[1], v[0]) for v in MTI.items()])\n\n    @classmethod\n    def decode(cls, pdu_data: StringIO) -> Dict[str, Any]:\n        \"\"\"\n        Decodes an outgoing PDU header.\n\n        >>> OutgoingPDUHeader.decode(StringIO('11'))\n        {'rp': False, 'udhi': False, 'srr': False, 'vpf': 2, 'rd': False, 'mti': 'submit'}\n        \"\"\"\n        result = dict()\n        io_data = BitStream(hex=pdu_data.read(2))\n        # Reply Path\n        result['rp'] = io_data.read('bool')\n        # User Data Header Indicator\n        result['udhi'] = io_data.read('bool')\n        # Status Report Request\n        result['srr'] = io_data.read('bool')\n        # Validity Period Format\n        result['vpf'] = io_data.read('bits:2').uint\n        # Reject Duplicates\n        result['rd'] = io_data.read('bool')\n        # Message Type Indicator\n        result['mti'] = cls.MTI.get(io_data.read('bits:2').uint)\n        if result['mti'] is None:\n            raise ValueError(\"Invalid Message Type Indicator\")\n        return result\n\n\nclass DCS:\n    \"\"\"\n    Data Coding Scheme (simplified, only the encoding is read)\n    \"\"\"\n    @classmethod\n    def decode(cls, pdu_data: StringIO) -> Dict[str, str]:\n        dcs = int(pdu_data.read(2), 16)\n        coding = (dcs & 0b1100) >> 2\n        if coding == 1:\n            return {'encoding': 'binary'}\n        elif coding == 2:\n            return {'encoding': 'ucs2'}\n        else:\n            return {'encoding': 'gsm'}\n\n\nclass InformationElement:\n    @staticmethod\n    def concatenated_sms(data: str, length_bits: int = 8) -> Dict[str, Any]:\n        io_data = BitStream(hex=data)\n        return {\n            'reference': io_data.read(f'uintbe:{length_bits}'),\n            'parts_count': io_data.read('uintbe:8'),\n            'part_number': io_data.read('uintbe:8'),\n        }\n\n    IEI = {\n        0x00: lambda v: InformationElement.concatenated_sms(v, 8),\n        0x08: lambda v: InformationElement.concatenated_sms(v, 16),\n    }\n\n    @classmethod\n    def decode(cls, pdu_data: StringIO) -> Dict[str, Any]:\n        iei = int(pdu_data.read(2), 16)\n        length = int(pdu_data.read(2), 16)\n        data = pdu_data.read(2*length)\n        processing_func = cls.IEI.get(iei)\n        processed_data: Any = data\n        if processing_func is not None:\n            processed_data = processing_func(data)\n        return {\n            'iei': iei,\n            'length': length,\n            'data': processed_data,\n        }\n\n\nclass UserDataHeader:\n    @classmethod\n    def decode(cls, pdu_data: StringIO) -> Dict[str, Any]:\n        length = int(pdu_data.read(2), 16)\n        final_position = pdu_data.tell() + 2 * length\n        elements = list()\n        while pdu_data.tell() < final_position:\n            elements.append(InformationElement.decode(pdu_data))\n        return {\n            'length': length,\n            'elements': elements,\n        }\n\n\nclass UserData:\n    @classmethod\n    def decode(cls, pdu_data: StringIO, ctx: dict = None):\n        length = int(pdu_data.read(2), 16)\n        pdu_start = pdu_data.tell()\n        header, header_length = None, 0\n        if ctx['header']['udhi']:\n            header = UserDataHeader.decode(pdu_data)\n            header_length = header['length'] + 1\n        data: Any = None\n        if ctx['dcs']['encoding'] == 'binary':\n            data = unhexlify(pdu_data.read(2*(length-header_length)))\n        elif ctx['dcs']['encoding'] == 'gsm':\n            pdu_data.seek(pdu_start)\n            header_length_bits = header_length * 8\n            header_length_septets = int(header_length_bits / 7) + (1 if header_length_bits % 7 else 0)\n            data_length_bits = length * 7\n            data_length_bytes = int(data_length_bits / 8) + (1 if data_length_bits % 8 else 0)\n            data = GSM.decode(pdu_data.read(2*data_length_bytes))[header_length_septets:length]\n        elif ctx['dcs']['encoding'] == 'ucs2':\n            data = UCS2.decode(pdu_data.read(2*(length-header_length)))\n        else:\n            raise AssertionError(\"Non-recognized encoding\")\n        return {\n            'header': header,\n            'data': data,\n        }\n\n\nclass SMSDeliver:\n    \"\"\"\n    SMS-DELIVER TP-DU.\n    \"\"\"\n    @classmethod\n    def decode(cls, pdu_data: StringIO):\n        \"\"\"\n        Decodes an SMS-DELIVER TP-DU.\n        \"\"\"\n        result = dict()\n        result['smsc'] = SMSC.decode(pdu_data)\n        result['header'] = PDUHeader.decode(pdu_data)\n        result['sender'] = Address.decode(pdu_data)\n        result['pid'] = int(pdu_data.read(2), 16)\n        result['dcs'] = DCS.decode(pdu_data)\n        result['scts'] = Date.decode(pdu_data.read(2*7))\n        result['user_data'] = UserData.decode(pdu_data, result)\n        return result\n\n\nclass SMSSubmit:\n    \"\"\"\n    SMS-SUBMIT TP-DU.\n    \"\"\"\n    @classmethod\n    def decode(cls, pdu_data: StringIO):\n        \"\"\"\n        Decodes an SMS-SUBMIT TP-DU.\n        \"\"\"\n        result = dict()\n        result['smsc'] = SMSC.decode(pdu_data)\n        result['header'] = OutgoingPDUHeader.decode(pdu_data)\n        result['message-ref'] = int(pdu_data.read(2), 16)\n        result['recipient'] = Address.decode(pdu_data)\n        result['pid'] = int(pdu_data.read(2), 16)\n        result['dcs'] = DCS.decode(pdu_data)\n        if result['header']['vpf'] == 0:\n            pass\n        elif result['header']['vpf'] == 2:\n            result['vp'] = int(pdu_data.read(2), 16)\n            if result['vp'] <= 143:\n                result['validity-minutes'] = result['vp'] * 5\n            elif result['vp'] <= 167:\n                result['validity-hours'] = 12 + (result['vp'] - 143) // 2\n            elif result['vp'] <= 196:\n                result['validity-days'] = result['vp'] - 166\n            else:\n                result['validity-weeks'] = result['vp'] - 192\n        elif result['header']['vpf'] == 3:\n            result['vp'] = Date.decode(pdu_data.read(2*7))\n        else:\n            pdu_data.read(2*7) # skips the enhanced format\n\n        result['user_data'] = UserData.decode(pdu_data, result)\n        return result\n",
+        "tests/__init__.py": "",
+        "tests/__main__.py": "# Copyright (c) Qotto, 2018-2023\n# Open-source software, see LICENSE file for details\n\nimport os\nimport unittest\n\ndef load_tests(loader, tests, pattern):\n    test_dir = os.path.dirname(__file__)\n    top_dir = os.path.dirname(test_dir)\n    package_tests = loader.discover(start_dir=test_dir, pattern='test_*.py', top_level_dir=top_dir)\n    tests.addTests(package_tests)\n    return tests\n\nif __name__ == '__main__':\n    unittest.main()\n",
+        "tests/test_codecs.py": "# Copyright (c) Qotto, 2018-2023\n# Open-source software, see LICENSE file for details\n\nimport unittest\n\nfrom smspdudecoder.codecs import GSM\n\n\nclass GSMEncodingTestCase(unittest.TestCase):\n    def test_hello(self):\n        self.assertEqual(GSM.encode('hello'), 'E8329BFD06')\n        self.assertEqual(GSM.decode('E8329BFD06'), 'hello')\n\n    def test_8chars(self):\n        self.assertEqual(GSM.encode('12345678'), '31D98C56B3DD70')\n        self.assertEqual(GSM.decode('31D98C56B3DD70'), '12345678')\n\n    def test_extended(self):\n        self.assertEqual(GSM.encode('[10€]'), '1B5E0CB6296F7C')\n        self.assertEqual(GSM.decode('1B5E0CB6296F7C'), '[10€]')\n\n    def test_empty(self):\n        self.assertEqual(GSM.encode(''), GSM.decode(''), '')\n        self.assertEqual(GSM.encode('', with_padding=True), GSM.decode('', strip_padding=True), '')\n\n    def test_long(self):\n        DATA_DECODED = (\n            \"Lorem ipsum dolor sit amet, consectetur adipiscing elit, \"\n            \"sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.\"\n        )\n        DATA_ENCODED = (\n            \"CCB7BCDC06A5E1F37A1B447EB3DF72D03C4D0785DB653A0B347EBBE7E531BD4CAFCB4161\"\n            \"721A9E9E8FD3EE33A8CC4ED359A079990C22BF41E5747DDE7E9341F4721BFE9683D2EE71\"\n            \"9A9C26D7DD74509D0E6287C56F791954A683C86FF65B5E06B5C36777181466A7E3F5B00B\"\n        )\n        self.assertEqual(GSM.encode(DATA_DECODED), DATA_ENCODED)\n        self.assertEqual(GSM.decode(DATA_ENCODED), DATA_DECODED)\n\n    def test_ext_alphabet(self):\n        self.assertEqual(GSM.encode('123456€\\r', with_padding=True), '31D98C56B36DCA0D')\n        self.assertEqual(GSM.encode('12345678\\r',  with_padding=True), '31D98C56B3DD700D')\n\n    def test_double_cr(self):\n        self.assertEqual(GSM.decode(GSM.encode('1234567\\r', with_padding=True), strip_padding=True), '1234567\\r\\r')\n        self.assertEqual(GSM.decode(GSM.encode('1234567\\r', with_padding=True), strip_padding=False), '1234567\\r\\r')\n\n        self.assertEqual(GSM.decode(GSM.encode('1234567\\r', with_padding=False), strip_padding=True), '1234567')\n        self.assertEqual(GSM.decode(GSM.encode('1234567\\r', with_padding=False), strip_padding=False), '1234567\\r')\n\n        self.assertEqual(GSM.decode(GSM.encode('123456\\r', with_padding=True), strip_padding=True), '123456\\r')\n        self.assertEqual(GSM.decode(GSM.encode('123456\\r', with_padding=True), strip_padding=False), '123456\\r\\r')\n\n        self.assertEqual(GSM.decode(GSM.encode('12345\\r', with_padding=True), strip_padding=True), '12345\\r')\n        self.assertEqual(GSM.decode(GSM.encode('12345\\r', with_padding=True), strip_padding=False), '12345\\r')\n\n        self.assertEqual(GSM.decode(GSM.encode('123456\\r\\r', with_padding=True), strip_padding=True), '123456\\r\\r\\r')\n        self.assertEqual(GSM.decode(GSM.encode('123456\\r\\r', with_padding=True), strip_padding=False), '123456\\r\\r\\r')\n\n    def test_8n_1_encode(self):\n        self.assertEqual(GSM.encode('1234567', True), '31D98C56B3DD1A')\n\n        self.assertEqual(GSM.encode('0123456789ABCDE', True), 'B0986C46ABD96EB85C503824161B')\n\n        self.assertEqual(GSM.decode(GSM.encode('1234567', with_padding=True), strip_padding=True), '1234567')\n        self.assertEqual(GSM.decode(GSM.encode('12345^', with_padding=True), strip_padding=True), '12345^')\n        self.assertEqual(GSM.decode(GSM.encode('12345^', with_padding=True), strip_padding=False), '12345^\\r')\n        self.assertEqual(GSM.decode(GSM.encode('123456^', with_padding=True), strip_padding=True), '123456^')\n        self.assertEqual(GSM.decode(GSM.encode('123456^', with_padding=True), strip_padding=False), '123456^')\n",
+        "tests/test_docstrings.py": "# Copyright (c) Qotto, 2018-2023\n# Open-source software, see LICENSE file for details\n\nimport doctest\n\n\ndef load_tests(loader, tests, pattern):\n    tests.addTests(doctest.DocTestSuite('smspdudecoder.codecs'))\n    tests.addTests(doctest.DocTestSuite('smspdudecoder.elements'))\n    tests.addTests(doctest.DocTestSuite('smspdudecoder.fields'))\n    return tests\n",
+        "tests/test_elements.py": "# Copyright (c) Qotto, 2018-2023\n# Open-source software, see LICENSE file for details\n\nimport unittest\n\nfrom smspdudecoder.elements import Number\nfrom smspdudecoder.elements import TypeOfAddress\n\n\nclass NumberTestCase(unittest.TestCase):\n    def test_empty(self):\n        self.assertEqual(Number.encode(''), Number.decode(''), '')\n\n\nclass TypeOfAddressTestCase(unittest.TestCase):\n    def test_unknown(self):\n        self.assertEqual(TypeOfAddress.decode('80'), {'ton': 'unknown', 'npi': 'unknown'})\n        self.assertEqual(TypeOfAddress.encode({'ton': 'unknown', 'npi': 'unknown'}), '80')\n\n    def test_decode_invalid_extension(self):\n        with self.assertRaises(ValueError):\n            TypeOfAddress.decode('00')\n\n    def test_decode_invalid_npi(self):\n        with self.assertRaises(ValueError):\n            TypeOfAddress.decode(f'{0x80|0b10:02x}')\n\n    def test_encode_invalid_npi(self):\n        with self.assertRaises(ValueError):\n            TypeOfAddress.encode({'npi': 'strange', 'ton': 'international'})\n\n    def test_encode_invalid_ton(self):\n        with self.assertRaises(ValueError):\n            TypeOfAddress.encode({'npi': 'isdn', 'ton': 'strange'})\n\n    def test_encode_invalid_dict(self):\n        with self.assertRaises(ValueError):\n            TypeOfAddress.encode({})\n"
+      }
+    },
+    "head": {
+      "files": {
+        "setup.py": "#!/usr/bin/env python\n\nfrom setuptools import setup\n\nwith open(\"README.md\", \"r\") as fh:\n    long_description = fh.read()\n\nif __name__ == '__main__':\n    setup(\n        name='smspdudecoder',\n        version='2.1.0',\n        url='https://github.com/qotto/smspdudecoder',\n        license='MIT',\n        author='Alexandre Syenchuk',\n        author_email='sacha@qotto.net',\n        description='Python SMS PDU Decoder',\n        long_description=long_description,\n        long_description_content_type=\"text/markdown\",\n        packages=['smspdudecoder'],\n        include_package_data=True,\n        zip_safe=False,\n        install_requires=[\n            'bitstring >= 3.1',\n            'pytz',\n        ],\n        classifiers=[\n            'Development Status :: 5 - Production/Stable',\n            'Intended Audience :: Developers',\n            'Intended Audience :: Telecommunications Industry',\n            'License :: OSI Approved :: MIT License',\n            'Topic :: Communications :: Telephony',\n            'Programming Language :: Python :: 3.7',\n            'Programming Language :: Python :: 3.8',\n            'Programming Language :: Python :: 3.9',\n            'Programming Language :: Python :: 3.10',\n        ],\n    )\n",
+        "smspdudecoder/__init__.py": "",
+        "smspdudecoder/codecs.py": "# Copyright (c) Qotto, 2018-2023\n# Open-source software, see LICENSE file for details\n\n\"\"\"\nImplementation of different codecs used in SMS PDUs, according to the GSM 03.38 specification.\n\"\"\"\n\nfrom binascii import hexlify\nfrom binascii import unhexlify\nfrom bitstring import BitStream\n\n__all__ = ['GSM', 'UCS2']\n\n\nclass GSM:\n    \"\"\"\n    GSM 7-bit SMS codec\n    \"\"\"\n    ALPHABET = (\n        '@£$¥èéùìòÇ\\nØø\\rÅåΔ_ΦΓΛΩΠΨΣΘΞ\\x1BÆæßÉ !\"#¤%&\\'()*+,-./0123456789:;<=>?'\n        '¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà'\n    )\n\n    ALPHABET_EXT = {\n        10: '\\f',\n        20: '^',\n        40: '{',\n        41: '}',\n        47: '\\\\',\n        60: '[',\n        61: '~',\n        62: ']',\n        64: '|',\n        101: '€',\n    }\n    ALPHABET_EXT_INV = dict([(v[1], v[0]) for v in ALPHABET_EXT.items()])\n\n    CHAR_EXT = 0x1B\n\n    @classmethod\n    def decode(cls, data: str, strip_padding: bool = False) -> str:\n        r\"\"\"\n        Returns decoded message from PDU string.\n\n        When strip_padding argument equals True, checks if the last symbol is a padding character (CR) and removes it.\n\n        For more details, read the ETSI GSM 03.38 specification (version 5.6.1) that can be found at:\n        https://www.etsi.org/deliver/etsi_i_ets/300900_300999/300900/03_60/ets_300900e03p.pdf\n\n        Some examples:\n\n        >>> GSM.decode('C8F71D14969741F977FD07')\n        'How are you?'\n\n        >>> GSM.decode('32D0A60C8287E5A0F63B3D07')\n        '2 € par mois'\n\n        Decodes without stripping the padding character:\n\n        >>> GSM.decode('AA58ACA6AA8D1A')\n        '*115*5#\\r'\n\n        Decodes the same PDU, and strips the padding character:\n\n        >>> GSM.decode('AA58ACA6AA8D1A', True)\n        '*115*5#'\n        \"\"\"\n        reversed_bits = BitStream(hex=cls.reversed_octets(data)).bin\n        septets = [int(reversed_bits[k:k+7], 2) for k in range(len(reversed_bits)-7, -1, -7)]\n        res = ''\n        is_extended = False\n        for char_index in septets:\n            if char_index == cls.CHAR_EXT:\n                is_extended = True\n                continue\n            if is_extended:\n                is_extended = False\n                res += cls.ALPHABET_EXT.get(char_index, ' ')\n            else:\n                res += cls.ALPHABET[char_index]\n\n        if strip_padding and len(septets) % 8 == 0 and res.endswith('\\r'):\n            return res[:-1]\n        return res\n\n    @classmethod\n    def encode(cls, data: str, with_padding: bool = False) -> str:\n        \"\"\"\n        Returns an encoded PDU string.\n\n        If the total number of characters to be sent equals to 8n + 7 where n ≥ 0, then there are 7 spare bits at the\n        end of the last octet. To avoid the situation where the receiving entity confuses these 7 zero bits as the @\n        character, a padding character (CR) can replace these empty bits.\n\n        If CR is intended to be the last character and the message (including the wanted <CR>) ends on an\n        octet boundary, then another CR can be added together with a padding bit 0.\n\n        For more details, read the ETSI GSM 03.38 specification (version 5.6.1) that can be found at:\n        https://www.etsi.org/deliver/etsi_i_ets/300900_300999/300900/03_60/ets_300900e03p.pdf\n\n        Set with_paddign to True in order to enable the use of this padding character.\n\n        Example:\n\n        >>> GSM.encode(\"hellohello\")\n        'E8329BFD4697D9EC37'\n\n        You can also use characters from the extended table:\n\n        >>> GSM.encode(\"2 € par mois\")\n        '32D0A60C8287E5A0F63B3D07'\n\n        Encodes 7 characters without padding:\n\n        >>> GSM.encode('1234567')\n        '31D98C56B3DD00'\n\n        Encodes 7 characters and uses padding:\n\n        >>> GSM.encode('1234567', with_padding=True)\n        '31D98C56B3DD1A'\n        \"\"\"\n        chars = list()\n        for char in data:\n            try:\n                # tries the standard alphabet\n                char_index = cls.ALPHABET.index(char)\n            except ValueError:\n                chars.append(cls.CHAR_EXT)\n                # tries the extended alphabet\n                try:\n                    char_index = cls.ALPHABET_EXT_INV[char]\n                except KeyError:\n                    char_index = cls.CHAR_EXT\n            if char_index == cls.CHAR_EXT:\n                raise ValueError(f\"Char \\\"{char}\\\" can not be encoded with the GSM 7-bit codec\")\n            chars.append(char_index)\n\n        if with_padding:\n            if len(chars) % 8 == 0 and data[-1:] == '\\r':\n                chars.append(cls.ALPHABET.index('\\r'))\n            if len(chars) % 8 == 7:\n                chars.append(cls.ALPHABET.index('\\r'))\n\n        res = '0' * (len(chars) % 8) + ''.join([f'{char:07b}' for char in chars][::-1])\n        return cls.reversed_octets(BitStream(bin=res).hex.upper())\n\n    @classmethod\n    def reversed_octets(cls, data: str) -> str:\n        \"\"\"\n        Reverses octets in a PDU string.\n\n        >>> GSM.reversed_octets(\"00F1F2F3\")\n        'F3F2F100'\n        \"\"\"\n        return ''.join([data[k:k+2] for k in range(0, len(data), 2)][::-1])\n\n\nclass UCS2:\n    \"\"\"\n    UCS-2 SMS codec.\n\n    This codec actually uses the UTF-16 extension, and doesn't warn if\n    some characters are out of the pure UCS-2 charset range.\n    \"\"\"\n    @classmethod\n    def encode(cls, data: str) -> str:\n        \"\"\"\n        Returns an encoded PDU string.\n\n        Example:\n\n        >>> UCS2.encode(\"Je pompe donc je suis.\")\n        '004A006500200070006F006D0070006500200064006F006E00630020006A006500200073007500690073002E'\n        \"\"\"\n        return hexlify(data.encode('utf-16be')).decode('ascii').upper()\n\n    @classmethod\n    def decode(cls, data: str) -> str:\n        \"\"\"\n        Returns decoded message from PDU string.\n\n        Example:\n\n        >>> UCS2.decode('004C006F00720065006D00200049007000730075006D')\n        'Lorem Ipsum'\n        \"\"\"\n        return unhexlify(data).decode('utf-16be')\n",
+        "smspdudecoder/easy.py": "# Copyright (c) Qotto, 2018-2023\n# Open-source software, see LICENSE file for details\n\nfrom io import StringIO\nfrom typing import Any, Dict\n\nfrom .fields import SMSDeliver, SMSSubmit\n\n__all__ = [\n    'read_incoming_sms',\n    'read_outgoing_sms',\n]\n\n\ndef read_incoming_sms(data: str) -> Dict[str, Any]:\n    sms = SMSDeliver.decode(StringIO(data))\n    sender = sms['sender']['number']\n    if sms['sender']['toa']['ton'] == 'international':\n        sender = '+' + sender\n    date = sms['scts']\n    content = sms['user_data']['data']\n    header = sms['user_data'].get('header')\n    partial: Any = False\n    if header:\n        for element in header.get('elements', list()):\n            if element['iei'] in [0x00, 0x08]:\n                el_data = element['data']\n                partial = {\n                    'reference': f\"{el_data['reference']}-{el_data['parts_count']}\",\n                    'parts_count': el_data['parts_count'],\n                    'part_number': el_data['part_number'],\n                }\n    return {\n        'date': date,\n        'sender': sender,\n        'content': content,\n        'partial': partial,\n    }\n\n\ndef read_outgoing_sms(data: str) -> Dict[str, Any]:\n    sms = SMSSubmit.decode(StringIO(data))\n    recipient = sms['recipient']['number']\n    if sms['recipient']['toa']['ton'] == 'international':\n        recipient = '+' + recipient\n    content = sms['user_data']['data']\n    return {\n        'recipient': recipient,\n        'content': content,\n    }\n",
+        "smspdudecoder/elements.py": "# Copyright (c) Qotto, 2018-2023\n# Open-source software, see LICENSE file for details\n\n\"\"\"\nVarious elements used in TP-DU, according to GSM 03.40.\n\nAll these elements are encoded in strings and decoded in native Python objects.\n\"\"\"\n\nfrom datetime import datetime\nfrom datetime import timedelta\nfrom datetime import timezone\nfrom io import StringIO\nfrom typing import Dict\n\nimport pytz\n\nfrom bitstring import BitStream\n\n__all__ = [\n    'Date',\n    'Number',\n    'TypeOfAddress',\n]\n\n\ndef swap_nibbles(data: str) -> str:\n    \"\"\"\n    Swaps nibbles (semi-octets) in the PDU hex string and returns the result.\n\n    Example:\n\n    >>> swap_nibbles('0123')\n    '1032'\n    \"\"\"\n    res = ''\n    for k in range(0, len(data), 2):\n        res += data[k+1] + data[k]\n    return res\n\n\nclass Date:\n    \"\"\"\n    Date representation.\n    \"\"\"\n    @classmethod\n    def decode(cls, data: str) -> datetime:\n        \"\"\"\n        Returns a datetime object, read from the PDU.\n        Keep in mind that the resulting datetime is timezone-aware and always converted to UTC.\n\n        Examples:\n\n        >>> Date.decode('70402132522400')\n        datetime.datetime(2007, 4, 12, 23, 25, 42, tzinfo=datetime.timezone.utc)\n\n        The same date, with a different offset, results in a different UTC date:\n\n        >>> Date.decode('70402132522423')\n        datetime.datetime(2007, 4, 12, 15, 25, 42, tzinfo=datetime.timezone.utc)\n\n        And negative offsets are supported too:\n\n        >>> Date.decode('3130523210658A')\n        datetime.datetime(2013, 3, 26, 6, 1, 56, tzinfo=datetime.timezone.utc)\n\n        >>> (Date.decode('11101131522400') - Date.decode('11101131521440')).total_seconds()\n        3601.0\n        \"\"\"\n        io_data = StringIO(swap_nibbles(data))\n        year = 2000 + int(io_data.read(2))\n        month = int(io_data.read(2))\n        day = int(io_data.read(2))\n        hour = int(io_data.read(2))\n        minute = int(io_data.read(2))\n        second = int(io_data.read(2))\n        tz_data = int(io_data.read(2), 16)\n        tz_multiplier = -1 if tz_data & 0x80 else +1\n        tz_offset_abs = int(f'{tz_data&0x7f:x}')\n        tz_delta = timedelta(minutes=15*tz_multiplier*tz_offset_abs)\n        local_date = datetime(year, month, day, hour, minute, second, tzinfo=timezone(tz_delta))\n        return local_date.astimezone(timezone.utc)\n\n    @classmethod\n    def encode(cls, date: datetime) -> str:\n        \"\"\"\n        Returns a PDU hex string representating the date.\n\n        If the date is not timezone-aware, UTC timezone is used by default.\n\n        >>> Date.encode(datetime(2018, 1, 1))\n        '81101000000000'\n\n        >>> Date.encode(pytz.timezone('Europe/Paris').localize(datetime(2020, 1, 29, 13, 25, 41)))\n        '02109231521440'\n\n        >>> Date.encode(pytz.timezone('US/Pacific').localize(datetime(2013, 3, 25, 23, 1, 56)))\n        '3130523210658a'\n        \"\"\"\n        result = date.strftime('%y%m%d%H%M%S')\n        tz_delta = date.utcoffset()\n        if tz_delta is None:\n            tz_delta_seconds = 0.0\n        else:\n            tz_delta_seconds = tz_delta.total_seconds()\n        tz_delta_gsm = int(str(int(abs(tz_delta_seconds) / 60 / 15)), 16)\n        if tz_delta_seconds < 0:\n            tz_delta_gsm |= 0x80\n        result += f'{tz_delta_gsm:02x}'\n        return swap_nibbles(result)\n\n\nclass Number:\n    \"\"\"\n    Telephone number representation.\n    \"\"\"\n    @classmethod\n    def decode(cls, data: str) -> str:\n        \"\"\"\n        Decodes a telephone number from PDU hex string.\n\n        Example:\n\n        >>> Number.decode('5155214365F7')\n        '15551234567'\n        >>> Number.decode('1032547698')\n        '0123456789'\n        \"\"\"\n        data = swap_nibbles(data)\n        if data[-1:].lower() == 'f':\n            data = data[:-1]\n        return data\n\n    @classmethod\n    def encode(cls, data: str) -> str:\n        \"\"\"\n        Encodes a telephone number as a PDU hex string.\n\n        Example:\n\n        >>> Number.encode('15551234567')\n        '5155214365F7'\n        >>> Number.encode('0123456789')\n        '1032547698'\n        \"\"\"\n        if len(data) % 2:\n            data += 'F'\n        return swap_nibbles(data)\n\n\nclass TypeOfAddress:\n    \"\"\"\n    Type Of Address representation.\n    \"\"\"\n    TON = {\n        0b000: 'unknown',\n        0b001: 'international',\n        0b010: 'national',\n        0b011: 'specific',\n        0b100: 'subscriber',\n        0b101: 'alphanumeric',\n        0b110: 'abbreviated',\n        0b111: 'extended',\n    }\n    TON_INV = dict([(v[1], v[0]) for v in TON.items()])\n\n    NPI = {\n        0b0000: 'unknown',\n        0b0001: 'isdn',\n        0b0011: 'data',\n        0b0100: 'telex',\n        0b0101: 'specific1',\n        0b0110: 'specific2',\n        0b1000: 'national',\n        0b1001: 'private',\n        0b1010: 'ermes',\n        0b1111: 'extended',\n    }\n    NPI_INV = dict([(v[1], v[0]) for v in NPI.items()])\n\n    @classmethod\n    def decode(cls, data: str) -> Dict[str, str]:\n        \"\"\"\n        Decodes the Type Of Address octet. Returns a dictionary.\n\n        Example:\n\n        >>> TypeOfAddress.decode('91')\n        {'ton': 'international', 'npi': 'isdn'}\n        \"\"\"\n        io_data = BitStream(hex=data)\n        first_bit = io_data.read('bool')\n        if not first_bit:\n            raise ValueError(\"Invalid first bit of the Type Of Address octet\")\n        # Type Of Number\n        ton = cls.TON.get(io_data.read('bits:3').uint)\n        if ton is None:\n            assert False, \"Type-Of-Number bits should be exaustive\"\n            raise ValueError(\"Invalid Type Of Number bits\")\n        # Numbering Plan Identification\n        npi =  cls.NPI.get(io_data.read('bits:4').uint)\n        if npi is None:\n            raise ValueError(\"Invalid Numbering Plan Identification bits\")\n        return {\n            'ton': ton,\n            'npi': npi,\n        }\n\n    @classmethod\n    def encode(cls, data: Dict[str, str]) -> str:\n        \"\"\"\n        Encodes the Type Of Address dictionary, and returns a PDU hex string.\n\n        Example:\n\n        >>> TypeOfAddress.encode({'ton': 'international', 'npi': 'isdn'})\n        '91'\n        \"\"\"\n        ton = cls.TON_INV.get(data.get('ton'))\n        npi = cls.NPI_INV.get(data.get('npi'))\n        if ton is None:\n            raise ValueError(\"Invalid Type Of Address\")\n        if npi is None:\n            raise ValueError(\"Invalid Numbering Plan Identification\")\n        return f'{0x80 | (ton << 4) | npi:02x}'\n",
+        "smspdudecoder/fields.py": "# Copyright (c) Qotto, 2018-2023\n# Open-source software, see LICENSE file for details\n\n\"\"\"\nTP-DU fields according to GSM 03.40.\n\nUnlike elements, fields represent independent datagram chunks, and are decoded from a file-like object.\n\nFields may contain one or multiple elements.\n\"\"\"\n\nfrom .codecs import GSM\nfrom .codecs import UCS2\nfrom .elements import Date\nfrom .elements import Number\nfrom .elements import TypeOfAddress\nfrom binascii import unhexlify\nfrom bitstring import BitStream\nfrom io import StringIO\n\nfrom typing import Any, Dict\n\n\nclass Address:\n    \"\"\"\n    GSM address representation. Typically a telephone number, or an alphanumeric identifier.\n    \"\"\"\n    @classmethod\n    def decode(cls, pdu_data: StringIO) -> Dict[str, Any]:\n        \"\"\"\n        Decodes an address from PDU.\n\n        Example:\n\n        >>> Address.decode(StringIO('0B915155214365F7'))\n        {'length': 11, 'toa': {'ton': 'international', 'npi': 'isdn'}, 'number': '15551234567'}\n\n        An address can also be alphanumeric:\n\n        >>> Address.decode(StringIO('0BD0CDE6DB5DCE03'))\n        {'length': 11, 'toa': {'ton': 'alphanumeric', 'npi': 'unknown'}, 'number': 'MMoney'}\n\n        Or contain extended characters\n\n        >>> Address.decode(StringIO('14D0C4F23C7D760390EF7619'))\n        {'length': 20, 'toa': {'ton': 'alphanumeric', 'npi': 'unknown'}, 'number': 'Design@Home'}\n        \"\"\"\n        length = int(pdu_data.read(2), 16)\n        toa = TypeOfAddress.decode(pdu_data.read(2))\n        encoded_number = pdu_data.read(length + length % 2)\n        if toa['ton'] == 'alphanumeric':\n            number = GSM.decode(encoded_number)\n        else:\n            number = Number.decode(encoded_number)\n        return {\n            'length': length,\n            'toa': toa,\n            'number': number,\n        }\n\n\nclass SMSC:\n    \"\"\"\n    SMS-C datagram.\n    \"\"\"\n    @classmethod\n    def decode(cls, pdu_data: StringIO):\n        \"\"\"\n        Decodes the SMS-C information PDU.\n\n        Example:\n\n        >>> SMSC.decode(StringIO('07912299976758F2'))\n        {'length': 7, 'toa': {'ton': 'international', 'npi': 'isdn'}, 'number': '22997976852'}\n        \"\"\"\n        length = int(pdu_data.read(2), 16)\n        if not length:\n            return {\n                'length': 0,\n                'toa': None,\n                'number': None,\n            }\n\n        toa = TypeOfAddress.decode(pdu_data.read(2))\n        encoded_number = pdu_data.read(2*(length-1))\n        if toa['ton'] == 'alphanumeric':\n            number = GSM.decode(encoded_number)\n        else:\n            number = Number.decode(encoded_number)\n        return {\n            'length': length,\n            'toa': toa,\n            'number': number,\n        }\n\n\nclass PDUHeader:\n    \"\"\"\n    Describes the incomming TPDU header of SM-TP\n    \"\"\"\n    MTI = {\n        0b00: 'deliver',\n        0b01: 'submit-report',\n        0b10: 'status-report',\n    }\n    MTI_INV = dict([(v[1], v[0]) for v in MTI.items()])\n\n    @classmethod\n    def decode(cls, pdu_data: StringIO) -> Dict[str, Any]:\n        \"\"\"\n        Decodes an incomming PDU header.\n\n        >>> PDUHeader.decode(StringIO('44'))\n        {'rp': False, 'udhi': True, 'sri': False, 'lp': False, 'mms': True, 'mti': 'deliver'}\n        \"\"\"\n        result = dict()\n        io_data = BitStream(hex=pdu_data.read(2))\n        # Reply Path\n        result['rp'] = io_data.read('bool')\n        # User Data PDUHeader Indicator\n        result['udhi'] = io_data.read('bool')\n        # Status Report Indication\n        result['sri'] = io_data.read('bool'); io_data.pos += 1 # skips a bit\n        # Loop Prevention\n        result['lp'] = io_data.read('bool')\n        # More Messages to Send\n        result['mms'] = io_data.read('bool')\n        # Message Type Indicator\n        result['mti'] = cls.MTI.get(io_data.read('bits:2').uint)\n        if result['mti'] is None:\n            raise ValueError(\"Invalid Message Type Indicator\")\n        return result\n\n\nclass OutgoingPDUHeader:\n    \"\"\"\n    Describes the outgoing TPDU header of SM-TP\n    \"\"\"\n    MTI = {\n        0b00: 'deliver',\n        0b01: 'submit',\n        0b10: 'status',\n    }\n    MTI_INV = dict([(v[1], v[0]) for v in MTI.items()])\n\n    @classmethod\n    def decode(cls, pdu_data: StringIO) -> Dict[str, Any]:\n        \"\"\"\n        Decodes an outgoing PDU header.\n\n        >>> OutgoingPDUHeader.decode(StringIO('11'))\n        {'rp': False, 'udhi': False, 'srr': False, 'vpf': 2, 'rd': False, 'mti': 'submit'}\n        \"\"\"\n        result = dict()\n        io_data = BitStream(hex=pdu_data.read(2))\n        # Reply Path\n        result['rp'] = io_data.read('bool')\n        # User Data Header Indicator\n        result['udhi'] = io_data.read('bool')\n        # Status Report Request\n        result['srr'] = io_data.read('bool')\n        # Validity Period Format\n        result['vpf'] = io_data.read('bits:2').uint\n        # Reject Duplicates\n        result['rd'] = io_data.read('bool')\n        # Message Type Indicator\n        result['mti'] = cls.MTI.get(io_data.read('bits:2').uint)\n        if result['mti'] is None:\n            raise ValueError(\"Invalid Message Type Indicator\")\n        return result\n\n\nclass DCS:\n    \"\"\"\n    Data Coding Scheme (simplified, only the encoding is read)\n    \"\"\"\n    @classmethod\n    def decode(cls, pdu_data: StringIO) -> Dict[str, str]:\n        dcs = int(pdu_data.read(2), 16)\n        coding = (dcs & 0b1100) >> 2\n        if coding == 1:\n            return {'encoding': 'binary'}\n        elif coding == 2:\n            return {'encoding': 'ucs2'}\n        else:\n            return {'encoding': 'gsm'}\n\n\nclass InformationElement:\n    @staticmethod\n    def concatenated_sms(data: str, length_bits: int = 8) -> Dict[str, Any]:\n        io_data = BitStream(hex=data)\n        return {\n            'reference': io_data.read(f'uintbe:{length_bits}'),\n            'parts_count': io_data.read('uintbe:8'),\n            'part_number': io_data.read('uintbe:8'),\n        }\n\n    IEI = {\n        0x00: lambda v: InformationElement.concatenated_sms(v, 8),\n        0x08: lambda v: InformationElement.concatenated_sms(v, 16),\n    }\n\n    @classmethod\n    def decode(cls, pdu_data: StringIO) -> Dict[str, Any]:\n        iei = int(pdu_data.read(2), 16)\n        length = int(pdu_data.read(2), 16)\n        data = pdu_data.read(2*length)\n        processing_func = cls.IEI.get(iei)\n        processed_data: Any = data\n        if processing_func is not None:\n            processed_data = processing_func(data)\n        return {\n            'iei': iei,\n            'length': length,\n            'data': processed_data,\n        }\n\n\nclass UserDataHeader:\n    @classmethod\n    def decode(cls, pdu_data: StringIO) -> Dict[str, Any]:\n        length = int(pdu_data.read(2), 16)\n        final_position = pdu_data.tell() + 2 * length\n        elements = list()\n        while pdu_data.tell() < final_position:\n            elements.append(InformationElement.decode(pdu_data))\n        return {\n            'length': length,\n            'elements': elements,\n        }\n\n\nclass UserData:\n    @classmethod\n    def decode(cls, pdu_data: StringIO, ctx: dict = None):\n        length = int(pdu_data.read(2), 16)\n        pdu_start = pdu_data.tell()\n        header, header_length = None, 0\n        if ctx['header']['udhi']:\n            header = UserDataHeader.decode(pdu_data)\n            header_length = header['length'] + 1\n        data: Any = None\n        if ctx['dcs']['encoding'] == 'binary':\n            data = unhexlify(pdu_data.read(2*(length-header_length)))\n        elif ctx['dcs']['encoding'] == 'gsm':\n            pdu_data.seek(pdu_start)\n            header_length_bits = header_length * 8\n            header_length_septets = int(header_length_bits / 7) + (1 if header_length_bits % 7 else 0)\n            data_length_bits = length * 7\n            data_length_bytes = int(data_length_bits / 8) + (1 if data_length_bits % 8 else 0)\n            data = GSM.decode(pdu_data.read(2*data_length_bytes))[header_length_septets:length]\n        elif ctx['dcs']['encoding'] == 'ucs2':\n            data = UCS2.decode(pdu_data.read(2*(length-header_length)))\n        else:\n            raise AssertionError(\"Non-recognized encoding\")\n        return {\n            'header': header,\n            'data': data,\n        }\n\n\nclass SMSDeliver:\n    \"\"\"\n    SMS-DELIVER TP-DU.\n    \"\"\"\n    @classmethod\n    def decode(cls, pdu_data: StringIO):\n        \"\"\"\n        Decodes an SMS-DELIVER TP-DU.\n        \"\"\"\n        result = dict()\n        result['smsc'] = SMSC.decode(pdu_data)\n        result['header'] = PDUHeader.decode(pdu_data)\n        result['sender'] = Address.decode(pdu_data)\n        result['pid'] = int(pdu_data.read(2), 16)\n        result['dcs'] = DCS.decode(pdu_data)\n        result['scts'] = Date.decode(pdu_data.read(2*7))\n        result['user_data'] = UserData.decode(pdu_data, result)\n        return result\n\n\nclass SMSSubmit:\n    \"\"\"\n    SMS-SUBMIT TP-DU.\n    \"\"\"\n    @classmethod\n    def decode(cls, pdu_data: StringIO):\n        \"\"\"\n        Decodes an SMS-SUBMIT TP-DU.\n        \"\"\"\n        result = dict()\n        result['smsc'] = SMSC.decode(pdu_data)\n        result['header'] = OutgoingPDUHeader.decode(pdu_data)\n        result['message-ref'] = int(pdu_data.read(2), 16)\n        result['recipient'] = Address.decode(pdu_data)\n        result['pid'] = int(pdu_data.read(2), 16)\n        result['dcs'] = DCS.decode(pdu_data)\n        if result['header']['vpf'] == 0:\n            pass\n        elif result['header']['vpf'] == 2:\n            result['vp'] = int(pdu_data.read(2), 16)\n            if result['vp'] <= 143:\n                result['validity-minutes'] = result['vp'] * 5\n            elif result['vp'] <= 167:\n                result['validity-hours'] = 12 + (result['vp'] - 143) // 2\n            elif result['vp'] <= 196:\n                result['validity-days'] = result['vp'] - 166\n            else:\n                result['validity-weeks'] = result['vp'] - 192\n        elif result['header']['vpf'] == 3:\n            result['vp'] = Date.decode(pdu_data.read(2*7))\n        else:\n            pdu_data.read(2*7) # skips the enhanced format\n\n        result['user_data'] = UserData.decode(pdu_data, result)\n        return result\n",
+        "tests/__init__.py": "",
+        "tests/__main__.py": "# Copyright (c) Qotto, 2018-2023\n# Open-source software, see LICENSE file for details\n\nimport os\nimport unittest\n\ndef load_tests(loader, tests, pattern):\n    test_dir = os.path.dirname(__file__)\n    top_dir = os.path.dirname(test_dir)\n    package_tests = loader.discover(start_dir=test_dir, pattern='test_*.py', top_level_dir=top_dir)\n    tests.addTests(package_tests)\n    return tests\n\nif __name__ == '__main__':\n    unittest.main()\n",
+        "tests/test_codecs.py": "# Copyright (c) Qotto, 2018-2023\n# Open-source software, see LICENSE file for details\n\nimport unittest\n\nfrom smspdudecoder.codecs import GSM\n\n\nclass GSMEncodingTestCase(unittest.TestCase):\n    def test_hello(self):\n        self.assertEqual(GSM.encode('hello'), 'E8329BFD06')\n        self.assertEqual(GSM.decode('E8329BFD06'), 'hello')\n\n    def test_8chars(self):\n        self.assertEqual(GSM.encode('12345678'), '31D98C56B3DD70')\n        self.assertEqual(GSM.decode('31D98C56B3DD70'), '12345678')\n\n    def test_extended(self):\n        self.assertEqual(GSM.encode('[10€]'), '1B5E0CB6296F7C')\n        self.assertEqual(GSM.decode('1B5E0CB6296F7C'), '[10€]')\n\n    def test_empty(self):\n        self.assertEqual(GSM.encode(''), GSM.decode(''), '')\n        self.assertEqual(GSM.encode('', with_padding=True), GSM.decode('', strip_padding=True), '')\n\n    def test_long(self):\n        DATA_DECODED = (\n            \"Lorem ipsum dolor sit amet, consectetur adipiscing elit, \"\n            \"sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.\"\n        )\n        DATA_ENCODED = (\n            \"CCB7BCDC06A5E1F37A1B447EB3DF72D03C4D0785DB653A0B347EBBE7E531BD4CAFCB4161\"\n            \"721A9E9E8FD3EE33A8CC4ED359A079990C22BF41E5747DDE7E9341F4721BFE9683D2EE71\"\n            \"9A9C26D7DD74509D0E6287C56F791954A683C86FF65B5E06B5C36777181466A7E3F5B00B\"\n        )\n        self.assertEqual(GSM.encode(DATA_DECODED), DATA_ENCODED)\n        self.assertEqual(GSM.decode(DATA_ENCODED), DATA_DECODED)\n\n    def test_ext_alphabet(self):\n        self.assertEqual(GSM.encode('123456€\\r', with_padding=True), '31D98C56B36DCA0D')\n        self.assertEqual(GSM.encode('12345678\\r',  with_padding=True), '31D98C56B3DD700D')\n\n    def test_double_cr(self):\n        self.assertEqual(GSM.decode(GSM.encode('1234567\\r', with_padding=True), strip_padding=True), '1234567\\r\\r')\n        self.assertEqual(GSM.decode(GSM.encode('1234567\\r', with_padding=True), strip_padding=False), '1234567\\r\\r')\n\n        self.assertEqual(GSM.decode(GSM.encode('1234567\\r', with_padding=False), strip_padding=True), '1234567')\n        self.assertEqual(GSM.decode(GSM.encode('1234567\\r', with_padding=False), strip_padding=False), '1234567\\r')\n\n        self.assertEqual(GSM.decode(GSM.encode('123456\\r', with_padding=True), strip_padding=True), '123456\\r')\n        self.assertEqual(GSM.decode(GSM.encode('123456\\r', with_padding=True), strip_padding=False), '123456\\r\\r')\n\n        self.assertEqual(GSM.decode(GSM.encode('12345\\r', with_padding=True), strip_padding=True), '12345\\r')\n        self.assertEqual(GSM.decode(GSM.encode('12345\\r', with_padding=True), strip_padding=False), '12345\\r')\n\n        self.assertEqual(GSM.decode(GSM.encode('123456\\r\\r', with_padding=True), strip_padding=True), '123456\\r\\r\\r')\n        self.assertEqual(GSM.decode(GSM.encode('123456\\r\\r', with_padding=True), strip_padding=False), '123456\\r\\r\\r')\n\n    def test_8n_1_encode(self):\n        self.assertEqual(GSM.encode('1234567', True), '31D98C56B3DD1A')\n\n        self.assertEqual(GSM.encode('0123456789ABCDE', True), 'B0986C46ABD96EB85C503824161B')\n\n        self.assertEqual(GSM.decode(GSM.encode('1234567', with_padding=True), strip_padding=True), '1234567')\n        self.assertEqual(GSM.decode(GSM.encode('12345^', with_padding=True), strip_padding=True), '12345^')\n        self.assertEqual(GSM.decode(GSM.encode('12345^', with_padding=True), strip_padding=False), '12345^\\r')\n        self.assertEqual(GSM.decode(GSM.encode('123456^', with_padding=True), strip_padding=True), '123456^')\n        self.assertEqual(GSM.decode(GSM.encode('123456^', with_padding=True), strip_padding=False), '123456^')\n",
+        "tests/test_docstrings.py": "# Copyright (c) Qotto, 2018-2023\n# Open-source software, see LICENSE file for details\n\nimport doctest\n\n\ndef load_tests(loader, tests, pattern):\n    tests.addTests(doctest.DocTestSuite('smspdudecoder.codecs'))\n    tests.addTests(doctest.DocTestSuite('smspdudecoder.elements'))\n    tests.addTests(doctest.DocTestSuite('smspdudecoder.fields'))\n    return tests\n",
+        "tests/test_elements.py": "# Copyright (c) Qotto, 2018-2023\n# Open-source software, see LICENSE file for details\n\nimport unittest\n\nfrom smspdudecoder.elements import Number\nfrom smspdudecoder.elements import TypeOfAddress\n\n\nclass NumberTestCase(unittest.TestCase):\n    def test_empty(self):\n        self.assertEqual(Number.encode(''), Number.decode(''), '')\n\n\nclass TypeOfAddressTestCase(unittest.TestCase):\n    def test_unknown(self):\n        self.assertEqual(TypeOfAddress.decode('80'), {'ton': 'unknown', 'npi': 'unknown'})\n        self.assertEqual(TypeOfAddress.encode({'ton': 'unknown', 'npi': 'unknown'}), '80')\n\n    def test_decode_invalid_extension(self):\n        with self.assertRaises(ValueError):\n            TypeOfAddress.decode('00')\n\n    def test_decode_invalid_npi(self):\n        with self.assertRaises(ValueError):\n            TypeOfAddress.decode(f'{0x80|0b10:02x}')\n\n    def test_encode_invalid_npi(self):\n        with self.assertRaises(ValueError):\n            TypeOfAddress.encode({'npi': 'strange', 'ton': 'international'})\n\n    def test_encode_invalid_ton(self):\n        with self.assertRaises(ValueError):\n            TypeOfAddress.encode({'npi': 'isdn', 'ton': 'strange'})\n\n    def test_encode_invalid_dict(self):\n        with self.assertRaises(ValueError):\n            TypeOfAddress.encode({})\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "syenchuk/smspdudecoder",
+  "repository_url": "https://github.com/syenchuk/smspdudecoder",
+  "review_data": {
+    "base": {
+      "requirements.txt": "bitstring==3.1.9\npytz==2021.3\n",
+      "tox.ini": "[tox]\nenvlist = py37, py38, py39, py310\n\n[testenv]\ndeps =\n    mypy\n    -rrequirements.txt\n    types-pytz\ncommands =\n    pip install -r requirements.txt\n    mypy smspdudecoder\n    python tests\nwhitelist_externals =\n    make\n    mypy\n"
+    },
+    "head": {
+      "requirements.txt": "bitstring==3.1.9\npytz==2021.3\n",
+      "tox.ini": "[tox]\nenvlist = py37, py38, py39, py310\n\n[testenv]\ndeps =\n    mypy\n    -rrequirements.txt\n    types-pytz\ncommands =\n    pip install -r requirements.txt\n    mypy smspdudecoder\n    python tests\nwhitelist_externals =\n    make\n    mypy\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA1N2MwM2ZhOTVjY2VmMDgwMGNjNzJiZTk3ZTA5ZWYxMWRiMTRhNzE4CnBhcmVudCBhMWQxY2E5OWU5OTI2YzU2MDU5ODUxMGZjODg5NTJmMzU2ODUyMDcyCmF1dGhvciBTYWNoYSA8YWxleHBpcmluZUBnbWFpbC5jb20+IDE3Mzc0NTMyMTAgKzAxMDAKY29tbWl0dGVyIFNhY2hhIDxhbGV4cGlyaW5lQGdtYWlsLmNvbT4gMTczNzQ1MzIxMCArMDEwMAoKQ29zbWV0aWMgY2hhbmdlcwo=",
+      "receipt": {
+        "commit": {
+          "message": "Cosmetic changes\n",
+          "parents": [
+            {
+              "sha": "a1d1ca99e9926c560598510fc88952f356852072"
+            }
+          ],
+          "sha": "f15bb44260cb68ac666ad7582e75b7f07fd3722f",
+          "tree": {
+            "sha": "57c03fa95ccef0800cc72be97e09ef11db14a718"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "62c048a027056276bacf3460f85e397d580ae69ed48e8c17b66102fa0d9b6552",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2018-2023 Qotto\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "setup.py": "e6088fc2c42b11490ca69f77fac5dab472a0d6b5cda5a77cd1df03324461a216",
+          "smspdudecoder/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "smspdudecoder/codecs.py": "b948be6ce945f0ee2af835adff451184434798b7e5db948504ee501e4bc30b96",
+          "smspdudecoder/easy.py": "c594e06b71361ae4f73e634627e39aa3faa859f19d8b38e5381f84604601d0e1",
+          "smspdudecoder/elements.py": "a60fe51b56ac50f1ee68e8f96a822c5c9edc7c9b6788a985d7ff4b2e928d590a",
+          "smspdudecoder/fields.py": "51372807277355fc49db33edc23c0acb21676068a5680d1337ba556f74b45c46",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/__main__.py": "edb1080491d95aadca0fc24eb8476c3c4973c02ba2e6b3c93127dcf2d3113a14",
+          "tests/test_codecs.py": "51f1f0e11e5281b09c30cff46cbd93dc3309df6abc02983e2c0ae8297d313a82",
+          "tests/test_docstrings.py": "3add157b06e518fc2a3e611f6802f0372ff8695f6ca6239629755f66f7695761",
+          "tests/test_elements.py": "afa34beaaaa12c658e55dbda7e8c40e401fb114d2f9d7f139ce515f049c0f10c"
+        },
+        "tree": {
+          "sha": "57c03fa95ccef0800cc72be97e09ef11db14a718",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".editorconfig",
+              "sha": "d17979088ec647b400e88d664644d829eee3649b",
+              "size": 299,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "dc7cc7c24dd3d511738894a637abdca876f89046",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "ea8286ee19043f8e003056113ad2190ff554854f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-publish.yml",
+              "sha": "28932ff3cfbd1846fb1d2aa477e2d0e2fb89b159",
+              "size": 1078,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "933f4dc29ab5d9196b74880ed93b00ee5e78c7ea",
+              "size": 1168,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "64286871c520c05fe869e59b34e6a29cdbdcea5b",
+              "size": 285,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "6fa2e73367c7e85fed12bfc9792ea8ea12a03795",
+              "size": 1067,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "8f5b1f4eee0a0b43553aba8e245c728c7e7f5612",
+              "size": 1308,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "ea50b443d0bb80bf4202787cd5102b37647d286a",
+              "size": 3295,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mypy.ini",
+              "sha": "627993656934ad20fa4d5ab4ae6ca2439fe63ef8",
+              "size": 82,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "a9865f2a97af27feda0f30a3e35e87c803a9fcfa",
+              "size": 30,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "32111900bc378210f209587e8504fe35ef09af85",
+              "size": 1226,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "smspdudecoder",
+              "sha": "74b08ae6f0ef3be3405f034a1e942bfa5dd7b032",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "smspdudecoder/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "smspdudecoder/codecs.py",
+              "sha": "329220397f4dee8db800ff11ee7477c7d238890b",
+              "size": 5952,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "smspdudecoder/easy.py",
+              "sha": "92251d49515d9e8219608bce18060534b3dff367",
+              "size": 1482,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "smspdudecoder/elements.py",
+              "sha": "fbbce3dbc4e5a33eb4298413cb2f6539c0831e28",
+              "size": 6380,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "smspdudecoder/fields.py",
+              "sha": "266c7e020e44d30e0993d4d90d35ffa85f14cfe8",
+              "size": 10137,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test.Dockerfile",
+              "sha": "8d783c0ac8bd114136ac25156a156def7c8c04e7",
+              "size": 554,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "82bfb7e9be7d5b24e9bf7dea293f4acd2be7e626",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__main__.py",
+              "sha": "21704914cc9d6306add4b67921ec5cfcf1ac1f14",
+              "size": 434,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_codecs.py",
+              "sha": "19876f6f46aca3777f5862ff1cc5411295ea109c",
+              "size": 3636,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_docstrings.py",
+              "sha": "b09e59f78d9dfd15f28210005a6a4ad0c4e26536",
+              "size": 358,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_elements.py",
+              "sha": "ecee77bb615709df4ad94f95b64f68a33344e784",
+              "size": 1292,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "7e6a5f3d2efd78ccc6431ec9bdec723bb63df55a",
+              "size": 232,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA5MDQ0MDAwNjMxNmU0ZjYzYzA5ZGM3NjgxMmY0YzQ3ZGVhNTdkY2E4CnBhcmVudCBmMTViYjQ0MjYwY2I2OGFjNjY2YWQ3NTgyZTc1YjdmMDdmZDM3MjJmCnBhcmVudCA5ZWUyYjVhOWI2NjhjMTNiZDg3YjcwYTNhMGE0MWU0YmZjOGU1ZDc4CmF1dGhvciBTYWNoYSBTZW5jaHVrIDwxNjEwMDM1K3NhY2hhLXNlbmNodWtAdXNlcnMubm9yZXBseS5naXRodWIuY29tPiAxNzM3NDUzNDE4ICswMTAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTczNzQ1MzQxOCArMDEwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogd3NGY0JBQUJDQUFRQlFKbmoyOXFDUkMxYVE3dXU1VWhsQUFBM1NVUUFENytZUXdlb3MwQkc4Y0tGN3pCSjNWUwogZWdZRE0zWDBzYTZhRit4WlJXUlkweDh4c2Z5L3o3M1Q3TFJYd1ZDWlVVMit1WGttQjFJNVBKQnJ2R1ZjYS9OWgogd0NtRmVWZ0JobGUxYjNNcS8zblhzbDhWYTBFZHQ5ZFZpSDRuUng4eVd1U3VYdWxyb0VZRTZVMmFUWFQ1WnYzNAogTzYxTE5mUTNETVREU2M1OTRweEwzMG1xdU9vUVBzRGM5SWticWlxaXAwU1VwcG9IR004Qmp4WnUwNlVGNkFqVQogVEJtMDZES2lUdDRORmZOblA2T3BYNWpiSE40T1BvYjhXcGUxaWh5K0wrMDBrbHI4RnhIdnZwYnkxYmpQUnZHMAogeC9VVjhaRUNHLzRCZk51eElUQlFzdU1pUjJON2c2bUxDbzgwa3BpWHZCQlRrOFhOYUEvUmUxdTRnaUJmR25qSAogTU9hZzJ0elE1ZUhrNzRncy9nK0hFWE85U2lrLzMvMkdwbFZIRXdKWFBMWFh2cGxHRnJwWTBZb29Gb21oQW1VZgogbklSeElSUmZFMGNXUExZNnIrY1VsV2YrTnh1Vi9GUXVqSUk4ZTJ5Yi95Rm1yUnFrSWNYa1RRR0N1cDNnbDlRMgogcmYyakpwZG80aVhVcG5JUUxzd0svbGYzR1NqU01La0NiZjFrOWJoY0pDcjBQWkttNmowc25TRGFaMXorS0k0RQogQ0JGR2ZScXFXNUhFbHRBMklLd3lnVWFEZ2NxNU5YY3d0NVZLbWd4bytzMW9MNWsvUkZtTGl5YWdPWnNtcHEwYQogeC9wd3RieTNGWkpXeEtuYXZYbm5RMlR2V0lkWE5pSzBMV3FKZkFHTHBJVzMxYmtsYnhkdkNlSE1CcEJPQjQ5awogRllMYUx3SkJqMTdFTnJ1NEFuRFUKID0vdkEyCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKTWVyZ2UgcHVsbCByZXF1ZXN0ICMxMCBmcm9tIDExQW5Kby9wYXRjaC0xCgpmaXggbG93ZXJjYXNlIGYgYXBwZWFyaW5nIGluIGhleGFkZWNpbWFsIFBEVQ==",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #10 from 11AnJo/patch-1\n\nfix lowercase f appearing in hexadecimal PDU",
+          "parents": [
+            {
+              "sha": "f15bb44260cb68ac666ad7582e75b7f07fd3722f"
+            },
+            {
+              "sha": "9ee2b5a9b668c13bd87b70a3a0a41e4bfc8e5d78"
+            }
+          ],
+          "sha": "9a2283ec732227a4e2c94d11815ce609844ec55f",
+          "tree": {
+            "sha": "90440006316e4f63c09dc76812f4c47dea57dca8"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "62c048a027056276bacf3460f85e397d580ae69ed48e8c17b66102fa0d9b6552",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2018-2023 Qotto\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "setup.py": "e6088fc2c42b11490ca69f77fac5dab472a0d6b5cda5a77cd1df03324461a216",
+          "smspdudecoder/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "smspdudecoder/codecs.py": "b948be6ce945f0ee2af835adff451184434798b7e5db948504ee501e4bc30b96",
+          "smspdudecoder/easy.py": "c594e06b71361ae4f73e634627e39aa3faa859f19d8b38e5381f84604601d0e1",
+          "smspdudecoder/elements.py": "2ef38fc58776004553bf5f28e1a479a50dc7cb0c29d47da35346a04556bf72e5",
+          "smspdudecoder/fields.py": "51372807277355fc49db33edc23c0acb21676068a5680d1337ba556f74b45c46",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/__main__.py": "edb1080491d95aadca0fc24eb8476c3c4973c02ba2e6b3c93127dcf2d3113a14",
+          "tests/test_codecs.py": "51f1f0e11e5281b09c30cff46cbd93dc3309df6abc02983e2c0ae8297d313a82",
+          "tests/test_docstrings.py": "3add157b06e518fc2a3e611f6802f0372ff8695f6ca6239629755f66f7695761",
+          "tests/test_elements.py": "afa34beaaaa12c658e55dbda7e8c40e401fb114d2f9d7f139ce515f049c0f10c"
+        },
+        "tree": {
+          "sha": "90440006316e4f63c09dc76812f4c47dea57dca8",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".editorconfig",
+              "sha": "d17979088ec647b400e88d664644d829eee3649b",
+              "size": 299,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "dc7cc7c24dd3d511738894a637abdca876f89046",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "ea8286ee19043f8e003056113ad2190ff554854f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-publish.yml",
+              "sha": "28932ff3cfbd1846fb1d2aa477e2d0e2fb89b159",
+              "size": 1078,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "933f4dc29ab5d9196b74880ed93b00ee5e78c7ea",
+              "size": 1168,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "64286871c520c05fe869e59b34e6a29cdbdcea5b",
+              "size": 285,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "6fa2e73367c7e85fed12bfc9792ea8ea12a03795",
+              "size": 1067,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "8f5b1f4eee0a0b43553aba8e245c728c7e7f5612",
+              "size": 1308,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "ea50b443d0bb80bf4202787cd5102b37647d286a",
+              "size": 3295,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mypy.ini",
+              "sha": "627993656934ad20fa4d5ab4ae6ca2439fe63ef8",
+              "size": 82,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "a9865f2a97af27feda0f30a3e35e87c803a9fcfa",
+              "size": 30,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "32111900bc378210f209587e8504fe35ef09af85",
+              "size": 1226,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "smspdudecoder",
+              "sha": "2514a0060ade6e5942d66d52ccca693185341f54",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "smspdudecoder/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "smspdudecoder/codecs.py",
+              "sha": "329220397f4dee8db800ff11ee7477c7d238890b",
+              "size": 5952,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "smspdudecoder/easy.py",
+              "sha": "92251d49515d9e8219608bce18060534b3dff367",
+              "size": 1482,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "smspdudecoder/elements.py",
+              "sha": "48a7914e28009daeb54912787010983add41be2a",
+              "size": 6388,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "smspdudecoder/fields.py",
+              "sha": "266c7e020e44d30e0993d4d90d35ffa85f14cfe8",
+              "size": 10137,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test.Dockerfile",
+              "sha": "8d783c0ac8bd114136ac25156a156def7c8c04e7",
+              "size": 554,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "82bfb7e9be7d5b24e9bf7dea293f4acd2be7e626",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__main__.py",
+              "sha": "21704914cc9d6306add4b67921ec5cfcf1ac1f14",
+              "size": 434,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_codecs.py",
+              "sha": "19876f6f46aca3777f5862ff1cc5411295ea109c",
+              "size": 3636,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_docstrings.py",
+              "sha": "b09e59f78d9dfd15f28210005a6a4ad0c4e26536",
+              "size": 358,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_elements.py",
+              "sha": "ecee77bb615709df4ad94f95b64f68a33344e784",
+              "size": 1292,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "7e6a5f3d2efd78ccc6431ec9bdec723bb63df55a",
+              "size": 232,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

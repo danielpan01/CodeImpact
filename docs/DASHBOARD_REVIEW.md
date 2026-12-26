@@ -39,6 +39,14 @@ only controls the view. Keep running the full suite.
 
 ## Reading evidence
 
+Choose **Trace view** to read the chain below each recommendation and
+filter by the available categories. Category counts use the current review
+limit before search. Choose the active category again to clear it. Mixed
+paths carry an incomplete-evidence warning. Inspect **Analysis scope &
+limitations** for discovery or import diagnostics before deciding how to
+review the change.
+
+
 The row gives the test name and path, followed by its reason and changed
 target. Heuristic priority orders review. It cannot predict whether a test
 will fail.
@@ -56,6 +64,213 @@ that no range is available on that side. Changed code retains the original
 distinction between deleted, empty and unparseable files. A direct edit can
 have a single-sided range. These additions use the existing schema 2.0 and
 2.1 fields and leave the report unchanged.
+
+## Lifecycle comparison
+
+Use **Compare experiments** in the dashboard footer. With `make dev`
+running, [open the local workspace](http://127.0.0.1:5173/?compare) and
+choose **Explore example**. This loads an authored six-test illustration
+from the local build. Its labels, scores and ranks demonstrate the controls.
+They supply no benchmark observations or runtime outcomes.
+
+1. Choose **Recovered** and expand `test_details`. The fixture returns a
+   function. Its caller invokes it, creating the object whose setting changed.
+   Switch **Base** and **Head** and open **Changed operation** to see the
+   recorded source line. **Back to evidence** or Escape restores the step,
+   budget, filters and scroll position. Escape again returns to the row.
+2. Choose **Removed** and inspect `test_preview`. The disabled branch returns
+   before construction. Expand **Dependency and source ranges** to see the
+   earlier conservative path alongside the bypass.
+3. Choose **Conditional** and expand `test_nested`. Review the controller
+   assumptions and framework versions. A registration alone cannot prove
+   invocation. Compare **Uncertain** → `test_callback`, where the scheduler
+   has no delivery proof. **Missed** → `test_custom` shows an unresolved
+   dynamic lookup without fabricating a dependency.
+4. Change **Budget** to **1**. Inspect **Displaced** → `test_defaults`.
+   Rank 2 exists in the candidate, outside this budget. Return to **All**
+   and choose **Selection changed** under **Show tests** to inspect complete
+   additions and removals together.
+
+### Use a measured draft case
+
+Export a sealed comparison from the repository root and select the resulting
+file with **Open comparison**. The destination must be new. Omit `OUTPUT`
+for standard output.
+
+```sh
+make export-lifecycle-comparison CASE=sem_collection REFERENCE=semantic CANDIDATE=combined POOL=unchanged BUDGET=all OUTPUT=collection.json
+make export-lifecycle-comparison CASE=sem_collection REFERENCE=source CANDIDATE=combined OUTPUT=controller.json
+make export-lifecycle-comparison CASE=sem_head REFERENCE=semantic CANDIDATE=combined OUTPUT=sentinels.json
+make export-lifecycle-comparison CASE=scrapedo_hooks REFERENCE=semantic CANDIDATE=driver OUTPUT=annotations.json
+```
+
+After `make evaluate-lifecycle-flow`, optionally append `MATERIALIZED=1`
+to reuse the verified report for a single export. This explicit mode
+requires the current seals and the exact pinned report digest. It rejects
+missing, oversized or changed files. The default path rebuilds the report
+from sealed observations independently of the reports directory.
+
+All four examples above imported through the TypeScript reader, covering
+205 rows and 111 repeated bilateral sequences. In separate processes under
+load, `collection.json` took 31.45 seconds by default and 8.90 seconds with
+`MATERIALIZED=1`. The byte-identical results had SHA-256
+`20cd3b0611dd244aa2483b888f7fc4c0e6252bbc59e8f46e8f12af727889affd`.
+This local comparison includes source verification and serialization.
+
+The first command spells out the defaults. `semantic` denotes the sealed
+semantic-flow combined engine. `combined` now identifies lifecycle-flow.
+`source` excludes conditional driver additions, including the inherited
+HTTP prerequisite. Choose `whole_head` for the complete head population.
+Use the [engine definitions](../scripts/lifecycle_engine.py) for isolated
+slices and their `without_` counterparts. The experimental analyzer remains
+offline. The ordinary Tests workspace never loads its labels or predictions.
+
+### Comparison file contract
+
+`lifecycle-comparison-v1` extends the compact semantic format below.
+The [Python exporter](../scripts/export_lifecycle_comparison.py) binds
+each case to its earlier labels, complete input pair and revision hashes.
+It indexes source ranges separately by revision. The
+[TypeScript reader](../web/src/lifecycle-comparison.ts) independently
+checks structure and consistency. Both require the following.
+
+- A single `lifecycle` section contains `definitions` and separate
+  `reference` and `candidate` tables. Keys are stable test or symbol IDs.
+  At most 20,000 referenced definitions have a `base` or `head` span or
+  both. A span is a pair of inclusive, one-based line numbers.
+- A lifecycle addition, upgrade or removal carries `base` and `head`
+  arrays of 3–14 steps. Each step records `kind`, `symbol`, a
+  `[path, start, end]` site, `detail` and a nullable `excerpt`. Each
+  description and excerpt is limited to 240 code points. The excerpt
+  shows only the trimmed first line at the site. Long or control-bearing
+  lines are omitted. Source text is displayed literally. The two revisions
+  can have different line numbers.
+- A sorted, duplicate-free `features` list records additional proof
+  mechanisms. The reader checks whether the named slice admits those
+  mechanisms, including isolated and leave-one-out comparisons. The
+  `illustration` population identifies the demonstration. The historic
+  `authored` population still shows its measured draft results.
+- Each sequence starts at its test and ends at the same changed symbol
+  in both revisions. The operation must be within its definition. For
+  additions and upgrades the graph can summarize several steps in one
+  dependency. Read the individual steps to establish execution order.
+  Withheld paths preserve the earlier bilateral fallback. An unresolved
+  decision may instead state the blocker without a sequence. When a
+  bilateral blocker was recorded, **First unsupported step** shows each
+  revision’s `unsupported_step` site. A blocker supplies no call path.
+- `contract` is null for ordinary source evidence. Conditional pytest
+  delivery identifies a pinned version set and the digest of the
+  [driver contract](../datasets/lifecycle-flow-v1/driver/). Historical
+  HTTP prerequisites retain their own evidence and separate assumption.
+- The lowercase SHA-256 `checksum` covers the exporter’s sorted, compact
+  ASCII JSON without the checksum field and with a final newline. Open
+  this format on localhost with Web Crypto. The browser checks the digest
+  and edge identities. These checks detect inconsistent data. A file
+  author can regenerate a checksum, so use the verified offline study to
+  authenticate the evidence. Treat exported excerpts, paths and test
+  names as potentially sensitive.
+
+A trace records what the offline engine concluded within its contract.
+Inspect each step, especially if the changed expression can short-circuit.
+Reaching a statement need not evaluate all its operands. The
+[post-freeze safety review](../datasets/lifecycle-flow-v1/SAFETY.md)
+documents two unsupported generalizations about inherited private
+attributes and independent autouse fixtures.
+
+### Inspect a restored fallback
+
+Load `annotations.json` and choose **New unaffected picks** with the
+uncapped budget. Open a row. In the reference, the isolation decision
+withheld an import path. The candidate could not verify eager annotation
+evaluation and restored the original conservative recommendation. Compare
+the edge locations across both engines.
+
+The header check precedes all successor mechanisms, including the isolated
+driver. Each of the 32 successor orders restores the same 42 fallbacks in
+this case. The Python projection requires the exact prior withheld witness
+and receiver-edge locations. When the semantic predecessor is present the
+reader also compares the removal, original path, and all recorded edge
+locations. A `restored` decision reports this veto without inferring a new
+call. These recommendations count against draft precision.
+
+In a separate Chromium check of this sealed file, opening all 42 rows
+across the two pages at 1,280 and 320 pixels showed the earlier withheld
+evidence, no invented lifecycle steps, no horizontal page overflow and
+no API or external requests.
+
+### Screen guide
+
+The checkout screens use the [local demonstration fixture](../web/tests/quality/fixtures/demo.json)
+with its fixed 12.5 ms display value. The comparison screens use the
+[authored example](../web/src/lifecycle-example.json). All are Chromium
+captures of the built app. The time display is unsuitable for benchmarking.
+
+| Open a capture | Reproduce it |
+| --- | --- |
+| [Start](images/lifecycle-flow/entry.png) | Open the dashboard without a report. |
+| [Tests overview](images/lifecycle-flow/tests.png) | Load the checkout demo. |
+| [Evidence](images/lifecycle-flow/evidence.png) | Select `test_create_order` and enable **Trace view**. |
+| [Changed source](images/lifecycle-flow/changes.png) | Choose **Open changed code**. |
+| [Dependency graph](images/lifecycle-flow/map.png) | Use dark mode and **Focus path in Map**. |
+| [Recovered and removed](images/lifecycle-flow/decisions.png) | Explore the example in dark mode and filter **Selection changed**. |
+| [Lifecycle steps](images/lifecycle-flow/lifecycle.png) | Open `test_details` in light mode. |
+| [Phone evidence](images/lifecycle-flow/mobile.png) | Open the last checkout test in dark mode. |
+| [Phone source](images/lifecycle-flow/operation.png) | Select **Changed operation** in the example. |
+
+### Repeat the Python and TypeScript contract check
+
+Use Node 24 and the project’s Python environment. From the repository root,
+run the following commands.
+
+```sh
+.venv/bin/pytest --no-cov tests/test_lifecycle_export.py
+make verify-lifecycle-comparisons
+.venv/bin/python -m scripts.check_lifecycle_comparisons --historical-only --profile
+```
+
+The full command projects all 13 [historical pairs](#sealed-report-compatibility)
+on each of 426 previous cases, at whole head uncapped and unchanged top 5.
+It then checks four lifecycle pairs on every sealed case at the same two
+cuts. These pairs are `semantic → combined`, `shipped → source`,
+`receivers → driver` and `ranking → dependencies`. Run
+`.venv/bin/python -m scripts.check_lifecycle_comparisons --lifecycle-only`
+to inspect the second stream alone.
+
+Each stream reads its verified report once. The verifier loads the pinned
+historical receipts into a bounded process-local cache and discards each
+case’s source indexes before proceeding to the next. Python streams compact
+UTF-8 exports directly to [the Node reader](../web/scripts/check-comparisons.mjs),
+which invokes the dashboard's actual `readComparison` on each in-memory
+file. The process checks unique comparisons and reports byte, row, missing
+archive and trace counts. Only a count and checksum summary leaves the
+process. No analysis service or snapshot upload is involved.
+
+The development profile used a matched six-file sample from `tomli_mapping`.
+The same projections took 2.781 seconds with independent historical reads
+and 0.860 seconds with shared verified receipts. The two byte streams
+had SHA-256 `6f3db405bfa0b24eff99d0224b3744394f8f55e8e60759b00f6218423bd4f812`.
+This is one local observation of export work under concurrent load.
+It does not measure analyzer throughput.
+
+The final `make verify-lifecycle-comparisons` completed in 200.47 seconds
+under concurrent load on Node 24.2.0. It emitted Node’s experimental
+type-stripping warning. A recommendation may appear in several projections.
+An unavailable side has its order but lacks a historical archive. The
+reader marks this gap explicitly.
+
+| Format | Cases | Files | Rows | Unavailable sides | Bilateral traces | Largest file | Reader time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Semantic | 426 | 11,076 | 69,095 | 688 | — | 228,090 B | 8.637 s |
+| Lifecycle | 454 | 3,632 | 25,588 | 32 | 678 | 250,880 B | 11.276 s |
+
+The semantic stream SHA-256 is
+`570a8e37840254a81a6743f2c73b1e4c1a1286b04ac167b5accf7514540f3cf9`.
+The lifecycle stream SHA-256 is
+`10b4f44015d5fc33207ebd9f04a0002844329225ebda98d6e6f1f796914102d0`.
+The first lifecycle attempt stopped on a restored Scrape.do recommendation
+whose original path was missing from the isolated projection. The shared
+[review adapter](../scripts/review_lifecycle_flow.py) now checks that
+original witness before presenting it. This changes no order or prediction.
 
 ## Compare two experimental results
 
@@ -115,7 +330,9 @@ suite.
 
 Rank arrows compare the complete orders for this pool. A dash indicates
 no rank. Setting **Budget** to 1, 3, 5, 10 or All changes the selected
-sets and their metrics. It keeps the original file order for browsing.
+sets, metrics and visible order. Candidate picks appear first, followed
+by reference-only picks, then the remaining tests by ID. The imported file
+and full ranks stay unchanged.
 Search and **Show tests** narrow the list without changing the metrics.
 
 | Question | Control and interpretation |
@@ -125,7 +342,9 @@ Search and **Show tests** narrow the list without changing the metrics.
 | Who lost a slot to another pick? | **Displaced** requires a reference pick and an existing candidate rank below this cutoff. |
 | Where did the affected count move? | **Recovered** shows candidate picks the reference missed. **Missed** includes affected tests outside both selections. |
 | What remains unknown? | **Uncertain** and **Candidate unclassified** inspect distinct groups of candidate picks. **How to read these results** shows both engines' breakdowns and unused slots. |
-| Did the explanation improve at the same rank? | **Evidence changed** compares recorded reasons, path revisions and edge identities. Compare both witnesses, then use **Rank changed** to see any movement separately. |
+| Did the explanation improve at the same rank? | **Evidence path changed** compares active paths, revisions, target ranges and edge identities or sites. **Decision explanation changed** compares recorded reasons for a decision, supporting operations and lifecycle details. Inspect **Rank changed** separately. |
+| Which controls add or remove noise? | **Removed unaffected tests** checks complete orders. **New unaffected picks** uses the visible budget. |
+| Which assumptions still matter? | **Conditional framework evidence** finds driver and prerequisite evidence. **Unsupported operations** surfaces recorded blockers. |
 
 Precision is affected picks divided by classified picks. Recall is
 affected picks divided by all affected tests in the pool. A dash in a
@@ -152,7 +371,7 @@ make export-semantic-comparison CASE=recv_nested REFERENCE=receivers CANDIDATE=c
 make export-semantic-comparison CASE=arg_bencode REFERENCE=shipped CANDIDATE=receivers OUTPUT=history.json
 ```
 
-- In `humanize.json`, filter **Evidence changed** and search
+- In `humanize.json`, filter **Evidence path changed** and search
   `test_date_and_delta`. Rank 16 remains rank 16. The HTTP path continued
   to the module. The scope repair stops at `_date_and_delta`. Check
   `tests/test_time.py` lines 70 and 73 against `src/humanize/time.py`
@@ -187,7 +406,7 @@ sees first.
 
 ### Local file checks
 
-The new `semantic-comparison-v1` format carries one case, one pool, two
+The `semantic-comparison-v1` format carries one case, one pool, two
 complete orders expressed as row ranks, counts at all five budgets and
 only the evidence used in this comparison. Each arm has a separate edge
 table. Records refer to stable test IDs, archived or active paths, changed
@@ -195,7 +414,7 @@ targets, operation ranges and revision bounds. The Python exporter checks
 the pinned input and snapshot identities. The browser does not fetch
 snapshots or load the evaluator matrix.
 
-Both formats require draft metadata and UTF-8 JSON. The viewer rejects
+All three formats require draft metadata and UTF-8 JSON. The viewer rejects
 files over 8 MiB before reading them. Display limits are 10,000 rows,
 128 symbols per path, 256 locations per edge per revision, 64 operation
 sites per revision and 2,048 UTF-16 code units per displayed JSON text field.
@@ -222,7 +441,7 @@ paths and test names remain visible to anyone you share the file with.
 ## Semantic review screenshots
 
 These Chromium captures come from the production web build. Use the
-first export command with the indicated case and a new filename, except
+`make export-semantic-comparison` command with the indicated case and a new filename, except
 where the engine names differ. All use unchanged tests and All ranks.
 The large example uses an authored fixture for browser testing only.
 
@@ -230,7 +449,7 @@ The large example uses an authored fixture for browser testing only.
 | --- | --- |
 | [Desktop overview](images/semantic-flow/overview.png) | `scrapedo_hooks` shows 75 → 33 recommendations. All 20 draft affected picks remain. |
 | [Changed recommendations in dark mode](images/semantic-flow/changes.png) | `riprova_timeout` → **Selection changed** isolates 41 removals, retaining nine affected picks. |
-| [Before and after locations](images/semantic-flow/source.png) | `humanize_private`, `http` → `scope`, **Evidence changed**, `test_date_and_delta`. Expand both revisions of step 1 on each side. |
+| [Before and after locations](images/semantic-flow/source.png) | `humanize_private`, `http` → `scope`, **Evidence path changed**, `test_date_and_delta`. Expand both revisions of step 1 on each side. |
 | [Affected recovery](images/semantic-flow/recovery.png) | `aiohttp_methods` → **Recovered** → `test_add_trace_request_ctx`. |
 | [Withheld path](images/semantic-flow/withheld.png) | `recv_nested` → **Removed** → `TestParser.test_is_valid_wrong`. |
 | [Tablet diagnostic](images/semantic-flow/tablet.png) | `recv_document` → `test_dump_encoding`. The writer loop has ranges, but parsing can fail before the writer. The path stays conservative. |
@@ -280,6 +499,105 @@ Chromium in both themes with pinned local data and no external network.
 Automated axe checks cover the enabled WCAG 2.0, 2.1 and 2.2 A/AA rules.
 They cannot establish full accessibility or replace assistive technology
 testing by people.
+
+### Lifecycle workspace verification
+
+Starting with merged PR #176, the new browser flows exercise the authored
+example, filters, budget ordering, unsupported operations, source navigation,
+stale imports and **Trace view**. A viewport sweep checks open evidence,
+the source dialog and the production trail at 320, 360, 390, 768, 1,024,
+1,280, 1,440 and 1,920 CSS pixels in both themes. These are emulations on
+ARM64 macOS with Node 24.2.0. Browser tests use the unmodified default
+timeout and three workers. Visual and accessibility checks use one worker
+on the pinned Linux ARM64 image with the `colima-codeimpact` context.
+
+| Command from `web` | Exit | Wall time | Result |
+| --- | ---: | ---: | --- |
+| `npm run format:check` | 0 | 4.66 s | Prettier passed after spacing fix |
+| `npm run build` | 0 | 10.08 s | TypeScript and Vite passed after spacing fix. The comparison code is a separate 44.56 kB chunk, 14.38 kB gzip. The authored example loads on request. |
+| `npm run test:e2e` | 0 | 409.33 s | 398 passed across five profiles |
+| Seven affected Playwright files below | 0 | 185.82 s | All 108 passed on the final source after the separator correction |
+| `npm run quality:container -- visual` | 0 | 73.85 s | All 26 matched after spacing fix |
+| `npm run quality:container -- a11y` | 0 | 338.11 s | 88 checks, zero reported violations, 38 incomplete contrast checks |
+| `npm run quality:container -- a11y --grep comparison` | 0 | 90.66 s | After spacing fix, 20 checks, zero reported violations and four incomplete contrast checks |
+
+The full browser run passed 118 checks each on Chromium desktop and
+Pixel 7. Firefox desktop, WebKit desktop and WebKit iPhone 13 each passed
+54 checks. The run emitted 15 Node color-setting warnings and one
+Starlette test-client deprecation warning. The affected-file rerun emitted
+12 color-setting warnings and the same deprecation. There were no skips or
+retries in either run.
+
+A separate built-app check opened the 38 conditional paths in
+`collection.json` at 1,280 pixels and all 35 membership changes in
+`sentinels.json` at 390 pixels. For each path it opened the head and base
+terminal operations and used Escape to return. Focus returned to the
+correct step in all 146 dialogs. The two file-picker interactions took
+416 ms and 437 ms respectively to show the comparison heading, including
+Playwright automation and rendering under load. Neither session produced
+page errors, external requests or horizontal page overflow. To repeat,
+use **Conditional** for the former and **Selection changed** for the
+latter, checking both pages of results.
+
+The first two-worker development run overlapped high load and a long
+sleep interval. It ended after 4.8 hours with 322 passes and 74 failures,
+including 70 test timeouts. An uninterrupted default run passed all 396
+checks in 481.25 seconds. The final projection patch adds a restoration
+regression in each Chromium profile. Initial visual review retained 15
+matches, added three states, and inspected eight changed states for the
+Tests toolbar, mobile spacing and text rasterization. Versioned baselines
+preserve the original screenshots. An early accessibility pass timed out
+in the desktop dark error view, then passed that check in isolation.
+
+After the decision labels changed, one visual run matched 25 of 26.
+The new lifecycle example differed by nine pixels at the driver label.
+A focused check reproduced the exact difference. Rendering the decision
+separator in a single text node restored the original glyph spacing.
+The focused screenshot matched using the existing pixel threshold of 0.1
+and zero permitted mismatches. No image needed replacing for this fix.
+
+Repeat the affected browser checks after any change to comparison markup.
+
+```sh
+cd web
+npm run test:e2e -- --workers=2 comparison-review.spec.ts comparison-validation.spec.ts \
+  impact.spec.ts lifecycle-review.spec.ts lifecycle-validation.spec.ts \
+  semantic-large.spec.ts semantic-validation.spec.ts
+npm run quality:container -- a11y --grep comparison
+```
+
+The incomplete axe checks concern contrast. The new source dialog and
+trace states surfaced the dialog subtitle, muted role labels and small
+decorative arrows. Check the actual background under text, antialiasing,
+zoom and non-default contrast settings during manual review. Automated
+results do not establish full WCAG conformance.
+
+#### Supplementary contrast inspection
+
+I revisited the 38 incomplete states from the full axe report in local
+Chromium at 1,440 × 900 and 390 × 844, in both themes. All 374 target
+selectors matched one element. Of these, 314 were decorative `→` characters
+inside `aria-hidden` elements. The other 60 concerned text where axe
+reported overlaps or obscured backgrounds.
+
+For a reproducible spot check, use the selectors in the `axe-results`
+attachments, inspect `getComputedStyle` on the element and walk up to
+the nearest solid background. Check opacity, intervening translucent
+colors and background images before computing relative luminance.
+None of the 60 text instances needed such a correction in this run.
+The observed minimum foreground/background ratios were 4.96 to 1
+for graph labels, 4.99 to 1 for evidence roles and 5.50 to 1 for the
+source dialog and review plan. The lowest-contrast text pairing in light
+mode used `#5f6979` on `#fcf0e9`. The decorative arrows ranged from
+4.95 to 9.53 to 1.
+
+This was a supplementary browser inspection of computed CSS values.
+It does not resolve all questions about overlapping painted layers,
+nor does it change the 38 incomplete results in the canonical report.
+It used a temporary local probe after a module-loading correction and
+a sandbox-blocked browser launch. No test exclusion or axe override
+was added.
+
 
 ### Semantic workspace verification
 

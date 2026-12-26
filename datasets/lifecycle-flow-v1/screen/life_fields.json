@@ -1,0 +1,495 @@
+{
+  "change_url": "https://github.com/shosca/django-rest-dataclasses/commit/9e9b23b7012dddd78e5a12c635a9ebe493d6da32",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_serializers.py::TestModelSerializer.test_bad_exclude",
+        "tests/test_serializers.py::TestModelSerializer.test_bad_fields",
+        "tests/test_serializers.py::TestModelSerializer.test_create_source_not_in_validated_data",
+        "tests/test_serializers.py::TestModelSerializer.test_create_star_source",
+        "tests/test_serializers.py::TestModelSerializer.test_custom_setter",
+        "tests/test_serializers.py::TestModelSerializer.test_declared_field",
+        "tests/test_serializers.py::TestModelSerializer.test_exclude",
+        "tests/test_serializers.py::TestModelSerializer.test_happy_path",
+        "tests/test_serializers.py::TestModelSerializer.test_nested_create",
+        "tests/test_serializers.py::TestModelSerializer.test_nested_dict_with_dataclass_serializer",
+        "tests/test_serializers.py::TestModelSerializer.test_nested_dict_with_dataclass_serializer_disable_nested_update",
+        "tests/test_serializers.py::TestModelSerializer.test_nested_dict_with_field_serializer",
+        "tests/test_serializers.py::TestModelSerializer.test_nested_inplace_update",
+        "tests/test_serializers.py::TestModelSerializer.test_nested_inplace_with_create",
+        "tests/test_serializers.py::TestModelSerializer.test_nested_list",
+        "tests/test_serializers.py::TestModelSerializer.test_nested_list_disable_nested_update",
+        "tests/test_serializers.py::TestModelSerializer.test_nested_list_no_data",
+        "tests/test_serializers.py::TestModelSerializer.test_nested_none",
+        "tests/test_serializers.py::TestModelSerializer.test_nested_none_allow_create_false",
+        "tests/test_serializers.py::TestModelSerializer.test_read_only_fields",
+        "tests/test_serializers.py::TestModelSerializer.test_read_only_fields_bad",
+        "tests/test_serializers.py::TestModelSerializer.test_validation_error_on_save",
+        "tests/test_serializers.py::TestModelSerializer.test_with_fields",
+        "tests/test_serializers.py::TestModelSerializer.test_with_missing_declared_field",
+        "tests/test_utils.py::TestUtils.test_django_to_drf"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 25,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_serializers.py::TestModelSerializer.test_bad_exclude",
+        "tests/test_serializers.py::TestModelSerializer.test_bad_fields",
+        "tests/test_serializers.py::TestModelSerializer.test_create_source_not_in_validated_data",
+        "tests/test_serializers.py::TestModelSerializer.test_create_star_source",
+        "tests/test_serializers.py::TestModelSerializer.test_custom_setter",
+        "tests/test_serializers.py::TestModelSerializer.test_declared_field",
+        "tests/test_serializers.py::TestModelSerializer.test_exclude",
+        "tests/test_serializers.py::TestModelSerializer.test_happy_path",
+        "tests/test_serializers.py::TestModelSerializer.test_nested_create",
+        "tests/test_serializers.py::TestModelSerializer.test_nested_dict_with_dataclass_serializer",
+        "tests/test_serializers.py::TestModelSerializer.test_nested_dict_with_dataclass_serializer_disable_nested_update",
+        "tests/test_serializers.py::TestModelSerializer.test_nested_dict_with_field_serializer",
+        "tests/test_serializers.py::TestModelSerializer.test_nested_inplace_update",
+        "tests/test_serializers.py::TestModelSerializer.test_nested_inplace_with_create",
+        "tests/test_serializers.py::TestModelSerializer.test_nested_list",
+        "tests/test_serializers.py::TestModelSerializer.test_nested_list_disable_nested_update",
+        "tests/test_serializers.py::TestModelSerializer.test_nested_list_no_data",
+        "tests/test_serializers.py::TestModelSerializer.test_nested_none",
+        "tests/test_serializers.py::TestModelSerializer.test_nested_none_allow_create_false",
+        "tests/test_serializers.py::TestModelSerializer.test_read_only_fields",
+        "tests/test_serializers.py::TestModelSerializer.test_read_only_fields_bad",
+        "tests/test_serializers.py::TestModelSerializer.test_validation_error_on_save",
+        "tests/test_serializers.py::TestModelSerializer.test_with_fields",
+        "tests/test_serializers.py::TestModelSerializer.test_with_missing_declared_field",
+        "tests/test_utils.py::TestUtils.test_django_to_drf"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 25,
+      "unparseable_files": []
+    }
+  },
+  "id": "life_fields",
+  "inputs": {
+    "base": {
+      "files": {
+        "rest_dataclasses/__init__.py": "# -*- coding: utf-8 -*-\nfrom __future__ import absolute_import, print_function, unicode_literals\n\nfrom .__version__ import __author__, __author_email__, __description__, __version__  # noqa\n",
+        "rest_dataclasses/__version__.py": "# -*- coding: utf-8 -*-\nfrom __future__ import absolute_import, print_function, unicode_literals\n\n\n# -*- coding: utf-8 -*-\n\n__author__ = \"Serkan Hosca\"\n__author_email__ = \"serkan@hosca.com\"\n__version__ = \"0.0.3\"\n__description__ = \"Django REST Framework and dataclasses integration\"\n",
+        "rest_dataclasses/serializers.py": "# -*- coding: utf-8 -*-\nfrom __future__ import absolute_import, print_function, unicode_literals\nimport copy\nimport dataclasses as da\nimport enum\nimport itertools\nfrom collections import OrderedDict\nfrom datetime import date, datetime, time, timedelta\nfrom decimal import Decimal\n\nfrom django.core.exceptions import ValidationError as DjangoValidationError\n\nfrom rest_framework import fields, serializers\nfrom rest_framework.exceptions import ValidationError\n\nfrom rest_enumfield import EnumField\n\nfrom .utils import django_to_drf_validation_error\n\n\nclass DataclassSerializer(serializers.Serializer):\n\n    serializer_field_mapping = {\n        int: fields.IntegerField,\n        str: fields.CharField,\n        date: fields.DateField,\n        datetime: fields.DateTimeField,\n        Decimal: fields.DecimalField,\n        time: fields.TimeField,\n        timedelta: fields.DurationField,\n        enum.Enum: EnumField,\n    }\n\n    def __init__(self, *args, **kwargs):\n        self.allow_nested_updates = kwargs.pop(\"allow_nested_updates\", True)\n        self.allow_create = kwargs.pop(\"allow_create\", True)\n        super().__init__(*args, **kwargs)\n\n    @property\n    def model(self):\n        assert hasattr(self.Meta, \"model\"), 'Class {serializer_class} missing \"Meta.model\" attribute'.format(\n            serializer_class=self.__class__.__name__\n        )\n        return self.Meta.model\n\n    def get_fields(self):\n\n        declared_fields = copy.deepcopy(self._declared_fields)\n        dataclass_fields = {f.name: f for f in da.fields(self.model)}\n        depth = getattr(self.Meta, \"depth\", 0)\n\n        if depth is not None:\n            assert depth >= 0, \"'depth' may not be negative.\"\n            assert depth <= 5, \"'depth' may not be greater than 5.\"\n\n        field_names = self.get_field_names(declared_fields, dataclass_fields)\n\n        extra_kwargs = self.get_extra_kwargs()\n\n        fields = OrderedDict()\n        for field_name in field_names:\n            if field_name in declared_fields:\n                fields[field_name] = declared_fields[field_name]\n                continue\n\n            extra_field_kwargs = extra_kwargs.get(field_name, {})\n            source = extra_field_kwargs.get(\"source\", \"*\")\n            if source == \"*\":\n                source = field_name\n\n            fields[field_name] = self.build_field(source, dataclass_fields, self.model, depth)\n\n        return fields\n\n    def get_field_names(self, declared_fields, dataclass_fields):\n\n        fields = getattr(self.Meta, \"fields\", None)\n        exclude = getattr(self.Meta, \"exclude\", None)\n\n        if fields and fields != serializers.ALL_FIELDS and not isinstance(fields, (list, tuple)):\n            raise TypeError(\n                'The `fields` option must be a list or tuple or \"__all__\". ' \"Got %s.\" % type(fields).__name__\n            )\n\n        if exclude and not isinstance(exclude, (list, tuple)):\n            raise TypeError(\"The `exclude` option must be a list or tuple. Got %s.\" % type(exclude).__name__)\n\n        assert not (fields and exclude), (\n            \"Cannot set both 'fields' and 'exclude' options on \"\n            \"serializer {serializer_class}.\".format(serializer_class=self.__class__.__name__)\n        )\n\n        assert not (fields is None and exclude is None), (\n            \"Creating a DataclassSerializer without either the 'fields' attribute \"\n            \"is not disallowed. Add an explicit fields = '__all__' to the \"\n            \"{serializer_class} serializer.\".format(serializer_class=self.__class__.__name__),\n        )\n\n        if fields == serializers.ALL_FIELDS:\n            fields = None\n\n        if fields is not None:\n            # Ensure that all declared fields have also been included in the\n            # `Meta.fields` option.\n\n            # Do not require any fields that are declared in a parent class,\n            # in order to allow serializer subclasses to only include\n            # a subset of fields.\n            required_field_names = set(declared_fields)\n            for cls in self.__class__.__bases__:\n                required_field_names -= set(getattr(cls, \"_declared_fields\", []))\n\n            for field_name in required_field_names:\n                assert field_name in fields, (\n                    \"The field '{field_name}' was declared on serializer \"\n                    \"{serializer_class}, but has not been included in the \"\n                    \"'fields' option.\".format(field_name=field_name, serializer_class=self.__class__.__name__)\n                )\n            return fields\n\n        # Use the default set of field names if `Meta.fields` is not specified.\n        fields = self.get_default_field_names(declared_fields, dataclass_fields)\n\n        if exclude is not None:\n            # If `Meta.exclude` is included, then remove those fields.\n            for field_name in exclude:\n                assert field_name not in self._declared_fields, (\n                    \"Cannot both declare the field '{field_name}' and include \"\n                    \"it in the {serializer_class} 'exclude' option. Remove the \"\n                    \"field or, if inherited from a parent serializer, disable \"\n                    \"with `{field_name} = None`.\".format(\n                        field_name=field_name, serializer_class=self.__class__.__name__\n                    )\n                )\n\n                assert field_name in fields, (\n                    \"The field '{field_name}' was included on serializer \"\n                    \"{serializer_class} in the 'exclude' option, but does \"\n                    \"not match any model field.\".format(field_name=field_name, serializer_class=self.__class__.__name__)\n                )\n                fields.remove(field_name)\n\n        return fields\n\n    def get_default_field_names(self, declared_fields, dataclass_fields):\n        return [f for f in dataclass_fields]\n\n    def get_extra_kwargs(self):\n        extra_kwargs = copy.deepcopy(getattr(self.Meta, \"extra_kwargs\", {}))\n\n        read_only_fields = getattr(self.Meta, \"read_only_fields\", None)\n        if read_only_fields is not None:\n            if not isinstance(read_only_fields, (list, tuple)):\n                raise TypeError(\n                    \"The `read_only_fields` option must be a list or tuple. \"\n                    \"Got %s.\" % type(read_only_fields).__name__\n                )\n            for field_name in read_only_fields:\n                kwargs = extra_kwargs.get(field_name, {})\n                kwargs[\"read_only\"] = True\n                extra_kwargs[field_name] = kwargs\n\n        else:\n            assert not hasattr(self.Meta, \"readonly_fields\"), (\n                \"Serializer `%s.%s` has field `readonly_fields`; \"\n                \"the correct spelling for the option is `read_only_fields`.\"\n                % (self.__class__.__module__, self.__class__.__name__)\n            )\n\n        return extra_kwargs\n\n    def build_field(self, field_name, dataclass_fields, model, depth):\n        field_info = dataclass_fields[field_name]\n\n        for typ in field_info.type.mro():\n            if typ in self.serializer_field_mapping:\n                field_type = self.serializer_field_mapping[typ]\n                return self.build_standard_field(field_type, field_name, field_info)\n\n        target_model = field_info.type\n        if getattr(target_model, \"__origin__\", None) == list:\n            return self.build_nested_list_field(field_name, field_info, depth)\n\n        if getattr(target_model, \"__origin__\", None) == dict:\n            return self.build_nested_dict_field(field_name, field_info, depth)\n\n        return self.build_nested_field(field_name, field_info, depth)\n\n    def build_standard_field(self, field_type, field_name, field_info):\n        return field_type(**self.get_kwargs_for_field(field_info))\n\n    def build_nested_field(self, field_name, field_info, nested_depth):\n        target_model = field_info.type\n\n        nested_serializer = self.build_nested_serializer_class(target_model, nested_depth)\n\n        return type(target_model.__name__ + \"Serializer\", (nested_serializer,), {})(\n            **self.get_kwargs_for_nested_field(field_info)\n        )\n\n    def build_nested_list_field(self, field_name, field_info, nested_depth):\n        target_model = field_info.type\n        if getattr(target_model, \"__origin__\", None) == list:\n            assert len(target_model.__args__) == 1, \"Nested list fields can only have one generic type\"\n            target_model = target_model.__args__[0]\n\n        kwargs = self.get_kwargs_for_nested_field(field_info)\n        kwargs[\"many\"] = True\n\n        nested_serializer = self.build_nested_serializer_class(target_model, nested_depth)\n        return type(target_model.__name__ + \"Serializer\", (nested_serializer,), {})(**kwargs)\n\n    def build_nested_dict_field(self, field_name, field_info, nested_depth):\n        target_model = field_info.type\n        if getattr(target_model, \"__origin__\", None) == dict:\n            assert len(target_model.__args__) == 2, \"Nested dict fields can only have one generic type\"\n            assert target_model.__args__[0] is str, \"Nested dict key can only be string\"\n            target_model = target_model.__args__[1]\n\n        kwargs = self.get_kwargs_for_nested_field(field_info)\n\n        child_field = None\n        if target_model in self.serializer_field_mapping:\n            child_field = self.serializer_field_mapping[target_model](allow_null=True)\n        else:\n            child_field = type(\n                target_model.__name__ + \"Serializer\",\n                (self.build_nested_serializer_class(target_model, nested_depth),),\n                {},\n            )(**kwargs)\n\n        assert target_model is not None, \"Couldn't figure out nested dict value type\"\n\n        return fields.DictField(child=child_field, required=False)\n\n    def build_nested_serializer_class(self, target_model, nested_depth):\n        class NestedSerializer(self.__class__):\n            class Meta:\n                model = target_model\n                fields = \"__all__\"  # TODO: figure out what fields\n                depth = max(0, nested_depth - 1)\n\n        return NestedSerializer\n\n    def get_kwargs_for_field(self, field_info):\n        kwargs = {\"required\": False}\n\n        if enum.Enum in field_info.type.mro():\n            kwargs[\"choices\"] = field_info.type\n\n        extra_kwargs = self.get_extra_kwargs()\n        kwargs.update(extra_kwargs.get(field_info.name, {}))\n\n        return kwargs\n\n    def get_kwargs_for_nested_field(self, field_info):\n        kwargs = {\"required\": False}\n\n        extra_kwargs = self.get_extra_kwargs()\n        kwargs.update(extra_kwargs.get(field_info.name, {}))\n\n        return kwargs\n\n    def update_attribute(self, instance, field, value):\n        field_setter = getattr(self, \"set_\" + field.field_name, None)\n        if field_setter:\n            field_setter(instance, field.source, value)\n        else:\n            setattr(instance, field.source, value)\n\n    def get_object(self, validated_data, instance=None):\n        if validated_data is None:\n            instance = None\n\n        if instance is not None:\n            return instance\n\n        elif validated_data is not None and self.allow_create:\n            return self.model()\n\n        elif self.allow_null:\n            return\n\n        else:\n            raise self.fail(\"required\")\n\n    def create(self, validated_data):\n        if self.instance is None:\n            # TODO: figure out required __init__ args here\n            self.instance = self.model()\n\n        return self.update(self.instance, validated_data)\n\n    def update(self, instance, validated_data):\n        errors = {}\n        instance = self.perform_update(instance, validated_data, errors)\n\n        if errors:\n            raise ValidationError(errors)\n\n        return instance\n\n    def perform_update(self, instance, validated_data, errors):\n\n        for field in self._writable_fields:\n            try:\n                if isinstance(field, DataclassSerializer):\n                    if field.source == \"*\":\n                        value = validated_data\n                        child_instance = instance\n                    else:\n                        if field.source not in validated_data:\n                            continue\n                        value = validated_data.get(field.source)\n                        child_instance = getattr(instance, field.source, None)\n                        child_instance = field.get_object(value, child_instance)\n\n                    if child_instance:\n                        value = field.perform_update(child_instance, value, errors)\n                    else:\n                        value = child_instance\n\n                elif isinstance(field, fields.DictField) and isinstance(field.child, DataclassSerializer):\n                    value = {}\n                    existing_value = getattr(instance, field.source, []) or {}\n                    for key, item in validated_data.get(field.source, {}).items():\n                        child_instance = field.child.get_object(item, existing_value.get(key))\n                        if child_instance and (field.child.allow_create or field.child.allow_nested_updates):\n                            v = field.child.perform_update(child_instance, item, errors)\n                        else:\n                            v = child_instance\n                        if v:\n                            value[key] = v\n\n                elif isinstance(field, serializers.ListSerializer) and isinstance(field.child, DataclassSerializer):\n                    value = []\n                    existing_value = getattr(instance, field.source, []) or []\n\n                    for item, child_instance in itertools.zip_longest(\n                        validated_data.get(field.source, []), existing_value\n                    ):\n                        child_instance = field.child.get_object(item, child_instance)\n                        if child_instance and (field.child.allow_create or field.child.allow_nested_updates):\n                            v = field.child.perform_update(child_instance, item, errors)\n                        else:\n                            v = child_instance\n\n                        if v:\n                            value.append(v)\n\n                else:\n                    if field.source not in validated_data:\n                        continue\n\n                    value = validated_data.get(field.source)\n\n                self.update_attribute(instance, field, value)\n\n            except DjangoValidationError as e:\n                errors.update(django_to_drf_validation_error(e).detail)\n\n            except Exception as e:\n                errors.setdefault(field.field_name, []).append(\" \".join(map(str, e.args)))\n\n        return instance\n",
+        "rest_dataclasses/utils.py": "# -*- coding: utf-8 -*-\nfrom __future__ import absolute_import, print_function, unicode_literals\n\nfrom django.core.exceptions import NON_FIELD_ERRORS, ValidationError as DjangoValidationError\n\nfrom rest_framework.serializers import ValidationError\nfrom rest_framework.settings import api_settings\n\n\ndef _django_to_drf(e):\n    if hasattr(e, \"error_dict\") or isinstance(e, dict):\n        return {\n            k if not k == NON_FIELD_ERRORS else api_settings.NON_FIELD_ERRORS_KEY: _django_to_drf(v)\n            for k, v in getattr(e, \"error_dict\", e).items()\n        }\n    elif hasattr(e, \"error_list\"):\n        return e.messages\n    elif isinstance(e, list):\n        errors = []\n        for j in e:\n            if isinstance(j, DjangoValidationError):\n                errors += _django_to_drf(j)\n            else:\n                errors.append(_django_to_drf(j))\n        return errors\n    return e\n\n\ndef django_to_drf_validation_error(e):\n    return ValidationError(\n        _django_to_drf(e) if hasattr(e, \"error_dict\") else {api_settings.NON_FIELD_ERRORS_KEY: e.messages}\n    )\n",
+        "setup.py": "#!/usr/bin/env python\n# -*- coding: utf-8 -*-\nfrom __future__ import absolute_import, print_function, unicode_literals\nimport os\nimport shutil\nimport sys\n\nfrom setuptools import find_packages, setup\n\n\nhere = os.path.abspath(os.path.dirname(__file__))\n\nabout = {}\nwith open(os.path.join(here, \"rest_dataclasses\", \"__version__.py\")) as f:\n    exec(f.read(), about)  # yapf: disable\n\n\ndef read(fname):\n    return open(os.path.join(os.path.dirname(__file__), fname), \"rb\").read().decode(\"utf-8\")\n\n\nif sys.argv[-1] == \"publish\":\n    twine = shutil.which(\"twine\")\n    if twine is None:\n        print(\"twine not installed.\\nUse `pip install twine`.\\nExiting.\")\n        sys.exit()\n    os.system(\"python setup.py sdist bdist_wheel\")\n    os.system(\"twine upload dist/*\")\n    print(\"You probably want to also tag the version now:\")\n    print(\"  git tag -a %s -m %s\" % (about[\"__version__\"], about[\"__version__\"]))\n    print(\"  git push --tags\")\n    os.system(\"make clean\")\n    sys.exit()\n\nsetup(\n    author=about[\"__author__\"],\n    author_email=about[\"__author_email__\"],\n    description=about[\"__description__\"],\n    install_requires=[\"django\", \"djangorestframework\", \"django-rest-enumfield\"],\n    license=\"MIT\",\n    long_description=read(\"README.rst\"),\n    name=\"django-rest-dataclasses\",\n    packages=find_packages(exclude=[\"tests\"]),\n    url=\"https://github.com/shosca/django-rest-dataclasses\",\n    version=about[\"__version__\"],\n    keywords=\"dataclasses django rest framework drf rest_framework\",\n    classifiers=[\n        \"Development Status :: 3 - Alpha\",\n        \"Environment :: Web Environment\",\n        \"Framework :: Django\",\n        \"Intended Audience :: Developers\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Natural Language :: English\",\n        \"Operating System :: OS Independent\",\n        \"Programming Language :: Python :: 3.7\",\n        \"Programming Language :: Python :: Implementation :: CPython\",\n        \"Programming Language :: Python\",\n        \"Topic :: Internet :: WWW/HTTP\",\n    ],\n)\n",
+        "tests/__init__.py": "# -*- coding: utf-8 -*-\nfrom __future__ import absolute_import, print_function, unicode_literals\n\nimport django\nimport django.test.utils\nfrom django.conf import settings\n\n\nsettings.configure()\n\ndjango.setup()\ndjango.test.utils.setup_test_environment()\n",
+        "tests/test_serializers.py": "# -*- coding: utf-8 -*-\nfrom __future__ import absolute_import, print_function, unicode_literals\nimport dataclasses as da\nimport enum\nfrom typing import Dict, List\n\nfrom django.core.exceptions import ValidationError as DjangoValidationError\nfrom django.test import SimpleTestCase\n\nfrom rest_framework import fields\nfrom rest_framework.exceptions import ValidationError\n\nfrom rest_dataclasses.serializers import DataclassSerializer\n\n\nclass Color(enum.Enum):\n    RED = \"red\"\n    GREEN = \"green\"\n    BLUE = \"blue\"\n\n\n@da.dataclass\nclass User:\n    id: int = da.field(default=None)\n    name: str = da.field(default=None)\n    email: str = da.field(default=None)\n\n\n@da.dataclass\nclass Point:\n    x: int = da.field(default=None)\n    y: int = da.field(default=None)\n\n\n@da.dataclass\nclass Line:\n    a: Point = da.field(default=None)\n    b: Point = da.field(default=None)\n\n\n@da.dataclass\nclass Geometry:\n    lines: List[Line] = da.field(default=None)\n    color: Color = da.field(default=None)\n\n\n@da.dataclass\nclass Address:\n    street: str = da.field(default=None)\n    city: str = da.field(default=None)\n\n\n@da.dataclass\nclass Person:\n    name: str = da.field(default=None)\n\n    addresses: Dict[str, Address] = da.field(default=None)\n\n\n@da.dataclass\nclass Dummy:\n    stuff: Dict[str, int] = da.field(default=None)\n\n\nclass TestModelSerializer(SimpleTestCase):\n    def test_happy_path(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = User\n                fields = \"__all__\"\n\n        serializer = Serializer(data={\"id\": 1, \"name\": \"shosca\", \"email\": \"some@email.com\"})\n        serializer.is_valid(raise_exception=True)\n        user = serializer.save()\n\n        self.assertDictEqual(da.asdict(user), {\"id\": 1, \"name\": \"shosca\", \"email\": \"some@email.com\"})\n\n    def test_bad_fields(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = User\n                fields = \"id,name\"\n\n        serializer = Serializer(data={\"id\": 1, \"name\": \"shosca\", \"email\": \"some@email.com\"})\n        with self.assertRaisesMessage(TypeError, 'The `fields` option must be a list or tuple or \"__all__\". Got str.'):\n            serializer.is_valid(raise_exception=True)\n\n    def test_bad_exclude(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = User\n                exclude = \"id,name\"\n\n        serializer = Serializer(data={\"id\": 1, \"name\": \"shosca\", \"email\": \"some@email.com\"})\n        with self.assertRaisesMessage(TypeError, \"The `exclude` option must be a list or tuple. Got str.\"):\n            serializer.is_valid(raise_exception=True)\n\n    def test_exclude(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = User\n                exclude = (\"name\",)\n\n        serializer = Serializer(data={\"id\": 1, \"name\": \"shosca\", \"email\": \"some@email.com\"})\n        serializer.is_valid(raise_exception=True)\n        user = serializer.save()\n\n        self.assertDictEqual(da.asdict(user), {\"id\": 1, \"name\": None, \"email\": \"some@email.com\"})\n\n    def test_read_only_fields_bad(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = User\n                fields = \"__all__\"\n                read_only_fields = \"name\"\n\n        serializer = Serializer(data={\"id\": 1, \"name\": \"shosca\", \"email\": \"some@email.com\"})\n        with self.assertRaisesMessage(TypeError, \"The `read_only_fields` option must be a list or tuple. Got str.\"):\n            serializer.is_valid(raise_exception=True)\n\n    def test_read_only_fields(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = User\n                fields = \"__all__\"\n                read_only_fields = (\"name\",)\n\n        serializer = Serializer(data={\"id\": 1, \"name\": \"shosca\", \"email\": \"some@email.com\"})\n        serializer.is_valid(raise_exception=True)\n        user = serializer.save()\n\n        self.assertDictEqual(da.asdict(user), {\"id\": 1, \"name\": None, \"email\": \"some@email.com\"})\n\n    def test_with_fields(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = User\n                fields = (\"id\", \"name\")\n\n        serializer = Serializer(data={\"id\": 1, \"name\": \"shosca\", \"email\": \"some@email.com\"})\n        serializer.is_valid(raise_exception=True)\n        user = serializer.save()\n\n        self.assertDictEqual(da.asdict(user), {\"id\": 1, \"name\": \"shosca\", \"email\": None})\n\n    def test_with_missing_declared_field(self):\n        class Serializer(DataclassSerializer):\n            name = fields.CharField(required=False)\n\n            class Meta:\n                model = User\n                fields = (\"id\", \"email\")\n\n        serializer = Serializer(data={\"id\": 1, \"name\": \"shosca\", \"email\": \"some@email.com\"})\n        with self.assertRaisesMessage(\n            AssertionError,\n            \"The field 'name' was declared on serializer Serializer, but has not been included in the 'fields' option.\",\n        ):\n            serializer.is_valid(raise_exception=True)\n\n    def test_custom_setter(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = User\n                fields = (\"name\",)\n\n            def set_name(self, instance, field_name, value):\n                instance.name = value\n\n        serializer = Serializer(data={\"id\": 1, \"name\": \"shosca\", \"email\": \"some@email.com\"})\n        serializer.is_valid(raise_exception=True)\n        user = serializer.save()\n\n        self.assertDictEqual(da.asdict(user), {\"id\": None, \"name\": \"shosca\", \"email\": None})\n\n    def test_declared_field(self):\n        class Serializer(DataclassSerializer):\n            name = fields.CharField(required=False)\n\n            class Meta:\n                model = User\n                fields = \"__all__\"\n\n        serializer = Serializer(data={\"id\": 1, \"name\": \"shosca\", \"email\": \"some@email.com\"})\n        serializer.is_valid(raise_exception=True)\n        user = serializer.save()\n\n        self.assertDictEqual(da.asdict(user), {\"id\": 1, \"name\": \"shosca\", \"email\": \"some@email.com\"})\n\n    def test_nested_create(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = Line\n                fields = \"__all__\"\n\n        serializer = Serializer(data={\"a\": {\"x\": 1, \"y\": 2}, \"b\": {\"x\": 3, \"y\": 4}})\n        serializer.is_valid(raise_exception=True)\n        line = serializer.save()\n\n        self.assertDictEqual(da.asdict(line), {\"a\": {\"x\": 1, \"y\": 2}, \"b\": {\"x\": 3, \"y\": 4}})\n\n    def test_nested_inplace_update(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = Line\n                fields = \"__all__\"\n\n        instance = Line(a=Point(x=1, y=2), b=Point(x=3, y=4))\n\n        serializer = Serializer(instance, data={\"a\": {\"x\": 5, \"y\": 6}, \"b\": {\"x\": 7, \"y\": 8}}, partial=True)\n        serializer.is_valid(raise_exception=True)\n        line = serializer.save()\n\n        self.assertIs(instance, line)\n        self.assertIs(instance.a, line.a)\n        self.assertIs(instance.b, line.b)\n        self.assertDictEqual(da.asdict(line), {\"a\": {\"x\": 5, \"y\": 6}, \"b\": {\"x\": 7, \"y\": 8}})\n\n    def test_nested_inplace_with_create(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = Line\n                fields = \"__all__\"\n\n        instance = Line()\n\n        serializer = Serializer(instance, data={\"a\": {\"x\": 1, \"y\": 2}, \"b\": {\"x\": 3, \"y\": 4}}, partial=True)\n        serializer.is_valid(raise_exception=True)\n        line = serializer.save()\n\n        self.assertIs(instance, line)\n        self.assertIsInstance(line.a, Point)\n        self.assertIsInstance(line.b, Point)\n        self.assertDictEqual(da.asdict(line), {\"a\": {\"x\": 1, \"y\": 2}, \"b\": {\"x\": 3, \"y\": 4}})\n\n    def test_nested_none(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = Line\n                fields = \"__all__\"\n                extra_kwargs = {\"a\": {\"allow_null\": True}, \"b\": {\"allow_null\": True}}\n\n        instance = Line(a=Point(x=1, y=2), b=Point(x=3, y=4))\n\n        serializer = Serializer(instance, data={\"a\": None, \"b\": None}, partial=True)\n        serializer.is_valid(raise_exception=True)\n        line = serializer.save()\n\n        self.assertIs(instance, line)\n        self.assertIsNone(line.a)\n        self.assertIsNone(line.b)\n        self.assertDictEqual(da.asdict(line), {\"a\": None, \"b\": None})\n\n    def test_nested_none_allow_create_false(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = Line\n                fields = \"__all__\"\n                extra_kwargs = {\"a\": {\"allow_null\": False, \"allow_create\": False}, \"b\": {\"allow_null\": False}}\n\n        instance = Line()\n\n        serializer = Serializer(instance, data={\"a\": {}, \"b\": {}}, partial=True)\n        serializer.is_valid(raise_exception=True)\n\n        with self.assertRaises(ValidationError):\n            serializer.save()\n\n    def test_create_star_source(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = User\n                fields = [\"name\"]\n\n        class StarSerializer(DataclassSerializer):\n            user = Serializer(source=\"*\")\n\n            class Meta:\n                model = User\n                fields = [\"id\", \"user\"]\n\n        serializer = StarSerializer(data={\"user\": {\"name\": \"shosca\"}, \"id\": 1})\n        serializer.is_valid(raise_exception=True)\n        user = serializer.save()\n\n        self.assertDictEqual(da.asdict(user), {\"id\": 1, \"name\": \"shosca\", \"email\": None})\n\n    def test_create_source_not_in_validated_data(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = Line\n                fields = \"__all__\"\n\n        serializer = Serializer(data={})\n        serializer.is_valid(raise_exception=True)\n        line = serializer.save()\n\n        self.assertDictEqual(da.asdict(line), {\"a\": None, \"b\": None})\n\n    def test_validation_error_on_save(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = User\n                fields = [\"name\"]\n\n            def perform_update(self, instance, validated_data, errors):\n                raise DjangoValidationError(\"test\")\n\n        class StarSerializer(DataclassSerializer):\n            user = Serializer(source=\"*\")\n\n            class Meta:\n                model = User\n                fields = [\"id\", \"user\"]\n\n        serializer = StarSerializer(data={\"user\": {\"name\": \"shosca\"}, \"id\": 1})\n        serializer.is_valid(raise_exception=True)\n\n        with self.assertRaises(ValidationError):\n            serializer.save()\n\n    def test_nested_list(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = Geometry\n                fields = \"__all__\"\n\n        serializer = Serializer(\n            data={\n                \"color\": \"red\",\n                \"lines\": [\n                    {\"a\": {\"x\": 1, \"y\": 2}, \"b\": {\"x\": 3, \"y\": 4}},\n                    {\"a\": {\"x\": 5, \"y\": 6}, \"b\": {\"x\": 7, \"y\": 8}},\n                ],\n            }\n        )\n        serializer.is_valid(raise_exception=True)\n        geometry = serializer.save()\n\n        self.assertEqual(len(geometry.lines), 2)\n        self.assertIsInstance(geometry.lines[0], Line)\n        self.assertIsInstance(geometry.lines[1], Line)\n\n        self.assertDictEqual(\n            da.asdict(geometry),\n            {\n                \"color\": Color.RED,\n                \"lines\": [\n                    {\"a\": {\"x\": 1, \"y\": 2}, \"b\": {\"x\": 3, \"y\": 4}},\n                    {\"a\": {\"x\": 5, \"y\": 6}, \"b\": {\"x\": 7, \"y\": 8}},\n                ],\n            },\n        )\n\n    def test_nested_list_no_data(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = Geometry\n                fields = \"__all__\"\n\n        serializer = Serializer(data={})\n        serializer.is_valid(raise_exception=True)\n        geometry = serializer.save()\n\n        self.assertDictEqual(da.asdict(geometry), {\"color\": None, \"lines\": []})\n\n    def test_nested_list_disable_nested_update(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = Geometry\n                fields = \"__all__\"\n                extra_kwargs = {\"lines\": {\"allow_nested_updates\": False, \"allow_create\": False}}\n\n        instance = Geometry(lines=[Line(a=Point(x=1, y=2), b=Point(x=3, y=4)), Line(a=Point(x=5, y=6))])\n\n        serializer = Serializer(\n            instance,\n            data={\n                \"color\": \"BLUE\",\n                \"lines\": [\n                    {\"a\": {\"x\": 7, \"y\": 8}, \"b\": {\"x\": 9, \"y\": 10}},\n                    {\"a\": {\"x\": 11, \"y\": 12}, \"b\": {\"x\": 13, \"y\": 14}},\n                ],\n            },\n            partial=True,\n        )\n        serializer.is_valid(raise_exception=True)\n\n        geometry = serializer.save()\n        self.assertDictEqual(\n            da.asdict(geometry),\n            {\n                \"color\": Color.BLUE,\n                \"lines\": [{\"a\": {\"x\": 1, \"y\": 2}, \"b\": {\"x\": 3, \"y\": 4}}, {\"a\": {\"x\": 5, \"y\": 6}, \"b\": None}],\n            },\n        )\n\n    def test_nested_dict_with_dataclass_serializer(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = Person\n                fields = \"__all__\"\n\n        serializer = Serializer(\n            data={\"name\": \"Sherlock Holmes\", \"addresses\": {\"work\": {\"street\": \"221B Baker Street\", \"city\": \"London\"}}}\n        )\n        serializer.is_valid(raise_exception=True)\n        person = serializer.save()\n\n        self.assertIsInstance(person.addresses[\"work\"], Address)\n        self.assertDictEqual(\n            da.asdict(person),\n            {\"name\": \"Sherlock Holmes\", \"addresses\": {\"work\": {\"street\": \"221B Baker Street\", \"city\": \"London\"}}},\n        )\n\n    def test_nested_dict_with_dataclass_serializer_disable_nested_update(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = Person\n                fields = \"__all__\"\n                extra_kwargs = {\"addresses\": {\"allow_nested_updates\": False, \"allow_create\": False}}\n\n        instance = Person(addresses={\"work\": Address(street=\"221B Baker Street\", city=\"London\")})\n\n        serializer = Serializer(\n            instance,\n            data={\n                \"name\": \"Sherlock Holmes\",\n                \"addresses\": {\"work\": {\"street\": \"Empire State Building\", \"city\": \"New York\"}},\n            },\n            partial=True,\n        )\n        serializer.is_valid(raise_exception=True)\n        person = serializer.save()\n\n        self.assertIsInstance(person.addresses[\"work\"], Address)\n        self.assertDictEqual(\n            da.asdict(person),\n            {\"name\": \"Sherlock Holmes\", \"addresses\": {\"work\": {\"street\": \"221B Baker Street\", \"city\": \"London\"}}},\n        )\n\n    def test_nested_dict_with_field_serializer(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = Dummy\n                fields = \"__all__\"\n\n        serializer = Serializer(data={})\n        serializer.is_valid(raise_exception=True)\n        dummy = serializer.save()\n\n        self.assertDictEqual(da.asdict(dummy), {\"stuff\": None})\n\n        serializer = Serializer(data={\"stuff\": {\"a\": 1, \"b\": 2}})\n        serializer.is_valid(raise_exception=True)\n        dummy = serializer.save()\n\n        self.assertDictEqual(da.asdict(dummy), {\"stuff\": {\"a\": 1, \"b\": 2}})\n",
+        "tests/test_utils.py": "# -*- coding: utf-8 -*-\nfrom __future__ import absolute_import, print_function, unicode_literals\nimport unittest\n\nfrom django.core.exceptions import ValidationError\n\nfrom rest_dataclasses.utils import _django_to_drf\n\n\nclass TestUtils(unittest.TestCase):\n    def test_django_to_drf(self):\n        self.assertEqual(_django_to_drf(\"hello\"), \"hello\")\n        self.assertEqual(_django_to_drf([\"hello\"]), [\"hello\"])\n        self.assertEqual(_django_to_drf({\"hello\": \"world\"}), {\"hello\": \"world\"})\n        self.assertEqual(_django_to_drf(ValidationError(\"hello\")), [\"hello\"])\n        self.assertEqual(_django_to_drf(ValidationError({\"hello\": \"world\"})), {\"hello\": [\"world\"]})\n"
+      }
+    },
+    "head": {
+      "files": {
+        "rest_dataclasses/__init__.py": "# -*- coding: utf-8 -*-\nfrom __future__ import absolute_import, print_function, unicode_literals\n\nfrom .__version__ import __author__, __author_email__, __description__, __version__  # noqa\n",
+        "rest_dataclasses/__version__.py": "# -*- coding: utf-8 -*-\nfrom __future__ import absolute_import, print_function, unicode_literals\n\n\n# -*- coding: utf-8 -*-\n\n__author__ = \"Serkan Hosca\"\n__author_email__ = \"serkan@hosca.com\"\n__version__ = \"0.0.3\"\n__description__ = \"Django REST Framework and dataclasses integration\"\n",
+        "rest_dataclasses/serializers.py": "# -*- coding: utf-8 -*-\nfrom __future__ import absolute_import, print_function, unicode_literals\nimport copy\nimport dataclasses as da\nimport enum\nimport itertools\nfrom collections import OrderedDict\nfrom datetime import date, datetime, time, timedelta\nfrom decimal import Decimal\n\nfrom django.core.exceptions import ValidationError as DjangoValidationError\n\nfrom rest_framework import fields, serializers\nfrom rest_framework.exceptions import ValidationError\n\nfrom rest_enumfield import EnumField\n\nfrom .utils import django_to_drf_validation_error\n\n\nclass DataclassSerializer(serializers.Serializer):\n\n    serializer_field_mapping = {\n        int: fields.IntegerField,\n        str: fields.CharField,\n        date: fields.DateField,\n        datetime: fields.DateTimeField,\n        Decimal: fields.DecimalField,\n        time: fields.TimeField,\n        timedelta: fields.DurationField,\n        enum.Enum: EnumField,\n    }\n\n    def __init__(self, *args, **kwargs):\n        self.allow_nested_updates = kwargs.pop(\"allow_nested_updates\", True)\n        self.allow_create = kwargs.pop(\"allow_create\", True)\n        super().__init__(*args, **kwargs)\n\n    @property\n    def model(self):\n        assert hasattr(self.Meta, \"model\"), 'Class {serializer_class} missing \"Meta.model\" attribute'.format(\n            serializer_class=self.__class__.__name__\n        )\n        return self.Meta.model\n\n    def get_fields(self):\n\n        declared_fields = copy.deepcopy(self._declared_fields)\n        dataclass_fields = {f.name: f for f in da.fields(self.model)}\n        depth = getattr(self.Meta, \"depth\", 0)\n\n        if depth is not None:\n            assert depth >= 0, \"'depth' may not be negative.\"\n            assert depth <= 5, \"'depth' may not be greater than 5.\"\n\n        field_names = self.get_field_names(declared_fields, dataclass_fields)\n\n        extra_kwargs = self.get_extra_kwargs()\n\n        fields = OrderedDict()\n        for field_name in field_names:\n            if field_name in declared_fields:\n                fields[field_name] = declared_fields[field_name]\n                continue\n\n            extra_field_kwargs = extra_kwargs.get(field_name, {})\n            source = extra_field_kwargs.get(\"source\", \"*\")\n            if source == \"*\":\n                source = field_name\n\n            fields[field_name] = self.build_field(source, dataclass_fields, self.model, depth)\n\n        return fields\n\n    def get_field_names(self, declared_fields, dataclass_fields):\n\n        fields = getattr(self.Meta, \"fields\", None)\n        exclude = getattr(self.Meta, \"exclude\", None)\n\n        if fields and fields != serializers.ALL_FIELDS and not isinstance(fields, (list, tuple)):\n            raise TypeError(\n                'The `fields` option must be a list or tuple or \"__all__\". ' \"Got %s.\" % type(fields).__name__\n            )\n\n        if exclude and not isinstance(exclude, (list, tuple)):\n            raise TypeError(\"The `exclude` option must be a list or tuple. Got %s.\" % type(exclude).__name__)\n\n        assert not (fields and exclude), (\n            \"Cannot set both 'fields' and 'exclude' options on \"\n            \"serializer {serializer_class}.\".format(serializer_class=self.__class__.__name__)\n        )\n\n        assert not (fields is None and exclude is None), (\n            \"Creating a DataclassSerializer without either the 'fields' attribute \"\n            \"is not disallowed. Add an explicit fields = '__all__' to the \"\n            \"{serializer_class} serializer.\".format(serializer_class=self.__class__.__name__),\n        )\n\n        if fields == serializers.ALL_FIELDS:\n            fields = None\n\n        if fields is not None:\n            # Ensure that all declared fields have also been included in the\n            # `Meta.fields` option.\n\n            # Do not require any fields that are declared in a parent class,\n            # in order to allow serializer subclasses to only include\n            # a subset of fields.\n            required_field_names = set(declared_fields)\n            for cls in self.__class__.__bases__:\n                required_field_names -= set(getattr(cls, \"_declared_fields\", []))\n\n            for field_name in required_field_names:\n                assert field_name in fields, (\n                    \"The field '{field_name}' was declared on serializer \"\n                    \"{serializer_class}, but has not been included in the \"\n                    \"'fields' option.\".format(field_name=field_name, serializer_class=self.__class__.__name__)\n                )\n            return fields\n\n        # Use the default set of field names if `Meta.fields` is not specified.\n        fields = self.get_default_field_names(declared_fields, dataclass_fields)\n\n        if exclude is not None:\n            # If `Meta.exclude` is included, then remove those fields.\n            for field_name in exclude:\n                assert field_name not in self._declared_fields, (\n                    \"Cannot both declare the field '{field_name}' and include \"\n                    \"it in the {serializer_class} 'exclude' option. Remove the \"\n                    \"field or, if inherited from a parent serializer, disable \"\n                    \"with `{field_name} = None`.\".format(\n                        field_name=field_name, serializer_class=self.__class__.__name__\n                    )\n                )\n\n                assert field_name in fields, (\n                    \"The field '{field_name}' was included on serializer \"\n                    \"{serializer_class} in the 'exclude' option, but does \"\n                    \"not match any model field.\".format(field_name=field_name, serializer_class=self.__class__.__name__)\n                )\n                fields.remove(field_name)\n\n        return fields\n\n    def get_default_field_names(self, declared_fields, dataclass_fields):\n        return list(dataclass_fields)\n\n    def get_extra_kwargs(self):\n        extra_kwargs = copy.deepcopy(getattr(self.Meta, \"extra_kwargs\", {}))\n\n        read_only_fields = getattr(self.Meta, \"read_only_fields\", None)\n        if read_only_fields is not None:\n            if not isinstance(read_only_fields, (list, tuple)):\n                raise TypeError(\n                    \"The `read_only_fields` option must be a list or tuple. \"\n                    \"Got %s.\" % type(read_only_fields).__name__\n                )\n            for field_name in read_only_fields:\n                kwargs = extra_kwargs.get(field_name, {})\n                kwargs[\"read_only\"] = True\n                extra_kwargs[field_name] = kwargs\n\n        else:\n            assert not hasattr(self.Meta, \"readonly_fields\"), (\n                \"Serializer `%s.%s` has field `readonly_fields`; \"\n                \"the correct spelling for the option is `read_only_fields`.\"\n                % (self.__class__.__module__, self.__class__.__name__)\n            )\n\n        return extra_kwargs\n\n    def build_field(self, field_name, dataclass_fields, model, depth):\n        field_info = dataclass_fields[field_name]\n\n        for typ in field_info.type.mro():\n            if typ in self.serializer_field_mapping:\n                field_type = self.serializer_field_mapping[typ]\n                return self.build_standard_field(field_type, field_name, field_info)\n\n        target_model = field_info.type\n        if getattr(target_model, \"__origin__\", None) == list:\n            return self.build_nested_list_field(field_name, field_info, depth)\n\n        if getattr(target_model, \"__origin__\", None) == dict:\n            return self.build_nested_dict_field(field_name, field_info, depth)\n\n        return self.build_nested_field(field_name, field_info, depth)\n\n    def build_standard_field(self, field_type, field_name, field_info):\n        return field_type(**self.get_kwargs_for_field(field_info))\n\n    def build_nested_field(self, field_name, field_info, nested_depth):\n        target_model = field_info.type\n\n        nested_serializer = self.build_nested_serializer_class(target_model, nested_depth)\n\n        return type(target_model.__name__ + \"Serializer\", (nested_serializer,), {})(\n            **self.get_kwargs_for_nested_field(field_info)\n        )\n\n    def build_nested_list_field(self, field_name, field_info, nested_depth):\n        target_model = field_info.type\n        if getattr(target_model, \"__origin__\", None) == list:\n            assert len(target_model.__args__) == 1, \"Nested list fields can only have one generic type\"\n            target_model = target_model.__args__[0]\n\n        kwargs = self.get_kwargs_for_nested_field(field_info)\n        kwargs[\"many\"] = True\n\n        nested_serializer = self.build_nested_serializer_class(target_model, nested_depth)\n        return type(target_model.__name__ + \"Serializer\", (nested_serializer,), {})(**kwargs)\n\n    def build_nested_dict_field(self, field_name, field_info, nested_depth):\n        target_model = field_info.type\n        if getattr(target_model, \"__origin__\", None) == dict:\n            assert len(target_model.__args__) == 2, \"Nested dict fields can only have one generic type\"\n            assert target_model.__args__[0] is str, \"Nested dict key can only be string\"\n            target_model = target_model.__args__[1]\n\n        kwargs = self.get_kwargs_for_nested_field(field_info)\n\n        child_field = None\n        if target_model in self.serializer_field_mapping:\n            child_field = self.serializer_field_mapping[target_model](allow_null=True)\n        else:\n            child_field = type(\n                target_model.__name__ + \"Serializer\",\n                (self.build_nested_serializer_class(target_model, nested_depth),),\n                {},\n            )(**kwargs)\n\n        assert target_model is not None, \"Couldn't figure out nested dict value type\"\n\n        return fields.DictField(child=child_field, required=False)\n\n    def build_nested_serializer_class(self, target_model, nested_depth):\n        class NestedSerializer(self.__class__):\n            class Meta:\n                model = target_model\n                fields = \"__all__\"  # TODO: figure out what fields\n                depth = max(0, nested_depth - 1)\n\n        return NestedSerializer\n\n    def get_kwargs_for_field(self, field_info):\n        kwargs = {\"required\": False}\n\n        if enum.Enum in field_info.type.mro():\n            kwargs[\"choices\"] = field_info.type\n\n        extra_kwargs = self.get_extra_kwargs()\n        kwargs.update(extra_kwargs.get(field_info.name, {}))\n\n        return kwargs\n\n    def get_kwargs_for_nested_field(self, field_info):\n        kwargs = {\"required\": False}\n\n        extra_kwargs = self.get_extra_kwargs()\n        kwargs.update(extra_kwargs.get(field_info.name, {}))\n\n        return kwargs\n\n    def update_attribute(self, instance, field, value):\n        field_setter = getattr(self, \"set_\" + field.field_name, None)\n        if field_setter:\n            field_setter(instance, field.source, value)\n        else:\n            setattr(instance, field.source, value)\n\n    def get_object(self, validated_data, instance=None):\n        if validated_data is None:\n            instance = None\n\n        if instance is not None:\n            return instance\n\n        elif validated_data is not None and self.allow_create:\n            return self.model()\n\n        elif self.allow_null:\n            return\n\n        else:\n            raise self.fail(\"required\")\n\n    def create(self, validated_data):\n        if self.instance is None:\n            # TODO: figure out required __init__ args here\n            self.instance = self.model()\n\n        return self.update(self.instance, validated_data)\n\n    def update(self, instance, validated_data):\n        errors = {}\n        instance = self.perform_update(instance, validated_data, errors)\n\n        if errors:\n            raise ValidationError(errors)\n\n        return instance\n\n    def perform_update(self, instance, validated_data, errors):\n\n        for field in self._writable_fields:\n            try:\n                if isinstance(field, DataclassSerializer):\n                    if field.source == \"*\":\n                        value = validated_data\n                        child_instance = instance\n                    else:\n                        if field.source not in validated_data:\n                            continue\n                        value = validated_data.get(field.source)\n                        child_instance = getattr(instance, field.source, None)\n                        child_instance = field.get_object(value, child_instance)\n\n                    if child_instance:\n                        value = field.perform_update(child_instance, value, errors)\n                    else:\n                        value = child_instance\n\n                elif isinstance(field, fields.DictField) and isinstance(field.child, DataclassSerializer):\n                    value = {}\n                    existing_value = getattr(instance, field.source, []) or {}\n                    for key, item in validated_data.get(field.source, {}).items():\n                        child_instance = field.child.get_object(item, existing_value.get(key))\n                        if child_instance and (field.child.allow_create or field.child.allow_nested_updates):\n                            v = field.child.perform_update(child_instance, item, errors)\n                        else:\n                            v = child_instance\n                        if v:\n                            value[key] = v\n\n                elif isinstance(field, serializers.ListSerializer) and isinstance(field.child, DataclassSerializer):\n                    value = []\n                    existing_value = getattr(instance, field.source, []) or []\n\n                    for item, child_instance in itertools.zip_longest(\n                        validated_data.get(field.source, []), existing_value\n                    ):\n                        child_instance = field.child.get_object(item, child_instance)\n                        if child_instance and (field.child.allow_create or field.child.allow_nested_updates):\n                            v = field.child.perform_update(child_instance, item, errors)\n                        else:\n                            v = child_instance\n\n                        if v:\n                            value.append(v)\n\n                else:\n                    if field.source not in validated_data:\n                        continue\n\n                    value = validated_data.get(field.source)\n\n                self.update_attribute(instance, field, value)\n\n            except DjangoValidationError as e:\n                errors.update(django_to_drf_validation_error(e).detail)\n\n            except Exception as e:\n                errors.setdefault(field.field_name, []).append(\" \".join(map(str, e.args)))\n\n        return instance\n",
+        "rest_dataclasses/utils.py": "# -*- coding: utf-8 -*-\nfrom __future__ import absolute_import, print_function, unicode_literals\n\nfrom django.core.exceptions import NON_FIELD_ERRORS, ValidationError as DjangoValidationError\n\nfrom rest_framework.serializers import ValidationError\nfrom rest_framework.settings import api_settings\n\n\ndef _django_to_drf(e):\n    if hasattr(e, \"error_dict\") or isinstance(e, dict):\n        return {\n            k if not k == NON_FIELD_ERRORS else api_settings.NON_FIELD_ERRORS_KEY: _django_to_drf(v)\n            for k, v in getattr(e, \"error_dict\", e).items()\n        }\n    elif hasattr(e, \"error_list\"):\n        return e.messages\n    elif isinstance(e, list):\n        errors = []\n        for j in e:\n            if isinstance(j, DjangoValidationError):\n                errors += _django_to_drf(j)\n            else:\n                errors.append(_django_to_drf(j))\n        return errors\n    return e\n\n\ndef django_to_drf_validation_error(e):\n    return ValidationError(\n        _django_to_drf(e) if hasattr(e, \"error_dict\") else {api_settings.NON_FIELD_ERRORS_KEY: e.messages}\n    )\n",
+        "setup.py": "#!/usr/bin/env python\n# -*- coding: utf-8 -*-\nfrom __future__ import absolute_import, print_function, unicode_literals\nimport os\nimport shutil\nimport sys\n\nfrom setuptools import find_packages, setup\n\n\nhere = os.path.abspath(os.path.dirname(__file__))\n\nabout = {}\nwith open(os.path.join(here, \"rest_dataclasses\", \"__version__.py\")) as f:\n    exec(f.read(), about)  # yapf: disable\n\n\ndef read(fname):\n    return open(os.path.join(os.path.dirname(__file__), fname), \"rb\").read().decode(\"utf-8\")\n\n\nif sys.argv[-1] == \"publish\":\n    twine = shutil.which(\"twine\")\n    if twine is None:\n        print(\"twine not installed.\\nUse `pip install twine`.\\nExiting.\")\n        sys.exit()\n    os.system(\"python setup.py sdist bdist_wheel\")\n    os.system(\"twine upload dist/*\")\n    print(\"You probably want to also tag the version now:\")\n    print(\"  git tag -a %s -m %s\" % (about[\"__version__\"], about[\"__version__\"]))\n    print(\"  git push --tags\")\n    os.system(\"make clean\")\n    sys.exit()\n\nsetup(\n    author=about[\"__author__\"],\n    author_email=about[\"__author_email__\"],\n    description=about[\"__description__\"],\n    install_requires=[\"django\", \"djangorestframework\", \"django-rest-enumfield\"],\n    license=\"MIT\",\n    long_description=read(\"README.rst\"),\n    name=\"django-rest-dataclasses\",\n    packages=find_packages(exclude=[\"tests\"]),\n    url=\"https://github.com/shosca/django-rest-dataclasses\",\n    version=about[\"__version__\"],\n    keywords=\"dataclasses django rest framework drf rest_framework\",\n    classifiers=[\n        \"Development Status :: 3 - Alpha\",\n        \"Environment :: Web Environment\",\n        \"Framework :: Django\",\n        \"Intended Audience :: Developers\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Natural Language :: English\",\n        \"Operating System :: OS Independent\",\n        \"Programming Language :: Python :: 3.7\",\n        \"Programming Language :: Python :: Implementation :: CPython\",\n        \"Programming Language :: Python\",\n        \"Topic :: Internet :: WWW/HTTP\",\n    ],\n)\n",
+        "tests/__init__.py": "# -*- coding: utf-8 -*-\nfrom __future__ import absolute_import, print_function, unicode_literals\n\nimport django\nimport django.test.utils\nfrom django.conf import settings\n\n\nsettings.configure()\n\ndjango.setup()\ndjango.test.utils.setup_test_environment()\n",
+        "tests/test_serializers.py": "# -*- coding: utf-8 -*-\nfrom __future__ import absolute_import, print_function, unicode_literals\nimport dataclasses as da\nimport enum\nfrom typing import Dict, List\n\nfrom django.core.exceptions import ValidationError as DjangoValidationError\nfrom django.test import SimpleTestCase\n\nfrom rest_framework import fields\nfrom rest_framework.exceptions import ValidationError\n\nfrom rest_dataclasses.serializers import DataclassSerializer\n\n\nclass Color(enum.Enum):\n    RED = \"red\"\n    GREEN = \"green\"\n    BLUE = \"blue\"\n\n\n@da.dataclass\nclass User:\n    id: int = da.field(default=None)\n    name: str = da.field(default=None)\n    email: str = da.field(default=None)\n\n\n@da.dataclass\nclass Point:\n    x: int = da.field(default=None)\n    y: int = da.field(default=None)\n\n\n@da.dataclass\nclass Line:\n    a: Point = da.field(default=None)\n    b: Point = da.field(default=None)\n\n\n@da.dataclass\nclass Geometry:\n    lines: List[Line] = da.field(default=None)\n    color: Color = da.field(default=None)\n\n\n@da.dataclass\nclass Address:\n    street: str = da.field(default=None)\n    city: str = da.field(default=None)\n\n\n@da.dataclass\nclass Person:\n    name: str = da.field(default=None)\n\n    addresses: Dict[str, Address] = da.field(default=None)\n\n\n@da.dataclass\nclass Dummy:\n    stuff: Dict[str, int] = da.field(default=None)\n\n\nclass TestModelSerializer(SimpleTestCase):\n    def test_happy_path(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = User\n                fields = \"__all__\"\n\n        serializer = Serializer(data={\"id\": 1, \"name\": \"shosca\", \"email\": \"some@email.com\"})\n        serializer.is_valid(raise_exception=True)\n        user = serializer.save()\n\n        self.assertDictEqual(da.asdict(user), {\"id\": 1, \"name\": \"shosca\", \"email\": \"some@email.com\"})\n\n    def test_bad_fields(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = User\n                fields = \"id,name\"\n\n        serializer = Serializer(data={\"id\": 1, \"name\": \"shosca\", \"email\": \"some@email.com\"})\n        with self.assertRaisesMessage(TypeError, 'The `fields` option must be a list or tuple or \"__all__\". Got str.'):\n            serializer.is_valid(raise_exception=True)\n\n    def test_bad_exclude(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = User\n                exclude = \"id,name\"\n\n        serializer = Serializer(data={\"id\": 1, \"name\": \"shosca\", \"email\": \"some@email.com\"})\n        with self.assertRaisesMessage(TypeError, \"The `exclude` option must be a list or tuple. Got str.\"):\n            serializer.is_valid(raise_exception=True)\n\n    def test_exclude(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = User\n                exclude = (\"name\",)\n\n        serializer = Serializer(data={\"id\": 1, \"name\": \"shosca\", \"email\": \"some@email.com\"})\n        serializer.is_valid(raise_exception=True)\n        user = serializer.save()\n\n        self.assertDictEqual(da.asdict(user), {\"id\": 1, \"name\": None, \"email\": \"some@email.com\"})\n\n    def test_read_only_fields_bad(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = User\n                fields = \"__all__\"\n                read_only_fields = \"name\"\n\n        serializer = Serializer(data={\"id\": 1, \"name\": \"shosca\", \"email\": \"some@email.com\"})\n        with self.assertRaisesMessage(TypeError, \"The `read_only_fields` option must be a list or tuple. Got str.\"):\n            serializer.is_valid(raise_exception=True)\n\n    def test_read_only_fields(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = User\n                fields = \"__all__\"\n                read_only_fields = (\"name\",)\n\n        serializer = Serializer(data={\"id\": 1, \"name\": \"shosca\", \"email\": \"some@email.com\"})\n        serializer.is_valid(raise_exception=True)\n        user = serializer.save()\n\n        self.assertDictEqual(da.asdict(user), {\"id\": 1, \"name\": None, \"email\": \"some@email.com\"})\n\n    def test_with_fields(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = User\n                fields = (\"id\", \"name\")\n\n        serializer = Serializer(data={\"id\": 1, \"name\": \"shosca\", \"email\": \"some@email.com\"})\n        serializer.is_valid(raise_exception=True)\n        user = serializer.save()\n\n        self.assertDictEqual(da.asdict(user), {\"id\": 1, \"name\": \"shosca\", \"email\": None})\n\n    def test_with_missing_declared_field(self):\n        class Serializer(DataclassSerializer):\n            name = fields.CharField(required=False)\n\n            class Meta:\n                model = User\n                fields = (\"id\", \"email\")\n\n        serializer = Serializer(data={\"id\": 1, \"name\": \"shosca\", \"email\": \"some@email.com\"})\n        with self.assertRaisesMessage(\n            AssertionError,\n            \"The field 'name' was declared on serializer Serializer, but has not been included in the 'fields' option.\",\n        ):\n            serializer.is_valid(raise_exception=True)\n\n    def test_custom_setter(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = User\n                fields = (\"name\",)\n\n            def set_name(self, instance, field_name, value):\n                instance.name = value\n\n        serializer = Serializer(data={\"id\": 1, \"name\": \"shosca\", \"email\": \"some@email.com\"})\n        serializer.is_valid(raise_exception=True)\n        user = serializer.save()\n\n        self.assertDictEqual(da.asdict(user), {\"id\": None, \"name\": \"shosca\", \"email\": None})\n\n    def test_declared_field(self):\n        class Serializer(DataclassSerializer):\n            name = fields.CharField(required=False)\n\n            class Meta:\n                model = User\n                fields = \"__all__\"\n\n        serializer = Serializer(data={\"id\": 1, \"name\": \"shosca\", \"email\": \"some@email.com\"})\n        serializer.is_valid(raise_exception=True)\n        user = serializer.save()\n\n        self.assertDictEqual(da.asdict(user), {\"id\": 1, \"name\": \"shosca\", \"email\": \"some@email.com\"})\n\n    def test_nested_create(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = Line\n                fields = \"__all__\"\n\n        serializer = Serializer(data={\"a\": {\"x\": 1, \"y\": 2}, \"b\": {\"x\": 3, \"y\": 4}})\n        serializer.is_valid(raise_exception=True)\n        line = serializer.save()\n\n        self.assertDictEqual(da.asdict(line), {\"a\": {\"x\": 1, \"y\": 2}, \"b\": {\"x\": 3, \"y\": 4}})\n\n    def test_nested_inplace_update(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = Line\n                fields = \"__all__\"\n\n        instance = Line(a=Point(x=1, y=2), b=Point(x=3, y=4))\n\n        serializer = Serializer(instance, data={\"a\": {\"x\": 5, \"y\": 6}, \"b\": {\"x\": 7, \"y\": 8}}, partial=True)\n        serializer.is_valid(raise_exception=True)\n        line = serializer.save()\n\n        self.assertIs(instance, line)\n        self.assertIs(instance.a, line.a)\n        self.assertIs(instance.b, line.b)\n        self.assertDictEqual(da.asdict(line), {\"a\": {\"x\": 5, \"y\": 6}, \"b\": {\"x\": 7, \"y\": 8}})\n\n    def test_nested_inplace_with_create(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = Line\n                fields = \"__all__\"\n\n        instance = Line()\n\n        serializer = Serializer(instance, data={\"a\": {\"x\": 1, \"y\": 2}, \"b\": {\"x\": 3, \"y\": 4}}, partial=True)\n        serializer.is_valid(raise_exception=True)\n        line = serializer.save()\n\n        self.assertIs(instance, line)\n        self.assertIsInstance(line.a, Point)\n        self.assertIsInstance(line.b, Point)\n        self.assertDictEqual(da.asdict(line), {\"a\": {\"x\": 1, \"y\": 2}, \"b\": {\"x\": 3, \"y\": 4}})\n\n    def test_nested_none(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = Line\n                fields = \"__all__\"\n                extra_kwargs = {\"a\": {\"allow_null\": True}, \"b\": {\"allow_null\": True}}\n\n        instance = Line(a=Point(x=1, y=2), b=Point(x=3, y=4))\n\n        serializer = Serializer(instance, data={\"a\": None, \"b\": None}, partial=True)\n        serializer.is_valid(raise_exception=True)\n        line = serializer.save()\n\n        self.assertIs(instance, line)\n        self.assertIsNone(line.a)\n        self.assertIsNone(line.b)\n        self.assertDictEqual(da.asdict(line), {\"a\": None, \"b\": None})\n\n    def test_nested_none_allow_create_false(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = Line\n                fields = \"__all__\"\n                extra_kwargs = {\"a\": {\"allow_null\": False, \"allow_create\": False}, \"b\": {\"allow_null\": False}}\n\n        instance = Line()\n\n        serializer = Serializer(instance, data={\"a\": {}, \"b\": {}}, partial=True)\n        serializer.is_valid(raise_exception=True)\n\n        with self.assertRaises(ValidationError):\n            serializer.save()\n\n    def test_create_star_source(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = User\n                fields = [\"name\"]\n\n        class StarSerializer(DataclassSerializer):\n            user = Serializer(source=\"*\")\n\n            class Meta:\n                model = User\n                fields = [\"id\", \"user\"]\n\n        serializer = StarSerializer(data={\"user\": {\"name\": \"shosca\"}, \"id\": 1})\n        serializer.is_valid(raise_exception=True)\n        user = serializer.save()\n\n        self.assertDictEqual(da.asdict(user), {\"id\": 1, \"name\": \"shosca\", \"email\": None})\n\n    def test_create_source_not_in_validated_data(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = Line\n                fields = \"__all__\"\n\n        serializer = Serializer(data={})\n        serializer.is_valid(raise_exception=True)\n        line = serializer.save()\n\n        self.assertDictEqual(da.asdict(line), {\"a\": None, \"b\": None})\n\n    def test_validation_error_on_save(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = User\n                fields = [\"name\"]\n\n            def perform_update(self, instance, validated_data, errors):\n                raise DjangoValidationError(\"test\")\n\n        class StarSerializer(DataclassSerializer):\n            user = Serializer(source=\"*\")\n\n            class Meta:\n                model = User\n                fields = [\"id\", \"user\"]\n\n        serializer = StarSerializer(data={\"user\": {\"name\": \"shosca\"}, \"id\": 1})\n        serializer.is_valid(raise_exception=True)\n\n        with self.assertRaises(ValidationError):\n            serializer.save()\n\n    def test_nested_list(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = Geometry\n                fields = \"__all__\"\n\n        serializer = Serializer(\n            data={\n                \"color\": \"red\",\n                \"lines\": [\n                    {\"a\": {\"x\": 1, \"y\": 2}, \"b\": {\"x\": 3, \"y\": 4}},\n                    {\"a\": {\"x\": 5, \"y\": 6}, \"b\": {\"x\": 7, \"y\": 8}},\n                ],\n            }\n        )\n        serializer.is_valid(raise_exception=True)\n        geometry = serializer.save()\n\n        self.assertEqual(len(geometry.lines), 2)\n        self.assertIsInstance(geometry.lines[0], Line)\n        self.assertIsInstance(geometry.lines[1], Line)\n\n        self.assertDictEqual(\n            da.asdict(geometry),\n            {\n                \"color\": Color.RED,\n                \"lines\": [\n                    {\"a\": {\"x\": 1, \"y\": 2}, \"b\": {\"x\": 3, \"y\": 4}},\n                    {\"a\": {\"x\": 5, \"y\": 6}, \"b\": {\"x\": 7, \"y\": 8}},\n                ],\n            },\n        )\n\n    def test_nested_list_no_data(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = Geometry\n                fields = \"__all__\"\n\n        serializer = Serializer(data={})\n        serializer.is_valid(raise_exception=True)\n        geometry = serializer.save()\n\n        self.assertDictEqual(da.asdict(geometry), {\"color\": None, \"lines\": []})\n\n    def test_nested_list_disable_nested_update(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = Geometry\n                fields = \"__all__\"\n                extra_kwargs = {\"lines\": {\"allow_nested_updates\": False, \"allow_create\": False}}\n\n        instance = Geometry(lines=[Line(a=Point(x=1, y=2), b=Point(x=3, y=4)), Line(a=Point(x=5, y=6))])\n\n        serializer = Serializer(\n            instance,\n            data={\n                \"color\": \"BLUE\",\n                \"lines\": [\n                    {\"a\": {\"x\": 7, \"y\": 8}, \"b\": {\"x\": 9, \"y\": 10}},\n                    {\"a\": {\"x\": 11, \"y\": 12}, \"b\": {\"x\": 13, \"y\": 14}},\n                ],\n            },\n            partial=True,\n        )\n        serializer.is_valid(raise_exception=True)\n\n        geometry = serializer.save()\n        self.assertDictEqual(\n            da.asdict(geometry),\n            {\n                \"color\": Color.BLUE,\n                \"lines\": [{\"a\": {\"x\": 1, \"y\": 2}, \"b\": {\"x\": 3, \"y\": 4}}, {\"a\": {\"x\": 5, \"y\": 6}, \"b\": None}],\n            },\n        )\n\n    def test_nested_dict_with_dataclass_serializer(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = Person\n                fields = \"__all__\"\n\n        serializer = Serializer(\n            data={\"name\": \"Sherlock Holmes\", \"addresses\": {\"work\": {\"street\": \"221B Baker Street\", \"city\": \"London\"}}}\n        )\n        serializer.is_valid(raise_exception=True)\n        person = serializer.save()\n\n        self.assertIsInstance(person.addresses[\"work\"], Address)\n        self.assertDictEqual(\n            da.asdict(person),\n            {\"name\": \"Sherlock Holmes\", \"addresses\": {\"work\": {\"street\": \"221B Baker Street\", \"city\": \"London\"}}},\n        )\n\n    def test_nested_dict_with_dataclass_serializer_disable_nested_update(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = Person\n                fields = \"__all__\"\n                extra_kwargs = {\"addresses\": {\"allow_nested_updates\": False, \"allow_create\": False}}\n\n        instance = Person(addresses={\"work\": Address(street=\"221B Baker Street\", city=\"London\")})\n\n        serializer = Serializer(\n            instance,\n            data={\n                \"name\": \"Sherlock Holmes\",\n                \"addresses\": {\"work\": {\"street\": \"Empire State Building\", \"city\": \"New York\"}},\n            },\n            partial=True,\n        )\n        serializer.is_valid(raise_exception=True)\n        person = serializer.save()\n\n        self.assertIsInstance(person.addresses[\"work\"], Address)\n        self.assertDictEqual(\n            da.asdict(person),\n            {\"name\": \"Sherlock Holmes\", \"addresses\": {\"work\": {\"street\": \"221B Baker Street\", \"city\": \"London\"}}},\n        )\n\n    def test_nested_dict_with_field_serializer(self):\n        class Serializer(DataclassSerializer):\n            class Meta:\n                model = Dummy\n                fields = \"__all__\"\n\n        serializer = Serializer(data={})\n        serializer.is_valid(raise_exception=True)\n        dummy = serializer.save()\n\n        self.assertDictEqual(da.asdict(dummy), {\"stuff\": None})\n\n        serializer = Serializer(data={\"stuff\": {\"a\": 1, \"b\": 2}})\n        serializer.is_valid(raise_exception=True)\n        dummy = serializer.save()\n\n        self.assertDictEqual(da.asdict(dummy), {\"stuff\": {\"a\": 1, \"b\": 2}})\n",
+        "tests/test_utils.py": "# -*- coding: utf-8 -*-\nfrom __future__ import absolute_import, print_function, unicode_literals\nimport unittest\n\nfrom django.core.exceptions import ValidationError\n\nfrom rest_dataclasses.utils import _django_to_drf\n\n\nclass TestUtils(unittest.TestCase):\n    def test_django_to_drf(self):\n        self.assertEqual(_django_to_drf(\"hello\"), \"hello\")\n        self.assertEqual(_django_to_drf([\"hello\"]), [\"hello\"])\n        self.assertEqual(_django_to_drf({\"hello\": \"world\"}), {\"hello\": \"world\"})\n        self.assertEqual(_django_to_drf(ValidationError(\"hello\")), [\"hello\"])\n        self.assertEqual(_django_to_drf(ValidationError({\"hello\": \"world\"})), {\"hello\": [\"world\"]})\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "shosca/django-rest-dataclasses",
+  "repository_url": "https://github.com/shosca/django-rest-dataclasses",
+  "review_data": {
+    "base": {
+      "requirements.txt": "-e .\npytest\npytest-cov\nflake8\nflake8-bugbear; python_version > '2.7'\nsimplejson\nsphinx-autobuild\ngitchangelog\nyapf\npdbpp\npre_commit\nSphinx\nsphinx_rtd_theme\nmock; python_version <= '2.7'\ntox\ntox-pyenv\ncoveralls\n",
+      "setup.cfg": "[bdist_wheel]\nuniversal = 1\n\n[flake8]\nmax-line-length = 120\nexclude = .eggs,.tox,.git,*/migrations/*,*/static/CACHE/*,docs,node_modules\n\n[yapf]\nbased_on_style = pep8\nspaces_before_comment = 4\nsplit_before_logical_operator = true\nmax-line-length = 120\n\n\n[pycodestyle]\nmax-line-length = 120\nexclude=.eggs,.tox,.git,*/migrations/*,*/static/CACHE/*,docs,node_modules\n"
+    },
+    "head": {
+      "pyproject.toml": "[tool.black]\nline-length = 120\ntarget-version = ['py34', 'py35', 'py36', 'py37']\ninclude = '\\.pyi?$'\nexclude = '''\n/(\n    \\.eggs\n  | \\.git\n  | \\.hg\n  | \\.mypy_cache\n  | \\.tox\n  | \\.venv\n  | _build\n  | build\n  | dist\n  | env\n  | htmlcov\n  | node_modules\n  | public\n  | venv\n)/\n'''\n",
+      "requirements.txt": "-e .\npytest\npytest-cov\nflake8\nflake8-bugbear; python_version > '2.7'\nsimplejson\nsphinx-autobuild\ngitchangelog\nyapf\npdbpp\npre_commit\nSphinx\nsphinx_rtd_theme\nmock; python_version <= '2.7'\ntox\ntox-pyenv\ncoveralls\n",
+      "setup.cfg": "[bdist_wheel]\nuniversal = 1\n\n[tool:pytest]\naddopts=\n    --tb native\n    -r sfxX\n\n[flake8]\nmax-line-length = 120\nexclude = .eggs,.tox,.git,*/migrations/*,*/static/CACHE/*,docs,node_modules\nselect = C,E,F,W,B,B950\nignore = E501,W503\n",
+      "tox.ini": "[tox]\nskipsdist = true\nenvlist =\n    py37-{dj20,dj21,dj22}-{drf38,drf39,drf310}\n    py37-{dj30}-{drf310}\n\n[testenv]\npassenv =\n    LC_ALL\n    LANG\n    HOME\n    DJANGO_SETTINGS_MODULE\n    PATH\n    LDFLAGS\n    CPPFLAGS\nbasepython =\n    py37: python3.7\n    pypy3: pypy3\ndeps =\n    dj11: django<2\n    dj20: django<2.1\n    dj21: django<2.2\n    dj22: django<2.3\n    dj30: django<3.2\n    drf38: djangorestframework<3.9\n    drf39: djangorestframework<3.10\n    drf310: djangorestframework<4\n    -rrequirements.txt\nsetenv =\n    COVERAGE_FLAGS =\nwhitelist_externals =\n    make\ncommands =\n    pip freeze\n    make coverage\n\n[testenv:py37-dj22-drf39]\nsetenv =\n    COVERAGE_FLAGS = --cov-fail-under=100\n\n[testenv:py37-dj30-drf310]\nsetenv =\n    COVERAGE_FLAGS = --cov-fail-under=100\n\ncommands_pre =\n    make lint\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBjN2I2ZDMxMTI4MGQyOTVkZWM3MDA3NjMyMmNjYzExNDM3NGYxMDVmCnBhcmVudCA5ZDg4MDVmNGVlNDNkNDYzYTBiMTY1ZmU0YTRhYzNhZWNiMDRjYTUxCnBhcmVudCBkNGJhNjQzZmQ5ZWRhMmY1MzZjNTQ3ZjdmOTFiOGYwY2NiMzQ0MGRhCmF1dGhvciBTZXJrYW4gSG9zY2EgPHNlcmthbkBob3NjYS5jb20+IDE1NjIwNzMxMDcgLTA0MDAKY29tbWl0dGVyIEdpdEh1YiA8bm9yZXBseUBnaXRodWIuY29tPiAxNTYyMDczMTA3IC0wNDAwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiB3c0JjQkFBQkNBQVFCUUpkRzFnVENSQks3aGo0T3Yzckl3QUFkSElJQUNlTTVBOXNNeXVSZGoxWHFTR3pFUi9MCiBIa1ZHSDhqWDJ6RnlyckYvV0RKd0Q5M2ZtMTBSSlN6akJRVlpNZlgxNmE5aC9pY3Q1Ti9MUm1xODN0S0VIU08xCiB4TXJrQVNLMFNTUG40MENTdkkwVWNVZlNHVnJIZkdjQURtVy9aSXN6RkFxelJSR3RsWlZjRWJvVmdzby96LytLCiBHYXZ1MU5kTE9wM1FpUWk1MU0wZ0NLczRvZ090VFVjc1Y1bERNa1h1NVl3dFFJUzVFTDB3VFZTeThGZGZ4RkR0CiBxeVRMS0dBelFmZXV0aEZJeWZuNE0yU3E1Sk1hL3g5VzMzdW1IMVlPSE0yZ0RtcTNrMGpuTWJTSWc4WDg3WEdXCiAvOVdzZVNwWWVVNmZsaUNROWJpTEtFa2VRbG14MTNpYWswdUVtYW1BWHZIWm90NStpeEo0d0w3OHZIUnRacTA9CiA9QWVGTwogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCiAKCk1lcmdlIHB1bGwgcmVxdWVzdCAjNiBmcm9tIHNob3NjYS9wcmUtY29tbWl0CgpVc2UgcHl0aG9uL2JsYWNr",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #6 from shosca/pre-commit\n\nUse python/black",
+          "parents": [
+            {
+              "sha": "9d8805f4ee43d463a0b165fe4a4ac3aecb04ca51"
+            },
+            {
+              "sha": "d4ba643fd9eda2f536c547f7f91b8f0ccb3440da"
+            }
+          ],
+          "sha": "27b5bb54484d1928b70d31fb934f423a682c861e",
+          "tree": {
+            "sha": "c7b6d311280d295dec70076322ccc114374f105f"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "7ee1b8448d6ba14a149f56fdd39a41d4de05d52832e2eca922470f57b9af7571",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2017 Serkan Hosca\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "rest_dataclasses/__init__.py": "421ad04fefa5363ca2f0e812b299b4df35c120f643274143fd2dd3e2f69d158c",
+          "rest_dataclasses/__version__.py": "f29c51626811b0595ceaa397bea0f7dcc24696ef87a720cfba55c3eb5e6781b8",
+          "rest_dataclasses/serializers.py": "7671359de0b5fb3db3863ccc667044f15db192322dfa2368acba227b127b0104",
+          "rest_dataclasses/utils.py": "c448c1f4dcbc0d05a7dd129a600ee908eb669a6b39cdfbfd8376143deb285c50",
+          "setup.py": "a9fb0afbb530007cd7e62c8b6576b80ac7b759ddda4988bfc51dc8275db30646",
+          "tests/__init__.py": "7fe3c562ad40db529695269ebee5cc526cc2ef5df03bc0df24df92c30f9b8b8d",
+          "tests/test_serializers.py": "5ca65e77e410e8cf566d2b32e319c66d8c614f971e7675df49b8bdc2879f2941",
+          "tests/test_utils.py": "5c2cafa2f0c29ee257e18c5f09d72b075a248048294bca3c878c67a179f8e84a"
+        },
+        "tree": {
+          "sha": "c7b6d311280d295dec70076322ccc114374f105f",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "6ebcc13c7273dce831d206b7f47b463b0dfea3a1",
+              "size": 441,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".importanizerc",
+              "sha": "76c7a801073db673499e6da0ae43f45101e7e9c6",
+              "size": 352,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "de3f17326046b8251cf4a340e23cf016cd0ea330",
+              "size": 729,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "f2c5cd2d1af66377e17f9596197c27034db7a517",
+              "size": 277,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "HISTORY.rst",
+              "sha": "43c97175280a6cce2d166fd92df40258c8a41864",
+              "size": 1043,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "e8d4cb94b508a1ceb662ab305fc2f874ebd7e234",
+              "size": 1069,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "5e38954a268d311e852b21d8de83fa77a424e89b",
+              "size": 2560,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "16f616f7cdac0233eceaf183a01fa52e587ab749",
+              "size": 699,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "e01a0d54b6ca7fc6a7fed296dce520192cf41aea",
+              "size": 210,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "rest_dataclasses",
+              "sha": "63c70094b03960ad6ccd140ef1b14e09369e7510",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "rest_dataclasses/__init__.py",
+              "sha": "b6e5eb25d9718f1aff46c288c5d79c62707f50bd",
+              "size": 190,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rest_dataclasses/__version__.py",
+              "sha": "b357687360e93d4fb21740bf7e57bf3fb295adca",
+              "size": 282,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rest_dataclasses/serializers.py",
+              "sha": "2d3b333e1c774e7cd875a7f26a07ab7dae5cfe01",
+              "size": 14738,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rest_dataclasses/utils.py",
+              "sha": "d5fda7c562e7d9913e982a4c9e3e4c68469a95d8",
+              "size": 1078,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "c51c1f1f793cda6d7586da4c9787e246a122f45f",
+              "size": 363,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "e9dbe3ad51b409b0c4fafd3448707cb35fb39725",
+              "size": 2015,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "17f00e7023e401ece31f37ba27ad3577da349010",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "a59afda7d2289ad2db6a6790f0621ceed57525b3",
+              "size": 252,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_serializers.py",
+              "sha": "7c1d62b30839311293ded9122aad65c91718e943",
+              "size": 15595,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_utils.py",
+              "sha": "f3805b91bc6f39b17ea6e9fa1f0bbb9f87478f34",
+              "size": 669,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA4ZDk4MDcxMmE2NzUwZmRiMWM0Y2NiZjAwNzIyYjIyYjdlZWQ1ZjRiCnBhcmVudCAyN2I1YmI1NDQ4NGQxOTI4YjcwZDMxZmI5MzRmNDIzYTY4MmM4NjFlCnBhcmVudCAyZGM2NWZkMDE0Y2RjNDg2MTBhYjQwNWJkYzJmMmM3ODZiZjU4ZGQxCmF1dGhvciBTZXJrYW4gSG9zY2EgPHNlcmthbkBob3NjYS5jb20+IDE1NzUyOTkwNjcgLTA1MDAKY29tbWl0dGVyIEdpdEh1YiA8bm9yZXBseUBnaXRodWIuY29tPiAxNTc1Mjk5MDY3IC0wNTAwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiB3c0JjQkFBQkNBQVFCUUpkNVNmN0NSQks3aGo0T3Yzckl3QUFkSElJQUhjbG02OFpZV2RDQXNuYmxyZmFLcEc3CiBNeElwemdUQ2lxSVZ3NysxUTZQSllaelJxdjEweU5IMmNDSmlsTjZhWU9qelNxNWJGUEFEVG9ld1VweGI4SWdGCiBacHNZREp3c3BjSG1IdEVISFFVbWJYeDZKTlpWM3M5NEJxQlNINnNtRUgvbkRoODJSaG1VZHBaRllHUmRWRzZVCiAzRmZxby9aTUtGTGhtZ1Nrczg3NC9nbHdERE5ZNldPSnpwV3RvM3FHaHVGOGdjYjkrT0tQb2VJZnFZdEJHQkFKCiBFYXBEWURzc1pPRTBDbXcrcmYydUNMbWhyQ09GRWdkU2RobzQ3V0lqbGZMQ2FWNjVYbHNEdzZrc2NlQzZtcmJyCiBYUmV1VDdRZDROZ0hQVEQyVko0RHF6VlEzR3FjOUFoVWRUWmtUdUc5dHh3NmRLeWhLMWR4ZjVxLzVvai9zQ1k9CiA9c3Z4UwogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCiAKCk1lcmdlIHB1bGwgcmVxdWVzdCAjNyBmcm9tIHNob3NjYS9kamFuZ28zCgpBZGQgZGphbmdvMyB0byBidWlsZCBtYXRyaXg=",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #7 from shosca/django3\n\nAdd django3 to build matrix",
+          "parents": [
+            {
+              "sha": "27b5bb54484d1928b70d31fb934f423a682c861e"
+            },
+            {
+              "sha": "2dc65fd014cdc48610ab405bdc2f2c786bf58dd1"
+            }
+          ],
+          "sha": "9e9b23b7012dddd78e5a12c635a9ebe493d6da32",
+          "tree": {
+            "sha": "8d980712a6750fdb1c4ccbf00722b22b7eed5f4b"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "7ee1b8448d6ba14a149f56fdd39a41d4de05d52832e2eca922470f57b9af7571",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2017 Serkan Hosca\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "rest_dataclasses/__init__.py": "421ad04fefa5363ca2f0e812b299b4df35c120f643274143fd2dd3e2f69d158c",
+          "rest_dataclasses/__version__.py": "f29c51626811b0595ceaa397bea0f7dcc24696ef87a720cfba55c3eb5e6781b8",
+          "rest_dataclasses/serializers.py": "8577bbd044111d5a5cb6ce3ccb561b2e32a5a168e1c001a4b54b959c553ddd12",
+          "rest_dataclasses/utils.py": "c448c1f4dcbc0d05a7dd129a600ee908eb669a6b39cdfbfd8376143deb285c50",
+          "setup.py": "a9fb0afbb530007cd7e62c8b6576b80ac7b759ddda4988bfc51dc8275db30646",
+          "tests/__init__.py": "7fe3c562ad40db529695269ebee5cc526cc2ef5df03bc0df24df92c30f9b8b8d",
+          "tests/test_serializers.py": "5ca65e77e410e8cf566d2b32e319c66d8c614f971e7675df49b8bdc2879f2941",
+          "tests/test_utils.py": "5c2cafa2f0c29ee257e18c5f09d72b075a248048294bca3c878c67a179f8e84a"
+        },
+        "tree": {
+          "sha": "8d980712a6750fdb1c4ccbf00722b22b7eed5f4b",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "6ebcc13c7273dce831d206b7f47b463b0dfea3a1",
+              "size": 441,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".importanizerc",
+              "sha": "76c7a801073db673499e6da0ae43f45101e7e9c6",
+              "size": 352,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "ef140e1b48ce63729feb3d4023318e3ddc915ee6",
+              "size": 812,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "68bc71d8029689c3ad4ab871cc311da625eb7040",
+              "size": 228,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "HISTORY.rst",
+              "sha": "43c97175280a6cce2d166fd92df40258c8a41864",
+              "size": 1043,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "e8d4cb94b508a1ceb662ab305fc2f874ebd7e234",
+              "size": 1069,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "5e38954a268d311e852b21d8de83fa77a424e89b",
+              "size": 2560,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "16f616f7cdac0233eceaf183a01fa52e587ab749",
+              "size": 699,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "ed7eee697e12aebf6bf5031d299f876bc9c644cd",
+              "size": 280,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "e01a0d54b6ca7fc6a7fed296dce520192cf41aea",
+              "size": 210,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "rest_dataclasses",
+              "sha": "377999b0b006dc02d549096bf6acc50b1fa49034",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "rest_dataclasses/__init__.py",
+              "sha": "b6e5eb25d9718f1aff46c288c5d79c62707f50bd",
+              "size": 190,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rest_dataclasses/__version__.py",
+              "sha": "b357687360e93d4fb21740bf7e57bf3fb295adca",
+              "size": 282,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rest_dataclasses/serializers.py",
+              "sha": "ed8a573febb100d873be268a2871d441465abcaf",
+              "size": 14731,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rest_dataclasses/utils.py",
+              "sha": "d5fda7c562e7d9913e982a4c9e3e4c68469a95d8",
+              "size": 1078,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "17aea562e665d141b0dca1d9b894b4956c27ead5",
+              "size": 231,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "e9dbe3ad51b409b0c4fafd3448707cb35fb39725",
+              "size": 2015,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "17f00e7023e401ece31f37ba27ad3577da349010",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "a59afda7d2289ad2db6a6790f0621ceed57525b3",
+              "size": 252,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_serializers.py",
+              "sha": "7c1d62b30839311293ded9122aad65c91718e943",
+              "size": 15595,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_utils.py",
+              "sha": "f3805b91bc6f39b17ea6e9fa1f0bbb9f87478f34",
+              "size": 669,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "40632fbadd1356eb5e55ed022efa84b688dd4932",
+              "size": 796,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

@@ -62,7 +62,11 @@ function SourceSites({ detail }: { detail: ComparisonDetail }) {
   const first = { base: primary("base"), head: primary("head") };
   const semantic = !!decision && available.length > 0;
   const heading = [...new Set(Object.values(first).filter(Boolean))]
-    .map((name) => name.replaceAll("_", " "))
+    .map((name) =>
+      name === "unsupported_step"
+        ? "First unsupported step"
+        : name.replaceAll("_", " "),
+    )
     .join(" → ");
   return (
     <>
@@ -133,6 +137,67 @@ export function ComparisonProof({
   const { rank, edges, exit_reason, missing_proof, withheld, decision } =
     detail;
   const witness = detail.witness ?? withheld;
+  const mechanism =
+    detail.lifecycle && decision?.kind === "closures"
+      ? "returned callable"
+      : decision?.kind.replaceAll("_", " ");
+  const evidence = (
+    <>
+      {witness ? (
+        <div className="comparison-witness">
+          <b>
+            {detail.lifecycle && !withheld
+              ? "Dependency summary"
+              : witness.reason}
+          </b>
+          {detail.lifecycle && !withheld && (
+            <p>
+              The graph may condense multiple lifecycle steps into one
+              dependency.
+            </p>
+          )}
+          <p>
+            {reviewRevisions[witness.path_revision]} · Heuristic {witness.score}
+          </p>
+          {witness.path_revision === "mixed" && (
+            <p>No single revision contains this entire path.</p>
+          )}
+          <ol aria-label="Test to changed dependency">
+            {witness.evidence_path.map((id) => (
+              <li key={id}>
+                <code>{id}</code>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : (
+        rank === null && <p>No recommendation</p>
+      )}
+      {exit_reason && <p>{exit_reason}</p>}
+      {missing_proof && <p>{missing_proof}</p>}
+      {detail.lifecycle ? (
+        <Fold label="Operation and definition ranges">
+          {() => <SourceSites detail={detail} />}
+        </Fold>
+      ) : (
+        <SourceSites detail={detail} />
+      )}
+      {edges.length > 0 && (
+        <Fold label="Source locations">
+          {() =>
+            edges.map((edge, i) => (
+              <div className="comparison-edge" key={edge.id}>
+                <b>
+                  Step {i + 1} → {i + 2}
+                </b>
+                <EdgeEvidence edge={edge} defer />
+              </div>
+            ))
+          }
+        </Fold>
+      )}
+    </>
+  );
   return (
     <section className={"comparison-proof " + side}>
       <h4>
@@ -156,10 +221,14 @@ export function ComparisonProof({
       {decision && (
         <p className="comparison-decision">
           <b>
-            {decision.action === "retain" && rank === null
-              ? "No change"
-              : actionLabels[decision.action]}{" "}
-            · {decision.kind.replaceAll("_", " ")}
+            {detail.inherited
+              ? "Inherited framework assumption"
+              : decision.kind === "restored"
+                ? "Conservative fallback"
+                : decision.action === "retain" && rank === null
+                  ? "No change"
+                  : actionLabels[decision.action]}{" "}
+            · {mechanism}
           </b>
           {decision.reason}
         </p>
@@ -171,42 +240,10 @@ export function ComparisonProof({
           engine.
         </p>
       )}
-      {witness ? (
-        <div className="comparison-witness">
-          <b>{witness.reason}</b>
-          <p>
-            {reviewRevisions[witness.path_revision]} · Heuristic {witness.score}
-          </p>
-          {witness.path_revision === "mixed" && (
-            <p>No single revision contains this entire path.</p>
-          )}
-          <ol aria-label="Test to changed dependency">
-            {witness.evidence_path.map((id) => (
-              <li key={id}>
-                <code>{id}</code>
-              </li>
-            ))}
-          </ol>
-        </div>
+      {detail.lifecycle ? (
+        <Fold label="Dependency and source ranges">{() => evidence}</Fold>
       ) : (
-        rank === null && <p>No recommendation</p>
-      )}
-      {exit_reason && <p>{exit_reason}</p>}
-      {missing_proof && <p>{missing_proof}</p>}
-      <SourceSites detail={detail} />
-      {edges.length > 0 && (
-        <Fold label="Source locations">
-          {() =>
-            edges.map((edge, i) => (
-              <div className="comparison-edge" key={edge.id}>
-                <b>
-                  Step {i + 1} → {i + 2}
-                </b>
-                <EdgeEvidence edge={edge} defer />
-              </div>
-            ))
-          }
-        </Fold>
+        evidence
       )}
     </section>
   );

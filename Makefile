@@ -495,7 +495,7 @@ benchmark-impact:
 profile-impact:
 	@.venv/bin/python -m scripts.profile_impact
 check-fast: check-static
-	.venv/bin/pytest --no-cov tests/test_http_*.py tests/test_impact_*.py tests/test_scope_*.py tests/test_package_*.py tests/test_batch_*.py tests/test_helper_*.py tests/test_argument_*.py tests/test_receiver_*.py tests/test_semantic_*.py tests/test_revision_evidence.py tests/test_transfer_replay.py
+	.venv/bin/pytest --no-cov tests/test_http_*.py tests/test_impact_*.py tests/test_scope_*.py tests/test_package_*.py tests/test_batch_*.py tests/test_helper_*.py tests/test_argument_*.py tests/test_receiver_*.py tests/test_semantic_*.py tests/test_lifecycle_*.py tests/test_revision_evidence.py tests/test_transfer_replay.py
 	$(MAKE) evaluate evaluate-fixed-budget
 
 .PHONY: evaluate-module-scope compare-scope explain-scope benchmark-scope profile-scope
@@ -575,3 +575,23 @@ verify-semantic-determinism:
 	@.venv/bin/python -m scripts.evaluate_semantic_flow --determinism
 profile-semantic-flow:
 	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.profile_semantic_flow
+
+.PHONY: evaluate-lifecycle-flow audit-lifecycle-flow compare-lifecycle-flow explain-lifecycle-flow
+.PHONY: export-lifecycle-comparison benchmark-lifecycle-flow verify-lifecycle-determinism
+.PHONY: profile-lifecycle-flow verify-lifecycle-comparisons
+evaluate-lifecycle-flow:
+	@.venv/bin/python -m scripts.evaluate_lifecycle_flow
+audit-lifecycle-flow:
+	@.venv/bin/python -m scripts.audit_lifecycle_flow
+compare-lifecycle-flow explain-lifecycle-flow:
+	@.venv/bin/python -m scripts.compare_lifecycle_flow
+export-lifecycle-comparison:
+	@.venv/bin/python -m scripts.export_lifecycle_comparison
+verify-lifecycle-comparisons:
+	@.venv/bin/python -m scripts.check_lifecycle_comparisons
+benchmark-lifecycle-flow:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_lifecycle_flow
+verify-lifecycle-determinism:
+	@.venv/bin/python -m scripts.evaluate_lifecycle_flow --determinism
+profile-lifecycle-flow:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.profile_lifecycle_flow
