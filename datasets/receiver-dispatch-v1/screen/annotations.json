@@ -1,0 +1,585 @@
+{
+  "cases": {
+    "recv_document": {
+      "delivery": "direct_path",
+      "kind": "stored",
+      "labels": {
+        "tests/test_ass.py::TestDocument.test_dump_encoding": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Both encodings strip the fixture BOM. The final parsed document receives dump_file and enters the changed loop.",
+          "spans": {
+            "base": [
+              37,
+              48
+            ],
+            "head": [
+              37,
+              48
+            ]
+          }
+        },
+        "tests/test_ass.py::TestDocument.test_parse_dump": {
+          "direct_edit": true,
+          "label": "affected",
+          "rationale": "Added or edited directly in the head test definition.",
+          "spans": {
+            "base": [
+              18,
+              26
+            ],
+            "head": [
+              18,
+              26
+            ]
+          }
+        },
+        "tests/test_ass.py::TestDocument.test_parse_encoding": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Parsing the BOM or reading it with ASCII fails before any write. No call to dump_file.",
+          "spans": {
+            "base": [
+              28,
+              35
+            ],
+            "head": [
+              28,
+              35
+            ]
+          }
+        },
+        "tests/test_ass.py::TestSections.test_custom_line_section_dump": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The fixture supplies a section. Its dump does not dispatch back into Document.dump_file.",
+          "spans": {
+            "base": [
+              121,
+              122
+            ],
+            "head": [
+              121,
+              122
+            ]
+          }
+        },
+        "tests/test_ass.py::TestSections.test_custom_line_section_parse": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Construction, parsing or section access only. No Document.dump_file call in the test or fixture.",
+          "spans": {
+            "base": [
+              101,
+              105
+            ],
+            "head": [
+              101,
+              105
+            ]
+          }
+        },
+        "tests/test_ass.py::TestSections.test_custom_line_section_read": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Construction, parsing or section access only. No Document.dump_file call in the test or fixture.",
+          "spans": {
+            "base": [
+              107,
+              113
+            ],
+            "head": [
+              107,
+              113
+            ]
+          }
+        },
+        "tests/test_ass.py::TestSections.test_custom_line_section_write": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Construction, parsing or section access only. No Document.dump_file call in the test or fixture.",
+          "spans": {
+            "base": [
+              115,
+              119
+            ],
+            "head": [
+              115,
+              119
+            ]
+          }
+        },
+        "tests/test_ass.py::TestSections.test_default_sections": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Construction, parsing or section access only. No Document.dump_file call in the test or fixture.",
+          "spans": {
+            "base": [
+              53,
+              59
+            ],
+            "head": [
+              53,
+              59
+            ]
+          }
+        },
+        "tests/test_ass.py::TestSections.test_events": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Empty test body, without a document writer fixture.",
+          "spans": {
+            "base": [
+              86,
+              87
+            ],
+            "head": [
+              86,
+              87
+            ]
+          }
+        },
+        "tests/test_ass.py::TestSections.test_scipt_info": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Construction, parsing or section access only. No Document.dump_file call in the test or fixture.",
+          "spans": {
+            "base": [
+              61,
+              81
+            ],
+            "head": [
+              61,
+              81
+            ]
+          }
+        },
+        "tests/test_ass.py::TestSections.test_styles": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Empty test body, without a document writer fixture.",
+          "spans": {
+            "base": [
+              83,
+              84
+            ],
+            "head": [
+              83,
+              84
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "stored",
+        "receiver"
+      ],
+      "operation": {
+        "base": [
+          "ass/document.py",
+          150,
+          152
+        ],
+        "bypasses": "tests/test_ass.py::TestSections.test_default_sections",
+        "head": [
+          "ass/document.py",
+          151,
+          157
+        ],
+        "rationale": "The stored parse alias consumes the BOM-aware pinned text and returns a Document. Its dump_file method reaches the section loop on a temporary UTF-8 stream. Default construction reads section properties only.",
+        "reaches": "tests/test_ass.py::TestDocument.test_dump_encoding"
+      }
+    },
+    "recv_nested": {
+      "delivery": "none",
+      "kind": "receiver",
+      "labels": {
+        "tests/test_drf.py::TestDrfParser.test_querydict_mutable": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The DRF subclass inherits is_valid, construct and set_type. dtc[key] gives a valid first key before the QueryDict projection.",
+          "spans": {
+            "base": [
+              12,
+              45
+            ],
+            "head": [
+              12,
+              45
+            ]
+          }
+        },
+        "tests/test_parser.py::TestParser.test_is_valid_no_call": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The property raises on unset validation state. No construct or set_type.",
+          "spans": {
+            "base": [
+              10,
+              14
+            ],
+            "head": [
+              10,
+              14
+            ]
+          }
+        },
+        "tests/test_parser.py::TestParser.test_is_valid_wrong": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The unmatched closing brackets in key[]]] fail split_key length validation before any setter.",
+          "spans": {
+            "base": [
+              16,
+              21
+            ],
+            "head": [
+              16,
+              21
+            ]
+          }
+        },
+        "tests/test_parser.py::TestParser.test_parser_classic": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first title key splits successfully and is_valid calls construct, which invokes the edited setter before any later error.",
+          "spans": {
+            "base": [
+              144,
+              153
+            ],
+            "head": [
+              144,
+              153
+            ]
+          }
+        },
+        "tests/test_parser.py::TestParser.test_parser_classic_double_assign": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first title key splits successfully and is_valid calls construct, which invokes the edited setter before any later error.",
+          "spans": {
+            "base": [
+              173,
+              181
+            ],
+            "head": [
+              173,
+              181
+            ]
+          }
+        },
+        "tests/test_parser.py::TestParser.test_parser_empty_list_out_index": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first title key splits successfully and is_valid calls construct, which invokes the edited setter before any later error.",
+          "spans": {
+            "base": [
+              164,
+              171
+            ],
+            "head": [
+              164,
+              171
+            ]
+          }
+        },
+        "tests/test_parser.py::TestParser.test_parser_list": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first title key splits successfully and is_valid calls construct, which invokes the edited setter before any later error.",
+          "spans": {
+            "base": [
+              183,
+              196
+            ],
+            "head": [
+              183,
+              196
+            ]
+          }
+        },
+        "tests/test_parser.py::TestParser.test_parser_list_double_assign": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first title key splits successfully and is_valid calls construct, which invokes the edited setter before any later error.",
+          "spans": {
+            "base": [
+              230,
+              246
+            ],
+            "head": [
+              230,
+              246
+            ]
+          }
+        },
+        "tests/test_parser.py::TestParser.test_parser_list_index_out_of_range": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first title key splits successfully and is_valid calls construct, which invokes the edited setter before any later error.",
+          "spans": {
+            "base": [
+              198,
+              211
+            ],
+            "head": [
+              198,
+              211
+            ]
+          }
+        },
+        "tests/test_parser.py::TestParser.test_parser_list_object_index": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first title key splits successfully and is_valid calls construct, which invokes the edited setter before any later error.",
+          "spans": {
+            "base": [
+              213,
+              228
+            ],
+            "head": [
+              213,
+              228
+            ]
+          }
+        },
+        "tests/test_parser.py::TestParser.test_parser_list_out_index": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first title key splits successfully and is_valid calls construct, which invokes the edited setter before any later error.",
+          "spans": {
+            "base": [
+              155,
+              162
+            ],
+            "head": [
+              155,
+              162
+            ]
+          }
+        },
+        "tests/test_parser.py::TestParser.test_parser_object": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first title key splits successfully and is_valid calls construct, which invokes the edited setter before any later error.",
+          "spans": {
+            "base": [
+              23,
+              36
+            ],
+            "head": [
+              23,
+              36
+            ]
+          }
+        },
+        "tests/test_parser.py::TestParser.test_parser_object2": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first title key splits successfully and is_valid calls construct, which invokes the edited setter before any later error.",
+          "spans": {
+            "base": [
+              38,
+              53
+            ],
+            "head": [
+              38,
+              53
+            ]
+          }
+        },
+        "tests/test_parser.py::TestParser.test_parser_object3": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first title key splits successfully and is_valid calls construct, which invokes the edited setter before any later error.",
+          "spans": {
+            "base": [
+              55,
+              73
+            ],
+            "head": [
+              55,
+              73
+            ]
+          }
+        },
+        "tests/test_parser.py::TestParser.test_parser_object4": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first title key splits successfully and is_valid calls construct, which invokes the edited setter before any later error.",
+          "spans": {
+            "base": [
+              75,
+              101
+            ],
+            "head": [
+              75,
+              101
+            ]
+          }
+        },
+        "tests/test_parser.py::TestParser.test_parser_object_reasing": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first title key splits successfully and is_valid calls construct, which invokes the edited setter before any later error.",
+          "spans": {
+            "base": [
+              103,
+              117
+            ],
+            "head": [
+              103,
+              117
+            ]
+          }
+        },
+        "tests/test_parser.py::TestParser.test_parser_object_reasing2": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first title key splits successfully and is_valid calls construct, which invokes the edited setter before any later error.",
+          "spans": {
+            "base": [
+              119,
+              142
+            ],
+            "head": [
+              119,
+              142
+            ]
+          }
+        },
+        "tests/test_parser.py::TestParser.test_parser_rewrite_key_boject": {
+          "direct_edit": true,
+          "label": "affected",
+          "rationale": "Added or edited directly in the head test definition.",
+          "spans": {
+            "base": null,
+            "head": [
+              291,
+              297
+            ]
+          }
+        },
+        "tests/test_parser.py::TestParser.test_parser_rewrite_key_list": {
+          "direct_edit": true,
+          "label": "affected",
+          "rationale": "Added or edited directly in the head test definition.",
+          "spans": {
+            "base": null,
+            "head": [
+              283,
+              289
+            ]
+          }
+        },
+        "tests/test_parser.py::TestParser.test_real": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first title key splits successfully and is_valid calls construct, which invokes the edited setter before any later error.",
+          "spans": {
+            "base": [
+              248,
+              281
+            ],
+            "head": [
+              248,
+              281
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "receiver"
+      ],
+      "operation": {
+        "base": [
+          "nested_multipart_parser/parser.py",
+          30,
+          30
+        ],
+        "bypasses": "tests/test_parser.py::TestParser.test_is_valid_no_call",
+        "head": [
+          "nested_multipart_parser/parser.py",
+          30,
+          30
+        ],
+        "rationale": "title[id][length] enters set_type through is_valid and construct. Accessing the validation property before is_valid raises without constructing the mapping.",
+        "reaches": "tests/test_parser.py::TestParser.test_parser_object"
+      }
+    },
+    "recv_number": {
+      "delivery": "none",
+      "kind": "receiver",
+      "labels": {
+        "tests/json5kit_test.py::test_json5_roundtrip": {
+          "direct_edit": true,
+          "label": "affected",
+          "rationale": "Added or edited directly in the head test definition.",
+          "spans": {
+            "base": [
+              9,
+              63
+            ],
+            "head": [
+              9,
+              65
+            ]
+          }
+        },
+        "tests/json5kit_test.py::test_json5_to_json": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Object keys use identifier or string parsing. Every scalar value is a quoted string or null. Both paths precede the digit check.",
+          "spans": {
+            "base": [
+              115,
+              137
+            ],
+            "head": [
+              117,
+              139
+            ]
+          }
+        },
+        "tests/json5kit_test.py::test_json5_visitor_transformer": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The numeric array enters the digit check and calls the edited parse_number.",
+          "spans": {
+            "base": [
+              66,
+              112
+            ],
+            "head": [
+              68,
+              114
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "receiver"
+      ],
+      "operation": {
+        "base": [
+          "src/json5kit/__init__.py",
+          207,
+          207
+        ],
+        "bypasses": "tests/json5kit_test.py::test_json5_to_json",
+        "head": [
+          "src/json5kit/__init__.py",
+          207,
+          207
+        ],
+        "rationale": "The integer list reaches the digit check and selects parse_number on the parser, including the new sign check. The conversion control handles identifiers, strings, arrays and null without evaluating the digit guard.",
+        "reaches": "tests/json5kit_test.py::test_json5_visitor_transformer"
+      }
+    }
+  },
+  "independent_review": "pending",
+  "status": "draft",
+  "unclassified": [],
+  "version": 1
+}

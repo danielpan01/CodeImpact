@@ -495,7 +495,7 @@ benchmark-impact:
 profile-impact:
 	@.venv/bin/python -m scripts.profile_impact
 check-fast: check-static
-	.venv/bin/pytest --no-cov tests/test_http_*.py tests/test_impact_*.py tests/test_scope_*.py tests/test_package_*.py tests/test_batch_*.py tests/test_helper_*.py tests/test_argument_*.py tests/test_revision_evidence.py tests/test_transfer_replay.py
+	.venv/bin/pytest --no-cov tests/test_http_*.py tests/test_impact_*.py tests/test_scope_*.py tests/test_package_*.py tests/test_batch_*.py tests/test_helper_*.py tests/test_argument_*.py tests/test_receiver_*.py tests/test_revision_evidence.py tests/test_transfer_replay.py
 	$(MAKE) evaluate evaluate-fixed-budget
 
 .PHONY: evaluate-module-scope compare-scope explain-scope benchmark-scope profile-scope
@@ -545,3 +545,11 @@ benchmark-arguments:
 	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_arguments
 profile-arguments:
 	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.profile_arguments
+
+.PHONY: evaluate-receiver-dispatch compare-receivers benchmark-receivers
+evaluate-receiver-dispatch:
+	@.venv/bin/python -m scripts.evaluate_receiver_dispatch $(RECEIVER_FLAGS)
+compare-receivers:
+	@.venv/bin/python -m scripts.compare_receivers
+benchmark-receivers:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_receivers

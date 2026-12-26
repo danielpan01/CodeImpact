@@ -1,0 +1,438 @@
+{
+  "change_url": "https://github.com/tusharsadhwani/json5kit/commit/7e592968ba0dec8a7131e822c653fe669a319ee9",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/json5kit_test.py::test_json5_roundtrip",
+        "tests/json5kit_test.py::test_json5_to_json",
+        "tests/json5kit_test.py::test_json5_visitor_transformer"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 3,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/json5kit_test.py::test_json5_roundtrip",
+        "tests/json5kit_test.py::test_json5_to_json",
+        "tests/json5kit_test.py::test_json5_visitor_transformer"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 3,
+      "unparseable_files": []
+    }
+  },
+  "id": "recv_number",
+  "inputs": {
+    "base": {
+      "files": {
+        "setup.py": "from setuptools import setup\n\nsetup()\n",
+        "src/json5kit/__init__.py": "\"\"\"json5kit - A Parser and CST for JSON5.\"\"\"\nfrom __future__ import annotations\nimport string\nimport sys\n\nfrom typing import Sequence, cast\n\nif sys.version_info >= (3, 8):\n    from typing import Literal\nelse:\n    from typing_extensions import Literal\n\n\nfrom json5kit.nodes import (\n    Json5Array,\n    Json5Boolean,\n    Json5Comma,\n    Json5Comment,\n    Json5File,\n    Json5Identifier,\n    Json5Key,\n    Json5Newline,\n    Json5Node,\n    Json5Null,\n    Json5Number,\n    Json5Object,\n    Json5Primitive,\n    Json5String,\n    Json5Trivia,\n    Json5Whitespace,\n)\nfrom json5kit.visitor import Json5Visitor, Json5Transformer\n\n\ndef index_to_line_column(index: int, source: str) -> tuple[int, int]:\n    \"\"\"Converts the tokenizer index into a line and column for the error.\"\"\"\n    line, column = 1, 0\n    for char in source[:index]:\n        if char == \"\\n\":\n            line += 1\n            column = 0\n        else:\n            column += 1\n\n    return line, column\n\n\nclass Json5ParseError(Exception):\n    \"\"\"Raised when the JSON5 string has bad syntax.\"\"\"\n\n    def __init__(self, message: str, index: int, source: str) -> None:\n        self.index = index\n        self.line, self.column = index_to_line_column(self.index, source)\n        super().__init__(f\"at {self.line}:{self.column}: {message}\")\n\n\nclass Json5Parser:\n    \"\"\"Parser that converts a JSON5 string into a CST.\"\"\"\n\n    def __init__(self, source: str) -> None:\n        self.source = source\n        self.current = 0\n\n    @property\n    def scanned(self) -> int:\n        \"\"\"Returns True if the source has been fully scanned.\"\"\"\n        return self.current >= len(self.source)\n\n    def advance(self) -> None:\n        \"\"\"Advance the current pointer.\"\"\"\n        if self.scanned:\n            return\n\n        self.current += 1\n\n    def previous(self) -> str:\n        \"\"\"Returns the previously read character.\"\"\"\n        return self.source[self.current - 1]\n\n    def peek(self) -> str:\n        \"\"\"Returns the current character, without actually consuming it.\"\"\"\n        if self.scanned:\n            return \"\"\n\n        return self.source[self.current]\n\n    def peek_next(self) -> str:\n        \"\"\"Returns the character one ahead of the current character.\"\"\"\n        if self.current + 1 >= len(self.source):\n            return \"\"\n\n        return self.source[self.current + 1]\n\n    def peek_non_whitespace(self) -> str:\n        \"\"\"Returns the first non-whitespace character.\"\"\"\n        for char in self.source[self.current :]:\n            if char not in string.whitespace:\n                return char\n\n        return \"\"\n\n    def read_char(self) -> str:\n        \"\"\"\n        Reads one character from the source.\n        If the source has been exhausted, returns an empty string.\n        \"\"\"\n        char = self.peek()\n        self.advance()\n\n        return char\n\n    def match_next(self, chars: Sequence[str]) -> bool:\n        \"\"\"\n        Returns True and reads one character from source, but only if it\n        matches any of the given characters. Returns False otherwise.\n        \"\"\"\n        if self.scanned:\n            return False\n\n        if self.source[self.current] in chars:\n            self.advance()\n            return True\n\n        return False\n\n    def consume(self, char: str) -> None:\n        \"\"\"\n        Consumes the expected character type from source. If the character\n        doesn't match current, raises a parse error.\n        \"\"\"\n        if self.scanned:\n            raise Json5ParseError(\n                f\"Expected to find '{char}', found EOF\",\n                index=self.current,\n                source=self.source,\n            )\n\n        current_char = self.read_char()\n        if current_char != char:\n            raise Json5ParseError(\n                f\"Expected to find '{char}', found '{current_char}'\",\n                index=self.current,\n                source=self.source,\n            )\n\n    def parse(self) -> Json5File:\n        \"\"\"Scans the source to produce a JSON5 CST.\"\"\"\n        leading_trivia_nodes = self.parse_trivia()\n        value = self.parse_node()\n        trailing_trivia_nodes = self.parse_trivia()\n\n        # Ensure no more data exists\n        if not self.scanned:\n            token = self.read_char()\n            raise Json5ParseError(f\"Unexpected {token}\", self.current, self.source)\n\n        return Json5File(value, leading_trivia_nodes, trailing_trivia_nodes)\n\n    def parse_node(self) -> Json5Node:\n        \"\"\"Returns a parsed JSON5 node.\"\"\"\n        if self.scanned:\n            raise Json5ParseError(\n                \"Expected to find JSON5 data, found EOF\",\n                index=self.current,\n                source=self.source,\n            )\n\n        if self.match_next(\"[\"):\n            return self.parse_array()\n        elif self.match_next(\"{\"):\n            return self.parse_object()\n        else:\n            return self.parse_primitive()\n\n    def parse_primitive(self) -> Json5Primitive:\n        \"\"\"Returns a parsed JSON primitive.\"\"\"\n        node: Json5Primitive\n\n        if self.source[self.current : self.current + 4] == \"null\":\n            self.current += 4\n            node = Json5Null(trailing_trivia_nodes=[])\n\n        elif self.source[self.current : self.current + 4] == \"true\":\n            self.current += 4\n            node = Json5Boolean(\n                source=\"true\",\n                value=True,\n                trailing_trivia_nodes=[],\n            )\n\n        elif self.source[self.current : self.current + 5] == \"false\":\n            self.current += 5\n            node = Json5Boolean(\n                source=\"false\",\n                value=False,\n                trailing_trivia_nodes=[],\n            )\n\n        elif self.match_next(('\"', \"'\")):\n            # TODO: can remove once mypy has better type narrowing\n            # ref: https://github.com/python/mypy/issues/12535\n            quote_char = cast(Literal['\"', \"'\"], self.previous())\n            source, string_value = self.parse_string(quote_char)\n            node = Json5String(source, string_value, trailing_trivia_nodes=[])\n\n        # TODO: leading decimal?\n        elif self.peek() in string.digits:\n            source, float_value = self.parse_number()\n            node = Json5Number(source, float_value, trailing_trivia_nodes=[])\n\n        else:\n            raise NotImplementedError(self.source[self.current])\n\n        trailing_trivia_nodes = self.parse_trivia()\n        node.trailing_trivia_nodes = trailing_trivia_nodes\n        return node\n\n    def parse_identifier(self) -> str:\n        \"\"\"\n        Scans keywords and variable names.\n        It doesn't check for the first letter being a non-number because the call-site\n        already confirms that.\n        \"\"\"\n        # TODO: not full ECMA syntax\n        start_index = self.current\n        while not self.scanned and (self.peek().isalnum() or self.peek() == \"_\"):\n            self.advance()\n        identifier = self.source[start_index : self.current]\n        return identifier\n\n    def parse_string(self, quote_char: Literal[\"'\", '\"']) -> tuple[str, str]:\n        # TODO: this is probably not all escapes\n        start_index = self.current\n        unescaped_chars = []\n        while not self.scanned and self.peek() != quote_char:\n            char = self.read_char()\n\n            if char != \"\\\\\":\n                unescaped_chars.append(char)\n                continue\n\n            # Escaping the next character\n            next_char = self.peek()\n            if next_char == \"\":\n                raise Json5ParseError(\n                    \"Unterminated string\", index=start_index, source=self.source\n                )\n\n            if next_char == \"\\n\":\n                pass  # trailing backslash means ignore the newline\n            elif next_char == \"\\\\\":\n                unescaped_chars.append(\"\\\\\")\n            elif next_char == \"n\":\n                unescaped_chars.append(\"\\n\")\n            elif next_char == \"t\":\n                unescaped_chars.append(\"\\t\")\n            elif next_char == \"'\":\n                unescaped_chars.append(\"'\")\n            elif next_char == '\"':\n                unescaped_chars.append('\"')\n            else:\n                escape = char + next_char\n                raise Json5ParseError(\n                    f\"Unknown escape sequence: '{escape}'\",\n                    index=self.current,\n                    source=self.source,\n                )\n\n            self.advance()\n\n        # Ensure end quote\n        self.consume(quote_char)\n\n        value = \"\".join(unescaped_chars)\n        content = quote_char + self.source[start_index : self.current]\n        return content, value\n\n    def parse_number(self) -> tuple[str, float]:\n        # TODO: exponent syntax support\n        # TODO: Hexadecimal support\n        start_index = self.current\n\n        while self.peek().isdigit():\n            self.advance()\n\n        # decimal support\n        if self.peek() == \".\":\n            if self.peek_next().isdigit():\n                self.advance()\n                while self.peek().isdigit():\n                    self.advance()\n\n        content = self.source[start_index : self.current]\n        return content, float(content)\n\n    def parse_array_member(self) -> Json5Node:\n        value = self.parse_node()\n\n        if self.peek() == \"]\":\n            # Trailing comma not necessary for last element\n            pass\n        else:\n            self.consume(\",\")\n            value.trailing_trivia_nodes.append(Json5Comma())\n\n        value.trailing_trivia_nodes.extend(self.parse_trivia())\n        return value\n\n    def parse_array(self) -> Json5Array:\n        items: list[Json5Node] = []\n        leading_trivia_nodes = self.parse_trivia()\n\n        while not self.scanned and not self.match_next(\"]\"):\n            items.append(self.parse_array_member())\n\n        trailing_trivia_nodes = self.parse_trivia()\n        return Json5Array(items, leading_trivia_nodes, trailing_trivia_nodes)\n\n    def parse_object_entry(self) -> tuple[Json5Key, Json5Node]:\n        key_value_node: Json5String | Json5Identifier\n\n        if self.peek().isalpha() or self.peek() == \"_\":\n            source = self.parse_identifier()\n            trailing_trivia = self.parse_trivia()\n            key_value_node = Json5Identifier(source, trailing_trivia)\n\n        elif self.match_next(('\"', \"'\")):\n            quote_char = cast(Literal['\"', \"'\"], self.previous())\n            source, value = self.parse_string(quote_char)\n            trailing_trivia = self.parse_trivia()\n            key_value_node = Json5String(source, value, trailing_trivia)\n\n        else:\n            raise Json5ParseError(\n                f\"Expected to find identifier\",\n                index=self.current,\n                source=self.source,\n            )\n\n        self.consume(\":\")\n        trivia_after_colon = self.parse_trivia()\n        key_node = Json5Key(key_value_node, trivia_after_colon)\n\n        value_node = self.parse_node()\n        if self.peek() == \"}\":\n            # Trailing comma not necessary for last element\n            pass\n        else:\n            self.consume(\",\")\n            value_node.trailing_trivia_nodes.append(Json5Comma())\n\n        value_node.trailing_trivia_nodes.extend(self.parse_trivia())\n        return key_node, value_node\n\n    def parse_object(self) -> Json5Object:\n        items: list[tuple[Json5Key, Json5Node]] = []\n        leading_trivia_nodes = self.parse_trivia()\n\n        while not self.scanned and not self.match_next(\"}\"):\n            items.append(self.parse_object_entry())\n\n        trailing_trivia_nodes = self.parse_trivia()\n        return Json5Object(items, leading_trivia_nodes, trailing_trivia_nodes)\n\n    def parse_trivia(self) -> list[Json5Trivia]:\n        \"\"\"\n        Parses and returns all following Trivia nodes.\n\n        Includes newlines, whitespace, and comments (comments end with newline).\n        \"\"\"\n        trivia_nodes: list[Json5Trivia] = []\n        while not self.scanned:\n            if self.match_next(\"\\n\"):\n                trivia_nodes.append(Json5Newline())\n\n            elif self.peek() in string.whitespace:\n                whitespace_start = self.current\n                while not self.scanned and self.peek() in string.whitespace:\n                    self.advance()\n\n                whitespace = self.source[whitespace_start : self.current]\n                trivia_nodes.append(Json5Whitespace(whitespace))\n\n            elif self.match_next(\"/\"):\n                comment_start = self.current - 1\n                self.consume(\"/\")\n                while not self.scanned and self.peek() != \"\\n\":\n                    self.advance()\n\n                comment = self.source[comment_start : self.current]\n                trivia_nodes.append(Json5Comment(comment))\n\n            else:\n                break\n\n        return trivia_nodes\n\n\ndef parse(source: str) -> Json5Node:\n    return Json5Parser(source).parse()\n\n\n__all__ = [\n    \"Json5ParseError\",\n    \"Json5Array\",\n    \"Json5Boolean\",\n    \"Json5Comma\",\n    \"Json5Comment\",\n    \"Json5File\",\n    \"Json5Key\",\n    \"Json5Newline\",\n    \"Json5Node\",\n    \"Json5Null\",\n    \"Json5Number\",\n    \"Json5Object\",\n    \"Json5Primitive\",\n    \"Json5String\",\n    \"Json5Trivia\",\n    \"Json5Whitespace\",\n    \"Json5Parser\",\n    \"Json5Visitor\",\n    \"Json5Transformer\",\n]\n",
+        "src/json5kit/nodes.py": "from __future__ import annotations\nimport sys\n\nfrom typing import TYPE_CHECKING\n\nif TYPE_CHECKING:\n    from typing import Self\n\nif sys.version_info >= (3, 8):\n    from typing import Protocol, runtime_checkable\nelse:\n    from typing_extensions import Protocol, Self, runtime_checkable\n\n\n@runtime_checkable\nclass Json5Node(Protocol):\n    \"\"\"Sets the expectation from a JSON5 node: be able to convert back to source.\"\"\"\n\n    trailing_trivia_nodes: list[Json5Trivia]\n\n    def to_source(self) -> str:\n        ...\n\n    def to_json(self) -> str:\n        ...\n\n\nclass Json5Primitive:\n    \"\"\"Base class for primitive JSON types such as booleans, null, integers etc.\"\"\"\n\n    def __init__(\n        self,\n        source: str,\n        value: object,\n        trailing_trivia_nodes: list[Json5Trivia],\n    ) -> None:\n        self.source = source\n        self.value = value\n        self.trailing_trivia_nodes = trailing_trivia_nodes\n\n    def to_source(self) -> str:\n        return self.source + \"\".join(\n            trivia.source for trivia in self.trailing_trivia_nodes\n        )\n\n    def to_json(self) -> str:\n        return self.source\n\n    def replace(self, value: object) -> \"Self\":\n        # TODO: pass specific source?\n        source = str(value)\n\n        primitive_class = type(self)\n        return primitive_class(source, value, self.trailing_trivia_nodes.copy())\n\n\nclass Json5Null(Json5Primitive):\n    value: None\n\n    def __init__(self, trailing_trivia_nodes: list[Json5Trivia]) -> None:\n        super().__init__(\n            source=\"null\",\n            value=None,\n            trailing_trivia_nodes=trailing_trivia_nodes,\n        )\n\n\nclass Json5Boolean(Json5Primitive):\n    value: bool\n\n    def __init__(\n        self,\n        source: str,\n        value: bool,\n        trailing_trivia_nodes: list[Json5Trivia],\n    ) -> None:\n        super().__init__(source, value, trailing_trivia_nodes)\n\n\nclass Json5Number(Json5Primitive):\n    value: float\n\n    def __init__(\n        self,\n        source: str,\n        value: float,\n        trailing_trivia_nodes: list[Json5Trivia],\n    ) -> None:\n        super().__init__(source, value, trailing_trivia_nodes)\n\n\nclass Json5String(Json5Primitive):\n    value: str\n\n    def __init__(\n        self,\n        source: str,\n        value: str,\n        trailing_trivia_nodes: list[Json5Trivia],\n    ) -> None:\n        super().__init__(source, value, trailing_trivia_nodes)\n\n    def to_json(self) -> str:\n        if self.source.startswith(\"'\"):\n            unquoted_source = self.source[1:-1]\n            return f'\"{unquoted_source}\"'\n\n        return self.source\n\n\nclass Json5Identifier(Json5Primitive):\n    value: str\n\n    def __init__(\n        self,\n        source: str,\n        trailing_trivia_nodes: list[Json5Trivia],\n    ) -> None:\n        # the value is the same as the source\n        super().__init__(source, source, trailing_trivia_nodes)\n\n    def to_json(self) -> str:\n        return f'\"{self.source}\"'\n\n\nclass Json5Key:\n    def __init__(\n        self,\n        value: Json5String | Json5Identifier,\n        trailing_trivia_nodes: list[Json5Trivia],\n    ) -> None:\n        self.value = value\n        self.trailing_trivia_nodes = trailing_trivia_nodes\n\n    def to_source(self) -> str:\n        return (\n            self.value.to_source()\n            + \":\"\n            + \"\".join(trivia.source for trivia in self.trailing_trivia_nodes)\n        )\n\n    def to_json(self) -> str:\n        return self.value.to_json() + \":\"\n\n\nclass Json5Container:\n    \"\"\"\n    Base class for \"container nodes\", i.e. nodes that contain other nodes.\n\n    This distinction is required because container nodes can have leading trivia\n    nodes, while primitive nodes like ints and booleans cannot.\n\n    Examples of container nodes include files, arrays and objects.\n    \"\"\"\n\n    def __init__(\n        self,\n        leading_trivia_nodes: list[Json5Trivia],\n        trailing_trivia_nodes: list[Json5Trivia],\n    ) -> None:\n        self.leading_trivia_nodes = leading_trivia_nodes\n        self.trailing_trivia_nodes = trailing_trivia_nodes\n\n    def to_source(self) -> str:\n        \"\"\"Converts the node back to its original source.\"\"\"\n        raise NotImplementedError\n\n    def to_json(self) -> str:\n        raise NotImplementedError\n\n\nclass Json5File(Json5Container):\n    def __init__(\n        self,\n        value: Json5Node,\n        leading_trivia_nodes: list[Json5Trivia],\n        trailing_trivia_nodes: list[Json5Trivia],\n    ) -> None:\n        super().__init__(leading_trivia_nodes, trailing_trivia_nodes)\n        self.value = value\n\n    def to_source(self) -> str:\n        \"\"\"Converts the node back to its original source.\"\"\"\n        return (\n            \"\".join(trivia.source for trivia in self.leading_trivia_nodes)\n            + self.value.to_source()\n            + \"\".join(trivia.source for trivia in self.trailing_trivia_nodes)\n        )\n\n    def to_json(self) -> str:\n        \"\"\"Converts the node to JSON, without whitespace.\"\"\"\n        return self.value.to_json()\n\n\nclass Json5Array(Json5Container):\n    def __init__(\n        self,\n        members: list[Json5Node],\n        leading_trivia_nodes: list[Json5Trivia],\n        trailing_trivia_nodes: list[Json5Trivia],\n    ) -> None:\n        super().__init__(leading_trivia_nodes, trailing_trivia_nodes)\n        self.members = members\n\n    def to_source(self) -> str:\n        \"\"\"Converts the node back to its original source.\"\"\"\n        return (\n            \"[\"\n            + \"\".join(trivia.source for trivia in self.leading_trivia_nodes)\n            + \"\".join(member.to_source() for member in self.members)\n            + \"]\"\n            + \"\".join(trivia.source for trivia in self.trailing_trivia_nodes)\n        )\n\n    def to_json(self) -> str:\n        \"\"\"Converts the node to JSON, without whitespace.\"\"\"\n        return \"[\" + \",\".join(member.to_json() for member in self.members) + \"]\"\n\n\nclass Json5Object(Json5Container):\n    def __init__(\n        self,\n        data: list[tuple[Json5Key, Json5Node]],  # TODO: identifier support\n        leading_trivia_nodes: list[Json5Trivia],\n        trailing_trivia_nodes: list[Json5Trivia],\n    ) -> None:\n        super().__init__(leading_trivia_nodes, trailing_trivia_nodes)\n        self.keys: list[Json5Key] = []\n        self.values: list[Json5Node] = []\n        for key, value in data:\n            self.keys.append(key)\n            self.values.append(value)\n\n    def to_source(self) -> str:\n        \"\"\"Converts the node back to its original source.\"\"\"\n        return (\n            \"{\"\n            + \"\".join(trivia.source for trivia in self.leading_trivia_nodes)\n            + \"\".join(\n                f\"{key.to_source()}{value.to_source()}\"\n                for key, value in zip(self.keys, self.values)\n            )\n            + \"}\"\n            + \"\".join(trivia.source for trivia in self.trailing_trivia_nodes)\n        )\n\n    def to_json(self) -> str:\n        \"\"\"Converts the node to JSON, without whitespace.\"\"\"\n        return (\n            \"{\"\n            + \",\".join(\n                f\"{key.to_json()}{value.to_json()}\"\n                for key, value in zip(self.keys, self.values)\n            )\n            + \"}\"\n        )\n\n\nclass Json5Trivia:\n    \"\"\"Base class for \"trivial\" information like whitespace, newlines and comments.\"\"\"\n\n    trailing_trivia_nodes = ()\n\n    def __init__(self, source: str) -> None:\n        self.source = source\n\n    def to_source(self) -> str:\n        return self.source\n\n    def to_json(self) -> str:\n        return self.source\n\n\nclass Json5Comment(Json5Trivia):\n    \"\"\"JSON5 single line comments, eg. `// foo`.\"\"\"\n\n\nclass Json5Whitespace(Json5Trivia):\n    \"\"\"Any run of continuous whitespace characters in a JSON5 file.\"\"\"\n\n\nclass Json5Newline(Json5Trivia):\n    \"\"\"Newline character in a JSON5 file.\"\"\"\n\n    def __init__(self) -> None:\n        super().__init__(source=\"\\n\")\n\n\nclass Json5Comma(Json5Trivia):\n    \"\"\"Comma character in a JSON5 file\"\"\"\n\n    def __init__(self) -> None:\n        super().__init__(source=\",\")\n",
+        "src/json5kit/visitor.py": "from __future__ import annotations\nfrom collections import deque\nimport inspect\n\nfrom typing import Callable, Iterator\n\nfrom json5kit.nodes import Json5Node\n\n\ndef iter_child_nodes(node: Json5Node) -> Iterator[Json5Node]:\n    \"\"\"\n    Yield all direct child nodes of `node`, that is, all fields that are nodes\n    and all items of fields that are lists of nodes.\n    \"\"\"\n    for field in vars(node).values():\n        if isinstance(field, Json5Node):\n            yield field\n        elif isinstance(field, list):\n            for item in field:\n                if isinstance(item, Json5Node):\n                    yield item\n\n\ndef walk(node: Json5Node) -> Iterator[Json5Node]:\n    \"\"\"\n    Recursively yield all descendant nodes in the tree starting at `node`\n    (including `node` itself), in no specified order.\n    \"\"\"\n    queue = deque([node])\n\n    while queue:\n        node = queue.popleft()\n        queue.extend(iter_child_nodes(node))\n        yield node\n\n\ndef _remove_prefix(string: str, prefix: str) -> str:\n    if string.startswith(prefix):\n        return string[len(prefix) :]\n\n    return string\n\n\nclass Json5VisitorBase:\n    \"\"\"Base class for Json5Visitor and Json5Transformer.\"\"\"\n\n    def _get_visitor(self, node: Json5Node) -> Callable[..., object] | None:\n        \"\"\"Finds a visitor method corresponding to given node\"\"\"\n        object_type = _remove_prefix(node.__class__.__name__, \"Json5\")\n        method_name = \"visit_\" + object_type\n        method = getattr(self, method_name, None)\n        if inspect.ismethod(method):\n            return method\n\n        return None\n\n    def visit(self, node: Json5Node) -> object:\n        \"\"\"Finds the method to call for the given node.\"\"\"\n        visitor = self._get_visitor(node)\n        if visitor is not None:\n            return visitor(node)\n        else:\n            return self.generic_visit(node)\n\n    def generic_visit(self, node: Json5Node) -> object:\n        raise NotImplementedError\n\n\nclass Json5Visitor(Json5VisitorBase):\n    \"\"\"Base class to create visitors for specific nodes of JSON5 trees.\"\"\"\n\n    def visit(self, node: Json5Node) -> None:\n        \"\"\"Finds the method to call for the given node.\"\"\"\n        super().visit(node)\n\n    def generic_visit(self, node: Json5Node) -> None:\n        for child in iter_child_nodes(node):\n            self.visit(child)\n\n\nclass Json5TransformError(Exception):\n    \"\"\"Raised when a Transformer method returns something other than a JSON5 node.\"\"\"\n\n\nclass Json5Transformer(Json5VisitorBase):\n    \"\"\"Base class to create visitors to modify specific nodes of JSON5 trees.\"\"\"\n\n    def visit(self, node: Json5Node) -> Json5Node:\n        \"\"\"\n        Finds the method to call for the given node, and returns the replacement\n        node for the given node.\n        \"\"\"\n        returned_node = super().visit(node)\n        if not isinstance(returned_node, Json5Node):\n            raise Json5TransformError(f\"Expected JSON5 node, got {returned_node}\")\n\n        return returned_node\n\n    def generic_visit(self, node: Json5Node) -> Json5Node:\n        for field, old_value in vars(node).items():\n            if isinstance(old_value, Json5Node):\n                new_node = self.visit(old_value)\n                setattr(node, field, new_node)\n\n            elif isinstance(old_value, list):\n                new_values: list[Json5Node] = []\n\n                for value in old_value:\n                    assert isinstance(value, Json5Node)\n                    value = self.visit(value)\n                    new_values.append(value)\n\n                # Replace old nodes with new nodes\n                old_value[:] = new_values\n\n        return node\n",
+        "tests/json5kit_test.py": "from __future__ import annotations\nfrom textwrap import dedent\n\nimport pytest\n\nimport json5kit\n\n\n@pytest.mark.parametrize(\n    (\"source\",),\n    (\n        ('\"abc\"',),\n        (\"'abc123'\",),\n        ('\"abc\" ',),\n        (\" 'abc'  \",),\n        (\" 42  \",),\n        (\"234.9  \",),\n        (\"[1, 2, 'abc',]\",),\n        (\"\\n[true,]\\t\\n\",),\n        (\n            \"\"\"\n            [\n                8.50,\n                null,    // why is this here?\n                1.34,\n            ]\n            \"\"\",\n        ),\n        (\n            \"\"\"\n               // comment\n               // comment\n            [  // comment\n               // comment\n               \"a\"  // comment\n                    // comment\n                ,   // comment\n                // comment\n            ] // comment\n              // comment\n            \"\"\",\n        ),\n        ('{  \"a\" : 1, \"b\":  true }  ',),\n        (\n            \"\"\"\n            {  \"a\" : \n                        1,\n                    \"b\":  [  // comment\n                    // comment\n               123  // comment\n                    // comment\n                ,   // comment\n                456  ,\n                // comment\n            ] // comment\n            }\n            \"\"\",\n        ),\n    ),\n)\ndef test_json5_roundtrip(source: str) -> None:\n    \"\"\"Tests if a JSON5 snippet can be parsed and roundtripped.\"\"\"\n    assert json5kit.parse(source).to_source() == source\n\n\ndef test_json5_visitor_transformer() -> None:\n    source = dedent(\n        \"\"\"\n        {\n          \"items\": [1, 2, 4],  // change this to 3\n        }\n        \"\"\"\n    )\n    json = '{\"items\":[1,2,4]}'\n    expected_source = dedent(\n        \"\"\"\n        {\n          \"items\": [1, 2, 3],  // change this to 3\n        }\n        \"\"\"\n    )\n    expected_json = '{\"items\":[1,2,3]}'\n    tree = json5kit.parse(source)\n\n    class CollectNumbers(json5kit.Json5Visitor):\n        def __init__(self) -> None:\n            self.numbers: list[float] = []\n\n        def visit_Number(self, node: json5kit.Json5Number) -> None:\n            self.numbers.append(node.value)\n\n    visitor = CollectNumbers()\n    visitor.visit(tree)\n    assert visitor.numbers == [1, 2, 4]\n    # Ensure original tree isn't changed\n    assert tree.to_source() == source\n    assert tree.to_json() == json\n\n    class ReplaceFourWithThree(json5kit.Json5Transformer):\n        def visit_Number(self, node: json5kit.Json5Number) -> json5kit.Json5Number:\n            if node.value == 4:\n                return node.replace(value=3)\n\n            return node\n\n    modified_tree = ReplaceFourWithThree().visit(tree)\n\n    assert modified_tree.to_source() == expected_source\n    assert modified_tree.to_json() == expected_json\n    # The original tree changes as well.\n    assert tree.to_source() == expected_source\n    assert tree.to_json() == expected_json\n\n\n@pytest.mark.parametrize(\n    (\"source\", \"json\"),\n    (\n        (\n            \"\"\"\n            {\n                foo: \"bar\", // test\n                barBaz_buzz1: // another comment\n                    [\n                        \"stuff\",\n                        'other stuff',\n                    ],\n                'more keys': null, // heh\n            }\n            \"\"\",\n            '{\"foo\":\"bar\",\"barBaz_buzz1\":[\"stuff\",\"other stuff\"],\"more keys\":null}',\n        ),\n    ),\n)\ndef test_json5_to_json(source: str, json: str) -> None:\n    \"\"\"Tests to ensure JSON5 features are parsed and converted to JSON properly.\"\"\"\n    assert json5kit.parse(source).to_source() == source\n    assert json5kit.parse(source).to_json() == json\n"
+      }
+    },
+    "head": {
+      "files": {
+        "setup.py": "from setuptools import setup\n\nsetup()\n",
+        "src/json5kit/__init__.py": "\"\"\"json5kit - A Parser and CST for JSON5.\"\"\"\nfrom __future__ import annotations\nimport string\nimport sys\n\nfrom typing import Sequence, cast\n\nif sys.version_info >= (3, 8):\n    from typing import Literal\nelse:\n    from typing_extensions import Literal\n\n\nfrom json5kit.nodes import (\n    Json5Array,\n    Json5Boolean,\n    Json5Comma,\n    Json5Comment,\n    Json5File,\n    Json5Identifier,\n    Json5Key,\n    Json5Newline,\n    Json5Node,\n    Json5Null,\n    Json5Number,\n    Json5Object,\n    Json5Primitive,\n    Json5String,\n    Json5Trivia,\n    Json5Whitespace,\n)\nfrom json5kit.visitor import Json5Visitor, Json5Transformer\n\n\ndef index_to_line_column(index: int, source: str) -> tuple[int, int]:\n    \"\"\"Converts the tokenizer index into a line and column for the error.\"\"\"\n    line, column = 1, 0\n    for char in source[:index]:\n        if char == \"\\n\":\n            line += 1\n            column = 0\n        else:\n            column += 1\n\n    return line, column\n\n\nclass Json5ParseError(Exception):\n    \"\"\"Raised when the JSON5 string has bad syntax.\"\"\"\n\n    def __init__(self, message: str, index: int, source: str) -> None:\n        self.index = index\n        self.line, self.column = index_to_line_column(self.index, source)\n        super().__init__(f\"at {self.line}:{self.column}: {message}\")\n\n\nclass Json5Parser:\n    \"\"\"Parser that converts a JSON5 string into a CST.\"\"\"\n\n    def __init__(self, source: str) -> None:\n        self.source = source\n        self.current = 0\n\n    @property\n    def scanned(self) -> int:\n        \"\"\"Returns True if the source has been fully scanned.\"\"\"\n        return self.current >= len(self.source)\n\n    def advance(self) -> None:\n        \"\"\"Advance the current pointer.\"\"\"\n        if self.scanned:\n            return\n\n        self.current += 1\n\n    def previous(self) -> str:\n        \"\"\"Returns the previously read character.\"\"\"\n        return self.source[self.current - 1]\n\n    def peek(self) -> str:\n        \"\"\"Returns the current character, without actually consuming it.\"\"\"\n        if self.scanned:\n            return \"\"\n\n        return self.source[self.current]\n\n    def peek_next(self) -> str:\n        \"\"\"Returns the character one ahead of the current character.\"\"\"\n        if self.current + 1 >= len(self.source):\n            return \"\"\n\n        return self.source[self.current + 1]\n\n    def peek_non_whitespace(self) -> str:\n        \"\"\"Returns the first non-whitespace character.\"\"\"\n        for char in self.source[self.current :]:\n            if char not in string.whitespace:\n                return char\n\n        return \"\"\n\n    def read_char(self) -> str:\n        \"\"\"\n        Reads one character from the source.\n        If the source has been exhausted, returns an empty string.\n        \"\"\"\n        char = self.peek()\n        self.advance()\n\n        return char\n\n    def match_next(self, chars: Sequence[str]) -> bool:\n        \"\"\"\n        Returns True and reads one character from source, but only if it\n        matches any of the given characters. Returns False otherwise.\n        \"\"\"\n        if self.scanned:\n            return False\n\n        if self.source[self.current] in chars:\n            self.advance()\n            return True\n\n        return False\n\n    def consume(self, char: str) -> None:\n        \"\"\"\n        Consumes the expected character type from source. If the character\n        doesn't match current, raises a parse error.\n        \"\"\"\n        if self.scanned:\n            raise Json5ParseError(\n                f\"Expected to find '{char}', found EOF\",\n                index=self.current,\n                source=self.source,\n            )\n\n        current_char = self.read_char()\n        if current_char != char:\n            raise Json5ParseError(\n                f\"Expected to find '{char}', found '{current_char}'\",\n                index=self.current,\n                source=self.source,\n            )\n\n    def parse(self) -> Json5File:\n        \"\"\"Scans the source to produce a JSON5 CST.\"\"\"\n        leading_trivia_nodes = self.parse_trivia()\n        value = self.parse_node()\n        trailing_trivia_nodes = self.parse_trivia()\n\n        # Ensure no more data exists\n        if not self.scanned:\n            token = self.read_char()\n            raise Json5ParseError(f\"Unexpected {token}\", self.current, self.source)\n\n        return Json5File(value, leading_trivia_nodes, trailing_trivia_nodes)\n\n    def parse_node(self) -> Json5Node:\n        \"\"\"Returns a parsed JSON5 node.\"\"\"\n        if self.scanned:\n            raise Json5ParseError(\n                \"Expected to find JSON5 data, found EOF\",\n                index=self.current,\n                source=self.source,\n            )\n\n        if self.match_next(\"[\"):\n            return self.parse_array()\n        elif self.match_next(\"{\"):\n            return self.parse_object()\n        else:\n            return self.parse_primitive()\n\n    def parse_primitive(self) -> Json5Primitive:\n        \"\"\"Returns a parsed JSON primitive.\"\"\"\n        node: Json5Primitive\n\n        if self.source[self.current : self.current + 4] == \"null\":\n            self.current += 4\n            node = Json5Null(trailing_trivia_nodes=[])\n\n        elif self.source[self.current : self.current + 4] == \"true\":\n            self.current += 4\n            node = Json5Boolean(\n                source=\"true\",\n                value=True,\n                trailing_trivia_nodes=[],\n            )\n\n        elif self.source[self.current : self.current + 5] == \"false\":\n            self.current += 5\n            node = Json5Boolean(\n                source=\"false\",\n                value=False,\n                trailing_trivia_nodes=[],\n            )\n\n        elif self.match_next(('\"', \"'\")):\n            # TODO: can remove once mypy has better type narrowing\n            # ref: https://github.com/python/mypy/issues/12535\n            quote_char = cast(Literal['\"', \"'\"], self.previous())\n            source, string_value = self.parse_string(quote_char)\n            node = Json5String(source, string_value, trailing_trivia_nodes=[])\n\n        # TODO: leading decimal?\n        elif self.peek() in string.digits or self.peek() in (\"+\", \"-\"):\n            source, float_value = self.parse_number()\n            node = Json5Number(source, float_value, trailing_trivia_nodes=[])\n\n        else:\n            raise NotImplementedError(self.source[self.current])\n\n        trailing_trivia_nodes = self.parse_trivia()\n        node.trailing_trivia_nodes = trailing_trivia_nodes\n        return node\n\n    def parse_identifier(self) -> str:\n        \"\"\"\n        Scans keywords and variable names.\n        It doesn't check for the first letter being a non-number because the call-site\n        already confirms that.\n        \"\"\"\n        # TODO: not full ECMA syntax\n        start_index = self.current\n        while not self.scanned and (self.peek().isalnum() or self.peek() == \"_\"):\n            self.advance()\n        identifier = self.source[start_index : self.current]\n        return identifier\n\n    def parse_string(self, quote_char: Literal[\"'\", '\"']) -> tuple[str, str]:\n        # TODO: this is probably not all escapes\n        start_index = self.current\n        unescaped_chars = []\n        while not self.scanned and self.peek() != quote_char:\n            char = self.read_char()\n\n            if char != \"\\\\\":\n                unescaped_chars.append(char)\n                continue\n\n            # Escaping the next character\n            next_char = self.peek()\n            if next_char == \"\":\n                raise Json5ParseError(\n                    \"Unterminated string\", index=start_index, source=self.source\n                )\n\n            if next_char == \"\\n\":\n                pass  # trailing backslash means ignore the newline\n            elif next_char == \"\\\\\":\n                unescaped_chars.append(\"\\\\\")\n            elif next_char == \"n\":\n                unescaped_chars.append(\"\\n\")\n            elif next_char == \"t\":\n                unescaped_chars.append(\"\\t\")\n            elif next_char == \"'\":\n                unescaped_chars.append(\"'\")\n            elif next_char == '\"':\n                unescaped_chars.append('\"')\n            else:\n                escape = char + next_char\n                raise Json5ParseError(\n                    f\"Unknown escape sequence: '{escape}'\",\n                    index=self.current,\n                    source=self.source,\n                )\n\n            self.advance()\n\n        # Ensure end quote\n        self.consume(quote_char)\n\n        value = \"\".join(unescaped_chars)\n        content = quote_char + self.source[start_index : self.current]\n        return content, value\n\n    def parse_number(self) -> tuple[str, float]:\n        # TODO: exponent syntax support\n        # TODO: Hexadecimal support\n        start_index = self.current\n        if self.peek() in (\"+\", \"-\"):\n            self.advance()\n\n        while self.peek().isdigit():\n            self.advance()\n\n        # decimal support\n        if self.peek() == \".\":\n            if self.peek_next().isdigit():\n                self.advance()\n                while self.peek().isdigit():\n                    self.advance()\n\n        content = self.source[start_index : self.current]\n        return content, float(content)\n\n    def parse_array_member(self) -> Json5Node:\n        value = self.parse_node()\n\n        if self.peek() == \"]\":\n            # Trailing comma not necessary for last element\n            pass\n        else:\n            self.consume(\",\")\n            value.trailing_trivia_nodes.append(Json5Comma())\n\n        value.trailing_trivia_nodes.extend(self.parse_trivia())\n        return value\n\n    def parse_array(self) -> Json5Array:\n        items: list[Json5Node] = []\n        leading_trivia_nodes = self.parse_trivia()\n\n        while not self.scanned and not self.match_next(\"]\"):\n            items.append(self.parse_array_member())\n\n        trailing_trivia_nodes = self.parse_trivia()\n        return Json5Array(items, leading_trivia_nodes, trailing_trivia_nodes)\n\n    def parse_object_entry(self) -> tuple[Json5Key, Json5Node]:\n        key_value_node: Json5String | Json5Identifier\n\n        if self.peek().isalpha() or self.peek() == \"_\":\n            source = self.parse_identifier()\n            trailing_trivia = self.parse_trivia()\n            key_value_node = Json5Identifier(source, trailing_trivia)\n\n        elif self.match_next(('\"', \"'\")):\n            quote_char = cast(Literal['\"', \"'\"], self.previous())\n            source, value = self.parse_string(quote_char)\n            trailing_trivia = self.parse_trivia()\n            key_value_node = Json5String(source, value, trailing_trivia)\n\n        else:\n            raise Json5ParseError(\n                f\"Expected to find identifier\",\n                index=self.current,\n                source=self.source,\n            )\n\n        self.consume(\":\")\n        trivia_after_colon = self.parse_trivia()\n        key_node = Json5Key(key_value_node, trivia_after_colon)\n\n        value_node = self.parse_node()\n        if self.peek() == \"}\":\n            # Trailing comma not necessary for last element\n            pass\n        else:\n            self.consume(\",\")\n            value_node.trailing_trivia_nodes.append(Json5Comma())\n\n        value_node.trailing_trivia_nodes.extend(self.parse_trivia())\n        return key_node, value_node\n\n    def parse_object(self) -> Json5Object:\n        items: list[tuple[Json5Key, Json5Node]] = []\n        leading_trivia_nodes = self.parse_trivia()\n\n        while not self.scanned and not self.match_next(\"}\"):\n            items.append(self.parse_object_entry())\n\n        trailing_trivia_nodes = self.parse_trivia()\n        return Json5Object(items, leading_trivia_nodes, trailing_trivia_nodes)\n\n    def parse_trivia(self) -> list[Json5Trivia]:\n        \"\"\"\n        Parses and returns all following Trivia nodes.\n\n        Includes newlines, whitespace, and comments (comments end with newline).\n        \"\"\"\n        trivia_nodes: list[Json5Trivia] = []\n        while not self.scanned:\n            if self.match_next(\"\\n\"):\n                trivia_nodes.append(Json5Newline())\n\n            elif self.peek() in string.whitespace:\n                whitespace_start = self.current\n                while not self.scanned and self.peek() in string.whitespace:\n                    self.advance()\n\n                whitespace = self.source[whitespace_start : self.current]\n                trivia_nodes.append(Json5Whitespace(whitespace))\n\n            elif self.match_next(\"/\"):\n                comment_start = self.current - 1\n                self.consume(\"/\")\n                while not self.scanned and self.peek() != \"\\n\":\n                    self.advance()\n\n                comment = self.source[comment_start : self.current]\n                trivia_nodes.append(Json5Comment(comment))\n\n            else:\n                break\n\n        return trivia_nodes\n\n\ndef parse(source: str) -> Json5Node:\n    return Json5Parser(source).parse()\n\n\n__all__ = [\n    \"Json5ParseError\",\n    \"Json5Array\",\n    \"Json5Boolean\",\n    \"Json5Comma\",\n    \"Json5Comment\",\n    \"Json5File\",\n    \"Json5Key\",\n    \"Json5Newline\",\n    \"Json5Node\",\n    \"Json5Null\",\n    \"Json5Number\",\n    \"Json5Object\",\n    \"Json5Primitive\",\n    \"Json5String\",\n    \"Json5Trivia\",\n    \"Json5Whitespace\",\n    \"Json5Parser\",\n    \"Json5Visitor\",\n    \"Json5Transformer\",\n]\n",
+        "src/json5kit/nodes.py": "from __future__ import annotations\nimport sys\n\nfrom typing import TYPE_CHECKING\n\nif TYPE_CHECKING:\n    from typing import Self\n\nif sys.version_info >= (3, 8):\n    from typing import Protocol, runtime_checkable\nelse:\n    from typing_extensions import Protocol, Self, runtime_checkable\n\n\n@runtime_checkable\nclass Json5Node(Protocol):\n    \"\"\"Sets the expectation from a JSON5 node: be able to convert back to source.\"\"\"\n\n    trailing_trivia_nodes: list[Json5Trivia]\n\n    def to_source(self) -> str:\n        ...\n\n    def to_json(self) -> str:\n        ...\n\n\nclass Json5Primitive:\n    \"\"\"Base class for primitive JSON types such as booleans, null, integers etc.\"\"\"\n\n    def __init__(\n        self,\n        source: str,\n        value: object,\n        trailing_trivia_nodes: list[Json5Trivia],\n    ) -> None:\n        self.source = source\n        self.value = value\n        self.trailing_trivia_nodes = trailing_trivia_nodes\n\n    def to_source(self) -> str:\n        return self.source + \"\".join(\n            trivia.source for trivia in self.trailing_trivia_nodes\n        )\n\n    def to_json(self) -> str:\n        return self.source\n\n    def replace(self, value: object) -> \"Self\":\n        # TODO: pass specific source?\n        source = str(value)\n\n        primitive_class = type(self)\n        return primitive_class(source, value, self.trailing_trivia_nodes.copy())\n\n\nclass Json5Null(Json5Primitive):\n    value: None\n\n    def __init__(self, trailing_trivia_nodes: list[Json5Trivia]) -> None:\n        super().__init__(\n            source=\"null\",\n            value=None,\n            trailing_trivia_nodes=trailing_trivia_nodes,\n        )\n\n\nclass Json5Boolean(Json5Primitive):\n    value: bool\n\n    def __init__(\n        self,\n        source: str,\n        value: bool,\n        trailing_trivia_nodes: list[Json5Trivia],\n    ) -> None:\n        super().__init__(source, value, trailing_trivia_nodes)\n\n\nclass Json5Number(Json5Primitive):\n    value: float\n\n    def __init__(\n        self,\n        source: str,\n        value: float,\n        trailing_trivia_nodes: list[Json5Trivia],\n    ) -> None:\n        super().__init__(source, value, trailing_trivia_nodes)\n\n\nclass Json5String(Json5Primitive):\n    value: str\n\n    def __init__(\n        self,\n        source: str,\n        value: str,\n        trailing_trivia_nodes: list[Json5Trivia],\n    ) -> None:\n        super().__init__(source, value, trailing_trivia_nodes)\n\n    def to_json(self) -> str:\n        if self.source.startswith(\"'\"):\n            unquoted_source = self.source[1:-1]\n            return f'\"{unquoted_source}\"'\n\n        return self.source\n\n\nclass Json5Identifier(Json5Primitive):\n    value: str\n\n    def __init__(\n        self,\n        source: str,\n        trailing_trivia_nodes: list[Json5Trivia],\n    ) -> None:\n        # the value is the same as the source\n        super().__init__(source, source, trailing_trivia_nodes)\n\n    def to_json(self) -> str:\n        return f'\"{self.source}\"'\n\n\nclass Json5Key:\n    def __init__(\n        self,\n        value: Json5String | Json5Identifier,\n        trailing_trivia_nodes: list[Json5Trivia],\n    ) -> None:\n        self.value = value\n        self.trailing_trivia_nodes = trailing_trivia_nodes\n\n    def to_source(self) -> str:\n        return (\n            self.value.to_source()\n            + \":\"\n            + \"\".join(trivia.source for trivia in self.trailing_trivia_nodes)\n        )\n\n    def to_json(self) -> str:\n        return self.value.to_json() + \":\"\n\n\nclass Json5Container:\n    \"\"\"\n    Base class for \"container nodes\", i.e. nodes that contain other nodes.\n\n    This distinction is required because container nodes can have leading trivia\n    nodes, while primitive nodes like ints and booleans cannot.\n\n    Examples of container nodes include files, arrays and objects.\n    \"\"\"\n\n    def __init__(\n        self,\n        leading_trivia_nodes: list[Json5Trivia],\n        trailing_trivia_nodes: list[Json5Trivia],\n    ) -> None:\n        self.leading_trivia_nodes = leading_trivia_nodes\n        self.trailing_trivia_nodes = trailing_trivia_nodes\n\n    def to_source(self) -> str:\n        \"\"\"Converts the node back to its original source.\"\"\"\n        raise NotImplementedError\n\n    def to_json(self) -> str:\n        raise NotImplementedError\n\n\nclass Json5File(Json5Container):\n    def __init__(\n        self,\n        value: Json5Node,\n        leading_trivia_nodes: list[Json5Trivia],\n        trailing_trivia_nodes: list[Json5Trivia],\n    ) -> None:\n        super().__init__(leading_trivia_nodes, trailing_trivia_nodes)\n        self.value = value\n\n    def to_source(self) -> str:\n        \"\"\"Converts the node back to its original source.\"\"\"\n        return (\n            \"\".join(trivia.source for trivia in self.leading_trivia_nodes)\n            + self.value.to_source()\n            + \"\".join(trivia.source for trivia in self.trailing_trivia_nodes)\n        )\n\n    def to_json(self) -> str:\n        \"\"\"Converts the node to JSON, without whitespace.\"\"\"\n        return self.value.to_json()\n\n\nclass Json5Array(Json5Container):\n    def __init__(\n        self,\n        members: list[Json5Node],\n        leading_trivia_nodes: list[Json5Trivia],\n        trailing_trivia_nodes: list[Json5Trivia],\n    ) -> None:\n        super().__init__(leading_trivia_nodes, trailing_trivia_nodes)\n        self.members = members\n\n    def to_source(self) -> str:\n        \"\"\"Converts the node back to its original source.\"\"\"\n        return (\n            \"[\"\n            + \"\".join(trivia.source for trivia in self.leading_trivia_nodes)\n            + \"\".join(member.to_source() for member in self.members)\n            + \"]\"\n            + \"\".join(trivia.source for trivia in self.trailing_trivia_nodes)\n        )\n\n    def to_json(self) -> str:\n        \"\"\"Converts the node to JSON, without whitespace.\"\"\"\n        return \"[\" + \",\".join(member.to_json() for member in self.members) + \"]\"\n\n\nclass Json5Object(Json5Container):\n    def __init__(\n        self,\n        data: list[tuple[Json5Key, Json5Node]],  # TODO: identifier support\n        leading_trivia_nodes: list[Json5Trivia],\n        trailing_trivia_nodes: list[Json5Trivia],\n    ) -> None:\n        super().__init__(leading_trivia_nodes, trailing_trivia_nodes)\n        self.keys: list[Json5Key] = []\n        self.values: list[Json5Node] = []\n        for key, value in data:\n            self.keys.append(key)\n            self.values.append(value)\n\n    def to_source(self) -> str:\n        \"\"\"Converts the node back to its original source.\"\"\"\n        return (\n            \"{\"\n            + \"\".join(trivia.source for trivia in self.leading_trivia_nodes)\n            + \"\".join(\n                f\"{key.to_source()}{value.to_source()}\"\n                for key, value in zip(self.keys, self.values)\n            )\n            + \"}\"\n            + \"\".join(trivia.source for trivia in self.trailing_trivia_nodes)\n        )\n\n    def to_json(self) -> str:\n        \"\"\"Converts the node to JSON, without whitespace.\"\"\"\n        return (\n            \"{\"\n            + \",\".join(\n                f\"{key.to_json()}{value.to_json()}\"\n                for key, value in zip(self.keys, self.values)\n            )\n            + \"}\"\n        )\n\n\nclass Json5Trivia:\n    \"\"\"Base class for \"trivial\" information like whitespace, newlines and comments.\"\"\"\n\n    trailing_trivia_nodes = ()\n\n    def __init__(self, source: str) -> None:\n        self.source = source\n\n    def to_source(self) -> str:\n        return self.source\n\n    def to_json(self) -> str:\n        return self.source\n\n\nclass Json5Comment(Json5Trivia):\n    \"\"\"JSON5 single line comments, eg. `// foo`.\"\"\"\n\n\nclass Json5Whitespace(Json5Trivia):\n    \"\"\"Any run of continuous whitespace characters in a JSON5 file.\"\"\"\n\n\nclass Json5Newline(Json5Trivia):\n    \"\"\"Newline character in a JSON5 file.\"\"\"\n\n    def __init__(self) -> None:\n        super().__init__(source=\"\\n\")\n\n\nclass Json5Comma(Json5Trivia):\n    \"\"\"Comma character in a JSON5 file\"\"\"\n\n    def __init__(self) -> None:\n        super().__init__(source=\",\")\n",
+        "src/json5kit/visitor.py": "from __future__ import annotations\nfrom collections import deque\nimport inspect\n\nfrom typing import Callable, Iterator\n\nfrom json5kit.nodes import Json5Node\n\n\ndef iter_child_nodes(node: Json5Node) -> Iterator[Json5Node]:\n    \"\"\"\n    Yield all direct child nodes of `node`, that is, all fields that are nodes\n    and all items of fields that are lists of nodes.\n    \"\"\"\n    for field in vars(node).values():\n        if isinstance(field, Json5Node):\n            yield field\n        elif isinstance(field, list):\n            for item in field:\n                if isinstance(item, Json5Node):\n                    yield item\n\n\ndef walk(node: Json5Node) -> Iterator[Json5Node]:\n    \"\"\"\n    Recursively yield all descendant nodes in the tree starting at `node`\n    (including `node` itself), in no specified order.\n    \"\"\"\n    queue = deque([node])\n\n    while queue:\n        node = queue.popleft()\n        queue.extend(iter_child_nodes(node))\n        yield node\n\n\ndef _remove_prefix(string: str, prefix: str) -> str:\n    if string.startswith(prefix):\n        return string[len(prefix) :]\n\n    return string\n\n\nclass Json5VisitorBase:\n    \"\"\"Base class for Json5Visitor and Json5Transformer.\"\"\"\n\n    def _get_visitor(self, node: Json5Node) -> Callable[..., object] | None:\n        \"\"\"Finds a visitor method corresponding to given node\"\"\"\n        object_type = _remove_prefix(node.__class__.__name__, \"Json5\")\n        method_name = \"visit_\" + object_type\n        method = getattr(self, method_name, None)\n        if inspect.ismethod(method):\n            return method\n\n        return None\n\n    def visit(self, node: Json5Node) -> object:\n        \"\"\"Finds the method to call for the given node.\"\"\"\n        visitor = self._get_visitor(node)\n        if visitor is not None:\n            return visitor(node)\n        else:\n            return self.generic_visit(node)\n\n    def generic_visit(self, node: Json5Node) -> object:\n        raise NotImplementedError\n\n\nclass Json5Visitor(Json5VisitorBase):\n    \"\"\"Base class to create visitors for specific nodes of JSON5 trees.\"\"\"\n\n    def visit(self, node: Json5Node) -> None:\n        \"\"\"Finds the method to call for the given node.\"\"\"\n        super().visit(node)\n\n    def generic_visit(self, node: Json5Node) -> None:\n        for child in iter_child_nodes(node):\n            self.visit(child)\n\n\nclass Json5TransformError(Exception):\n    \"\"\"Raised when a Transformer method returns something other than a JSON5 node.\"\"\"\n\n\nclass Json5Transformer(Json5VisitorBase):\n    \"\"\"Base class to create visitors to modify specific nodes of JSON5 trees.\"\"\"\n\n    def visit(self, node: Json5Node) -> Json5Node:\n        \"\"\"\n        Finds the method to call for the given node, and returns the replacement\n        node for the given node.\n        \"\"\"\n        returned_node = super().visit(node)\n        if not isinstance(returned_node, Json5Node):\n            raise Json5TransformError(f\"Expected JSON5 node, got {returned_node}\")\n\n        return returned_node\n\n    def generic_visit(self, node: Json5Node) -> Json5Node:\n        for field, old_value in vars(node).items():\n            if isinstance(old_value, Json5Node):\n                new_node = self.visit(old_value)\n                setattr(node, field, new_node)\n\n            elif isinstance(old_value, list):\n                new_values: list[Json5Node] = []\n\n                for value in old_value:\n                    assert isinstance(value, Json5Node)\n                    value = self.visit(value)\n                    new_values.append(value)\n\n                # Replace old nodes with new nodes\n                old_value[:] = new_values\n\n        return node\n",
+        "tests/json5kit_test.py": "from __future__ import annotations\nfrom textwrap import dedent\n\nimport pytest\n\nimport json5kit\n\n\n@pytest.mark.parametrize(\n    (\"source\",),\n    (\n        ('\"abc\"',),\n        (\"'abc123'\",),\n        ('\"abc\" ',),\n        (\" 'abc'  \",),\n        (\" 42  \",),\n        (\"+32\",),\n        (\"-32\",),\n        (\"234.9  \",),\n        (\"[1, 2, 'abc',]\",),\n        (\"\\n[true,]\\t\\n\",),\n        (\n            \"\"\"\n            [\n                8.50,\n                null,    // why is this here?\n                1.34,\n            ]\n            \"\"\",\n        ),\n        (\n            \"\"\"\n               // comment\n               // comment\n            [  // comment\n               // comment\n               \"a\"  // comment\n                    // comment\n                ,   // comment\n                // comment\n            ] // comment\n              // comment\n            \"\"\",\n        ),\n        ('{  \"a\" : 1, \"b\":  true }  ',),\n        (\n            \"\"\"\n            {  \"a\" : \n                        1,\n                    \"b\":  [  // comment\n                    // comment\n               123  // comment\n                    // comment\n                ,   // comment\n                456  ,\n                // comment\n            ] // comment\n            }\n            \"\"\",\n        ),\n    ),\n)\ndef test_json5_roundtrip(source: str) -> None:\n    \"\"\"Tests if a JSON5 snippet can be parsed and roundtripped.\"\"\"\n    assert json5kit.parse(source).to_source() == source\n\n\ndef test_json5_visitor_transformer() -> None:\n    source = dedent(\n        \"\"\"\n        {\n          \"items\": [1, 2, 4],  // change this to 3\n        }\n        \"\"\"\n    )\n    json = '{\"items\":[1,2,4]}'\n    expected_source = dedent(\n        \"\"\"\n        {\n          \"items\": [1, 2, 3],  // change this to 3\n        }\n        \"\"\"\n    )\n    expected_json = '{\"items\":[1,2,3]}'\n    tree = json5kit.parse(source)\n\n    class CollectNumbers(json5kit.Json5Visitor):\n        def __init__(self) -> None:\n            self.numbers: list[float] = []\n\n        def visit_Number(self, node: json5kit.Json5Number) -> None:\n            self.numbers.append(node.value)\n\n    visitor = CollectNumbers()\n    visitor.visit(tree)\n    assert visitor.numbers == [1, 2, 4]\n    # Ensure original tree isn't changed\n    assert tree.to_source() == source\n    assert tree.to_json() == json\n\n    class ReplaceFourWithThree(json5kit.Json5Transformer):\n        def visit_Number(self, node: json5kit.Json5Number) -> json5kit.Json5Number:\n            if node.value == 4:\n                return node.replace(value=3)\n\n            return node\n\n    modified_tree = ReplaceFourWithThree().visit(tree)\n\n    assert modified_tree.to_source() == expected_source\n    assert modified_tree.to_json() == expected_json\n    # The original tree changes as well.\n    assert tree.to_source() == expected_source\n    assert tree.to_json() == expected_json\n\n\n@pytest.mark.parametrize(\n    (\"source\", \"json\"),\n    (\n        (\n            \"\"\"\n            {\n                foo: \"bar\", // test\n                barBaz_buzz1: // another comment\n                    [\n                        \"stuff\",\n                        'other stuff',\n                    ],\n                'more keys': null, // heh\n            }\n            \"\"\",\n            '{\"foo\":\"bar\",\"barBaz_buzz1\":[\"stuff\",\"other stuff\"],\"more keys\":null}',\n        ),\n    ),\n)\ndef test_json5_to_json(source: str, json: str) -> None:\n    \"\"\"Tests to ensure JSON5 features are parsed and converted to JSON properly.\"\"\"\n    assert json5kit.parse(source).to_source() == source\n    assert json5kit.parse(source).to_json() == json\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "tusharsadhwani/json5kit",
+  "repository_url": "https://github.com/tusharsadhwani/json5kit",
+  "review_data": {
+    "base": {
+      "requirements-dev.txt": "-e .[dev]",
+      "requirements.txt": ".",
+      "setup.cfg": "[metadata]\nname = json5kit\nversion = 0.4.0\ndescription = A Roundtrip parser and CST for JSON, JSONC and JSON5.\nlong_description = file: README.md\nlong_description_content_type = text/markdown\nurl = https://github.com/tusharsadhwani/json5kit\nauthor = Tushar Sadhwani\nauthor_email = tushar.sadhwani000@gmail.com\nlicense = MIT\nlicense_file = LICENSE\nclassifiers =\n    License :: OSI Approved :: MIT License\n    Operating System :: OS Independent\n    Programming Language :: Python :: 3\n    Programming Language :: Python :: 3 :: Only\n    Programming Language :: Python :: 3.7\n    Programming Language :: Python :: 3.8\n    Programming Language :: Python :: 3.9\n    Programming Language :: Python :: 3.10\n    Programming Language :: Python :: Implementation :: CPython\n    Typing :: Typed\n\n[options]\npackages = find:\npython_requires = >=3.7\npackage_dir = =src\n\n[options.packages.find]\nwhere = ./src\n\n[options.extras_require]\ndev =\n    tox\n    black\n    mypy\n    pytest-cov\n    typing_extensions; python_version < \"3.8\"\n\n[tool:pytest]\naddopts = --cov --cov-report=term-missing\n\n[coverage:report]\nexclude_lines =\n    \\#\\s*pragma: no cover\\b\n    ^if __name__ == ['\"]__main__['\"]:\n    ^if TYPE_CHECKING:\n    raise NotImplementedError\n    \\.\\.\\.\n",
+      "tox.ini": "[tox]\nenvlist = py37,py38,py39,py310,py311,py311-type\nskip_missing_interpreters = true\n\n[testenv]\ndeps = -rrequirements-dev.txt\ncommands = pytest\n\n[testenv:py311-type]\ndescription = Type check with mypy\ncommands =\n    mypy .\n"
+    },
+    "head": {
+      "requirements-dev.txt": "-e .[dev]",
+      "requirements.txt": ".",
+      "setup.cfg": "[metadata]\nname = json5kit\nversion = 0.4.0\ndescription = A Roundtrip parser and CST for JSON, JSONC and JSON5.\nlong_description = file: README.md\nlong_description_content_type = text/markdown\nurl = https://github.com/tusharsadhwani/json5kit\nauthor = Tushar Sadhwani\nauthor_email = tushar.sadhwani000@gmail.com\nlicense = MIT\nlicense_file = LICENSE\nclassifiers =\n    License :: OSI Approved :: MIT License\n    Operating System :: OS Independent\n    Programming Language :: Python :: 3\n    Programming Language :: Python :: 3 :: Only\n    Programming Language :: Python :: 3.7\n    Programming Language :: Python :: 3.8\n    Programming Language :: Python :: 3.9\n    Programming Language :: Python :: 3.10\n    Programming Language :: Python :: Implementation :: CPython\n    Typing :: Typed\n\n[options]\npackages = find:\npython_requires = >=3.7\npackage_dir = =src\n\n[options.packages.find]\nwhere = ./src\n\n[options.extras_require]\ndev =\n    tox\n    black\n    mypy\n    pytest-cov\n    typing_extensions; python_version < \"3.8\"\n\n[tool:pytest]\naddopts = --cov --cov-report=term-missing\n\n[coverage:report]\nexclude_lines =\n    \\#\\s*pragma: no cover\\b\n    ^if __name__ == ['\"]__main__['\"]:\n    ^if TYPE_CHECKING:\n    raise NotImplementedError\n    \\.\\.\\.\n",
+      "tox.ini": "[tox]\nenvlist = py37,py38,py39,py310,py311,py311-type\nskip_missing_interpreters = true\n\n[testenv]\ndeps = -rrequirements-dev.txt\ncommands = pytest\n\n[testenv:py311-type]\ndescription = Type check with mypy\ncommands =\n    mypy .\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBkMTU3ZjcyZjllZjAwOWNiYmI0MjAzODM2ODdjNzNkOGE4ZTgwZWI3CnBhcmVudCBlYTNlMGE1ODk3ZDRjY2VhMTY3ZDY2MjJmMDAzNzNkMTQ4NTQ5Y2YyCmF1dGhvciBUdXNoYXIgU2FkaHdhbmkgPHR1c2hhci5zYWRod2FuaTAwMEBnbWFpbC5jb20+IDE2OTM3NDA3MDYgKzA1MzAKY29tbWl0dGVyIFR1c2hhciBTYWRod2FuaSA8dHVzaGFyLnNhZGh3YW5pMDAwQGdtYWlsLmNvbT4gMTY5Mzc0MDcwNiArMDUzMAoKZml4IHR5cGUgaGludAo=",
+      "receipt": {
+        "commit": {
+          "message": "fix type hint\n",
+          "parents": [
+            {
+              "sha": "ea3e0a5897d4ccea167d6622f00373d148549cf2"
+            }
+          ],
+          "sha": "697278125e527f20f7937d752d741d69c3edcf5a",
+          "tree": {
+            "sha": "d157f72f9ef009cbbb420383687c73d8a8e80eb7"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "ad3875976e79c456b88d5f29fdca84d070a15ee639ad01166a18356e482ba678",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2022 Tushar Sadhwani\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "setup.py": "843ac26c38a41abae578250bc0f9419194b320a0f67327d941037a4268f6cfe7",
+          "src/json5kit/__init__.py": "1ddd85e8bae12c28fdd651c962580d93539ca301ada950eefe032ee8c9c7adad",
+          "src/json5kit/nodes.py": "1188fb4f600e95677932784ddc5df3f3b4ead9b4d82b0b6b098cf8b92d35877b",
+          "src/json5kit/visitor.py": "ae03fe30da4e779c56418c79219155d75ae2aaf8a2a0e1e272d2d38b20f9a47a",
+          "tests/json5kit_test.py": "5239e35fe404580e5afef4baa203a13a612cdc9823edb9013a47988b1630c927"
+        },
+        "tree": {
+          "sha": "d157f72f9ef009cbbb420383687c73d8a8e80eb7",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "7185d3d0648b05ef714739a75b1ab7050e20744c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "1282ab6302ce46fd7caa436faad2cbcfce70c1ee",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/tox.yml",
+              "sha": "3e26350c7b52466d5134f9a736ff882a2e733c07",
+              "size": 620,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "d099e20af080fffa189f82516036159b2ab361fc",
+              "size": 52,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "e5c09e2682d0cc816d76040c74fc7ee2ef53132f",
+              "size": 1072,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "14313ef16fa5243ef1cff174cbea612f3d201b25",
+              "size": 1523,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "SPEC.md",
+              "sha": "fdc5ea02acbcb691fe6b0db2bfeda9738bea6305",
+              "size": 5048,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mypy.ini",
+              "sha": "5cabc0ef5419313588a3c2f052244856428772a9",
+              "size": 51,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-dev.txt",
+              "sha": "b2f91bdb91e6a1203109630fc599f8bd38a1bf8e",
+              "size": 9,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "945c9b46d684f08ec84cb316e1dc0061e361f794",
+              "size": 1,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "9bc187e18de8623ee77f43df9284a264c8bd6b05",
+              "size": 1236,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "606849326a4002007fd42060b51e69a19c18675c",
+              "size": 38,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "e8113d3b5f24102306beaa2aa3c734e4d2f3ddd1",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/json5kit",
+              "sha": "e8a63fea46c28b57facf846f83b05073b5f3adfb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/json5kit/__init__.py",
+              "sha": "4b099cc92ef734b1053a578eee268a91c52086ab",
+              "size": 13165,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/json5kit/nodes.py",
+              "sha": "f90e9a090461fe1991c1071b92ba2d4699cfbbb7",
+              "size": 7951,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/json5kit/py.typed",
+              "sha": "d3245e747a8bc085800a555ac3ea9f4ccdafbe4b",
+              "size": 59,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/json5kit/visitor.py",
+              "sha": "277bbc598d992d968d4b71d423632bd1ec26f383",
+              "size": 3629,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "7798964db08f26dfd4fbdb5676d80f28a241ff94",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/json5kit_test.py",
+              "sha": "048ae0d986950b9a9986135d51843f00ca5c72dd",
+              "size": 3533,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "6dfd357ce9f7a6d6be8d335409044cc90692a397",
+              "size": 225,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA1MjEzZTY0NDc4YWY1YmViZTE4OGFiY2M0MTY5Njg3ZmM5MWY1MGIzCnBhcmVudCA2OTcyNzgxMjVlNTI3ZjIwZjc5MzdkNzUyZDc0MWQ2OWMzZWRjZjVhCnBhcmVudCAyZGNjNDFiZWU0ODg0YTFiMjk5NzVjYzliMGUwOTcyZDlhMjZhODgxCmF1dGhvciBUdXNoYXIgU2FkaHdhbmkgPHR1c2hhci5zYWRod2FuaTAwMEBnbWFpbC5jb20+IDE2OTYxNjIwOTEgKzA1MzAKY29tbWl0dGVyIEdpdEh1YiA8bm9yZXBseUBnaXRodWIuY29tPiAxNjk2MTYyMDkxICswNTMwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiB3c0JjQkFBQkNBQVFCUUpsR1dFckNSQks3aGo0T3Yzckl3QUFnUzhJQUsyQXBKRkZiWEltT1cybkpZdTdJc0hsCiBEOHkyN0ZyUUg0c0VyNzJaUzAzUHBoOCtsbEpZZ0RFMDhpc3BTS20rS1Y2eWZISERpdEFpYVpJc0RhNUNMMTVqCiBXcTd1K2hiR1gvZG1xR1JLNlJMZFJ3ZWFGMGwxSWFTcG5aRHFFSzRiMUtBbmVYdXYwMkxXQ0JVRnZZcHZsQjV2CiAwR3FZdEtYaWRMZ05UKzRNei8xcjQvWjdGS25ZWS9Mb3hYZXpmcmhlakk3RWFQclFQc3F6NlVCSUhtRkVZd0xDCiB0R290MTlBRktUUHp4c3dmcDFRdWlQNWNDQkhFaUlROFYwTDRWODUrL1RteUNmdFdjMEpjSU96UVlQUW1Id21WCiBSQm5uSXZlRzZMUHBtRzN4L1BtU3pBeXAweDRSL0J2b1lyU3M5QlhjQ1oycFI4ZjQ4RHFOanpON085Nll3UjA9CiA9MGQ4cAogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCiAKCk1lcmdlIHB1bGwgcmVxdWVzdCAjMTIgZnJvbSBBZ2VudC1IZWxsYm95L2ZpeC1pc3N1ZS0xMAoKQWRkIHN1cHBvcnQgZm9yIHBvc2l0aXZlIGFuZCBuZWdhdGl2ZSBzaWducyBvbiBudW1iZXJz",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #12 from Agent-Hellboy/fix-issue-10\n\nAdd support for positive and negative signs on numbers",
+          "parents": [
+            {
+              "sha": "697278125e527f20f7937d752d741d69c3edcf5a"
+            },
+            {
+              "sha": "2dcc41bee4884a1b29975cc9b0e0972d9a26a881"
+            }
+          ],
+          "sha": "7e592968ba0dec8a7131e822c653fe669a319ee9",
+          "tree": {
+            "sha": "5213e64478af5bebe188abcc4169687fc91f50b3"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "ad3875976e79c456b88d5f29fdca84d070a15ee639ad01166a18356e482ba678",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2022 Tushar Sadhwani\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "setup.py": "843ac26c38a41abae578250bc0f9419194b320a0f67327d941037a4268f6cfe7",
+          "src/json5kit/__init__.py": "57f4d983ac38c6d523aa9544a2c823bc30736cd5e1f7e81f5fba1cb4e83febf8",
+          "src/json5kit/nodes.py": "1188fb4f600e95677932784ddc5df3f3b4ead9b4d82b0b6b098cf8b92d35877b",
+          "src/json5kit/visitor.py": "ae03fe30da4e779c56418c79219155d75ae2aaf8a2a0e1e272d2d38b20f9a47a",
+          "tests/json5kit_test.py": "eda45e8ad96734329d74fa1f5261e75b659f48ff7113c4e18557ebf8c32848ef"
+        },
+        "tree": {
+          "sha": "5213e64478af5bebe188abcc4169687fc91f50b3",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "7185d3d0648b05ef714739a75b1ab7050e20744c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "1282ab6302ce46fd7caa436faad2cbcfce70c1ee",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/tox.yml",
+              "sha": "3e26350c7b52466d5134f9a736ff882a2e733c07",
+              "size": 620,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "d099e20af080fffa189f82516036159b2ab361fc",
+              "size": 52,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "e5c09e2682d0cc816d76040c74fc7ee2ef53132f",
+              "size": 1072,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "14313ef16fa5243ef1cff174cbea612f3d201b25",
+              "size": 1523,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "SPEC.md",
+              "sha": "fdc5ea02acbcb691fe6b0db2bfeda9738bea6305",
+              "size": 5048,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "mypy.ini",
+              "sha": "5cabc0ef5419313588a3c2f052244856428772a9",
+              "size": 51,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-dev.txt",
+              "sha": "b2f91bdb91e6a1203109630fc599f8bd38a1bf8e",
+              "size": 9,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "945c9b46d684f08ec84cb316e1dc0061e361f794",
+              "size": 1,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "9bc187e18de8623ee77f43df9284a264c8bd6b05",
+              "size": 1236,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "606849326a4002007fd42060b51e69a19c18675c",
+              "size": 38,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "05c18984b2bf4539972ecffa009557c9e21ac246",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/json5kit",
+              "sha": "d2ea12e406909c5fabe2d7bd66c783a67d28cefb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/json5kit/__init__.py",
+              "sha": "f0869e1644ff4b130985bcacda882f42bcea36e3",
+              "size": 13259,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/json5kit/nodes.py",
+              "sha": "f90e9a090461fe1991c1071b92ba2d4699cfbbb7",
+              "size": 7951,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/json5kit/py.typed",
+              "sha": "d3245e747a8bc085800a555ac3ea9f4ccdafbe4b",
+              "size": 59,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/json5kit/visitor.py",
+              "sha": "277bbc598d992d968d4b71d423632bd1ec26f383",
+              "size": 3629,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "a531c99db29533fc76c39b658036c6627f637093",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/json5kit_test.py",
+              "sha": "5775c9e826c5fc87c4c71ce9e6da216c525dbde0",
+              "size": 3569,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "6dfd357ce9f7a6d6be8d335409044cc90692a397",
+              "size": 225,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}
