@@ -1,0 +1,567 @@
+{
+  "change_url": "https://github.com/soldatov-ss/thanos/commit/91e5d33a46d2df066fe73098d7772d2ba5f5706b",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_thanos.py::TestEdgeCases.test_snap_with_permission_error",
+        "tests/test_thanos.py::TestEdgeCases.test_two_files",
+        "tests/test_thanos.py::TestGetFiles.test_get_files_empty_directory",
+        "tests/test_thanos.py::TestGetFiles.test_get_files_ignores_directories",
+        "tests/test_thanos.py::TestGetFiles.test_get_files_non_recursive",
+        "tests/test_thanos.py::TestGetFiles.test_get_files_nonexistent_directory",
+        "tests/test_thanos.py::TestGetFiles.test_get_files_not_a_directory",
+        "tests/test_thanos.py::TestGetFiles.test_get_files_recursive",
+        "tests/test_thanos.py::TestGetFiles.test_get_files_with_files",
+        "tests/test_thanos.py::TestMain.test_main_default_directory",
+        "tests/test_thanos.py::TestMain.test_main_with_dry_run",
+        "tests/test_thanos.py::TestMain.test_main_with_nonexistent_dir",
+        "tests/test_thanos.py::TestMain.test_main_with_recursive",
+        "tests/test_thanos.py::TestSnap.test_snap_cancelled",
+        "tests/test_thanos.py::TestSnap.test_snap_deletes_half_files",
+        "tests/test_thanos.py::TestSnap.test_snap_dry_run",
+        "tests/test_thanos.py::TestSnap.test_snap_empty_directory",
+        "tests/test_thanos.py::TestSnap.test_snap_odd_number_of_files",
+        "tests/test_thanos.py::TestSnap.test_snap_randomness",
+        "tests/test_thanos.py::TestSnap.test_snap_recursive",
+        "tests/test_thanos.py::TestSnap.test_snap_single_file"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 21,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_thanos.py::TestEdgeCases.test_snap_with_permission_error",
+        "tests/test_thanos.py::TestEdgeCases.test_two_files",
+        "tests/test_thanos.py::TestGetFiles.test_get_files_empty_directory",
+        "tests/test_thanos.py::TestGetFiles.test_get_files_ignores_directories",
+        "tests/test_thanos.py::TestGetFiles.test_get_files_non_recursive",
+        "tests/test_thanos.py::TestGetFiles.test_get_files_nonexistent_directory",
+        "tests/test_thanos.py::TestGetFiles.test_get_files_not_a_directory",
+        "tests/test_thanos.py::TestGetFiles.test_get_files_recursive",
+        "tests/test_thanos.py::TestGetFiles.test_get_files_with_files",
+        "tests/test_thanos.py::TestMain.test_main_default_directory",
+        "tests/test_thanos.py::TestMain.test_main_with_dry_run",
+        "tests/test_thanos.py::TestMain.test_main_with_nonexistent_dir",
+        "tests/test_thanos.py::TestMain.test_main_with_recursive",
+        "tests/test_thanos.py::TestSnap.test_snap_cancelled",
+        "tests/test_thanos.py::TestSnap.test_snap_deletes_half_files",
+        "tests/test_thanos.py::TestSnap.test_snap_dry_run",
+        "tests/test_thanos.py::TestSnap.test_snap_empty_directory",
+        "tests/test_thanos.py::TestSnap.test_snap_odd_number_of_files",
+        "tests/test_thanos.py::TestSnap.test_snap_randomness",
+        "tests/test_thanos.py::TestSnap.test_snap_recursive",
+        "tests/test_thanos.py::TestSnap.test_snap_single_file"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 21,
+      "unparseable_files": []
+    }
+  },
+  "id": "sem_console",
+  "inputs": {
+    "base": {
+      "files": {
+        "src/thanos/__init__.py": "\"\"\"Top-level package for thanos.\"\"\"\n\n__author__ = \"\"\"Soldatov Serhii\"\"\"\n__email__ = \"soldatov.own@gmail.com\"\n",
+        "src/thanos/__main__.py": "from .cli import app\n\nif __name__ == \"__main__\":\n    app()\n",
+        "src/thanos/cli.py": "\"\"\"Console script for thanos.\"\"\"\n\nimport random\nfrom typing import Annotated, Optional\n\nimport typer\nfrom rich.console import Console\n\nfrom thanos.utils import get_files\n\napp = typer.Typer(\n    name=\"thanos\",\n    help=\"🫰 Thanos - Eliminate half of all files with a snap. Perfectly balanced, as all things should be.\",\n    add_completion=False,\n)\nconsole = Console()\n\n\ndef snap(directory: str = \".\", recursive: bool = False, dry_run: bool = False):\n    \"\"\"\n    The Snap - Eliminates half of all files randomly.\n\n    Args:\n        directory: Target directory (default: current directory)\n        recursive: Include subdirectories\n        dry_run: Show what would be deleted without actually deleting\n    \"\"\"\n    print(\"🫰 Initiating the Snap...\")\n\n    files = get_files(directory, recursive)\n    total_files = len(files)\n\n    if total_files == 0:\n        print(\"No files found. The universe is empty.\")\n        return\n\n    # Calculate how many files to eliminate\n    files_to_eliminate = total_files // 2\n\n    # Randomly select files for elimination\n    eliminated = random.sample(files, files_to_eliminate)\n\n    print(\"\\n📊 Balance Assessment:\")\n    print(f\"   Total files: {total_files}\")\n    print(f\"   Files to eliminate: {files_to_eliminate}\")\n    print(f\"   Survivors: {total_files - files_to_eliminate}\")\n\n    if dry_run:\n        print(\"\\n🔍 DRY RUN - These files would be eliminated:\")\n        for file in eliminated:\n            print(f\"   💀 {file}\")\n        print(\"\\n⚠️  This was a dry run. No files were harmed.\")\n        return\n\n    # Confirm before destruction\n    print(\"\\n⚠️  WARNING: This will permanently delete files!\")\n    confirm = input(\"Type 'snap' to proceed: \")\n\n    if confirm.lower() != \"snap\":\n        print(\"Snap cancelled. The universe remains unchanged.\")\n        return\n\n    # Execute the snap\n    print(\"\\n💥 Snapping...\")\n    eliminated_count = 0\n\n    for file in eliminated:\n        try:\n            file.unlink()\n            eliminated_count += 1\n            print(f\"   💀 {file}\")\n        except Exception as e:\n            print(f\"   ❌ Failed to eliminate {file}: {e}\")\n\n    print(\"\\n✨ The snap is complete.\")\n    print(f\"   {eliminated_count} files eliminated.\")\n    print(\"   Perfectly balanced, as all things should be.\")\n\n\n@app.command()\ndef main(\n    directory: Annotated[\n        Optional[str],\n        typer.Argument(\n            help=\"Target directory to snap (default: current directory)\",\n            show_default=False,\n        ),\n    ] = \".\",\n    recursive: Annotated[\n        bool, typer.Option(\"--recursive\", \"-r\", help=\"Include files in subdirectories recursively\")\n    ] = False,\n    dry_run: Annotated[\n        bool, typer.Option(\"--dry-run\", \"-d\", help=\"Preview what would be deleted without actually deleting\")\n    ] = False,\n):\n    \"\"\"\n    🫰 Eliminate half of all files in a directory with a snap.\n\n    Thanos randomly selects and deletes exactly half of the files in the specified\n    directory. Use with caution - deleted files cannot be recovered!\n\n    Examples:\n\n        # Snap current directory (dry run first!)\n        $ thanos --dry-run\n\n        # Snap a specific directory\n        $ thanos /path/to/directory\n\n        # Include subdirectories recursively\n        $ thanos --recursive\n\n        # Snap a directory and its subdirectories\n        $ thanos /path/to/directory --recursive\n    \"\"\"\n    try:\n        snap(directory, recursive, dry_run)\n    except Exception as e:\n        typer.echo(f\"❌ Error: {e}\", err=True)\n        raise typer.Exit(code=1) from e\n\n    return 0\n\n\nif __name__ == \"__main__\":\n    app()\n",
+        "src/thanos/utils.py": "from pathlib import Path\n\n\ndef get_files(directory: str, recursive: bool = False) -> list[Path]:\n    \"\"\"Get all files in the directory.\"\"\"\n    path = Path(directory)\n\n    if not path.exists():\n        raise FileNotFoundError(f\"Directory '{directory}' does not exist\")\n\n    if not path.is_dir():\n        raise NotADirectoryError(f\"'{directory}' is not a directory\")\n\n    if recursive:\n        files = [f for f in path.rglob(\"*\") if f.is_file()]\n    else:\n        files = [f for f in path.iterdir() if f.is_file()]\n\n    return files\n",
+        "tests/__init__.py": "\"\"\"Unit test package for thanos.\"\"\"\n",
+        "tests/test_thanos.py": "#!/usr/bin/env python\n\nimport os\nimport shutil\nimport tempfile\nfrom pathlib import Path\nfrom unittest.mock import patch\n\nimport pytest\n\nfrom thanos.cli import main, snap\nfrom thanos.utils import get_files\n\n\n@pytest.fixture\ndef temp_dir():\n    \"\"\"Create a temporary directory for testing.\"\"\"\n    tmpdir = tempfile.mkdtemp()\n    yield Path(tmpdir)\n    # Cleanup\n    shutil.rmtree(tmpdir)\n\n\n@pytest.fixture\ndef populated_dir(temp_dir):\n    \"\"\"Create a directory with test files.\"\"\"\n    # Create 10 test files\n    for i in range(10):\n        (temp_dir / f\"file_{i}.txt\").write_text(f\"Content {i}\")\n    return temp_dir\n\n\n@pytest.fixture\ndef nested_dir(temp_dir):\n    \"\"\"Create a directory with nested subdirectories and files.\"\"\"\n    # Root level files\n    for i in range(6):\n        (temp_dir / f\"root_{i}.txt\").write_text(f\"Root {i}\")\n\n    # Subdirectory with files\n    subdir = temp_dir / \"subdir\"\n    subdir.mkdir()\n    for i in range(4):\n        (subdir / f\"sub_{i}.txt\").write_text(f\"Sub {i}\")\n\n    # Nested subdirectory\n    nested = subdir / \"nested\"\n    nested.mkdir()\n    for i in range(2):\n        (nested / f\"nested_{i}.txt\").write_text(f\"Nested {i}\")\n\n    return temp_dir\n\n\nclass TestGetFiles:\n    \"\"\"Tests for the get_files function.\"\"\"\n\n    def test_get_files_empty_directory(self, temp_dir):\n        \"\"\"Test getting files from an empty directory.\"\"\"\n        files = get_files(str(temp_dir))\n        assert len(files) == 0\n\n    def test_get_files_with_files(self, populated_dir):\n        \"\"\"Test getting files from a populated directory.\"\"\"\n        files = get_files(str(populated_dir))\n        assert len(files) == 10\n\n    def test_get_files_non_recursive(self, nested_dir):\n        \"\"\"Test that non-recursive mode only gets root files.\"\"\"\n        files = get_files(str(nested_dir), recursive=False)\n        assert len(files) == 6  # Only root level files\n\n    def test_get_files_recursive(self, nested_dir):\n        \"\"\"Test that recursive mode gets all files.\"\"\"\n        files = get_files(str(nested_dir), recursive=True)\n        assert len(files) == 12  # 6 root + 4 subdir + 2 nested\n\n    def test_get_files_nonexistent_directory(self):\n        \"\"\"Test that nonexistent directory raises FileNotFoundError.\"\"\"\n        with pytest.raises(FileNotFoundError):\n            get_files(\"/nonexistent/directory\")\n\n    def test_get_files_not_a_directory(self, temp_dir):\n        \"\"\"Test that file path raises NotADirectoryError.\"\"\"\n        file_path = temp_dir / \"test.txt\"\n        file_path.write_text(\"test\")\n\n        with pytest.raises(NotADirectoryError):\n            get_files(str(file_path))\n\n    def test_get_files_ignores_directories(self, nested_dir):\n        \"\"\"Test that directories themselves are not included.\"\"\"\n        files = get_files(str(nested_dir), recursive=True)\n        # Verify all returned items are files, not directories\n        assert all(f.is_file() for f in files)\n\n\nclass TestSnap:\n    \"\"\"Tests for the snap function.\"\"\"\n\n    def test_snap_empty_directory(self, temp_dir, capsys):\n        \"\"\"Test snap on empty directory.\"\"\"\n        snap(str(temp_dir))\n        captured = capsys.readouterr()\n        assert \"No files found\" in captured.out\n\n    def test_snap_deletes_half_files(self, populated_dir):\n        \"\"\"Test that snap deletes approximately half the files.\"\"\"\n        initial_count = len(list(populated_dir.iterdir()))\n        assert initial_count == 10\n\n        with patch(\"builtins.input\", return_value=\"snap\"):\n            snap(str(populated_dir))\n\n        remaining_count = len(list(populated_dir.iterdir()))\n        assert remaining_count == 5  # Half of 10\n\n    def test_snap_odd_number_of_files(self, temp_dir):\n        \"\"\"Test snap with odd number of files.\"\"\"\n        # Create 11 files\n        for i in range(11):\n            (temp_dir / f\"file_{i}.txt\").write_text(f\"Content {i}\")\n\n        with patch(\"builtins.input\", return_value=\"snap\"):\n            snap(str(temp_dir))\n\n        remaining_count = len(list(temp_dir.iterdir()))\n        assert remaining_count == 6  # 11 // 2 = 5 deleted, 6 remain\n\n    def test_snap_single_file(self, temp_dir):\n        \"\"\"Test snap with single file.\"\"\"\n        (temp_dir / \"lonely.txt\").write_text(\"alone\")\n\n        with patch(\"builtins.input\", return_value=\"snap\"):\n            snap(str(temp_dir))\n\n        remaining_count = len(list(temp_dir.iterdir()))\n        assert remaining_count == 1  # 1 // 2 = 0 deleted\n\n    def test_snap_dry_run(self, populated_dir, capsys):\n        \"\"\"Test that dry run doesn't delete files.\"\"\"\n        initial_count = len(list(populated_dir.iterdir()))\n\n        snap(str(populated_dir), dry_run=True)\n\n        remaining_count = len(list(populated_dir.iterdir()))\n        assert remaining_count == initial_count  # No files deleted\n\n        captured = capsys.readouterr()\n        assert \"DRY RUN\" in captured.out\n        assert \"would be eliminated\" in captured.out\n\n    def test_snap_cancelled(self, populated_dir, capsys):\n        \"\"\"Test that snap can be cancelled.\"\"\"\n        initial_count = len(list(populated_dir.iterdir()))\n\n        with patch(\"builtins.input\", return_value=\"no\"):\n            snap(str(populated_dir))\n\n        remaining_count = len(list(populated_dir.iterdir()))\n        assert remaining_count == initial_count  # No files deleted\n\n        captured = capsys.readouterr()\n        assert \"cancelled\" in captured.out\n\n    def test_snap_recursive(self, nested_dir):\n        \"\"\"Test snap in recursive mode.\"\"\"\n        initial_files = len([f for f in nested_dir.rglob(\"*\") if f.is_file()])\n\n        with patch(\"builtins.input\", return_value=\"snap\"):\n            snap(str(nested_dir), recursive=True)\n\n        remaining_files = len([f for f in nested_dir.rglob(\"*\") if f.is_file()])\n        expected_remaining = initial_files - (initial_files // 2)\n        assert remaining_files == expected_remaining\n\n    def test_snap_randomness(self, temp_dir):\n        \"\"\"Test that snap uses randomness in file selection.\"\"\"\n        # Create multiple test directories with identical files\n        results = []\n\n        for trial in range(3):\n            trial_dir = temp_dir / f\"trial_{trial}\"\n            trial_dir.mkdir()\n\n            # Create 10 files\n            for i in range(10):\n                (trial_dir / f\"file_{i}.txt\").write_text(f\"Content {i}\")\n\n            with patch(\"builtins.input\", return_value=\"snap\"):\n                snap(str(trial_dir))\n\n            # Record which files survived\n            survivors = {f.name for f in trial_dir.iterdir()}\n            results.append(survivors)\n\n        # At least one trial should have different survivors\n        # (extremely unlikely all three are identical with random selection)\n        assert not all(r == results[0] for r in results)\n\n\nclass TestMain:\n    \"\"\"Tests for the main CLI function.\"\"\"\n\n    def test_main_with_dry_run(self, populated_dir, capsys):\n        \"\"\"Test main function with dry-run argument.\"\"\"\n        result = main(str(populated_dir), dry_run=True)\n\n        assert result == 0\n        captured = capsys.readouterr()\n        assert \"DRY RUN\" in captured.out\n\n    def test_main_with_recursive(self, nested_dir):\n        \"\"\"Test main function with recursive argument.\"\"\"\n        result = main(str(nested_dir), recursive=True, dry_run=True)\n        assert result == 0\n\n    def test_main_with_nonexistent_dir(self, capsys):\n        \"\"\"Test main function with nonexistent directory.\"\"\"\n        result = main(\"/fake/directory\")\n\n        assert result == 1\n        captured = capsys.readouterr()\n        assert \"Error\" in captured.out\n\n    def test_main_default_directory(self, temp_dir, capsys):\n        \"\"\"Test main function with default (current) directory.\"\"\"\n        # Change to temp directory\n        original_dir = os.getcwd()\n        os.chdir(temp_dir)\n\n        try:\n            # Create some files\n            for i in range(4):\n                (temp_dir / f\"file_{i}.txt\").write_text(f\"Content {i}\")\n\n            result = main(dry_run=True)\n\n            assert result == 0\n            captured = capsys.readouterr()\n            assert \"Total files: 4\" in captured.out\n        finally:\n            os.chdir(original_dir)\n\n\n\nclass TestEdgeCases:\n    \"\"\"Tests for edge cases and error handling.\"\"\"\n\n    def test_snap_with_permission_error(self, populated_dir, capsys):\n        \"\"\"Test snap when file deletion fails.\"\"\"\n        # Make one file read-only (on Unix systems)\n        test_file = list(populated_dir.iterdir())[0]\n\n        # Mock unlink to raise PermissionError for specific file\n        original_unlink = Path.unlink\n\n        def mock_unlink(self, *args, **kwargs):\n            if self == test_file:\n                raise PermissionError(\"Permission denied\")\n            return original_unlink(self, *args, **kwargs)\n\n        with patch(\"builtins.input\", return_value=\"snap\"):\n            with patch.object(Path, \"unlink\", mock_unlink):\n                snap(str(populated_dir))\n\n        captured = capsys.readouterr()\n        assert \"Failed to eliminate\" in captured.out or \"snap is complete\" in captured.out\n\n    def test_two_files(self, temp_dir):\n        \"\"\"Test snap with exactly two files.\"\"\"\n        (temp_dir / \"file1.txt\").write_text(\"one\")\n        (temp_dir / \"file2.txt\").write_text(\"two\")\n\n        with patch(\"builtins.input\", return_value=\"snap\"):\n            snap(str(temp_dir))\n\n        remaining = len(list(temp_dir.iterdir()))\n        assert remaining == 1  # 2 // 2 = 1 deleted, 1 remains\n\n\nif __name__ == \"__main__\":\n    pytest.main([__file__, \"-v\"])\n"
+      }
+    },
+    "head": {
+      "files": {
+        "src/thanos/__init__.py": "\"\"\"Top-level package for thanos.\"\"\"\n\n__author__ = \"\"\"Soldatov Serhii\"\"\"\n__email__ = \"soldatov.own@gmail.com\"\n",
+        "src/thanos/__main__.py": "from .cli import app\n\nif __name__ == \"__main__\":\n    app()\n",
+        "src/thanos/cli.py": "\"\"\"Console script for thanos.\"\"\"\n\nimport random\nfrom typing import Annotated, Optional\n\nimport typer\nfrom rich.console import Console\n\nfrom thanos.utils import get_files\n\napp = typer.Typer(\n    name=\"thanos\",\n    help=\"🫰 Thanos - Eliminate half of all files with a snap. Perfectly balanced, as all things should be.\",\n    add_completion=False,\n)\nconsole = Console()\n\n\ndef snap(directory: str = \".\", recursive: bool = False, dry_run: bool = False):\n    \"\"\"\n    The Snap - Eliminates half of all files randomly.\n\n    Args:\n        directory: Target directory (default: current directory)\n        recursive: Include subdirectories\n        dry_run: Show what would be deleted without actually deleting\n    \"\"\"\n    print(\"🫰 Initiating the Snap...\")\n\n    files = get_files(directory, recursive)\n    total_files = len(files)\n\n    if total_files == 0:\n        print(\"No files found. The universe is empty.\")\n        return\n\n    # Calculate how many files to eliminate\n    files_to_eliminate = total_files // 2\n\n    # Randomly select files for elimination\n    eliminated = random.sample(files, files_to_eliminate)\n\n    print(\"\\n📊 Balance Assessment:\")\n    print(f\"   Total files: {total_files}\")\n    print(f\"   Files to eliminate: {files_to_eliminate}\")\n    print(f\"   Survivors: {total_files - files_to_eliminate}\")\n\n    if dry_run:\n        print(\"\\n🔍 DRY RUN - These files would be eliminated:\")\n        for file in eliminated:\n            print(f\"   💀 {file}\")\n        print(\"\\n⚠️  This was a dry run. No files were harmed.\")\n        return\n\n    # Confirm before destruction\n    print(\"\\n⚠️  WARNING: This will permanently delete files!\")\n    confirm = input(\"Type 'snap' to proceed: \")\n\n    if confirm.lower() != \"snap\":\n        print(\"Snap cancelled. The universe remains unchanged.\")\n        return\n\n    # Execute the snap\n    print(\"\\n💥 Snapping...\")\n    eliminated_count = 0\n\n    for file in eliminated:\n        try:\n            file.unlink()\n            eliminated_count += 1\n            print(f\"   💀 {file}\")\n        except Exception as e:\n            print(f\"   ❌ Failed to eliminate {file}: {e}\")\n\n    print(\"\\n✨ The snap is complete.\")\n    print(f\"   {eliminated_count} files eliminated.\")\n    print(\"   Perfectly balanced, as all things should be.\")\n\n\n@app.command()\ndef main(\n    directory: Annotated[\n        Optional[str],\n        typer.Argument(\n            help=\"Target directory to snap (default: current directory)\",\n            show_default=False,\n        ),\n    ] = \".\",\n    recursive: Annotated[\n        bool, typer.Option(\"--recursive\", \"-r\", help=\"Include files in subdirectories recursively\")\n    ] = False,\n    dry_run: Annotated[\n        bool, typer.Option(\"--dry-run\", \"-d\", help=\"Preview what would be deleted without actually deleting\")\n    ] = False,\n):\n    \"\"\"\n    🫰 Eliminate half of all files in a directory with a snap.\n\n    Thanos randomly selects and deletes exactly half of the files in the specified\n    directory. Use with caution - deleted files cannot be recovered!\n\n    Examples:\n\n        # Snap current directory (dry run first!)\n        $ thanos --dry-run\n\n        # Snap a specific directory\n        $ thanos /path/to/directory\n\n        # Include subdirectories recursively\n        $ thanos --recursive\n\n        # Snap a directory and its subdirectories\n        $ thanos /path/to/directory --recursive\n    \"\"\"\n    try:\n        snap(directory, recursive, dry_run)\n    except Exception as e:\n        print(f\"❌ Error: {e}\")\n        return 1\n\n    return 0\n\n\nif __name__ == \"__main__\":\n    app()\n",
+        "src/thanos/utils.py": "from pathlib import Path\n\n\ndef get_files(directory: str, recursive: bool = False) -> list[Path]:\n    \"\"\"Get all files in the directory.\"\"\"\n    path = Path(directory)\n\n    if not path.exists():\n        raise FileNotFoundError(f\"Directory '{directory}' does not exist\")\n\n    if not path.is_dir():\n        raise NotADirectoryError(f\"'{directory}' is not a directory\")\n\n    if recursive:\n        files = [f for f in path.rglob(\"*\") if f.is_file()]\n    else:\n        files = [f for f in path.iterdir() if f.is_file()]\n\n    return files\n",
+        "tests/__init__.py": "\"\"\"Unit test package for thanos.\"\"\"\n",
+        "tests/test_thanos.py": "#!/usr/bin/env python\n\nimport os\nimport shutil\nimport tempfile\nfrom pathlib import Path\nfrom unittest.mock import patch\n\nimport pytest\n\nfrom thanos.cli import main, snap\nfrom thanos.utils import get_files\n\n\n@pytest.fixture\ndef temp_dir():\n    \"\"\"Create a temporary directory for testing.\"\"\"\n    tmpdir = tempfile.mkdtemp()\n    yield Path(tmpdir)\n    # Cleanup\n    shutil.rmtree(tmpdir)\n\n\n@pytest.fixture\ndef populated_dir(temp_dir):\n    \"\"\"Create a directory with test files.\"\"\"\n    # Create 10 test files\n    for i in range(10):\n        (temp_dir / f\"file_{i}.txt\").write_text(f\"Content {i}\")\n    return temp_dir\n\n\n@pytest.fixture\ndef nested_dir(temp_dir):\n    \"\"\"Create a directory with nested subdirectories and files.\"\"\"\n    # Root level files\n    for i in range(6):\n        (temp_dir / f\"root_{i}.txt\").write_text(f\"Root {i}\")\n\n    # Subdirectory with files\n    subdir = temp_dir / \"subdir\"\n    subdir.mkdir()\n    for i in range(4):\n        (subdir / f\"sub_{i}.txt\").write_text(f\"Sub {i}\")\n\n    # Nested subdirectory\n    nested = subdir / \"nested\"\n    nested.mkdir()\n    for i in range(2):\n        (nested / f\"nested_{i}.txt\").write_text(f\"Nested {i}\")\n\n    return temp_dir\n\n\nclass TestGetFiles:\n    \"\"\"Tests for the get_files function.\"\"\"\n\n    def test_get_files_empty_directory(self, temp_dir):\n        \"\"\"Test getting files from an empty directory.\"\"\"\n        files = get_files(str(temp_dir))\n        assert len(files) == 0\n\n    def test_get_files_with_files(self, populated_dir):\n        \"\"\"Test getting files from a populated directory.\"\"\"\n        files = get_files(str(populated_dir))\n        assert len(files) == 10\n\n    def test_get_files_non_recursive(self, nested_dir):\n        \"\"\"Test that non-recursive mode only gets root files.\"\"\"\n        files = get_files(str(nested_dir), recursive=False)\n        assert len(files) == 6  # Only root level files\n\n    def test_get_files_recursive(self, nested_dir):\n        \"\"\"Test that recursive mode gets all files.\"\"\"\n        files = get_files(str(nested_dir), recursive=True)\n        assert len(files) == 12  # 6 root + 4 subdir + 2 nested\n\n    def test_get_files_nonexistent_directory(self):\n        \"\"\"Test that nonexistent directory raises FileNotFoundError.\"\"\"\n        with pytest.raises(FileNotFoundError):\n            get_files(\"/nonexistent/directory\")\n\n    def test_get_files_not_a_directory(self, temp_dir):\n        \"\"\"Test that file path raises NotADirectoryError.\"\"\"\n        file_path = temp_dir / \"test.txt\"\n        file_path.write_text(\"test\")\n\n        with pytest.raises(NotADirectoryError):\n            get_files(str(file_path))\n\n    def test_get_files_ignores_directories(self, nested_dir):\n        \"\"\"Test that directories themselves are not included.\"\"\"\n        files = get_files(str(nested_dir), recursive=True)\n        # Verify all returned items are files, not directories\n        assert all(f.is_file() for f in files)\n\n\nclass TestSnap:\n    \"\"\"Tests for the snap function.\"\"\"\n\n    def test_snap_empty_directory(self, temp_dir, capsys):\n        \"\"\"Test snap on empty directory.\"\"\"\n        snap(str(temp_dir))\n        captured = capsys.readouterr()\n        assert \"No files found\" in captured.out\n\n    def test_snap_deletes_half_files(self, populated_dir):\n        \"\"\"Test that snap deletes approximately half the files.\"\"\"\n        initial_count = len(list(populated_dir.iterdir()))\n        assert initial_count == 10\n\n        with patch(\"builtins.input\", return_value=\"snap\"):\n            snap(str(populated_dir))\n\n        remaining_count = len(list(populated_dir.iterdir()))\n        assert remaining_count == 5  # Half of 10\n\n    def test_snap_odd_number_of_files(self, temp_dir):\n        \"\"\"Test snap with odd number of files.\"\"\"\n        # Create 11 files\n        for i in range(11):\n            (temp_dir / f\"file_{i}.txt\").write_text(f\"Content {i}\")\n\n        with patch(\"builtins.input\", return_value=\"snap\"):\n            snap(str(temp_dir))\n\n        remaining_count = len(list(temp_dir.iterdir()))\n        assert remaining_count == 6  # 11 // 2 = 5 deleted, 6 remain\n\n    def test_snap_single_file(self, temp_dir):\n        \"\"\"Test snap with single file.\"\"\"\n        (temp_dir / \"lonely.txt\").write_text(\"alone\")\n\n        with patch(\"builtins.input\", return_value=\"snap\"):\n            snap(str(temp_dir))\n\n        remaining_count = len(list(temp_dir.iterdir()))\n        assert remaining_count == 1  # 1 // 2 = 0 deleted\n\n    def test_snap_dry_run(self, populated_dir, capsys):\n        \"\"\"Test that dry run doesn't delete files.\"\"\"\n        initial_count = len(list(populated_dir.iterdir()))\n\n        snap(str(populated_dir), dry_run=True)\n\n        remaining_count = len(list(populated_dir.iterdir()))\n        assert remaining_count == initial_count  # No files deleted\n\n        captured = capsys.readouterr()\n        assert \"DRY RUN\" in captured.out\n        assert \"would be eliminated\" in captured.out\n\n    def test_snap_cancelled(self, populated_dir, capsys):\n        \"\"\"Test that snap can be cancelled.\"\"\"\n        initial_count = len(list(populated_dir.iterdir()))\n\n        with patch(\"builtins.input\", return_value=\"no\"):\n            snap(str(populated_dir))\n\n        remaining_count = len(list(populated_dir.iterdir()))\n        assert remaining_count == initial_count  # No files deleted\n\n        captured = capsys.readouterr()\n        assert \"cancelled\" in captured.out\n\n    def test_snap_recursive(self, nested_dir):\n        \"\"\"Test snap in recursive mode.\"\"\"\n        initial_files = len([f for f in nested_dir.rglob(\"*\") if f.is_file()])\n\n        with patch(\"builtins.input\", return_value=\"snap\"):\n            snap(str(nested_dir), recursive=True)\n\n        remaining_files = len([f for f in nested_dir.rglob(\"*\") if f.is_file()])\n        expected_remaining = initial_files - (initial_files // 2)\n        assert remaining_files == expected_remaining\n\n    def test_snap_randomness(self, temp_dir):\n        \"\"\"Test that snap uses randomness in file selection.\"\"\"\n        # Create multiple test directories with identical files\n        results = []\n\n        for trial in range(3):\n            trial_dir = temp_dir / f\"trial_{trial}\"\n            trial_dir.mkdir()\n\n            # Create 10 files\n            for i in range(10):\n                (trial_dir / f\"file_{i}.txt\").write_text(f\"Content {i}\")\n\n            with patch(\"builtins.input\", return_value=\"snap\"):\n                snap(str(trial_dir))\n\n            # Record which files survived\n            survivors = {f.name for f in trial_dir.iterdir()}\n            results.append(survivors)\n\n        # At least one trial should have different survivors\n        # (extremely unlikely all three are identical with random selection)\n        assert not all(r == results[0] for r in results)\n\n\nclass TestMain:\n    \"\"\"Tests for the main CLI function.\"\"\"\n\n    def test_main_with_dry_run(self, populated_dir, capsys):\n        \"\"\"Test main function with dry-run argument.\"\"\"\n        result = main(str(populated_dir), dry_run=True)\n\n        assert result == 0\n        captured = capsys.readouterr()\n        assert \"DRY RUN\" in captured.out\n\n    def test_main_with_recursive(self, nested_dir):\n        \"\"\"Test main function with recursive argument.\"\"\"\n        result = main(str(nested_dir), recursive=True, dry_run=True)\n        assert result == 0\n\n    def test_main_with_nonexistent_dir(self, capsys):\n        \"\"\"Test main function with nonexistent directory.\"\"\"\n        result = main(\"/fake/directory\")\n\n        assert result == 1\n        captured = capsys.readouterr()\n        assert \"Error\" in captured.out\n\n    def test_main_default_directory(self, temp_dir, capsys):\n        \"\"\"Test main function with default (current) directory.\"\"\"\n        # Change to temp directory\n        original_dir = os.getcwd()\n        os.chdir(temp_dir)\n\n        try:\n            # Create some files\n            for i in range(4):\n                (temp_dir / f\"file_{i}.txt\").write_text(f\"Content {i}\")\n\n            result = main(dry_run=True)\n\n            assert result == 0\n            captured = capsys.readouterr()\n            assert \"Total files: 4\" in captured.out\n        finally:\n            os.chdir(original_dir)\n\n\n\nclass TestEdgeCases:\n    \"\"\"Tests for edge cases and error handling.\"\"\"\n\n    def test_snap_with_permission_error(self, populated_dir, capsys):\n        \"\"\"Test snap when file deletion fails.\"\"\"\n        # Make one file read-only (on Unix systems)\n        test_file = list(populated_dir.iterdir())[0]\n\n        # Mock unlink to raise PermissionError for specific file\n        original_unlink = Path.unlink\n\n        def mock_unlink(self, *args, **kwargs):\n            if self == test_file:\n                raise PermissionError(\"Permission denied\")\n            return original_unlink(self, *args, **kwargs)\n\n        with patch(\"builtins.input\", return_value=\"snap\"):\n            with patch.object(Path, \"unlink\", mock_unlink):\n                snap(str(populated_dir))\n\n        captured = capsys.readouterr()\n        assert \"Failed to eliminate\" in captured.out or \"snap is complete\" in captured.out\n\n    def test_two_files(self, temp_dir):\n        \"\"\"Test snap with exactly two files.\"\"\"\n        (temp_dir / \"file1.txt\").write_text(\"one\")\n        (temp_dir / \"file2.txt\").write_text(\"two\")\n\n        with patch(\"builtins.input\", return_value=\"snap\"):\n            snap(str(temp_dir))\n\n        remaining = len(list(temp_dir.iterdir()))\n        assert remaining == 1  # 2 // 2 = 1 deleted, 1 remains\n\n\nif __name__ == \"__main__\":\n    pytest.main([__file__, \"-v\"])\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "soldatov-ss/thanos",
+  "repository_url": "https://github.com/soldatov-ss/thanos",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[project]\nname = \"thanos\"\nversion = \"0.1.0\"\ndescription = \"🫰 Thanos - Eliminate half of all files with a snap. Perfectly balanced, as all things should be.\"\nreadme = \"README.md\"\nauthors = [\n  {name = \"Soldatov Serhii\", email = \"soldatov.own@gmail.com\"}\n]\nmaintainers = [\n  {name = \"Soldatov Serhii\", email = \"soldatov.own@gmail.com\"}\n]\nclassifiers = [\n    # TODO\n]\nlicense = {text = \"MIT\"}\ndependencies = [\n  \"typer\"\n]\nrequires-python = \">= 3.10\"\n\n[project.optional-dependencies]\ntest = [\n    \"coverage\",  # testing\n    \"pytest\",  # testing\n    \"ruff\",  # linting\n    \"ty\", # checking types\n    \"ipdb\", # debugging\n]\n\n[project.urls]\nbugs = \"https://github.com/soldatov-ss/thanos/issues\"\nchangelog = \"https://github.com/soldatov-ss/thanos/blob/master/changelog.md\"\nhomepage = \"https://github.com/soldatov-ss/thanos\"\n\n[project.scripts]\nthanos = \"thanos.cli:app\"\n\n[tool.ty]\n# All rules are enabled as \"error\" by default; no need to specify unless overriding.\n# Example override: relax a rule for the entire project (uncomment if needed).\n# rules.TY015 = \"warn\"  # For invalid-argument-type, warn instead of error.\n\n[tool.ruff]\nline-length = 120\n\n[tool.ruff.lint]\nselect = [\n    \"E\",   # pycodestyle errors\n    \"W\",   # pycodestyle warnings\n    \"F\",   # Pyflakes\n    \"I\",   # isort\n    \"B\",   # flake8-bugbear\n    \"UP\",  # pyupgrade\n]\n\n[tool.uv]\npackage = true\n"
+    },
+    "head": {
+      "pyproject.toml": "[project]\nname = \"thanos\"\nversion = \"0.1.0\"\ndescription = \"🫰 Thanos - Eliminate half of all files with a snap. Perfectly balanced, as all things should be.\"\nreadme = \"README.md\"\nauthors = [\n  {name = \"Soldatov Serhii\", email = \"soldatov.own@gmail.com\"}\n]\nmaintainers = [\n  {name = \"Soldatov Serhii\", email = \"soldatov.own@gmail.com\"}\n]\nclassifiers = [\n    # TODO\n]\nlicense = {text = \"MIT\"}\ndependencies = [\n  \"typer\"\n]\nrequires-python = \">= 3.10\"\n\n[project.optional-dependencies]\ntest = [\n    \"coverage\",  # testing\n    \"pytest\",  # testing\n    \"ruff\",  # linting\n    \"ty\", # checking types\n    \"ipdb\", # debugging\n]\n\n[project.urls]\nbugs = \"https://github.com/soldatov-ss/thanos/issues\"\nchangelog = \"https://github.com/soldatov-ss/thanos/blob/master/changelog.md\"\nhomepage = \"https://github.com/soldatov-ss/thanos\"\n\n[project.scripts]\nthanos = \"thanos.cli:app\"\n\n[tool.ty]\n# All rules are enabled as \"error\" by default; no need to specify unless overriding.\n# Example override: relax a rule for the entire project (uncomment if needed).\n# rules.TY015 = \"warn\"  # For invalid-argument-type, warn instead of error.\n\n[tool.ruff]\nline-length = 120\n\n[tool.ruff.lint]\nselect = [\n    \"E\",   # pycodestyle errors\n    \"W\",   # pycodestyle warnings\n    \"F\",   # Pyflakes\n    \"I\",   # isort\n    \"B\",   # flake8-bugbear\n    \"UP\",  # pyupgrade\n]\n\n[tool.uv]\npackage = true\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBhNDdhOGMxMWE3MGUzZDMyOTdiMmEyZjI0M2NjNzE2MTAwNzUzZTc5CnBhcmVudCA1OGQ0MmNhMTc0MmNmN2ZlNWM4MGQ4MDNlMzczYzU4MjFkNzNkMTczCmF1dGhvciBTb2xkYXRvdiBTZXJoaWkgPHNvbGRhdG92Lm93bkBnbWFpbC5jb20+IDE3NjMyMTYxOTEgKzAxMDAKY29tbWl0dGVyIFNvbGRhdG92IFNlcmhpaSA8c29sZGF0b3Yub3duQGdtYWlsLmNvbT4gMTc2MzIxNjE5MSArMDEwMAoKYWRqdXN0IHRlc3RzIHRvIHRoZSBuZXcgQ0xJIGNvbW1hbmRzCg==",
+      "receipt": {
+        "commit": {
+          "message": "adjust tests to the new CLI commands\n",
+          "parents": [
+            {
+              "sha": "58d42ca1742cf7fe5c80d803e373c5821d73d173"
+            }
+          ],
+          "sha": "0eb00160a62266a59e57cfe0431a77d3fdb02e95",
+          "tree": {
+            "sha": "a47a8c11a70e3d3297b2a2f243cc716100753e79"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "9d012cc3d18a9a77f197d315961bf200aceab68a40592795e5d68e00c3d04efc",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2025, Soldatov Serhii\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/thanos/__init__.py": "4d2ad9708b5146f5c4a84ebc4e7b5a932be910d8e2c4bbf32d7ceb468bca4907",
+          "src/thanos/__main__.py": "41df9ff33d90dafa6210fdb1e8f045b09ae900258357114a424f36d0c845987a",
+          "src/thanos/cli.py": "d555c01327d40d57f2d1f3cf8b27ea57e24bee9ac83ac5602deeaa42f8860c72",
+          "src/thanos/utils.py": "b7a7e4e93e1151369012c46d9758b01a4fc4ed3f933ff13716f8cc1aaeebddb4",
+          "tests/__init__.py": "2288904f2ad511b1e30ce0506422f32b982bd966ce806cdc5eca4a5e4be94d90",
+          "tests/test_thanos.py": "a0c2feb9f644b260754181d8b18013cf631c3fdc7d359ee86452c7568a11fbf3"
+        },
+        "tree": {
+          "sha": "a47a8c11a70e3d3297b2a2f243cc716100753e79",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".editorconfig",
+              "sha": "a913d16386476a17906631a815703a55bc714156",
+              "size": 663,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "2cfe4fdabbb31fd8db40e048ae151cfac452e5ef",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE.md",
+              "sha": "f1856e6e5a6e44d434891c9794529a7daf50f6d8",
+              "size": 317,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "1393a1f03aa84084fb509952ba6b9fe501324b94",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test.yml",
+              "sha": "7c956be427aaf92905d936f6d6946df26a28648a",
+              "size": 1187,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "0e6d95f573faa4eb35bdb27a2a7694531e72ac24",
+              "size": 4518,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CODE_OF_CONDUCT.md",
+              "sha": "8a44332a310bda0030588abd0733d0ba6b4259c1",
+              "size": 8491,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CONTRIBUTING.md",
+              "sha": "1268f038b9121cf8daa9940cd74ce1f2c2e9b3c5",
+              "size": 3718,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "HISTORY.md",
+              "sha": "7f9d3acabebe899191d1ff1f3f4773c7f21ab47b",
+              "size": 59,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "e8aa95c49c8d97f24dbab86dc3b60ae2971df8e9",
+              "size": 1073,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "c15c01eafe12ccd7269986e6ddb23c9d08d72ab5",
+              "size": 221,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "66ce8351c3c5f54e6bf5bd890154a8271fc377a9",
+              "size": 675,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "a358b6d2d6e820e5bbf081f52df6d10bb2756cdb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/index.md",
+              "sha": "f84d1196a233dd588f5248de678e5036ccee719f",
+              "size": 299,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/installation.md",
+              "sha": "5ac953eecc73165d853897fe1f3c73f57ff2b87f",
+              "size": 660,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/usage.md",
+              "sha": "6367bb9de0f7499f9c7389d48eadaa27f12e9db5",
+              "size": 66,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "justfile",
+              "sha": "ce95e04761b9a04c4684469639e4dbce8af2ab73",
+              "size": 2380,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "35a02912341b1788b1ccb9f646a6a24ebec7cb12",
+              "size": 1360,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "25e3aae5a53138e8bbdcdc0ddfc286cc796e8701",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/thanos",
+              "sha": "f21cd31cd46798f13906473c02447546834fe5dc",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/thanos/__init__.py",
+              "sha": "bf603435a32ca1ff1e29fee12ae62ced24039fec",
+              "size": 109,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/thanos/__main__.py",
+              "sha": "d5cf0fd2444d4cda4053fa74dad3371556b886e5",
+              "size": 59,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/thanos/cli.py",
+              "sha": "c9cf111e51656fcfed88d133f59a8043c83a4f47",
+              "size": 3606,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/thanos/utils.py",
+              "sha": "8e3ff57a848ecce0b2d0ea2812ceab3e2b889ffb",
+              "size": 531,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "db35ceacaced7e0a86fe3ba39ef69df42c99d90e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "aca0fab2d848ac2748e43fce2727cfd5e827a891",
+              "size": 36,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_thanos.py",
+              "sha": "bb3c357c683268b5626a621e6d79723e5fe805d8",
+              "size": 9488,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "uv.lock",
+              "sha": "20602af5304fa6ff5f528588483ca1388cd336d6",
+              "size": 81102,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBlNDhjMzVjNGVhZWJiNzAxMDc4YTYyM2ZiYWFhMWE1ZTJkMzJlYmJjCnBhcmVudCAwZWIwMDE2MGE2MjI2NmE1OWU1N2NmZTA0MzFhNzdkM2ZkYjAyZTk1CmF1dGhvciBTb2xkYXRvdiBTZXJoaWkgPHNvbGRhdG92Lm93bkBnbWFpbC5jb20+IDE3NjMyMTYyMDIgKzAxMDAKY29tbWl0dGVyIFNvbGRhdG92IFNlcmhpaSA8c29sZGF0b3Yub3duQGdtYWlsLmNvbT4gMTc2MzIxNjIwMiArMDEwMAoKYWRqdXN0IHRlc3RzIHRvIHRoZSBuZXcgQ0xJIGNvbW1hbmRzCg==",
+      "receipt": {
+        "commit": {
+          "message": "adjust tests to the new CLI commands\n",
+          "parents": [
+            {
+              "sha": "0eb00160a62266a59e57cfe0431a77d3fdb02e95"
+            }
+          ],
+          "sha": "91e5d33a46d2df066fe73098d7772d2ba5f5706b",
+          "tree": {
+            "sha": "e48c35c4eaebb701078a623fbaaa1a5e2d32ebbc"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "9d012cc3d18a9a77f197d315961bf200aceab68a40592795e5d68e00c3d04efc",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2025, Soldatov Serhii\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/thanos/__init__.py": "4d2ad9708b5146f5c4a84ebc4e7b5a932be910d8e2c4bbf32d7ceb468bca4907",
+          "src/thanos/__main__.py": "41df9ff33d90dafa6210fdb1e8f045b09ae900258357114a424f36d0c845987a",
+          "src/thanos/cli.py": "00c95558af8ea2a46b4938cfb527d3210e3c1e0a80a1b2b560cc9c4c019b926a",
+          "src/thanos/utils.py": "b7a7e4e93e1151369012c46d9758b01a4fc4ed3f933ff13716f8cc1aaeebddb4",
+          "tests/__init__.py": "2288904f2ad511b1e30ce0506422f32b982bd966ce806cdc5eca4a5e4be94d90",
+          "tests/test_thanos.py": "a0c2feb9f644b260754181d8b18013cf631c3fdc7d359ee86452c7568a11fbf3"
+        },
+        "tree": {
+          "sha": "e48c35c4eaebb701078a623fbaaa1a5e2d32ebbc",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".editorconfig",
+              "sha": "a913d16386476a17906631a815703a55bc714156",
+              "size": 663,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "2cfe4fdabbb31fd8db40e048ae151cfac452e5ef",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE.md",
+              "sha": "f1856e6e5a6e44d434891c9794529a7daf50f6d8",
+              "size": 317,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "1393a1f03aa84084fb509952ba6b9fe501324b94",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test.yml",
+              "sha": "7c956be427aaf92905d936f6d6946df26a28648a",
+              "size": 1187,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "0e6d95f573faa4eb35bdb27a2a7694531e72ac24",
+              "size": 4518,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CODE_OF_CONDUCT.md",
+              "sha": "8a44332a310bda0030588abd0733d0ba6b4259c1",
+              "size": 8491,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CONTRIBUTING.md",
+              "sha": "1268f038b9121cf8daa9940cd74ce1f2c2e9b3c5",
+              "size": 3718,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "HISTORY.md",
+              "sha": "7f9d3acabebe899191d1ff1f3f4773c7f21ab47b",
+              "size": 59,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "e8aa95c49c8d97f24dbab86dc3b60ae2971df8e9",
+              "size": 1073,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "c15c01eafe12ccd7269986e6ddb23c9d08d72ab5",
+              "size": 221,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "66ce8351c3c5f54e6bf5bd890154a8271fc377a9",
+              "size": 675,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "a358b6d2d6e820e5bbf081f52df6d10bb2756cdb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/index.md",
+              "sha": "f84d1196a233dd588f5248de678e5036ccee719f",
+              "size": 299,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/installation.md",
+              "sha": "5ac953eecc73165d853897fe1f3c73f57ff2b87f",
+              "size": 660,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/usage.md",
+              "sha": "6367bb9de0f7499f9c7389d48eadaa27f12e9db5",
+              "size": 66,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "justfile",
+              "sha": "ce95e04761b9a04c4684469639e4dbce8af2ab73",
+              "size": 2380,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "35a02912341b1788b1ccb9f646a6a24ebec7cb12",
+              "size": 1360,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "daba3ef94158ba3bda5bc9ac55eb93353f9471d2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/thanos",
+              "sha": "81bc38b6f4db3ef5ab26e9454ccbbcf703f402fd",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/thanos/__init__.py",
+              "sha": "bf603435a32ca1ff1e29fee12ae62ced24039fec",
+              "size": 109,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/thanos/__main__.py",
+              "sha": "d5cf0fd2444d4cda4053fa74dad3371556b886e5",
+              "size": 59,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/thanos/cli.py",
+              "sha": "a1a181c891e4b6b0e791af4b2d19f76fd12845c5",
+              "size": 3568,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/thanos/utils.py",
+              "sha": "8e3ff57a848ecce0b2d0ea2812ceab3e2b889ffb",
+              "size": 531,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "db35ceacaced7e0a86fe3ba39ef69df42c99d90e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "aca0fab2d848ac2748e43fce2727cfd5e827a891",
+              "size": 36,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_thanos.py",
+              "sha": "bb3c357c683268b5626a621e6d79723e5fe805d8",
+              "size": 9488,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "uv.lock",
+              "sha": "20602af5304fa6ff5f528588483ca1388cd336d6",
+              "size": 81102,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

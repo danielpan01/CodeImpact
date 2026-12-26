@@ -1,0 +1,637 @@
+{
+  "change_url": "https://github.com/phillipdupuis/pydantic-to-typescript/commit/c2b747355cae2567bb50330d9283521f16ea75fa",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_script.py::test_calling_from_python",
+        "tests/test_script.py::test_error_if_invalid_module_path",
+        "tests/test_script.py::test_error_if_json2ts_not_installed",
+        "tests/test_script.py::test_excluding_models",
+        "tests/test_script.py::test_generics",
+        "tests/test_script.py::test_parse_cli_args",
+        "tests/test_script.py::test_relative_filepath",
+        "tests/test_script.py::test_single_module",
+        "tests/test_script.py::test_submodules"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 9,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_script.py::test_calling_from_python",
+        "tests/test_script.py::test_error_if_invalid_module_path",
+        "tests/test_script.py::test_error_if_json2ts_not_installed",
+        "tests/test_script.py::test_excluding_models",
+        "tests/test_script.py::test_generics",
+        "tests/test_script.py::test_parse_cli_args",
+        "tests/test_script.py::test_relative_filepath",
+        "tests/test_script.py::test_single_module",
+        "tests/test_script.py::test_submodules"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 9,
+      "unparseable_files": []
+    }
+  },
+  "id": "sem_typescript",
+  "inputs": {
+    "base": {
+      "files": {
+        "pydantic2ts/__init__.py": "from pydantic2ts.cli.script import generate_typescript_defs\n",
+        "pydantic2ts/cli/__init__.py": "",
+        "pydantic2ts/cli/script.py": "import argparse\nimport importlib\nimport inspect\nimport json\nimport logging\nimport os\nimport shutil\nimport sys\nfrom importlib.util import module_from_spec, spec_from_file_location\nfrom tempfile import mkdtemp\nfrom types import ModuleType\nfrom typing import Any, Dict, List, Tuple, Type\nfrom uuid import uuid4\n\nfrom pydantic import BaseModel, Extra, create_model\n\ntry:\n    from pydantic.generics import GenericModel\nexcept ImportError:\n    GenericModel = None\n\nlogger = logging.getLogger(\"pydantic2ts\")\n\n\ndef import_module(path: str) -> ModuleType:\n    \"\"\"\n    Helper which allows modules to be specified by either dotted path notation or by filepath.\n\n    If we import by filepath, we must also assign a name to it and add it to sys.modules BEFORE\n    calling 'spec.loader.exec_module' because there is code in pydantic which requires that the\n    definition exist in sys.modules under that name.\n    \"\"\"\n    try:\n        if os.path.exists(path):\n            name = uuid4().hex\n            spec = spec_from_file_location(name, path, submodule_search_locations=[])\n            module = module_from_spec(spec)\n            sys.modules[name] = module\n            spec.loader.exec_module(module)\n            return module\n        else:\n            return importlib.import_module(path)\n    except Exception as e:\n        logger.error(\n            \"The --module argument must be a module path separated by dots or a valid filepath\"\n        )\n        raise e\n\n\ndef is_submodule(obj, module_name: str) -> bool:\n    \"\"\"\n    Return true if an object is a submodule\n    \"\"\"\n    return inspect.ismodule(obj) and getattr(obj, \"__name__\", \"\").startswith(\n        f\"{module_name}.\"\n    )\n\n\ndef is_concrete_pydantic_model(obj) -> bool:\n    \"\"\"\n    Return true if an object is a concrete subclass of pydantic's BaseModel.\n    'concrete' meaning that it's not a GenericModel.\n    \"\"\"\n    if not inspect.isclass(obj):\n        return False\n    elif obj is BaseModel:\n        return False\n    elif GenericModel and issubclass(obj, GenericModel):\n        return bool(obj.__concrete__)\n    else:\n        return issubclass(obj, BaseModel)\n\n\ndef extract_pydantic_models(module: ModuleType) -> List[Type[BaseModel]]:\n    \"\"\"\n    Given a module, return a list of the pydantic models contained within it.\n    \"\"\"\n    models = []\n    module_name = module.__name__\n\n    for _, model in inspect.getmembers(module, is_concrete_pydantic_model):\n        models.append(model)\n\n    for _, submodule in inspect.getmembers(\n        module, lambda obj: is_submodule(obj, module_name)\n    ):\n        models.extend(extract_pydantic_models(submodule))\n\n    return models\n\n\ndef remove_master_model_from_output(output: str) -> None:\n    \"\"\"\n    A faux 'master model' with references to all the pydantic models is necessary for generating\n    clean typescript definitions without any duplicates, but we don't actually want it in the\n    output. This function handles removing it from the generated typescript file.\n    \"\"\"\n    with open(output, \"r\") as f:\n        lines = f.readlines()\n\n    start, end = None, None\n    for i, line in enumerate(lines):\n        if line.rstrip(\"\\r\\n\") == \"export interface _Master_ {\":\n            start = i\n        elif (start is not None) and line.rstrip(\"\\r\\n\") == \"}\":\n            end = i\n            break\n\n    banner_comment_lines = [\n        \"/* tslint:disable */\\n\",\n        \"/* eslint-disable */\\n\",\n        \"/**\\n\",\n        \"/* This file was automatically generated from pydantic models by running pydantic2ts.\\n\",\n        \"/* Do not modify it by hand - just update the pydantic models and then re-run the script\\n\",\n        \"*/\\n\\n\",\n    ]\n\n    new_lines = banner_comment_lines + lines[:start] + lines[(end + 1) :]\n\n    with open(output, \"w\") as f:\n        f.writelines(new_lines)\n\n\ndef clean_schema(schema: Dict[str, Any]) -> None:\n    \"\"\"\n    Clean up the resulting JSON schemas by:\n\n    1) Removing titles from JSON schema properties.\n       If we don't do this, each property will have its own interface in the\n       resulting typescript file (which is a LOT of unnecessary noise).\n    2) Getting rid of the useless \"An enumeration.\" description applied to Enums\n       which don't have a docstring.\n    \"\"\"\n    for prop in schema.get(\"properties\", {}).values():\n        prop.pop(\"title\", None)\n\n    if \"enum\" in schema and schema.get(\"description\") == \"An enumeration.\":\n        del schema[\"description\"]\n\n\ndef generate_json_schema(models: List[Type[BaseModel]]) -> str:\n    \"\"\"\n    Create a top-level '_Master_' model with references to each of the actual models.\n    Generate the schema for this model, which will include the schemas for all the\n    nested models. Then clean up the schema.\n\n    One weird thing we do is we temporarily override the 'extra' setting in models,\n    changing it to 'forbid' UNLESS it was explicitly set to 'allow'. This prevents\n    '[k: string]: any' from being added to every interface. This change is reverted\n    once the schema has been generated.\n    \"\"\"\n    model_extras = [getattr(m.Config, \"extra\", None) for m in models]\n\n    try:\n        for m in models:\n            if getattr(m.Config, \"extra\", None) != Extra.allow:\n                m.Config.extra = Extra.forbid\n\n        master_model = create_model(\n            \"_Master_\", **{m.__name__: (m, ...) for m in models}\n        )\n        master_model.Config.extra = Extra.forbid\n        master_model.Config.schema_extra = staticmethod(clean_schema)\n\n        schema = json.loads(master_model.schema_json())\n\n        for d in schema.get(\"definitions\", {}).values():\n            clean_schema(d)\n\n        return json.dumps(schema, indent=2)\n\n    finally:\n        for m, x in zip(models, model_extras):\n            if x is not None:\n                m.Config.extra = x\n\n\ndef generate_typescript_defs(\n    module: str, output: str, exclude: Tuple[str] = (), json2ts_cmd: str = \"json2ts\"\n) -> None:\n    \"\"\"\n    Convert the pydantic models in a python module into typescript interfaces.\n\n    :param module: python module containing pydantic model definitions, ex: my_project.api.schemas\n    :param output: file that the typescript definitions will be written to\n    :param exclude: optional, a tuple of names for pydantic models which should be omitted from the typescript output.\n    :param json2ts_cmd: optional, the command that will execute json2ts. Use this if it's installed in a strange spot.\n    \"\"\"\n    if not shutil.which(json2ts_cmd):\n        raise Exception(\n            \"json2ts must be installed. Instructions can be found here: \"\n            \"https://www.npmjs.com/package/json-schema-to-typescript\"\n        )\n\n    logger.info(\"Finding pydantic models...\")\n\n    models = extract_pydantic_models(import_module(module))\n\n    if exclude:\n        models = [m for m in models if m.__name__ not in exclude]\n\n    logger.info(\"Generating JSON schema from pydantic models...\")\n\n    schema = generate_json_schema(models)\n    schema_dir = mkdtemp()\n    schema_file_path = os.path.join(schema_dir, \"schema.json\")\n\n    with open(schema_file_path, \"w\") as f:\n        f.write(schema)\n\n    logger.info(\"Converting JSON schema to typescript definitions...\")\n\n    os.system(f'{json2ts_cmd} -i {schema_file_path} -o {output} --bannerComment \"\"')\n    shutil.rmtree(schema_dir)\n    remove_master_model_from_output(output)\n\n    logger.info(f\"Saved typescript definitions to {output}.\")\n\n\ndef parse_cli_args(args: List[str] = None) -> argparse.Namespace:\n    \"\"\"\n    Parses the command-line arguments passed to pydantic2ts.\n    \"\"\"\n    parser = argparse.ArgumentParser(\n        prog=\"pydantic2ts\",\n        description=main.__doc__,\n        formatter_class=argparse.RawTextHelpFormatter,\n    )\n    parser.add_argument(\n        \"--module\",\n        help=\"name or filepath of the python module.\\n\"\n        \"Discoverable submodules will also be checked.\",\n    )\n    parser.add_argument(\n        \"--output\",\n        help=\"name of the file the typescript definitions should be written to.\",\n    )\n    parser.add_argument(\n        \"--exclude\",\n        action=\"append\",\n        default=[],\n        help=\"name of a pydantic model which should be omitted from the results.\\n\"\n        \"This option can be defined multiple times.\",\n    )\n    parser.add_argument(\n        \"--json2ts-cmd\",\n        dest=\"json2ts_cmd\",\n        default=\"json2ts\",\n        help=\"path to the json-schema-to-typescript executable.\\n\" \"(default: json2ts)\",\n    )\n    return parser.parse_args(args)\n\n\ndef main() -> None:\n    \"\"\"\n    CLI entrypoint to run :func:`generate_typescript_defs`\n    \"\"\"\n    logging.basicConfig(level=logging.DEBUG, format=\"%(asctime)s %(message)s\")\n    args = parse_cli_args()\n    return generate_typescript_defs(\n        args.module,\n        args.output,\n        tuple(args.exclude),\n        args.json2ts_cmd,\n    )\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "setup.py": "from setuptools import setup, find_packages\n\n\ndef readme():\n    with open(\"README.md\", \"r\") as infile:\n        return infile.read()\n\n\nclassifiers = [\n    \"Development Status :: 4 - Beta\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Programming Language :: Python\",\n    \"Programming Language :: Python :: 3\",\n    \"Programming Language :: Python :: 3 :: Only\",\n    \"Programming Language :: Python :: 3.6\",\n    \"Programming Language :: Python :: 3.7\",\n    \"Programming Language :: Python :: 3.8\",\n    \"Programming Language :: Python :: 3.9\",\n    \"Programming Language :: Python :: 3.10\",\n]\n\ninstall_requires = [\n    \"pydantic\",\n]\n\nsetup(\n    name=\"pydantic-to-typescript\",\n    version=\"1.0.9\",\n    description=\"Convert pydantic models to typescript interfaces\",\n    license=\"MIT\",\n    long_description=readme(),\n    long_description_content_type=\"text/markdown\",\n    keywords=\"pydantic typescript annotations validation interface\",\n    author=\"Phillip Dupuis\",\n    author_email=\"phillip_dupuis@alumni.brown.edu\",\n    url=\"https://github.com/phillipdupuis/pydantic-to-typescript\",\n    packages=find_packages(exclude=[\"tests*\"]),\n    install_requires=install_requires,\n    extras_require={\n        \"dev\": [\"pytest\", \"pytest-cov\", \"coverage\"],\n    },\n    entry_points={\"console_scripts\": [\"pydantic2ts = pydantic2ts.cli.script:main\"]},\n    classifiers=classifiers,\n)\n",
+        "tests/__init__.py": "",
+        "tests/expected_results/excluding_models/input.py": "from pydantic import BaseModel\nfrom typing import Optional, List\n\n\nclass LoginCredentials(BaseModel):\n    username: str\n    password: str\n\n\nclass Profile(BaseModel):\n    username: str\n    age: Optional[int]\n    hobbies: List[str]\n\n\nclass LoginResponseData(BaseModel):\n    token: str\n    profile: Profile\n",
+        "tests/expected_results/generics/input.py": "from datetime import datetime\nfrom typing import Generic, TypeVar, Optional, List, Type, cast, Union\n\nfrom pydantic import BaseModel\nfrom pydantic.generics import GenericModel\n\nT = TypeVar(\"T\")\n\n\nclass Error(BaseModel):\n    code: int\n    message: str\n\n\nclass ApiResponse(GenericModel, Generic[T]):\n    data: Optional[T]\n    error: Optional[Error]\n\n\ndef create_response_type(data_type: T, name: str) -> \"Type[ApiResponse[T]]\":\n    \"\"\"\n    Create a concrete implementation of ApiResponse and then applies the specified name.\n    This is necessary because the name automatically generated by __concrete_name__ is\n    really ugly, it just doesn't look good.\n    \"\"\"\n    t = ApiResponse[data_type]\n    t.__name__ = name\n    t.__qualname__ = name\n    return cast(Type[ApiResponse[T]], t)\n\n\nclass User(BaseModel):\n    name: str\n    email: str\n\n\nclass UserProfile(User):\n    joined: datetime\n    last_active: datetime\n    age: int\n\n\nclass Article(BaseModel):\n    author: User\n    content: str\n    published: datetime\n\n\nListUsersResponse = create_response_type(List[User], \"ListUsersResponse\")\n\nListArticlesResponse = create_response_type(List[Article], \"ListArticlesResponse\")\n\nUserProfileResponse = create_response_type(UserProfile, \"UserProfileResponse\")\n",
+        "tests/expected_results/single_module/input.py": "from pydantic import BaseModel\nfrom typing import Optional, List\n\n\nclass LoginCredentials(BaseModel):\n    username: str\n    password: str\n\n\nclass Profile(BaseModel):\n    username: str\n    age: Optional[int]\n    hobbies: List[str]\n\n\nclass LoginResponseData(BaseModel):\n    token: str\n    profile: Profile\n",
+        "tests/expected_results/submodules/animals/__init__.py": "",
+        "tests/expected_results/submodules/animals/cats.py": "from pydantic import BaseModel\nfrom typing import Optional, Literal\nfrom enum import Enum\n\n\nclass CatBreed(str, Enum):\n    domestic_shorthair = \"domestic shorthair\"\n    bengal = \"bengal\"\n    persian = \"persian\"\n    siamese = \"siamese\"\n\n\nclass Cat(BaseModel):\n    name: str\n    age: int\n    declawed: bool\n    breed: CatBreed\n",
+        "tests/expected_results/submodules/animals/dogs.py": "from pydantic import BaseModel\nfrom typing import Optional\nfrom enum import Enum\n\n\nclass DogBreed(str, Enum):\n    mutt = \"mutt\"\n    labrador = \"labrador\"\n    golden_retriever = \"golden retriever\"\n\n\nclass Dog(BaseModel):\n    name: str\n    age: int\n    breed: DogBreed\n",
+        "tests/expected_results/submodules/input.py": "from pydantic import BaseModel\nfrom typing import List\nfrom .animals.cats import Cat\nfrom .animals.dogs import Dog\n\n\nclass AnimalShelter(BaseModel):\n    address: str\n    cats: List[Cat]\n    dogs: List[Dog]\n",
+        "tests/test_script.py": "import os\nimport subprocess\nimport sys\n\nimport pytest\n\nfrom pydantic2ts import generate_typescript_defs\nfrom pydantic2ts.cli.script import parse_cli_args\n\n\ndef _results_directory() -> str:\n    return os.path.join(os.path.dirname(os.path.realpath(__file__)), \"expected_results\")\n\n\ndef get_input_module(test_name: str) -> str:\n    return os.path.join(_results_directory(), test_name, \"input.py\")\n\n\ndef get_expected_output(test_name: str) -> str:\n    path = os.path.join(_results_directory(), test_name, \"output.ts\")\n    with open(path, \"r\") as f:\n        return f.read()\n\n\ndef run_test(\n    tmpdir, test_name, *, module_path=None, call_from_python=False, exclude=()\n):\n    \"\"\"\n    Execute pydantic2ts logic for converting pydantic models into tyepscript definitions.\n    Compare the output with the expected output, verifying it is identical.\n    \"\"\"\n    module_path = module_path or get_input_module(test_name)\n    output_path = tmpdir.join(f\"cli_{test_name}.ts\").strpath\n\n    if call_from_python:\n        generate_typescript_defs(module_path, output_path, exclude)\n    else:\n        cmd = f\"pydantic2ts --module {module_path} --output {output_path}\"\n        for model_to_exclude in exclude:\n            cmd += f\" --exclude {model_to_exclude}\"\n        subprocess.run(cmd, shell=True)\n\n    with open(output_path, \"r\") as f:\n        output = f.read()\n    assert output == get_expected_output(test_name)\n\n\ndef test_single_module(tmpdir):\n    run_test(tmpdir, \"single_module\")\n\n\n@pytest.mark.skipif(\n    sys.version_info < (3, 8),\n    reason=\"Literal requires python 3.8 or higher (Ref.: PEP 586)\",\n)\ndef test_submodules(tmpdir):\n    run_test(tmpdir, \"submodules\")\n\n\n@pytest.mark.skipif(\n    sys.version_info < (3, 7),\n    reason=(\n        \"GenericModel is only supported for python>=3.7 \"\n        \"(Ref.: https://pydantic-docs.helpmanual.io/usage/models/#generic-models)\"\n    ),\n)\ndef test_generics(tmpdir):\n    run_test(tmpdir, \"generics\")\n\n\ndef test_excluding_models(tmpdir):\n    run_test(\n        tmpdir, \"excluding_models\", exclude=(\"LoginCredentials\", \"LoginResponseData\")\n    )\n\n\ndef test_relative_filepath(tmpdir):\n    test_name = \"single_module\"\n    relative_path = os.path.join(\n        \".\", \"tests\", \"expected_results\", test_name, \"input.py\"\n    )\n    run_test(\n        tmpdir,\n        \"single_module\",\n        module_path=relative_path,\n    )\n\n\ndef test_calling_from_python(tmpdir):\n    run_test(tmpdir, \"single_module\", call_from_python=True)\n    if sys.version_info >= (3, 8):\n        run_test(tmpdir, \"submodules\", call_from_python=True)\n    if sys.version_info >= (3, 7):\n        run_test(tmpdir, \"generics\", call_from_python=True)\n    run_test(\n        tmpdir,\n        \"excluding_models\",\n        call_from_python=True,\n        exclude=(\"LoginCredentials\", \"LoginResponseData\"),\n    )\n\n\ndef test_error_if_json2ts_not_installed(tmpdir):\n    with pytest.raises(Exception) as exc:\n        module_path = get_input_module(\"single_module\")\n        output_path = tmpdir.join(f\"cli_single_module.ts\").strpath\n        json2ts_cmd = \"someCommandWhichDefinitelyDoesNotExist\"\n        generate_typescript_defs(module_path, output_path, json2ts_cmd=json2ts_cmd)\n    assert (\n        str(exc.value)\n        == \"json2ts must be installed. Instructions can be found here: https://www.npmjs.com/package/json-schema-to-typescript\"\n    )\n\n\ndef test_error_if_invalid_module_path(tmpdir):\n    with pytest.raises(ModuleNotFoundError):\n        generate_typescript_defs(\n            \"fake_module\", tmpdir.join(f\"fake_module_output.ts\").strpath\n        )\n\n\ndef test_parse_cli_args():\n    args_basic = parse_cli_args([\"--module\", \"my_module.py\", \"--output\", \"myOutput.ts\"])\n    assert args_basic.module == \"my_module.py\"\n    assert args_basic.output == \"myOutput.ts\"\n    assert args_basic.exclude == []\n    assert args_basic.json2ts_cmd == \"json2ts\"\n    args_with_excludes = parse_cli_args(\n        [\n            \"--module\",\n            \"my_module.py\",\n            \"--output\",\n            \"myOutput.ts\",\n            \"--exclude\",\n            \"Foo\",\n            \"--exclude\",\n            \"Bar\",\n        ]\n    )\n    assert args_with_excludes.exclude == [\"Foo\", \"Bar\"]\n"
+      }
+    },
+    "head": {
+      "files": {
+        "pydantic2ts/__init__.py": "from pydantic2ts.cli.script import generate_typescript_defs\n",
+        "pydantic2ts/cli/__init__.py": "",
+        "pydantic2ts/cli/script.py": "import argparse\nimport importlib\nimport inspect\nimport json\nimport logging\nimport os\nimport shutil\nimport sys\nfrom importlib.util import module_from_spec, spec_from_file_location\nfrom tempfile import mkdtemp\nfrom types import ModuleType\nfrom typing import Any, Dict, List, Tuple, Type\nfrom uuid import uuid4\n\nfrom pydantic import BaseModel, Extra, create_model\n\ntry:\n    from pydantic.generics import GenericModel\nexcept ImportError:\n    GenericModel = None\n\nlogger = logging.getLogger(\"pydantic2ts\")\n\n\ndef import_module(path: str) -> ModuleType:\n    \"\"\"\n    Helper which allows modules to be specified by either dotted path notation or by filepath.\n\n    If we import by filepath, we must also assign a name to it and add it to sys.modules BEFORE\n    calling 'spec.loader.exec_module' because there is code in pydantic which requires that the\n    definition exist in sys.modules under that name.\n    \"\"\"\n    try:\n        if os.path.exists(path):\n            name = uuid4().hex\n            spec = spec_from_file_location(name, path, submodule_search_locations=[])\n            module = module_from_spec(spec)\n            sys.modules[name] = module\n            spec.loader.exec_module(module)\n            return module\n        else:\n            return importlib.import_module(path)\n    except Exception as e:\n        logger.error(\n            \"The --module argument must be a module path separated by dots or a valid filepath\"\n        )\n        raise e\n\n\ndef is_submodule(obj, module_name: str) -> bool:\n    \"\"\"\n    Return true if an object is a submodule\n    \"\"\"\n    return inspect.ismodule(obj) and getattr(obj, \"__name__\", \"\").startswith(\n        f\"{module_name}.\"\n    )\n\n\ndef is_concrete_pydantic_model(obj) -> bool:\n    \"\"\"\n    Return true if an object is a concrete subclass of pydantic's BaseModel.\n    'concrete' meaning that it's not a GenericModel.\n    \"\"\"\n    if not inspect.isclass(obj):\n        return False\n    elif obj is BaseModel:\n        return False\n    elif GenericModel and issubclass(obj, GenericModel):\n        return bool(obj.__concrete__)\n    else:\n        return issubclass(obj, BaseModel)\n\n\ndef extract_pydantic_models(module: ModuleType) -> List[Type[BaseModel]]:\n    \"\"\"\n    Given a module, return a list of the pydantic models contained within it.\n    \"\"\"\n    models = []\n    module_name = module.__name__\n\n    for _, model in inspect.getmembers(module, is_concrete_pydantic_model):\n        models.append(model)\n\n    for _, submodule in inspect.getmembers(\n        module, lambda obj: is_submodule(obj, module_name)\n    ):\n        models.extend(extract_pydantic_models(submodule))\n\n    return models\n\n\ndef remove_master_model_from_output(output: str) -> None:\n    \"\"\"\n    A faux 'master model' with references to all the pydantic models is necessary for generating\n    clean typescript definitions without any duplicates, but we don't actually want it in the\n    output. This function handles removing it from the generated typescript file.\n    \"\"\"\n    with open(output, \"r\") as f:\n        lines = f.readlines()\n\n    start, end = None, None\n    for i, line in enumerate(lines):\n        if line.rstrip(\"\\r\\n\") == \"export interface _Master_ {\":\n            start = i\n        elif (start is not None) and line.rstrip(\"\\r\\n\") == \"}\":\n            end = i\n            break\n\n    banner_comment_lines = [\n        \"/* tslint:disable */\\n\",\n        \"/* eslint-disable */\\n\",\n        \"/**\\n\",\n        \"/* This file was automatically generated from pydantic models by running pydantic2ts.\\n\",\n        \"/* Do not modify it by hand - just update the pydantic models and then re-run the script\\n\",\n        \"*/\\n\\n\",\n    ]\n\n    new_lines = banner_comment_lines + lines[:start] + lines[(end + 1) :]\n\n    with open(output, \"w\") as f:\n        f.writelines(new_lines)\n\n\ndef clean_schema(schema: Dict[str, Any]) -> None:\n    \"\"\"\n    Clean up the resulting JSON schemas by:\n\n    1) Removing titles from JSON schema properties.\n       If we don't do this, each property will have its own interface in the\n       resulting typescript file (which is a LOT of unnecessary noise).\n    2) Getting rid of the useless \"An enumeration.\" description applied to Enums\n       which don't have a docstring.\n    \"\"\"\n    for prop in schema.get(\"properties\", {}).values():\n        prop.pop(\"title\", None)\n\n    if \"enum\" in schema and schema.get(\"description\") == \"An enumeration.\":\n        del schema[\"description\"]\n\n\ndef generate_json_schema(models: List[Type[BaseModel]]) -> str:\n    \"\"\"\n    Create a top-level '_Master_' model with references to each of the actual models.\n    Generate the schema for this model, which will include the schemas for all the\n    nested models. Then clean up the schema.\n\n    One weird thing we do is we temporarily override the 'extra' setting in models,\n    changing it to 'forbid' UNLESS it was explicitly set to 'allow'. This prevents\n    '[k: string]: any' from being added to every interface. This change is reverted\n    once the schema has been generated.\n    \"\"\"\n    model_extras = [getattr(m.Config, \"extra\", None) for m in models]\n\n    try:\n        for m in models:\n            if getattr(m.Config, \"extra\", None) != Extra.allow:\n                m.Config.extra = Extra.forbid\n\n        master_model = create_model(\n            \"_Master_\", **{m.__name__: (m, ...) for m in models}\n        )\n        master_model.Config.extra = Extra.forbid\n        master_model.Config.schema_extra = staticmethod(clean_schema)\n\n        schema = json.loads(master_model.schema_json())\n\n        for d in schema.get(\"definitions\", {}).values():\n            clean_schema(d)\n\n        return json.dumps(schema, indent=2)\n\n    finally:\n        for m, x in zip(models, model_extras):\n            if x is not None:\n                m.Config.extra = x\n\n\ndef generate_typescript_defs(\n    module: str, output: str, exclude: Tuple[str] = (), json2ts_cmd: str = \"json2ts\"\n) -> None:\n    \"\"\"\n    Convert the pydantic models in a python module into typescript interfaces.\n\n    :param module: python module containing pydantic model definitions, ex: my_project.api.schemas\n    :param output: file that the typescript definitions will be written to\n    :param exclude: optional, a tuple of names for pydantic models which should be omitted from the typescript output.\n    :param json2ts_cmd: optional, the command that will execute json2ts. Use this if it's installed in a strange spot.\n    \"\"\"\n    if not shutil.which(json2ts_cmd):\n        raise Exception(\n            \"json2ts must be installed. Instructions can be found here: \"\n            \"https://www.npmjs.com/package/json-schema-to-typescript\"\n        )\n\n    logger.info(\"Finding pydantic models...\")\n\n    models = extract_pydantic_models(import_module(module))\n\n    if exclude:\n        models = [m for m in models if m.__name__ not in exclude]\n\n    logger.info(\"Generating JSON schema from pydantic models...\")\n\n    schema = generate_json_schema(models)\n    schema_dir = mkdtemp()\n    schema_file_path = os.path.join(schema_dir, \"schema.json\")\n\n    with open(schema_file_path, \"w\") as f:\n        f.write(schema)\n\n    logger.info(\"Converting JSON schema to typescript definitions...\")\n\n    json2ts_exit_code = os.system(\n        f'{json2ts_cmd} -i {schema_file_path} -o {output} --bannerComment \"\"'\n    )\n\n    if json2ts_exit_code == 0:\n        remove_master_model_from_output(output)\n        logger.info(f\"Saved typescript definitions to {output}.\")\n    else:\n        logger.error(f\"{json2ts_cmd} failed with exit code {json2ts_exit_code}.\")\n\n    shutil.rmtree(schema_dir)\n\n\ndef parse_cli_args(args: List[str] = None) -> argparse.Namespace:\n    \"\"\"\n    Parses the command-line arguments passed to pydantic2ts.\n    \"\"\"\n    parser = argparse.ArgumentParser(\n        prog=\"pydantic2ts\",\n        description=main.__doc__,\n        formatter_class=argparse.RawTextHelpFormatter,\n    )\n    parser.add_argument(\n        \"--module\",\n        help=\"name or filepath of the python module.\\n\"\n        \"Discoverable submodules will also be checked.\",\n    )\n    parser.add_argument(\n        \"--output\",\n        help=\"name of the file the typescript definitions should be written to.\",\n    )\n    parser.add_argument(\n        \"--exclude\",\n        action=\"append\",\n        default=[],\n        help=\"name of a pydantic model which should be omitted from the results.\\n\"\n        \"This option can be defined multiple times.\",\n    )\n    parser.add_argument(\n        \"--json2ts-cmd\",\n        dest=\"json2ts_cmd\",\n        default=\"json2ts\",\n        help=\"path to the json-schema-to-typescript executable.\\n\" \"(default: json2ts)\",\n    )\n    return parser.parse_args(args)\n\n\ndef main() -> None:\n    \"\"\"\n    CLI entrypoint to run :func:`generate_typescript_defs`\n    \"\"\"\n    logging.basicConfig(level=logging.DEBUG, format=\"%(asctime)s %(message)s\")\n    args = parse_cli_args()\n    return generate_typescript_defs(\n        args.module,\n        args.output,\n        tuple(args.exclude),\n        args.json2ts_cmd,\n    )\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "setup.py": "from setuptools import setup, find_packages\n\n\ndef readme():\n    with open(\"README.md\", \"r\") as infile:\n        return infile.read()\n\n\nclassifiers = [\n    \"Development Status :: 4 - Beta\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Programming Language :: Python\",\n    \"Programming Language :: Python :: 3\",\n    \"Programming Language :: Python :: 3 :: Only\",\n    \"Programming Language :: Python :: 3.6\",\n    \"Programming Language :: Python :: 3.7\",\n    \"Programming Language :: Python :: 3.8\",\n    \"Programming Language :: Python :: 3.9\",\n    \"Programming Language :: Python :: 3.10\",\n]\n\ninstall_requires = [\n    \"pydantic\",\n]\n\nsetup(\n    name=\"pydantic-to-typescript\",\n    version=\"1.0.9\",\n    description=\"Convert pydantic models to typescript interfaces\",\n    license=\"MIT\",\n    long_description=readme(),\n    long_description_content_type=\"text/markdown\",\n    keywords=\"pydantic typescript annotations validation interface\",\n    author=\"Phillip Dupuis\",\n    author_email=\"phillip_dupuis@alumni.brown.edu\",\n    url=\"https://github.com/phillipdupuis/pydantic-to-typescript\",\n    packages=find_packages(exclude=[\"tests*\"]),\n    install_requires=install_requires,\n    extras_require={\n        \"dev\": [\"pytest\", \"pytest-cov\", \"coverage\"],\n    },\n    entry_points={\"console_scripts\": [\"pydantic2ts = pydantic2ts.cli.script:main\"]},\n    classifiers=classifiers,\n)\n",
+        "tests/__init__.py": "",
+        "tests/expected_results/excluding_models/input.py": "from pydantic import BaseModel\nfrom typing import Optional, List\n\n\nclass LoginCredentials(BaseModel):\n    username: str\n    password: str\n\n\nclass Profile(BaseModel):\n    username: str\n    age: Optional[int]\n    hobbies: List[str]\n\n\nclass LoginResponseData(BaseModel):\n    token: str\n    profile: Profile\n",
+        "tests/expected_results/generics/input.py": "from datetime import datetime\nfrom typing import Generic, TypeVar, Optional, List, Type, cast, Union\n\nfrom pydantic import BaseModel\nfrom pydantic.generics import GenericModel\n\nT = TypeVar(\"T\")\n\n\nclass Error(BaseModel):\n    code: int\n    message: str\n\n\nclass ApiResponse(GenericModel, Generic[T]):\n    data: Optional[T]\n    error: Optional[Error]\n\n\ndef create_response_type(data_type: T, name: str) -> \"Type[ApiResponse[T]]\":\n    \"\"\"\n    Create a concrete implementation of ApiResponse and then applies the specified name.\n    This is necessary because the name automatically generated by __concrete_name__ is\n    really ugly, it just doesn't look good.\n    \"\"\"\n    t = ApiResponse[data_type]\n    t.__name__ = name\n    t.__qualname__ = name\n    return cast(Type[ApiResponse[T]], t)\n\n\nclass User(BaseModel):\n    name: str\n    email: str\n\n\nclass UserProfile(User):\n    joined: datetime\n    last_active: datetime\n    age: int\n\n\nclass Article(BaseModel):\n    author: User\n    content: str\n    published: datetime\n\n\nListUsersResponse = create_response_type(List[User], \"ListUsersResponse\")\n\nListArticlesResponse = create_response_type(List[Article], \"ListArticlesResponse\")\n\nUserProfileResponse = create_response_type(UserProfile, \"UserProfileResponse\")\n",
+        "tests/expected_results/single_module/input.py": "from pydantic import BaseModel\nfrom typing import Optional, List\n\n\nclass LoginCredentials(BaseModel):\n    username: str\n    password: str\n\n\nclass Profile(BaseModel):\n    username: str\n    age: Optional[int]\n    hobbies: List[str]\n\n\nclass LoginResponseData(BaseModel):\n    token: str\n    profile: Profile\n",
+        "tests/expected_results/submodules/animals/__init__.py": "",
+        "tests/expected_results/submodules/animals/cats.py": "from pydantic import BaseModel\nfrom typing import Optional, Literal\nfrom enum import Enum\n\n\nclass CatBreed(str, Enum):\n    domestic_shorthair = \"domestic shorthair\"\n    bengal = \"bengal\"\n    persian = \"persian\"\n    siamese = \"siamese\"\n\n\nclass Cat(BaseModel):\n    name: str\n    age: int\n    declawed: bool\n    breed: CatBreed\n",
+        "tests/expected_results/submodules/animals/dogs.py": "from pydantic import BaseModel\nfrom typing import Optional\nfrom enum import Enum\n\n\nclass DogBreed(str, Enum):\n    mutt = \"mutt\"\n    labrador = \"labrador\"\n    golden_retriever = \"golden retriever\"\n\n\nclass Dog(BaseModel):\n    name: str\n    age: int\n    breed: DogBreed\n",
+        "tests/expected_results/submodules/input.py": "from pydantic import BaseModel\nfrom typing import List\nfrom .animals.cats import Cat\nfrom .animals.dogs import Dog\n\n\nclass AnimalShelter(BaseModel):\n    address: str\n    cats: List[Cat]\n    dogs: List[Dog]\n",
+        "tests/test_script.py": "import os\nimport subprocess\nimport sys\n\nimport pytest\n\nfrom pydantic2ts import generate_typescript_defs\nfrom pydantic2ts.cli.script import parse_cli_args\n\n\ndef _results_directory() -> str:\n    return os.path.join(os.path.dirname(os.path.realpath(__file__)), \"expected_results\")\n\n\ndef get_input_module(test_name: str) -> str:\n    return os.path.join(_results_directory(), test_name, \"input.py\")\n\n\ndef get_expected_output(test_name: str) -> str:\n    path = os.path.join(_results_directory(), test_name, \"output.ts\")\n    with open(path, \"r\") as f:\n        return f.read()\n\n\ndef run_test(\n    tmpdir, test_name, *, module_path=None, call_from_python=False, exclude=()\n):\n    \"\"\"\n    Execute pydantic2ts logic for converting pydantic models into tyepscript definitions.\n    Compare the output with the expected output, verifying it is identical.\n    \"\"\"\n    module_path = module_path or get_input_module(test_name)\n    output_path = tmpdir.join(f\"cli_{test_name}.ts\").strpath\n\n    if call_from_python:\n        generate_typescript_defs(module_path, output_path, exclude)\n    else:\n        cmd = f\"pydantic2ts --module {module_path} --output {output_path}\"\n        for model_to_exclude in exclude:\n            cmd += f\" --exclude {model_to_exclude}\"\n        subprocess.run(cmd, shell=True)\n\n    with open(output_path, \"r\") as f:\n        output = f.read()\n    assert output == get_expected_output(test_name)\n\n\ndef test_single_module(tmpdir):\n    run_test(tmpdir, \"single_module\")\n\n\n@pytest.mark.skipif(\n    sys.version_info < (3, 8),\n    reason=\"Literal requires python 3.8 or higher (Ref.: PEP 586)\",\n)\ndef test_submodules(tmpdir):\n    run_test(tmpdir, \"submodules\")\n\n\n@pytest.mark.skipif(\n    sys.version_info < (3, 7),\n    reason=(\n        \"GenericModel is only supported for python>=3.7 \"\n        \"(Ref.: https://pydantic-docs.helpmanual.io/usage/models/#generic-models)\"\n    ),\n)\ndef test_generics(tmpdir):\n    run_test(tmpdir, \"generics\")\n\n\ndef test_excluding_models(tmpdir):\n    run_test(\n        tmpdir, \"excluding_models\", exclude=(\"LoginCredentials\", \"LoginResponseData\")\n    )\n\n\ndef test_relative_filepath(tmpdir):\n    test_name = \"single_module\"\n    relative_path = os.path.join(\n        \".\", \"tests\", \"expected_results\", test_name, \"input.py\"\n    )\n    run_test(\n        tmpdir,\n        \"single_module\",\n        module_path=relative_path,\n    )\n\n\ndef test_calling_from_python(tmpdir):\n    run_test(tmpdir, \"single_module\", call_from_python=True)\n    if sys.version_info >= (3, 8):\n        run_test(tmpdir, \"submodules\", call_from_python=True)\n    if sys.version_info >= (3, 7):\n        run_test(tmpdir, \"generics\", call_from_python=True)\n    run_test(\n        tmpdir,\n        \"excluding_models\",\n        call_from_python=True,\n        exclude=(\"LoginCredentials\", \"LoginResponseData\"),\n    )\n\n\ndef test_error_if_json2ts_not_installed(tmpdir):\n    with pytest.raises(Exception) as exc:\n        module_path = get_input_module(\"single_module\")\n        output_path = tmpdir.join(f\"cli_single_module.ts\").strpath\n        json2ts_cmd = \"someCommandWhichDefinitelyDoesNotExist\"\n        generate_typescript_defs(module_path, output_path, json2ts_cmd=json2ts_cmd)\n    assert (\n        str(exc.value)\n        == \"json2ts must be installed. Instructions can be found here: https://www.npmjs.com/package/json-schema-to-typescript\"\n    )\n\n\ndef test_error_if_invalid_module_path(tmpdir):\n    with pytest.raises(ModuleNotFoundError):\n        generate_typescript_defs(\n            \"fake_module\", tmpdir.join(f\"fake_module_output.ts\").strpath\n        )\n\n\ndef test_parse_cli_args():\n    args_basic = parse_cli_args([\"--module\", \"my_module.py\", \"--output\", \"myOutput.ts\"])\n    assert args_basic.module == \"my_module.py\"\n    assert args_basic.output == \"myOutput.ts\"\n    assert args_basic.exclude == []\n    assert args_basic.json2ts_cmd == \"json2ts\"\n    args_with_excludes = parse_cli_args(\n        [\n            \"--module\",\n            \"my_module.py\",\n            \"--output\",\n            \"myOutput.ts\",\n            \"--exclude\",\n            \"Foo\",\n            \"--exclude\",\n            \"Bar\",\n        ]\n    )\n    assert args_with_excludes.exclude == [\"Foo\", \"Bar\"]\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "phillipdupuis/pydantic-to-typescript",
+  "repository_url": "https://github.com/phillipdupuis/pydantic-to-typescript",
+  "review_data": {
+    "base": {},
+    "head": {}
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSAyYjFlNWMyM2I5MjhiZTgyMjQ0YzczMTc2ZDA0NDMyNTkwZmQ5ZGUwCnBhcmVudCAzMTJhY2Q3YzllNWY0NWVlMjVmNjcwYTBmNWExMWM0OWIwYmE1MjFiCmF1dGhvciBQaGlsbGlwIER1cHVpcyA8NTIzMzM4NzkrcGhpbGxpcGR1cHVpc0B1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE2NjA2OTk1OTIgLTA0MDAKY29tbWl0dGVyIEdpdEh1YiA8bm9yZXBseUBnaXRodWIuY29tPiAxNjYwNjk5NTkyIC0wNDAwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiB3c0JjQkFBQkNBQVFCUUppL0VQSkNSQks3aGo0T3Yzckl3QUF1SDBJQUYxajVycy9wZmtyZ09nRGdvZDAvSGwxCiBCRDIzVnJkZnUxS28vQkV6cHhXRUFLc3ZmTDZsTGZET1J6ZThBYStheTlRbVo3SDREcE1ER1dxQkdHbzhvelptCiBJaExXOUNuRmZsVFZjK1pBRGsvN1UzeW9FclZCbTNlbUd1ZkJEV0RTOVZjYzlScWtDbExoQmUrR0pVczhJVHJzCiA2cnFzWndLcnFiZnc0aC9YVEJzb09ZSE1iQVZvTWlnN00vckg5Y2w0WW9VZmJCNEpHeitkcnc5LzZHaDI4c0pkCiA2SU5qb05rYzFoaU5HR3pZU1ZGYkNQVUYwZEtsQlA5UU9XT0d5VVdSQ2hjR1ppa1NhcWV3TWxucGZGRE1zUEpqCiBic3FUK0g0aDI3QkxlL29mQUZCYWNuSDQ3NmJ4dytzd0JsTjlsa3A5UEd6NUpreFJsYmNoYndFNUFsdXNJaTg9CiA9NFQ4OQogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCiAKCkFkZGVkIGFuIGljb24gZm9yIGdpdGh1YiBhY3Rpb24=",
+      "receipt": {
+        "commit": {
+          "message": "Added an icon for github action",
+          "parents": [
+            {
+              "sha": "312acd7c9e5f45ee25f670a0f5a11c49b0ba521b"
+            }
+          ],
+          "sha": "65f8aaede9dc277cd79d18cdb91c336d5537de2f",
+          "tree": {
+            "sha": "2b1e5c23b928be82244c73176d04432590fd9de0"
+          }
+        },
+        "license": {
+          "path": "LICENSE.md",
+          "sha256": "fd801c528f5a772141e12ba9b6b1c6b00988600c79f11a7098a34e79992b21c3",
+          "spdx": "MIT",
+          "text": "Copyright (c) 2020 Phillip Dupuis\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
+        },
+        "source_sha256": {
+          "pydantic2ts/__init__.py": "dcc90753f8d7c8351968c58aaa0e5025b804981137cbcf993257bcda636ae424",
+          "pydantic2ts/cli/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "pydantic2ts/cli/script.py": "51106ac25f07ee5c6fe24ee2bb74c455aac2cdc0b0b964deddbec7fce1837a29",
+          "setup.py": "6c21d3078a2651197d1e3de3c9aabb7369cd9a4db4906f40a8bdffcdc01f9bd6",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/expected_results/excluding_models/input.py": "eb8adf00974aa07c0791f7ccf8cc58d1bb0da899196e0e7f42bd2a15bb0d588d",
+          "tests/expected_results/generics/input.py": "d488ed3b67f1a968dd14f0038c937e4ad692f9151b232d8970dd68cf1e88205b",
+          "tests/expected_results/single_module/input.py": "eb8adf00974aa07c0791f7ccf8cc58d1bb0da899196e0e7f42bd2a15bb0d588d",
+          "tests/expected_results/submodules/animals/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/expected_results/submodules/animals/cats.py": "f50ef5d6cfb09986199a25755c5356621a627a19a4685aa496940f959d1612a4",
+          "tests/expected_results/submodules/animals/dogs.py": "f3c96ea4909909ceba52929153454222a18bdec72a17a32923e092b018b894bd",
+          "tests/expected_results/submodules/input.py": "23310f385d91cc229716ee7fe6d7d946859f1782451a58506725d2680ca1ccdf",
+          "tests/test_script.py": "19c822573313c5c872b95ca2938be6f4cc03528bcf911afeab52d6d75f6ecb3f"
+        },
+        "tree": {
+          "sha": "2b1e5c23b928be82244c73176d04432590fd9de0",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "2cb29804dc56958c0c2c17ecbf3dcfaf23397b41",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "512f96b2c24cffbbc28f59f3d67070b2bf771944",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/cicd.yml",
+              "sha": "030f4491ea31c674a07538670058df5e4ae90b90",
+              "size": 2450,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "67eb3afde3f1f1af821f4c8679d484b30b289a4d",
+              "size": 2092,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE.md",
+              "sha": "e892dcc242c1b842a2d961048e461a2703d9f4c1",
+              "size": 1057,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "df75293e38087e455c99bf7dae8e233a375b275e",
+              "size": 4745,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "action.yml",
+              "sha": "a0d5e97e2528eb900b9ccaed777331ac5e393652",
+              "size": 3337,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "pydantic2ts",
+              "sha": "3a1a624fd3d5ea19e456edcc3bfeb7ce7d00c504",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "pydantic2ts/__init__.py",
+              "sha": "33ac1c53d4f416a2dafda411077e96f21d22df7a",
+              "size": 60,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "pydantic2ts/cli",
+              "sha": "989933a9c2970cc8a1727131781d73dcf774d828",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "pydantic2ts/cli/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pydantic2ts/cli/script.py",
+              "sha": "24a1a2398433e6f26eb4366deb010bea6f89ae76",
+              "size": 8819,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "d9774685882de78be076d48a8b02952d6d227de9",
+              "size": 1368,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "a3450a18d5be3ca4b6daaf24603c1a17242bb342",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/expected_results",
+              "sha": "ce8c2588c6a74d84cd77cc437c39fcff016438f8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/expected_results/excluding_models",
+              "sha": "105afd79267714a33b5b9260a57bd151590a00e2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected_results/excluding_models/input.py",
+              "sha": "e37ee0581f0de59298680d3a4761556aee98eaee",
+              "size": 304,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected_results/excluding_models/output.ts",
+              "sha": "451bb733778a9bdaa0e11b35d57ca7c316c4091a",
+              "size": 311,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/expected_results/generics",
+              "sha": "9030d4c696ca5fec1155e54a49ae2f1c445dd59e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected_results/generics/input.py",
+              "sha": "a37bc552019bea113abcddd162717d6f3f51ee05",
+              "size": 1249,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected_results/generics/output.ts",
+              "sha": "5da26240c3a7c2ac8ad0848cdfd35579673f2ea6",
+              "size": 785,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/expected_results/single_module",
+              "sha": "8424d1c2504dc618030e5aea452e316e9b75c64d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected_results/single_module/input.py",
+              "sha": "e37ee0581f0de59298680d3a4761556aee98eaee",
+              "size": 304,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected_results/single_module/output.ts",
+              "sha": "4defc904934be8c1576e30bad92e5a76472dfc72",
+              "size": 465,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/expected_results/submodules",
+              "sha": "f3e9c1e3387f888c5de26874ed971be59f63d673",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/expected_results/submodules/animals",
+              "sha": "00950593d01b14035f1bf11447e996f2ce651268",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected_results/submodules/animals/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected_results/submodules/animals/cats.py",
+              "sha": "3db89d3d2539fbccbd9296ebe962142ecff83743",
+              "size": 325,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected_results/submodules/animals/dogs.py",
+              "sha": "07ec007fe666d42bbefa8fbe13a62734633cbf8a",
+              "size": 267,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected_results/submodules/input.py",
+              "sha": "c769f5c731bc84decee162bb9ea978a7ecac2985",
+              "size": 206,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected_results/submodules/output.ts",
+              "sha": "3091266762f3826a865502900cc5383e8f6b88a7",
+              "size": 626,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_script.py",
+              "sha": "39f4bbb0ed6ea3e5c4770dda4f8de275571e03c4",
+              "size": 4149,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA4NGU4NGMwMzc2ZDYxNDc2M2E1M2NmYzY4Njc5Yzc4MDkwODAxZGQ1CnBhcmVudCA2NWY4YWFlZGU5ZGMyNzdjZDc5ZDE4Y2RiOTFjMzM2ZDU1MzdkZTJmCmF1dGhvciBQYXVsaXVzIFB1b2TFvmnFq25hcyA8cGF1bGl1c3A3QGdtYWlsLmNvbT4gMTY2MTgxNTM1NyArMDMwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE2NjE4MTUzNTcgLTA0MDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzQmNCQUFCQ0FBUUJRSmpEVW85Q1JCSzdoajRPdjNySXdBQVFwRUlBRGRORDNQZHVhUFlPR0VXSXZkMkpXU2cKIDNGK0hTbWRGcWI2QmJwdzVaVDRKTDc0bUF5VTdIOHRwV2JaV2MrajZURWJtbkFHZ3ZaUUZJT05wakdldVVGN20KIE9HNHBvYXRjNWZEUmtzUU9BZnpVbE1panVHRDNDVkZ2dnUzN1plaWlkNkdqSXBmOWNoMnR2cWpuZ1VPZXY4aEYKIEpmTGs4VVhvUWZiTlZqSFpiNjZTZ1F5ZHNvdW1zU2QyclZqMnFSdmVUSUFvb0RUSnhPTEFJWUllbDZ5bzRzWnkKIHlSZHpZejdDWUl3eDc5RzJveks1aitxVFBDOFlWNEtGd0JpOWozT24yOXNlREYzU3JkNkJaS0k2SGZnOEZra1kKIENscE81QzNiZ0VKeVdrQkh2WXZiZm50YjR6aXNqejNjV1krTFlIc1NjUTBhZFgrUHFvekNoTDNVTys0UUdxaz0KID1lVzhDCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKQ2hlY2sgd2hldGhlciBqc29uMnRzIGV4aXRlZCB3aXRob3V0IGFueSBlcnJvcnMgYmVmb3JlIHByb2Nlc3NpbmcgdGhlIGdlbmVyYXRlZCB0cyBmaWxlICgjMTQpCgoqIFdoZW4gYSBnZW5lcmF0ZWQgdHMgZmlsZSBhbHJlYWR5IGV4aXN0cyBidXQganNvbjJ0cyBmYWlscyB0byB3cml0ZSBhIG5ldyBmaWxlIGR1ZSB0byB3aGF0ZXZlciByZWFzb24gJ3JlbW92ZV9tYXN0ZXJfbW9kZWxfZnJvbV9vdXRwdXQnIGlzIHN0aWxsIGNhbGxlZCwgdGhpcyByZXN1bHRzIGluIGEgY29uZnVzaW5nIGVycm9yIG1lc3NhZ2UuIEluc3RlYWQgY2hlY2sgZXhpdCBjb2RlIG9mIGpzb24ydHMgYW5kIG91dHB1dCBpdCB0byBsb2cu",
+      "receipt": {
+        "commit": {
+          "message": "Check whether json2ts exited without any errors before processing the generated ts file (#14)\n\n* When a generated ts file already exists but json2ts fails to write a new file due to whatever reason 'remove_master_model_from_output' is still called, this results in a confusing error message. Instead check exit code of json2ts and output it to log.",
+          "parents": [
+            {
+              "sha": "65f8aaede9dc277cd79d18cdb91c336d5537de2f"
+            }
+          ],
+          "sha": "c2b747355cae2567bb50330d9283521f16ea75fa",
+          "tree": {
+            "sha": "84e84c0376d614763a53cfc68679c78090801dd5"
+          }
+        },
+        "license": {
+          "path": "LICENSE.md",
+          "sha256": "fd801c528f5a772141e12ba9b6b1c6b00988600c79f11a7098a34e79992b21c3",
+          "spdx": "MIT",
+          "text": "Copyright (c) 2020 Phillip Dupuis\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
+        },
+        "source_sha256": {
+          "pydantic2ts/__init__.py": "dcc90753f8d7c8351968c58aaa0e5025b804981137cbcf993257bcda636ae424",
+          "pydantic2ts/cli/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "pydantic2ts/cli/script.py": "cd02dd665e9a548993efee000b62d9ab9114ac9c8e2641853d85b08257f7a1fd",
+          "setup.py": "6c21d3078a2651197d1e3de3c9aabb7369cd9a4db4906f40a8bdffcdc01f9bd6",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/expected_results/excluding_models/input.py": "eb8adf00974aa07c0791f7ccf8cc58d1bb0da899196e0e7f42bd2a15bb0d588d",
+          "tests/expected_results/generics/input.py": "d488ed3b67f1a968dd14f0038c937e4ad692f9151b232d8970dd68cf1e88205b",
+          "tests/expected_results/single_module/input.py": "eb8adf00974aa07c0791f7ccf8cc58d1bb0da899196e0e7f42bd2a15bb0d588d",
+          "tests/expected_results/submodules/animals/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/expected_results/submodules/animals/cats.py": "f50ef5d6cfb09986199a25755c5356621a627a19a4685aa496940f959d1612a4",
+          "tests/expected_results/submodules/animals/dogs.py": "f3c96ea4909909ceba52929153454222a18bdec72a17a32923e092b018b894bd",
+          "tests/expected_results/submodules/input.py": "23310f385d91cc229716ee7fe6d7d946859f1782451a58506725d2680ca1ccdf",
+          "tests/test_script.py": "19c822573313c5c872b95ca2938be6f4cc03528bcf911afeab52d6d75f6ecb3f"
+        },
+        "tree": {
+          "sha": "84e84c0376d614763a53cfc68679c78090801dd5",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "2cb29804dc56958c0c2c17ecbf3dcfaf23397b41",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "512f96b2c24cffbbc28f59f3d67070b2bf771944",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/cicd.yml",
+              "sha": "030f4491ea31c674a07538670058df5e4ae90b90",
+              "size": 2450,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "67eb3afde3f1f1af821f4c8679d484b30b289a4d",
+              "size": 2092,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE.md",
+              "sha": "e892dcc242c1b842a2d961048e461a2703d9f4c1",
+              "size": 1057,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "df75293e38087e455c99bf7dae8e233a375b275e",
+              "size": 4745,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "action.yml",
+              "sha": "a0d5e97e2528eb900b9ccaed777331ac5e393652",
+              "size": 3337,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "pydantic2ts",
+              "sha": "b1ccda35183fa169a90c51899d4a35018dea5a1a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "pydantic2ts/__init__.py",
+              "sha": "33ac1c53d4f416a2dafda411077e96f21d22df7a",
+              "size": 60,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "pydantic2ts/cli",
+              "sha": "a28e5f59b19fad2df9bf2b6dea95e3b80e212cb8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "pydantic2ts/cli/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pydantic2ts/cli/script.py",
+              "sha": "8f991ef723266a818fc4ee5a820e48d0ea8d2642",
+              "size": 8985,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "d9774685882de78be076d48a8b02952d6d227de9",
+              "size": 1368,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "a3450a18d5be3ca4b6daaf24603c1a17242bb342",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/expected_results",
+              "sha": "ce8c2588c6a74d84cd77cc437c39fcff016438f8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/expected_results/excluding_models",
+              "sha": "105afd79267714a33b5b9260a57bd151590a00e2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected_results/excluding_models/input.py",
+              "sha": "e37ee0581f0de59298680d3a4761556aee98eaee",
+              "size": 304,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected_results/excluding_models/output.ts",
+              "sha": "451bb733778a9bdaa0e11b35d57ca7c316c4091a",
+              "size": 311,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/expected_results/generics",
+              "sha": "9030d4c696ca5fec1155e54a49ae2f1c445dd59e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected_results/generics/input.py",
+              "sha": "a37bc552019bea113abcddd162717d6f3f51ee05",
+              "size": 1249,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected_results/generics/output.ts",
+              "sha": "5da26240c3a7c2ac8ad0848cdfd35579673f2ea6",
+              "size": 785,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/expected_results/single_module",
+              "sha": "8424d1c2504dc618030e5aea452e316e9b75c64d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected_results/single_module/input.py",
+              "sha": "e37ee0581f0de59298680d3a4761556aee98eaee",
+              "size": 304,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected_results/single_module/output.ts",
+              "sha": "4defc904934be8c1576e30bad92e5a76472dfc72",
+              "size": 465,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/expected_results/submodules",
+              "sha": "f3e9c1e3387f888c5de26874ed971be59f63d673",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/expected_results/submodules/animals",
+              "sha": "00950593d01b14035f1bf11447e996f2ce651268",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected_results/submodules/animals/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected_results/submodules/animals/cats.py",
+              "sha": "3db89d3d2539fbccbd9296ebe962142ecff83743",
+              "size": 325,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected_results/submodules/animals/dogs.py",
+              "sha": "07ec007fe666d42bbefa8fbe13a62734633cbf8a",
+              "size": 267,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected_results/submodules/input.py",
+              "sha": "c769f5c731bc84decee162bb9ea978a7ecac2985",
+              "size": 206,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected_results/submodules/output.ts",
+              "sha": "3091266762f3826a865502900cc5383e8f6b88a7",
+              "size": 626,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_script.py",
+              "sha": "39f4bbb0ed6ea3e5c4770dda4f8de275571e03c4",
+              "size": 4149,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

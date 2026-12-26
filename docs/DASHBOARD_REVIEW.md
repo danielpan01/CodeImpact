@@ -59,70 +59,185 @@ have a single-sided range. These additions use the existing schema 2.0 and
 
 ## Compare two experimental results
 
-In a second terminal at the repository root, export a local comparison.
+Use **Compare experiments** in the dashboard footer or open the
+[local comparison viewer](http://127.0.0.1:5173/?compare) with `make dev`
+running. This separate workspace reads one chosen JSON file in memory. It
+makes no API request, uploads no data and writes no experiment results to
+the review plan. Returning to **Dashboard** leaves this comparison.
+
+### Export a case
+
+In a second terminal at the repository root, run the following command.
+
+```sh
+make export-semantic-comparison CASE=aiohttp_methods REFERENCE=receivers CANDIDATE=combined POOL=unchanged BUDGET=all OUTPUT=aiohttp.json
+```
+
+Choose **Open comparison** and select `aiohttp.json`. The export creates
+a new file. Choose a fresh name if one already exists, or omit `OUTPUT` for
+standard output. The defaults are `recv_document`, `receivers`, `combined`,
+`unchanged` and `all`. Change the pool to `whole_head` to include edited
+tests. The selected budget sets the initial view.
+
+These **draft labels** come from source review. Affected means the reviewed
+test depends on the edit under the documented assumptions. It does not
+predict a failure. This viewer neither promotes an experiment nor changes
+any recommendations made by the production analyzer. Keep running the full
+suite.
+
+### From a count to a source operation
+
+1. In the aiohttp example, **All** shows 31 affected picks on the reference
+   side and 33 on the candidate side. Choose **Recovered**. Open
+   `tests/test_client.py::test_add_trace_request_ctx`. Its candidate rank
+   is 26. `test_additional_params` is 27. At **10** both still fall outside
+   the budget. Use **Missed** to see affected tests the candidate misses.
+   Return to **All** and **Recovered** to inspect the full-order gain.
+2. Read the decision and any assumptions above the path. The first new path
+   goes through `RetryClient.__init__`, `ExponentialRetry.__init__` and
+   `RetryOptionsBase.__init__`. The changed assignment at
+   `aiohttp_retry/retry_options.py:35` normalizes methods in the head.
+   Constructor setup under the recorded aiohttp 3.9.5 driver is sufficient
+   here. The path makes no claim that the registered callback runs.
+3. Expand **Source locations**, then a **Before** or **After** entry.
+   Each step runs from caller to dependency. **Base operations** and
+   **Head operations** list additional recorded checks. A site number
+   identifies an entry in that revision's evidence. Cross-check each
+   range in the corresponding snapshot. The two columns stack on phones.
+4. Use **Back to test** or Escape in the details to close the proof, restore
+   keyboard focus and keep the page, search, filter and budget. On a test
+   summary, use the arrow keys to move up and down the current page, Home
+   and End to jump to its ends, and Enter or Space to open a row. Use
+   **Previous** and **Next** to change pages. Search accepts any portion
+   of a stable ID, including the file path.
+
+### Reading the filters
+
+Rank arrows compare the complete orders for this pool. A dash indicates
+no rank. Setting **Budget** to 1, 3, 5, 10 or All changes the selected
+sets and their metrics. It keeps the original file order for browsing.
+Search and **Show tests** narrow the list without changing the metrics.
+
+| Question | Control and interpretation |
+| --- | --- |
+| Who entered or left the budget? | **Selection changed**, **Entered** or **Left selection**. Both sides can still rank a test that changed sides of the cutoff. |
+| Which tests gained or lost a rank entirely? | **New recommendations** or **No longer recommended**. The latter is also the **Removed** shortcut, independent of the cutoff. |
+| Who lost a slot to another pick? | **Displaced** requires a reference pick and an existing candidate rank below this cutoff. |
+| Where did the affected count move? | **Recovered** shows candidate picks the reference missed. **Missed** includes affected tests outside both selections. |
+| What remains unknown? | **Uncertain** and **Candidate unclassified** inspect distinct groups of candidate picks. **How to read these results** shows both engines' breakdowns and unused slots. |
+| Did the explanation improve at the same rank? | **Evidence changed** compares recorded reasons, path revisions and edge identities. Compare both witnesses, then use **Rank changed** to see any movement separately. |
+
+Precision is affected picks divided by classified picks. Recall is
+affected picks divided by all affected tests in the pool. A dash in a
+ratio means its denominator is zero. For `scrapedo_hooks` at All, nine
+uncertain selections count toward the 33 candidate picks but stay out of
+the precision denominator of 24. Reading only the smaller count would
+obscure those nine unresolved judgments.
+
+### Source history and missing evidence
+
+The semantic export accepts reference or candidate names `shipped`,
+`async`, `policy`, `transfer`, `http`, `scope`, `package`, `batch`,
+`exported`, `arguments`, `receivers`, `safety`, `receiver`, `parser`,
+`exception`, `prerequisite`, `isolation`, `factory`, `bypass`,
+`dependencies`, `ranking` and `combined`. `receivers` names the preceding
+combined experiment. The singular `receiver` names the isolated successor
+rule. `combined` in a semantic export names the new experiment. Check the
+format and evidence sources under **How to read these results** when
+comparing files from different releases.
+
+```sh
+make export-semantic-comparison CASE=humanize_private REFERENCE=http CANDIDATE=scope OUTPUT=humanize.json
+make export-semantic-comparison CASE=recv_nested REFERENCE=receivers CANDIDATE=combined OUTPUT=nested.json
+make export-semantic-comparison CASE=arg_bencode REFERENCE=shipped CANDIDATE=receivers OUTPUT=history.json
+```
+
+- In `humanize.json`, filter **Evidence changed** and search
+  `test_date_and_delta`. Rank 16 remains rank 16. The HTTP path continued
+  to the module. The scope repair stops at `_date_and_delta`. Check
+  `tests/test_time.py` lines 70 and 73 against `src/humanize/time.py`
+  lines 65–87 before and 67–87 after. The stronger explanation leaves the
+  draft unaffected judgment intact.
+- In `nested.json`, choose **Removed**. The first key in
+  `TestParser.test_is_valid_wrong` fails the length check in
+  `nested_multipart_parser/parser.py:26` in both revisions. The handler
+  catches the exception before the setter. **Withheld evidence** shows
+  the earlier conservative path with no candidate rank. An earlier module
+  endpoint alone would not establish that bypass.
+- In `history.json`, the old shipped order exists for a case captured later.
+  **Historical witness unavailable** identifies the gap. No later path is
+  substituted. A missing archive differs from an available archive that
+  records no recommendation.
+
+### Existing HTTP files
+
+The original draft `impact-comparison-v1` exports still open. Try this
+in the same viewer.
 
 ```sh
 make compare-impact CASE=httpx_retry_sleep REFERENCE=transfer CANDIDATE=combined BUDGET=5 POOL=unchanged FORMAT=json > comparison.json
 ```
 
-Follow **Compare experiments** in the dashboard footer or open
-[the read-only viewer](http://127.0.0.1:5173/?compare) directly. Choose
-**Open comparison** and select the JSON. This view loads separately from
-the analysis workspace. It makes no API requests and performs no analysis.
-It reads only the chosen file, in memory. No experiment data is uploaded
-or stored in the review plan.
-
-- Compare the two engines' pick and miss counts for the chosen case, pool
-  and budget. All source labels remain drafts. They do not establish runtime
-  failures, independent review or the accuracy of a user's own analysis.
-- Use **Show tests** to isolate changes in rank, tests entering or leaving
-  the budget, or draft affected tests the candidate missed. A rank refers to
-  the full list for that pool. A dash means the engine did not recommend
-  the test. An affected test can be missed at this budget and still have a
-  rank below the cutoff.
-- Within **Left selection**, **Displaced** means the test still has a
-  candidate rank outside the budget. **No longer recommended** means that
-  the candidate has no rank for the test.
-- Search by test or file, then expand a result to compare the two evidence
-  paths, recorded operations and any exit explanation. Read the side-by-side
-  columns on a desktop or scroll through the stacked phone view.
-- For the example above, search `::test_failed_request`. Follow **Source
-  locations** on each side and expand **Before** or **After** for the exact
-  caller and target ranges. **Base operations** and **Head operations** show
-  where each engine recorded retry behavior. A missing proof leaves that
-  behavior unknown.
-
-In the pinned HTTPX comparison the failed request moves from rank 51 to
-rank 2. The earlier path stops at the test module. The candidate follows
-`RetryTransport.handle_request`, `RetryTransport._retry_operation` and
-`Retry.sleep`. Both engines still pick five draft affected tests and miss
-45 at this budget. The stronger path changes what the reviewer sees first
-without increasing the top-five affected count for this case.
+Search `::test_failed_request`. The test moves from rank 51 to rank 2.
+The earlier path stops at the test module. This file's HTTP candidate
+follows `RetryTransport.handle_request`, `RetryTransport._retry_operation`
+and `Retry.sleep`. Both sides still pick five draft affected tests and miss
+45 at this budget. The stronger path changes which tests the reviewer
+sees first.
 
 ### Local file checks
 
-The separate viewer accepts UTF-8 `impact-comparison-v1` JSON with draft
-review metadata. It rejects files over 8 MiB before reading them. Display
-limits are 10,000 rows, 128 symbols per evidence path, 256 source locations
-per edge per revision, 64 operation locations per revision and 2,048
-characters per displayed JSON text field. Twenty-five results render per
-page. The limits bound local display work and do not alter the analyzer's
-ingestion limits.
+The new `semantic-comparison-v1` format carries one case, one pool, two
+complete orders expressed as row ranks, counts at all five budgets and
+only the evidence used in this comparison. Each arm has a separate edge
+table. Records refer to stable test IDs, archived or active paths, changed
+targets, operation ranges and revision bounds. The Python exporter checks
+the pinned input and snapshot identities. The browser does not fetch
+snapshots or load the evaluator matrix.
 
-The browser checks engine names, labels, unique test IDs, contiguous ranks,
-budget membership, pick lists and classification counts, precision and recall
-fractions, evidence start IDs, distances, typed caller-to-dependency edges,
-revision labels and ordered positive source ranges. An edge ID must always
-identify the same source, target and kind. Both sides must agree on direct
-edits. Comparing an engine with itself requires matching details for each
-test. Locations must use relative Python file paths. The viewer checks the
-fields used for display. It cannot authenticate a file, verify the original
-source or establish that an inventory is exhaustive. Use the offline evaluation
-and comparison commands to check the original evidence and receipts. A
-failed import keeps the previous comparison visible and returns focus to
+Both formats require draft metadata and UTF-8 JSON. The viewer rejects
+files over 8 MiB before reading them. Display limits are 10,000 rows,
+128 symbols per path, 256 locations per edge per revision, 64 operation
+sites per revision and 2,048 UTF-16 code units per displayed JSON text field.
+Twenty-five results render per page. Only the expanded row builds evidence
+panels. Source locations render when opened.
+
+The browser independently validates engine names, labels, unique IDs,
+contiguous ranks, membership, per-label totals and paths. For legacy files
+it checks the recorded picks and fractions. For semantic files it verifies
+all five sets of counts, revision-specific source bounds, active versus
+withheld states and evidence attachment. The exporter and reader require
+every final edge to point to the exact changed definition range in each
+revision where that edge appears. An edge ID must identify one
+caller, dependency and kind. On local origins with Web Crypto, imports
+also check each semantic edge's SHA-256 identity. Self-comparisons must
+agree. Invalid imports keep the last valid results and return focus to
 **Open comparison**.
 
-## Screenshots
+Paths and line counts help inspect a file. Its own metadata cannot
+authenticate its origin, establish exhaustive coverage or verify actual
+source contents. Use the offline checks against the pinned data. Private
+paths and test names remain visible to anyone you share the file with.
+
+## Semantic review screenshots
+
+These Chromium captures come from the production web build. Use the
+first export command with the indicated case and a new filename, except
+where the engine names differ. All use unchanged tests and All ranks.
+The large example uses an authored fixture for browser testing only.
+
+| Capture | Reproduce and inspect |
+| --- | --- |
+| [Desktop overview](images/semantic-flow/overview.png) | `scrapedo_hooks` shows 75 → 33 recommendations. All 20 draft affected picks remain. |
+| [Changed recommendations in dark mode](images/semantic-flow/changes.png) | `riprova_timeout` → **Selection changed** isolates 41 removals, retaining nine affected picks. |
+| [Before and after locations](images/semantic-flow/source.png) | `humanize_private`, `http` → `scope`, **Evidence changed**, `test_date_and_delta`. Expand both revisions of step 1 on each side. |
+| [Affected recovery](images/semantic-flow/recovery.png) | `aiohttp_methods` → **Recovered** → `test_add_trace_request_ctx`. |
+| [Withheld path](images/semantic-flow/withheld.png) | `recv_nested` → **Removed** → `TestParser.test_is_valid_wrong`. |
+| [Tablet diagnostic](images/semantic-flow/tablet.png) | `recv_document` → `test_dump_encoding`. The writer loop has ranges, but parsing can fail before the writer. The path stays conservative. |
+| [Phone in dark mode](images/semantic-flow/phone.png) | `recv_number` → **Removed** → `test_json5_to_json`. Compare stacked evidence and scroll to **Back to test**. |
+| [10,000 rows](images/semantic-flow/large.png) | Search for `test_line_398` in the [generated comparison](../web/tests/semantic-large.spec.ts). Eleven matching tests keep their full ranks. |
+
+## Earlier dashboard screenshots
 
 The links open full-size Chromium captures. The checkout, Cachetools and
 mixed-revision examples use pinned visual fixtures with a fixed 12.5 ms
@@ -165,6 +280,155 @@ Chromium in both themes with pinned local data and no external network.
 Automated axe checks cover the enabled WCAG 2.0, 2.1 and 2.2 A/AA rules.
 They cannot establish full accessibility or replace assistive technology
 testing by people.
+
+### Semantic workspace verification
+
+From the merged receiver baseline `546d38be3efd01bbb9186440df8de4a9e0485aaa`,
+the behavioral matrix grew from 333 to 362 checks. The literal
+`npm run test:e2e` command ran `PLAYWRIGHT_BROWSERS_PATH=0 playwright test`
+with three workers, no filters and zero retries. Chromium desktop and
+Pixel 7 emulation each went from 99 to 109, including six new parser tests
+per profile and a large-file workflow. Firefox desktop, WebKit desktop and
+WebKit iPhone 13 emulation each went from 45 to 48. These are browser
+profiles and emulations on an ARM64 Mac with Node 24.2.0 and Playwright
+1.65.0. The quality checks used the pinned Linux ARM64 Chromium
+158.0.8127.18 image and one worker with `DOCKER_CONTEXT=colima-codeimpact`.
+
+| Command from `web` | Exit | Wall time | Result |
+| --- | ---: | ---: | --- |
+| `npm run format:check` | 0 | 1.716 s | Prettier passed |
+| `npm run build` | 0 | 3.783 s | TypeScript and Vite passed. Comparison JS stayed a separate 30.07 kB chunk, 10.01 kB gzip. |
+| `npm run test:e2e` | 0 | 291.34 s | 362 passed |
+| `npm run quality:container -- visual` | 0 | 57.382 s | 23 of 23 matched |
+| `npm run quality:container -- a11y` | 0 | 231.31 s | 76 of 76 passed, up from 72 with four new open withheld-path scans |
+| `npm run quality:container -- visual` after deferring location rendering | 0 | 61.070 s | 23 of 23 matched |
+| `npm run quality:container -- a11y --grep 'comparison\|evidence'` | 0 | 58.442 s | 16 targeted checks passed after deferring locations and reflowing long fractions |
+
+The browser test server logged the existing Starlette test client
+deprecation warning and Node color-setting warnings. Docker reported a
+legacy builder deprecation. Browser launches initially failed under the
+host sandbox. The successful runs used authorized native browser execution.
+No assertion, visual tolerance or retry policy changed to accommodate
+a failure.
+
+### Import and interaction measurements
+
+The [stress test](../web/tests/semantic-large.spec.ts) creates 10,000
+rows, 3,997 ranked recommendations per side and one 128-symbol path.
+Its 6,572,043-byte JSON includes synthetic evidence. Trailing JSON
+whitespace brings the input to exactly 8,388,608 bytes. The test checks
+that just 25 results mount and no proof or location text mounts before
+its disclosure opens. It reaches the last step, closes it with Escape,
+finds a test on the last page and changes the budget. A subsequent
+invalid UTF-8 file leaves the active page and budget intact.
+
+| Single observation in the full behavioral run | Import | Search | Next page |
+| --- | ---: | ---: | ---: |
+| Desktop Chromium | 1,107 ms | 52 ms | 61 ms |
+| Chromium with Pixel 7 emulation | 1,028 ms | 53 ms | 113 ms |
+
+Times run from Playwright's file assignment, search fill or click to the
+matching visible result count. They include browser automation and
+concurrent test load. The file read is asynchronous. Decoding, parsing
+and structural validation still run on the browser's main thread and
+can briefly block interaction near the limit. For a repeat, run
+`npm run test:e2e -- semantic-large.spec.ts` and read the logged times.
+These measurements do not estimate inference latency.
+
+The separate production-build captures used a local Vite preview and
+Chromium 158.0.8127.18. The seven development exports ranged from 5,745
+to 200,873 bytes. Re-exporting all seven from the sealed study reproduced
+their input files byte for byte in 72.84 s. All eight PNGs match the
+inspected captures. Time from assigning each file to a visible case heading
+ranged from 40 to 140 ms. Selecting **Recovered** and opening the first
+aiohttp result took 171 ms. The 8 MiB authored example opened in 282 ms
+and filtering to eleven results took 41 ms. These are individual runs
+with different instrumentation from the behavioral suite. All captures
+were inspected at their rendered sizes, including a further 320 px
+large-report layout. The browser checks found no page errors, API
+requests, external requests or horizontally clipped controls.
+
+### What the checks caught
+
+- The initial UI lacked the recovery filter. The first focused pass
+  after implementation had 25 successes and five failures. All five
+  profiles showed six pixels of overflow at 320 px. Tightening the
+  comparison header and giving the filter the full phone width resolved
+  it. A 17-check rerun passed. The large phone capture later showed
+  fractions breaking mid-number. The metrics now use a second row on
+  narrow screens for inventories of 100 tests or more.
+- The deep-path check found 254 hidden paragraphs already mounted before
+  any location was opened. Deferring each revision's text removed that
+  work. Focus and access to the last step remained intact. The focused
+  browser and parser rerun passed all 16 checks.
+- Existing Linux desktop and phone captures differed by 56,279 and
+  76,860 pixels. Inspection confirmed the integrated metrics, budget
+  controls, filters, test labels, dual evidence headings and return
+  control. The phone capture grew from 1,337 to 1,682 pixels in height.
+  Only those two captures were recorded under the new `semantic-`
+  prefix. Each matched its reviewed image byte for byte. The earlier
+  images and the other 21 baseline selections remain intact.
+- The exporter initially missed archived withheld paths. A development
+  compatibility pass then found four module-scope rows whose stored
+  table preceded the exclusions. The adapter now applies the frozen
+  removals and Humanize repairs. It also uses the explicit shipped and
+  HTTP records from the module-scope screen. An initial browser parser
+  pass rejected ten such supplemental projections. Only those two
+  engine names gained that additional allowed source.
+- For the development compatibility pass, 12 engine pairs covered
+  all 22 names on 408 cases at whole head and All. Streaming the compact
+  Python outputs through the bundled TypeScript file reader accepted
+  4,896 of 4,896 comparisons in 23.103 s, including 27,432 row
+  presentations and 148 arm appearances with no archived evidence.
+  These are repeated projections of the same cases. They provide no
+  new evidence about predictive accuracy. The local exporter tests
+  passed 25 of 25 in 4.057 s with
+  `.venv/bin/pytest --no-cov -q tests/test_semantic_export.py` from
+  the repository root. The CLI tests use a controlled receipt loader.
+
+### Sealed report compatibility
+
+After the study was sealed, the exporter read the verified report and
+source pairs for all 426 cases. The check streamed each `whole_head`,
+`all` export as a UTF-8 file through the bundled TypeScript
+`readComparison` function. **All 5,538 files passed in 76.67 s**. This
+checks the file contract under concurrent verification load. It does
+not measure analyzer performance.
+
+| Cases | Comparisons | Row presentations | Sides with unavailable archives |
+| --- | ---: | ---: | ---: |
+| 408 development | 5,304 | 29,718 | 164 |
+| 18 fresh | 234 | 5,954 | 180 |
+| **426 total** | **5,538** | **35,672** | **344** |
+
+The 13 comparisons per case covered all 22 engine names. The historical
+pairs were `shipped → async`, `policy → transfer`, `http → scope`,
+`package → batch`, `exported → arguments` and `arguments → receivers`.
+The remaining pairs were `receiver → parser`, `exception → prerequisite`,
+`isolation → factory`, `bypass → safety`, `dependencies → ranking`,
+`receivers → combined` and `shipped → combined`. The two comparisons
+to the combined successor had evidence archives for both sides on every
+fresh case. The largest file was 228,090 bytes for `scrapedo_hooks`
+with `shipped → combined`. A missing archive counts once per appearance
+in a comparison, regardless of the number of rows.
+
+To repeat the browser spot check from the repository root, run
+
+```sh
+make export-semantic-comparison CASE=sem_binary REFERENCE=shipped CANDIDATE=combined POOL=whole_head BUDGET=all OUTPUT=binary.json
+```
+
+Open `binary.json` and search for `test_byte_only_message`. On the local
+Chromium production build the 57,078-byte file opened in 131 ms. Both
+engines picked 20 of 48 tests, including the three draft affected tests.
+The selected test retained rank 1 and the conservative path ending at
+`bytechomp/data_descriptor.py::<module>`. **Unsupported argument path**
+explains why the candidate stopped there. Escape returned focus to the
+test summary and Enter reopened the same details.
+
+## Archived HTTP dashboard verification
+
+The remaining log records the earlier HTTP milestone and its concurrency follow-up.
 
 ### Coverage change
 
@@ -273,7 +537,7 @@ TypeScript parser. Both pools, five budgets and three pairings
 second check exited 0 in 9.367 s. These checks cover input compatibility
 only. They supply no additional accuracy or independent-validation evidence.
 
-## Default concurrency verification
+### Default concurrency verification
 
 The unchanged `npm run test:e2e` command initially ran in a sandbox
 that prevented Chromium and WebKit launches. It exited 1 after

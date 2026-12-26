@@ -66,6 +66,7 @@ export default defineConfig({
       testMatch: [
         "**/release.spec.ts",
         "**/impact.spec.ts",
+        "**/comparison-review.spec.ts",
         "**/saved-report.spec.ts",
         "**/pilot.spec.ts",
         "**/diagnostics.spec.ts",
@@ -77,6 +78,7 @@ export default defineConfig({
       testMatch: [
         "**/release.spec.ts",
         "**/impact.spec.ts",
+        "**/comparison-review.spec.ts",
         "**/saved-report.spec.ts",
         "**/pilot.spec.ts",
         "**/diagnostics.spec.ts",
@@ -88,6 +90,7 @@ export default defineConfig({
       testMatch: [
         "**/release.spec.ts",
         "**/impact.spec.ts",
+        "**/comparison-review.spec.ts",
         "**/saved-report.spec.ts",
         "**/pilot.spec.ts",
         "**/diagnostics.spec.ts",

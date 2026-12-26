@@ -241,6 +241,20 @@ jobs:
         run: make evaluate-setup-properties
       - name: Compare specific and fallback paths at fixed budgets
         run: make evaluate-evidence-priority
+  semantic-flow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: make setup-python
+      - name: Compare both file orders, seeds and reconstruction modes
+        run: make verify-semantic-determinism
+      - name: Verify decision audit and compact export
+        run: |
+          make audit-semantic-flow
+          make export-semantic-comparison CASE=recv_number OUTPUT="$RUNNER_TEMP/semantic.json"
   retry:
     runs-on: ubuntu-latest
     steps:

@@ -1,0 +1,339 @@
+{
+  "change_url": "https://github.com/jamesscottbrown/pyyed/commit/fb888cb3cdad8463b0187303d67feed9f4f26653",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_pyyed.py::test_graph_added_node_has_default_fill",
+        "tests/test_pyyed.py::test_graph_added_node_keeps_custom_fill",
+        "tests/test_pyyed.py::test_multiple_edges",
+        "tests/test_pyyed.py::test_nested_graph_edges",
+        "tests/test_pyyed.py::test_node_already_there_check",
+        "tests/test_pyyed.py::test_node_properties_after_nodes_and_edges_added",
+        "tests/test_pyyed.py::test_numeric_node_ids",
+        "tests/test_pyyed.py::test_uml_node_properties_are_set",
+        "tests/test_pyyed.py::test_uml_stereotype_is_optional"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 9,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_pyyed.py::test_graph_added_node_has_default_fill",
+        "tests/test_pyyed.py::test_graph_added_node_keeps_custom_fill",
+        "tests/test_pyyed.py::test_multiple_edges",
+        "tests/test_pyyed.py::test_nested_graph_edges",
+        "tests/test_pyyed.py::test_node_already_there_check",
+        "tests/test_pyyed.py::test_node_properties_after_nodes_and_edges_added",
+        "tests/test_pyyed.py::test_numeric_node_ids",
+        "tests/test_pyyed.py::test_uml_node_properties_are_set",
+        "tests/test_pyyed.py::test_uml_stereotype_is_optional"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 9,
+      "unparseable_files": []
+    }
+  },
+  "id": "sem_pyyed",
+  "inputs": {
+    "base": {
+      "files": {
+        "demo-group-in-group.py": "import pyyed\n\ng = pyyed.Graph()\n\nn0 = g.add_node(\"node0\")\ngroup1 = g.add_group(\"main1\")\nn11 = group1.add_node(\"node11\")\ngroup12 = group1.add_group(\"sub12\")\nn121 = group12.add_node(\"node121\")\ngroup122 = group12.add_group(\"sub122\")\n\ng.write_graph('test.2.graphml')",
+        "demo.py": "from __future__ import print_function\nimport pyyed\n\ng = pyyed.Graph()\n\ng.add_node('foo', font_family=\"Zapfino\")\ng.add_node('foo2', shape=\"roundrectangle\", font_style=\"bolditalic\",\n           underlined_text=\"true\")\n\ng.add_edge('foo1', 'foo2')\ng.add_node('abc', font_size=\"72\", height=\"100\")\n\ng.add_node('bar', label=\"Multi\\nline\\ntext\")\ng.add_node('foobar', label=\"\"\"Multi\nLine\nText!\"\"\")\n\ng.add_edge('foo', 'foo1', label=\"EDGE!\", width=\"3.0\", color=\"#0000FF\",\n           arrowhead=\"white_diamond\", arrowfoot=\"standard\", line_type=\"dotted\")\n\nprint(g.get_graph())\n\nprint(\"\\n\\n\\n\")\n\ng = pyyed.Graph()\ng.add_node('foo', font_family=\"Zapfino\")\n\ngg = g.add_group(\"MY_Group\", shape=\"diamond\")\ngg.add_node('foo2', shape=\"roundrectangle\", font_style=\"bolditalic\",\n            underlined_text=\"true\")\ngg.add_node('abc', font_size=\"72\", height=\"100\")\n\ng.add_edge('foo2', 'abc')\ng.add_edge('foo', 'MY_Group')\n\nprint(g.get_graph())\n\n\nprint(\"\\n\\n\\n\")\n\ng = pyyed.Graph()\ng.add_node('Car', shape_fill=\"#EEEEEE\",\n           node_type=\"UMLClassNode\",\n           UML={\"attributes\": \"Model\\nManufacturer\\nPrice\",\n                \"methods\": \"getModel()\\ngetManufacturer()\\ngetPrice()\\nsetPrice()\"})\n\ng.add_node('ICar', shape_fill=\"#EEEEEE\",\n           node_type=\"UMLClassNode\",\n           UML={\"stereotype\": \"interface\",\n                \"attributes\": \"\",\n                \"methods\": \"getModel()\\ngetManufacturer()\\ngetPrice()\\nsetPrice()\"})\n\ng.add_node('Vehicle', shape_fill=\"#EEEEEE\", node_type=\"UMLClassNode\")\ng.add_edge('Car', 'Vehicle', arrowhead=\"white_delta\")\ng.add_edge('Car', 'ICar', arrowhead=\"white_delta\", line_type=\"dashed\")\n\n\ng.add_node('This is a note', shape_fill=\"#EEEEEE\", node_type=\"UMLNoteNode\")\n\nprint(g.get_graph())\n",
+        "pyyed/__init__.py": "import sys\nimport xml.etree.ElementTree as ET\nfrom xml.dom import minidom\n\nnode_shapes = [\"rectangle\", \"rectangle3d\", \"roundrectangle\", \"diamond\", \"ellipse\",\n               \"fatarrow\", \"fatarrow2\", \"hexagon\", \"octagon\", \"parallelogram\",\n               \"parallelogram2\", \"star5\", \"star6\", \"star6\", \"star8\", \"trapezoid\",\n               \"trapezoid2\", \"triangle\", \"trapezoid2\", \"triangle\"]\n\nline_types = [\"line\", \"dashed\", \"dotted\", \"dashed_dotted\"]\nfont_styles = [\"plain\", \"bold\", \"italic\", \"bolditalic\"]\n\nlabel_alignments = ['left', 'center', 'right']\n\narrow_types = [\"none\", \"standard\", \"white_delta\", \"diamond\", \"white_diamond\", \"short\",\n               \"plain\", \"concave\", \"convex\", \"circle\", \"transparent_circle\", \"dash\",\n               \"skewed_dash\", \"t_shape\", \"crows_foot_one_mandatory\",\n               \"crows_foot_many_mandatory\", \"crows_foot_many_optional\", \"crows_foot_one\",\n               \"crows_foot_many\", \"crows_foot_optional\"]\n\n\nclass Group:\n    def __init__(self, group_id, parent_graph, label=None, label_alignment=\"center\", shape=\"rectangle\",\n                 closed=\"false\", font_family=\"Dialog\", underlined_text=\"false\",\n                 font_style=\"plain\", font_size=\"12\", fill=\"#FFCC00\", transparent=\"false\",\n                 border_color=\"#000000\", border_type=\"line\", border_width=\"1.0\", height=False,\n                 width=False, x=False, y=False):\n\n        self.label = label\n        if label is None:\n            self.label = group_id\n\n        self.parent = None\n        self.group_id = group_id\n        self.nodes = {}\n        self.groups = {}\n        self.parent_graph = parent_graph\n        self.edges = {}\n        self.num_edges = 0\n\n        # node shape\n        if shape not in node_shapes:\n            raise RuntimeWarning(\"Node shape %s not recognised\" % shape)\n        self.shape = shape\n\n        self.closed = closed\n\n        # label formatting options\n        self.font_family = font_family\n        self.underlined_text = underlined_text\n\n        if font_style not in font_styles:\n            raise RuntimeWarning(\"Font style %s not recognised\" % font_style)\n\n        if label_alignment not in label_alignments:\n            raise RuntimeWarning(\"Label alignment %s not recognised\" % label_alignment)\n\n        self.font_style = font_style\n        self.font_size = font_size\n\n        self.label_alignment = label_alignment\n\n        self.fill = fill\n        self.transparent = transparent\n\n        self.geom = {}\n        if height:\n            self.geom[\"height\"] = height\n        if width:\n            self.geom[\"width\"] = width\n        if x:\n            self.geom[\"x\"] = x\n        if y:\n            self.geom[\"y\"] = y\n\n        self.border_color = border_color\n        self.border_width = border_width\n\n        if border_type not in line_types:\n            raise RuntimeWarning(\"Border type %s not recognised\" % border_type)\n\n        self.border_type = border_type\n\n    def add_node(self, node_name, **kwargs):\n        if node_name in self.parent_graph.existing_entities:\n            raise RuntimeWarning(\"Node %s already exists\" % node_name)\n\n        node = Node(node_name, **kwargs)\n        node.parent = self\n        self.nodes[node_name] = node\n        self.parent_graph.existing_entities[node_name] = node\n        return node\n\n    def add_group(self, group_id, **kwargs):\n        if group_id in self.parent_graph.existing_entities:\n            raise RuntimeWarning(\"Node %s already exists\" % group_id)\n\n        group = Group(group_id, self.parent_graph, **kwargs)\n        group.parent = self\n        self.groups[group_id] = group\n        self.parent_graph.existing_entities[group_id] = group\n        return group\n\n    def is_ancestor(self, node):\n        return node.parent is not None and (\n            node.parent is self or self.is_ancestor(node.parent))\n\n    def add_edge(self,  node1_name, node2_name, **kwargs):\n        # pass node names, not actual node objects\n\n        node1 = self.parent_graph.existing_entities.get(node1_name) or \\\n            self.add_node(node1_name)\n\n        node2 = self.parent_graph.existing_entities.get(node2_name) or \\\n            self.add_node(node2_name)\n\n        # http://graphml.graphdrawing.org/primer/graphml-primer.html#Nested\n        # The edges between two nodes in a nested graph have to be declared in a graph,\n        # which is an ancestor of both nodes in the hierarchy.\n\n        if not (self.is_ancestor(node1) and self.is_ancestor(node2)):\n            raise RuntimeWarning(f\"Group %s is not ancestor of both %s and %s\" % (self.group_id, node1_name, node2_name))\n\n        self.parent_graph.num_edges += 1\n        kwargs['edge_id'] = str(self.parent_graph.num_edges)\n        edge = Edge(node1_name, node2_name, **kwargs)\n        self.edges[edge.edge_id] = edge\n        return edge\n\n    def convert(self):\n        node = ET.Element(\"node\", id=self.group_id)\n        node.set(\"yfiles.foldertype\", \"group\")\n        data = ET.SubElement(node, \"data\", key=\"data_node\")\n\n        # node for group\n        pabn = ET.SubElement(data, \"y:ProxyAutoBoundsNode\")\n        r = ET.SubElement(pabn, \"y:Realizers\", active=\"0\")\n        group_node = ET.SubElement(r, \"y:GroupNode\")\n\n        if self.geom:\n            ET.SubElement(group_node, \"y:Geometry\", **self.geom)\n\n        ET.SubElement(group_node, \"y:Fill\", color=self.fill, transparent=self.transparent)\n\n        ET.SubElement(group_node, \"y:BorderStyle\", color=self.border_color,\n                      type=self.border_type, width=self.border_width)\n\n        label = ET.SubElement(group_node, \"y:NodeLabel\", modelName=\"internal\",\n                              modelPosition=\"t\",\n                              fontFamily=self.font_family, fontSize=self.font_size,\n                              underlinedText=self.underlined_text,\n                              fontStyle=self.font_style,\n                              alignment=self.label_alignment)\n        label.text = self.label\n\n        ET.SubElement(group_node, \"y:Shape\", type=self.shape)\n\n        ET.SubElement(group_node, \"y:State\", closed=self.closed)\n\n        graph = ET.SubElement(node, \"graph\", edgedefault=\"directed\", id=self.group_id)\n\n        for node_id in self.nodes:\n            n = self.nodes[node_id].convert()\n            graph.append(n)\n\n        for group_id in self.groups:\n            n = self.groups[group_id].convert()\n            graph.append(n)\n\n        for edge_id in self.edges:\n            e = self.edges[edge_id].convert()\n            graph.append(e)\n\n        return node\n        # ProxyAutoBoundsNode crap just draws bar at top of group\n\n\nclass Node:\n    def __init__(self, node_name, label=None, label_alignment=\"center\", shape=\"rectangle\", font_family=\"Dialog\",\n                 underlined_text=\"false\", font_style=\"plain\", font_size=\"12\",\n                 shape_fill=\"#FF0000\", transparent=\"false\", border_color=\"#000000\",\n                 border_type=\"line\", border_width=\"1.0\", height=False, width=False, x=False,\n                 y=False, node_type=\"ShapeNode\", UML=False):\n\n        self.label = label\n        if label is None:\n            self.label = node_name\n\n        self.node_name = node_name\n\n        self.node_type = node_type\n        self.UML = UML\n\n        self.parent = None\n\n        # node shape\n        if shape not in node_shapes:\n            raise RuntimeWarning(\"Node shape %s not recognised\" % shape)\n\n        self.shape = shape\n\n        # label formatting options\n        self.font_family = font_family\n        self.underlined_text = underlined_text\n\n        if font_style not in font_styles:\n            raise RuntimeWarning(\"Font style %s not recognised\" % font_style)\n\n        if label_alignment not in label_alignments:\n            raise RuntimeWarning(\"Label alignment %s not recognised\" % label_alignment)\n\n        self.font_style = font_style\n        self.font_size = font_size\n\n        self.label_alignment = label_alignment\n\n        # shape fill\n        self.shape_fill = shape_fill\n        self.transparent = transparent\n\n        # border options\n        self.border_color = border_color\n        self.border_width = border_width\n\n        if border_type not in line_types:\n            raise RuntimeWarning(\"Border type %s not recognised\" % border_type)\n\n        self.border_type = border_type\n\n        # geometry\n        self.geom = {}\n        if height:\n            self.geom[\"height\"] = height\n        if width:\n            self.geom[\"width\"] = width\n        if x:\n            self.geom[\"x\"] = x\n        if y:\n            self.geom[\"y\"] = y\n\n    def convert(self):\n\n        node = ET.Element(\"node\", id=str(self.node_name))\n        data = ET.SubElement(node, \"data\", key=\"data_node\")\n        shape = ET.SubElement(data, \"y:\" + self.node_type)\n\n        if self.geom:\n            ET.SubElement(shape, \"y:Geometry\", **self.geom)\n        # <y:Geometry height=\"30.0\" width=\"30.0\" x=\"475.0\" y=\"727.0\"/>\n\n        ET.SubElement(shape, \"y:Fill\", color=self.shape_fill,\n                      transparent=self.transparent)\n\n        ET.SubElement(shape, \"y:BorderStyle\", color=self.border_color, type=self.border_type,\n                      width=self.border_width)\n\n        label = ET.SubElement(shape, \"y:NodeLabel\", fontFamily=self.font_family,\n                              fontSize=self.font_size,\n                              underlinedText=self.underlined_text,\n                              fontStyle=self.font_style,\n                              alignment=self.label_alignment)\n        label.text = self.label\n\n        ET.SubElement(shape, \"y:Shape\", type=self.shape)\n\n        if self.UML:\n            UML = ET.SubElement(shape, \"y:UML\")  \n\n            attributes = ET.SubElement(UML, \"y:AttributeLabel\", type=self.shape)  \n            attributes.text = self.UML[\"attributes\"]\n\n            methods = ET.SubElement(UML, \"y:MethodLabel\", type=self.shape)  \n            methods.text = self.UML[\"methods\"]\n\n            stereotype = self.UML[\"stereotype\"] if \"stereotype\" in self.UML else \"\"\n            UML.set(\"stereotype\", stereotype)\n\n        return node\n\n\nclass Edge:\n    def __init__(self, node1, node2, label=\"\", arrowhead=\"standard\", arrowfoot=\"none\",\n                 color=\"#000000\", line_type=\"line\", width=\"1.0\", edge_id=\"\"):\n        self.node1 = node1\n        self.node2 = node2\n\n        if not edge_id:\n            edge_id = \"%s_%s\" % (node1, node2)\n        self.edge_id = str(edge_id)\n\n        self.label = label\n\n        if arrowhead not in arrow_types:\n            raise RuntimeWarning(\"Arrowhead type %s not recognised\" % arrowhead)\n\n        self.arrowhead = arrowhead\n\n        if arrowfoot not in arrow_types:\n            raise RuntimeWarning(\"Arrowfoot type %s not recognised\" % arrowfoot)\n\n        self.arrowfoot = arrowfoot\n\n        if line_type not in line_types:\n            raise RuntimeWarning(\"Line type %s not recognised\" % line_type)\n\n        self.line_type = line_type\n\n        self.color = color\n        self.width = width\n\n    def convert(self):\n        edge = ET.Element(\"edge\", id=str(self.edge_id), source=str(self.node1), target=str(self.node2))\n        data = ET.SubElement(edge, \"data\", key=\"data_edge\")\n        pl = ET.SubElement(data, \"y:PolyLineEdge\")\n\n        ET.SubElement(pl, \"y:Arrows\", source=self.arrowfoot, target=self.arrowhead)\n        ET.SubElement(pl, \"y:LineStyle\", color=self.color, type=self.line_type,\n                      width=self.width)\n\n        if self.label:\n            ET.SubElement(pl, \"y:EdgeLabel\").text = self.label\n\n        return edge\n\n\nclass Graph:\n    def __init__(self, directed=\"directed\", graph_id=\"G\"):\n\n        self.nodes = {}\n        self.edges = {}\n        self.num_edges = 0\n\n        self.directed = directed\n        self.graph_id = graph_id\n        self.existing_entities = {self.graph_id: self}\n\n        self.groups = {}\n\n        self.graphml = \"\"\n\n    def construct_graphml(self):\n        # xml = ET.Element(\"?xml\", version=\"1.0\", encoding=\"UTF-8\", standalone=\"no\")\n\n        graphml = ET.Element(\"graphml\", xmlns=\"http://graphml.graphdrawing.org/xmlns\")\n        graphml.set(\"xmlns:java\", \"http://www.yworks.com/xml/yfiles-common/1.0/java\")\n        graphml.set(\"xmlns:sys\",\n                    \"http://www.yworks.com/xml/yfiles-common/markup/primitives/2.0\")\n        graphml.set(\"xmlns:x\", \"http://www.yworks.com/xml/yfiles-common/markup/2.0\")\n        graphml.set(\"xmlns:xsi\", \"http://www.w3.org/2001/XMLSchema-instance\")\n        graphml.set(\"xmlns:y\", \"http://www.yworks.com/xml/graphml\")\n        graphml.set(\"xmlns:yed\", \"http://www.yworks.com/xml/yed/3\")\n        graphml.set(\"xsi:schemaLocation\",\n                    \"http://graphml.graphdrawing.org/xmlns http://www.yworks.com/xml/schema/graphml/1.1/ygraphml.xsd\")\n\n        node_key = ET.SubElement(graphml, \"key\", id=\"data_node\")\n        node_key.set(\"for\", \"node\")\n        node_key.set(\"yfiles.type\", \"nodegraphics\")\n\n        edge_key = ET.SubElement(graphml, \"key\", id=\"data_edge\")\n        edge_key.set(\"for\", \"edge\")\n        edge_key.set(\"yfiles.type\", \"edgegraphics\")\n\n        graph = ET.SubElement(graphml, \"graph\", edgedefault=self.directed,\n                              id=self.graph_id)\n\n        for node in self.nodes.values():\n            graph.append(node.convert())\n\n\n        for node in self.groups.values():\n            graph.append(node.convert())\n\n        for edge in self.edges.values():\n            graph.append(edge.convert())\n\n        self.graphml = graphml\n\n    def write_graph(self, filename, pretty_print=False):\n        self.construct_graphml()\n\n        if pretty_print:\n            raw_str = ET.tostring(self.graphml)\n            pretty_str = minidom.parseString(raw_str).toprettyxml()\n            with open(filename, 'w') as f:\n                f.write(pretty_str)\n        else:\n            tree = ET.ElementTree(self.graphml)\n            tree.write(filename)\n\n    def get_graph(self):\n        self.construct_graphml()\n        # Py2/3 sigh.\n        if sys.version_info.major < 3:\n            return ET.tostring(self.graphml, encoding='UTF-8')\n        else:\n            return ET.tostring(self.graphml, encoding='UTF-8').decode()\n\n    def add_node(self, node_name, **kwargs):\n        if node_name in self.existing_entities:\n            raise RuntimeWarning(\"Node %s already exists\" % node_name)\n\n        node = Node(node_name, **kwargs)\n        self.nodes[node_name]  = node\n        self.existing_entities[node_name] = node\n        return node\n\n    def add_edge(self,  node1_name, node2_name, **kwargs):\n        # pass node names, not actual node objects\n\n        node1 = self.existing_entities.get(node1_name) or \\\n            self.add_node(node1_name)\n\n        node2 = self.existing_entities.get(node2_name) or \\\n            self.add_node(node2_name)\n\n        self.num_edges += 1\n        kwargs['edge_id'] = str(self.num_edges)\n        edge = Edge(node1_name, node2_name, **kwargs)\n        self.edges[edge.edge_id] = edge\n        return edge\n\n    def add_group(self, group_id, **kwargs):\n        if group_id in self.existing_entities:\n            raise RuntimeWarning(\"Node %s already exists\" % group_id)\n\n        group = Group(group_id, self, **kwargs)\n        self.groups[group_id] = group\n        self.existing_entities[group_id] = group\n        return group\n",
+        "setup.py": "import os\nfrom distutils.core import setup\nfrom distutils.command.install import install as _install\n\n\nsetup(name='pyyed',\n      version='1.3',\n      description='A simple Python library to export graphs to the yEd graph editor',\n\n      author='James Scott-Brown',\n\n      author_email='james@jamesscottbrown.com',\n\n      url='https://github.com/jamesscottbrown/pyyed',\n\n      packages=['pyyed'],\n      \n      requires=[]\n      )\n",
+        "tests/test_pyyed.py": "import pyyed\nimport xml.etree.ElementTree as xml\n\nimport pytest\n\n\ndef test_graph_added_node_has_default_fill():\n    g = pyyed.Graph()\n    g.add_node('N1')\n    assert \"#FF0000\" == g.nodes['N1'].shape_fill\n\n\ndef test_graph_added_node_keeps_custom_fill():\n    g = pyyed.Graph()\n    g.add_node('N1', shape_fill=\"#99CC00\")\n    assert \"#99CC00\" == g.nodes['N1'].shape_fill\n\n\ndef test_node_properties_after_nodes_and_edges_added():\n\n    g = pyyed.Graph()\n\n    g.add_node('foo',  shape=\"ellipse\")\n    g.add_node('foo2', shape=\"roundrectangle\", font_style=\"bolditalic\")\n\n    g.add_edge('foo1', 'foo2')\n    g.add_node('abc', shape=\"triangle\", font_style=\"bold\")\n\n    assert g.nodes[\"foo\"].shape == \"ellipse\"\n    assert g.nodes[\"foo\"].font_style == \"plain\"\n\n    assert g.nodes[\"foo2\"].shape == \"roundrectangle\"\n    assert g.nodes[\"foo2\"].font_style == \"bolditalic\"\n\n    assert g.nodes[\"abc\"].shape == \"triangle\"\n    assert g.nodes[\"abc\"].font_style == \"bold\"\n\n\ndef test_uml_node_properties_are_set():\n    g = pyyed.Graph()\n\n    expected_attributes = \"int foo\\nString bar\"\n    expected_methods = \"foo()\\nbar()\"\n    expected_stereotype = \"abstract\"\n\n    g.add_node('AbstractClass', node_type=\"UMLClassNode\",\n               UML={\"stereotype\": expected_stereotype,\n                    \"attributes\": expected_attributes,\n                    \"methods\": expected_methods})\n\n    assert g.nodes[\"AbstractClass\"].UML[\"stereotype\"] == expected_stereotype\n    assert g.nodes[\"AbstractClass\"].UML[\"attributes\"] == expected_attributes\n    assert g.nodes[\"AbstractClass\"].UML[\"methods\"] == expected_methods\n\n    graphml = g.get_graph()\n    assertUmlNode(graphml, expected_stereotype,\n                  expected_attributes, expected_methods)\n\n\ndef test_uml_stereotype_is_optional():\n    g = pyyed.Graph()\n\n    expected_attributes = \"int foo\\nString bar\"\n    expected_methods = \"foo()\\nbar()\"\n\n    g.add_node('Class', node_type=\"UMLClassNode\",\n               UML={\"attributes\": expected_attributes,\n                    \"methods\": expected_methods})\n\n    assert g.nodes[\"Class\"].UML[\"methods\"] == expected_methods\n    assert g.nodes[\"Class\"].UML[\"attributes\"] == expected_attributes\n\n    graphml = g.get_graph()\n    assertUmlNode(graphml, \"\", expected_attributes, expected_methods)\n\n\ndef assertUmlNode(graphml, expected_stereotype, expected_attributes, expected_methods):\n    doc = xml.fromstring(graphml)\n    nsmap = {'g': 'http://graphml.graphdrawing.org/xmlns',\n             'y': 'http://www.yworks.com/xml/graphml'\n             }\n    umlnode = doc.find(\n        'g:graph/g:node/g:data/y:UMLClassNode/y:UML', namespaces=nsmap)\n    attributes = umlnode.find('y:AttributeLabel', namespaces=nsmap)\n    methods = umlnode.find('y:MethodLabel', namespaces=nsmap)\n\n    assert umlnode.attrib['stereotype'] == expected_stereotype\n    assert attributes.text == expected_attributes\n    assert methods.text == expected_methods\n\n\ndef test_numeric_node_ids():\n    g = pyyed.Graph()\n    g.add_node(1, label=\"Node1\")\n    g.add_node(2, label=\"Node2\")\n    g.add_edge(1,2)\n\n    assert g.nodes[1].label == \"Node1\"\n    assert g.nodes[2].label == \"Node2\"\n    \n    node1 = g.edges['1'].node1\n    node2 = g.edges['1'].node2\n    \n    assert g.nodes[node1].label == \"Node1\"\n    assert g.nodes[node2].label == \"Node2\"\n\n    assert g.get_graph()\n\ndef test_multiple_edges():\n    g = pyyed.Graph()\n    g.add_node('a', font_family=\"Zapfino\")\n    g.add_node('b', font_family=\"Zapfino\")\n    g.add_node('c', font_family=\"Zapfino\")\n    \n    g.add_edge('a', 'b')\n    g.add_edge('a', 'b')\n    g.add_edge('a', 'c')\n\n    e1 = g.edges['1']\n    e2 = g.edges['2']\n    e3 = g.edges['3']\n\n    assert g.nodes[e1.node1].label == \"a\"\n    assert g.nodes[e1.node2].label == \"b\"\n\n    assert g.nodes[e2.node1].label == \"a\"\n    assert g.nodes[e2.node2].label == \"b\"\n    \n    assert g.nodes[e3.node1].label == \"a\"\n    assert g.nodes[e3.node2].label == \"c\"\n\n    assert g.get_graph()\n\ndef test_node_already_there_check():\n\n    g = pyyed.Graph()\n    g.add_node('a')\n    with pytest.raises(RuntimeWarning):\n        g.add_node('a')\n    with pytest.raises(RuntimeWarning):\n        g.add_group('a')\n\n    g = pyyed.Graph()\n    g.add_group('a')\n    with pytest.raises(RuntimeWarning):\n        g.add_node('a')\n    with pytest.raises(RuntimeWarning):\n        g.add_group('a')\n\n    g = pyyed.Graph()\n    g.add_edge('a', 'b')\n    with pytest.raises(RuntimeWarning):\n        g.add_node('a')\n    with pytest.raises(RuntimeWarning):\n        g.add_group('a')\n    g1 = g.add_group('g1')\n    with pytest.raises(RuntimeWarning):\n        g1.add_node('a')\n    with pytest.raises(RuntimeWarning):\n        g1.add_group('a')\n\n    g = pyyed.Graph()\n    g1 = g.add_group('g1')\n    g1.add_node('a')\n    g2 = g.add_group('g2')\n    with pytest.raises(RuntimeWarning):\n        g.add_node('a')\n    with pytest.raises(RuntimeWarning):\n        g.add_group('a')\n    with pytest.raises(RuntimeWarning):\n        g1.add_node('a')\n    with pytest.raises(RuntimeWarning):\n        g1.add_group('a')\n    with pytest.raises(RuntimeWarning):\n        g2.add_node('a')\n    with pytest.raises(RuntimeWarning):\n        g2.add_group('a')\n\ndef test_nested_graph_edges():\n    g = pyyed.Graph()\n    g.add_edge('a', 'b')\n    g1 = g.add_group('g1')\n    g1n1 = g1.add_node('g1n1')\n    g1n1 = g1.add_node('g1n2')\n    g2 = g1.add_group('g2')\n    g2n1 = g2.add_node('g2n1')\n    g2n2 = g2.add_node('g2n2')\n    g3 = g1.add_group('g3')\n    g3n1 = g3.add_node('g3n1')\n    g3n2 = g3.add_node('g3n2')\n\n    assert g.num_edges == 1\n    g1.add_edge('g1n1', 'g1n2')\n    assert g.num_edges == 2\n    g2.add_edge('g2n2', 'g2n2')  # No, that's not a typo\n    assert g.num_edges == 3\n    g3.add_edge('c', 'd')\n    g3.add_edge('c', 'd')\n    assert g.num_edges == 5\n\n    g.add_edge('g2n1', 'g2n2')\n    g1.add_edge('g2n1', 'g2n2')\n    g2.add_edge('g2n1', 'g2n2')\n    with pytest.raises(RuntimeWarning):\n        g3.add_edge('g2n1', 'g2n2')\n    assert g.num_edges == 8\n\n    with pytest.raises(RuntimeWarning):\n        g2.add_edge('a', 'b')\n\n    g.add_edge('g1n1', 'g2n2')\n    g1.add_edge('g1n1', 'g2n2')\n    with pytest.raises(RuntimeWarning):\n        g2.add_edge('g1n1', 'g2n2')\n    with pytest.raises(RuntimeWarning):\n        g3.add_edge('g1n1', 'g2n2')\n    assert g.num_edges == 10\n"
+      }
+    },
+    "head": {
+      "files": {
+        "demo-group-in-group.py": "import pyyed\n\ng = pyyed.Graph()\n\nn0 = g.add_node(\"node0\")\ngroup1 = g.add_group(\"main1\")\nn11 = group1.add_node(\"node11\")\ngroup12 = group1.add_group(\"sub12\")\nn121 = group12.add_node(\"node121\")\ngroup122 = group12.add_group(\"sub122\")\n\ng.write_graph('test.2.graphml')",
+        "demo.py": "from __future__ import print_function\nimport pyyed\n\ng = pyyed.Graph()\n\ng.add_node('foo', font_family=\"Zapfino\")\ng.add_node('foo2', shape=\"roundrectangle\", font_style=\"bolditalic\",\n           underlined_text=\"true\")\n\ng.add_edge('foo1', 'foo2')\ng.add_node('abc', font_size=\"72\", height=\"100\")\n\ng.add_node('bar', label=\"Multi\\nline\\ntext\")\ng.add_node('foobar', label=\"\"\"Multi\nLine\nText!\"\"\")\n\ng.add_edge('foo', 'foo1', label=\"EDGE!\", width=\"3.0\", color=\"#0000FF\",\n           arrowhead=\"white_diamond\", arrowfoot=\"standard\", line_type=\"dotted\")\n\nprint(g.get_graph())\n\nprint(\"\\n\\n\\n\")\n\ng = pyyed.Graph()\ng.add_node('foo', font_family=\"Zapfino\")\n\ngg = g.add_group(\"MY_Group\", shape=\"diamond\")\ngg.add_node('foo2', shape=\"roundrectangle\", font_style=\"bolditalic\",\n            underlined_text=\"true\")\ngg.add_node('abc', font_size=\"72\", height=\"100\")\n\ng.add_edge('foo2', 'abc')\ng.add_edge('foo', 'MY_Group')\n\nprint(g.get_graph())\n\n\nprint(\"\\n\\n\\n\")\n\ng = pyyed.Graph()\ng.add_node('Car', shape_fill=\"#EEEEEE\",\n           node_type=\"UMLClassNode\",\n           UML={\"attributes\": \"Model\\nManufacturer\\nPrice\",\n                \"methods\": \"getModel()\\ngetManufacturer()\\ngetPrice()\\nsetPrice()\"})\n\ng.add_node('ICar', shape_fill=\"#EEEEEE\",\n           node_type=\"UMLClassNode\",\n           UML={\"stereotype\": \"interface\",\n                \"attributes\": \"\",\n                \"methods\": \"getModel()\\ngetManufacturer()\\ngetPrice()\\nsetPrice()\"})\n\ng.add_node('Vehicle', shape_fill=\"#EEEEEE\", node_type=\"UMLClassNode\")\ng.add_edge('Car', 'Vehicle', arrowhead=\"white_delta\")\ng.add_edge('Car', 'ICar', arrowhead=\"white_delta\", line_type=\"dashed\")\n\n\ng.add_node('This is a note', shape_fill=\"#EEEEEE\", node_type=\"UMLNoteNode\")\n\nprint(g.get_graph())\n",
+        "pyyed/__init__.py": "import sys\nimport xml.etree.ElementTree as ET\nfrom xml.dom import minidom\n\nnode_shapes = [\"rectangle\", \"rectangle3d\", \"roundrectangle\", \"diamond\", \"ellipse\",\n               \"fatarrow\", \"fatarrow2\", \"hexagon\", \"octagon\", \"parallelogram\",\n               \"parallelogram2\", \"star5\", \"star6\", \"star6\", \"star8\", \"trapezoid\",\n               \"trapezoid2\", \"triangle\", \"trapezoid2\", \"triangle\"]\n\nline_types = [\"line\", \"dashed\", \"dotted\", \"dashed_dotted\"]\nfont_styles = [\"plain\", \"bold\", \"italic\", \"bolditalic\"]\n\nlabel_alignments = ['left', 'center', 'right']\n\narrow_types = [\"none\", \"standard\", \"white_delta\", \"diamond\", \"white_diamond\", \"short\",\n               \"plain\", \"concave\", \"convex\", \"circle\", \"transparent_circle\", \"dash\",\n               \"skewed_dash\", \"t_shape\", \"crows_foot_one_mandatory\",\n               \"crows_foot_many_mandatory\", \"crows_foot_many_optional\", \"crows_foot_one\",\n               \"crows_foot_many\", \"crows_foot_optional\"]\n\n\nclass Group:\n    def __init__(self, group_id, parent_graph, label=None, label_alignment=\"center\", shape=\"rectangle\",\n                 closed=\"false\", font_family=\"Dialog\", underlined_text=\"false\",\n                 font_style=\"plain\", font_size=\"12\", fill=\"#FFCC00\", transparent=\"false\",\n                 border_color=\"#000000\", border_type=\"line\", border_width=\"1.0\", height=False,\n                 width=False, x=False, y=False):\n\n        self.label = label\n        if label is None:\n            self.label = group_id\n\n        self.parent = None\n        self.group_id = group_id\n        self.nodes = {}\n        self.groups = {}\n        self.parent_graph = parent_graph\n        self.edges = {}\n        self.num_edges = 0\n\n        # node shape\n        if shape not in node_shapes:\n            raise RuntimeWarning(\"Node shape %s not recognised\" % shape)\n        self.shape = shape\n\n        self.closed = closed\n\n        # label formatting options\n        self.font_family = font_family\n        self.underlined_text = underlined_text\n\n        if font_style not in font_styles:\n            raise RuntimeWarning(\"Font style %s not recognised\" % font_style)\n\n        if label_alignment not in label_alignments:\n            raise RuntimeWarning(\"Label alignment %s not recognised\" % label_alignment)\n\n        self.font_style = font_style\n        self.font_size = font_size\n\n        self.label_alignment = label_alignment\n\n        self.fill = fill\n        self.transparent = transparent\n\n        self.geom = {}\n        if height:\n            self.geom[\"height\"] = height\n        if width:\n            self.geom[\"width\"] = width\n        if x:\n            self.geom[\"x\"] = x\n        if y:\n            self.geom[\"y\"] = y\n\n        self.border_color = border_color\n        self.border_width = border_width\n\n        if border_type not in line_types:\n            raise RuntimeWarning(\"Border type %s not recognised\" % border_type)\n\n        self.border_type = border_type\n\n    def add_node(self, node_name, **kwargs):\n        if node_name in self.parent_graph.existing_entities:\n            raise RuntimeWarning(\"Node %s already exists\" % node_name)\n\n        node = Node(node_name, **kwargs)\n        node.parent = self\n        self.nodes[node_name] = node\n        self.parent_graph.existing_entities[node_name] = node\n        return node\n\n    def add_group(self, group_id, **kwargs):\n        if group_id in self.parent_graph.existing_entities:\n            raise RuntimeWarning(\"Node %s already exists\" % group_id)\n\n        group = Group(group_id, self.parent_graph, **kwargs)\n        group.parent = self\n        self.groups[group_id] = group\n        self.parent_graph.existing_entities[group_id] = group\n        return group\n\n    def is_ancestor(self, node):\n        return node.parent is not None and (\n            node.parent is self or self.is_ancestor(node.parent))\n\n    def add_edge(self,  node1_name, node2_name, **kwargs):\n        # pass node names, not actual node objects\n\n        node1 = self.parent_graph.existing_entities.get(node1_name) or \\\n            self.add_node(node1_name)\n\n        node2 = self.parent_graph.existing_entities.get(node2_name) or \\\n            self.add_node(node2_name)\n\n        # http://graphml.graphdrawing.org/primer/graphml-primer.html#Nested\n        # The edges between two nodes in a nested graph have to be declared in a graph,\n        # which is an ancestor of both nodes in the hierarchy.\n\n        if not (self.is_ancestor(node1) and self.is_ancestor(node2)):\n            raise RuntimeWarning(\"Group %s is not ancestor of both %s and %s\" % (self.group_id, node1_name, node2_name))\n\n        self.parent_graph.num_edges += 1\n        kwargs['edge_id'] = str(self.parent_graph.num_edges)\n        edge = Edge(node1_name, node2_name, **kwargs)\n        self.edges[edge.edge_id] = edge\n        return edge\n\n    def convert(self):\n        node = ET.Element(\"node\", id=self.group_id)\n        node.set(\"yfiles.foldertype\", \"group\")\n        data = ET.SubElement(node, \"data\", key=\"data_node\")\n\n        # node for group\n        pabn = ET.SubElement(data, \"y:ProxyAutoBoundsNode\")\n        r = ET.SubElement(pabn, \"y:Realizers\", active=\"0\")\n        group_node = ET.SubElement(r, \"y:GroupNode\")\n\n        if self.geom:\n            ET.SubElement(group_node, \"y:Geometry\", **self.geom)\n\n        ET.SubElement(group_node, \"y:Fill\", color=self.fill, transparent=self.transparent)\n\n        ET.SubElement(group_node, \"y:BorderStyle\", color=self.border_color,\n                      type=self.border_type, width=self.border_width)\n\n        label = ET.SubElement(group_node, \"y:NodeLabel\", modelName=\"internal\",\n                              modelPosition=\"t\",\n                              fontFamily=self.font_family, fontSize=self.font_size,\n                              underlinedText=self.underlined_text,\n                              fontStyle=self.font_style,\n                              alignment=self.label_alignment)\n        label.text = self.label\n\n        ET.SubElement(group_node, \"y:Shape\", type=self.shape)\n\n        ET.SubElement(group_node, \"y:State\", closed=self.closed)\n\n        graph = ET.SubElement(node, \"graph\", edgedefault=\"directed\", id=self.group_id)\n\n        for node_id in self.nodes:\n            n = self.nodes[node_id].convert()\n            graph.append(n)\n\n        for group_id in self.groups:\n            n = self.groups[group_id].convert()\n            graph.append(n)\n\n        for edge_id in self.edges:\n            e = self.edges[edge_id].convert()\n            graph.append(e)\n\n        return node\n        # ProxyAutoBoundsNode crap just draws bar at top of group\n\n\nclass Node:\n    def __init__(self, node_name, label=None, label_alignment=\"center\", shape=\"rectangle\", font_family=\"Dialog\",\n                 underlined_text=\"false\", font_style=\"plain\", font_size=\"12\",\n                 shape_fill=\"#FF0000\", transparent=\"false\", border_color=\"#000000\",\n                 border_type=\"line\", border_width=\"1.0\", height=False, width=False, x=False,\n                 y=False, node_type=\"ShapeNode\", UML=False):\n\n        self.label = label\n        if label is None:\n            self.label = node_name\n\n        self.node_name = node_name\n\n        self.node_type = node_type\n        self.UML = UML\n\n        self.parent = None\n\n        # node shape\n        if shape not in node_shapes:\n            raise RuntimeWarning(\"Node shape %s not recognised\" % shape)\n\n        self.shape = shape\n\n        # label formatting options\n        self.font_family = font_family\n        self.underlined_text = underlined_text\n\n        if font_style not in font_styles:\n            raise RuntimeWarning(\"Font style %s not recognised\" % font_style)\n\n        if label_alignment not in label_alignments:\n            raise RuntimeWarning(\"Label alignment %s not recognised\" % label_alignment)\n\n        self.font_style = font_style\n        self.font_size = font_size\n\n        self.label_alignment = label_alignment\n\n        # shape fill\n        self.shape_fill = shape_fill\n        self.transparent = transparent\n\n        # border options\n        self.border_color = border_color\n        self.border_width = border_width\n\n        if border_type not in line_types:\n            raise RuntimeWarning(\"Border type %s not recognised\" % border_type)\n\n        self.border_type = border_type\n\n        # geometry\n        self.geom = {}\n        if height:\n            self.geom[\"height\"] = height\n        if width:\n            self.geom[\"width\"] = width\n        if x:\n            self.geom[\"x\"] = x\n        if y:\n            self.geom[\"y\"] = y\n\n    def convert(self):\n\n        node = ET.Element(\"node\", id=str(self.node_name))\n        data = ET.SubElement(node, \"data\", key=\"data_node\")\n        shape = ET.SubElement(data, \"y:\" + self.node_type)\n\n        if self.geom:\n            ET.SubElement(shape, \"y:Geometry\", **self.geom)\n        # <y:Geometry height=\"30.0\" width=\"30.0\" x=\"475.0\" y=\"727.0\"/>\n\n        ET.SubElement(shape, \"y:Fill\", color=self.shape_fill,\n                      transparent=self.transparent)\n\n        ET.SubElement(shape, \"y:BorderStyle\", color=self.border_color, type=self.border_type,\n                      width=self.border_width)\n\n        label = ET.SubElement(shape, \"y:NodeLabel\", fontFamily=self.font_family,\n                              fontSize=self.font_size,\n                              underlinedText=self.underlined_text,\n                              fontStyle=self.font_style,\n                              alignment=self.label_alignment)\n        label.text = self.label\n\n        ET.SubElement(shape, \"y:Shape\", type=self.shape)\n\n        if self.UML:\n            UML = ET.SubElement(shape, \"y:UML\")  \n\n            attributes = ET.SubElement(UML, \"y:AttributeLabel\", type=self.shape)  \n            attributes.text = self.UML[\"attributes\"]\n\n            methods = ET.SubElement(UML, \"y:MethodLabel\", type=self.shape)  \n            methods.text = self.UML[\"methods\"]\n\n            stereotype = self.UML[\"stereotype\"] if \"stereotype\" in self.UML else \"\"\n            UML.set(\"stereotype\", stereotype)\n\n        return node\n\n\nclass Edge:\n    def __init__(self, node1, node2, label=\"\", arrowhead=\"standard\", arrowfoot=\"none\",\n                 color=\"#000000\", line_type=\"line\", width=\"1.0\", edge_id=\"\"):\n        self.node1 = node1\n        self.node2 = node2\n\n        if not edge_id:\n            edge_id = \"%s_%s\" % (node1, node2)\n        self.edge_id = str(edge_id)\n\n        self.label = label\n\n        if arrowhead not in arrow_types:\n            raise RuntimeWarning(\"Arrowhead type %s not recognised\" % arrowhead)\n\n        self.arrowhead = arrowhead\n\n        if arrowfoot not in arrow_types:\n            raise RuntimeWarning(\"Arrowfoot type %s not recognised\" % arrowfoot)\n\n        self.arrowfoot = arrowfoot\n\n        if line_type not in line_types:\n            raise RuntimeWarning(\"Line type %s not recognised\" % line_type)\n\n        self.line_type = line_type\n\n        self.color = color\n        self.width = width\n\n    def convert(self):\n        edge = ET.Element(\"edge\", id=str(self.edge_id), source=str(self.node1), target=str(self.node2))\n        data = ET.SubElement(edge, \"data\", key=\"data_edge\")\n        pl = ET.SubElement(data, \"y:PolyLineEdge\")\n\n        ET.SubElement(pl, \"y:Arrows\", source=self.arrowfoot, target=self.arrowhead)\n        ET.SubElement(pl, \"y:LineStyle\", color=self.color, type=self.line_type,\n                      width=self.width)\n\n        if self.label:\n            ET.SubElement(pl, \"y:EdgeLabel\").text = self.label\n\n        return edge\n\n\nclass Graph:\n    def __init__(self, directed=\"directed\", graph_id=\"G\"):\n\n        self.nodes = {}\n        self.edges = {}\n        self.num_edges = 0\n\n        self.directed = directed\n        self.graph_id = graph_id\n        self.existing_entities = {self.graph_id: self}\n\n        self.groups = {}\n\n        self.graphml = \"\"\n\n    def construct_graphml(self):\n        # xml = ET.Element(\"?xml\", version=\"1.0\", encoding=\"UTF-8\", standalone=\"no\")\n\n        graphml = ET.Element(\"graphml\", xmlns=\"http://graphml.graphdrawing.org/xmlns\")\n        graphml.set(\"xmlns:java\", \"http://www.yworks.com/xml/yfiles-common/1.0/java\")\n        graphml.set(\"xmlns:sys\",\n                    \"http://www.yworks.com/xml/yfiles-common/markup/primitives/2.0\")\n        graphml.set(\"xmlns:x\", \"http://www.yworks.com/xml/yfiles-common/markup/2.0\")\n        graphml.set(\"xmlns:xsi\", \"http://www.w3.org/2001/XMLSchema-instance\")\n        graphml.set(\"xmlns:y\", \"http://www.yworks.com/xml/graphml\")\n        graphml.set(\"xmlns:yed\", \"http://www.yworks.com/xml/yed/3\")\n        graphml.set(\"xsi:schemaLocation\",\n                    \"http://graphml.graphdrawing.org/xmlns http://www.yworks.com/xml/schema/graphml/1.1/ygraphml.xsd\")\n\n        node_key = ET.SubElement(graphml, \"key\", id=\"data_node\")\n        node_key.set(\"for\", \"node\")\n        node_key.set(\"yfiles.type\", \"nodegraphics\")\n\n        edge_key = ET.SubElement(graphml, \"key\", id=\"data_edge\")\n        edge_key.set(\"for\", \"edge\")\n        edge_key.set(\"yfiles.type\", \"edgegraphics\")\n\n        graph = ET.SubElement(graphml, \"graph\", edgedefault=self.directed,\n                              id=self.graph_id)\n\n        for node in self.nodes.values():\n            graph.append(node.convert())\n\n\n        for node in self.groups.values():\n            graph.append(node.convert())\n\n        for edge in self.edges.values():\n            graph.append(edge.convert())\n\n        self.graphml = graphml\n\n    def write_graph(self, filename, pretty_print=False):\n        self.construct_graphml()\n\n        if pretty_print:\n            raw_str = ET.tostring(self.graphml)\n            pretty_str = minidom.parseString(raw_str).toprettyxml()\n            with open(filename, 'w') as f:\n                f.write(pretty_str)\n        else:\n            tree = ET.ElementTree(self.graphml)\n            tree.write(filename)\n\n    def get_graph(self):\n        self.construct_graphml()\n        # Py2/3 sigh.\n        if sys.version_info.major < 3:\n            return ET.tostring(self.graphml, encoding='UTF-8')\n        else:\n            return ET.tostring(self.graphml, encoding='UTF-8').decode()\n\n    def add_node(self, node_name, **kwargs):\n        if node_name in self.existing_entities:\n            raise RuntimeWarning(\"Node %s already exists\" % node_name)\n\n        node = Node(node_name, **kwargs)\n        self.nodes[node_name]  = node\n        self.existing_entities[node_name] = node\n        return node\n\n    def add_edge(self,  node1_name, node2_name, **kwargs):\n        # pass node names, not actual node objects\n\n        node1 = self.existing_entities.get(node1_name) or \\\n            self.add_node(node1_name)\n\n        node2 = self.existing_entities.get(node2_name) or \\\n            self.add_node(node2_name)\n\n        self.num_edges += 1\n        kwargs['edge_id'] = str(self.num_edges)\n        edge = Edge(node1_name, node2_name, **kwargs)\n        self.edges[edge.edge_id] = edge\n        return edge\n\n    def add_group(self, group_id, **kwargs):\n        if group_id in self.existing_entities:\n            raise RuntimeWarning(\"Node %s already exists\" % group_id)\n\n        group = Group(group_id, self, **kwargs)\n        self.groups[group_id] = group\n        self.existing_entities[group_id] = group\n        return group\n",
+        "setup.py": "import os\nfrom distutils.core import setup\nfrom distutils.command.install import install as _install\n\n\nsetup(name='pyyed',\n      version='1.3',\n      description='A simple Python library to export graphs to the yEd graph editor',\n\n      author='James Scott-Brown',\n\n      author_email='james@jamesscottbrown.com',\n\n      url='https://github.com/jamesscottbrown/pyyed',\n\n      packages=['pyyed'],\n      \n      requires=[]\n      )\n",
+        "tests/test_pyyed.py": "import pyyed\nimport xml.etree.ElementTree as xml\n\nimport pytest\n\n\ndef test_graph_added_node_has_default_fill():\n    g = pyyed.Graph()\n    g.add_node('N1')\n    assert \"#FF0000\" == g.nodes['N1'].shape_fill\n\n\ndef test_graph_added_node_keeps_custom_fill():\n    g = pyyed.Graph()\n    g.add_node('N1', shape_fill=\"#99CC00\")\n    assert \"#99CC00\" == g.nodes['N1'].shape_fill\n\n\ndef test_node_properties_after_nodes_and_edges_added():\n\n    g = pyyed.Graph()\n\n    g.add_node('foo',  shape=\"ellipse\")\n    g.add_node('foo2', shape=\"roundrectangle\", font_style=\"bolditalic\")\n\n    g.add_edge('foo1', 'foo2')\n    g.add_node('abc', shape=\"triangle\", font_style=\"bold\")\n\n    assert g.nodes[\"foo\"].shape == \"ellipse\"\n    assert g.nodes[\"foo\"].font_style == \"plain\"\n\n    assert g.nodes[\"foo2\"].shape == \"roundrectangle\"\n    assert g.nodes[\"foo2\"].font_style == \"bolditalic\"\n\n    assert g.nodes[\"abc\"].shape == \"triangle\"\n    assert g.nodes[\"abc\"].font_style == \"bold\"\n\n\ndef test_uml_node_properties_are_set():\n    g = pyyed.Graph()\n\n    expected_attributes = \"int foo\\nString bar\"\n    expected_methods = \"foo()\\nbar()\"\n    expected_stereotype = \"abstract\"\n\n    g.add_node('AbstractClass', node_type=\"UMLClassNode\",\n               UML={\"stereotype\": expected_stereotype,\n                    \"attributes\": expected_attributes,\n                    \"methods\": expected_methods})\n\n    assert g.nodes[\"AbstractClass\"].UML[\"stereotype\"] == expected_stereotype\n    assert g.nodes[\"AbstractClass\"].UML[\"attributes\"] == expected_attributes\n    assert g.nodes[\"AbstractClass\"].UML[\"methods\"] == expected_methods\n\n    graphml = g.get_graph()\n    assertUmlNode(graphml, expected_stereotype,\n                  expected_attributes, expected_methods)\n\n\ndef test_uml_stereotype_is_optional():\n    g = pyyed.Graph()\n\n    expected_attributes = \"int foo\\nString bar\"\n    expected_methods = \"foo()\\nbar()\"\n\n    g.add_node('Class', node_type=\"UMLClassNode\",\n               UML={\"attributes\": expected_attributes,\n                    \"methods\": expected_methods})\n\n    assert g.nodes[\"Class\"].UML[\"methods\"] == expected_methods\n    assert g.nodes[\"Class\"].UML[\"attributes\"] == expected_attributes\n\n    graphml = g.get_graph()\n    assertUmlNode(graphml, \"\", expected_attributes, expected_methods)\n\n\ndef assertUmlNode(graphml, expected_stereotype, expected_attributes, expected_methods):\n    doc = xml.fromstring(graphml)\n    nsmap = {'g': 'http://graphml.graphdrawing.org/xmlns',\n             'y': 'http://www.yworks.com/xml/graphml'\n             }\n    umlnode = doc.find(\n        'g:graph/g:node/g:data/y:UMLClassNode/y:UML', namespaces=nsmap)\n    attributes = umlnode.find('y:AttributeLabel', namespaces=nsmap)\n    methods = umlnode.find('y:MethodLabel', namespaces=nsmap)\n\n    assert umlnode.attrib['stereotype'] == expected_stereotype\n    assert attributes.text == expected_attributes\n    assert methods.text == expected_methods\n\n\ndef test_numeric_node_ids():\n    g = pyyed.Graph()\n    g.add_node(1, label=\"Node1\")\n    g.add_node(2, label=\"Node2\")\n    g.add_edge(1,2)\n\n    assert g.nodes[1].label == \"Node1\"\n    assert g.nodes[2].label == \"Node2\"\n    \n    node1 = g.edges['1'].node1\n    node2 = g.edges['1'].node2\n    \n    assert g.nodes[node1].label == \"Node1\"\n    assert g.nodes[node2].label == \"Node2\"\n\n    assert g.get_graph()\n\ndef test_multiple_edges():\n    g = pyyed.Graph()\n    g.add_node('a', font_family=\"Zapfino\")\n    g.add_node('b', font_family=\"Zapfino\")\n    g.add_node('c', font_family=\"Zapfino\")\n    \n    g.add_edge('a', 'b')\n    g.add_edge('a', 'b')\n    g.add_edge('a', 'c')\n\n    e1 = g.edges['1']\n    e2 = g.edges['2']\n    e3 = g.edges['3']\n\n    assert g.nodes[e1.node1].label == \"a\"\n    assert g.nodes[e1.node2].label == \"b\"\n\n    assert g.nodes[e2.node1].label == \"a\"\n    assert g.nodes[e2.node2].label == \"b\"\n    \n    assert g.nodes[e3.node1].label == \"a\"\n    assert g.nodes[e3.node2].label == \"c\"\n\n    assert g.get_graph()\n\ndef test_node_already_there_check():\n\n    g = pyyed.Graph()\n    g.add_node('a')\n    with pytest.raises(RuntimeWarning):\n        g.add_node('a')\n    with pytest.raises(RuntimeWarning):\n        g.add_group('a')\n\n    g = pyyed.Graph()\n    g.add_group('a')\n    with pytest.raises(RuntimeWarning):\n        g.add_node('a')\n    with pytest.raises(RuntimeWarning):\n        g.add_group('a')\n\n    g = pyyed.Graph()\n    g.add_edge('a', 'b')\n    with pytest.raises(RuntimeWarning):\n        g.add_node('a')\n    with pytest.raises(RuntimeWarning):\n        g.add_group('a')\n    g1 = g.add_group('g1')\n    with pytest.raises(RuntimeWarning):\n        g1.add_node('a')\n    with pytest.raises(RuntimeWarning):\n        g1.add_group('a')\n\n    g = pyyed.Graph()\n    g1 = g.add_group('g1')\n    g1.add_node('a')\n    g2 = g.add_group('g2')\n    with pytest.raises(RuntimeWarning):\n        g.add_node('a')\n    with pytest.raises(RuntimeWarning):\n        g.add_group('a')\n    with pytest.raises(RuntimeWarning):\n        g1.add_node('a')\n    with pytest.raises(RuntimeWarning):\n        g1.add_group('a')\n    with pytest.raises(RuntimeWarning):\n        g2.add_node('a')\n    with pytest.raises(RuntimeWarning):\n        g2.add_group('a')\n\ndef test_nested_graph_edges():\n    g = pyyed.Graph()\n    g.add_edge('a', 'b')\n    g1 = g.add_group('g1')\n    g1n1 = g1.add_node('g1n1')\n    g1n1 = g1.add_node('g1n2')\n    g2 = g1.add_group('g2')\n    g2n1 = g2.add_node('g2n1')\n    g2n2 = g2.add_node('g2n2')\n    g3 = g1.add_group('g3')\n    g3n1 = g3.add_node('g3n1')\n    g3n2 = g3.add_node('g3n2')\n\n    assert g.num_edges == 1\n    g1.add_edge('g1n1', 'g1n2')\n    assert g.num_edges == 2\n    g2.add_edge('g2n2', 'g2n2')  # No, that's not a typo\n    assert g.num_edges == 3\n    g3.add_edge('c', 'd')\n    g3.add_edge('c', 'd')\n    assert g.num_edges == 5\n\n    g.add_edge('g2n1', 'g2n2')\n    g1.add_edge('g2n1', 'g2n2')\n    g2.add_edge('g2n1', 'g2n2')\n    with pytest.raises(RuntimeWarning):\n        g3.add_edge('g2n1', 'g2n2')\n    assert g.num_edges == 8\n\n    with pytest.raises(RuntimeWarning):\n        g2.add_edge('a', 'b')\n\n    g.add_edge('g1n1', 'g2n2')\n    g1.add_edge('g1n1', 'g2n2')\n    with pytest.raises(RuntimeWarning):\n        g2.add_edge('g1n1', 'g2n2')\n    with pytest.raises(RuntimeWarning):\n        g3.add_edge('g1n1', 'g2n2')\n    assert g.num_edges == 10\n"
+      }
+    }
+  },
+  "license": "BSD-3-Clause",
+  "repository": "jamesscottbrown/pyyed",
+  "repository_url": "https://github.com/jamesscottbrown/pyyed",
+  "review_data": {
+    "base": {},
+    "head": {}
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBmZmRkNDQzMmE3OGY5YTM5N2E3MWJhYTU3NWE0OGM0MmUyMjYyMWU4CnBhcmVudCA1ZGM0YmJmMTMxMjc4ZTRkYzczYmQ0MDZmNmM1ZDE2YjhlNGIzNjYzCmF1dGhvciBKYW1lcyBTY290dC1Ccm93biA8amFtZXNAamFtZXNzY290dGJyb3duLmNvbT4gMTYwNDc3NDIwOCArMDAwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE2MDQ3NzQyMDggKzAwMDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzQmNCQUFCQ0FBUUJRSmZwdWxBQ1JCSzdoajRPdjNySXdBQWRISUlBRHliTEI4QXFDQ282YWNSTENQOGdHWDYKIHpMSUpBd205Q3E3RkxjaUx3ZHRESC80MVh3ZnlTa1N4cUJMZXQ5cGQvM0FIcU1hQjJvZ1plQVA2QzZHVENTeG0KIFZFSWtxbVNxR09QZ0xuMkJZYVVrTFF0S2UyZzV4RldLYXlxdVdFbjFBMk85SjJyY0s4djZYYzdZd0RXcmJYdmQKIHl6dCtVcTd3RG4yQy8yaUZ2YjU0UG1JQmFxSDZZWi94clRGS2xtZ2lxUVF6RkpnOUZ6a3BxUUR1WlV4aUhJYTEKIFNCY0hkaHBlZjVHanhNM0dEdzF6a0Y1MCtZcTFnVXhxVThPTkNjb0xDU1cvWUU3VU1tSlZkRjdiNy8vaHpUdG8KIHZSdEtQamxZRzdTMnRKemdiN2ViQklZVUVyVmRmekp1Skl4QnJzTUFvRHBwZ2VCMkh6R1p4WC80NERxQ05YYz0KID0vcmVQCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKTm9kZSBkZWR1cGxpY2F0aW9uICgjMzYpCgotIHByZXZlbnQgY3JlYXRpb24gb2YgZHVwbGljYXRlIG5vZGVzIG9yIGdyb3Vwcw0KLSBhbGxvdyB0aGUgY3JlYXRpb24gb2YgZWRnZXMgYmV0d2VlbiBncm91cHMNCi0gcmVuYW1lIGBlZGdlX2NvbG9yYC9gZWRnZV90eXBlYC9gZWRnZV93aWR0aGAgdG8gYGJvcmRlcl9jb2xvcmAvYGJvcmRlcl90eXBlYC9gYm9yZGVyX3dpZHRoYCBmb3Igbm9kZXMgYW5kIGdyb3Vwcw0KDQpDby1hdXRob3JlZC1ieTogam9zZXBoLXItaGFtaWx0b24gPGpvc2VwaC5yLmhhbWlsdG9uQGdtYWlsLmNvbT4gDQpDby1hdXRob3JlZC1ieTogYm9ja29yIDxicnVuby5vbi50aGUucm9hZEBnbWFpbC5jb20+",
+      "receipt": {
+        "commit": {
+          "message": "Node deduplication (#36)\n\n- prevent creation of duplicate nodes or groups\r\n- allow the creation of edges between groups\r\n- rename `edge_color`/`edge_type`/`edge_width` to `border_color`/`border_type`/`border_width` for nodes and groups\r\n\r\nCo-authored-by: joseph-r-hamilton <joseph.r.hamilton@gmail.com> \r\nCo-authored-by: bockor <bruno.on.the.road@gmail.com>",
+          "parents": [
+            {
+              "sha": "5dc4bbf131278e4dc73bd406f6c5d16b8e4b3663"
+            }
+          ],
+          "sha": "6ba9a5b7fb741a916bcfd39590cfc85187a6fb71",
+          "tree": {
+            "sha": "ffdd4432a78f9a397a71baa575a48c42e22621e8"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "b220f569914a2025db81d0e51fb86941d1b845a516a82a9a37cf6f7c112ef018",
+          "spdx": "BSD-3-Clause",
+          "text": "BSD 3-Clause License\n\nCopyright (c) 2020, James Scott-Brown\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are met:\n\n1. Redistributions of source code must retain the above copyright notice, this\n   list of conditions and the following disclaimer.\n\n2. Redistributions in binary form must reproduce the above copyright notice,\n   this list of conditions and the following disclaimer in the documentation\n   and/or other materials provided with the distribution.\n\n3. Neither the name of the copyright holder nor the names of its\n   contributors may be used to endorse or promote products derived from\n   this software without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\nAND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\nIMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE\nFOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL\nDAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR\nSERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER\nCAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,\nOR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\nOF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\n"
+        },
+        "source_sha256": {
+          "demo-group-in-group.py": "3e1d22a9a9393ac0e41a839e51e748aa9226793854e1e1ea34cac650ae6a2e13",
+          "demo.py": "fee54b459636a1345e743398a4f44f275786b47d779b655c86b572314c0c216e",
+          "pyyed/__init__.py": "4091d674611a2b1828f9a1cecebddcb413dc1640a9414855aa4a776684d32575",
+          "setup.py": "fe9a3251da744d914fb16c763ee0a6d4b1e851dd26873c94a960b536d5bf7781",
+          "tests/test_pyyed.py": "cf905752f4f4356c5c7c3f8814cb06a51293b8532e63a12486957a4b27ae286a"
+        },
+        "tree": {
+          "sha": "ffdd4432a78f9a397a71baa575a48c42e22621e8",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "c6daa4c585c139c5ad0894055311d0305c3a94db",
+              "size": 27,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "a8cef4d6ad955f3f91a40a8eb2e252b1235c29b2",
+              "size": 1727,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "fbe4977b400a65ee6940a0f84c865ea08c6b9c9b",
+              "size": 1525,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "1e6009572efd81761c41613b3dae25f0c1df8ffd",
+              "size": 3198,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "demo-group-in-group.py",
+              "sha": "876279fce2e5f42c9279c24a519dd4070adec411",
+              "size": 262,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "demo.py",
+              "sha": "71a2eed2b3abc3a82e3eb0914324f8ead03d7ac0",
+              "size": 1715,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "example-UML.png",
+              "sha": "5637693e6595f404a1a3c100c980d96bf0732c2e",
+              "size": 14894,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "example.png",
+              "sha": "3f0c83890c50557f4e346ca6f6f9d646e8affb61",
+              "size": 5841,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "pyyed",
+              "sha": "66fbe114558c5d27b61febe41dc6cfba993fde0b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "pyyed/__init__.py",
+              "sha": "484678bfff9a42e086589896ccdf516c23cbcf19",
+              "size": 15165,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.dev.txt",
+              "sha": "e079f8a6038dd2dc8512967540f96ee0de172067",
+              "size": 7,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "6141a6263d1a9de09973fddefc60190c02e0d278",
+              "size": 429,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "b80e3685ca861832be497ca85461dfe10b26ea50",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_pyyed.py",
+              "sha": "3562d4fa417fdf88ca88937a7342b8af2631e31e",
+              "size": 6227,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAwMjkxM2M2NjIxOWVlYTk0ZmI5ZGJlYzU0NDY3OTY3OWYyODdiMzFhCnBhcmVudCA2YmE5YTViN2ZiNzQxYTkxNmJjZmQzOTU5MGNmYzg1MTg3YTZmYjcxCmF1dGhvciBKYW1lcyBTY290dC1Ccm93biA8amFtZXNAamFtZXNzY290dGJyb3duLmNvbT4gMTYwNDc3NjUwMyArMDAwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE2MDQ3NzY1MDMgKzAwMDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzQmNCQUFCQ0FBUUJRSmZwdkkzQ1JCSzdoajRPdjNySXdBQWRISUlBQ3YxSVZna09GMVZvL2tydVJCT3B1T1YKIHJKOTlpWitYdXYwKzBEcCt1aGpITXhBQU05Nm53UlZhdFBmbTZjT2xjcDNGbGtpOFlwUm83WldkdFNRaWpyVU8KIHBjSDc0NlVuZGpFV2V6SG8vRjRxeUxpQTB3UTIxOHJhQ0ZISHg2bkh6TmJMNExoQ1RxYnFZeHZ5Zk5aM3lNUTMKIG5kNVZHNmxDLzNHem9xZXdKdDFBKzYzTEZNSVFaWS9FL1NJUUIxREQrdE5PcW1jajR4MFlsTWVZcVhZT3BkQzEKIEt5U21iUnpaKytzTVRkNmNwamxiMWtmMmQvYlFSN09EN3o1Z3JKWlAycHlTMmJZNkVFV2EwT0RNRnFoOFRqclYKIDJPYkdUYlROYlZUUGR5c2U3bE9CTG1WVzl2SE5kZDNncUQyanFycTlZOUU4SGgxTi9lOGM5c1FBVHNLSjIwOD0KID0yUDdlCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKVHlwbyAtIEkgbWVhbnQgdG8gZGVsZXRlIHRoaXMgZg==",
+      "receipt": {
+        "commit": {
+          "message": "Typo - I meant to delete this f",
+          "parents": [
+            {
+              "sha": "6ba9a5b7fb741a916bcfd39590cfc85187a6fb71"
+            }
+          ],
+          "sha": "fb888cb3cdad8463b0187303d67feed9f4f26653",
+          "tree": {
+            "sha": "02913c66219eea94fb9dbec544679679f287b31a"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "b220f569914a2025db81d0e51fb86941d1b845a516a82a9a37cf6f7c112ef018",
+          "spdx": "BSD-3-Clause",
+          "text": "BSD 3-Clause License\n\nCopyright (c) 2020, James Scott-Brown\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are met:\n\n1. Redistributions of source code must retain the above copyright notice, this\n   list of conditions and the following disclaimer.\n\n2. Redistributions in binary form must reproduce the above copyright notice,\n   this list of conditions and the following disclaimer in the documentation\n   and/or other materials provided with the distribution.\n\n3. Neither the name of the copyright holder nor the names of its\n   contributors may be used to endorse or promote products derived from\n   this software without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\nAND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\nIMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE\nFOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL\nDAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR\nSERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER\nCAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,\nOR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\nOF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\n"
+        },
+        "source_sha256": {
+          "demo-group-in-group.py": "3e1d22a9a9393ac0e41a839e51e748aa9226793854e1e1ea34cac650ae6a2e13",
+          "demo.py": "fee54b459636a1345e743398a4f44f275786b47d779b655c86b572314c0c216e",
+          "pyyed/__init__.py": "deefaafd6f8fc060d57c7b878521ae209a3e69b486460dfe71b94f15d651fd75",
+          "setup.py": "fe9a3251da744d914fb16c763ee0a6d4b1e851dd26873c94a960b536d5bf7781",
+          "tests/test_pyyed.py": "cf905752f4f4356c5c7c3f8814cb06a51293b8532e63a12486957a4b27ae286a"
+        },
+        "tree": {
+          "sha": "02913c66219eea94fb9dbec544679679f287b31a",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "c6daa4c585c139c5ad0894055311d0305c3a94db",
+              "size": 27,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "a8cef4d6ad955f3f91a40a8eb2e252b1235c29b2",
+              "size": 1727,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "fbe4977b400a65ee6940a0f84c865ea08c6b9c9b",
+              "size": 1525,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "1e6009572efd81761c41613b3dae25f0c1df8ffd",
+              "size": 3198,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "demo-group-in-group.py",
+              "sha": "876279fce2e5f42c9279c24a519dd4070adec411",
+              "size": 262,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "demo.py",
+              "sha": "71a2eed2b3abc3a82e3eb0914324f8ead03d7ac0",
+              "size": 1715,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "example-UML.png",
+              "sha": "5637693e6595f404a1a3c100c980d96bf0732c2e",
+              "size": 14894,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "example.png",
+              "sha": "3f0c83890c50557f4e346ca6f6f9d646e8affb61",
+              "size": 5841,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "pyyed",
+              "sha": "e34419694c01e332465eb40bec3c192084b54ac4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "pyyed/__init__.py",
+              "sha": "01ca4cdb0d7a4f3875e82d51f0025f139e42f53b",
+              "size": 15164,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.dev.txt",
+              "sha": "e079f8a6038dd2dc8512967540f96ee0de172067",
+              "size": 7,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "6141a6263d1a9de09973fddefc60190c02e0d278",
+              "size": 429,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "b80e3685ca861832be497ca85461dfe10b26ea50",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_pyyed.py",
+              "sha": "3562d4fa417fdf88ca88937a7342b8af2631e31e",
+              "size": 6227,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

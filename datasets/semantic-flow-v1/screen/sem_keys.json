@@ -1,0 +1,721 @@
+{
+  "change_url": "https://github.com/zaihui/hutils/commit/4a83f74c29195e81671332158d2a46969cd2ab7f",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_data_types.py::TestDataTypes.test_format_json_with_pymongo",
+        "tests/test_data_types.py::TestDataTypes.test_get_data",
+        "tests/test_data_types.py::TestDataTypes.test_get_data_sample",
+        "tests/test_datetime.py::DateTimeTests.test_context_manager",
+        "tests/test_datetime.py::DateTimeTests.test_decorator",
+        "tests/test_datetime.py::DateTimeTests.test_localtime",
+        "tests/test_decorator.py::DecoratorTests.test_context_manager",
+        "tests/test_decorator.py::DecoratorTests.test_decorator",
+        "tests/test_decorator.py::DecoratorTests.test_mute",
+        "tests/test_import.py::ImportTests.test_import",
+        "tests/test_unittest.py::FuncTestCaseAPITests.test_assert_data",
+        "tests/test_unittest.py::FuncTestCaseAPITests.test_assert_increases",
+        "tests/test_unittest.py::FuncTestCaseAPITests.test_assert_same",
+        "tests/test_validators.py::ValidatorsTests.test_is_chinese_phone",
+        "tests/test_validators.py::ValidatorsTests.test_is_int",
+        "tests/test_validators.py::ValidatorsTests.test_is_phone",
+        "tests/test_validators.py::ValidatorsTests.test_is_singapore_phone",
+        "tests/test_validators.py::ValidatorsTests.test_is_uuid"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 18,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_data_types.py::TestDataTypes.test_format_json_with_pymongo",
+        "tests/test_data_types.py::TestDataTypes.test_get_data",
+        "tests/test_data_types.py::TestDataTypes.test_get_data_sample",
+        "tests/test_datetime.py::DateTimeTests.test_context_manager",
+        "tests/test_datetime.py::DateTimeTests.test_decorator",
+        "tests/test_datetime.py::DateTimeTests.test_localtime",
+        "tests/test_decorator.py::DecoratorTests.test_context_manager",
+        "tests/test_decorator.py::DecoratorTests.test_decorator",
+        "tests/test_decorator.py::DecoratorTests.test_mute",
+        "tests/test_import.py::ImportTests.test_import",
+        "tests/test_unittest.py::FuncTestCaseAPITests.test_assert_data",
+        "tests/test_unittest.py::FuncTestCaseAPITests.test_assert_increases",
+        "tests/test_unittest.py::FuncTestCaseAPITests.test_assert_same",
+        "tests/test_validators.py::ValidatorsTests.test_is_chinese_phone",
+        "tests/test_validators.py::ValidatorsTests.test_is_int",
+        "tests/test_validators.py::ValidatorsTests.test_is_phone",
+        "tests/test_validators.py::ValidatorsTests.test_is_singapore_phone",
+        "tests/test_validators.py::ValidatorsTests.test_is_uuid"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 18,
+      "unparseable_files": []
+    }
+  },
+  "id": "sem_keys",
+  "inputs": {
+    "base": {
+      "files": {
+        "hutils/__init__.py": "# -*- coding: utf-8 -*-\nfrom .classes import EmptyContextManager, TupleEnum\nfrom .data_types import JSONEncoder, bytes_to_str, format_json, get_data, merge_dicts, normalize, quantize\nfrom .decorators import catches, mutes\nfrom .schemas import get_offset_and_limit, get_start_and_end_time\nfrom .shortcuts import (\n    date_to_str,\n    datetime_combine,\n    datetime_to_str,\n    get_uid,\n    identity,\n    list_first,\n    list_get,\n    log_error,\n    mock_lambda,\n    str_to_date,\n    str_to_datetime,\n    tomorrow,\n    yesterday,\n)\nfrom .unittest import TestCaseMixin, disable_elastic_apm, disable_migration, disable_network, fake_time, mock_redis_lock\nfrom .validators import is_chinese_phone, is_int, is_phone, is_singapore_phone, is_uuid\n\n__version__ = \"1.0.17\"\n\n__all__ = [\n    \"EmptyContextManager\",\n    \"JSONEncoder\",\n    \"TestCaseMixin\",\n    \"TupleEnum\",\n    \"bytes_to_str\",\n    \"catches\",\n    \"date_to_str\",\n    \"datetime_combine\",\n    \"datetime_to_str\",\n    \"disable_elastic_apm\",\n    \"disable_migration\",\n    \"disable_network\",\n    \"fake_time\",\n    \"format_json\",\n    \"get_data\",\n    \"get_offset_and_limit\",\n    \"get_start_and_end_time\",\n    \"get_uid\",\n    \"identity\",\n    \"is_chinese_phone\",\n    \"is_int\",\n    \"is_phone\",\n    \"is_singapore_phone\",\n    \"is_uuid\",\n    \"list_first\",\n    \"list_get\",\n    \"log_error\",\n    \"merge_dicts\",\n    \"mock_lambda\",\n    \"mock_redis_lock\",\n    \"mutes\",\n    \"normalize\",\n    \"quantize\",\n    \"str_to_date\",\n    \"str_to_datetime\",\n    \"tomorrow\",\n    \"yesterday\",\n]\n\ntry:\n    from .django.apis import Errors, check_error, get_object_or_error, get_request_ip, get_validation_error  # NOQA\n    from .django.databases import DynamicField, ExtendModelMixin, HManager, HQuerySet, ModelMixin  # NOQA\n    from .django.migrations import AlterDefault  # NOQA\n    from .django.unittest import extend_django_sqlite  # NOQA\n\n    __all__.extend(\n        [\n            \"AlterDefault\",\n            \"DynamicField\",\n            \"Errors\",\n            \"ExtendModelMixin\",\n            \"HManager\",\n            \"HQuerySet\",\n            \"ModelMixin\",\n            \"check_error\",\n            \"extend_django_sqlite\",\n            \"get_object_or_error\",\n            \"get_request_ip\",\n            \"get_validation_error\",\n        ]\n    )\nexcept ImportError:\n    pass\n",
+        "hutils/classes.py": "# -*- coding: utf-8 -*-\n#\n# this module provides various schema operations\nfrom __future__ import absolute_import, unicode_literals\n\nimport contextlib\nimport enum\nfrom typing import Dict, List, Tuple\n\nfrom hutils.shortcuts import list_get\n\n\nclass EmptyContextManager(contextlib.ContextDecorator):\n    \"\"\"empty context manager.\"\"\"\n\n    def __init__(self):\n        \"\"\"do nothing\"\"\"\n\n    def __enter__(self):\n        return self\n\n    def __exit__(self, exc_type, exc_val, exc_tb):\n        \"\"\"Always throw exception\"\"\"\n        return False\n\n\nclass TupleEnum(enum.Enum):\n    \"\"\"元组枚举类，可以用来存储多层信息。tuple enum for multi-dimension data enum.\n\n    Examples::\n\n        class Genders(TupleEnum):\n            UNKNOWN = 0, '未知'\n            MALE = 1, '男性'\n            FEMALE = 2, '女性'\n            OTHERS = 3, '其他'\n        assert Genders.FEMALE.value == 3\n        assert Genders.MALE.chinese == '男性'\n    \"\"\"\n\n    def __new__(cls, value, *args):\n        obj = object.__new__(cls)\n        obj._value_ = value\n        obj.obj_values = [value] + list(args)\n        return obj\n\n    def get_value_at(self, index, default=None):\n        return list_get(self.obj_values, index, default=default)\n\n    def get_value_from(self, index, key, default=None):\n        return self.get_value_at(index, {}).get(key, default)\n\n    @property\n    def chinese(self):\n        return self.get_value_at(1)\n\n    @property\n    def lower_name(self):\n        \"\"\"name in lower case\"\"\"\n        return self.name.lower()\n\n    @classmethod\n    def chinese_choices(cls) -> List[Tuple]:\n        return [(_.value, _.chinese) for _ in cls]\n\n    @classmethod\n    def chinese_items(cls) -> Dict:\n        return dict(cls.chinese_choices())\n\n    @classmethod\n    def values(cls) -> Tuple:\n        return tuple(_.value for _ in cls)\n\n    @classmethod\n    def from_lower(cls, lower_name):\n        upper_name = lower_name.upper()\n        for value in cls:\n            if value.name == upper_name:\n                return value\n        raise ValueError(\"{!r} is not a valid {}\".format(upper_name, cls.__name__))\n\n    @classmethod\n    def model_kwargs(cls):\n        return {\"max_length\": max(len(_.value) for _ in cls), \"choices\": cls.chinese_choices()}\n",
+        "hutils/data_types.py": "# -*- coding: utf-8 -*-\n#\n# this module provides various data types operation\nfrom __future__ import absolute_import, unicode_literals\n\nimport datetime\nimport decimal\nimport json\n\ntry:\n    import bson\n    import pymongo  # NOQA\nexcept ImportError:\n    bson = False\n\n\ndef bytes_to_str(data):\n    \"\"\"二进制类型转换为字符串，支持嵌套数组。bytes to string, supports nested list.\n\n    Examples::\n\n        string_value = bytes_to_str(redis.get('key'))\n        values = bytes_to_str(redis.mget(*keys))\n    \"\"\"\n    if data is None:\n        return data\n    if isinstance(data, bytes):\n        return data.decode()\n    if isinstance(data, str):\n        return data\n    return [bytes_to_str(_) for _ in data]\n\n\nclass JSONEncoder(json.JSONEncoder):\n    \"\"\"序列化 JSON\"\"\"\n\n    def default(self, o):\n        if isinstance(o, decimal.Decimal):\n            return str(o)\n        if bson and isinstance(o, bson.Decimal128):\n            return str(o.to_decimal())\n        if isinstance(o, datetime.datetime):\n            return o.strftime(\"%Y-%m-%d %H:%M:%S\")\n        if isinstance(o, datetime.date):\n            return o.strftime(\"%Y-%m-%d\")\n        return json.JSONEncoder.default(self, o)\n\n\ndef format_json(data, ensure_ascii=False, **kwargs):\n    \"\"\"序列化 JSON，支持中文和 datetime, decimal 类型。format json with utf8/datetime/decimal support.\n\n    Examples::\n\n        format_json({'key': 'name', 'value': '强哥'})\n        # '{\"key\": \"name\", \"value\": \"强哥\"}'\n\n    :rtype: str\n    \"\"\"\n\n    kwargs.update(ensure_ascii=ensure_ascii, cls=JSONEncoder)\n    return json.dumps(data, **kwargs)\n\n\ndef get_data(data, *keys, optional=False):\n    \"\"\"从字典数据类型中批量获取变量。get list data from dict.\n\n    Examples::\n\n        offset, limit, from_date, to_date = get_data(request.data, 'offset', 'limit', 'from', 'to', optional=True)\n\n    :type data: dict\n    :type keys: str\n    :type optional: bool\n    \"\"\"\n    if optional:\n        return map(lambda key: data.get(key), keys)\n    return map(lambda key: data[key], keys)\n\n\ndef merge_dicts(*dicts: dict) -> dict:\n    \"\"\"依次合并多个字典。merge multiple dict one by one.\n\n    Examples::\n\n        offset_limit_schema = {'offset': Validation(...), 'limit': Validation(...)}\n        ...\n        schema = merge_dicts(offset_limit_schema, from_to_schema, payment_schema)\n    \"\"\"\n    dict_merged = {}\n    for d in dicts:\n        dict_merged.update(d)\n    return dict_merged\n\n\ndef normalize(value):\n    \"\"\"将一个数右边的零给干掉。remove trailing zeros from number.\n\n    Examples::\n\n        normalize('80.00')\n        # '80'\n        normalize('12.30')\n        # '12.3'\n        normalize('6.66')\n        # '6.66'\n\n    :rtype: str\n    \"\"\"\n    str_value = str(value)\n    return str_value.rstrip(\"0\").rstrip(\".\") if \".\" in str_value else str_value\n\n\ndef quantize(value, rounding=decimal.ROUND_HALF_UP):\n    \"\"\"强制转换为两位小数类型。quantize value to two digits decimal.\n\n    Examples::\n\n        price_list = [(5.25, 3.33), (6.98, 3.14)]\n        sales_volume = sum(quantize(unit_price * amount) for unit_price, amount in price_list)\n\n    :rtype: decimal.Decimal\n    \"\"\"\n    return decimal.Decimal(value).quantize(decimal.Decimal(\".01\"), rounding=rounding)\n",
+        "hutils/decorators.py": "# -*- coding: utf-8 -*-\nimport contextlib\nimport functools as fn\nfrom typing import Callable, Union\n\nfrom hutils.shortcuts import log_error\n\n\n@contextlib.contextmanager\ndef catches(*exceptions, raises: Union[BaseException, Callable[[Exception], BaseException]], logger=None):\n    \"\"\"封装转换错误类。transfer exceptions to a different type.\n\n    Examples::\n\n        with self.assertRaises(IOError), catches(ValueError, TypeError, raises=IOError()):\n            raise ValueError('should wrap this error')\n\n        @catches(raises=get_validation_error, log=True)\n        def raise_io_error():\n            raise ValueError('should wrap this error')\n    \"\"\"\n    exceptions = exceptions or (Exception,)\n    try:\n        yield\n    except exceptions as ex:\n        if callable(raises):\n            raises = raises(ex)\n        if logger:\n            log_error(logger, raises)\n        raise raises from ex\n\n\nclass mutes:\n    \"\"\"出错时保持沉默，返回普通值。mute exception\n\n    Examples::\n\n        @mutes(returns=42)\n        def get_answer(a, b):\n            return a + b\n    \"\"\"\n\n    def __init__(self, *exceptions, returns=None, logger=None):\n        self.exceptions = exceptions or (Exception,)\n        self.returns = returns\n        self.logger = logger\n\n    def __enter__(self):\n        return self\n\n    def __exit__(self, exc_type, exc_val, exc_tb):\n        if any([exc for exc in self.exceptions if isinstance(exc_val, exc)]):\n            if self.logger:\n                log_error(self.logger, exc_val)\n            return True\n        return False\n\n    def __call__(self, func):\n        @fn.wraps(func)\n        def wrapper(*args, **kwargs):\n            value = self.returns\n            with self:\n                value = func(*args, **kwargs)\n            return value\n\n        return wrapper\n",
+        "hutils/django/__init__.py": "",
+        "hutils/django/apis.py": "# -*- coding: utf-8 -*-\n#\n# this module provides django rest framework related methods\nimport enum\nimport inspect\n\nfrom django.core.exceptions import ValidationError\nfrom django.db import models\n\nfrom hutils import list_get, log_error\n\n\ndef get_validation_error(message, data=None, code=None):\n    \"\"\"方便快捷抛 400 的函数。shortcut for raising bad request error in django-rest-framework.\n\n    Examples::\n\n        raise get_validation_error('非法的请求')\n\n    :rtype: rest_framework.exceptions.ValidationError\n    \"\"\"\n    try:\n        from rest_framework.exceptions import ValidationError\n\n        error = {\"message\": str(message)}\n        if data is not None:\n            error[\"data\"] = data\n        if code is not None:\n            error[\"code\"] = code\n        return ValidationError(error)\n    except ImportError:\n        from django.core.exceptions import ValidationError\n\n        return ValidationError(message=message, code=code, params=data)\n\n\ndef check_error(error, *args, error_method=get_validation_error, **kwargs):\n    \"\"\"检查错误，有错抛错，没错继续。check errors or raise error\n\n    Examples::\n\n        check_error(1 + 1 != 2, 'the math')\n    \"\"\"\n    if error:\n        raise error_method(*args, **kwargs)\n\n\ndef get_request_ip(request):\n    \"\"\"从请求中获取 IP。get django request ip\n    Copy cat from https://stackoverflow.com/questions/4581789/\n\n    :rtype: Optional[str]\n    \"\"\"\n    if not request:\n        return None\n    x_forwarded_for = request.META.get(\"HTTP_X_FORWARDED_FOR\")\n    if x_forwarded_for:\n        client_ip = x_forwarded_for.split(\",\", 1)[0]\n    else:\n        client_ip = request.META.get(\"REMOTE_ADDR\")\n    return client_ip\n\n\ndef get_object_or_error(\n    cls, *queries, _select_models=(), _prefetch_models=(), _err_msg=None, _err_func=get_validation_error, **kwargs\n):\n    \"\"\"类似 get_object_or_404。similar to get_object_or_404.\n\n    Examples::\n        user = get_object_or_error(User, uid=uid)\n\n    :type cls: (() -> T) | T\n    :type queries: django.db.models.query_utils.Q\n    :type _select_models: tuple\n    :type _prefetch_models: tuple\n    :type _err_func: method\n    :type _err_msg: str\n    :rtype: T\n    \"\"\"\n    if inspect.isclass(cls) and issubclass(cls, models.Model):\n        queryset = cls.objects\n        model = cls\n    else:\n        queryset = cls\n        model = cls.model\n    if queries:\n        queryset = queryset.filter(*queries)\n    if _select_models:\n        queryset = queryset.select_related(*_select_models)\n    if _prefetch_models:\n        queryset = queryset.prefetch_related(*_prefetch_models)\n    try:\n        result = queryset.get(**kwargs)\n    except (model.DoesNotExist, ValueError, ValidationError):  # 找不到，或者uid格式错误\n        raise _err_func(_err_msg or \"{} 不存在\".format(model.__name__))\n    return result\n\n\nclass Errors(enum.Enum):\n    \"\"\"错误类\"\"\"\n\n    def __new__(cls, value, *args):\n        obj = object.__new__(cls)\n        obj._value_ = value\n        obj.obj_values = [value] + list(args)\n        return obj\n\n    def check(self, condition, **kwargs):\n        check_error(condition, self.value.format(**kwargs), code=self.code)\n\n    def error(self, *args, error_data=None, error_code=None, logger=None, **kwargs):\n        if logger:\n            log_error(logger, self.value)\n        return get_validation_error(self.value.format(*args, **kwargs), data=error_data, code=error_code)\n\n    @classmethod\n    def lazy_error(cls, ex: Exception):\n        \"\"\"一般这里都是后端懒的搞，直接 except Exception 转前端报错。一般不推荐，所以在这种情况都统统打 sentry, 一定要处理\"\"\"\n        log_error(__name__, ex)\n        return get_validation_error(str(ex))\n\n    @property\n    def code(self):\n        return list_get(self.obj_values, 1, default=None)\n",
+        "hutils/django/databases.py": "# -*- coding: utf-8 -*-\n#\n# this module provides django database related methods\nimport json\n\nfrom django.db import models\nfrom django.db.models import Case, FilteredRelation, IntegerField, Q, Sum, When\n\nimport hutils\n\n\nclass DynamicField:\n    \"\"\"动态域，伪 JSONField。a replacement for JSONField.\n\n    Examples::\n\n        class User(models.Model):\n            json_data = models.CharField(max_length=1023, default='{}')\n            data = DynamicField.make_field('json_data')\n            is_developer = DynamicField.make_property('data', 'is_developer', bool, False)\n            editor = DynamicField.make_property('data', 'editor', str, 'vim')\n    \"\"\"\n\n    def __init__(self, model: models.Model, field: str):\n        \"\"\"\n        :param model: the django model\n        :param field: the database field name to store json data\n        \"\"\"\n        self._memory_data = {}  # in-memory json data\n        self._model = model\n        self._field = field\n        self._field_value = getattr(self._model, self._field, None)\n        if not self._field_value:\n            self._set_model_field()\n        self._memory_data = json.loads(self._field_value)\n\n    def _set_model_field(self):\n        \"\"\"set model's json field value\"\"\"\n        self._field_value = hutils.format_json(self._memory_data)\n        setattr(self._model, self._field, self._field_value)\n\n    def __setattr__(self, key, value):\n        if key.startswith(\"_\"):\n            return super(DynamicField, self).__setattr__(key, value)\n        if value is None:  # None is default value, don't save\n            self._memory_data.pop(key, None)\n        else:\n            self._memory_data[key] = value\n        self._set_model_field()\n\n    def __setitem__(self, key, value):\n        self.__setattr__(key, value)\n\n    def __getattr__(self, attr):\n        if attr.startswith(\"_\"):\n            return super(DynamicField, self).__getattribute__(attr)\n        return self._memory_data.get(attr, None)\n\n    def __getitem__(self, item):\n        return self.__getattr__(item)\n\n    @classmethod\n    def make_field(cls, field_name):\n        def _wrap(obj) -> DynamicField:\n            private_field_name = \"_{}\".format(\"field_name\")\n            if not hasattr(obj, private_field_name):\n                setattr(obj, private_field_name, cls(obj, field_name))\n            return getattr(obj, private_field_name)\n\n        return property(_wrap)\n\n    @classmethod\n    def make_property(cls, field_name, property_name, type_wrapper=None, default=None):\n        \"\"\"\n        :type field_name: str\n        :type property_name: str\n        :type type_wrapper: (...) -> T\n        :type default: T\n        :rtype: T\n        \"\"\"\n\n        def _wrap(value):\n            if type_wrapper is not None:\n                if value is not None:\n                    value = type_wrapper(value)\n                else:\n                    value = type_wrapper()\n            return value\n\n        return property(\n            lambda obj: _wrap(getattr(getattr(obj, field_name), property_name, default)),\n            lambda obj, value: setattr(getattr(obj, field_name), property_name, _wrap(value)),\n        )\n\n\nclass ModelMixin:\n    \"\"\"集合了一些 Model 的方法。collects some model helper methods.\n\n    Examples::\n\n        class User(models.Model, ModelMixin):\n            name = models.CharField()\n            age = models.IntegerField()\n        User.increase(age=1)\n        User.modify(name='kevin')\n    \"\"\"\n\n    def modify(self, extra_updates=(), refresh=False, **fields):\n        \"\"\"只修改指定域。specify fields to update.\n\n        Examples::\n\n            user.modify(age=18, extra_updates=('first_name', 'last_name'))\n        \"\"\"\n        for field, value in fields.items():\n            setattr(self, field, value)\n        update_fields = list(extra_updates) + list(fields.keys())\n        self.save(update_fields=update_fields)\n        if refresh:\n            self.refresh_from_db(fields=update_fields)\n\n    def increase(self, extra_updates=(), **fields):\n        \"\"\"利用 F() 来修改指定域。increase fields value using F().\n\n        Examples::\n\n            user.increase(points=10)\n        \"\"\"\n        fields = {field: models.F(field) + amount for field, amount in fields.items()}\n        self.modify(extra_updates=extra_updates, refresh=True, **fields)\n\n    def __str__(self):\n        \"\"\"返回一个 ID，方便查看\"\"\"\n        return str(self.pk)\n\n\nclass QuerySetMixin:\n    \"\"\"减少代码重复，一个地方写，两个地方用 :)\"\"\"\n\n    def filter_related(self, name: str, *, include_all=False, **conditions) -> \"HQuerySet\":\n        \"\"\"利用 FilteredRelation 优化 Query 的方法\n        官方文档参见: https://docs.djangoproject.com/en/2.1/ref/models/querysets/#filteredrelation-objects\n\n        还有一种写法是 Manager.from_queryset, 不过那样就没有 Pycharm Django 的补全和提示了，很不好\n        https://docs.djangoproject.com/en/2.1/topics/db/managers/#calling-custom-queryset-methods-from-the-manager\n\n        Examples::\n\n            queryset = account.followers.filter(tags__name='rap', tags__deactivated_at__isnull=True)\n\n        Equals to::\n\n            queryset = account.followers.filter_related('tags', name='rap')\n\n        :param name: Django related name\n        :param include_all: True to include deactivated instances\n        :param conditions: real filters\n        \"\"\"\n        filtered_name = \"filtered_{}\".format(name)\n        key, value = conditions.popitem()\n        condition = {\"{}__{}\".format(filtered_name, key): value}\n        if not include_all:\n            conditions.setdefault(\"deactivated_at__isnull\", True)\n        conditions = {\"{}__{}\".format(name, k): v for k, v in conditions.items()}\n        return self._queryset.annotate(**{filtered_name: FilteredRelation(name, condition=Q(**conditions))}).filter(\n            **condition\n        )\n\n    def filter_if_in(self, data: dict, **fields: str) -> \"HQuerySet\":\n        \"\"\"根据传不传值决定要不要筛选的方法\n\n        Examples::\n\n            queryset = queryset.filter_if_in(validated_data, name__contains='name')\n\n        Equals to::\n\n            if 'name' in validated_data:\n                queryset = queryset.filter(name__contains=validated_data['name'])\n\n        - 经常前端会传一些 name(required=False) 的数据\n        - 以前的话，要 if 'name' in validated_data: queryset = queryset.filter(name=validated_data['name'])\n        - 代码里可能会充斥大量这样的冗余判断\n        - 所以我们加个小语法糖\n        \"\"\"\n        queryset = self._queryset\n        for condition, key in fields.items():\n            if key in data:\n                queryset = queryset.filter(**{condition: data[key]})\n        return queryset\n\n    def exclude_if_in(self, data: dict, **fields: str) -> \"HQuerySet\":\n        \"\"\"`filter_if_in` 的反操作\"\"\"\n        queryset = self._queryset\n        for condition, key in fields.items():\n            if key in data:\n                queryset = queryset.exclude(**{condition: data[key]})\n        return queryset\n\n    def annotate_sum(self, key: str, **queries):\n        \"\"\"实现 Sum/Case/When 的一套快捷方式\n\n        Examples::\n\n            queryset.annotate_sum('is_followed', followers__followee=account)\n\n        Equals to::\n\n            queryset.annotate(is_followed=Sum(Case(When(followers__followee=account, then=1), default=0)))\n        \"\"\"\n        queryset = self._queryset\n        queries.setdefault(\"then\", 1)\n        return queryset.annotate(**{key: Sum(Case(When(**queries), default=0, output_field=IntegerField()))})\n\n    @property\n    def _queryset(self) -> \"HQuerySet\":\n        if isinstance(self, models.Manager):\n            return self.get_queryset()\n        # noinspection PyTypeChecker\n        return self\n\n\nclass HQuerySet(models.QuerySet, QuerySetMixin):\n    \"\"\"HUtils Query Set\"\"\"\n\n\nclass HManager(models.Manager, QuerySetMixin):\n    \"\"\"HUtils Manager\"\"\"\n\n    def get_queryset(self):\n        return HQuerySet(self.model, using=self._db, hints=self._hints)\n\n\nclass ExtendModelMixin(ModelMixin):\n    \"\"\"拓展表，加上增改删的三个时间\"\"\"\n\n    class DeactivatedManager(HManager):\n        def get_queryset(self):\n            return super(ExtendModelMixin.DeactivatedManager, self).get_queryset().filter(deactivated_at__isnull=True)\n\n    class Meta:\n        abstract = True\n\n    created_at = models.DateTimeField(auto_now_add=True, help_text=\"创建时间\")\n    updated_at = models.DateTimeField(auto_now=True, help_text=\"更新时间\")\n    deactivated_at = models.DateTimeField(default=None, null=True, help_text=\"失效时间\")\n    objects = DeactivatedManager()\n    all_objects = HManager()\n\n    @property\n    def is_deactivated(self) -> bool:\n        \"\"\"标记软删的快捷方式\"\"\"\n        return self.deactivated_at is not None\n\n    def modify(self, *, extra_updates=(), refresh=False, **fields):\n        \"\"\"每次都更新一下 updated_at\"\"\"\n        if \"updated_at\" not in extra_updates:\n            extra_updates = (\"updated_at\", *extra_updates)\n        return super(ExtendModelMixin, self).modify(extra_updates=extra_updates, refresh=refresh, **fields)\n",
+        "hutils/django/migrations.py": "from django.db.backends.base.schema import BaseDatabaseSchemaEditor\nfrom django.db.migrations.operations.base import Operation\nfrom django.db.migrations.state import ProjectState\nfrom django.db.models import NOT_PROVIDED\n\n\nclass AlterDefault(Operation):\n    \"\"\"AlterDefault value to database. (which will persist default value to database layer)\n\n    Examples::\n\n        operations = [\n            AlterDefault(model_name='model', name='field'),\n        ]\n    \"\"\"\n\n    # Can this migration be represented as SQL? (things like RunPython cannot)\n    reduces_to_sql = True\n\n    # Should this operation be considered safe to elide and optimize across?\n    elidable = True\n\n    def __init__(self, model_name: str, name: str):\n        self.model_name = model_name\n        self.name = name\n\n    def deconstruct(self):\n        return (\n            self.__class__.__name__,\n            [],\n            {\"model_name\": self.model_name, \"name\": self.name},\n        )\n\n    def state_forwards(self, app_label, state):\n        \"\"\"do nothing for Django State\"\"\"\n\n    def database_forwards(self, app_label, schema_editor: BaseDatabaseSchemaEditor, from_state, to_state: ProjectState):\n        to_model = to_state.apps.get_model(app_label, self.model_name)\n        meta = to_model._meta\n        to_field = meta.get_field(self.name)\n        if to_field.default != NOT_PROVIDED:\n            table_name = schema_editor.quote_name(meta.db_table)\n            column = schema_editor.quote_name(to_field.column)\n            default = schema_editor.quote_value(to_field.default)\n            schema_editor.execute(\"ALTER TABLE {} ALTER COLUMN {} SET DEFAULT {}\".format(table_name, column, default))\n\n    def database_backwards(self, app_label, schema_editor: BaseDatabaseSchemaEditor, from_state, to_state):\n        self.database_forwards(app_label, schema_editor, from_state, to_state)\n\n    def describe(self):\n        return \"Altering default value for {}.{}\".format(self.model_name, self.name)\n",
+        "hutils/django/unittest.py": "import json\nimport math\n\nfrom django.db.backends.signals import connection_created\nfrom django.dispatch import receiver\n\n\ndef extend_django_sqlite():\n    \"\"\"给 django sqlite 补上一些基础函数\"\"\"\n\n    def float_max(value_x, value_y):\n        return float(max(float(value_x), float(value_y)))\n\n    def json_contains(column_value, value):\n        return json.loads(value) in json.loads(column_value)\n\n    def json_extract(value, path):\n        data = json.loads(value)\n        keys = path[2:].split(\".\")\n        result = data\n        for key in keys:\n            if isinstance(result, dict):\n                result = result.get(key)\n            else:\n                result = None\n        return result\n\n    @receiver(connection_created)\n    def extend_sqlite(connection=None, **_):\n        if not connection or connection.vendor != \"sqlite\":\n            return\n        create_function = connection.connection.create_function\n        create_function(\"POW\", 2, pow)\n        create_function(\"SQRT\", 1, math.sqrt)\n        create_function(\"COS\", 1, math.cos)\n        create_function(\"SIN\", 1, math.sin)\n        create_function(\"ATAN2\", 2, math.atan2)\n        create_function(\"RADIANS\", 1, math.radians)\n        create_function(\"MAX\", 2, float_max)\n        create_function(\"GREATEST\", 2, max)\n        create_function(\"FLOOR\", 1, math.floor)\n        create_function(\"JSON_CONTAINS\", 2, json_contains)\n        create_function(\"JSON_EXTRACT\", 2, json_extract)\n",
+        "hutils/schemas.py": "# -*- coding: utf-8 -*-\n#\n# this module provides various schema operations\nfrom __future__ import absolute_import, unicode_literals\n\nimport datetime\n\n\ndef get_offset_and_limit(data, max_limit=None, default_offset=0, default_limit=20):\n    \"\"\"从数据中获取偏移量和每页数量。get offset and limit from data.\n\n    Examples::\n\n        offset, limit = get_offset_and_limit(request.data, max_limit=100)\n\n    :type data: dict\n    :type max_limit: int\n    :type default_offset: int\n    :type default_limit: int\n    :rtype: (int, int)\n    \"\"\"\n    offset = int(data.get(\"offset\", default_offset))\n    limit = int(data.get(\"limit\", default_limit))\n    if offset < 0 or limit < offset:\n        raise ValueError(\"偏移量或每页数量低于限制，请重新选择\")\n    if max_limit and limit > max_limit:\n        raise ValueError(\"每页数量不能多于 {} 个，请重新选择\".format(max_limit))\n    return offset, limit\n\n\ndef get_start_and_end_time(data, max_delta_days=400, prefix=\"\", is_datetime=True):\n    \"\"\"从数据中获取起止日期。get start and end time from data.\n\n    Examples::\n\n        start, end = get_start_and_end_time(request.data, is_datetime=False)\n\n    :type data: dict\n    :type max_delta_days: int\n    :type prefix: str\n    :type is_datetime: bool\n    :rtype: (datetime.datetime | datetime.date, datetime.datetime | datetime.date)\n    \"\"\"\n    start = data.get(prefix + \"from\")\n    end = data.get(prefix + \"to\")\n    if start and end and end < start:\n        raise ValueError(\"时间范围错误，起始日期超过结束日期，请选择正确的起止日期\")\n    if start and end and end - start > datetime.timedelta(days=max_delta_days):\n        raise ValueError(\"时间范围错误，间隔天数超出 {} 天，请选择更小的间隔范围\".format(max_delta_days))\n    if is_datetime:\n        if start:\n            start = datetime.datetime.combine(start, datetime.time.min)\n        if end:\n            end = datetime.datetime.combine(end, datetime.time.max)\n    return start, end\n",
+        "hutils/shortcuts.py": "# -*- coding: utf-8 -*-\n#\n# this module provides various one liners\nfrom __future__ import absolute_import, unicode_literals\n\nimport datetime\nimport logging\nfrom typing import Iterable, Optional, Tuple\n\n\ndef datetime_combine(\n    start_date: datetime.date, end_date: datetime.date = None, delta_days: Optional[int] = None\n) -> Tuple[datetime.datetime, datetime.datetime]:\n    \"\"\"获取一段日期的起止时间。get start/end datetime from date.\n\n    Examples::\n\n        start, end = datetime_combine(datetime.date.today())\n        yesterday, today = datetime_combine(datetime.date.today(), delta_days=-1)\n        today, a_week_after = datetime_combine(datetime.date.today(), delta_days=7)\n    \"\"\"\n    if end_date and delta_days is not None:\n        raise ValueError(\"Can not specify end_date and delta_days at the same time\")\n    if delta_days is not None:\n        start_date, end_date = start_date, start_date + datetime.timedelta(days=delta_days)\n        if delta_days < 0:\n            start_date, end_date = end_date, start_date\n    end_date = end_date or start_date\n    return (\n        datetime.datetime.combine(start_date, datetime.time.min),\n        datetime.datetime.combine(end_date, datetime.time.max),\n    )\n\n\ndef datetime_to_str(value, fmt=\"%Y-%m-%d %H:%M:%S\"):\n    \"\"\"时间类型转换为字符串。datetime to string.\n\n    :type value: datetime.datetime\n    :type fmt: str\n    :rtype: str\n    \"\"\"\n    return value.strftime(fmt)\n\n\ndef date_to_str(value, fmt=\"%Y-%m-%d\"):\n    \"\"\"日期类型转换为字符串。date to string.\n\n    :type value: datetime.date\n    :type fmt: str\n    :rtype: str\n    \"\"\"\n    return value.strftime(fmt)\n\n\ndef get_uid(instance):\n    \"\"\"获取实例的 uid (hex). get hex uid from instance.\n\n    Examples::\n\n        data = {\n            'uid': instance.uid.hex if instance else None,\n            'related_uid': instance.related.uid.hex if instance.related else None,\n        }\n\n        data = {\n            'uid': get_uid(instance),\n            'related_uid': get_uid(instance.related),\n        }\n\n    :rtype: str | None\n    \"\"\"\n    return instance.uid.hex if instance else None\n\n\ndef identity(value):\n    \"\"\"直接返回值, 常用于函数式编程中. identity, used in functional programming mostly.\"\"\"\n    return value\n\n\ndef list_first(instances: Iterable, default=None):\n    \"\"\"获取列表的第一个元素，假如没有第一个元素则返回默认值。get first value of a list or default value.\n\n    Examples::\n\n        list_first(instances)\n        # None\n    \"\"\"\n    return list_get(instances, 0, default=default)\n\n\ndef list_get(instances: Iterable, index: int, default=None):\n    \"\"\"根据索引号获取列表值或者默认值。get default value on index out of range for list.\n\n    Examples::\n\n        list_get([0, 1, 2], 3, 4)\n        # 4\n    \"\"\"\n    try:\n        return list(instances)[index]\n    except IndexError:\n        return default\n\n\ndef mock_lambda(return_value=None, raises: Exception = None, **kwargs):\n    \"\"\"伪造返回数据的快捷函数。convenient method to mock return value.\n\n    Examples::\n\n        mock.patch('hutils.merge_dicts', mock_lambda(a=1, b=2))\n        mock.patch('hutils.merge_dicts', mock_lambda(raises=ValueError()))\n    \"\"\"\n\n    def func(*_, **__):\n        if raises is not None:\n            raise raises\n        if return_value is not None:\n            if isinstance(return_value, dict):\n                return return_value.copy()\n            return return_value\n        return kwargs.copy()\n\n    return func\n\n\ndef log_error(logger, message, *args, exc_info=True, **kwargs):\n    \"\"\"记录错误日志的快捷方式，顺带支持 Sentry。log error, supports sentry detail trace.\n\n    Examples::\n\n        log_error(logger, ex)\n        log_error(__name__, 'this message will show on sentry')\n    \"\"\"\n    if isinstance(logger, str):\n        logger = logging.getLogger(logger)\n    if isinstance(message, Exception) or exc_info:\n        logger.exception(message, *args, **kwargs)\n    else:\n        # https://github.com/getsentry/raven-python/blob/master/docs/integrations/logging.rst#usage\n        logger.error(message, *args, extra={\"stack\": True}, **kwargs)\n\n\ndef str_to_datetime(value, fmt=\"%Y-%m-%d %H:%M:%S\"):\n    \"\"\"时间类型转换为字符串。datetime to string.\n\n    :type value: str\n    :type fmt: str\n    :rtype: datetime.datetime\n    \"\"\"\n    return datetime.datetime.strptime(value, fmt)\n\n\ndef str_to_date(value, fmt=\"%Y-%m-%d\"):\n    \"\"\"日期类型转换为字符串。date to string.\n\n    :type value: str\n    :type fmt: str\n    :rtype: datetime.date\n    \"\"\"\n    return datetime.datetime.strptime(value, fmt).date()\n\n\ndef tomorrow() -> datetime.datetime:\n    \"\"\"获取昨天的时间\"\"\"\n    return datetime.datetime.now() + datetime.timedelta(days=1)\n\n\ndef yesterday() -> datetime.datetime:\n    \"\"\"获取昨天的时间\"\"\"\n    return datetime.datetime.now() - datetime.timedelta(days=1)\n",
+        "hutils/unittest.py": "import contextlib\nimport datetime\nimport os\nimport socket\nimport time\nfrom collections.abc import Callable\nfrom http import HTTPStatus, client\nfrom unittest import mock\n\nfrom hutils.shortcuts import str_to_datetime\n\n\ndef disable_migration():\n    \"\"\"get disable migration\"\"\"\n\n    class DisableMigration:\n        def __contains__(self, item):\n            return True\n\n        def __getitem__(self, item):\n            return None\n\n    return DisableMigration()\n\n\ndef disable_network():\n    \"\"\"Disable network\"\"\"\n\n    class DisableNetwork:\n        def __init__(self, *args, **kwargs):\n            raise Exception(\"Network through socket is disabled!\")\n\n        def __call__(self, *args, **kwargs):\n            raise Exception(\"Network through socket is disabled!\")\n\n    real_socket = socket.socket\n    client.HTTPConnection = DisableNetwork\n    try:\n        from urllib3 import connection\n\n        connection.HTTPConnection = DisableNetwork\n    except ImportError:\n        pass\n\n    socket.socket = DisableNetwork\n    patcher = mock.patch(\"asyncio.selector_events.socket.socket\", real_socket)\n    patcher.start()\n\n    return patcher\n\n\ndef disable_elastic_apm():\n    \"\"\"disable elastic apm\"\"\"\n    os.environ[\"ELASTIC_APM_ENABLED\"] = \"false\"\n    os.environ[\"ELASTIC_APM_DISABLE_SEND\"] = \"true\"\n    os.environ[\"ELASTIC_APM_CENTRAL_CONFIG\"] = \"false\"\n\n\ndef mock_redis_lock():\n    \"\"\"Mock redis lock, and get rid of `lupa`\"\"\"\n\n    def register_scripts(self):\n        def mock_reacquire(*_, keys: list, args: list, client):\n            token = client.get(keys[0])\n            if not token or token != args[0]:\n                return False\n            client.pexpire(keys[0], args[1])\n            return True\n\n        def mock_extend(*_, keys: list, args: list, client):\n            token = client.get(keys[0])\n            if not token or token != args[0]:\n                return False\n            expiration = client.pttl(keys[0])\n            if not expiration:\n                expiration = 0\n            if expiration < 0:\n                return False\n            new_ttl = args[1]\n            if args[2] == \"0\":\n                new_ttl += expiration\n            client.pexpire(keys[0], new_ttl)\n            return True\n\n        def mock_release(*_, keys: list, args: list, client):\n            if client.get(keys[0]) != args[0]:\n                return False\n            client.delete(keys[0])\n            return True\n\n        cls = self.__class__\n        if cls.lua_release is None:\n            cls.lua_release = mock_release\n        if cls.lua_extend is None:\n            cls.lua_extend = mock_extend\n        if cls.lua_reacquire is None:\n            cls.lua_reacquire = mock_reacquire\n\n    patcher = mock.patch(\"redis.lock.Lock.register_scripts\", register_scripts)\n    return patcher\n\n\nclass MockDateTime(datetime.datetime):\n    \"\"\"class for mocking datetime.datetime\"\"\"\n\n    @classmethod\n    def now(cls, tz=None):\n        return cls.today()\n\n    def __sub__(self, other):\n        result = super(MockDateTime, self).__sub__(other)\n        if hasattr(result, \"timetuple\"):\n            return MockDateTime.fromtimestamp(time.mktime(result.timetuple()))\n        return result\n\n\nclass Mogician:\n    \"\"\"class for mocking any time\"\"\"\n\n    @staticmethod\n    def mock_field_default(field):\n        from django.db import connection\n\n        if field.has_default():\n            if callable(field.default):\n                if field.default.__name__ == \"now\":\n                    return datetime.datetime.now()\n                return field.default()\n            return field.default\n        if not field.empty_strings_allowed or (\n            field.null and not connection.features.interprets_empty_strings_as_nulls\n        ):\n            return None\n        return \"\"\n\n    def __init__(self, fake_to):\n        self.the_datetime = fake_to if isinstance(fake_to, datetime.datetime) else str_to_datetime(fake_to)\n        self.patchers = [\n            mock.patch(\"datetime.datetime\", MockDateTime),\n            mock.patch(\"time.localtime\", lambda: time.struct_time(self.the_datetime.timetuple())),\n            mock.patch(\"time.time\", lambda: time.mktime(self.the_datetime.timetuple())),\n        ]\n        try:\n            import django  # NOQA\n\n            self.patchers.extend(\n                [\n                    mock.patch(\"django.db.models.fields.Field.get_default\", Mogician.mock_field_default),\n                    mock.patch(\"django.utils.timezone.now\", MockDateTime.now),\n                ]\n            )\n        except ImportError:\n            pass\n\n    def __enter__(self):\n        for patcher in self.patchers:\n            patcher.start()\n\n    def __exit__(self, exc_type, exc_val, exc_tb):\n        for patcher in self.patchers:\n            patcher.stop()\n\n\n@contextlib.contextmanager\ndef fake_time(fake_to):\n    \"\"\"short cut for mocking time or datetime, supports django.\n\n    Examples::\n\n        @fake_time('2018-08-08 12:00:00')\n        def test_something_related_to_datetime(self):\n            pass\n\n    :type fake_to: str | datetime.datetime\n    \"\"\"\n    with Mogician(fake_to):\n        yield\n\n\nclass TestCaseMixin:\n    \"\"\"\n    增加一些便于测试的小方法的 Mixin\n\n    Examples:\n\n        from rest_framework.test import APITestCase\n\n        class TestCase(APITestCase, TestCaseMixin):\n            pass\n\n        class ExampleTest(TestCase):\n\n            def test_something(self):\n                response = self.client.get(url)\n                self.ok(response)\n\n    For details, see <tests.test_unittest.FuncTestCaseAPITests>\n    \"\"\"\n\n    def ok(self, response, *, is_201=False, is_204=False, **kwargs):\n        \"\"\"shortcuts to response 20X\"\"\"\n        expected = (is_201 and HTTPStatus.CREATED) or (is_204 and HTTPStatus.NO_CONTENT) or HTTPStatus.OK\n        self.assertEqual(\n            expected,\n            response.status_code,\n            \"status code should be {}: {}\".format(expected, getattr(response, \"data\", \"\")),\n        )\n        if kwargs:\n            self.assert_same(response.data, **kwargs)\n        return self\n\n    def bad_request(self, response, **kwargs):\n        \"\"\"shortcuts to response 400\"\"\"\n        self.assertEqual(HTTPStatus.BAD_REQUEST, response.status_code, \"status code should be 400\")\n        if kwargs:\n            self.assert_same(response.data, **kwargs)\n        return self\n\n    def not_found(self, response):\n        \"\"\"shortcuts to response 404\"\"\"\n        self.assertEqual(HTTPStatus.NOT_FOUND, response.status_code)\n        return self\n\n    def forbidden(self, response, **kwargs):\n        \"\"\"shortcuts to response 403\"\"\"\n        self.assertEqual(HTTPStatus.FORBIDDEN, response.status_code, \"status code should be 403\")\n        if kwargs:\n            self.assert_same(response.data, **kwargs)\n        return self\n\n    def assert_increases(self, delta: int, func: Callable, name=\"\"):\n        \"\"\"shortcuts to verify func change is equal to delta\"\"\"\n        test_case = self\n\n        class Detector:\n            def __init__(self):\n                self.previous = None\n\n            def __enter__(self):\n                self.previous = func()\n\n            def __exit__(self, exc_type, exc_val, exc_tb):\n                if not exc_val:\n                    test_case.assertEqual(\n                        self.previous + delta, func(), \"{} should change {}\".format(name, delta).strip()\n                    )\n\n        return Detector()\n\n    def assert_model_increases(self, *models, delta: int = 1, **lookups):\n        \"\"\"shortcuts to verify value change\"\"\"\n        stack = contextlib.ExitStack()\n        for case in models:\n            if isinstance(case, tuple):\n                model, delta = case\n            else:\n                model, delta = case, 1\n            stack.enter_context(self.assert_increases(delta, model.all_objects.filter(**lookups).count, model.__name__))\n        return stack\n\n    def assert_same(self, data, **expects):\n        \"\"\"shortcuts to compare value (support nested dictionaries, lists and array length)\"\"\"\n\n        def _get_key(_data, _key: str):\n            \"\"\"get the expanded value\"\"\"\n            _value = _data\n            for part in _key.split(\"__\"):\n                if part == \"length\":\n                    _value = len(_value)\n                elif part == \"bool\":\n                    _value = bool(_value)\n                elif part.startswith(\"_\"):\n                    try:\n                        _value = _value[int(part[1:])]\n                    except ValueError:\n                        _value = getattr(_value, part[1:])\n                else:\n                    try:\n                        _value = _value[int(part)]\n                    except ValueError:\n                        _value = _value[part]\n            return _value\n\n        for key, expect in expects.items():\n            actual = _get_key(data, key)\n            try:\n                self.assertEqual(\n                    expect,\n                    actual,\n                    \"{} value not match.\\nExpect: {} ({})\\nActual: {} ({})\".format(\n                        key, expect, type(expect), actual, type(actual)\n                    ),\n                )\n            except Exception:\n                print(\"\\nAssertionError:\")\n                print(\"Actual: {}\".format(data))\n                print(\"Expect: {}\".format(expects))\n                raise\n        return self\n\n    def assert_data(self, expected_data, actual_data):\n        \"\"\"shortcuts to compare data (expected_data can be subset of actual_data)\"\"\"\n\n        if isinstance(expected_data, list):\n            data = list(actual_data)\n            self.assertEqual(len(expected_data), len(data))\n            for index, item in enumerate(expected_data):\n                self.assert_data(item, data[index])\n        elif isinstance(expected_data, dict):\n            for k, v in expected_data.items():\n                self.assertTrue(k in actual_data, msg=\"{} not in actual_data\".format(k))\n                self.assert_data(v, actual_data[k])\n        else:\n            self.assertEqual(expected_data, actual_data)\n        return self\n",
+        "hutils/validators.py": "# -*- coding: utf-8 -*-\n#\n# this module provides various validators\nimport re\nimport uuid\n\nCHINESE_PHONE_REGEX = re.compile(r\"^1[3-9][0-9]{9}$\")\nSINGAPORE_PHONE_REGEX = re.compile(r\"^[8|9]\\d{7}$\")\n\n\ndef is_uuid(string):\n    \"\"\"检查字符串是不是合法的 UUID。validate if string is a valid uuid.\n\n    Examples::\n\n        if is_uuid('wrong string'): ...\n\n    :rtype: bool\n    \"\"\"\n    try:\n        return bool(string and uuid.UUID(string).hex == string)\n    except ValueError:\n        return False\n\n\ndef is_int(string):\n    \"\"\"检查字符串是不是合法的 int. validate if string is a valid int.\n\n    Examples::\n\n        if is_int('wrong string'): ...\n\n    :rtype: bool\n    \"\"\"\n    try:\n        int(string)\n        return True\n    except ValueError:\n        return False\n\n\ndef is_chinese_phone(string):\n    \"\"\"检查字符串是不是合法的大陆手机号。validate if string is a valid chinese mainland phone number.\n\n    Examples::\n\n        if is_chinese_phone('12345678910'): ...\n\n    :rtype: bool\n    \"\"\"\n    return bool(CHINESE_PHONE_REGEX.match(string))\n\n\ndef is_singapore_phone(string):\n    \"\"\"检查字符串是不是合法的新加坡手机号。validate if string is a valid singapore phone number.\n\n    Examples::\n\n        if is_singapore_phone('12345678910'): ...\n\n    :rtype: bool\n    \"\"\"\n    return bool(SINGAPORE_PHONE_REGEX.match(string))\n\n\ndef is_phone(string):\n    \"\"\"检查字符串是不是合法的手机号 validate if string is a valid phone number.\n\n    Examples::\n\n        if is_phone('12345678910'): ...\n\n    :rtype: bool\n    \"\"\"\n    return any([is_chinese_phone(string), is_singapore_phone(string)])\n",
+        "setup.py": "# -*- coding: utf-8 -*-\nfrom pipenv.project import Project\nfrom pipenv.utils import convert_deps_to_pip\nfrom setuptools import find_packages, setup\n\nimport hutils\n\nwith open(\"README.md\", \"r\", encoding=\"utf-8\") as f:\n    description = f.read()\n\nsetup(\n    name=\"hutils\",\n    version=hutils.__version__,\n    description=\"a charming python web util-library\",\n    long_description=description,\n    long_description_content_type=\"text/markdown\",\n    author=\"ZaiHui Dev\",\n    author_email=\"llk@kezaihui.com\",\n    url=\"https://github.com/zaihui/hutils/\",\n    license=\"MIT License\",\n    install_requires=convert_deps_to_pip(Project(chdir=False).parsed_pipfile[\"packages\"], r=False),\n    packages=find_packages(exclude=[\"tests\"]),\n    classifiers=[\n        \"License :: OSI Approved :: MIT License\",\n        \"Programming Language :: Python :: 3\",\n        \"Programming Language :: Python :: 3.6\",\n        \"Programming Language :: Python :: 3.7\",\n        \"Programming Language :: Python :: 3.8\",\n        \"Programming Language :: Python :: 3.9\",\n    ],\n)\n",
+        "tests/__init__.py": "# -*- coding: utf-8 -*-\n",
+        "tests/test_data_types.py": "# -*- coding: utf-8 -*-\nimport datetime\nimport decimal\nimport json\nimport unittest\n\ntry:\n    import bson\nexcept ImportError:\n    bson = None\n\nimport hutils\n\n\nclass TestDataTypes(unittest.TestCase):\n    def test_get_data(self):\n        test_cases = [\n            ({}, False, [], []),\n            ({\"a\": 1}, False, [\"a\"], [1]),\n            ({\"a\": 1, \"b\": 2}, True, [\"a\", \"c\"], [1, None]),\n        ]\n        for data, optional, keys, expect in test_cases:\n            res = hutils.data_types.get_data(data, *keys, optional=optional)\n            self.assertListEqual(list(res), expect)\n\n    def test_get_data_sample(self):\n        data = {\"offset\": 0, \"limit\": 20, \"from\": \"yesterday\", \"to\": \"today\"}\n        offset, limit, begin, end = hutils.get_data(data, \"offset\", \"limit\", \"from\", \"to\")\n        self.assertEqual(offset, 0)\n        self.assertEqual(limit, 20)\n        self.assertEqual(begin, \"yesterday\")\n        self.assertEqual(end, \"today\")\n\n    @unittest.skipUnless(bson, \"should have bson installed\")\n    def test_format_json_with_pymongo(self):\n        test_date = datetime.date(2006, 1, 2)\n        test_datetime = datetime.datetime(2006, 1, 2, 15, 4, 5)\n        chinese = \"强哥\"\n\n        test_case = {\n            \"chinese\": chinese,\n            \"date\": test_date,\n            \"datetime\": test_datetime,\n            \"decimal\": decimal.Decimal(\"3.14\"),\n            \"bson_decimal\": bson.Decimal128(\"0.01\"),\n        }\n        expected = {\n            \"chinese\": \"强哥\",\n            \"date\": \"2006-01-02\",\n            \"datetime\": \"2006-01-02 15:04:05\",\n            \"decimal\": \"3.14\",\n            \"bson_decimal\": \"0.01\",\n        }\n        result = hutils.data_types.format_json(test_case)\n        self.assertDictEqual(json.loads(result), expected)\n\n        # Test ensure_ascii\n        ascii = chinese.encode(\"unicode-escape\").decode()\n        result = hutils.data_types.format_json(test_case, ensure_ascii=True)\n        self.assertIn(ascii, result)\n\n        # Test json options\n        sorted_result = hutils.data_types.format_json(test_case, sort_keys=True)\n        sorted_expected = json.dumps(expected, ensure_ascii=False, sort_keys=True)\n        self.assertEqual(sorted_result, sorted_expected)\n",
+        "tests/test_datetime.py": "# -*- coding: utf-8 -*-\nfrom __future__ import absolute_import, unicode_literals\n\nimport datetime\nimport time\nimport unittest\n\nimport hutils\n\n\nclass DateTimeTests(unittest.TestCase):\n    @hutils.fake_time(\"2017-01-01 08:00:00\")\n    def test_decorator(self):\n        self.assertEqual(datetime.datetime(2017, 1, 1, 8, 0, 0), datetime.datetime.now())\n\n    def test_context_manager(self):\n        with hutils.fake_time(\"2017-01-01 08:00:00\"):\n            self.assertEqual(datetime.datetime(2017, 1, 1, 8, 0, 0), datetime.datetime.now())\n\n    @hutils.fake_time(\"2017-01-01 08:00:00\")\n    def test_localtime(self):\n        now = time.localtime()\n        self.assertEqual(time.struct_time(datetime.datetime(2017, 1, 1, 8, 0, 0).timetuple()), now)\n",
+        "tests/test_decorator.py": "# -*- coding: utf-8 -*-\nimport logging\nimport unittest\n\nimport hutils\n\n\nclass DecoratorTests(unittest.TestCase):\n    def setUp(self):\n        logging.disable(logging.CRITICAL)\n\n    def test_context_manager(self):\n        with self.assertRaises(IOError), hutils.catches(ValueError, TypeError, raises=IOError()):\n            raise ValueError(\"should wrap this error\")\n        with self.assertRaises(IOError), hutils.catches(ValueError, TypeError, raises=lambda x: IOError(str(x))):\n            raise TypeError(\"should wrap this error\")\n\n    def test_decorator(self):\n        @hutils.catches(ValueError, raises=IOError(), logger=__name__)\n        def raise_io_error():\n            raise ValueError(\"should wrap this error\")\n\n        with self.assertRaises(IOError):\n            raise_io_error()\n\n    def test_mute(self):\n        def value_error():\n            raise ValueError()\n\n        mute_value_error = hutils.mutes(ValueError, returns=42)(value_error)\n        self.assertEqual(42, mute_value_error())\n\n        with hutils.mutes(ValueError):\n            value_error()\n\n        with self.assertRaises(ValueError), hutils.mutes(IOError):\n            value_error()\n\n        self.assertTrue(True)\n",
+        "tests/test_import.py": "# -*- coding: utf-8 -*-\nfrom __future__ import absolute_import, unicode_literals\n\nimport unittest\n\n\nclass ImportTests(unittest.TestCase):\n    def test_import(self):\n        import hutils\n\n        self.assertTrue(hutils)\n",
+        "tests/test_unittest.py": "from unittest import TestCase\n\nfrom hutils.unittest import TestCaseMixin\n\n\nclass HUtils:\n    num = 10\n    key = \"value\"\n\n\nclass HUtilsTestCase(TestCase, TestCaseMixin):\n    pass\n\n\nclass FuncTestCaseAPITests(HUtilsTestCase):\n    def test_assert_increases(self):\n        value = 10\n        with self.assert_increases(5, lambda: value):\n            value += 5\n\n        obj = HUtils()\n        with self.assert_increases(5, lambda: obj.num):\n            obj.num += 5\n\n    def test_assert_data(self):\n        expected_data = {\"dict\": {\"key\": \"value\"}, \"list\": [{\"key\": \"value\"}]}\n\n        actual_data = {\"count\": 1, \"dict\": {\"key\": \"value\", \"value\": \"key\"}, \"list\": [{\"key\": \"value\"}]}\n        self.assert_data(expected_data, actual_data)\n\n    def test_assert_same(self):\n        data = {\"key\": \"value\"}\n        self.assert_same(data, key=\"value\")\n\n        data = [\"key\", \"value\"]\n        self.assert_same(data, _0=\"key\", _1=\"value\", length=2)\n\n        data = {\n            \"nested\": {\n                \"dict\": {\"key\": \"value\"},\n                \"list\": [\"key\", \"value\"],\n                \"object\": HUtils(),\n                \"bool_false\": None,\n                \"bool_true\": \"value\",\n            },\n        }\n        self.assert_same(\n            data,\n            nested__dict__key=\"value\",\n            nested__list__0=\"key\",\n            nested__list__1=\"value\",\n            nested__list__length=2,\n            nested__object___key=\"value\",\n            nested__bool_false__bool=False,\n            nested__bool_true__bool=True,\n        )\n",
+        "tests/test_validators.py": "# -*- coding: utf-8 -*-\nimport logging\nimport unittest\nimport uuid\n\nimport hutils\n\n\nclass ValidatorsTests(unittest.TestCase):\n    def setUp(self):\n        logging.disable(logging.CRITICAL)\n\n    def test_is_uuid(self):\n        uid = uuid.uuid4().hex\n        self.assertTrue(hutils.is_uuid(uid))\n\n        fake_uid = \"php is the best...\"\n        self.assertFalse(hutils.is_uuid(fake_uid))\n\n    def test_is_int(self):\n        self.assertTrue(hutils.is_int(\"1\"))\n        self.assertTrue(hutils.is_int(\"-1\"))\n        self.assertFalse(hutils.is_int(\"a\"))\n\n    def test_is_chinese_phone(self):\n        self.assertTrue(hutils.is_chinese_phone(\"17600001234\"))\n        self.assertFalse(hutils.is_chinese_phone(\"91234567\"))\n\n    def test_is_singapore_phone(self):\n        self.assertTrue(hutils.is_singapore_phone(\"91234567\"))\n        self.assertFalse(hutils.is_singapore_phone(\"17600001234\"))\n\n    def test_is_phone(self):\n        self.assertTrue(hutils.is_phone(\"91234567\"))\n        self.assertTrue(hutils.is_phone(\"17600001234\"))\n        self.assertFalse(hutils.is_phone(\"+85212345678\"))\n"
+      }
+    },
+    "head": {
+      "files": {
+        "hutils/__init__.py": "# -*- coding: utf-8 -*-\nfrom .classes import EmptyContextManager, TupleEnum\nfrom .data_types import JSONEncoder, bytes_to_str, format_json, get_data, merge_dicts, normalize, quantize\nfrom .decorators import catches, mutes\nfrom .schemas import get_offset_and_limit, get_start_and_end_time\nfrom .shortcuts import (\n    date_to_str,\n    datetime_combine,\n    datetime_to_str,\n    get_uid,\n    identity,\n    list_first,\n    list_get,\n    log_error,\n    mock_lambda,\n    str_to_date,\n    str_to_datetime,\n    tomorrow,\n    yesterday,\n)\nfrom .unittest import TestCaseMixin, disable_elastic_apm, disable_migration, disable_network, fake_time, mock_redis_lock\nfrom .validators import is_chinese_phone, is_int, is_phone, is_singapore_phone, is_uuid\n\n__version__ = \"1.0.17\"\n\n__all__ = [\n    \"EmptyContextManager\",\n    \"JSONEncoder\",\n    \"TestCaseMixin\",\n    \"TupleEnum\",\n    \"bytes_to_str\",\n    \"catches\",\n    \"date_to_str\",\n    \"datetime_combine\",\n    \"datetime_to_str\",\n    \"disable_elastic_apm\",\n    \"disable_migration\",\n    \"disable_network\",\n    \"fake_time\",\n    \"format_json\",\n    \"get_data\",\n    \"get_offset_and_limit\",\n    \"get_start_and_end_time\",\n    \"get_uid\",\n    \"identity\",\n    \"is_chinese_phone\",\n    \"is_int\",\n    \"is_phone\",\n    \"is_singapore_phone\",\n    \"is_uuid\",\n    \"list_first\",\n    \"list_get\",\n    \"log_error\",\n    \"merge_dicts\",\n    \"mock_lambda\",\n    \"mock_redis_lock\",\n    \"mutes\",\n    \"normalize\",\n    \"quantize\",\n    \"str_to_date\",\n    \"str_to_datetime\",\n    \"tomorrow\",\n    \"yesterday\",\n]\n\ntry:\n    from .django.apis import Errors, check_error, get_object_or_error, get_request_ip, get_validation_error  # NOQA\n    from .django.databases import DynamicField, ExtendModelMixin, HManager, HQuerySet, ModelMixin  # NOQA\n    from .django.migrations import AlterDefault  # NOQA\n    from .django.unittest import extend_django_sqlite  # NOQA\n\n    __all__.extend(\n        [\n            \"AlterDefault\",\n            \"DynamicField\",\n            \"Errors\",\n            \"ExtendModelMixin\",\n            \"HManager\",\n            \"HQuerySet\",\n            \"ModelMixin\",\n            \"check_error\",\n            \"extend_django_sqlite\",\n            \"get_object_or_error\",\n            \"get_request_ip\",\n            \"get_validation_error\",\n        ]\n    )\nexcept ImportError:\n    pass\n",
+        "hutils/classes.py": "# -*- coding: utf-8 -*-\n#\n# this module provides various schema operations\nfrom __future__ import absolute_import, unicode_literals\n\nimport contextlib\nimport enum\nfrom typing import Dict, List, Tuple\n\nfrom hutils.shortcuts import list_get\n\n\nclass EmptyContextManager(contextlib.ContextDecorator):\n    \"\"\"empty context manager.\"\"\"\n\n    def __init__(self):\n        \"\"\"do nothing\"\"\"\n\n    def __enter__(self):\n        return self\n\n    def __exit__(self, exc_type, exc_val, exc_tb):\n        \"\"\"Always throw exception\"\"\"\n        return False\n\n\nclass TupleEnum(enum.Enum):\n    \"\"\"元组枚举类，可以用来存储多层信息。tuple enum for multi-dimension data enum.\n\n    Examples::\n\n        class Genders(TupleEnum):\n            UNKNOWN = 0, '未知'\n            MALE = 1, '男性'\n            FEMALE = 2, '女性'\n            OTHERS = 3, '其他'\n        assert Genders.FEMALE.value == 3\n        assert Genders.MALE.chinese == '男性'\n    \"\"\"\n\n    def __new__(cls, value, *args):\n        obj = object.__new__(cls)\n        obj._value_ = value\n        obj.obj_values = [value] + list(args)\n        return obj\n\n    def get_value_at(self, index, default=None):\n        return list_get(self.obj_values, index, default=default)\n\n    def get_value_from(self, index, key, default=None):\n        return self.get_value_at(index, {}).get(key, default)\n\n    @property\n    def chinese(self):\n        return self.get_value_at(1)\n\n    @property\n    def lower_name(self):\n        \"\"\"name in lower case\"\"\"\n        return self.name.lower()\n\n    @classmethod\n    def chinese_choices(cls) -> List[Tuple]:\n        return [(_.value, _.chinese) for _ in cls]\n\n    @classmethod\n    def chinese_items(cls) -> Dict:\n        return dict(cls.chinese_choices())\n\n    @classmethod\n    def values(cls) -> Tuple:\n        return tuple(_.value for _ in cls)\n\n    @classmethod\n    def from_lower(cls, lower_name):\n        upper_name = lower_name.upper()\n        for value in cls:\n            if value.name == upper_name:\n                return value\n        raise ValueError(\"{!r} is not a valid {}\".format(upper_name, cls.__name__))\n\n    @classmethod\n    def model_kwargs(cls):\n        return {\"max_length\": max(len(_.value) for _ in cls), \"choices\": cls.chinese_choices()}\n",
+        "hutils/data_types.py": "# -*- coding: utf-8 -*-\n#\n# this module provides various data types operation\nfrom __future__ import absolute_import, unicode_literals\n\nimport datetime\nimport decimal\nimport json\n\ntry:\n    import bson\n    import pymongo  # NOQA\nexcept ImportError:\n    bson = False\n\n\ndef bytes_to_str(data):\n    \"\"\"二进制类型转换为字符串，支持嵌套数组。bytes to string, supports nested list.\n\n    Examples::\n\n        string_value = bytes_to_str(redis.get('key'))\n        values = bytes_to_str(redis.mget(*keys))\n    \"\"\"\n    if data is None:\n        return data\n    if isinstance(data, bytes):\n        return data.decode()\n    if isinstance(data, str):\n        return data\n    return [bytes_to_str(_) for _ in data]\n\n\nclass JSONEncoder(json.JSONEncoder):\n    \"\"\"序列化 JSON\"\"\"\n\n    def default(self, o):\n        if isinstance(o, decimal.Decimal):\n            return str(o)\n        if bson and isinstance(o, bson.Decimal128):\n            return str(o.to_decimal())\n        if isinstance(o, datetime.datetime):\n            return o.strftime(\"%Y-%m-%d %H:%M:%S\")\n        if isinstance(o, datetime.date):\n            return o.strftime(\"%Y-%m-%d\")\n        return json.JSONEncoder.default(self, o)\n\n\ndef format_json(data, ensure_ascii=False, **kwargs):\n    \"\"\"序列化 JSON，支持中文和 datetime, decimal 类型。format json with utf8/datetime/decimal support.\n\n    Examples::\n\n        format_json({'key': 'name', 'value': '强哥'})\n        # '{\"key\": \"name\", \"value\": \"强哥\"}'\n\n    :rtype: str\n    \"\"\"\n\n    kwargs.update(ensure_ascii=ensure_ascii, cls=JSONEncoder)\n    return json.dumps(data, **kwargs)\n\n\ndef get_data(data, *keys, optional=False):\n    \"\"\"从字典数据类型中批量获取变量。get list data from dict.\n\n    Examples::\n\n        offset, limit, from_date, to_date = get_data(request.data, 'offset', 'limit', 'from', 'to', optional=True)\n\n    :type data: dict\n    :type keys: str\n    :type optional: bool\n    \"\"\"\n    if optional:\n        return map(lambda key: data.get(key), keys)\n    return map(lambda key: data[key], keys)\n\n\ndef merge_dicts(*dicts: dict) -> dict:\n    \"\"\"依次合并多个字典。merge multiple dict one by one.\n\n    Examples::\n\n        offset_limit_schema = {'offset': Validation(...), 'limit': Validation(...)}\n        ...\n        schema = merge_dicts(offset_limit_schema, from_to_schema, payment_schema)\n    \"\"\"\n    dict_merged = {}\n    for d in dicts:\n        dict_merged.update(d)\n    return dict_merged\n\n\ndef normalize(value):\n    \"\"\"将一个数右边的零给干掉。remove trailing zeros from number.\n\n    Examples::\n\n        normalize('80.00')\n        # '80'\n        normalize('12.30')\n        # '12.3'\n        normalize('6.66')\n        # '6.66'\n\n    :rtype: str\n    \"\"\"\n    str_value = str(value)\n    return str_value.rstrip(\"0\").rstrip(\".\") if \".\" in str_value else str_value\n\n\ndef quantize(value, rounding=decimal.ROUND_HALF_UP):\n    \"\"\"强制转换为两位小数类型。quantize value to two digits decimal.\n\n    Examples::\n\n        price_list = [(5.25, 3.33), (6.98, 3.14)]\n        sales_volume = sum(quantize(unit_price * amount) for unit_price, amount in price_list)\n\n    :rtype: decimal.Decimal\n    \"\"\"\n    return decimal.Decimal(value).quantize(decimal.Decimal(\".01\"), rounding=rounding)\n",
+        "hutils/decorators.py": "# -*- coding: utf-8 -*-\nimport contextlib\nimport functools as fn\nfrom typing import Callable, Union\n\nfrom hutils.shortcuts import log_error\n\n\n@contextlib.contextmanager\ndef catches(*exceptions, raises: Union[BaseException, Callable[[Exception], BaseException]], logger=None):\n    \"\"\"封装转换错误类。transfer exceptions to a different type.\n\n    Examples::\n\n        with self.assertRaises(IOError), catches(ValueError, TypeError, raises=IOError()):\n            raise ValueError('should wrap this error')\n\n        @catches(raises=get_validation_error, log=True)\n        def raise_io_error():\n            raise ValueError('should wrap this error')\n    \"\"\"\n    exceptions = exceptions or (Exception,)\n    try:\n        yield\n    except exceptions as ex:\n        if callable(raises):\n            raises = raises(ex)\n        if logger:\n            log_error(logger, raises)\n        raise raises from ex\n\n\nclass mutes:\n    \"\"\"出错时保持沉默，返回普通值。mute exception\n\n    Examples::\n\n        @mutes(returns=42)\n        def get_answer(a, b):\n            return a + b\n    \"\"\"\n\n    def __init__(self, *exceptions, returns=None, logger=None):\n        self.exceptions = exceptions or (Exception,)\n        self.returns = returns\n        self.logger = logger\n\n    def __enter__(self):\n        return self\n\n    def __exit__(self, exc_type, exc_val, exc_tb):\n        if any([exc for exc in self.exceptions if isinstance(exc_val, exc)]):\n            if self.logger:\n                log_error(self.logger, exc_val)\n            return True\n        return False\n\n    def __call__(self, func):\n        @fn.wraps(func)\n        def wrapper(*args, **kwargs):\n            value = self.returns\n            with self:\n                value = func(*args, **kwargs)\n            return value\n\n        return wrapper\n",
+        "hutils/django/__init__.py": "",
+        "hutils/django/apis.py": "# -*- coding: utf-8 -*-\n#\n# this module provides django rest framework related methods\nimport enum\nimport inspect\n\nfrom django.core.exceptions import ValidationError\nfrom django.db import models\n\nfrom hutils import list_get, log_error\n\n\ndef get_validation_error(message, data=None, code=None):\n    \"\"\"方便快捷抛 400 的函数。shortcut for raising bad request error in django-rest-framework.\n\n    Examples::\n\n        raise get_validation_error('非法的请求')\n\n    :rtype: rest_framework.exceptions.ValidationError\n    \"\"\"\n    try:\n        from rest_framework.exceptions import ValidationError\n\n        error = {\"message\": str(message)}\n        if data is not None:\n            error[\"data\"] = data\n        if code is not None:\n            error[\"code\"] = code\n        return ValidationError(error)\n    except ImportError:\n        from django.core.exceptions import ValidationError\n\n        return ValidationError(message=message, code=code, params=data)\n\n\ndef check_error(error, *args, error_method=get_validation_error, **kwargs):\n    \"\"\"检查错误，有错抛错，没错继续。check errors or raise error\n\n    Examples::\n\n        check_error(1 + 1 != 2, 'the math')\n    \"\"\"\n    if error:\n        raise error_method(*args, **kwargs)\n\n\ndef get_request_ip(request):\n    \"\"\"从请求中获取 IP。get django request ip\n    Copy cat from https://stackoverflow.com/questions/4581789/\n\n    :rtype: Optional[str]\n    \"\"\"\n    if not request:\n        return None\n    x_forwarded_for = request.META.get(\"HTTP_X_FORWARDED_FOR\")\n    if x_forwarded_for:\n        client_ip = x_forwarded_for.split(\",\", 1)[0]\n    else:\n        client_ip = request.META.get(\"REMOTE_ADDR\")\n    return client_ip\n\n\ndef get_object_or_error(\n    cls, *queries, _select_models=(), _prefetch_models=(), _err_msg=None, _err_func=get_validation_error, **kwargs\n):\n    \"\"\"类似 get_object_or_404。similar to get_object_or_404.\n\n    Examples::\n        user = get_object_or_error(User, uid=uid)\n\n    :type cls: (() -> T) | T\n    :type queries: django.db.models.query_utils.Q\n    :type _select_models: tuple\n    :type _prefetch_models: tuple\n    :type _err_func: method\n    :type _err_msg: str\n    :rtype: T\n    \"\"\"\n    if inspect.isclass(cls) and issubclass(cls, models.Model):\n        queryset = cls.objects\n        model = cls\n    else:\n        queryset = cls\n        model = cls.model\n    if queries:\n        queryset = queryset.filter(*queries)\n    if _select_models:\n        queryset = queryset.select_related(*_select_models)\n    if _prefetch_models:\n        queryset = queryset.prefetch_related(*_prefetch_models)\n    try:\n        result = queryset.get(**kwargs)\n    except (model.DoesNotExist, ValueError, ValidationError):  # 找不到，或者uid格式错误\n        raise _err_func(_err_msg or \"{} 不存在\".format(model.__name__))\n    return result\n\n\nclass Errors(enum.Enum):\n    \"\"\"错误类\"\"\"\n\n    def __new__(cls, value, *args):\n        obj = object.__new__(cls)\n        obj._value_ = value\n        obj.obj_values = [value] + list(args)\n        return obj\n\n    def check(self, condition, **kwargs):\n        check_error(condition, self.value.format(**kwargs), code=self.code)\n\n    def error(self, *args, error_data=None, error_code=None, logger=None, **kwargs):\n        if logger:\n            log_error(logger, self.value)\n        return get_validation_error(self.value.format(*args, **kwargs), data=error_data, code=error_code)\n\n    @classmethod\n    def lazy_error(cls, ex: Exception):\n        \"\"\"一般这里都是后端懒的搞，直接 except Exception 转前端报错。一般不推荐，所以在这种情况都统统打 sentry, 一定要处理\"\"\"\n        log_error(__name__, ex)\n        return get_validation_error(str(ex))\n\n    @property\n    def code(self):\n        return list_get(self.obj_values, 1, default=None)\n",
+        "hutils/django/databases.py": "# -*- coding: utf-8 -*-\n#\n# this module provides django database related methods\nimport json\n\nfrom django.db import models\nfrom django.db.models import Case, FilteredRelation, IntegerField, Q, Sum, When\n\nimport hutils\n\n\nclass DynamicField:\n    \"\"\"动态域，伪 JSONField。a replacement for JSONField.\n\n    Examples::\n\n        class User(models.Model):\n            json_data = models.CharField(max_length=1023, default='{}')\n            data = DynamicField.make_field('json_data')\n            is_developer = DynamicField.make_property('data', 'is_developer', bool, False)\n            editor = DynamicField.make_property('data', 'editor', str, 'vim')\n    \"\"\"\n\n    def __init__(self, model: models.Model, field: str):\n        \"\"\"\n        :param model: the django model\n        :param field: the database field name to store json data\n        \"\"\"\n        self._memory_data = {}  # in-memory json data\n        self._model = model\n        self._field = field\n        self._field_value = getattr(self._model, self._field, None)\n        if not self._field_value:\n            self._set_model_field()\n        self._memory_data = json.loads(self._field_value)\n\n    def _set_model_field(self):\n        \"\"\"set model's json field value\"\"\"\n        self._field_value = hutils.format_json(self._memory_data)\n        setattr(self._model, self._field, self._field_value)\n\n    def __setattr__(self, key, value):\n        if key.startswith(\"_\"):\n            return super(DynamicField, self).__setattr__(key, value)\n        if value is None:  # None is default value, don't save\n            self._memory_data.pop(key, None)\n        else:\n            self._memory_data[key] = value\n        self._set_model_field()\n\n    def __setitem__(self, key, value):\n        self.__setattr__(key, value)\n\n    def __getattr__(self, attr):\n        if attr.startswith(\"_\"):\n            return super(DynamicField, self).__getattribute__(attr)\n        return self._memory_data.get(attr, None)\n\n    def __getitem__(self, item):\n        return self.__getattr__(item)\n\n    @classmethod\n    def make_field(cls, field_name):\n        def _wrap(obj) -> DynamicField:\n            private_field_name = \"_{}\".format(\"field_name\")\n            if not hasattr(obj, private_field_name):\n                setattr(obj, private_field_name, cls(obj, field_name))\n            return getattr(obj, private_field_name)\n\n        return property(_wrap)\n\n    @classmethod\n    def make_property(cls, field_name, property_name, type_wrapper=None, default=None):\n        \"\"\"\n        :type field_name: str\n        :type property_name: str\n        :type type_wrapper: (...) -> T\n        :type default: T\n        :rtype: T\n        \"\"\"\n\n        def _wrap(value):\n            if type_wrapper is not None:\n                if value is not None:\n                    value = type_wrapper(value)\n                else:\n                    value = type_wrapper()\n            return value\n\n        return property(\n            lambda obj: _wrap(getattr(getattr(obj, field_name), property_name, default)),\n            lambda obj, value: setattr(getattr(obj, field_name), property_name, _wrap(value)),\n        )\n\n\nclass ModelMixin:\n    \"\"\"集合了一些 Model 的方法。collects some model helper methods.\n\n    Examples::\n\n        class User(models.Model, ModelMixin):\n            name = models.CharField()\n            age = models.IntegerField()\n        User.increase(age=1)\n        User.modify(name='kevin')\n    \"\"\"\n\n    def modify(self, extra_updates=(), refresh=False, **fields):\n        \"\"\"只修改指定域。specify fields to update.\n\n        Examples::\n\n            user.modify(age=18, extra_updates=('first_name', 'last_name'))\n        \"\"\"\n        for field, value in fields.items():\n            setattr(self, field, value)\n        update_fields = list(extra_updates) + list(fields.keys())\n        self.save(update_fields=update_fields)\n        if refresh:\n            self.refresh_from_db(fields=update_fields)\n\n    def increase(self, extra_updates=(), **fields):\n        \"\"\"利用 F() 来修改指定域。increase fields value using F().\n\n        Examples::\n\n            user.increase(points=10)\n        \"\"\"\n        fields = {field: models.F(field) + amount for field, amount in fields.items()}\n        self.modify(extra_updates=extra_updates, refresh=True, **fields)\n\n    def __str__(self):\n        \"\"\"返回一个 ID，方便查看\"\"\"\n        return str(self.pk)\n\n\nclass QuerySetMixin:\n    \"\"\"减少代码重复，一个地方写，两个地方用 :)\"\"\"\n\n    def filter_related(self, name: str, *, include_all=False, **conditions) -> \"HQuerySet\":\n        \"\"\"利用 FilteredRelation 优化 Query 的方法\n        官方文档参见: https://docs.djangoproject.com/en/2.1/ref/models/querysets/#filteredrelation-objects\n\n        还有一种写法是 Manager.from_queryset, 不过那样就没有 Pycharm Django 的补全和提示了，很不好\n        https://docs.djangoproject.com/en/2.1/topics/db/managers/#calling-custom-queryset-methods-from-the-manager\n\n        Examples::\n\n            queryset = account.followers.filter(tags__name='rap', tags__deactivated_at__isnull=True)\n\n        Equals to::\n\n            queryset = account.followers.filter_related('tags', name='rap')\n\n        :param name: Django related name\n        :param include_all: True to include deactivated instances\n        :param conditions: real filters\n        \"\"\"\n        filtered_name = \"filtered_{}\".format(name)\n        key, value = conditions.popitem()\n        condition = {\"{}__{}\".format(filtered_name, key): value}\n        if not include_all:\n            conditions.setdefault(\"deactivated_at__isnull\", True)\n        conditions = {\"{}__{}\".format(name, k): v for k, v in conditions.items()}\n        return self._queryset.annotate(**{filtered_name: FilteredRelation(name, condition=Q(**conditions))}).filter(\n            **condition\n        )\n\n    def filter_if_in(self, data: dict, **fields: str) -> \"HQuerySet\":\n        \"\"\"根据传不传值决定要不要筛选的方法\n\n        Examples::\n\n            queryset = queryset.filter_if_in(validated_data, name__contains='name')\n\n        Equals to::\n\n            if 'name' in validated_data:\n                queryset = queryset.filter(name__contains=validated_data['name'])\n\n        - 经常前端会传一些 name(required=False) 的数据\n        - 以前的话，要 if 'name' in validated_data: queryset = queryset.filter(name=validated_data['name'])\n        - 代码里可能会充斥大量这样的冗余判断\n        - 所以我们加个小语法糖\n        \"\"\"\n        queryset = self._queryset\n        for condition, key in fields.items():\n            if key in data:\n                queryset = queryset.filter(**{condition: data[key]})\n        return queryset\n\n    def exclude_if_in(self, data: dict, **fields: str) -> \"HQuerySet\":\n        \"\"\"`filter_if_in` 的反操作\"\"\"\n        queryset = self._queryset\n        for condition, key in fields.items():\n            if key in data:\n                queryset = queryset.exclude(**{condition: data[key]})\n        return queryset\n\n    def annotate_sum(self, key: str, **queries):\n        \"\"\"实现 Sum/Case/When 的一套快捷方式\n\n        Examples::\n\n            queryset.annotate_sum('is_followed', followers__followee=account)\n\n        Equals to::\n\n            queryset.annotate(is_followed=Sum(Case(When(followers__followee=account, then=1), default=0)))\n        \"\"\"\n        queryset = self._queryset\n        queries.setdefault(\"then\", 1)\n        return queryset.annotate(**{key: Sum(Case(When(**queries), default=0, output_field=IntegerField()))})\n\n    @property\n    def _queryset(self) -> \"HQuerySet\":\n        if isinstance(self, models.Manager):\n            return self.get_queryset()\n        # noinspection PyTypeChecker\n        return self\n\n\nclass HQuerySet(models.QuerySet, QuerySetMixin):\n    \"\"\"HUtils Query Set\"\"\"\n\n\nclass HManager(models.Manager, QuerySetMixin):\n    \"\"\"HUtils Manager\"\"\"\n\n    def get_queryset(self):\n        return HQuerySet(self.model, using=self._db, hints=self._hints)\n\n\nclass ExtendModelMixin(ModelMixin):\n    \"\"\"拓展表，加上增改删的三个时间\"\"\"\n\n    class DeactivatedManager(HManager):\n        def get_queryset(self):\n            return super(ExtendModelMixin.DeactivatedManager, self).get_queryset().filter(deactivated_at__isnull=True)\n\n    class Meta:\n        abstract = True\n\n    created_at = models.DateTimeField(auto_now_add=True, help_text=\"创建时间\")\n    updated_at = models.DateTimeField(auto_now=True, help_text=\"更新时间\")\n    deactivated_at = models.DateTimeField(default=None, null=True, help_text=\"失效时间\")\n    objects = DeactivatedManager()\n    all_objects = HManager()\n\n    @property\n    def is_deactivated(self) -> bool:\n        \"\"\"标记软删的快捷方式\"\"\"\n        return self.deactivated_at is not None\n\n    def modify(self, *, extra_updates=(), refresh=False, **fields):\n        \"\"\"每次都更新一下 updated_at\"\"\"\n        if \"updated_at\" not in extra_updates:\n            extra_updates = (\"updated_at\", *extra_updates)\n        return super(ExtendModelMixin, self).modify(extra_updates=extra_updates, refresh=refresh, **fields)\n",
+        "hutils/django/migrations.py": "from django.db.backends.base.schema import BaseDatabaseSchemaEditor\nfrom django.db.migrations.operations.base import Operation\nfrom django.db.migrations.state import ProjectState\nfrom django.db.models import NOT_PROVIDED\n\n\nclass AlterDefault(Operation):\n    \"\"\"AlterDefault value to database. (which will persist default value to database layer)\n\n    Examples::\n\n        operations = [\n            AlterDefault(model_name='model', name='field'),\n        ]\n    \"\"\"\n\n    # Can this migration be represented as SQL? (things like RunPython cannot)\n    reduces_to_sql = True\n\n    # Should this operation be considered safe to elide and optimize across?\n    elidable = True\n\n    def __init__(self, model_name: str, name: str):\n        self.model_name = model_name\n        self.name = name\n\n    def deconstruct(self):\n        return (\n            self.__class__.__name__,\n            [],\n            {\"model_name\": self.model_name, \"name\": self.name},\n        )\n\n    def state_forwards(self, app_label, state):\n        \"\"\"do nothing for Django State\"\"\"\n\n    def database_forwards(self, app_label, schema_editor: BaseDatabaseSchemaEditor, from_state, to_state: ProjectState):\n        to_model = to_state.apps.get_model(app_label, self.model_name)\n        meta = to_model._meta\n        to_field = meta.get_field(self.name)\n        if to_field.default != NOT_PROVIDED:\n            table_name = schema_editor.quote_name(meta.db_table)\n            column = schema_editor.quote_name(to_field.column)\n            default = schema_editor.quote_value(to_field.default)\n            schema_editor.execute(\"ALTER TABLE {} ALTER COLUMN {} SET DEFAULT {}\".format(table_name, column, default))\n\n    def database_backwards(self, app_label, schema_editor: BaseDatabaseSchemaEditor, from_state, to_state):\n        self.database_forwards(app_label, schema_editor, from_state, to_state)\n\n    def describe(self):\n        return \"Altering default value for {}.{}\".format(self.model_name, self.name)\n",
+        "hutils/django/unittest.py": "import json\nimport math\n\nfrom django.db.backends.signals import connection_created\nfrom django.dispatch import receiver\n\n\ndef extend_django_sqlite():\n    \"\"\"给 django sqlite 补上一些基础函数\"\"\"\n\n    def float_max(value_x, value_y):\n        return float(max(float(value_x), float(value_y)))\n\n    def json_contains(column_value, value):\n        return json.loads(value) in json.loads(column_value)\n\n    def json_extract(value, path):\n        data = json.loads(value)\n        keys = path[2:].split(\".\")\n        result = data\n        for key in keys:\n            if isinstance(result, dict):\n                result = result.get(key)\n            else:\n                result = None\n        return result\n\n    @receiver(connection_created)\n    def extend_sqlite(connection=None, **_):\n        if not connection or connection.vendor != \"sqlite\":\n            return\n        create_function = connection.connection.create_function\n        create_function(\"POW\", 2, pow)\n        create_function(\"SQRT\", 1, math.sqrt)\n        create_function(\"COS\", 1, math.cos)\n        create_function(\"SIN\", 1, math.sin)\n        create_function(\"ATAN2\", 2, math.atan2)\n        create_function(\"RADIANS\", 1, math.radians)\n        create_function(\"MAX\", 2, float_max)\n        create_function(\"GREATEST\", 2, max)\n        create_function(\"FLOOR\", 1, math.floor)\n        create_function(\"JSON_CONTAINS\", 2, json_contains)\n        create_function(\"JSON_EXTRACT\", 2, json_extract)\n",
+        "hutils/schemas.py": "# -*- coding: utf-8 -*-\n#\n# this module provides various schema operations\nfrom __future__ import absolute_import, unicode_literals\n\nimport datetime\n\n\ndef get_offset_and_limit(data, max_limit=None, default_offset=0, default_limit=20):\n    \"\"\"从数据中获取偏移量和每页数量。get offset and limit from data.\n\n    Examples::\n\n        offset, limit = get_offset_and_limit(request.data, max_limit=100)\n\n    :type data: dict\n    :type max_limit: int\n    :type default_offset: int\n    :type default_limit: int\n    :rtype: (int, int)\n    \"\"\"\n    offset = int(data.get(\"offset\", default_offset))\n    limit = int(data.get(\"limit\", default_limit))\n    if offset < 0 or limit < offset:\n        raise ValueError(\"偏移量或每页数量低于限制，请重新选择\")\n    if max_limit and limit > max_limit:\n        raise ValueError(\"每页数量不能多于 {} 个，请重新选择\".format(max_limit))\n    return offset, limit\n\n\ndef get_start_and_end_time(data, max_delta_days=400, prefix=\"\", is_datetime=True):\n    \"\"\"从数据中获取起止日期。get start and end time from data.\n\n    Examples::\n\n        start, end = get_start_and_end_time(request.data, is_datetime=False)\n\n    :type data: dict\n    :type max_delta_days: int\n    :type prefix: str\n    :type is_datetime: bool\n    :rtype: (datetime.datetime | datetime.date, datetime.datetime | datetime.date)\n    \"\"\"\n    start = data.get(prefix + \"from\")\n    end = data.get(prefix + \"to\")\n    if start and end and end < start:\n        raise ValueError(\"时间范围错误，起始日期超过结束日期，请选择正确的起止日期\")\n    if start and end and end - start > datetime.timedelta(days=max_delta_days):\n        raise ValueError(\"时间范围错误，间隔天数超出 {} 天，请选择更小的间隔范围\".format(max_delta_days))\n    if is_datetime:\n        if start:\n            start = datetime.datetime.combine(start, datetime.time.min)\n        if end:\n            end = datetime.datetime.combine(end, datetime.time.max)\n    return start, end\n",
+        "hutils/shortcuts.py": "# -*- coding: utf-8 -*-\n#\n# this module provides various one liners\nfrom __future__ import absolute_import, unicode_literals\n\nimport datetime\nimport logging\nfrom typing import Iterable, Optional, Tuple\n\n\ndef datetime_combine(\n    start_date: datetime.date, end_date: datetime.date = None, delta_days: Optional[int] = None\n) -> Tuple[datetime.datetime, datetime.datetime]:\n    \"\"\"获取一段日期的起止时间。get start/end datetime from date.\n\n    Examples::\n\n        start, end = datetime_combine(datetime.date.today())\n        yesterday, today = datetime_combine(datetime.date.today(), delta_days=-1)\n        today, a_week_after = datetime_combine(datetime.date.today(), delta_days=7)\n    \"\"\"\n    if end_date and delta_days is not None:\n        raise ValueError(\"Can not specify end_date and delta_days at the same time\")\n    if delta_days is not None:\n        start_date, end_date = start_date, start_date + datetime.timedelta(days=delta_days)\n        if delta_days < 0:\n            start_date, end_date = end_date, start_date\n    end_date = end_date or start_date\n    return (\n        datetime.datetime.combine(start_date, datetime.time.min),\n        datetime.datetime.combine(end_date, datetime.time.max),\n    )\n\n\ndef datetime_to_str(value, fmt=\"%Y-%m-%d %H:%M:%S\"):\n    \"\"\"时间类型转换为字符串。datetime to string.\n\n    :type value: datetime.datetime\n    :type fmt: str\n    :rtype: str\n    \"\"\"\n    return value.strftime(fmt)\n\n\ndef date_to_str(value, fmt=\"%Y-%m-%d\"):\n    \"\"\"日期类型转换为字符串。date to string.\n\n    :type value: datetime.date\n    :type fmt: str\n    :rtype: str\n    \"\"\"\n    return value.strftime(fmt)\n\n\ndef get_uid(instance):\n    \"\"\"获取实例的 uid (hex). get hex uid from instance.\n\n    Examples::\n\n        data = {\n            'uid': instance.uid.hex if instance else None,\n            'related_uid': instance.related.uid.hex if instance.related else None,\n        }\n\n        data = {\n            'uid': get_uid(instance),\n            'related_uid': get_uid(instance.related),\n        }\n\n    :rtype: str | None\n    \"\"\"\n    return instance.uid.hex if instance else None\n\n\ndef identity(value):\n    \"\"\"直接返回值, 常用于函数式编程中. identity, used in functional programming mostly.\"\"\"\n    return value\n\n\ndef list_first(instances: Iterable, default=None):\n    \"\"\"获取列表的第一个元素，假如没有第一个元素则返回默认值。get first value of a list or default value.\n\n    Examples::\n\n        list_first(instances)\n        # None\n    \"\"\"\n    return list_get(instances, 0, default=default)\n\n\ndef list_get(instances: Iterable, index: int, default=None):\n    \"\"\"根据索引号获取列表值或者默认值。get default value on index out of range for list.\n\n    Examples::\n\n        list_get([0, 1, 2], 3, 4)\n        # 4\n    \"\"\"\n    try:\n        return list(instances)[index]\n    except IndexError:\n        return default\n\n\ndef mock_lambda(return_value=None, raises: Exception = None, **kwargs):\n    \"\"\"伪造返回数据的快捷函数。convenient method to mock return value.\n\n    Examples::\n\n        mock.patch('hutils.merge_dicts', mock_lambda(a=1, b=2))\n        mock.patch('hutils.merge_dicts', mock_lambda(raises=ValueError()))\n    \"\"\"\n\n    def func(*_, **__):\n        if raises is not None:\n            raise raises\n        if return_value is not None:\n            if isinstance(return_value, dict):\n                return return_value.copy()\n            return return_value\n        return kwargs.copy()\n\n    return func\n\n\ndef log_error(logger, message, *args, exc_info=True, **kwargs):\n    \"\"\"记录错误日志的快捷方式，顺带支持 Sentry。log error, supports sentry detail trace.\n\n    Examples::\n\n        log_error(logger, ex)\n        log_error(__name__, 'this message will show on sentry')\n    \"\"\"\n    if isinstance(logger, str):\n        logger = logging.getLogger(logger)\n    if isinstance(message, Exception) or exc_info:\n        logger.exception(message, *args, **kwargs)\n    else:\n        # https://github.com/getsentry/raven-python/blob/master/docs/integrations/logging.rst#usage\n        logger.error(message, *args, extra={\"stack\": True}, **kwargs)\n\n\ndef str_to_datetime(value, fmt=\"%Y-%m-%d %H:%M:%S\"):\n    \"\"\"时间类型转换为字符串。datetime to string.\n\n    :type value: str\n    :type fmt: str\n    :rtype: datetime.datetime\n    \"\"\"\n    return datetime.datetime.strptime(value, fmt)\n\n\ndef str_to_date(value, fmt=\"%Y-%m-%d\"):\n    \"\"\"日期类型转换为字符串。date to string.\n\n    :type value: str\n    :type fmt: str\n    :rtype: datetime.date\n    \"\"\"\n    return datetime.datetime.strptime(value, fmt).date()\n\n\ndef tomorrow() -> datetime.datetime:\n    \"\"\"获取昨天的时间\"\"\"\n    return datetime.datetime.now() + datetime.timedelta(days=1)\n\n\ndef yesterday() -> datetime.datetime:\n    \"\"\"获取昨天的时间\"\"\"\n    return datetime.datetime.now() - datetime.timedelta(days=1)\n",
+        "hutils/unittest.py": "import contextlib\nimport datetime\nimport os\nimport socket\nimport time\nfrom collections.abc import Callable\nfrom http import HTTPStatus, client\nfrom unittest import mock\n\nfrom hutils.shortcuts import str_to_datetime\n\n\ndef disable_migration():\n    \"\"\"get disable migration\"\"\"\n\n    class DisableMigration:\n        def __contains__(self, item):\n            return True\n\n        def __getitem__(self, item):\n            return None\n\n    return DisableMigration()\n\n\ndef disable_network():\n    \"\"\"Disable network\"\"\"\n\n    class DisableNetwork:\n        def __init__(self, *args, **kwargs):\n            raise Exception(\"Network through socket is disabled!\")\n\n        def __call__(self, *args, **kwargs):\n            raise Exception(\"Network through socket is disabled!\")\n\n    real_socket = socket.socket\n    client.HTTPConnection = DisableNetwork\n    try:\n        from urllib3 import connection\n\n        connection.HTTPConnection = DisableNetwork\n    except ImportError:\n        pass\n\n    socket.socket = DisableNetwork\n    patcher = mock.patch(\"asyncio.selector_events.socket.socket\", real_socket)\n    patcher.start()\n\n    return patcher\n\n\ndef disable_elastic_apm():\n    \"\"\"disable elastic apm\"\"\"\n    os.environ[\"ELASTIC_APM_ENABLED\"] = \"false\"\n    os.environ[\"ELASTIC_APM_DISABLE_SEND\"] = \"true\"\n    os.environ[\"ELASTIC_APM_CENTRAL_CONFIG\"] = \"false\"\n\n\ndef mock_redis_lock():\n    \"\"\"Mock redis lock, and get rid of `lupa`\"\"\"\n\n    def register_scripts(self):\n        def mock_reacquire(*_, keys: list, args: list, client):\n            token = client.get(keys[0])\n            if not token or token != args[0]:\n                return False\n            client.pexpire(keys[0], args[1])\n            return True\n\n        def mock_extend(*_, keys: list, args: list, client):\n            token = client.get(keys[0])\n            if not token or token != args[0]:\n                return False\n            expiration = client.pttl(keys[0])\n            if not expiration:\n                expiration = 0\n            if expiration < 0:\n                return False\n            new_ttl = args[1]\n            if args[2] == \"0\":\n                new_ttl += expiration\n            client.pexpire(keys[0], new_ttl)\n            return True\n\n        def mock_release(*_, keys: list, args: list, client):\n            if client.get(keys[0]) != args[0]:\n                return False\n            client.delete(keys[0])\n            return True\n\n        cls = self.__class__\n        if cls.lua_release is None:\n            cls.lua_release = mock_release\n        if cls.lua_extend is None:\n            cls.lua_extend = mock_extend\n        if cls.lua_reacquire is None:\n            cls.lua_reacquire = mock_reacquire\n\n    patcher = mock.patch(\"redis.lock.Lock.register_scripts\", register_scripts)\n    return patcher\n\n\nclass MockDateTime(datetime.datetime):\n    \"\"\"class for mocking datetime.datetime\"\"\"\n\n    @classmethod\n    def now(cls, tz=None):\n        return cls.today()\n\n    def __sub__(self, other):\n        result = super(MockDateTime, self).__sub__(other)\n        if hasattr(result, \"timetuple\"):\n            return MockDateTime.fromtimestamp(time.mktime(result.timetuple()))\n        return result\n\n\nclass Mogician:\n    \"\"\"class for mocking any time\"\"\"\n\n    @staticmethod\n    def mock_field_default(field):\n        from django.db import connection\n\n        if field.has_default():\n            if callable(field.default):\n                if field.default.__name__ == \"now\":\n                    return datetime.datetime.now()\n                return field.default()\n            return field.default\n        if not field.empty_strings_allowed or (\n            field.null and not connection.features.interprets_empty_strings_as_nulls\n        ):\n            return None\n        return \"\"\n\n    def __init__(self, fake_to):\n        self.the_datetime = fake_to if isinstance(fake_to, datetime.datetime) else str_to_datetime(fake_to)\n        self.patchers = [\n            mock.patch(\"datetime.datetime\", MockDateTime),\n            mock.patch(\"time.localtime\", lambda: time.struct_time(self.the_datetime.timetuple())),\n            mock.patch(\"time.time\", lambda: time.mktime(self.the_datetime.timetuple())),\n        ]\n        try:\n            import django  # NOQA\n\n            self.patchers.extend(\n                [\n                    mock.patch(\"django.db.models.fields.Field.get_default\", Mogician.mock_field_default),\n                    mock.patch(\"django.utils.timezone.now\", MockDateTime.now),\n                ]\n            )\n        except ImportError:\n            pass\n\n    def __enter__(self):\n        for patcher in self.patchers:\n            patcher.start()\n\n    def __exit__(self, exc_type, exc_val, exc_tb):\n        for patcher in self.patchers:\n            patcher.stop()\n\n\n@contextlib.contextmanager\ndef fake_time(fake_to):\n    \"\"\"short cut for mocking time or datetime, supports django.\n\n    Examples::\n\n        @fake_time('2018-08-08 12:00:00')\n        def test_something_related_to_datetime(self):\n            pass\n\n    :type fake_to: str | datetime.datetime\n    \"\"\"\n    with Mogician(fake_to):\n        yield\n\n\nclass TestCaseMixin:\n    \"\"\"\n    增加一些便于测试的小方法的 Mixin\n\n    Examples:\n\n        from rest_framework.test import APITestCase\n\n        class TestCase(APITestCase, TestCaseMixin):\n            pass\n\n        class ExampleTest(TestCase):\n\n            def test_something(self):\n                response = self.client.get(url)\n                self.ok(response)\n\n    For details, see <tests.test_unittest.FuncTestCaseAPITests>\n    \"\"\"\n\n    def ok(self, response, *, is_201=False, is_204=False, **kwargs):\n        \"\"\"shortcuts to response 20X\"\"\"\n        expected = (is_201 and HTTPStatus.CREATED) or (is_204 and HTTPStatus.NO_CONTENT) or HTTPStatus.OK\n        self.assertEqual(\n            expected,\n            response.status_code,\n            \"status code should be {}: {}\".format(expected, getattr(response, \"data\", \"\")),\n        )\n        if kwargs:\n            self.assert_same(response.data, **kwargs)\n        return self\n\n    def bad_request(self, response, **kwargs):\n        \"\"\"shortcuts to response 400\"\"\"\n        self.assertEqual(HTTPStatus.BAD_REQUEST, response.status_code, \"status code should be 400\")\n        if kwargs:\n            self.assert_same(response.data, **kwargs)\n        return self\n\n    def not_found(self, response):\n        \"\"\"shortcuts to response 404\"\"\"\n        self.assertEqual(HTTPStatus.NOT_FOUND, response.status_code)\n        return self\n\n    def forbidden(self, response, **kwargs):\n        \"\"\"shortcuts to response 403\"\"\"\n        self.assertEqual(HTTPStatus.FORBIDDEN, response.status_code, \"status code should be 403\")\n        if kwargs:\n            self.assert_same(response.data, **kwargs)\n        return self\n\n    def assert_increases(self, delta: int, func: Callable, name=\"\"):\n        \"\"\"shortcuts to verify func change is equal to delta\"\"\"\n        test_case = self\n\n        class Detector:\n            def __init__(self):\n                self.previous = None\n\n            def __enter__(self):\n                self.previous = func()\n\n            def __exit__(self, exc_type, exc_val, exc_tb):\n                if not exc_val:\n                    test_case.assertEqual(\n                        self.previous + delta, func(), \"{} should change {}\".format(name, delta).strip()\n                    )\n\n        return Detector()\n\n    def assert_model_increases(self, *models, delta: int = 1, **lookups):\n        \"\"\"shortcuts to verify value change\"\"\"\n        stack = contextlib.ExitStack()\n        for case in models:\n            if isinstance(case, tuple):\n                model, delta = case\n            else:\n                model, delta = case, 1\n            stack.enter_context(self.assert_increases(delta, model.all_objects.filter(**lookups).count, model.__name__))\n        return stack\n\n    def assert_same(self, data, **expects):\n        \"\"\"shortcuts to compare value (support nested dictionaries, lists and array length)\"\"\"\n\n        def _get_key(_data, _key: str):\n            \"\"\"get the expanded value\"\"\"\n            _value = _data\n            for part in _key.split(\"__\"):\n                if part == \"length\":\n                    _value = len(_value)\n                elif part == \"bool\":\n                    _value = bool(_value)\n                elif part.startswith(\"_\"):\n                    try:\n                        _value = _value[int(part[1:])]\n                    except ValueError:\n                        try:\n                            _value = getattr(_value, part[1:])\n                        except AttributeError:\n                            _value = _value[part[1:]]\n                else:\n                    try:\n                        _value = _value[int(part)]\n                    except ValueError:\n                        _value = _value[part]\n            return _value\n\n        for key, expect in expects.items():\n            actual = _get_key(data, key)\n            try:\n                self.assertEqual(\n                    expect,\n                    actual,\n                    \"{} value not match.\\nExpect: {} ({})\\nActual: {} ({})\".format(\n                        key, expect, type(expect), actual, type(actual)\n                    ),\n                )\n            except Exception:\n                print(\"\\nAssertionError:\")\n                print(\"Actual: {}\".format(data))\n                print(\"Expect: {}\".format(expects))\n                raise\n        return self\n\n    def assert_data(self, expected_data, actual_data):\n        \"\"\"shortcuts to compare data (expected_data can be subset of actual_data)\"\"\"\n\n        if isinstance(expected_data, list):\n            data = list(actual_data)\n            self.assertEqual(len(expected_data), len(data))\n            for index, item in enumerate(expected_data):\n                self.assert_data(item, data[index])\n        elif isinstance(expected_data, dict):\n            for k, v in expected_data.items():\n                self.assertTrue(k in actual_data, msg=\"{} not in actual_data\".format(k))\n                self.assert_data(v, actual_data[k])\n        else:\n            self.assertEqual(expected_data, actual_data)\n        return self\n",
+        "hutils/validators.py": "# -*- coding: utf-8 -*-\n#\n# this module provides various validators\nimport re\nimport uuid\n\nCHINESE_PHONE_REGEX = re.compile(r\"^1[3-9][0-9]{9}$\")\nSINGAPORE_PHONE_REGEX = re.compile(r\"^[8|9]\\d{7}$\")\n\n\ndef is_uuid(string):\n    \"\"\"检查字符串是不是合法的 UUID。validate if string is a valid uuid.\n\n    Examples::\n\n        if is_uuid('wrong string'): ...\n\n    :rtype: bool\n    \"\"\"\n    try:\n        return bool(string and uuid.UUID(string).hex == string)\n    except ValueError:\n        return False\n\n\ndef is_int(string):\n    \"\"\"检查字符串是不是合法的 int. validate if string is a valid int.\n\n    Examples::\n\n        if is_int('wrong string'): ...\n\n    :rtype: bool\n    \"\"\"\n    try:\n        int(string)\n        return True\n    except ValueError:\n        return False\n\n\ndef is_chinese_phone(string):\n    \"\"\"检查字符串是不是合法的大陆手机号。validate if string is a valid chinese mainland phone number.\n\n    Examples::\n\n        if is_chinese_phone('12345678910'): ...\n\n    :rtype: bool\n    \"\"\"\n    return bool(CHINESE_PHONE_REGEX.match(string))\n\n\ndef is_singapore_phone(string):\n    \"\"\"检查字符串是不是合法的新加坡手机号。validate if string is a valid singapore phone number.\n\n    Examples::\n\n        if is_singapore_phone('12345678910'): ...\n\n    :rtype: bool\n    \"\"\"\n    return bool(SINGAPORE_PHONE_REGEX.match(string))\n\n\ndef is_phone(string):\n    \"\"\"检查字符串是不是合法的手机号 validate if string is a valid phone number.\n\n    Examples::\n\n        if is_phone('12345678910'): ...\n\n    :rtype: bool\n    \"\"\"\n    return any([is_chinese_phone(string), is_singapore_phone(string)])\n",
+        "setup.py": "# -*- coding: utf-8 -*-\nfrom pipenv.project import Project\nfrom pipenv.utils import convert_deps_to_pip\nfrom setuptools import find_packages, setup\n\nimport hutils\n\nwith open(\"README.md\", \"r\", encoding=\"utf-8\") as f:\n    description = f.read()\n\nsetup(\n    name=\"hutils\",\n    version=hutils.__version__,\n    description=\"a charming python web util-library\",\n    long_description=description,\n    long_description_content_type=\"text/markdown\",\n    author=\"ZaiHui Dev\",\n    author_email=\"llk@kezaihui.com\",\n    url=\"https://github.com/zaihui/hutils/\",\n    license=\"MIT License\",\n    install_requires=convert_deps_to_pip(Project(chdir=False).parsed_pipfile[\"packages\"], r=False),\n    packages=find_packages(exclude=[\"tests\"]),\n    classifiers=[\n        \"License :: OSI Approved :: MIT License\",\n        \"Programming Language :: Python :: 3\",\n        \"Programming Language :: Python :: 3.6\",\n        \"Programming Language :: Python :: 3.7\",\n        \"Programming Language :: Python :: 3.8\",\n        \"Programming Language :: Python :: 3.9\",\n    ],\n)\n",
+        "tests/__init__.py": "# -*- coding: utf-8 -*-\n",
+        "tests/test_data_types.py": "# -*- coding: utf-8 -*-\nimport datetime\nimport decimal\nimport json\nimport unittest\n\ntry:\n    import bson\nexcept ImportError:\n    bson = None\n\nimport hutils\n\n\nclass TestDataTypes(unittest.TestCase):\n    def test_get_data(self):\n        test_cases = [\n            ({}, False, [], []),\n            ({\"a\": 1}, False, [\"a\"], [1]),\n            ({\"a\": 1, \"b\": 2}, True, [\"a\", \"c\"], [1, None]),\n        ]\n        for data, optional, keys, expect in test_cases:\n            res = hutils.data_types.get_data(data, *keys, optional=optional)\n            self.assertListEqual(list(res), expect)\n\n    def test_get_data_sample(self):\n        data = {\"offset\": 0, \"limit\": 20, \"from\": \"yesterday\", \"to\": \"today\"}\n        offset, limit, begin, end = hutils.get_data(data, \"offset\", \"limit\", \"from\", \"to\")\n        self.assertEqual(offset, 0)\n        self.assertEqual(limit, 20)\n        self.assertEqual(begin, \"yesterday\")\n        self.assertEqual(end, \"today\")\n\n    @unittest.skipUnless(bson, \"should have bson installed\")\n    def test_format_json_with_pymongo(self):\n        test_date = datetime.date(2006, 1, 2)\n        test_datetime = datetime.datetime(2006, 1, 2, 15, 4, 5)\n        chinese = \"强哥\"\n\n        test_case = {\n            \"chinese\": chinese,\n            \"date\": test_date,\n            \"datetime\": test_datetime,\n            \"decimal\": decimal.Decimal(\"3.14\"),\n            \"bson_decimal\": bson.Decimal128(\"0.01\"),\n        }\n        expected = {\n            \"chinese\": \"强哥\",\n            \"date\": \"2006-01-02\",\n            \"datetime\": \"2006-01-02 15:04:05\",\n            \"decimal\": \"3.14\",\n            \"bson_decimal\": \"0.01\",\n        }\n        result = hutils.data_types.format_json(test_case)\n        self.assertDictEqual(json.loads(result), expected)\n\n        # Test ensure_ascii\n        ascii = chinese.encode(\"unicode-escape\").decode()\n        result = hutils.data_types.format_json(test_case, ensure_ascii=True)\n        self.assertIn(ascii, result)\n\n        # Test json options\n        sorted_result = hutils.data_types.format_json(test_case, sort_keys=True)\n        sorted_expected = json.dumps(expected, ensure_ascii=False, sort_keys=True)\n        self.assertEqual(sorted_result, sorted_expected)\n",
+        "tests/test_datetime.py": "# -*- coding: utf-8 -*-\nfrom __future__ import absolute_import, unicode_literals\n\nimport datetime\nimport time\nimport unittest\n\nimport hutils\n\n\nclass DateTimeTests(unittest.TestCase):\n    @hutils.fake_time(\"2017-01-01 08:00:00\")\n    def test_decorator(self):\n        self.assertEqual(datetime.datetime(2017, 1, 1, 8, 0, 0), datetime.datetime.now())\n\n    def test_context_manager(self):\n        with hutils.fake_time(\"2017-01-01 08:00:00\"):\n            self.assertEqual(datetime.datetime(2017, 1, 1, 8, 0, 0), datetime.datetime.now())\n\n    @hutils.fake_time(\"2017-01-01 08:00:00\")\n    def test_localtime(self):\n        now = time.localtime()\n        self.assertEqual(time.struct_time(datetime.datetime(2017, 1, 1, 8, 0, 0).timetuple()), now)\n",
+        "tests/test_decorator.py": "# -*- coding: utf-8 -*-\nimport logging\nimport unittest\n\nimport hutils\n\n\nclass DecoratorTests(unittest.TestCase):\n    def setUp(self):\n        logging.disable(logging.CRITICAL)\n\n    def test_context_manager(self):\n        with self.assertRaises(IOError), hutils.catches(ValueError, TypeError, raises=IOError()):\n            raise ValueError(\"should wrap this error\")\n        with self.assertRaises(IOError), hutils.catches(ValueError, TypeError, raises=lambda x: IOError(str(x))):\n            raise TypeError(\"should wrap this error\")\n\n    def test_decorator(self):\n        @hutils.catches(ValueError, raises=IOError(), logger=__name__)\n        def raise_io_error():\n            raise ValueError(\"should wrap this error\")\n\n        with self.assertRaises(IOError):\n            raise_io_error()\n\n    def test_mute(self):\n        def value_error():\n            raise ValueError()\n\n        mute_value_error = hutils.mutes(ValueError, returns=42)(value_error)\n        self.assertEqual(42, mute_value_error())\n\n        with hutils.mutes(ValueError):\n            value_error()\n\n        with self.assertRaises(ValueError), hutils.mutes(IOError):\n            value_error()\n\n        self.assertTrue(True)\n",
+        "tests/test_import.py": "# -*- coding: utf-8 -*-\nfrom __future__ import absolute_import, unicode_literals\n\nimport unittest\n\n\nclass ImportTests(unittest.TestCase):\n    def test_import(self):\n        import hutils\n\n        self.assertTrue(hutils)\n",
+        "tests/test_unittest.py": "from unittest import TestCase\n\nfrom hutils.unittest import TestCaseMixin\n\n\nclass HUtils:\n    num = 10\n    key = \"value\"\n\n\nclass HUtilsTestCase(TestCase, TestCaseMixin):\n    pass\n\n\nclass FuncTestCaseAPITests(HUtilsTestCase):\n    def test_assert_increases(self):\n        value = 10\n        with self.assert_increases(5, lambda: value):\n            value += 5\n\n        obj = HUtils()\n        with self.assert_increases(5, lambda: obj.num):\n            obj.num += 5\n\n    def test_assert_data(self):\n        expected_data = {\"dict\": {\"key\": \"value\"}, \"list\": [{\"key\": \"value\"}]}\n\n        actual_data = {\"count\": 1, \"dict\": {\"key\": \"value\", \"value\": \"key\"}, \"list\": [{\"key\": \"value\"}]}\n        self.assert_data(expected_data, actual_data)\n\n    def test_assert_same(self):\n        data = {\"key\": \"value\"}\n        self.assert_same(data, key=\"value\")\n\n        data = [\"key\", \"value\"]\n        self.assert_same(data, _0=\"key\", _1=\"value\", length=2)\n\n        data = {\n            \"nested\": {\n                \"dict\": {\"key\": \"value\"},\n                \"list\": [\"key\", \"value\"],\n                \"object\": HUtils(),\n                \"bool_false\": None,\n                \"bool_true\": \"value\",\n            },\n        }\n        self.assert_same(\n            data,\n            nested__dict__key=\"value\",\n            nested__list__0=\"key\",\n            nested__list__1=\"value\",\n            nested__list__length=2,\n            nested__object___key=\"value\",\n            nested__bool_false__bool=False,\n            nested__bool_true__bool=True,\n        )\n",
+        "tests/test_validators.py": "# -*- coding: utf-8 -*-\nimport logging\nimport unittest\nimport uuid\n\nimport hutils\n\n\nclass ValidatorsTests(unittest.TestCase):\n    def setUp(self):\n        logging.disable(logging.CRITICAL)\n\n    def test_is_uuid(self):\n        uid = uuid.uuid4().hex\n        self.assertTrue(hutils.is_uuid(uid))\n\n        fake_uid = \"php is the best...\"\n        self.assertFalse(hutils.is_uuid(fake_uid))\n\n    def test_is_int(self):\n        self.assertTrue(hutils.is_int(\"1\"))\n        self.assertTrue(hutils.is_int(\"-1\"))\n        self.assertFalse(hutils.is_int(\"a\"))\n\n    def test_is_chinese_phone(self):\n        self.assertTrue(hutils.is_chinese_phone(\"17600001234\"))\n        self.assertFalse(hutils.is_chinese_phone(\"91234567\"))\n\n    def test_is_singapore_phone(self):\n        self.assertTrue(hutils.is_singapore_phone(\"91234567\"))\n        self.assertFalse(hutils.is_singapore_phone(\"17600001234\"))\n\n    def test_is_phone(self):\n        self.assertTrue(hutils.is_phone(\"91234567\"))\n        self.assertTrue(hutils.is_phone(\"17600001234\"))\n        self.assertFalse(hutils.is_phone(\"+85212345678\"))\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "zaihui/hutils",
+  "repository_url": "https://github.com/zaihui/hutils",
+  "review_data": {
+    "base": {
+      "Pipfile": "[[source]]\nurl = \"https://mirrors.aliyun.com/pypi/simple\"\nverify_ssl = true\nname = \"aliyun\"\n\n[packages]\n\n[dev-packages]\nblack = \"==21.8b0\"\ndjango = \">=2.2.12\"\ndjangorestframework = \">=3.11.0\"\nflake8 = \">=3.5.0\"\nisort = \">=5.6.4\"\npipenv = \">=2018.11.26\"\npymongo = \">=3.4.0\"\npytest = \">=5.4.0\"\n\n[requires]\npython_version = \"3\"\n",
+      "setup.cfg": "[bumpversion]\ntag = True\ncommit = True\ncurrent_version = 1.0.17\nfiles = hutils/__init__.py\nmessage = release: {current_version} → {new_version}\n\n[flake8]\nmax-line-length = 120\n\n[tool:isort]\ncase_sensitive = True\ncombine_as_imports = True\nforce_grid_wrap = 0\ninclude_trailing_comma = True\nline_length = 120\nmulti_line_output = 3\norder_by_type = False\nuse_parentheses = True\nknown_first_party = \n\tapi,\n\tbridge,\n\tconfig,\n\tcore,\n\tdemeter_diplomat,\n\tgift_card,\n\thui_pay,\n\tlibs,\n\tmessage,\n\topen_api,\n\toperation,\n\treward_bundle,\n\tservant,\n\tsmart,\n\tstat_report,\n\ttheme_activity,\n\tutils4test,\n\tzmall,\n\tzpartner,\n"
+    },
+    "head": {
+      "Pipfile": "[[source]]\nurl = \"https://mirrors.aliyun.com/pypi/simple\"\nverify_ssl = true\nname = \"aliyun\"\n\n[packages]\n\n[dev-packages]\nblack = \"==21.8b0\"\ndjango = \">=2.2.12\"\ndjangorestframework = \">=3.11.0\"\nflake8 = \">=3.5.0\"\nisort = \">=5.6.4\"\npipenv = \">=2018.11.26\"\npymongo = \">=3.4.0\"\npytest = \">=5.4.0\"\n\n[requires]\npython_version = \"3\"\n",
+      "setup.cfg": "[bumpversion]\ntag = True\ncommit = True\ncurrent_version = 1.0.17\nfiles = hutils/__init__.py\nmessage = release: {current_version} → {new_version}\n\n[flake8]\nmax-line-length = 120\n\n[tool:isort]\ncase_sensitive = True\ncombine_as_imports = True\nforce_grid_wrap = 0\ninclude_trailing_comma = True\nline_length = 120\nmulti_line_output = 3\norder_by_type = False\nuse_parentheses = True\nknown_first_party = \n\tapi,\n\tbridge,\n\tconfig,\n\tcore,\n\tdemeter_diplomat,\n\tgift_card,\n\thui_pay,\n\tlibs,\n\tmessage,\n\topen_api,\n\toperation,\n\treward_bundle,\n\tservant,\n\tsmart,\n\tstat_report,\n\ttheme_activity,\n\tutils4test,\n\tzmall,\n\tzpartner,\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBjMTI3YzEyNTRiOWY4NWJiODIxZmU5MmE2YzgxODM2YWU5YmYyNjNjCnBhcmVudCAzMDEyYjQ0ZTUyNjNmMjk1YTgwZmNjYWIxZDAzYzdjYzcwMDM4OWE4CmF1dGhvciBMaXJpYW4gU3UgPGxpcmlhbnN1QGdtYWlsLmNvbT4gMTYzMTc2NTExMSArMDgwMApjb21taXR0ZXIgTGlyaWFuIFN1IDxsaXJpYW5zdUBnbWFpbC5jb20+IDE2MzE3NjUxMTEgKzA4MDAKCnJlbGVhc2U6IDEuMC4xNiDihpIgMS4wLjE3Cg==",
+      "receipt": {
+        "commit": {
+          "message": "release: 1.0.16 → 1.0.17\n",
+          "parents": [
+            {
+              "sha": "3012b44e5263f295a80fccab1d03c7cc700389a8"
+            }
+          ],
+          "sha": "2efd5964b8f4cb4c5ded5ded18eeeb1944826274",
+          "tree": {
+            "sha": "c127c1254b9f85bb821fe92a6c81836ae9bf263c"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "fb6a39d379d75390f973410831fda2e6716f38f559207bf4747a4747d482c46c",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2018 ZaiHui Tech.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "hutils/__init__.py": "34007354ac854d5e4555080645cad8039cd4fed2f9f2823382ba60187ae4c779",
+          "hutils/classes.py": "beab6cc0a41318aa8cbcd9731558ef430b4e89ce3b4279df534f98fea8f60efb",
+          "hutils/data_types.py": "352623ee5f6a1d96e2b7423a0d4e643a96bb1ec269d66c6ecaf2d8f40e13e428",
+          "hutils/decorators.py": "da50b985ec7dd5956a0fdac6bb9b222b56de9dcaf5461422f9156c2494d42d5a",
+          "hutils/django/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "hutils/django/apis.py": "70c02971e0035e633addb8248015d775255952a07b0a76485cad0ad2e7e56de3",
+          "hutils/django/databases.py": "6f5ab85b9b6b9ca733f2fbb79ff33e44cb92911dd3a1a70f36877f5fb8e21037",
+          "hutils/django/migrations.py": "f1e2babb3c4de31fb332e391a4f0aecd0ffd6fe6cf95949f516836be20dcc635",
+          "hutils/django/unittest.py": "fd56eb23a5b554d35fb2f74f7bebb4cafe864742cf42c0cc8b442cb6618dd549",
+          "hutils/schemas.py": "4fdc7c0a9f2fb97ff05294caef0f55828900d0dd15f2587bc4d8959fcdfa8314",
+          "hutils/shortcuts.py": "10aee5d969c6d30a86d004d1901158972e0970ff81f45a6270120737488ce838",
+          "hutils/unittest.py": "d0cb19c26496c29a88b19825671f28bcd89afd3212353fe9d3dfa8f77d24608f",
+          "hutils/validators.py": "43e81e7690712aff0962df416f0e530ccafd9cc2fcf859b67e78a52d86b21787",
+          "setup.py": "3b7d9863b05c1dd1a1c7999786ac6677de792ea45a980ee9283c4a4158b93484",
+          "tests/__init__.py": "8b084a9f378124b2b1a51563bf3c22444eb7ff33692017da28b2136ae56987ed",
+          "tests/test_data_types.py": "b2f832c2c06f09d5a0378e058d7ca8d52aa4aa997af7f2eed3a102bccf7495b9",
+          "tests/test_datetime.py": "6ee3177c9ce09e17fd1c1c1f6ef15fbe3e7362886f42c7850b92f87e6fa4382a",
+          "tests/test_decorator.py": "cf0ae7b857cb68f186e798d2847e7eb04e01636ef347cc6e84a456d94240f776",
+          "tests/test_import.py": "bc696c5ed0eb336afd1f2219b539d4ea09d6c4facd835d457aaff9aad140d860",
+          "tests/test_unittest.py": "d09327c8eb182835e31be6b6de8bf2c88830deb454d64d169d9f8e321f3a9ed3",
+          "tests/test_validators.py": "1cb60a815de8139583a103564cf895acc49da071189674ed02ceff78871ea620"
+        },
+        "tree": {
+          "sha": "c127c1254b9f85bb821fe92a6c81836ae9bf263c",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "5e6561cee4e56180e92caf76a09949ca0430d487",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "9a8c90680aa35c6e7cf1c194bdb105164750f46d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/build.yml",
+              "sha": "5f2454de66f3a5627fb1c562724bdfda2adfe3df",
+              "size": 968,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/release.yml",
+              "sha": "93b33f4ee01d287220ad23e5cdda2d4be5eba9bc",
+              "size": 749,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "77cdc08b7b0a30d95c2cdf7fd9a033ed3ea5330b",
+              "size": 109,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "993d69bc30015d306eea1922e0408c8da27c9525",
+              "size": 1069,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "4173bd3a5caf599f006fe14601e19950f105a011",
+              "size": 92,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Pipfile",
+              "sha": "5e45757b8f5a163d8b86fdf946df9f836d71bef8",
+              "size": 325,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Pipfile.lock",
+              "sha": "532a363d0c0822ddfae9a6c191b1a1b4dad22d23",
+              "size": 25098,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "ec6adb67e58cc83b6bd361a75d43ec76040cd176",
+              "size": 4717,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "hutils",
+              "sha": "1628baaebee1834fcf0cd5688df349bcbce931bc",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/__init__.py",
+              "sha": "6407454350eafb092d63b77a40e7e53352b705ac",
+              "size": 2279,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/classes.py",
+              "sha": "fddfc0331d53252ed756cf40c88eebdbade0892f",
+              "size": 2242,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/data_types.py",
+              "sha": "c7c941611aed7632f2272a59ba4d44c428d7bd1b",
+              "size": 3259,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/decorators.py",
+              "sha": "6884835da3b585df5e942e5fa7281da388232ae0",
+              "size": 1809,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "hutils/django",
+              "sha": "c91c5b83c5fc06c444906dad5987f9bad90d2bfa",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/django/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/django/apis.py",
+              "sha": "926990d9c4cb4eba24f2457588921affd5f8b664",
+              "size": 3815,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/django/databases.py",
+              "sha": "7f4067a86887db579d40037facb56539281f652a",
+              "size": 9142,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/django/migrations.py",
+              "sha": "3a97c510e8e077c5e35b2c4183fbab374e1282b0",
+              "size": 1970,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/django/unittest.py",
+              "sha": "1fbe5cc488bf5ba7e74702b5d5da3a704933755c",
+              "size": 1457,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/schemas.py",
+              "sha": "1647f80165fd957100d586a34748d8d748645562",
+              "size": 2027,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/shortcuts.py",
+              "sha": "27d19270f4228332a626e429c87d1f073b61d091",
+              "size": 4909,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/unittest.py",
+              "sha": "324ca8665a42736f77b98a269b1bbf7247472f76",
+              "size": 10036,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/validators.py",
+              "sha": "d971e5927dc021efcf6e834b0ba34f1994d82dda",
+              "size": 1642,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "e0abdc7fad903cdead623fbfc4481755c6df25fa",
+              "size": 605,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "a3ec53697fb6628348e7c50c07be505d43924c41",
+              "size": 1042,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "e2f3153eddbaf1a5cf2727dc14b66485aca3c5b8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "40a96afc6ff09d58a702b76e3f7dd412fe975e26",
+              "size": 24,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_data_types.py",
+              "sha": "926fa4a010edf0088add486683ce0524af972c58",
+              "size": 2204,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_datetime.py",
+              "sha": "37a0f54630c30e9cdcf2a8c0a83a79009c873866",
+              "size": 740,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_decorator.py",
+              "sha": "e5aaf341796770664b5e96c58d2aff5633f480ae",
+              "size": 1194,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_import.py",
+              "sha": "41709ba1cdd852657914cde66ae9020b456a6b66",
+              "size": 220,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_unittest.py",
+              "sha": "f5546742b86a83269088f971e2a823543a6440da",
+              "size": 1528,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_validators.py",
+              "sha": "78aec9433dc3561d0fbdcf09c2229ebe8ca6a19c",
+              "size": 1079,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA1NzI5MjhiZTJiZGY3NTkxMGE0NmVhYTAxNDQ0MTFiMTg4MDI5ZjkzCnBhcmVudCAyZWZkNTk2NGI4ZjRjYjRjNWRlZDVkZWQxOGVlZWIxOTQ0ODI2Mjc0CmF1dGhvciBMaXJpYW4gU3UgPGxpcmlhbnN1QGdtYWlsLmNvbT4gMTYzNjY5MDcyNiArMDgwMApjb21taXR0ZXIgTGlyaWFuIFN1IDxsaXJpYW5zdUBnbWFpbC5jb20+IDE2MzY2OTA3MjYgKzA4MDAKCmZlYXQ6IHN1cHBvcnQgYXR0ciB3aXRoIGRpZ2l0cwo=",
+      "receipt": {
+        "commit": {
+          "message": "feat: support attr with digits\n",
+          "parents": [
+            {
+              "sha": "2efd5964b8f4cb4c5ded5ded18eeeb1944826274"
+            }
+          ],
+          "sha": "4a83f74c29195e81671332158d2a46969cd2ab7f",
+          "tree": {
+            "sha": "572928be2bdf75910a46eaa0144411b188029f93"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "fb6a39d379d75390f973410831fda2e6716f38f559207bf4747a4747d482c46c",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2018 ZaiHui Tech.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "hutils/__init__.py": "34007354ac854d5e4555080645cad8039cd4fed2f9f2823382ba60187ae4c779",
+          "hutils/classes.py": "beab6cc0a41318aa8cbcd9731558ef430b4e89ce3b4279df534f98fea8f60efb",
+          "hutils/data_types.py": "352623ee5f6a1d96e2b7423a0d4e643a96bb1ec269d66c6ecaf2d8f40e13e428",
+          "hutils/decorators.py": "da50b985ec7dd5956a0fdac6bb9b222b56de9dcaf5461422f9156c2494d42d5a",
+          "hutils/django/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "hutils/django/apis.py": "70c02971e0035e633addb8248015d775255952a07b0a76485cad0ad2e7e56de3",
+          "hutils/django/databases.py": "6f5ab85b9b6b9ca733f2fbb79ff33e44cb92911dd3a1a70f36877f5fb8e21037",
+          "hutils/django/migrations.py": "f1e2babb3c4de31fb332e391a4f0aecd0ffd6fe6cf95949f516836be20dcc635",
+          "hutils/django/unittest.py": "fd56eb23a5b554d35fb2f74f7bebb4cafe864742cf42c0cc8b442cb6618dd549",
+          "hutils/schemas.py": "4fdc7c0a9f2fb97ff05294caef0f55828900d0dd15f2587bc4d8959fcdfa8314",
+          "hutils/shortcuts.py": "10aee5d969c6d30a86d004d1901158972e0970ff81f45a6270120737488ce838",
+          "hutils/unittest.py": "5a38d4fda63f6ea1c17f48d1b6d50936e3ca223aeb5a01b839d27025dba34964",
+          "hutils/validators.py": "43e81e7690712aff0962df416f0e530ccafd9cc2fcf859b67e78a52d86b21787",
+          "setup.py": "3b7d9863b05c1dd1a1c7999786ac6677de792ea45a980ee9283c4a4158b93484",
+          "tests/__init__.py": "8b084a9f378124b2b1a51563bf3c22444eb7ff33692017da28b2136ae56987ed",
+          "tests/test_data_types.py": "b2f832c2c06f09d5a0378e058d7ca8d52aa4aa997af7f2eed3a102bccf7495b9",
+          "tests/test_datetime.py": "6ee3177c9ce09e17fd1c1c1f6ef15fbe3e7362886f42c7850b92f87e6fa4382a",
+          "tests/test_decorator.py": "cf0ae7b857cb68f186e798d2847e7eb04e01636ef347cc6e84a456d94240f776",
+          "tests/test_import.py": "bc696c5ed0eb336afd1f2219b539d4ea09d6c4facd835d457aaff9aad140d860",
+          "tests/test_unittest.py": "d09327c8eb182835e31be6b6de8bf2c88830deb454d64d169d9f8e321f3a9ed3",
+          "tests/test_validators.py": "1cb60a815de8139583a103564cf895acc49da071189674ed02ceff78871ea620"
+        },
+        "tree": {
+          "sha": "572928be2bdf75910a46eaa0144411b188029f93",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "5e6561cee4e56180e92caf76a09949ca0430d487",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "9a8c90680aa35c6e7cf1c194bdb105164750f46d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/build.yml",
+              "sha": "5f2454de66f3a5627fb1c562724bdfda2adfe3df",
+              "size": 968,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/release.yml",
+              "sha": "93b33f4ee01d287220ad23e5cdda2d4be5eba9bc",
+              "size": 749,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "77cdc08b7b0a30d95c2cdf7fd9a033ed3ea5330b",
+              "size": 109,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "993d69bc30015d306eea1922e0408c8da27c9525",
+              "size": 1069,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "4173bd3a5caf599f006fe14601e19950f105a011",
+              "size": 92,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Pipfile",
+              "sha": "5e45757b8f5a163d8b86fdf946df9f836d71bef8",
+              "size": 325,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Pipfile.lock",
+              "sha": "532a363d0c0822ddfae9a6c191b1a1b4dad22d23",
+              "size": 25098,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "ec6adb67e58cc83b6bd361a75d43ec76040cd176",
+              "size": 4717,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "hutils",
+              "sha": "ca47d44046f4149f053becc8c604a163200393c7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/__init__.py",
+              "sha": "6407454350eafb092d63b77a40e7e53352b705ac",
+              "size": 2279,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/classes.py",
+              "sha": "fddfc0331d53252ed756cf40c88eebdbade0892f",
+              "size": 2242,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/data_types.py",
+              "sha": "c7c941611aed7632f2272a59ba4d44c428d7bd1b",
+              "size": 3259,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/decorators.py",
+              "sha": "6884835da3b585df5e942e5fa7281da388232ae0",
+              "size": 1809,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "hutils/django",
+              "sha": "c91c5b83c5fc06c444906dad5987f9bad90d2bfa",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/django/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/django/apis.py",
+              "sha": "926990d9c4cb4eba24f2457588921affd5f8b664",
+              "size": 3815,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/django/databases.py",
+              "sha": "7f4067a86887db579d40037facb56539281f652a",
+              "size": 9142,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/django/migrations.py",
+              "sha": "3a97c510e8e077c5e35b2c4183fbab374e1282b0",
+              "size": 1970,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/django/unittest.py",
+              "sha": "1fbe5cc488bf5ba7e74702b5d5da3a704933755c",
+              "size": 1457,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/schemas.py",
+              "sha": "1647f80165fd957100d586a34748d8d748645562",
+              "size": 2027,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/shortcuts.py",
+              "sha": "27d19270f4228332a626e429c87d1f073b61d091",
+              "size": 4909,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/unittest.py",
+              "sha": "69860166a569f7d2507dd1cc05a0556c7b14b2b0",
+              "size": 10170,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "hutils/validators.py",
+              "sha": "d971e5927dc021efcf6e834b0ba34f1994d82dda",
+              "size": 1642,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "e0abdc7fad903cdead623fbfc4481755c6df25fa",
+              "size": 605,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "a3ec53697fb6628348e7c50c07be505d43924c41",
+              "size": 1042,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "e2f3153eddbaf1a5cf2727dc14b66485aca3c5b8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "40a96afc6ff09d58a702b76e3f7dd412fe975e26",
+              "size": 24,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_data_types.py",
+              "sha": "926fa4a010edf0088add486683ce0524af972c58",
+              "size": 2204,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_datetime.py",
+              "sha": "37a0f54630c30e9cdcf2a8c0a83a79009c873866",
+              "size": 740,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_decorator.py",
+              "sha": "e5aaf341796770664b5e96c58d2aff5633f480ae",
+              "size": 1194,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_import.py",
+              "sha": "41709ba1cdd852657914cde66ae9020b456a6b66",
+              "size": 220,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_unittest.py",
+              "sha": "f5546742b86a83269088f971e2a823543a6440da",
+              "size": 1528,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_validators.py",
+              "sha": "78aec9433dc3561d0fbdcf09c2229ebe8ca6a19c",
+              "size": 1079,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}
