@@ -225,3 +225,21 @@ test("source and dashboard stay within every requested viewport", async ({
     await check();
   }
 });
+
+test("compact explorer tabs fit wider text at 320 pixels", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 880 });
+  await loadDemo(page);
+  await page.addStyleTag({
+    content: ".view-toggle button { font-size: 21px; }",
+  });
+  const nav = page.getByRole("navigation", { name: "Explorer view" });
+  for (const tab of await nav.getByRole("button").all()) {
+    const box = (await tab.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+  }
+  await nav.getByRole("button", { name: /^Changes \d+$/ }).click();
+  await expect(
+    nav.getByRole("button", { name: /^Changes \d+$/ }),
+  ).toHaveAttribute("aria-pressed", "true");
+});

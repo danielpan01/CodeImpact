@@ -2,18 +2,25 @@
 
 ## Lifecycle flow v1 · local verification
 
-This is a local, uncommitted successor to PR #176. At baseline verification
+This study started from merged PR #176. At baseline verification
 the working tree was clean and `main`, `origin/main` and remote main pointed
 to `4dc7b45b66a23b34038825b17d8e2267433e8625`.
 [The hosted workflow](https://github.com/danielpan01/CodeImpact/actions/runs/51923348975)
-passed for that merged revision. Hosted CI has not tested these local
-edits. The workflow adds a bounded independent offline job for lifecycle
+passed for that merged revision. The workflow adds a bounded independent offline job for lifecycle
 reconstruction, audit and streamed comparison verification.
 
 The handoff check found remote main one commit ahead at
 `f681127763a770fc37912052728da6b0eda9c2b4`. The daily health update
 changed only `docs/maintenance/daily-health.md`. No push run was listed
-for that SHA at inspection. Local history and the working base were left intact.
+for that SHA at inspection. The release branch includes that health update.
+
+Initial [PR #177 browser checks](https://github.com/danielpan01/CodeImpact/actions/runs/52010186178)
+found that the explorer navigation overflowed at 320 pixels in Linux
+Firefox and both WebKit profiles. The layout now reduces padding and
+hides decorative tab icons at 350 pixels and below. Labels, counts and
+44-pixel touch targets remain visible. A wider-text regression failed
+before the fix. The new regression and the existing viewport test then
+passed across all five local browser profiles.
 
 ### Historical controls
 
