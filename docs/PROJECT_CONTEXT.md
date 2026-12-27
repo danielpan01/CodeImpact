@@ -1,6 +1,23 @@
 # CodeImpact project context
 
-## Current state after PR #176
+## Current state after PR #178
+
+The starting tree included pending Safe Runner work. During the Atlas
+study the owner committed and merged it. The resulting main revision is
+`64f5d03a67880ad9e91424d2ad4c9a7b1e86e2dc`. The [Atlas successor](../datasets/atlas-v1/README.md)
+is separate and offline. Its new primary exclusions helped one development
+project. Four more projects benefited only under explicit driver scenarios.
+All 23 prospective orders tied across alternatives. An authored
+[package collision](../datasets/atlas-v1/REVIEW.md) independently blocks
+the exclusion rule. Preserve the sealed implementation and observations.
+
+Production graph, thresholds, stable IDs, ranking and public schemas are
+unchanged. The [comparison workspace](DASHBOARD_REVIEW.md) can inspect
+offline exports and authored examples. The [five-minute demo](ATLAS_PORTFOLIO.md)
+and [engineering case study](ATLAS_CASE_STUDY.md) cover the current
+local product. See [the next three milestones](BUILD_PLAN.md#next-decisions-after-atlas).
+
+## Historical state after PR #176
 
 The owner controls commits and release decisions. The local
 [lifecycle successor](../datasets/lifecycle-flow-v1/README.md) is offline.
@@ -23,7 +40,7 @@ recoveries. On 28 new changes, the successor tied its predecessor at
 strict fresh improvement gate failed. These draft labels are separate
 from runtime observations. Independent human review is pending.
 
-Use the [active roadmap](BUILD_PLAN.md#next-decisions-after-lifecycle-flow).
+See the [active roadmap](BUILD_PLAN.md#next-decisions-after-atlas).
 The following sections preserve historical decisions at the indicated
 dates. The [earlier project guide](RESEARCH_HISTORY.md) retains the
 commands and historical results moved from the landing page.

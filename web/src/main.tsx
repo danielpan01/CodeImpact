@@ -674,6 +674,7 @@ function App() {
                   {view === "tests" && report.recommendations.length > 0 && (
                     <button
                       className="secondary trace-toggle"
+                      title="Show test paths and review assumptions"
                       aria-pressed={!!testControls.trails}
                       onClick={() =>
                         setTestControls({
@@ -732,6 +733,7 @@ function App() {
                 )}
               </section>
               <EvidenceInspector
+                trace={!!testControls.trails}
                 key={"inspector-" + reportSession}
                 focusPath={(id) => {
                   setFocusedPath(id);

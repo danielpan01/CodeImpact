@@ -11,6 +11,25 @@ are inspectable in `corpus/cases/*.json`. No fixture source or fixture test is
 executed, imported, installed, or checked out. JSON is parsed into bounded snapshot
 models, and Python is read only through `ast.parse`.
 
+## Atlas prospective validation
+
+The [Atlas study](../datasets/atlas-v1/README.md) preserves the original
+25 cases and all prior measurements inside 460 development changes.
+The new [ordered screen](../datasets/atlas-v1/screen/PROTOCOL.md) is
+separate. A source-only reviewer examined 260 Git histories, 7,850
+first-parent pairs and 320 leads. The protocol yielded 11 general and
+12 enriched changes. The [exclusion ledger](../datasets/atlas-v1/screen/search.json)
+records the shortfall. All 198 discovered definitions have draft source
+judgments, including 13 direct edits and five uncertainties.
+Check the stored sources with `make verify-atlas-source`. Review a case
+without running inference with
+`.venv/bin/python -m scripts.atlas_screen --review atlas_template`.
+
+The [first observation](../datasets/atlas-v1/FRESH.md) leaves 31 unchanged
+misses and 47 unnecessary picks. All engines tie. Treat these projects
+as development material in subsequent studies. The new review findings,
+including one blank-line direct edit, leave every frozen label intact.
+
 ## Separate HTTP dispatch comparison
 
 The [HTTP dispatch study](../datasets/http-dispatch-v1/README.md)

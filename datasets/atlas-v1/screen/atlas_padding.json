@@ -1,0 +1,461 @@
+{
+  "change_url": "https://github.com/thrift-labs/thrift-fmt/commit/52510db304335f1af932b31b65ebb70d338da43d",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/fmt_test.py::test_AnnotationTest",
+        "tests/fmt_test.py::test_all",
+        "tests/fmt_test.py::test_all_part",
+        "tests/fmt_test.py::test_complex",
+        "tests/fmt_test.py::test_field_assign_align",
+        "tests/fmt_test.py::test_field_assign_align_for_enum",
+        "tests/fmt_test.py::test_field_assign_align_with_complex",
+        "tests/fmt_test.py::test_field_assign_align_with_complex2",
+        "tests/fmt_test.py::test_from_string",
+        "tests/fmt_test.py::test_only_part",
+        "tests/fmt_test.py::test_simple",
+        "tests/fmt_test.py::test_thrift_test"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 12,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/fmt_test.py::test_AnnotationTest",
+        "tests/fmt_test.py::test_all",
+        "tests/fmt_test.py::test_all_part",
+        "tests/fmt_test.py::test_complex",
+        "tests/fmt_test.py::test_field_assign_align",
+        "tests/fmt_test.py::test_field_assign_align_for_enum",
+        "tests/fmt_test.py::test_field_assign_align_with_complex",
+        "tests/fmt_test.py::test_field_assign_align_with_complex2",
+        "tests/fmt_test.py::test_from_string",
+        "tests/fmt_test.py::test_only_part",
+        "tests/fmt_test.py::test_simple",
+        "tests/fmt_test.py::test_thrift_test"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 12,
+      "unparseable_files": []
+    }
+  },
+  "id": "atlas_padding",
+  "inputs": {
+    "base": {
+      "files": {
+        "tests/__init__.py": "",
+        "tests/fmt_test.py": "import os\nimport glob\n\nfrom thrift_parser import ThriftData\nfrom thrift_fmt import PureThriftFormatter, ThriftFormatter, Option\n\nTEST_DIR = os.path.dirname(os.path.abspath(__file__))\n\n\ndef run_fmt(file, patch=True):\n    fin = os.path.abspath(os.path.join(TEST_DIR, 'fixtures', file))\n    data = ThriftData.from_file(fin)\n    fmt = ThriftFormatter(data)\n    fmt.option(Option(comment=True, patch=True, indent=4))\n    return fmt.format()\n\n\ndef test_simple():\n    out = run_fmt('simple.thrift', patch=True)\n    print(out)\n    assert len(out) > 0\n    assert out.count('\\n') > 0\n\n\ndef test_complex():\n    out = run_fmt('tutorial.thrift', patch=True)\n    print(out)\n    assert len(out) > 0\n\n\ndef test_thrift_test():\n    out = run_fmt('ThriftTest.thrift')\n    print(out)\n    assert len(out) > 0\n\n\ndef test_AnnotationTest():\n    out = run_fmt('AnnotationTest.thrift')\n    print(out)\n    assert len(out) > 0\n\n\ndef test_all():\n    files = glob.glob('./fixtures/*.thrift')\n    for file in files:\n        file = file.split('/')[-1]\n        run_fmt(file)\n        run_fmt(file, patch=False)\n\n\ndef test_only_part():\n    file = 'simple.thrift'\n    fin = os.path.abspath(os.path.join(TEST_DIR, 'fixtures', file))\n    data = ThriftData.from_file(fin)\n\n    parts = []\n    for node in data.document.children:\n        out = PureThriftFormatter().format_node(node)\n        parts.append(out)\n\n    assert parts[0] == 'include \"shared.thrift\"'\n    assert parts[1] == 'include \"shared2.thrift\"'\n    assert parts[2] == '''struct Xtruct2 {\n    1: required i8 byte_thing,\n    2: required Xtruct struct_thing,\n    3: required i32 i32_thing,\n}'''\n\n\ndef test_all_part():\n    file = 'simple.thrift'\n    fin = os.path.abspath(os.path.join(TEST_DIR, 'fixtures', file))\n    data = ThriftData.from_file(fin)\n\n    # test walk\n    all_outs = []\n\n    def run_each(node):\n        out = PureThriftFormatter().format_node(node)\n        all_outs.append(out)\n\n    PureThriftFormatter.walk_node(data.document, run_each)\n    for i, out in enumerate(all_outs):\n        print(i, out)\n\n    assert len(all_outs) == 241\n\ndef test_from_string():\n    data = '''\n    include    \"shared.thrift\"   // a\n    // work info\n    struct Work {\n    1: i32 num1 = 0,\n        2: required i32 num2, // num2 for\n        3: Operation op, // op is Operation\n        4: optional string comment,\n        5: map<string,list<string>> tags, //hello\n    }\n    '''\n\n    # thrift = ThriftData.from_file('simple.thrift')\n    thrift = ThriftData.from_str(data)\n    out = ThriftFormatter(thrift).format()\n    assert out == '''\ninclude \"shared.thrift\" // a\n\n// work info\nstruct Work {\n    1: required i32 num1 = 0,\n    2: required i32 num2,                       // num2 for\n    3: required Operation op,                   // op is Operation\n    4: optional string comment,\n    5: required map<string, list<string>> tags, //hello\n}'''.strip()\n\n    # or only a single node\n    header = PureThriftFormatter().format_node(thrift.document.children[0])\n    assert header == 'include \"shared.thrift\"'\n\ndef test_field_assign_align():\n    data = '''\nstruct Work {\n1: i32 number_a = 0, // hello\n2: required i32 num2 = 1,//xyz\n}\n'''\n\n    thrift = ThriftData.from_str(data)\n    fmt = ThriftFormatter(thrift)\n    fmt.option(Option(assign_align=True))\n    out = fmt.format()\n    assert out == '''struct Work {\n    1: required i32 number_a = 0, // hello\n    2: required i32 num2     = 1, //xyz\n}'''\n\ndef test_field_assign_align_for_enum():\n    data = '''\nenum Numberz\n{\n  ONE = 1,\n  TWO,\n  THREE,\n  FIVE = 5,\n  SIX,\n  EIGHT = 8\n}\n'''\n\n    thrift = ThriftData.from_str(data)\n    fmt = ThriftFormatter(thrift)\n    fmt.option(Option(assign_align=True, indent=2))\n    out = fmt.format()\n    assert out == '''enum Numberz {\n  ONE   = 1,\n  TWO,\n  THREE,\n  FIVE  = 5,\n  SIX,\n  EIGHT = 8,\n}'''\n\n\ndef test_field_assign_align_with_complex():\n    data = '''enum NUM {\n            ONE =1,\n            SEVEN = 7,\n            ELEVLEN\n        }\n    '''\n\n    thrift = ThriftData.from_str(data)\n    fmt = ThriftFormatter(thrift)\n    fmt.option(Option(assign_align=True, indent=4, patch=False))\n    out = fmt.format()\n    assert out == '''enum NUM {\n    ONE     = 1,\n    SEVEN   = 7,\n    ELEVLEN\n}'''\n\n\ndef test_field_assign_align_with_complex2():\n    data = '''enum NUM {\n            ONE =1,\n            SEVEN = 7,\n            ELEVLEN\n        }\n    '''\n\n    thrift = ThriftData.from_str(data)\n    fmt = ThriftFormatter(thrift)\n    fmt.option(Option(assign_align=True, indent=4, patch=False))\n    out = fmt.format()\n    assert out == '''enum NUM {\n    ONE     = 1,\n    SEVEN   = 7,\n    ELEVLEN\n}'''\n",
+        "thrift_fmt/__init__.py": "from .core import ThriftFormatter, PureThriftFormatter, Option # noqa\n",
+        "thrift_fmt/core.py": "from __future__ import annotations\nimport copy\nimport io\nimport typing\nfrom typing import List, Optional, Callable, Tuple\n\nfrom antlr4.Token import CommonToken\nfrom antlr4.tree.Tree import TerminalNodeImpl\nfrom antlr4.tree.Tree import ParseTree\n\nfrom thrift_parser import ThriftData\nfrom thrift_parser.ThriftParser import ThriftParser\n\n\nclass Option(object):\n    DEFAULT_INDENT: int = 4\n\n    def __init__(self, patch :bool = True, comment :bool = True, indent :Optional[int] = None, assign_align: bool=False):\n        self.patch: bool = patch\n        self.comment: bool = comment\n        self.indent: int = self.DEFAULT_INDENT\n        if indent and indent > 0:\n            self.indent = indent\n        self.assign_align: bool = assign_align\n\nclass PureThriftFormatter(object):\n\n    def __init__(self):\n        self._option : Option = Option()\n\n        self._newline_c: int = 0\n        self._indent_s: str = ''\n\n    def option(self, option: Option):\n        self._option = option\n\n    def format_node(self, node: ParseTree):\n        self._out: io.StringIO = io.StringIO()\n        self._newline_c = 0\n        self._indent_s = ''\n\n        self.process_node(node)\n        return self._out.getvalue()\n\n    def _push(self, text: str):\n        if self._newline_c > 0:\n            self._out.write('\\n'*self._newline_c)\n            self._newline_c = 0\n        self._out.write(text)\n\n    def _append(self, text: str):\n        self._out.write(text)\n\n    def _newline(self, repeat: int = 1):\n        diff = repeat - self._newline_c\n        if diff <= 0:\n            return\n        self._newline_c += diff\n\n    def _indent(self, indent: str = ''):\n        self._indent_s = indent\n\n    @staticmethod\n    def walk_node(root: ParseTree, fn: Callable[[ParseTree], None]):\n        nodes = [root]\n        while nodes:\n            node = nodes.pop(0)\n            fn(node)\n            if not isinstance(node, TerminalNodeImpl):\n                for child in node.children:\n                    child.parent = node\n                    nodes.append(child)\n\n    @staticmethod\n    def _get_repeat_children(nodes: List[ParseTree], cls: typing.Type[ParseTree]) \\\n            -> Tuple[List[ParseTree], List[ParseTree]]:\n        children:  List[ParseTree] = []\n        for i, child in enumerate(nodes):\n            if not isinstance(child, cls):\n                return children, nodes[i:]\n            children.append(child)\n        return children, []\n\n    @staticmethod\n    def _is_EOF(node: ParseTree):\n        return isinstance(node, TerminalNodeImpl) and node.symbol.type == ThriftParser.EOF\n\n    @staticmethod\n    def _is_token(node: ParseTree, text: str):\n        return isinstance(node, TerminalNodeImpl) and node.symbol.text == text\n\n    @staticmethod\n    def _is_newline_node(node: ParseTree):\n        return isinstance(node, (\n            ThriftParser.Enum_ruleContext,\n            ThriftParser.Struct_Context,\n            ThriftParser.Union_Context,\n            ThriftParser.Exception_Context,\n            ThriftParser.ServiceContext,\n        ))\n\n    def after_block_node_hook(self, _: ParseTree):\n        pass\n\n    def _block_nodes(self, nodes: List[ParseTree], indent: str = ''):\n        last_node = None\n        for i, node in enumerate(nodes):\n            if isinstance(node, (ThriftParser.HeaderContext, ThriftParser.DefinitionContext)):\n                node = node.children[0]\n\n            if i > 0:\n                if node.__class__ != last_node.__class__ or self._is_newline_node(node):\n                    self._newline(2)\n                else:\n                    self._newline()\n\n            self._indent(indent)\n            self.process_node(node)\n            self.after_block_node_hook(node)\n            last_node = node\n\n    def _inline_nodes(self, nodes: List[ParseTree], join: str = ' '):\n        for i, node in enumerate(nodes):\n            if i > 0:\n                self._push(join)\n            self.process_node(node)\n\n    @staticmethod\n    def gen_inline_Context(\n            join: str = ' ',\n            tight_fn: Optional[Callable[[int, ParseTree], bool]] = None):\n        def fn(self: PureThriftFormatter, node: ParseTree):\n            for i, child in enumerate(node.children):\n                if i > 0 and len(join) > 0:\n                    if not tight_fn or not tight_fn(i, child):\n                        self._push(join)\n                self.process_node(child)\n        return fn\n\n    @staticmethod\n    def gen_subblocks_Context(start: int, field_class: typing.Type):\n        def fn(self: PureThriftFormatter, node: ParseTree):\n            self._inline_nodes(node.children[:start])\n            self._newline()\n            subblocks, left = self._get_repeat_children(node.children[start:], field_class)\n\n            self.before_subblocks_hook(subblocks)\n            self._block_nodes(subblocks, indent=' ' * self._option.indent)\n            self.after_subblocks_hook(subblocks)\n\n            self._newline()\n            self._inline_nodes(left)\n        return fn\n\n    _gen_inline_Context = gen_inline_Context.__func__\n    _gen_subblocks_Context = gen_subblocks_Context.__func__\n\n    def before_subblocks_hook(self, _: List[ParseTree]):\n        pass\n\n    def after_subblocks_hook(self, _: List[ParseTree]):\n        pass\n\n    def process_node(self, node: ParseTree):\n        if not isinstance(node, TerminalNodeImpl):\n            for child in node.children:\n                child.parent = node\n\n        method_name = node.__class__.__name__.split('.')[-1]\n        fn = getattr(self, method_name, None)\n        assert fn\n        fn(node)\n\n    def TerminalNodeImpl(self, node: TerminalNodeImpl):\n        assert isinstance(node, TerminalNodeImpl)\n        if self._is_EOF(node):\n            return\n\n        # add indent\n        if self._indent_s:\n            self._push(self._indent_s)\n            self._indent_s = ''\n\n        self._push(node.symbol.text)\n\n    def DocumentContext(self, node: ThriftParser.DocumentContext):\n        self._block_nodes(node.children)\n\n    def HeaderContext(self, node: ThriftParser.HeaderContext):\n        self.process_node(node.children[0])\n\n    def DefinitionContext(self, node: ThriftParser.DefinitionContext):\n        self.process_node(node.children[0])\n\n    Include_Context = _gen_inline_Context()\n    Namespace_Context = _gen_inline_Context()\n    Typedef_Context = _gen_inline_Context()\n    Base_typeContext = _gen_inline_Context()\n    Real_base_typeContext = _gen_inline_Context()\n    Const_ruleContext = _gen_inline_Context()\n    Const_valueContext = _gen_inline_Context()\n    IntegerContext = _gen_inline_Context()\n    Container_typeContext = _gen_inline_Context(join='')\n    Set_typeContext = _gen_inline_Context(join='')\n    List_typeContext = _gen_inline_Context(join='')\n    Cpp_typeContext = _gen_inline_Context()\n    Const_mapContext = _gen_inline_Context()\n    Const_map_entryContext = _gen_inline_Context()\n    List_separatorContext = _gen_inline_Context()\n    Field_idContext = _gen_inline_Context(join='')\n    Field_reqContext = _gen_inline_Context()\n    Field_typeContext = _gen_inline_Context()\n    Map_typeContext = _gen_inline_Context(\n        tight_fn=lambda i, n: not PureThriftFormatter._is_token(n.parent.children[i-1], ','))\n    Const_listContext = _gen_inline_Context(\n        tight_fn=lambda _, n: isinstance(n, ThriftParser.List_separatorContext))\n    Enum_ruleContext = _gen_subblocks_Context(3, ThriftParser.Enum_fieldContext)\n    Struct_Context = _gen_subblocks_Context(3, ThriftParser.FieldContext)\n    Union_Context = _gen_subblocks_Context(3, ThriftParser.FieldContext)\n    Exception_Context = _gen_subblocks_Context(3, ThriftParser.FieldContext)\n    Enum_fieldContext = _gen_inline_Context(\n        join=' ',\n        tight_fn=lambda _, n: isinstance(n, ThriftParser.List_separatorContext))\n    FieldContext = _gen_inline_Context(\n        tight_fn=lambda _, n: isinstance(n, ThriftParser.List_separatorContext))\n    Function_Context = _gen_inline_Context(\n        tight_fn=lambda i, n:\n            PureThriftFormatter._is_token(n, '(') or\n            PureThriftFormatter._is_token(n, ')') or\n            PureThriftFormatter._is_token(n.parent.children[i-1], '(') or\n            isinstance(n, ThriftParser.List_separatorContext)\n    )\n    OnewayContext = _gen_inline_Context()\n    Function_typeContext = _gen_inline_Context()\n    Throws_listContext = _gen_inline_Context(\n        tight_fn=lambda i, n:\n            PureThriftFormatter._is_token(n, '(') or\n            PureThriftFormatter._is_token(n, ')') or\n            PureThriftFormatter._is_token(n.parent.children[i-1], '(') or\n            isinstance(n, ThriftParser.List_separatorContext)\n    )\n    Type_annotationsContext = _gen_inline_Context()\n    Type_annotationContext = _gen_inline_Context(\n        tight_fn=lambda _, n: isinstance(n, ThriftParser.List_separatorContext))\n    Annotation_valueContext = _gen_inline_Context()\n\n    def ServiceContext(self, node: ThriftParser.ServiceContext):\n        fn = self.gen_subblocks_Context(3, ThriftParser.Function_Context)\n        if self._is_token(node.children[2], 'extends'):\n            fn = self.gen_subblocks_Context(5, ThriftParser.Function_Context)\n        return fn(self, node)\n\n    def SenumContext(self, node: ThriftParser.SenumContext):\n        # deprecated\n        pass\n\n\nclass ThriftFormatter(PureThriftFormatter):\n    def __init__(self, data: ThriftData):\n        super().__init__()\n\n        self._data: ThriftData = data\n        self._document: ThriftParser.DocumentContext = data.document\n\n        self._field_assign_padding: int = 0\n        self._field_comment_padding: int = 0\n        self._last_token_index: int = -1\n\n    def format(self) -> str:\n        if self._option.patch:\n            self.patch()\n\n        return self.format_node(self._document)\n\n    def patch(self):\n        self._document.parent = None\n        self.walk_node(self._document, self._patch_field_req)\n        self.walk_node(self._document, self._patch_field_list_separator)\n        self.walk_node(self._document, self._patch_remove_last_list_separator)\n\n    @staticmethod\n    def _patch_field_req(node: ParseTree):\n        if not isinstance(node, ThriftParser.FieldContext):\n            return\n        if isinstance(node.parent, (ThriftParser.Function_Context, ThriftParser.Throws_listContext)):\n            return\n\n        for i, child in enumerate(node.children):\n            if isinstance(child, ThriftParser.Field_reqContext):\n                return\n            if isinstance(child, ThriftParser.Field_typeContext):\n                break\n\n        fake_token = CommonToken()\n        fake_token.type = 21\n        fake_token.text = 'required'\n        fake_token.is_fake = True\n        fake_node = TerminalNodeImpl(fake_token)\n        fake_req = ThriftParser.Field_reqContext(parser=node.parser)\n        fake_req.children = [fake_node]\n        # patch\n        node.children.insert(i, fake_req)\n\n    @staticmethod\n    def _patch_field_list_separator(node: ParseTree):\n        classes = (\n            ThriftParser.Enum_fieldContext,\n            ThriftParser.FieldContext,\n            ThriftParser.Function_Context,\n        )\n        if not isinstance(node, classes):\n            return\n\n        tail = node.children[-1]\n        if isinstance(tail, ThriftParser.List_separatorContext):\n            tail.children[0].symbol.text = ','\n            return\n\n        fake_token = CommonToken()\n        fake_token.text = ','\n        fake_token.is_fake = True\n        fake_node = TerminalNodeImpl(fake_token)\n        fake_ctx = ThriftParser.List_separatorContext(parser=node.parser)\n        fake_ctx.children = [fake_node]\n        node.children.append(fake_ctx)\n\n    def _patch_remove_last_list_separator(self, node: ParseTree):\n        is_inline_field = isinstance(node, ThriftParser.FieldContext) and \\\n            isinstance(node.parent, (ThriftParser.Function_Context, ThriftParser.Throws_listContext))\n        is_inline_node = isinstance(node, ThriftParser.Type_annotationContext)\n\n        if is_inline_field or is_inline_node:\n            self._remove_last_list_separator(node)\n\n    @staticmethod\n    def _remove_last_list_separator(node: ParseTree):\n        if not node.parent:\n            return\n\n        is_last = False\n        brothers = node.parent.children\n        for i, child in enumerate(brothers):\n            if child is node and i < len(brothers) - 1:\n                if not isinstance(brothers[i + 1], child.__class__):\n                    is_last = True\n                    break\n\n        if is_last and isinstance(node.children[-1], ThriftParser.List_separatorContext):\n            node.children.pop()\n\n    @staticmethod\n    def _is_field_or_enum_field(node: ParseTree):\n        return isinstance(node, (ThriftParser.FieldContext, ThriftParser.Enum_fieldContext))\n\n    @staticmethod\n    def _split_field_define_assign(node: ParseTree):\n        '''\n          split field to [left, right]\n          field: '1: required i32 number_a = 0,'\n          left:  '1: required i32 number_a'\n          right: '= 0,'\n        '''\n        assert ThriftFormatter._is_field_or_enum_field(node)\n        left = copy.copy(node)\n        right = copy.copy(node)\n\n        i = 0\n        cur_left = True\n        for i, child in enumerate(node.children):\n            if ThriftFormatter._is_token(child, '=') or isinstance(child, ThriftParser.List_separatorContext):\n                cur_left = False\n                break\n\n        if cur_left:\n            i += 1\n        left.children = node.children[:i]\n        right.children = node.children[i:]\n        return left, right\n\n    def _calc_subblocks_padding(self, subblocks: List[ParseTree]) -> Tuple[int, int]:\n        if not subblocks:\n            return 0, 0\n\n        # only field is FieldContext or Enum_fieldContext\n        if self._option.assign_align and self._is_field_or_enum_field(subblocks[0]):\n            '''\n                field: '1: required i32 number_a = 0,'\n                assign_padding:    field.index('=')\n                comment_padding:  max(assign) + max(left)\n            '''\n            left_max_size = 0\n            right_max_size = 0\n            for field in subblocks:\n                left, right = self._split_field_define_assign(field)\n                left_value = PureThriftFormatter().format_node(left)\n                right_value = PureThriftFormatter().format_node(right)\n                left_size = len(left_value)\n                right_size = len(right_value)\n                left_max_size = max(left_max_size, left_size)\n                right_max_size = max(right_max_size, right_size)\n\n\n            # add extra space\n            assign_padding = left_max_size + 1\n            comment_padding = left_max_size + 1 + right_max_size\n        else:\n            assign_padding = 0\n            comment_padding = 0\n            for subblock in subblocks:\n                subblock_size = len(PureThriftFormatter().format_node(subblock))\n                comment_padding = max(comment_padding, subblock_size)\n\n        return assign_padding, comment_padding\n\n    def before_subblocks_hook(self, subblocks: List[ParseTree]):\n        # subblocks : [ Function ] | [ Field]\n\n        # calculate the subblocks's padding\n        assign_padding, comment_padding = self._calc_subblocks_padding(subblocks)\n        if assign_padding > 0:\n            self._field_assign_padding = assign_padding + self._option.indent\n        if comment_padding > 0:\n            self._field_comment_padding = comment_padding + self._option.indent\n\n    def after_subblocks_hook(self, _: List[ParseTree]):\n        self._field_assign_padding = 0\n        self._field_comment_padding = 0\n\n    def after_block_node_hook(self, _: ParseTree):\n        self._tail_comment()\n\n    def _get_current_line(self):\n        cur = self._out.getvalue().rsplit('\\n', 1)[-1]\n        return cur\n\n    def _padding(self, padding: int, pad: str=' '):\n        if padding <= 0:\n            return\n        cur = self._get_current_line()\n        padding = padding - len(cur)\n        if padding > 0:\n            self._append(pad * padding)\n\n    def _line_comments(self, node: TerminalNodeImpl):\n        if not self._option.comment:\n            return\n\n        if hasattr(node.symbol, 'is_fake') and node.symbol.is_fake:\n            return\n\n        token_index = node.symbol.tokenIndex\n        comments = []\n        for token in self._data.tokens[self._last_token_index + 1:]:\n            if token.channel != 2:\n                continue\n            if self._last_token_index < token.tokenIndex < token_index:\n                comments.append(token)\n\n        for token in comments:\n            if token.tokenIndex > 0 and token.type == ThriftParser.ML_COMMENT:\n                self._newline(2)\n\n            if self._indent_s:\n                self._push(self._indent_s)\n            self._push(token.text.strip())\n\n            is_tight: bool = token.type == ThriftParser.SL_COMMENT \\\n                or self._is_EOF(node) \\\n                or 0 < node.symbol.line - (token.text.count('\\n') + token.line) <= 1\n            if is_tight:\n                self._newline()\n            else:\n                self._newline(2)\n\n        self._last_token_index = node.symbol.tokenIndex\n\n    def _tail_comment(self):\n        if not self._option.comment:\n            return\n\n        if self._last_token_index == -1:\n            return\n\n        last_token = self._data.tokens[self._last_token_index]\n        comments = []\n        for token in self._data.tokens[self._last_token_index + 1:]:\n            if token.line != last_token.line:\n                break\n            if token.channel != 2:\n                continue\n            comments.append(token)\n\n        assert len(comments) <= 1\n        if comments:\n            self._padding(self._field_comment_padding, ' ')\n            self._append(' ')\n            self._append(comments[0].text.strip())\n            self._push('')\n            self._last_token_index = comments[0].tokenIndex\n\n    def TerminalNodeImpl(self, node: TerminalNodeImpl):\n        assert isinstance(node, TerminalNodeImpl)\n\n        # add tail comment before a new line\n        if self._newline_c > 0:\n            self._tail_comment()\n\n        # add abrove comments\n        self._line_comments(node)\n\n        # add field assign padding\n        if self._option.assign_align and self._is_field_or_enum_field(node.parent) and self._is_token(node, '='):\n            self._padding(self._field_assign_padding, ' ')\n\n        super().TerminalNodeImpl(node)\n",
+        "thrift_fmt/main.py": "import click\nimport io\nimport pathlib\nfrom typing import Optional\n\nfrom .core import ThriftData, ThriftFormatter, Option\n\n\n@click.command()\n@click.option(\n    '-d', '--dir', type=click.Path(exists=True, file_okay=False, dir_okay=True))\n@click.option(\n    '-w', '--write', is_flag=True,\n    help='Write to file instead of stdout, default true when dir was set')\n@click.option(\n    '-i', '--indent', type=click.IntRange(min=0), default=None,\n    help='sub field indent of struct/enum/service/union/exception, default {}'.format(Option.DEFAULT_INDENT))\n@click.option(\n    '--no-patch', is_flag=True, help='disable field patch about comma and required flag')\n@click.option(\n    '--remove-comment', is_flag=True, help='remove all comment')\n@click.option(\n    '--no-assign-align', is_flag=True, help='disable field assign align')\n@click.argument(\n    'file',\n    type=click.Path(exists=True, file_okay=True, dir_okay=False), required=False)\ndef main(dir, write: Optional[bool], indent: Optional[int], no_patch: Optional[bool], remove_comment: Optional[bool], no_assign_align: Optional[bool], file):\n    if not dir and not file:\n        raise click.ClickException('thrift file or dir is required')\n\n    if file:\n        files = [file]\n    else:\n        files = pathlib.Path(dir).glob('*.thrift')\n        write = True\n\n    option = Option(\n        patch=not no_patch,\n        comment=not remove_comment,\n        indent=indent,\n        assign_align=not no_assign_align)\n\n    for file in files:\n        data = ThriftData.from_file(file)\n        fmt = ThriftFormatter(data)\n        fmt.option(option)\n        output = fmt.format()\n\n        if write:\n            with io.open(file, 'w') as f:\n                f.write(output)\n        else:\n            print(output)\n"
+      }
+    },
+    "head": {
+      "files": {
+        "tests/__init__.py": "",
+        "tests/fmt_test.py": "import os\nimport glob\n\nfrom thrift_parser import ThriftData\nfrom thrift_fmt import PureThriftFormatter, ThriftFormatter, Option\n\nTEST_DIR = os.path.dirname(os.path.abspath(__file__))\n\n\ndef run_fmt(file, patch=True):\n    fin = os.path.abspath(os.path.join(TEST_DIR, 'fixtures', file))\n    data = ThriftData.from_file(fin)\n    fmt = ThriftFormatter(data)\n    fmt.option(Option(comment=True, patch=True, indent=4))\n    return fmt.format()\n\n\ndef test_simple():\n    out = run_fmt('simple.thrift', patch=True)\n    print(out)\n    assert len(out) > 0\n    assert out.count('\\n') > 0\n\n\ndef test_complex():\n    out = run_fmt('tutorial.thrift', patch=True)\n    print(out)\n    assert len(out) > 0\n\n\ndef test_thrift_test():\n    out = run_fmt('ThriftTest.thrift')\n    print(out)\n    assert len(out) > 0\n\n\ndef test_AnnotationTest():\n    out = run_fmt('AnnotationTest.thrift')\n    print(out)\n    assert len(out) > 0\n\n\ndef test_all():\n    files = glob.glob('./fixtures/*.thrift')\n    for file in files:\n        file = file.split('/')[-1]\n        run_fmt(file)\n        run_fmt(file, patch=False)\n\n\ndef test_only_part():\n    file = 'simple.thrift'\n    fin = os.path.abspath(os.path.join(TEST_DIR, 'fixtures', file))\n    data = ThriftData.from_file(fin)\n\n    parts = []\n    for node in data.document.children:\n        out = PureThriftFormatter().format_node(node)\n        parts.append(out)\n\n    assert parts[0] == 'include \"shared.thrift\"'\n    assert parts[1] == 'include \"shared2.thrift\"'\n    assert parts[2] == '''struct Xtruct2 {\n    1: required i8 byte_thing,\n    2: required Xtruct struct_thing,\n    3: required i32 i32_thing,\n}'''\n\n\ndef test_all_part():\n    file = 'simple.thrift'\n    fin = os.path.abspath(os.path.join(TEST_DIR, 'fixtures', file))\n    data = ThriftData.from_file(fin)\n\n    # test walk\n    all_outs = []\n\n    def run_each(node):\n        out = PureThriftFormatter().format_node(node)\n        all_outs.append(out)\n\n    PureThriftFormatter.walk_node(data.document, run_each)\n    for i, out in enumerate(all_outs):\n        print(i, out)\n\n    assert len(all_outs) == 241\n\ndef test_from_string():\n    data = '''\n    include    \"shared.thrift\"   // a\n    // work info\n    struct Work {\n    1: i32 num1 = 0,\n        2: required i32 num2, // num2 for\n        3: Operation op, // op is Operation\n        4: optional string comment,\n        5: map<string,list<string>> tags, //hello\n    }\n    '''\n\n    # thrift = ThriftData.from_file('simple.thrift')\n    thrift = ThriftData.from_str(data)\n    out = ThriftFormatter(thrift).format()\n    assert out == '''\ninclude \"shared.thrift\" // a\n\n// work info\nstruct Work {\n    1: required i32 num1 = 0,\n    2: required i32 num2,                       // num2 for\n    3: required Operation op,                   // op is Operation\n    4: optional string comment,\n    5: required map<string, list<string>> tags, //hello\n}'''.strip()\n\n    # or only a single node\n    header = PureThriftFormatter().format_node(thrift.document.children[0])\n    assert header == 'include \"shared.thrift\"'\n\ndef test_field_assign_align():\n    data = '''\nstruct Work {\n1: i32 number_a = 0, // hello\n2: required i32 num2 = 1,//xyz\n}\n'''\n\n    thrift = ThriftData.from_str(data)\n    fmt = ThriftFormatter(thrift)\n    fmt.option(Option(assign_align=True))\n    out = fmt.format()\n    assert out == '''struct Work {\n    1: required i32 number_a = 0, // hello\n    2: required i32 num2     = 1, //xyz\n}'''\n\ndef test_field_assign_align_for_enum():\n    data = '''\nenum Numberz\n{\n  ONE = 1,\n  TWO,\n  THREE,\n  FIVE = 5,\n  SIX,\n  EIGHT = 8\n}\n'''\n\n    thrift = ThriftData.from_str(data)\n    fmt = ThriftFormatter(thrift)\n    fmt.option(Option(assign_align=True, indent=2))\n    out = fmt.format()\n    assert out == '''enum Numberz {\n  ONE   = 1,\n  TWO,\n  THREE,\n  FIVE  = 5,\n  SIX,\n  EIGHT = 8,\n}'''\n\n\ndef test_field_assign_align_with_complex():\n    data = '''enum NUM {\n            ONE =1,\n            SEVEN = 7,\n            ELEVLEN\n        }\n    '''\n\n    thrift = ThriftData.from_str(data)\n    fmt = ThriftFormatter(thrift)\n    fmt.option(Option(assign_align=True, indent=4, patch=False))\n    out = fmt.format()\n    assert out == '''enum NUM {\n    ONE     = 1,\n    SEVEN   = 7,\n    ELEVLEN\n}'''\n\n\ndef test_field_assign_align_with_complex2():\n    data = '''enum NUM {\n            ONE =1,\n            SEVEN = 7,\n            ELEVLEN\n        }\n    '''\n\n    thrift = ThriftData.from_str(data)\n    fmt = ThriftFormatter(thrift)\n    fmt.option(Option(assign_align=True, indent=4, patch=False))\n    out = fmt.format()\n    assert out == '''enum NUM {\n    ONE     = 1,\n    SEVEN   = 7,\n    ELEVLEN\n}'''\n",
+        "thrift_fmt/__init__.py": "from .core import ThriftFormatter, PureThriftFormatter, Option # noqa\n",
+        "thrift_fmt/core.py": "from __future__ import annotations\nimport copy\nimport io\nimport typing\nfrom typing import List, Optional, Callable, Tuple\n\nfrom antlr4.Token import CommonToken\nfrom antlr4.tree.Tree import TerminalNodeImpl\nfrom antlr4.tree.Tree import ParseTree\n\nfrom thrift_parser import ThriftData\nfrom thrift_parser.ThriftParser import ThriftParser\n\n\nclass Option(object):\n    DEFAULT_INDENT: int = 4\n\n    def __init__(self, patch :bool = True, comment :bool = True, indent :Optional[int] = None, assign_align: bool=False):\n        self.patch: bool = patch\n        self.comment: bool = comment\n        self.indent: int = self.DEFAULT_INDENT\n        if indent and indent > 0:\n            self.indent = indent\n        self.assign_align: bool = assign_align\n\nclass PureThriftFormatter(object):\n\n    def __init__(self):\n        self._option : Option = Option()\n\n        self._newline_c: int = 0\n        self._indent_s: str = ''\n\n    def option(self, option: Option):\n        self._option = option\n\n    def format_node(self, node: ParseTree):\n        self._out: io.StringIO = io.StringIO()\n        self._newline_c = 0\n        self._indent_s = ''\n\n        self.process_node(node)\n        return self._out.getvalue()\n\n    def _push(self, text: str):\n        if self._newline_c > 0:\n            self._out.write('\\n'*self._newline_c)\n            self._newline_c = 0\n        self._out.write(text)\n\n    def _append(self, text: str):\n        self._out.write(text)\n\n    def _newline(self, repeat: int = 1):\n        diff = repeat - self._newline_c\n        if diff <= 0:\n            return\n        self._newline_c += diff\n\n    def _indent(self, indent: str = ''):\n        self._indent_s = indent\n\n    @staticmethod\n    def walk_node(root: ParseTree, fn: Callable[[ParseTree], None]):\n        nodes = [root]\n        while nodes:\n            node = nodes.pop(0)\n            fn(node)\n            if not isinstance(node, TerminalNodeImpl):\n                for child in node.children:\n                    child.parent = node\n                    nodes.append(child)\n\n    @staticmethod\n    def _get_repeat_children(nodes: List[ParseTree], cls: typing.Type[ParseTree]) \\\n            -> Tuple[List[ParseTree], List[ParseTree]]:\n        children:  List[ParseTree] = []\n        for i, child in enumerate(nodes):\n            if not isinstance(child, cls):\n                return children, nodes[i:]\n            children.append(child)\n        return children, []\n\n    @staticmethod\n    def _is_EOF(node: ParseTree):\n        return isinstance(node, TerminalNodeImpl) and node.symbol.type == ThriftParser.EOF\n\n    @staticmethod\n    def _is_token(node: ParseTree, text: str):\n        return isinstance(node, TerminalNodeImpl) and node.symbol.text == text\n\n    @staticmethod\n    def _is_newline_node(node: ParseTree):\n        return isinstance(node, (\n            ThriftParser.Enum_ruleContext,\n            ThriftParser.Struct_Context,\n            ThriftParser.Union_Context,\n            ThriftParser.Exception_Context,\n            ThriftParser.ServiceContext,\n        ))\n\n    def after_block_node_hook(self, _: ParseTree):\n        pass\n\n    def _block_nodes(self, nodes: List[ParseTree], indent: str = ''):\n        last_node = None\n        for i, node in enumerate(nodes):\n            if isinstance(node, (ThriftParser.HeaderContext, ThriftParser.DefinitionContext)):\n                node = node.children[0]\n\n            if i > 0:\n                if node.__class__ != last_node.__class__ or self._is_newline_node(node):\n                    self._newline(2)\n                else:\n                    self._newline()\n\n            self._indent(indent)\n            self.process_node(node)\n            self.after_block_node_hook(node)\n            last_node = node\n\n    def _inline_nodes(self, nodes: List[ParseTree], join: str = ' '):\n        for i, node in enumerate(nodes):\n            if i > 0:\n                self._push(join)\n            self.process_node(node)\n\n    @staticmethod\n    def gen_inline_Context(\n            join: str = ' ',\n            tight_fn: Optional[Callable[[int, ParseTree], bool]] = None):\n        def fn(self: PureThriftFormatter, node: ParseTree):\n            for i, child in enumerate(node.children):\n                if i > 0 and len(join) > 0:\n                    if not tight_fn or not tight_fn(i, child):\n                        self._push(join)\n                self.process_node(child)\n        return fn\n\n    @staticmethod\n    def gen_subblocks_Context(start: int, field_class: typing.Type):\n        def fn(self: PureThriftFormatter, node: ParseTree):\n            self._inline_nodes(node.children[:start])\n            self._newline()\n            subblocks, left = self._get_repeat_children(node.children[start:], field_class)\n\n            self.before_subblocks_hook(subblocks)\n            self._block_nodes(subblocks, indent=' ' * self._option.indent)\n            self.after_subblocks_hook(subblocks)\n\n            self._newline()\n            self._inline_nodes(left)\n        return fn\n\n    _gen_inline_Context = gen_inline_Context.__func__\n    _gen_subblocks_Context = gen_subblocks_Context.__func__\n\n    def before_subblocks_hook(self, _: List[ParseTree]):\n        pass\n\n    def after_subblocks_hook(self, _: List[ParseTree]):\n        pass\n\n    def process_node(self, node: ParseTree):\n        if not isinstance(node, TerminalNodeImpl):\n            for child in node.children:\n                child.parent = node\n\n        method_name = node.__class__.__name__.split('.')[-1]\n        fn = getattr(self, method_name, None)\n        assert fn\n        fn(node)\n\n    def TerminalNodeImpl(self, node: TerminalNodeImpl):\n        assert isinstance(node, TerminalNodeImpl)\n        if self._is_EOF(node):\n            return\n\n        # add indent\n        if self._indent_s:\n            self._push(self._indent_s)\n            self._indent_s = ''\n\n        self._push(node.symbol.text)\n\n    def DocumentContext(self, node: ThriftParser.DocumentContext):\n        self._block_nodes(node.children)\n\n    def HeaderContext(self, node: ThriftParser.HeaderContext):\n        self.process_node(node.children[0])\n\n    def DefinitionContext(self, node: ThriftParser.DefinitionContext):\n        self.process_node(node.children[0])\n\n    Include_Context = _gen_inline_Context()\n    Namespace_Context = _gen_inline_Context()\n    Typedef_Context = _gen_inline_Context()\n    Base_typeContext = _gen_inline_Context()\n    Real_base_typeContext = _gen_inline_Context()\n    Const_ruleContext = _gen_inline_Context()\n    Const_valueContext = _gen_inline_Context()\n    IntegerContext = _gen_inline_Context()\n    Container_typeContext = _gen_inline_Context(join='')\n    Set_typeContext = _gen_inline_Context(join='')\n    List_typeContext = _gen_inline_Context(join='')\n    Cpp_typeContext = _gen_inline_Context()\n    Const_mapContext = _gen_inline_Context()\n    Const_map_entryContext = _gen_inline_Context()\n    List_separatorContext = _gen_inline_Context()\n    Field_idContext = _gen_inline_Context(join='')\n    Field_reqContext = _gen_inline_Context()\n    Field_typeContext = _gen_inline_Context()\n    Map_typeContext = _gen_inline_Context(\n        tight_fn=lambda i, n: not PureThriftFormatter._is_token(n.parent.children[i-1], ','))\n    Const_listContext = _gen_inline_Context(\n        tight_fn=lambda _, n: isinstance(n, ThriftParser.List_separatorContext))\n    Enum_ruleContext = _gen_subblocks_Context(3, ThriftParser.Enum_fieldContext)\n    Struct_Context = _gen_subblocks_Context(3, ThriftParser.FieldContext)\n    Union_Context = _gen_subblocks_Context(3, ThriftParser.FieldContext)\n    Exception_Context = _gen_subblocks_Context(3, ThriftParser.FieldContext)\n    Enum_fieldContext = _gen_inline_Context(\n        join=' ',\n        tight_fn=lambda _, n: isinstance(n, ThriftParser.List_separatorContext))\n    FieldContext = _gen_inline_Context(\n        tight_fn=lambda _, n: isinstance(n, ThriftParser.List_separatorContext))\n    Function_Context = _gen_inline_Context(\n        tight_fn=lambda i, n:\n            PureThriftFormatter._is_token(n, '(') or\n            PureThriftFormatter._is_token(n, ')') or\n            PureThriftFormatter._is_token(n.parent.children[i-1], '(') or\n            isinstance(n, ThriftParser.List_separatorContext)\n    )\n    OnewayContext = _gen_inline_Context()\n    Function_typeContext = _gen_inline_Context()\n    Throws_listContext = _gen_inline_Context(\n        tight_fn=lambda i, n:\n            PureThriftFormatter._is_token(n, '(') or\n            PureThriftFormatter._is_token(n, ')') or\n            PureThriftFormatter._is_token(n.parent.children[i-1], '(') or\n            isinstance(n, ThriftParser.List_separatorContext)\n    )\n    Type_annotationsContext = _gen_inline_Context()\n    Type_annotationContext = _gen_inline_Context(\n        tight_fn=lambda _, n: isinstance(n, ThriftParser.List_separatorContext))\n    Annotation_valueContext = _gen_inline_Context()\n\n    def ServiceContext(self, node: ThriftParser.ServiceContext):\n        fn = self.gen_subblocks_Context(3, ThriftParser.Function_Context)\n        if self._is_token(node.children[2], 'extends'):\n            fn = self.gen_subblocks_Context(5, ThriftParser.Function_Context)\n        return fn(self, node)\n\n    def SenumContext(self, node: ThriftParser.SenumContext):\n        # deprecated\n        pass\n\n\nclass ThriftFormatter(PureThriftFormatter):\n    def __init__(self, data: ThriftData):\n        super().__init__()\n\n        self._data: ThriftData = data\n        self._document: ThriftParser.DocumentContext = data.document\n\n        self._field_assign_padding: int = 0\n        self._field_comment_padding: int = 0\n        self._last_token_index: int = -1\n\n    def format(self) -> str:\n        if self._option.patch:\n            self.patch()\n\n        return self.format_node(self._document)\n\n    def patch(self):\n        self._document.parent = None\n        self.walk_node(self._document, self._patch_field_req)\n        self.walk_node(self._document, self._patch_field_list_separator)\n        self.walk_node(self._document, self._patch_remove_last_list_separator)\n\n    @staticmethod\n    def _patch_field_req(node: ParseTree):\n        if not isinstance(node, ThriftParser.FieldContext):\n            return\n        if isinstance(node.parent, (ThriftParser.Function_Context, ThriftParser.Throws_listContext)):\n            return\n\n        for i, child in enumerate(node.children):\n            if isinstance(child, ThriftParser.Field_reqContext):\n                return\n            if isinstance(child, ThriftParser.Field_typeContext):\n                break\n\n        fake_token = CommonToken()\n        fake_token.type = 21\n        fake_token.text = 'required'\n        fake_token.is_fake = True\n        fake_node = TerminalNodeImpl(fake_token)\n        fake_req = ThriftParser.Field_reqContext(parser=node.parser)\n        fake_req.children = [fake_node]\n        # patch\n        node.children.insert(i, fake_req)\n\n    @staticmethod\n    def _patch_field_list_separator(node: ParseTree):\n        classes = (\n            ThriftParser.Enum_fieldContext,\n            ThriftParser.FieldContext,\n            ThriftParser.Function_Context,\n        )\n        if not isinstance(node, classes):\n            return\n\n        tail = node.children[-1]\n        if isinstance(tail, ThriftParser.List_separatorContext):\n            tail.children[0].symbol.text = ','\n            return\n\n        fake_token = CommonToken()\n        fake_token.text = ','\n        fake_token.is_fake = True\n        fake_node = TerminalNodeImpl(fake_token)\n        fake_ctx = ThriftParser.List_separatorContext(parser=node.parser)\n        fake_ctx.children = [fake_node]\n        node.children.append(fake_ctx)\n\n    def _patch_remove_last_list_separator(self, node: ParseTree):\n        is_inline_field = isinstance(node, ThriftParser.FieldContext) and \\\n            isinstance(node.parent, (ThriftParser.Function_Context, ThriftParser.Throws_listContext))\n        is_inline_node = isinstance(node, ThriftParser.Type_annotationContext)\n\n        if is_inline_field or is_inline_node:\n            self._remove_last_list_separator(node)\n\n    @staticmethod\n    def _remove_last_list_separator(node: ParseTree):\n        if not node.parent:\n            return\n\n        is_last = False\n        brothers = node.parent.children\n        for i, child in enumerate(brothers):\n            if child is node and i < len(brothers) - 1:\n                if not isinstance(brothers[i + 1], child.__class__):\n                    is_last = True\n                    break\n\n        if is_last and isinstance(node.children[-1], ThriftParser.List_separatorContext):\n            node.children.pop()\n\n    @staticmethod\n    def _is_field_or_enum_field(node: ParseTree):\n        return isinstance(node, (ThriftParser.FieldContext, ThriftParser.Enum_fieldContext))\n\n    @staticmethod\n    def _split_field_define_assign(node: ParseTree):\n        '''\n          split field to [left, right]\n          field: '1: required i32 number_a = 0,'\n          left:  '1: required i32 number_a'\n          right: '= 0,'\n        '''\n        assert ThriftFormatter._is_field_or_enum_field(node)\n        left = copy.copy(node)\n        right = copy.copy(node)\n\n        i = 0\n        cur_left = True\n        for i, child in enumerate(node.children):\n            if ThriftFormatter._is_token(child, '=') or isinstance(child, ThriftParser.List_separatorContext):\n                cur_left = False\n                break\n\n        if cur_left:\n            i += 1\n        left.children = node.children[:i]\n        right.children = node.children[i:]\n        return left, right\n\n    def _calc_subblocks_padding(self, subblocks: List[ParseTree]) -> Tuple[int, int]:\n        if not subblocks:\n            return 0, 0\n\n        # only field is FieldContext or Enum_fieldContext\n        if self._option.assign_align and self._is_field_or_enum_field(subblocks[0]):\n            '''\n                field: '1: required i32 number_a = 0,'\n                assign_padding:    field.index('=')\n                comment_padding:  max(assign) + max(left)\n            '''\n            left_max_size = 0\n            right_max_size = 0\n            for field in subblocks:\n                left, right = self._split_field_define_assign(field)\n                left_value = PureThriftFormatter().format_node(left)\n                right_value = PureThriftFormatter().format_node(right)\n                left_size = len(left_value)\n                right_size = len(right_value)\n                left_max_size = max(left_max_size, left_size)\n                right_max_size = max(right_max_size, right_size)\n\n            # add extra for space or list sep\n            assign_padding = left_max_size + 1\n            comment_padding = left_max_size + right_max_size\n            # if it is not list sep, need add extra space\n            if right_max_size > 1:\n                comment_padding += 1\n        else:\n            assign_padding = 0\n            comment_padding = 0\n            for subblock in subblocks:\n                subblock_size = len(PureThriftFormatter().format_node(subblock))\n                comment_padding = max(comment_padding, subblock_size)\n\n        return assign_padding, comment_padding\n\n    def before_subblocks_hook(self, subblocks: List[ParseTree]):\n        # subblocks : [ Function ] | [ Field]\n\n        # calculate the subblocks's padding\n        assign_padding, comment_padding = self._calc_subblocks_padding(subblocks)\n        if assign_padding > 0:\n            self._field_assign_padding = assign_padding + self._option.indent\n        if comment_padding > 0:\n            self._field_comment_padding = comment_padding + self._option.indent\n\n    def after_subblocks_hook(self, _: List[ParseTree]):\n        self._field_assign_padding = 0\n        self._field_comment_padding = 0\n\n    def after_block_node_hook(self, _: ParseTree):\n        self._tail_comment()\n\n    def _get_current_line(self):\n        cur = self._out.getvalue().rsplit('\\n', 1)[-1]\n        return cur\n\n    def _padding(self, padding: int, pad: str=' '):\n        if padding <= 0:\n            return\n        cur = self._get_current_line()\n        padding = padding - len(cur)\n        if padding > 0:\n            self._append(pad * padding)\n\n    def _line_comments(self, node: TerminalNodeImpl):\n        if not self._option.comment:\n            return\n\n        if hasattr(node.symbol, 'is_fake') and node.symbol.is_fake:\n            return\n\n        token_index = node.symbol.tokenIndex\n        comments = []\n        for token in self._data.tokens[self._last_token_index + 1:]:\n            if token.channel != 2:\n                continue\n            if self._last_token_index < token.tokenIndex < token_index:\n                comments.append(token)\n\n        for token in comments:\n            if token.tokenIndex > 0 and token.type == ThriftParser.ML_COMMENT:\n                self._newline(2)\n\n            if self._indent_s:\n                self._push(self._indent_s)\n            self._push(token.text.strip())\n\n            is_tight: bool = token.type == ThriftParser.SL_COMMENT \\\n                or self._is_EOF(node) \\\n                or 0 < node.symbol.line - (token.text.count('\\n') + token.line) <= 1\n            if is_tight:\n                self._newline()\n            else:\n                self._newline(2)\n\n        self._last_token_index = node.symbol.tokenIndex\n\n    def _tail_comment(self):\n        if not self._option.comment:\n            return\n\n        if self._last_token_index == -1:\n            return\n\n        last_token = self._data.tokens[self._last_token_index]\n        comments = []\n        for token in self._data.tokens[self._last_token_index + 1:]:\n            if token.line != last_token.line:\n                break\n            if token.channel != 2:\n                continue\n            comments.append(token)\n\n        assert len(comments) <= 1\n        if comments:\n            self._padding(self._field_comment_padding, ' ')\n            self._append(' ')\n            self._append(comments[0].text.strip())\n            self._push('')\n            self._last_token_index = comments[0].tokenIndex\n\n    def TerminalNodeImpl(self, node: TerminalNodeImpl):\n        assert isinstance(node, TerminalNodeImpl)\n\n        # add tail comment before a new line\n        if self._newline_c > 0:\n            self._tail_comment()\n\n        # add abrove comments\n        self._line_comments(node)\n\n        # add field assign padding\n        if self._option.assign_align and self._is_field_or_enum_field(node.parent) and self._is_token(node, '='):\n            self._padding(self._field_assign_padding, ' ')\n\n        super().TerminalNodeImpl(node)\n",
+        "thrift_fmt/main.py": "import click\nimport io\nimport pathlib\nfrom typing import Optional\n\nfrom .core import ThriftData, ThriftFormatter, Option\n\n\n@click.command()\n@click.option(\n    '-d', '--dir', type=click.Path(exists=True, file_okay=False, dir_okay=True))\n@click.option(\n    '-w', '--write', is_flag=True,\n    help='Write to file instead of stdout, default true when dir was set')\n@click.option(\n    '-i', '--indent', type=click.IntRange(min=0), default=None,\n    help='sub field indent of struct/enum/service/union/exception, default {}'.format(Option.DEFAULT_INDENT))\n@click.option(\n    '--no-patch', is_flag=True, help='disable field patch about comma and required flag')\n@click.option(\n    '--remove-comment', is_flag=True, help='remove all comment')\n@click.option(\n    '--no-assign-align', is_flag=True, help='disable field assign align')\n@click.argument(\n    'file',\n    type=click.Path(exists=True, file_okay=True, dir_okay=False), required=False)\ndef main(dir, write: Optional[bool], indent: Optional[int], no_patch: Optional[bool], remove_comment: Optional[bool], no_assign_align: Optional[bool], file):\n    if not dir and not file:\n        raise click.ClickException('thrift file or dir is required')\n\n    if file:\n        files = [file]\n    else:\n        files = pathlib.Path(dir).glob('*.thrift')\n        write = True\n\n    option = Option(\n        patch=not no_patch,\n        comment=not remove_comment,\n        indent=indent,\n        assign_align=not no_assign_align)\n\n    for file in files:\n        data = ThriftData.from_file(file)\n        fmt = ThriftFormatter(data)\n        fmt.option(option)\n        output = fmt.format()\n\n        if write:\n            with io.open(file, 'w') as f:\n                f.write(output)\n        else:\n            print(output)\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "thrift-labs/thrift-fmt",
+  "repository_url": "https://github.com/thrift-labs/thrift-fmt",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[project]\nname = \"thrift-fmt\"\nversion = \"0.2.7\"\ndescription = \"formart thrift file\"\nauthors = [\n    {name = \"alingse\", email = \"alingse@foxmail.com\"},\n]\ndependencies = [\n    \"click>=8.1.3\",\n    \"thrift-parser>=1.0.4\",\n]\nrequires-python = \">=3.7\"\nreadme = \"README.md\"\nlicense = {text = \"MIT\"}\n\n[project.urls]\nhomepage = \"https://github.com/alingse/thrift-fmt\"\n\n[project.scripts]\nthrift-fmt = \"thrift_fmt.main:main\"\n\n[tool]\n[tool.pdm]\nexcludes = [\"tests/\"]\n\n[tool.pdm.dev-dependencies]\ntest = [\n    \"pytest>=7.1.2\",\n]\ndev = [\n    \"flake8>=4.0.1\",\n    \"pytest>=7.1.2\",\n]\n\n[build-system]\nrequires = [\"pdm-pep517>=0.12.0\"]\nbuild-backend = \"pdm.pep517.api\"\n"
+    },
+    "head": {
+      "pyproject.toml": "[project]\nname = \"thrift-fmt\"\nversion = \"0.2.7\"\ndescription = \"formart thrift file\"\nauthors = [\n    {name = \"alingse\", email = \"alingse@foxmail.com\"},\n]\ndependencies = [\n    \"click>=8.1.3\",\n    \"thrift-parser>=1.0.4\",\n]\nrequires-python = \">=3.7\"\nreadme = \"README.md\"\nlicense = {text = \"MIT\"}\n\n[project.urls]\nhomepage = \"https://github.com/alingse/thrift-fmt\"\n\n[project.scripts]\nthrift-fmt = \"thrift_fmt.main:main\"\n\n[tool]\n[tool.pdm]\nexcludes = [\"tests/\"]\n\n[tool.pdm.dev-dependencies]\ntest = [\n    \"pytest>=7.1.2\",\n]\ndev = [\n    \"flake8>=4.0.1\",\n    \"pytest>=7.1.2\",\n]\n\n[build-system]\nrequires = [\"pdm-pep517>=0.12.0\"]\nbuild-backend = \"pdm.pep517.api\"\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA5MTljNDIzZmYzYTdhM2E4YzEwOGU0MTQwMDY4NTU0MDk2ZTQxMDgwCnBhcmVudCBjODZlNzQ1MWRmYjEyODg5ZjdmZGU0YWFlYzQzNzgyNjc3MmMxYTZkCmF1dGhvciBhbGluZ3NlIDxhbGluZ3NlQGZveG1haWwuY29tPiAxNjY5NTY1NDA3ICswODAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTY2OTU2NTQwNyArMDgwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogd3NCY0JBQUJDQUFRQlFKamc0dmZDUkJLN2hqNE92M3JJd0FBa2JjSUFJc2pyL21OdjZuNSs2V2pjNzE3cFVuNwogUEVnV3Fyd0t5cHQ1RmdsTUlGRk1vZ0tFOHRoU25SQkNHL3pVeVpsbnprN1JHNEhra3gvcW9ZYU5qeXNtTHUvawogUzZXRzVyazlRdGsxeTZVbC9TQjJMZCtNaHRYSnBWT2dHamxCNFZadjlsL2xFSEdrbUkwNlhYTzhKVFdpbDZoTgogRjZzY2tseEcyVE9URWtKL1dUd0M3bmpSK3ZQSzlUU1BsdFZYTXBWVXJEYWcyenJ0OWQxSExXSkx2bTg1cE1HbAogZ3pNZHFmRnh6UVY2RHA3T0wxRkE2a0pHMzdZZVVicFRoaFJ0eHRTc05tcFRyMnlPVEczUjVKYjVVMDhPSFRwaAogdXI5RmNIV3hLVXNWUjFSK2grSTVmOE9EYmtrZ0UveDNjSE82QjV3K1NCcllsU0M2Y3RrMGVHK2VqUWUxV2d3PQogPVYydWQKIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQogCgpmaXggYnVnIDogc3BsaXRGaWVsZEJ5QXNzaWduICAoIzE0KQoKKiBmaXggYnVnDQoNCiogYWRkIGZpeCBidWc=",
+      "receipt": {
+        "commit": {
+          "message": "fix bug : splitFieldByAssign  (#14)\n\n* fix bug\r\n\r\n* add fix bug",
+          "parents": [
+            {
+              "sha": "c86e7451dfb12889f7fde4aaec437826772c1a6d"
+            }
+          ],
+          "sha": "07dd97e78491de201e5c96b3187a01e90c71f624",
+          "tree": {
+            "sha": "919c423ff3a7a3a8c108e4140068554096e41080"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "df65451763ffc733336ea6d9ed29316ea652745ca811fb9f927b5b65580f9c4d",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2020 alingse\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/fmt_test.py": "9733811f00fc70cbb986a9b0619de9c486149808bcd2f16ce43f754f1fad9fbf",
+          "thrift_fmt/__init__.py": "30c003c3936b31706b4d5b1f5b4630fcf75e7ab389db8e0b30ec357bf38ec482",
+          "thrift_fmt/core.py": "97623bbec7ed769fed1bf4d50d4ddcc736f3dbf60b8291daf9953569a7553fe1",
+          "thrift_fmt/main.py": "466b837293d1bdd9c04b07a410215da9c468141f5295200c8dc5b5de53b84772"
+        },
+        "tree": {
+          "sha": "919c423ff3a7a3a8c108e4140068554096e41080",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "60f7d7994670fa838b5a74779f936e39772af0fc",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "ee52789227b3d0cae79257e4b8b0e78fbe3b50c6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-package.yml",
+              "sha": "bc250dcface2e2dfbc8c15fcd0f6e2cfed210c0f",
+              "size": 1012,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "f99f3634e9717fc5884665879e7bb2447fac1217",
+              "size": 1817,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "68ef50ae70ab440fe6cfe14f358f36b625f14096",
+              "size": 1064,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "2eb6df03a4a58bf8d2698c099295cf0424e5121c",
+              "size": 2297,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pdm.lock",
+              "sha": "c818495b8d5c1d423eba35764672578fc41e9cc0",
+              "size": 13022,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "a0609e2e689cd59813e7facb132f38f536d3fc64",
+              "size": 651,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "0b29fab0f47167ae812ff9581ab809dbe709546a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/fixtures",
+              "sha": "e68c2c0b946528c8daf8087fb4b65d2d20093b77",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fixtures/AnnotationTest.thrift",
+              "sha": "1a2d2a1571110d612211ea6a0a27b8e19c95063d",
+              "size": 2396,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fixtures/README.md",
+              "sha": "c64bef08c70d32eb87a85886014f3c86896a353f",
+              "size": 785,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fixtures/ThriftTest.thrift",
+              "sha": "3f4514c96a35f099ea8c2f707da4ebe7a6c580bb",
+              "size": 11356,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fixtures/shared.thrift",
+              "sha": "b67f709dd85dcb903f742fbec280d2071730d254",
+              "size": 1307,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fixtures/simple.thrift",
+              "sha": "e02eb8b4b46a46944e7c854d4c2d9706c4afe9e6",
+              "size": 768,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fixtures/tutorial.thrift",
+              "sha": "738970dc76ac17ea8625d880074b8a621c0ce06e",
+              "size": 3816,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fmt_test.py",
+              "sha": "42d87e184d6d6973a1aa0decbb649dabc775f0a5",
+              "size": 4585,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "thrift_fmt",
+              "sha": "c42cc39b34af233d0a67001728abf5e79669578d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "thrift_fmt/__init__.py",
+              "sha": "59f0b89d7e05d2d01565809c8fbb965c81be1c84",
+              "size": 70,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "thrift_fmt/core.py",
+              "sha": "c8c4701cddec94155cc9f9b5fdb517d62554d803",
+              "size": 18411,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "thrift_fmt/main.py",
+              "sha": "f670e83fe39db5fa53e8bdabb7ef4c8531d47e44",
+              "size": 1753,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA1Yzc1M2E5YjZmYjQ5NjRhYzQ2N2ViMGNiNmMzYzE2NWFlNmE2ZTAyCnBhcmVudCAwN2RkOTdlNzg0OTFkZTIwMWU1Yzk2YjMxODdhMDFlOTBjNzFmNjI0CmF1dGhvciBhbGluZ3NlIDxhbGluZ3NlQGZveG1haWwuY29tPiAxNjY5NTY3MjM1ICswODAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTY2OTU2NzIzNSArMDgwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogd3NCY0JBQUJDQUFRQlFKamc1TURDUkJLN2hqNE92M3JJd0FBUllVSUFKSUFJUDVXMS9iWHZnRmpLRFZaUUR2NgogVzVtOUtDNUJkV2hQUzJybEpYcmpxWTNBRVVBQzdQYk5LbkwrYXBGa2pIcGNRazRlcWFqdUd3QzlPVHZ1bTNYYgogQktxRW8rdGxhY1lvZGpYY2EwNERaSmVyLzA0b0tXOGw2bEF0a2FvMkZuZHhRSWNpSjVFVFEwVEVUWkhYWjFHdwogbXdiQW54RVZhZUM2MnJjTXhwdDZZdnBvQnliYkxGeVp0Smh2eHc1RG9EWHowbzF1N1Y0bHl3d244UWVBKy8zbQogaVUxNVI2NFdIa05zKzlaUEJUQmNmZ3lDSDdpZUc5MmtFUy9OY1Nva2IvSjBXbXk3aDRCWkJTRVhqVFhEamYyYwogT0RVSzgzcGFOMlJ6dWNVdkNQVnR1ZGtwcUs0MDIyZFZFbnhxQ2hIZFRUdDgxTVFqV0p6YWpUREp2UGkzZWNjPQogPVJQdDIKIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQogCgpmaXggZm9yIGV4dHJhIHNwYWNlIHdpdGggY29tbWVudCAoIzE1KQoK",
+      "receipt": {
+        "commit": {
+          "message": "fix for extra space with comment (#15)\n\n",
+          "parents": [
+            {
+              "sha": "07dd97e78491de201e5c96b3187a01e90c71f624"
+            }
+          ],
+          "sha": "52510db304335f1af932b31b65ebb70d338da43d",
+          "tree": {
+            "sha": "5c753a9b6fb4964ac467eb0cb6c3c165ae6a6e02"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "df65451763ffc733336ea6d9ed29316ea652745ca811fb9f927b5b65580f9c4d",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2020 alingse\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/fmt_test.py": "9733811f00fc70cbb986a9b0619de9c486149808bcd2f16ce43f754f1fad9fbf",
+          "thrift_fmt/__init__.py": "30c003c3936b31706b4d5b1f5b4630fcf75e7ab389db8e0b30ec357bf38ec482",
+          "thrift_fmt/core.py": "d80f740fecdf27e25e65af339c6d1886d4700b8554e4ce96e231955098d87076",
+          "thrift_fmt/main.py": "466b837293d1bdd9c04b07a410215da9c468141f5295200c8dc5b5de53b84772"
+        },
+        "tree": {
+          "sha": "5c753a9b6fb4964ac467eb0cb6c3c165ae6a6e02",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "60f7d7994670fa838b5a74779f936e39772af0fc",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "ee52789227b3d0cae79257e4b8b0e78fbe3b50c6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-package.yml",
+              "sha": "bc250dcface2e2dfbc8c15fcd0f6e2cfed210c0f",
+              "size": 1012,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "f99f3634e9717fc5884665879e7bb2447fac1217",
+              "size": 1817,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "68ef50ae70ab440fe6cfe14f358f36b625f14096",
+              "size": 1064,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "2eb6df03a4a58bf8d2698c099295cf0424e5121c",
+              "size": 2297,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pdm.lock",
+              "sha": "c818495b8d5c1d423eba35764672578fc41e9cc0",
+              "size": 13022,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "a0609e2e689cd59813e7facb132f38f536d3fc64",
+              "size": 651,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "0b29fab0f47167ae812ff9581ab809dbe709546a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/fixtures",
+              "sha": "e68c2c0b946528c8daf8087fb4b65d2d20093b77",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fixtures/AnnotationTest.thrift",
+              "sha": "1a2d2a1571110d612211ea6a0a27b8e19c95063d",
+              "size": 2396,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fixtures/README.md",
+              "sha": "c64bef08c70d32eb87a85886014f3c86896a353f",
+              "size": 785,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fixtures/ThriftTest.thrift",
+              "sha": "3f4514c96a35f099ea8c2f707da4ebe7a6c580bb",
+              "size": 11356,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fixtures/shared.thrift",
+              "sha": "b67f709dd85dcb903f742fbec280d2071730d254",
+              "size": 1307,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fixtures/simple.thrift",
+              "sha": "e02eb8b4b46a46944e7c854d4c2d9706c4afe9e6",
+              "size": 768,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fixtures/tutorial.thrift",
+              "sha": "738970dc76ac17ea8625d880074b8a621c0ce06e",
+              "size": 3816,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/fmt_test.py",
+              "sha": "42d87e184d6d6973a1aa0decbb649dabc775f0a5",
+              "size": 4585,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "thrift_fmt",
+              "sha": "2be9a8c8b8fe8d511b1ed74a48e0b32169047be8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "thrift_fmt/__init__.py",
+              "sha": "59f0b89d7e05d2d01565809c8fbb965c81be1c84",
+              "size": 70,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "thrift_fmt/core.py",
+              "sha": "207e9f1eb2d56d28bd0ec1037ccb276e2e43199e",
+              "size": 18552,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "thrift_fmt/main.py",
+              "sha": "f670e83fe39db5fa53e8bdabb7ef4c8531d47e44",
+              "size": 1753,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

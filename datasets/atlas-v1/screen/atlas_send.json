@@ -1,0 +1,331 @@
+{
+  "change_url": "https://github.com/frankV/flask-sendgrid/commit/0605a824339ee6b9fae0e68c7777245f528d0ba5",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_extension.py::SendGridTest.test_fails_no_content",
+        "tests/test_extension.py::SendGridTest.test_fails_no_key",
+        "tests/test_extension.py::SendGridTest.test_fails_no_sender",
+        "tests/test_extension.py::SendGridTest.test_get_api_key",
+        "tests/test_extension.py::SendGridTest.test_hello_email",
+        "tests/test_extension.py::SendGridTest.test_kitchenSink",
+        "tests/test_extension.py::SendGridTest.test_mandrill_compat_email_send",
+        "tests/test_extension.py::SendGridTest.test_mandrill_compat_multiple_recipient",
+        "tests/test_extension.py::SendGridTest.test_mandrill_compat_single_recipient",
+        "tests/test_extension.py::SendGridTest.test_multiple_recipient_email_object",
+        "tests/test_extension.py::SendGridTest.test_single_recipient_email_object"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 11,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_extension.py::SendGridTest.test_fails_no_content",
+        "tests/test_extension.py::SendGridTest.test_fails_no_key",
+        "tests/test_extension.py::SendGridTest.test_fails_no_sender",
+        "tests/test_extension.py::SendGridTest.test_get_api_key",
+        "tests/test_extension.py::SendGridTest.test_hello_email",
+        "tests/test_extension.py::SendGridTest.test_kitchenSink",
+        "tests/test_extension.py::SendGridTest.test_mandrill_compat_email_send",
+        "tests/test_extension.py::SendGridTest.test_mandrill_compat_multiple_recipient",
+        "tests/test_extension.py::SendGridTest.test_mandrill_compat_single_recipient",
+        "tests/test_extension.py::SendGridTest.test_multiple_recipient_email_object",
+        "tests/test_extension.py::SendGridTest.test_single_recipient_email_object"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 11,
+      "unparseable_files": []
+    }
+  },
+  "id": "atlas_send",
+  "inputs": {
+    "base": {
+      "files": {
+        "flask_sendgrid.py": "# -*- coding: utf-8 -*-\n\"\"\"\n    flask_sendgrid\n    ~~~~\n    Adds SendGrid support to Flask applications\n\"\"\"\nfrom sendgrid import SendGridAPIClient\nfrom sendgrid.helpers.mail import Mail as SGMail\nfrom sendgrid.helpers.mail import Email, Content, Personalization\n\n\nclass SendGrid(SGMail):\n    app = None\n    api_key = None\n    client = None\n    default_from = None\n\n    def __init__(self, app=None, **opts):\n        if app:\n            self.init_app(app)\n        super(SGMail, self).__init__()\n        self.from_email = None\n        self.subject = None\n        self.personalizations = None\n        self.contents = None\n        self.attachments = None\n        self.template_id = None\n        self.sections = None\n        self.headers = None\n        self.categories = None\n        self.custom_args = None\n        self.send_at = None\n        self.batch_id = None\n        self.asm = None\n        self.ip_pool_name = None\n        self.mail_settings = None\n        self.tracking_settings = None\n        self.reply_to = None\n\n    def init_app(self, app):\n        self.app = app\n        self.api_key = app.config['SENDGRID_API_KEY']\n        self.default_from = app.config['SENDGRID_DEFAULT_FROM']\n        self.client = SendGridAPIClient(apikey=self.api_key).client\n\n    def send_email(self, to_email, subject, from_email=None, html=None, text=None, *args, **kwargs):\n        if not any([from_email, self.default_from]):\n            raise ValueError(\"Missing from email and no default.\")\n        if not any([html, text]):\n            raise ValueError(\"Missing html or text.\")\n\n        self.set_from(Email(from_email or self.default_from))\n        self.set_subject(subject)\n\n        personalization = Personalization()\n\n        if type(to_email) is list:\n            for email in self._extract_emails(to_email):\n                personalization.add_to(email)\n        elif type(to_email) is Email:\n            personalization.add_to(to_email)\n        elif type(to_email) is str:\n            personalization.add_to(Email(to_email))\n\n        self.add_personalization(personalization)\n\n        content = Content(\"text/html\", html) if html else Content(\"text/plain\", text)\n        self.add_content(content)\n\n        return self.client.send.post(request_body=self.get())\n\n    def _extract_emails(self, emails):\n        if type(emails[0]) is Email:\n            for email in emails:\n                yield email\n        elif type(emails[0]) is dict:\n            for email in emails:\n                yield Email(email['email'])\n\n__version__ = '0.5.12'\n__versionfull__ = __version__\n",
+        "setup.py": "\"\"\"\nFlask-SendGrid\n==============\n\nA Flask Extension to bridge between `Flask-Mandrill <https://github.com/volker48/flask-mandrill>`_\nand sending emails with `SendGrid <http://www.sendgrid.com/>`_\n\nInstallation\n````````````\n\n.. code:: bash\n\n    $ pip install flask-sendgrid\n\n\nUsage\n`````\n\n.. code:: python\n\n        from flask import Flask\n        from flask.ext.sendgrid import SendGrid\n\n        app = Flask(__name__)\n        app.config['SENDGRID_API_KEY'] = 'your api key'\n        sendgrid = SendGrid(app)\n        sendgrid.send_email(\n            from_email='someone@yourdomain.com',\n            to_email='someoneelse@someotherdomain.com',\n            subject='Subject'\n            text='Body',\n        )\n\"\"\"\n\nimport sys\n\nfrom setuptools import setup\nfrom setuptools.command.test import test as TestCommand\n\n\ndef get_requirements(suffix=''):\n    with open('requirements%s.txt' % suffix) as f:\n        rv = f.read().splitlines()\n    return rv\n\n\ndef get_version():\n    with open('flask_sendgrid.py', 'r') as fd:\n        for line in fd:\n            if line.startswith('__version__ = '):\n                return line.split()[-1].strip().strip(\"'\")\n\n\nclass PyTest(TestCommand):\n\n    def finalize_options(self):\n        TestCommand.finalize_options(self)\n        self.test_args = [\n            '-v',\n            '-xrs',\n            '--cov', '.',\n            '--cov-report', 'term-missing',\n            '--pep8',\n            '--flakes',\n            '--cache-clear'\n        ]\n        self.test_suite = True\n\n    def run_tests(self):\n        import pytest\n        errno = pytest.main(self.test_args)\n        sys.exit(errno)\n\n_version = get_version()\n\n\nsetup(\n    name='Flask-SendGrid',\n    version=_version,\n    url='http://github.com/frankv/flask-sendgrid',\n    download_url='https://github.com/frankv/flask-sendgrid/tarball/' + _version,\n    license='MIT',\n    author='Frank Valcarcel',\n    author_email='frank@cuttlesoft.com',\n    description='Adds SendGrid support to Flask applications',\n    long_description=open('README.rst').read() + '\\n\\n' + open('HISTORY.rst').read(),\n    keywords=['Flask', 'SendGrid', 'email', 'smtp'],\n    py_modules=['flask_sendgrid'],\n    zip_safe=False,\n    platforms='any',\n    install_requires=[\n        'Flask',\n        'SendGrid'],\n    tests_require=get_requirements('-test'),\n    cmdclass={'test': PyTest},\n    classifiers=[\n        'Development Status :: 3 - Alpha',\n        'Environment :: Web Environment',\n        'Intended Audience :: Developers',\n        'License :: OSI Approved :: MIT License',\n        'Operating System :: OS Independent',\n        'Programming Language :: Python',\n        'Topic :: Internet :: WWW/HTTP :: Dynamic Content',\n        'Topic :: Software Development :: Libraries :: Python Modules']\n)\n",
+        "tests/__init__.py": "",
+        "tests/test_extension.py": "# -*- coding: utf-8 -*-\n\"\"\"\n    test.test_extension.py\n    ~~~~~~~~~~~~~~~~~~~~~~\n    Unit Tests for Flask-SendGrid\n\"\"\"\ntry:\n    import unittest2 as unittest\nexcept ImportError:\n    import unittest\nimport json\nfrom mock import MagicMock, Mock, patch\nfrom sendgrid.helpers.mail import *\nfrom flask_sendgrid import SendGrid\n\n\napp = MagicMock()\napp.config = {}\napp.config['TESTING'] = True\napp.config['SENDGRID_API_KEY'] = '12345'\napp.config['SENDGRID_DEFAULT_FROM'] = 'from'\n\n\nclass SendGridTest(unittest.TestCase):\n\n    def setUp(self):\n        self.mail = SendGrid(app)\n\n    def test_get_api_key(self):\n        self.assertEqual(self.mail.api_key, app.config['SENDGRID_API_KEY'])\n\n    def test_fails_no_key(self):\n        self.assertRaises(TypeError, self.mail.send_email)\n\n    def test_fails_no_sender(self):\n        mail = SendGrid()\n        mail.api_key = app.config['SENDGRID_API_KEY']\n        with self.assertRaises(ValueError):\n            mail.send_email(subject='subject', to_email='to')\n\n    def test_fails_no_content(self):\n        mail = SendGrid()\n        mail.api_key = app.config['SENDGRID_API_KEY']\n        with self.assertRaises(ValueError):\n            mail.send_email(subject='subject', from_email='from', to_email='to')\n\n    @patch('python_http_client.Client._make_request')\n    def test_mandrill_compat_email_send(self, mock_client):\n        mock = Mock()\n        mock.return_value.ok = True\n        mock_client.return_value = mock\n\n        self.mail.send_email(\n            subject='Subject',\n            to_email='test@example.com',\n            html='<h2>html</h2>'\n        )\n\n        self.assertEqual(json.dumps(self.mail.get(), sort_keys=True), '{\"content\": [{\"type\": \"text/html\", \"value\": \"<h2>html</h2>\"}], \"from\": {\"email\": \"from\"}, \"personalizations\": [{\"to\": [{\"email\": \"test@example.com\"}]}], \"subject\": \"Subject\"}')\n\n    @patch('python_http_client.Client._make_request')\n    def test_mandrill_compat_single_recipient(self, mock_client):\n        mock = Mock()\n        mock.return_value.ok = True\n        mock_client.return_value = mock\n\n        self.mail.send_email(\n            subject='Subject',\n            to_email=[{'email': 'test@example.com'}],\n            html='<h2>html</h2>'\n        )\n\n        self.assertEqual(json.dumps(self.mail.get(), sort_keys=True), '{\"content\": [{\"type\": \"text/html\", \"value\": \"<h2>html</h2>\"}], \"from\": {\"email\": \"from\"}, \"personalizations\": [{\"to\": [{\"email\": \"test@example.com\"}]}], \"subject\": \"Subject\"}')\n\n    @patch('python_http_client.Client._make_request')\n    def test_mandrill_compat_multiple_recipient(self, mock_client):\n        mock = Mock()\n        mock.return_value.ok = True\n        mock_client.return_value = mock\n\n        self.mail.send_email(\n            subject='Subject',\n            to_email=[{'email': 'test1@example.com'}, {'email': 'test2@example.com'}],\n            html='<h2>html</h2>'\n        )\n\n        self.assertEqual(json.dumps(self.mail.get(), sort_keys=True), '{\"content\": [{\"type\": \"text/html\", \"value\": \"<h2>html</h2>\"}], \"from\": {\"email\": \"from\"}, \"personalizations\": [{\"to\": [{\"email\": \"test1@example.com\"}, {\"email\": \"test2@example.com\"}]}], \"subject\": \"Subject\"}')\n\n    @patch('python_http_client.Client._make_request')\n    def test_single_recipient_email_object(self, mock_client):\n        mock = Mock()\n        mock.return_value.ok = True\n        mock_client.return_value = mock\n\n        self.mail.send_email(\n            subject='Subject',\n            to_email=Email('test1@example.com'),\n            html='<h2>html</h2>'\n        )\n\n        self.assertEqual(json.dumps(self.mail.get(), sort_keys=True), '{\"content\": [{\"type\": \"text/html\", \"value\": \"<h2>html</h2>\"}], \"from\": {\"email\": \"from\"}, \"personalizations\": [{\"to\": [{\"email\": \"test1@example.com\"}]}], \"subject\": \"Subject\"}')\n\n    @patch('python_http_client.Client._make_request')\n    def test_multiple_recipient_email_object(self, mock_client):\n        mock = Mock()\n        mock.return_value.ok = True\n        mock_client.return_value = mock\n\n        self.mail.send_email(\n            subject='Subject',\n            to_email=[Email('test1@example.com'), Email('test2@example.com')],\n            html='<h2>html</h2>'\n        )\n\n        self.assertEqual(json.dumps(self.mail.get(), sort_keys=True), '{\"content\": [{\"type\": \"text/html\", \"value\": \"<h2>html</h2>\"}], \"from\": {\"email\": \"from\"}, \"personalizations\": [{\"to\": [{\"email\": \"test1@example.com\"}, {\"email\": \"test2@example.com\"}]}], \"subject\": \"Subject\"}')\n\n    @patch('python_http_client.Client._make_request')\n    def test_hello_email(self, mock_client):\n        self.maxDiff = None\n\n        mock = Mock()\n        mock.return_value.ok = True\n        mock_client.return_value = mock\n\n        \"\"\"Minimum required to send an email\"\"\"\n\n        self.mail.set_from(Email(\"test@example.com\"))\n\n        self.mail.set_subject(\"Hello World from the SendGrid Python Library\")\n\n        personalization = Personalization()\n        personalization.add_to(Email(\"test@example.com\"))\n        self.mail.add_personalization(personalization)\n\n        self.mail.add_content(Content(\"text/plain\", \"some text here\"))\n        self.mail.add_content(Content(\"text/html\", \"<html><body>some text here</body></html>\"))\n\n        self.assertEqual(json.dumps(self.mail.get(), sort_keys=True), '{\"content\": [{\"type\": \"text/plain\", \"value\": \"some text here\"}, {\"type\": \"text/html\", \"value\": \"<html><body>some text here</body></html>\"}], \"from\": {\"email\": \"test@example.com\"}, \"personalizations\": [{\"to\": [{\"email\": \"test@example.com\"}]}], \"subject\": \"Hello World from the SendGrid Python Library\"}')\n\n    @patch('python_http_client.Client._make_request')\n    def test_kitchenSink(self, mock_client):\n        self.maxDiff = None\n\n        mock = Mock()\n        mock.return_value.ok = True\n        mock_client.return_value = mock\n\n        \"\"\"All settings set\"\"\"\n\n        self.mail.set_from(Email(\"test@example.com\", \"Example User\"))\n\n        self.mail.set_subject(\"Hello World from the SendGrid Python Library\")\n\n        personalization = Personalization()\n        personalization.add_to(Email(\"test@example.com\", \"Example User\"))\n        personalization.add_to(Email(\"test@example.com\", \"Example User\"))\n        personalization.add_cc(Email(\"test@example.com\", \"Example User\"))\n        personalization.add_cc(Email(\"test@example.com\", \"Example User\"))\n        personalization.add_bcc(Email(\"test@example.com\"))\n        personalization.add_bcc(Email(\"test@example.com\"))\n        personalization.set_subject(\"Hello World from the Personalized SendGrid Python Library\")\n        personalization.add_header(Header(\"X-Test\", \"test\"))\n        personalization.add_header(Header(\"X-Mock\", \"true\"))\n        personalization.add_substitution(Substitution(\"%name%\", \"Example User\"))\n        personalization.add_substitution(Substitution(\"%city%\", \"Denver\"))\n        personalization.add_custom_arg(CustomArg(\"user_id\", \"343\"))\n        personalization.add_custom_arg(CustomArg(\"type\", \"marketing\"))\n        personalization.set_send_at(1443636843)\n        self.mail.add_personalization(personalization)\n\n        personalization2 = Personalization()\n        personalization2.add_to(Email(\"test@example.com\", \"Example User\"))\n        personalization2.add_to(Email(\"test@example.com\", \"Example User\"))\n        personalization2.add_cc(Email(\"test@example.com\", \"Example User\"))\n        personalization2.add_cc(Email(\"test@example.com\", \"Example User\"))\n        personalization2.add_bcc(Email(\"test@example.com\"))\n        personalization2.add_bcc(Email(\"test@example.com\"))\n        personalization2.set_subject(\"Hello World from the Personalized SendGrid Python Library\")\n        personalization2.add_header(Header(\"X-Test\", \"test\"))\n        personalization2.add_header(Header(\"X-Mock\", \"true\"))\n        personalization2.add_substitution(Substitution(\"%name%\", \"Example User\"))\n        personalization2.add_substitution(Substitution(\"%city%\", \"Denver\"))\n        personalization2.add_custom_arg(CustomArg(\"user_id\", \"343\"))\n        personalization2.add_custom_arg(CustomArg(\"type\", \"marketing\"))\n        personalization2.set_send_at(1443636843)\n        self.mail.add_personalization(personalization2)\n\n        self.mail.add_content(Content(\"text/plain\", \"some text here\"))\n        self.mail.add_content(Content(\"text/html\", \"<html><body>some text here</body></html>\"))\n\n        attachment = Attachment()\n        attachment.set_content(\"TG9yZW0gaXBzdW0gZG9sb3Igc2l0IGFtZXQsIGNvbnNlY3RldHVyIGFkaXBpc2NpbmcgZWxpdC4gQ3JhcyBwdW12\")\n        attachment.set_type(\"application/pdf\")\n        attachment.set_filename(\"balance_001.pdf\")\n        attachment.set_disposition(\"attachment\")\n        attachment.set_content_id(\"Balance Sheet\")\n        self.mail.add_attachment(attachment)\n\n        attachment2 = Attachment()\n        attachment2.set_content(\"BwdW\")\n        attachment2.set_type(\"image/png\")\n        attachment2.set_filename(\"banner.png\")\n        attachment2.set_disposition(\"inline\")\n        attachment2.set_content_id(\"Banner\")\n        self.mail.add_attachment(attachment2)\n\n        self.mail.set_template_id(\"13b8f94f-bcae-4ec6-b752-70d6cb59f932\")\n\n        self.mail.add_section(Section(\"%section1%\", \"Substitution Text for Section 1\"))\n        self.mail.add_section(Section(\"%section2%\", \"Substitution Text for Section 2\"))\n\n        self.mail.add_header(Header(\"X-Test1\", \"test1\"))\n        self.mail.add_header(Header(\"X-Test3\", \"test2\"))\n\n        self.mail.add_header({\"X-Test4\": \"test4\"})\n\n        self.mail.add_category(Category(\"May\"))\n        self.mail.add_category(Category(\"2016\"))\n\n        self.mail.add_custom_arg(CustomArg(\"campaign\", \"welcome\"))\n        self.mail.add_custom_arg(CustomArg(\"weekday\", \"morning\"))\n\n        self.mail.set_send_at(1443636842)\n\n        self.mail.set_batch_id(\"sendgrid_batch_id\")\n\n        self.mail.set_asm(ASM(99, [4, 5, 6, 7, 8]))\n\n        self.mail.set_ip_pool_name(\"24\")\n\n        mail_settings = MailSettings()\n        mail_settings.set_bcc_settings(BCCSettings(True, Email(\"test@example.com\")))\n        mail_settings.set_bypass_list_management(BypassListManagement(True))\n        mail_settings.set_footer_settings(FooterSettings(True, \"Footer Text\", \"<html><body>Footer Text</body></html>\"))\n        mail_settings.set_sandbox_mode(SandBoxMode(True))\n        mail_settings.set_spam_check(SpamCheck(True, 1, \"https://spamcatcher.sendgrid.com\"))\n        self.mail.set_mail_settings(mail_settings)\n\n        tracking_settings = TrackingSettings()\n        tracking_settings.set_click_tracking(ClickTracking(True, True))\n        tracking_settings.set_open_tracking(OpenTracking(True, \"Optional tag to replace with the open image in the body of the message\"))\n        tracking_settings.set_subscription_tracking(SubscriptionTracking(True, \"text to insert into the text/plain portion of the message\", \"<html><body>html to insert into the text/html portion of the message</body></html>\", \"Optional tag to replace with the open image in the body of the message\"))\n        tracking_settings.set_ganalytics(Ganalytics(True, \"some source\", \"some medium\", \"some term\", \"some content\", \"some campaign\"))\n        self.mail.set_tracking_settings(tracking_settings)\n\n        self.mail.set_reply_to(Email(\"test@example.com\"))\n\n        self.assertEqual(json.dumps(self.mail.get(), sort_keys=True), '{\"asm\": {\"group_id\": 99, \"groups_to_display\": [4, 5, 6, 7, 8]}, \"attachments\": [{\"content\": \"TG9yZW0gaXBzdW0gZG9sb3Igc2l0IGFtZXQsIGNvbnNlY3RldHVyIGFkaXBpc2NpbmcgZWxpdC4gQ3JhcyBwdW12\", \"content_id\": \"Balance Sheet\", \"disposition\": \"attachment\", \"filename\": \"balance_001.pdf\", \"type\": \"application/pdf\"}, {\"content\": \"BwdW\", \"content_id\": \"Banner\", \"disposition\": \"inline\", \"filename\": \"banner.png\", \"type\": \"image/png\"}], \"batch_id\": \"sendgrid_batch_id\", \"categories\": [\"May\", \"2016\"], \"content\": [{\"type\": \"text/plain\", \"value\": \"some text here\"}, {\"type\": \"text/html\", \"value\": \"<html><body>some text here</body></html>\"}], \"custom_args\": {\"campaign\": \"welcome\", \"weekday\": \"morning\"}, \"from\": {\"email\": \"test@example.com\", \"name\": \"Example User\"}, \"headers\": {\"X-Test1\": \"test1\", \"X-Test3\": \"test2\", \"X-Test4\": \"test4\"}, \"ip_pool_name\": \"24\", \"mail_settings\": {\"bcc\": {\"email\": \"test@example.com\", \"enable\": true}, \"bypass_list_management\": {\"enable\": true}, \"footer\": {\"enable\": true, \"html\": \"<html><body>Footer Text</body></html>\", \"text\": \"Footer Text\"}, \"sandbox_mode\": {\"enable\": true}, \"spam_check\": {\"enable\": true, \"post_to_url\": \"https://spamcatcher.sendgrid.com\", \"threshold\": 1}}, \"personalizations\": [{\"bcc\": [{\"email\": \"test@example.com\"}, {\"email\": \"test@example.com\"}], \"cc\": [{\"email\": \"test@example.com\", \"name\": \"Example User\"}, {\"email\": \"test@example.com\", \"name\": \"Example User\"}], \"custom_args\": {\"type\": \"marketing\", \"user_id\": \"343\"}, \"headers\": {\"X-Mock\": \"true\", \"X-Test\": \"test\"}, \"send_at\": 1443636843, \"subject\": \"Hello World from the Personalized SendGrid Python Library\", \"substitutions\": {\"%city%\": \"Denver\", \"%name%\": \"Example User\"}, \"to\": [{\"email\": \"test@example.com\", \"name\": \"Example User\"}, {\"email\": \"test@example.com\", \"name\": \"Example User\"}]}, {\"bcc\": [{\"email\": \"test@example.com\"}, {\"email\": \"test@example.com\"}], \"cc\": [{\"email\": \"test@example.com\", \"name\": \"Example User\"}, {\"email\": \"test@example.com\", \"name\": \"Example User\"}], \"custom_args\": {\"type\": \"marketing\", \"user_id\": \"343\"}, \"headers\": {\"X-Mock\": \"true\", \"X-Test\": \"test\"}, \"send_at\": 1443636843, \"subject\": \"Hello World from the Personalized SendGrid Python Library\", \"substitutions\": {\"%city%\": \"Denver\", \"%name%\": \"Example User\"}, \"to\": [{\"email\": \"test@example.com\", \"name\": \"Example User\"}, {\"email\": \"test@example.com\", \"name\": \"Example User\"}]}], \"reply_to\": {\"email\": \"test@example.com\"}, \"sections\": {\"%section1%\": \"Substitution Text for Section 1\", \"%section2%\": \"Substitution Text for Section 2\"}, \"send_at\": 1443636842, \"subject\": \"Hello World from the SendGrid Python Library\", \"template_id\": \"13b8f94f-bcae-4ec6-b752-70d6cb59f932\", \"tracking_settings\": {\"click_tracking\": {\"enable\": true, \"enable_text\": true}, \"ganalytics\": {\"enable\": true, \"utm_campaign\": \"some campaign\", \"utm_content\": \"some content\", \"utm_medium\": \"some medium\", \"utm_source\": \"some source\", \"utm_term\": \"some term\"}, \"open_tracking\": {\"enable\": true, \"substitution_tag\": \"Optional tag to replace with the open image in the body of the message\"}, \"subscription_tracking\": {\"enable\": true, \"html\": \"<html><body>html to insert into the text/html portion of the message</body></html>\", \"substitution_tag\": \"Optional tag to replace with the open image in the body of the message\", \"text\": \"text to insert into the text/plain portion of the message\"}}}')\n"
+      }
+    },
+    "head": {
+      "files": {
+        "flask_sendgrid.py": "# -*- coding: utf-8 -*-\n\"\"\"\n    flask_sendgrid\n    ~~~~\n    Adds SendGrid support to Flask applications\n\"\"\"\nfrom sendgrid import SendGridAPIClient\nfrom sendgrid.helpers.mail import Mail as SGMail\nfrom sendgrid.helpers.mail import Email, Content, Personalization\n\n\nclass SendGrid(SGMail):\n    app = None\n    api_key = None\n    client = None\n    default_from = None\n\n    def __init__(self, app=None, **opts):\n        if app:\n            self.init_app(app)\n        super(SGMail, self).__init__()\n        self.from_email = None\n        self.subject = None\n        self.personalizations = None\n        self.contents = None\n        self.attachments = None\n        self.template_id = None\n        self.sections = None\n        self.headers = None\n        self.categories = None\n        self.custom_args = None\n        self.send_at = None\n        self.batch_id = None\n        self.asm = None\n        self.ip_pool_name = None\n        self.mail_settings = None\n        self.tracking_settings = None\n        self.reply_to = None\n\n    def init_app(self, app):\n        self.app = app\n        self.api_key = app.config['SENDGRID_API_KEY']\n        self.default_from = app.config['SENDGRID_DEFAULT_FROM']\n        self.client = SendGridAPIClient(apikey=self.api_key).client\n\n    def send_email(self, to_email, subject, from_email=None, html=None, text=None, *args, **kwargs):\n        if not any([from_email, self.default_from]):\n            raise ValueError(\"Missing from email and no default.\")\n        if not any([html, text]):\n            raise ValueError(\"Missing html or text.\")\n\n        self.set_from(Email(from_email or self.default_from))\n        self.set_subject(subject)\n\n        personalization = Personalization()\n\n        if type(to_email) is list:\n            for email in self._extract_emails(to_email):\n                personalization.add_to(email)\n        elif type(to_email) is Email:\n            personalization.add_to(to_email)\n        elif type(to_email) is str:\n            personalization.add_to(Email(to_email))\n\n        self.add_personalization(personalization)\n\n        content = Content(\"text/html\", html) if html else Content(\"text/plain\", text)\n        self.add_content(content)\n\n        return self.client.mail.send.post(request_body=self.get())\n\n    def _extract_emails(self, emails):\n        if type(emails[0]) is Email:\n            for email in emails:\n                yield email\n        elif type(emails[0]) is dict:\n            for email in emails:\n                yield Email(email['email'])\n\n__version__ = '0.5.2'\n__versionfull__ = __version__\n",
+        "setup.py": "\"\"\"\nFlask-SendGrid\n==============\n\nA Flask Extension to bridge between `Flask-Mandrill <https://github.com/volker48/flask-mandrill>`_\nand sending emails with `SendGrid <http://www.sendgrid.com/>`_\n\nInstallation\n````````````\n\n.. code:: bash\n\n    $ pip install flask-sendgrid\n\n\nUsage\n`````\n\n.. code:: python\n\n        from flask import Flask\n        from flask.ext.sendgrid import SendGrid\n\n        app = Flask(__name__)\n        app.config['SENDGRID_API_KEY'] = 'your api key'\n        sendgrid = SendGrid(app)\n        sendgrid.send_email(\n            from_email='someone@yourdomain.com',\n            to_email='someoneelse@someotherdomain.com',\n            subject='Subject'\n            text='Body',\n        )\n\"\"\"\n\nimport sys\n\nfrom setuptools import setup\nfrom setuptools.command.test import test as TestCommand\n\n\ndef get_requirements(suffix=''):\n    with open('requirements%s.txt' % suffix) as f:\n        rv = f.read().splitlines()\n    return rv\n\n\ndef get_version():\n    with open('flask_sendgrid.py', 'r') as fd:\n        for line in fd:\n            if line.startswith('__version__ = '):\n                return line.split()[-1].strip().strip(\"'\")\n\n\nclass PyTest(TestCommand):\n\n    def finalize_options(self):\n        TestCommand.finalize_options(self)\n        self.test_args = [\n            '-v',\n            '-xrs',\n            '--cov', '.',\n            '--cov-report', 'term-missing',\n            '--pep8',\n            '--flakes',\n            '--cache-clear'\n        ]\n        self.test_suite = True\n\n    def run_tests(self):\n        import pytest\n        errno = pytest.main(self.test_args)\n        sys.exit(errno)\n\n_version = get_version()\n\n\nsetup(\n    name='Flask-SendGrid',\n    version=_version,\n    url='http://github.com/frankv/flask-sendgrid',\n    download_url='https://github.com/frankv/flask-sendgrid/tarball/' + _version,\n    license='MIT',\n    author='Frank Valcarcel',\n    author_email='frank@cuttlesoft.com',\n    description='Adds SendGrid support to Flask applications',\n    long_description=open('README.rst').read() + '\\n\\n' + open('HISTORY.rst').read(),\n    keywords=['Flask', 'SendGrid', 'email', 'smtp'],\n    py_modules=['flask_sendgrid'],\n    zip_safe=False,\n    platforms='any',\n    install_requires=[\n        'Flask',\n        'SendGrid'],\n    tests_require=get_requirements('-test'),\n    cmdclass={'test': PyTest},\n    classifiers=[\n        'Development Status :: 3 - Alpha',\n        'Environment :: Web Environment',\n        'Intended Audience :: Developers',\n        'License :: OSI Approved :: MIT License',\n        'Operating System :: OS Independent',\n        'Programming Language :: Python',\n        'Topic :: Internet :: WWW/HTTP :: Dynamic Content',\n        'Topic :: Software Development :: Libraries :: Python Modules']\n)\n",
+        "tests/__init__.py": "",
+        "tests/test_extension.py": "# -*- coding: utf-8 -*-\n\"\"\"\n    test.test_extension.py\n    ~~~~~~~~~~~~~~~~~~~~~~\n    Unit Tests for Flask-SendGrid\n\"\"\"\ntry:\n    import unittest2 as unittest\nexcept ImportError:\n    import unittest\nimport json\nfrom mock import MagicMock, Mock, patch\nfrom sendgrid.helpers.mail import *\nfrom flask_sendgrid import SendGrid\n\n\napp = MagicMock()\napp.config = {}\napp.config['TESTING'] = True\napp.config['SENDGRID_API_KEY'] = '12345'\napp.config['SENDGRID_DEFAULT_FROM'] = 'from'\n\n\nclass SendGridTest(unittest.TestCase):\n\n    def setUp(self):\n        self.mail = SendGrid(app)\n\n    def test_get_api_key(self):\n        self.assertEqual(self.mail.api_key, app.config['SENDGRID_API_KEY'])\n\n    def test_fails_no_key(self):\n        self.assertRaises(TypeError, self.mail.send_email)\n\n    def test_fails_no_sender(self):\n        mail = SendGrid()\n        mail.api_key = app.config['SENDGRID_API_KEY']\n        with self.assertRaises(ValueError):\n            mail.send_email(subject='subject', to_email='to')\n\n    def test_fails_no_content(self):\n        mail = SendGrid()\n        mail.api_key = app.config['SENDGRID_API_KEY']\n        with self.assertRaises(ValueError):\n            mail.send_email(subject='subject', from_email='from', to_email='to')\n\n    @patch('python_http_client.Client._make_request')\n    def test_mandrill_compat_email_send(self, mock_client):\n        mock = Mock()\n        mock.return_value.ok = True\n        mock_client.return_value = mock\n\n        self.mail.send_email(\n            subject='Subject',\n            to_email='test@example.com',\n            html='<h2>html</h2>'\n        )\n\n        self.assertEqual(json.dumps(self.mail.get(), sort_keys=True), '{\"content\": [{\"type\": \"text/html\", \"value\": \"<h2>html</h2>\"}], \"from\": {\"email\": \"from\"}, \"personalizations\": [{\"to\": [{\"email\": \"test@example.com\"}]}], \"subject\": \"Subject\"}')\n\n    @patch('python_http_client.Client._make_request')\n    def test_mandrill_compat_single_recipient(self, mock_client):\n        mock = Mock()\n        mock.return_value.ok = True\n        mock_client.return_value = mock\n\n        self.mail.send_email(\n            subject='Subject',\n            to_email=[{'email': 'test@example.com'}],\n            html='<h2>html</h2>'\n        )\n\n        self.assertEqual(json.dumps(self.mail.get(), sort_keys=True), '{\"content\": [{\"type\": \"text/html\", \"value\": \"<h2>html</h2>\"}], \"from\": {\"email\": \"from\"}, \"personalizations\": [{\"to\": [{\"email\": \"test@example.com\"}]}], \"subject\": \"Subject\"}')\n\n    @patch('python_http_client.Client._make_request')\n    def test_mandrill_compat_multiple_recipient(self, mock_client):\n        mock = Mock()\n        mock.return_value.ok = True\n        mock_client.return_value = mock\n\n        self.mail.send_email(\n            subject='Subject',\n            to_email=[{'email': 'test1@example.com'}, {'email': 'test2@example.com'}],\n            html='<h2>html</h2>'\n        )\n\n        self.assertEqual(json.dumps(self.mail.get(), sort_keys=True), '{\"content\": [{\"type\": \"text/html\", \"value\": \"<h2>html</h2>\"}], \"from\": {\"email\": \"from\"}, \"personalizations\": [{\"to\": [{\"email\": \"test1@example.com\"}, {\"email\": \"test2@example.com\"}]}], \"subject\": \"Subject\"}')\n\n    @patch('python_http_client.Client._make_request')\n    def test_single_recipient_email_object(self, mock_client):\n        mock = Mock()\n        mock.return_value.ok = True\n        mock_client.return_value = mock\n\n        self.mail.send_email(\n            subject='Subject',\n            to_email=Email('test1@example.com'),\n            html='<h2>html</h2>'\n        )\n\n        self.assertEqual(json.dumps(self.mail.get(), sort_keys=True), '{\"content\": [{\"type\": \"text/html\", \"value\": \"<h2>html</h2>\"}], \"from\": {\"email\": \"from\"}, \"personalizations\": [{\"to\": [{\"email\": \"test1@example.com\"}]}], \"subject\": \"Subject\"}')\n\n    @patch('python_http_client.Client._make_request')\n    def test_multiple_recipient_email_object(self, mock_client):\n        mock = Mock()\n        mock.return_value.ok = True\n        mock_client.return_value = mock\n\n        self.mail.send_email(\n            subject='Subject',\n            to_email=[Email('test1@example.com'), Email('test2@example.com')],\n            html='<h2>html</h2>'\n        )\n\n        self.assertEqual(json.dumps(self.mail.get(), sort_keys=True), '{\"content\": [{\"type\": \"text/html\", \"value\": \"<h2>html</h2>\"}], \"from\": {\"email\": \"from\"}, \"personalizations\": [{\"to\": [{\"email\": \"test1@example.com\"}, {\"email\": \"test2@example.com\"}]}], \"subject\": \"Subject\"}')\n\n    @patch('python_http_client.Client._make_request')\n    def test_hello_email(self, mock_client):\n        self.maxDiff = None\n\n        mock = Mock()\n        mock.return_value.ok = True\n        mock_client.return_value = mock\n\n        \"\"\"Minimum required to send an email\"\"\"\n\n        self.mail.set_from(Email(\"test@example.com\"))\n\n        self.mail.set_subject(\"Hello World from the SendGrid Python Library\")\n\n        personalization = Personalization()\n        personalization.add_to(Email(\"test@example.com\"))\n        self.mail.add_personalization(personalization)\n\n        self.mail.add_content(Content(\"text/plain\", \"some text here\"))\n        self.mail.add_content(Content(\"text/html\", \"<html><body>some text here</body></html>\"))\n\n        self.assertEqual(json.dumps(self.mail.get(), sort_keys=True), '{\"content\": [{\"type\": \"text/plain\", \"value\": \"some text here\"}, {\"type\": \"text/html\", \"value\": \"<html><body>some text here</body></html>\"}], \"from\": {\"email\": \"test@example.com\"}, \"personalizations\": [{\"to\": [{\"email\": \"test@example.com\"}]}], \"subject\": \"Hello World from the SendGrid Python Library\"}')\n\n    @patch('python_http_client.Client._make_request')\n    def test_kitchenSink(self, mock_client):\n        self.maxDiff = None\n\n        mock = Mock()\n        mock.return_value.ok = True\n        mock_client.return_value = mock\n\n        \"\"\"All settings set\"\"\"\n\n        self.mail.set_from(Email(\"test@example.com\", \"Example User\"))\n\n        self.mail.set_subject(\"Hello World from the SendGrid Python Library\")\n\n        personalization = Personalization()\n        personalization.add_to(Email(\"test@example.com\", \"Example User\"))\n        personalization.add_to(Email(\"test@example.com\", \"Example User\"))\n        personalization.add_cc(Email(\"test@example.com\", \"Example User\"))\n        personalization.add_cc(Email(\"test@example.com\", \"Example User\"))\n        personalization.add_bcc(Email(\"test@example.com\"))\n        personalization.add_bcc(Email(\"test@example.com\"))\n        personalization.set_subject(\"Hello World from the Personalized SendGrid Python Library\")\n        personalization.add_header(Header(\"X-Test\", \"test\"))\n        personalization.add_header(Header(\"X-Mock\", \"true\"))\n        personalization.add_substitution(Substitution(\"%name%\", \"Example User\"))\n        personalization.add_substitution(Substitution(\"%city%\", \"Denver\"))\n        personalization.add_custom_arg(CustomArg(\"user_id\", \"343\"))\n        personalization.add_custom_arg(CustomArg(\"type\", \"marketing\"))\n        personalization.set_send_at(1443636843)\n        self.mail.add_personalization(personalization)\n\n        personalization2 = Personalization()\n        personalization2.add_to(Email(\"test@example.com\", \"Example User\"))\n        personalization2.add_to(Email(\"test@example.com\", \"Example User\"))\n        personalization2.add_cc(Email(\"test@example.com\", \"Example User\"))\n        personalization2.add_cc(Email(\"test@example.com\", \"Example User\"))\n        personalization2.add_bcc(Email(\"test@example.com\"))\n        personalization2.add_bcc(Email(\"test@example.com\"))\n        personalization2.set_subject(\"Hello World from the Personalized SendGrid Python Library\")\n        personalization2.add_header(Header(\"X-Test\", \"test\"))\n        personalization2.add_header(Header(\"X-Mock\", \"true\"))\n        personalization2.add_substitution(Substitution(\"%name%\", \"Example User\"))\n        personalization2.add_substitution(Substitution(\"%city%\", \"Denver\"))\n        personalization2.add_custom_arg(CustomArg(\"user_id\", \"343\"))\n        personalization2.add_custom_arg(CustomArg(\"type\", \"marketing\"))\n        personalization2.set_send_at(1443636843)\n        self.mail.add_personalization(personalization2)\n\n        self.mail.add_content(Content(\"text/plain\", \"some text here\"))\n        self.mail.add_content(Content(\"text/html\", \"<html><body>some text here</body></html>\"))\n\n        attachment = Attachment()\n        attachment.set_content(\"TG9yZW0gaXBzdW0gZG9sb3Igc2l0IGFtZXQsIGNvbnNlY3RldHVyIGFkaXBpc2NpbmcgZWxpdC4gQ3JhcyBwdW12\")\n        attachment.set_type(\"application/pdf\")\n        attachment.set_filename(\"balance_001.pdf\")\n        attachment.set_disposition(\"attachment\")\n        attachment.set_content_id(\"Balance Sheet\")\n        self.mail.add_attachment(attachment)\n\n        attachment2 = Attachment()\n        attachment2.set_content(\"BwdW\")\n        attachment2.set_type(\"image/png\")\n        attachment2.set_filename(\"banner.png\")\n        attachment2.set_disposition(\"inline\")\n        attachment2.set_content_id(\"Banner\")\n        self.mail.add_attachment(attachment2)\n\n        self.mail.set_template_id(\"13b8f94f-bcae-4ec6-b752-70d6cb59f932\")\n\n        self.mail.add_section(Section(\"%section1%\", \"Substitution Text for Section 1\"))\n        self.mail.add_section(Section(\"%section2%\", \"Substitution Text for Section 2\"))\n\n        self.mail.add_header(Header(\"X-Test1\", \"test1\"))\n        self.mail.add_header(Header(\"X-Test3\", \"test2\"))\n\n        self.mail.add_header({\"X-Test4\": \"test4\"})\n\n        self.mail.add_category(Category(\"May\"))\n        self.mail.add_category(Category(\"2016\"))\n\n        self.mail.add_custom_arg(CustomArg(\"campaign\", \"welcome\"))\n        self.mail.add_custom_arg(CustomArg(\"weekday\", \"morning\"))\n\n        self.mail.set_send_at(1443636842)\n\n        self.mail.set_batch_id(\"sendgrid_batch_id\")\n\n        self.mail.set_asm(ASM(99, [4, 5, 6, 7, 8]))\n\n        self.mail.set_ip_pool_name(\"24\")\n\n        mail_settings = MailSettings()\n        mail_settings.set_bcc_settings(BCCSettings(True, Email(\"test@example.com\")))\n        mail_settings.set_bypass_list_management(BypassListManagement(True))\n        mail_settings.set_footer_settings(FooterSettings(True, \"Footer Text\", \"<html><body>Footer Text</body></html>\"))\n        mail_settings.set_sandbox_mode(SandBoxMode(True))\n        mail_settings.set_spam_check(SpamCheck(True, 1, \"https://spamcatcher.sendgrid.com\"))\n        self.mail.set_mail_settings(mail_settings)\n\n        tracking_settings = TrackingSettings()\n        tracking_settings.set_click_tracking(ClickTracking(True, True))\n        tracking_settings.set_open_tracking(OpenTracking(True, \"Optional tag to replace with the open image in the body of the message\"))\n        tracking_settings.set_subscription_tracking(SubscriptionTracking(True, \"text to insert into the text/plain portion of the message\", \"<html><body>html to insert into the text/html portion of the message</body></html>\", \"Optional tag to replace with the open image in the body of the message\"))\n        tracking_settings.set_ganalytics(Ganalytics(True, \"some source\", \"some medium\", \"some term\", \"some content\", \"some campaign\"))\n        self.mail.set_tracking_settings(tracking_settings)\n\n        self.mail.set_reply_to(Email(\"test@example.com\"))\n\n        self.assertEqual(json.dumps(self.mail.get(), sort_keys=True), '{\"asm\": {\"group_id\": 99, \"groups_to_display\": [4, 5, 6, 7, 8]}, \"attachments\": [{\"content\": \"TG9yZW0gaXBzdW0gZG9sb3Igc2l0IGFtZXQsIGNvbnNlY3RldHVyIGFkaXBpc2NpbmcgZWxpdC4gQ3JhcyBwdW12\", \"content_id\": \"Balance Sheet\", \"disposition\": \"attachment\", \"filename\": \"balance_001.pdf\", \"type\": \"application/pdf\"}, {\"content\": \"BwdW\", \"content_id\": \"Banner\", \"disposition\": \"inline\", \"filename\": \"banner.png\", \"type\": \"image/png\"}], \"batch_id\": \"sendgrid_batch_id\", \"categories\": [\"May\", \"2016\"], \"content\": [{\"type\": \"text/plain\", \"value\": \"some text here\"}, {\"type\": \"text/html\", \"value\": \"<html><body>some text here</body></html>\"}], \"custom_args\": {\"campaign\": \"welcome\", \"weekday\": \"morning\"}, \"from\": {\"email\": \"test@example.com\", \"name\": \"Example User\"}, \"headers\": {\"X-Test1\": \"test1\", \"X-Test3\": \"test2\", \"X-Test4\": \"test4\"}, \"ip_pool_name\": \"24\", \"mail_settings\": {\"bcc\": {\"email\": \"test@example.com\", \"enable\": true}, \"bypass_list_management\": {\"enable\": true}, \"footer\": {\"enable\": true, \"html\": \"<html><body>Footer Text</body></html>\", \"text\": \"Footer Text\"}, \"sandbox_mode\": {\"enable\": true}, \"spam_check\": {\"enable\": true, \"post_to_url\": \"https://spamcatcher.sendgrid.com\", \"threshold\": 1}}, \"personalizations\": [{\"bcc\": [{\"email\": \"test@example.com\"}, {\"email\": \"test@example.com\"}], \"cc\": [{\"email\": \"test@example.com\", \"name\": \"Example User\"}, {\"email\": \"test@example.com\", \"name\": \"Example User\"}], \"custom_args\": {\"type\": \"marketing\", \"user_id\": \"343\"}, \"headers\": {\"X-Mock\": \"true\", \"X-Test\": \"test\"}, \"send_at\": 1443636843, \"subject\": \"Hello World from the Personalized SendGrid Python Library\", \"substitutions\": {\"%city%\": \"Denver\", \"%name%\": \"Example User\"}, \"to\": [{\"email\": \"test@example.com\", \"name\": \"Example User\"}, {\"email\": \"test@example.com\", \"name\": \"Example User\"}]}, {\"bcc\": [{\"email\": \"test@example.com\"}, {\"email\": \"test@example.com\"}], \"cc\": [{\"email\": \"test@example.com\", \"name\": \"Example User\"}, {\"email\": \"test@example.com\", \"name\": \"Example User\"}], \"custom_args\": {\"type\": \"marketing\", \"user_id\": \"343\"}, \"headers\": {\"X-Mock\": \"true\", \"X-Test\": \"test\"}, \"send_at\": 1443636843, \"subject\": \"Hello World from the Personalized SendGrid Python Library\", \"substitutions\": {\"%city%\": \"Denver\", \"%name%\": \"Example User\"}, \"to\": [{\"email\": \"test@example.com\", \"name\": \"Example User\"}, {\"email\": \"test@example.com\", \"name\": \"Example User\"}]}], \"reply_to\": {\"email\": \"test@example.com\"}, \"sections\": {\"%section1%\": \"Substitution Text for Section 1\", \"%section2%\": \"Substitution Text for Section 2\"}, \"send_at\": 1443636842, \"subject\": \"Hello World from the SendGrid Python Library\", \"template_id\": \"13b8f94f-bcae-4ec6-b752-70d6cb59f932\", \"tracking_settings\": {\"click_tracking\": {\"enable\": true, \"enable_text\": true}, \"ganalytics\": {\"enable\": true, \"utm_campaign\": \"some campaign\", \"utm_content\": \"some content\", \"utm_medium\": \"some medium\", \"utm_source\": \"some source\", \"utm_term\": \"some term\"}, \"open_tracking\": {\"enable\": true, \"substitution_tag\": \"Optional tag to replace with the open image in the body of the message\"}, \"subscription_tracking\": {\"enable\": true, \"html\": \"<html><body>html to insert into the text/html portion of the message</body></html>\", \"substitution_tag\": \"Optional tag to replace with the open image in the body of the message\", \"text\": \"text to insert into the text/plain portion of the message\"}}}')\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "frankV/flask-sendgrid",
+  "repository_url": "https://github.com/frankV/flask-sendgrid",
+  "review_data": {
+    "base": {
+      "requirements-test.txt": "pyflakes==1.2.3\npytest==2.9.2\npytest-cache==1.0\npytest-cov==2.2.1\npytest-flakes==1.0.1\npytest-pep8==1.0.6\npep8==1.7.0\ncoverage==4.2",
+      "setup.cfg": "[metadata]\ndescription-file = README.md\n\n[coverage:run]\nbranch = True\ninclude = flask_sendgrid.py\n\n[pytest]\npep8maxlinelength = 100\n\npep8ignore =\n    docs/* ALL\n    scripts/* ALL\n    app.py ALL\n    tests/* E501\n\nflakes-ignore =\n    ImportStarUsage\n    ImportStarUsed\n    docs/* ALL\n    scripts/* ALL\n    tests/*"
+    },
+    "head": {
+      "requirements-test.txt": "pyflakes==1.2.3\npytest==2.9.2\npytest-cache==1.0\npytest-cov==2.2.1\npytest-flakes==1.0.1\npytest-pep8==1.0.6\npep8==1.7.0\ncoverage==4.2",
+      "setup.cfg": "[metadata]\ndescription-file = README.md\n\n[coverage:run]\nbranch = True\ninclude = flask_sendgrid.py\n\n[pytest]\npep8maxlinelength = 100\n\npep8ignore =\n    docs/* ALL\n    scripts/* ALL\n    app.py ALL\n    tests/* E501\n\nflakes-ignore =\n    ImportStarUsage\n    ImportStarUsed\n    docs/* ALL\n    scripts/* ALL\n    tests/*"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBmOTNlODM5Njc1MjUwZTRjYzVlZGMwZWYzODIzNzEyYzkzN2Y0NDJlCnBhcmVudCA2NzhjYzVlNjIyZjI3Nzg5YWExOWUyNWQ1ZjAyZWI2ZWQwYTU5YjJmCmF1dGhvciBGcmFuayBWYWxjYXJjZWwgPGZyYW5rQGN1dHRsZXNvZnQuY29tPiAxNDgzNDc2MjEwIC0wNzAwCmNvbW1pdHRlciBGcmFuayBWYWxjYXJjZWwgPGZyYW5rQGN1dHRsZXNvZnQuY29tPiAxNDgzNDc2MjEwIC0wNzAwCgpmaXhpbmcgaXNzdWVzIHdpdGggTUFOSUZFU1QsIGNvbnZlcnRlZCBSRUFETUUgdG8gcnN0LCB2ZXJzaW9uIGJ1bXAK",
+      "receipt": {
+        "commit": {
+          "message": "fixing issues with MANIFEST, converted README to rst, version bump\n",
+          "parents": [
+            {
+              "sha": "678cc5e622f27789aa19e25d5f02eb6ed0a59b2f"
+            }
+          ],
+          "sha": "7486c3168d4d72bc00ed16f63557981e08375909",
+          "tree": {
+            "sha": "f93e839675250e4cc5edc0ef3823712c937f442e"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "b6a1206c1c2bbe89d46829034f6337f899925a72cbd3a671dfdc25c5863fbd54",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright (c) 2016 Frank Valcarcel\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of\nthis software and associated documentation files (the \"Software\"), to deal in\nthe Software without restriction, including without limitation the rights to\nuse, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software is furnished to do so,\nsubject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS\nFOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR\nCOPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER\nIN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN\nCONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "flask_sendgrid.py": "2ed414906ce910947c1c633edfccf4b0d2e757fab2b219179292c0a0b3d64841",
+          "setup.py": "a6b400962a5c8fac0034628e132152c627775fc46d0bc05e5378b70f9d3631e9",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_extension.py": "1c77a660dc82155587e75613dc91a06739ed7e301b979235707455ebb462d55d"
+        },
+        "tree": {
+          "sha": "f93e839675250e4cc5edc0ef3823712c937f442e",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "c84001609ab816d8a9fdfb48d9f63c21614259a6",
+              "size": 1051,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "36d23956ab296154d541621533ddfb2062338c71",
+              "size": 1834,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "HISTORY.rst",
+              "sha": "5feb76f3e808456bf2fe409cdadc1527fe01cc75",
+              "size": 314,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "LICENSE",
+              "sha": "24193cad23215996a82b05d2f472a12adbe2b4a1",
+              "size": 1082,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "MANIFEST.in",
+              "sha": "22f25c32cabb2f679fda75b4a39b15bdd0741ef1",
+              "size": 68,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "README.rst",
+              "sha": "2adbe1827c59867f4d344a25a020052fe5c9b552",
+              "size": 2860,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "flask_sendgrid.py",
+              "sha": "4a45876edd31e8a81f37570584055b62c750a2ac",
+              "size": 2560,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-test.txt",
+              "sha": "dcbea629c424d8ce2c0d225576dc71ecad20d4a4",
+              "size": 131,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "574eff7cb41b4c9831ac00463b67869776dd3e95",
+              "size": 311,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "setup.py",
+              "sha": "1f2b39598dce913db62a5d9fad7efe38d9c60f6a",
+              "size": 2754,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "66b1e2b66bf0b7a84186139b18d9d2d9cdea94db",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_extension.py",
+              "sha": "f2f3d143bc93a65c63addc16a9871e3a5db4278f",
+              "size": 14629,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBjZDM1MmU2NzhjMjQwY2I2MGYxY2EzM2Y4YWQ4ZGM0ZmQzYmIzNjFmCnBhcmVudCA3NDg2YzMxNjhkNGQ3MmJjMDBlZDE2ZjYzNTU3OTgxZTA4Mzc1OTA5CmF1dGhvciBGcmFuayBWYWxjYXJjZWwgPGZyYW5rQGN1dHRsZXNvZnQuY29tPiAxNDgzNTUxNjgyIC0wNzAwCmNvbW1pdHRlciBGcmFuayBWYWxjYXJjZWwgPGZyYW5rQGN1dHRsZXNvZnQuY29tPiAxNDgzNTUxNjgyIC0wNzAwCgp1cGRhdGVzIFJFQURNRTsgdXNpbmcgbmV3IGV4dCBpbXBvcnQgbWV0aG9mIGZvciBGbGFzayAwLjEyLCBmaXhlZCBjbGllbnQgcG9zdCBhbmQgY2xvc2VzICM2Cg==",
+      "receipt": {
+        "commit": {
+          "message": "updates README; using new ext import methof for Flask 0.12, fixed client post and closes #6\n",
+          "parents": [
+            {
+              "sha": "7486c3168d4d72bc00ed16f63557981e08375909"
+            }
+          ],
+          "sha": "0605a824339ee6b9fae0e68c7777245f528d0ba5",
+          "tree": {
+            "sha": "cd352e678c240cb60f1ca33f8ad8dc4fd3bb361f"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "b6a1206c1c2bbe89d46829034f6337f899925a72cbd3a671dfdc25c5863fbd54",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright (c) 2016 Frank Valcarcel\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of\nthis software and associated documentation files (the \"Software\"), to deal in\nthe Software without restriction, including without limitation the rights to\nuse, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software is furnished to do so,\nsubject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS\nFOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR\nCOPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER\nIN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN\nCONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "flask_sendgrid.py": "eeee393cee0024c96e7f86504be3ffa2fcc9c2a871a0a81551bae7625f1cf002",
+          "setup.py": "a6b400962a5c8fac0034628e132152c627775fc46d0bc05e5378b70f9d3631e9",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_extension.py": "1c77a660dc82155587e75613dc91a06739ed7e301b979235707455ebb462d55d"
+        },
+        "tree": {
+          "sha": "cd352e678c240cb60f1ca33f8ad8dc4fd3bb361f",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "c84001609ab816d8a9fdfb48d9f63c21614259a6",
+              "size": 1051,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "36d23956ab296154d541621533ddfb2062338c71",
+              "size": 1834,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "HISTORY.rst",
+              "sha": "5feb76f3e808456bf2fe409cdadc1527fe01cc75",
+              "size": 314,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "LICENSE",
+              "sha": "24193cad23215996a82b05d2f472a12adbe2b4a1",
+              "size": 1082,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "MANIFEST.in",
+              "sha": "22f25c32cabb2f679fda75b4a39b15bdd0741ef1",
+              "size": 68,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "README.rst",
+              "sha": "c365159e42c9ff047c15fcf38ec3832225f4dbbc",
+              "size": 2856,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "flask_sendgrid.py",
+              "sha": "3459adeb4b48fa9da5dc2ef0af8c68937da55133",
+              "size": 2564,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-test.txt",
+              "sha": "dcbea629c424d8ce2c0d225576dc71ecad20d4a4",
+              "size": 131,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "574eff7cb41b4c9831ac00463b67869776dd3e95",
+              "size": 311,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "setup.py",
+              "sha": "1f2b39598dce913db62a5d9fad7efe38d9c60f6a",
+              "size": 2754,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "66b1e2b66bf0b7a84186139b18d9d2d9cdea94db",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_extension.py",
+              "sha": "f2f3d143bc93a65c63addc16a9871e3a5db4278f",
+              "size": 14629,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

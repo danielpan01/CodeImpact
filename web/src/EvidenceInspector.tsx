@@ -1,5 +1,10 @@
 import { useMemo, type RefObject } from "react";
-import type { Recommendation, Report, SourceRange } from "./types";
+import type {
+  DependencyEdge,
+  Recommendation,
+  Report,
+  SourceRange,
+} from "./types";
 import { explanationCategory } from "./test-review";
 import { EdgeEvidence, PathRevision } from "./Evidence";
 import { Icon } from "./Icon";
@@ -53,7 +58,67 @@ function ChangeSummary({
   );
 }
 
+function ReviewAssumptions({
+  recommendation,
+  edges,
+}: {
+  recommendation: Recommendation;
+  edges: Map<string, DependencyEdge>;
+}) {
+  const kinds = recommendation.evidence_edges.map((id) => edges.get(id)?.kind);
+  const calls = kinds.filter((k) => k === "call").length;
+  const fixture = kinds.includes("fixture");
+  const imported = kinds.includes("module") || kinds.includes("import");
+  return (
+    <details className="review-assumptions">
+      <summary>Review assumptions</summary>
+      {!kinds.length && (
+        <p>
+          This test changed directly. Check its assertions and whether
+          collection rules still include it.
+        </p>
+      )}
+      {imported && (
+        <p>
+          <b>Import and initialization.</b> Loading a module can run its
+          top-level code. A module link alone cannot show that an edited
+          function runs.
+        </p>
+      )}
+      {fixture && (
+        <p>
+          <b>Fixture setup.</b> A fixture request can establish setup. If it
+          returns a callable, check for a separate invocation in the test.
+        </p>
+      )}
+      {calls > 0 && (
+        <p>
+          <b>
+            {calls} call {calls === 1 ? "link" : "links"}.
+          </b>{" "}
+          Static links identify possible calls. Check receiver identity,
+          arguments and branch conditions before assuming a particular line
+          runs.
+        </p>
+      )}
+      {recommendation.path_revision === "mixed" && (
+        <p>
+          Check the two revisions separately. No single snapshot contains the
+          entire path.
+        </p>
+      )}
+      {recommendation.path_revision === "before" && (
+        <p>
+          This path is historical. Check how removing or replacing the
+          dependency affects its callers.
+        </p>
+      )}
+    </details>
+  );
+}
+
 export function EvidenceInspector({
+  trace,
   report,
   selected,
   openCode,
@@ -61,6 +126,7 @@ export function EvidenceInspector({
   headingRef,
   focusPath,
 }: {
+  trace: boolean;
   report: Report;
   selected: string | null;
   openCode: (id: string) => void;
@@ -158,6 +224,12 @@ export function EvidenceInspector({
                     <small>/100</small>
                   </strong>
                 </div>
+                {trace && (
+                  <ReviewAssumptions
+                    recommendation={recommendation}
+                    edges={edgesById}
+                  />
+                )}
               </>
             ) : (
               <>

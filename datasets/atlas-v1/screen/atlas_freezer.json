@@ -1,0 +1,271 @@
+{
+  "change_url": "https://github.com/pytest-dev/pytest-freezer/commit/94f6e8dde60cd392b9d39650306a4ce1370ff919",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_plugin.py::test_freezer_move_to_method",
+        "tests/test_plugin.py::test_frozen_by_default_with_fixture",
+        "tests/test_plugin.py::test_mark_decorator",
+        "tests/test_plugin.py::test_not_frozen_with_no_fixture",
+        "tests/test_plugin.py::test_tick_method"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 5,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_plugin.py::test_freezer_move_to_method",
+        "tests/test_plugin.py::test_frozen_by_default_with_fixture",
+        "tests/test_plugin.py::test_mark_decorator",
+        "tests/test_plugin.py::test_not_frozen_with_no_fixture",
+        "tests/test_plugin.py::test_tick_method"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 5,
+      "unparseable_files": []
+    }
+  },
+  "id": "atlas_freezer",
+  "inputs": {
+    "base": {
+      "files": {
+        "pytest_freezer.py": "import pytest\nimport freezegun\n\n\n@pytest.fixture\ndef freezer(request):\n    \"\"\"Freeze time by mocking the datetime module\"\"\"\n    marker = request.node.get_closest_marker(\"freeze_time\")\n    if marker:\n        ignore = marker.kwargs.pop(\"ignore\", [])\n        args = marker.args\n        kwargs = marker.kwargs\n    else:\n        args = ()\n        kwargs = {}\n        ignore = []\n    ignore += \"_pytest.terminal\", \"_pytest.runner\"\n    freezer = freezegun.freeze_time(*args, ignore=ignore, **kwargs)\n    try:\n        yield freezer.start()\n    finally:\n        freezer.stop()\n\n\ndef pytest_collection_modifyitems(items):\n    for item in items:\n        if item.get_closest_marker(\"freeze_time\"):\n            item.fixturenames.insert(0, \"freezer\")\n\n\ndef pytest_configure(config):\n    config.addinivalue_line(\"markers\", \"freeze_time(...): use freezegun to freeze time\")\n",
+        "tests/conftest.py": "pytest_plugins = [\"pytester\"]\n",
+        "tests/test_plugin.py": "def test_freezer_move_to_method(testdir):\n    testdir.makepyfile(\n        \"\"\"\n        from datetime import datetime\n\n        def test_freezer_move_to_method(freezer):\n            freezer.move_to(\"2021-01-01\")\n            assert datetime.now().year == 2021\n            freezer.move_to(\"2022-01-01\")\n            assert datetime.now().year == 2022\n        \"\"\"\n    )\n    testdir.runpytest().assert_outcomes(passed=1)\n\n\ndef test_mark_decorator(testdir):\n    testdir.makepyfile(\n        \"\"\"\n        import pytest\n        from datetime import datetime\n        \n        @pytest.mark.freeze_time(\"2022-10-17T12:34:56\")\n        def test_mark_decorator():\n            assert datetime.now().isoformat() == \"2022-10-17T12:34:56\"\n        \"\"\"\n    )\n    testdir.runpytest().assert_outcomes(passed=1)\n\n\ndef test_frozen_by_default_with_fixture(testdir):\n    testdir.makepyfile(\n        \"\"\"\n        import time\n        from datetime import datetime\n\n        def test_frozen_by_default_with_fixture(freezer):\n            dt1 = datetime.now()\n            time.sleep(0.01)\n            dt2 = datetime.now()\n            assert dt1 == dt2\n        \"\"\"\n    )\n    testdir.runpytest().assert_outcomes(passed=1)\n\n\ndef test_not_frozen_with_no_fixture(testdir):\n    testdir.makepyfile(\n        \"\"\"\n        import time\n        from datetime import datetime\n\n        def test_not_frozen_with_no_fixture():\n            dt1 = datetime.now()\n            time.sleep(0.01)\n            dt2 = datetime.now()\n            assert dt1 < dt2\n        \"\"\"\n    )\n    testdir.runpytest().assert_outcomes(passed=1)\n\n\ndef test_tick_method(testdir):\n    testdir.makepyfile(\n        \"\"\"\n        from datetime import datetime\n        \n        def test_tick_method(freezer):\n            freezer.move_to(\"2022-10-17\")\n            assert datetime.now() == datetime(2022, 10, 17)\n            freezer.tick()\n            assert datetime.now() == datetime(2022, 10, 17, 0, 0, 1)\n            freezer.tick(delta=12)\n            assert datetime.now() == datetime(2022, 10, 17, 0, 0, 13)\n        \"\"\"\n    )\n    testdir.runpytest().assert_outcomes(passed=1)\n"
+      }
+    },
+    "head": {
+      "files": {
+        "pytest_freezer.py": "import pytest\nimport freezegun\n\n\n@pytest.fixture\ndef freezer(request):\n    \"\"\"Freeze time by mocking the datetime module\"\"\"\n    marker = request.node.get_closest_marker(\"freeze_time\")\n    if marker:\n        args = marker.args\n        kwargs = marker.kwargs\n    else:\n        args = ()\n        kwargs = {}\n    freezer = freezegun.freeze_time(*args, **kwargs)\n    try:\n        yield freezer.start()\n    finally:\n        freezer.stop()\n\n\ndef pytest_collection_modifyitems(items):\n    for item in items:\n        if item.get_closest_marker(\"freeze_time\"):\n            item.fixturenames.insert(0, \"freezer\")\n\n\ndef pytest_configure(config):\n    config.addinivalue_line(\"markers\", \"freeze_time(...): use freezegun to freeze time\")\n",
+        "tests/conftest.py": "pytest_plugins = [\"pytester\"]\n",
+        "tests/test_plugin.py": "def test_freezer_move_to_method(testdir):\n    testdir.makepyfile(\n        \"\"\"\n        from datetime import datetime\n\n        def test_freezer_move_to_method(freezer):\n            freezer.move_to(\"2021-01-01\")\n            assert datetime.now().year == 2021\n            freezer.move_to(\"2022-01-01\")\n            assert datetime.now().year == 2022\n        \"\"\"\n    )\n    testdir.runpytest().assert_outcomes(passed=1)\n\n\ndef test_mark_decorator(testdir):\n    testdir.makepyfile(\n        \"\"\"\n        import pytest\n        from datetime import datetime\n        \n        @pytest.mark.freeze_time(\"2022-10-17T12:34:56\")\n        def test_mark_decorator():\n            assert datetime.now().isoformat() == \"2022-10-17T12:34:56\"\n        \"\"\"\n    )\n    testdir.runpytest().assert_outcomes(passed=1)\n\n\ndef test_frozen_by_default_with_fixture(testdir):\n    testdir.makepyfile(\n        \"\"\"\n        import time\n        from datetime import datetime\n\n        def test_frozen_by_default_with_fixture(freezer):\n            dt1 = datetime.now()\n            time.sleep(0.01)\n            dt2 = datetime.now()\n            assert dt1 == dt2\n        \"\"\"\n    )\n    testdir.runpytest().assert_outcomes(passed=1)\n\n\ndef test_not_frozen_with_no_fixture(testdir):\n    testdir.makepyfile(\n        \"\"\"\n        import time\n        from datetime import datetime\n\n        def test_not_frozen_with_no_fixture():\n            dt1 = datetime.now()\n            time.sleep(0.01)\n            dt2 = datetime.now()\n            assert dt1 < dt2\n        \"\"\"\n    )\n    testdir.runpytest().assert_outcomes(passed=1)\n\n\ndef test_tick_method(testdir):\n    testdir.makepyfile(\n        \"\"\"\n        from datetime import datetime\n        \n        def test_tick_method(freezer):\n            freezer.move_to(\"2022-10-17\")\n            assert datetime.now() == datetime(2022, 10, 17)\n            freezer.tick()\n            assert datetime.now() == datetime(2022, 10, 17, 0, 0, 1)\n            freezer.tick(delta=12)\n            assert datetime.now() == datetime(2022, 10, 17, 0, 0, 13)\n        \"\"\"\n    )\n    testdir.runpytest().assert_outcomes(passed=1)\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "pytest-dev/pytest-freezer",
+  "repository_url": "https://github.com/pytest-dev/pytest-freezer",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires = [\"hatchling\"]\nbuild-backend = \"hatchling.build\"\n\n[project]\nname = \"pytest_freezer\"\nauthors = [{name = \"Wim Glenn\", email = \"hey@wimglenn.com\"}]\nlicense = \"MIT\"\nclassifiers = [\n    \"License :: OSI Approved :: MIT License\",\n    \"Framework :: Pytest\",\n]\nversion = \"0.4.3\"\ndependencies = [\"pytest >= 3.6\", \"freezegun\"]\nreadme = \"README.rst\"\ndescription = \"Pytest plugin providing a fixture interface for spulec/freezegun\"\n\n[project.urls]\nHomepage = \"https://github.com/wimglenn/pytest-freezer\"\n\n[project.entry-points.pytest11]\nfreezer = \"pytest_freezer\"\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires = [\"hatchling\"]\nbuild-backend = \"hatchling.build\"\n\n[project]\nname = \"pytest_freezer\"\nauthors = [{name = \"Wim Glenn\", email = \"hey@wimglenn.com\"}]\nlicense = \"MIT\"\nclassifiers = [\n    \"License :: OSI Approved :: MIT License\",\n    \"Framework :: Pytest\",\n]\nversion = \"0.4.4\"\ndependencies = [\"pytest >= 3.6\", \"freezegun\"]\nreadme = \"README.rst\"\ndescription = \"Pytest plugin providing a fixture interface for spulec/freezegun\"\n\n[project.urls]\nHomepage = \"https://github.com/wimglenn/pytest-freezer\"\n\n[project.entry-points.pytest11]\nfreezer = \"pytest_freezer\"\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBkNTBiNDdiMDA3Nzc1NmFmM2EzYTAxOTFiYjBkYmQ5OTE1NWI1NzRiCnBhcmVudCA3MTZjMTM1MWFiNTE2NDVkMDY3MzM1ZDIyOTEzNDYzODZkODJjYzljCmF1dGhvciB3aW0gZ2xlbm4gPGhleUB3aW1nbGVubi5jb20+IDE2NjYwNjkyMTkgLTA1MDAKY29tbWl0dGVyIEdpdEh1YiA8bm9yZXBseUBnaXRodWIuY29tPiAxNjY2MDY5MjE5IC0wNTAwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiB3c0JjQkFBQkNBQVFCUUpqVGpMakNSQks3aGo0T3Yzckl3QUFiKzBJQUFPS2ZueGVXUk9HOU5UOEJkS1Z0alRzCiBpMnkwRk1iRm9EeFY4K3hHRDlZcHV5MTAra1ZpSWtjaUpxNEtsTU1kYjV6MUcyS3crN3h0Rk1SY1ZYQ1k1eWVkCiB2emZQdzFtMDUwdTRUUzdPdExobVBxSzByTnNHaXdvSjl3ZHVraEdCeTdyUTNWOG5vckZMUy8xWFl1L2wwYTdwCiBXVllXakJVOUU2SnhQaFB3cjd5M1g4UDdFRVozSFNRQkZxRUJLcCtZRUFrcjFOVzlkZEsxOUVDbEFVV3R5b3gzCiAwSXJXQUNGcDdneUY4UE1uWWRPVjRuYXYzdDNKMDQrNE9XazdsV2s0bzRRcFU4VG5CV2Vyc1ViMzBpSTNrYnVwCiBnckJoMU8zeEpDTGEvOWJDWjdmRW1TdzNtM1pyYkVrVHRmMW1nZmpXTTZlZmduSkI3dkpMcTF6UEZlS21Gb3M9CiA9eXl0MQogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCiAKCnJlbW92ZSBhbiB1bnVzZWQgYmFkZ2U=",
+      "receipt": {
+        "commit": {
+          "message": "remove an unused badge",
+          "parents": [
+            {
+              "sha": "716c1351ab51645d067335d2291346386d82cc9c"
+            }
+          ],
+          "sha": "58eff01b7e2ef362ca96d194c401a444b7b84c9a",
+          "tree": {
+            "sha": "d50b47b0077756af3a3a0191bb0dbd99155b574b"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "25ec521b58fb847875ac97e409e74e42f264c4b75db9a0557cd5e5670c128856",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2022 wim glenn\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "pytest_freezer.py": "aefac090815e2190594d182148bb8a2f9eb8b198f77d54e1c390289bfaf86f53",
+          "tests/conftest.py": "e400583d07eea51b5434005d6af4c7d138932724e4d8aba6c03c933273dd080a",
+          "tests/test_plugin.py": "f99b7af15d6bafe203661b79f77a6f815bd099aa99ea42a28e8b0278e1b6b76c"
+        },
+        "tree": {
+          "sha": "d50b47b0077756af3a3a0191bb0dbd99155b574b",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "aba50c0ab930ea8f17dfba92d294ef9f9ec84e6c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "a0aa70c0b4ed3654ebec0348dfb428797a80d1e1",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/tests.yml",
+              "sha": "266e7555171eb579a7b57f61b42ef7158f430c62",
+              "size": 873,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "c8444181ed0b61023b5e4fed5ed8820b4db10d47",
+              "size": 1066,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "c86087c794ebe2e3361a0fa1747abcb2671e7652",
+              "size": 1933,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "7cd22cddda2026d6135c1abc6ee093f349d060c7",
+              "size": 576,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_freezer.py",
+              "sha": "6814a9e69f6daa8b6f0687bdaf1a8b8e71d79b64",
+              "size": 858,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "21e6b376c0e2926b158488644b1ff0b438bf5933",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "c6481d5f740462ec9fd3edcb32aa56806e316c77",
+              "size": 30,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_plugin.py",
+              "sha": "e03fbbcc7887f58776af98decc89b9975090533f",
+              "size": 2090,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBjYTYxOWYwYTBmYmNjOWY0NmExYzM0MTgyMDI0NTU3ZWQ5OWE2MWViCnBhcmVudCA1OGVmZjAxYjdlMmVmMzYyY2E5NmQxOTRjNDAxYTQ0NGI3Yjg0YzlhCmF1dGhvciB3aW0gZ2xlbm4gPGhleUB3aW1nbGVubi5jb20+IDE2NjYwNzE2NjcgLTA1MDAKY29tbWl0dGVyIHdpbSBnbGVubiA8aGV5QHdpbWdsZW5uLmNvbT4gMTY2NjA3MTY2NyAtMDUwMAoKYXQgdGhpcyBzdGFnZSB0aGUgZGVmYXVsdCBpZ25vcmVzIGFscmVhZHkgaW5jbHVkZSBfcHl0ZXN0LnRlcm1pbmFsIGFuZCBfcHl0ZXN0LnJ1bm5lciwgc28gaXQgaXMgbm90IG5lY2Vzc2FyeSB0byBhZGQgdGhlc2UgKHNlZSBodHRwczovL2dpdGh1Yi5jb20vc3B1bGVjL2ZyZWV6ZWd1blwjaWdub3JlLXBhY2thZ2VzKS4gdXNlciBzaG91bGQgcHJvYmFibHkgYWxzbyBtYWtlIHVzZSBvZiBleHRlbmRfaWdub3JlX2xpc3QgdG8ganVzdCBhZGQgdG8gZGVmYXVsdCBpZ25vcmVzLiBhcyBhIGJvbnVzLCBhdm9pZGluZyB0byBtdXRhdGUgaWdub3JlIGt3YXJnIHNob3VsZCBhdm9pZCBodHRwczovL2dpdGh1Yi5jb20va3Rvc2llay9weXRlc3QtZnJlZXplZ3VuL2lzc3Vlcy8zMAo=",
+      "receipt": {
+        "commit": {
+          "message": "at this stage the default ignores already include _pytest.terminal and _pytest.runner, so it is not necessary to add these (see https://github.com/spulec/freezegun\\#ignore-packages). user should probably also make use of extend_ignore_list to just add to default ignores. as a bonus, avoiding to mutate ignore kwarg should avoid https://github.com/ktosiek/pytest-freezegun/issues/30\n",
+          "parents": [
+            {
+              "sha": "58eff01b7e2ef362ca96d194c401a444b7b84c9a"
+            }
+          ],
+          "sha": "94f6e8dde60cd392b9d39650306a4ce1370ff919",
+          "tree": {
+            "sha": "ca619f0a0fbcc9f46a1c34182024557ed99a61eb"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "25ec521b58fb847875ac97e409e74e42f264c4b75db9a0557cd5e5670c128856",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2022 wim glenn\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "pytest_freezer.py": "cde7333614c1898fe2344881f141d7d6554a5721114f9dcb3f2b7adab748373c",
+          "tests/conftest.py": "e400583d07eea51b5434005d6af4c7d138932724e4d8aba6c03c933273dd080a",
+          "tests/test_plugin.py": "f99b7af15d6bafe203661b79f77a6f815bd099aa99ea42a28e8b0278e1b6b76c"
+        },
+        "tree": {
+          "sha": "ca619f0a0fbcc9f46a1c34182024557ed99a61eb",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "aba50c0ab930ea8f17dfba92d294ef9f9ec84e6c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "a0aa70c0b4ed3654ebec0348dfb428797a80d1e1",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/tests.yml",
+              "sha": "266e7555171eb579a7b57f61b42ef7158f430c62",
+              "size": 873,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "c8444181ed0b61023b5e4fed5ed8820b4db10d47",
+              "size": 1066,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "c86087c794ebe2e3361a0fa1747abcb2671e7652",
+              "size": 1933,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "8a512f523735dc37f344de53a2c5d6bfde7012ff",
+              "size": 576,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_freezer.py",
+              "sha": "465c31145da51671a5992d00626273df87b6f580",
+              "size": 723,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "21e6b376c0e2926b158488644b1ff0b438bf5933",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "c6481d5f740462ec9fd3edcb32aa56806e316c77",
+              "size": 30,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_plugin.py",
+              "sha": "e03fbbcc7887f58776af98decc89b9975090533f",
+              "size": 2090,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

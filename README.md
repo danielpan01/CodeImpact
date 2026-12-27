@@ -1,15 +1,15 @@
 # CodeImpact
 
-**Find Python tests worth reviewing after a change. Follow each recommendation back to the code.**
+**Review a Python change. See which tests depend on it and why.**
 
 When a helper changes, an unchanged test may still rely on it through a fixture,
 an alias or a deleted function. CodeImpact compares two Python snapshots and
 ranks tests for a developer reviewing a pull request. Select any test to see
 the dependency path and the exact source locations behind it.
 
-[Quick start](#quick-start) · [Usage](docs/USAGE.md) · [Architecture](docs/ARCHITECTURE.md) · [Validation](docs/VALIDATION.md) · [Five-minute demo](docs/WALKTHROUGH.md)
+[Quick start](#quick-start) · [Usage](docs/USAGE.md) · [Architecture](docs/ARCHITECTURE.md) · [Validation](docs/VALIDATION.md) · [Five-minute demo](docs/ATLAS_PORTFOLIO.md) · [Case study](docs/ATLAS_CASE_STUDY.md)
 
-![Tests and dependency evidence in CodeImpact](docs/images/lifecycle-flow/tests.png)
+![Tests and dependency evidence in CodeImpact](docs/screenshots/atlas/02-tests.png)
 
 ## Quick start
 
@@ -25,6 +25,11 @@ Open [the dashboard](http://127.0.0.1:5173), choose **Load demo** and select
 to `discount`. Open the changed code, then return to the test. Use **Map**
 to inspect the same path in context. [API docs](http://127.0.0.1:8000/docs)
 are available while the server runs. Ctrl-C stops both processes.
+
+For an offline comparison, open [Compare experiments](http://127.0.0.1:5173/?compare)
+and choose **Investigate rates**. Compare a recovered recommendation
+with a guarded bypass, switch the review budget and open the exact
+expression on each side. This local illustration needs no GitHub access.
 
 ### Review a change
 
@@ -53,18 +58,23 @@ A path using edges from different revisions may never have existed in a single
 revision. Scores order the review queue. **An omitted test is never guaranteed
 safe to skip.** Keep the full test suite as a merge gate.
 
-<details>
-<summary>Explore the workspace in eight screenshots</summary>
+Switch to **Trace view** for the assumptions behind a path. Filtering
+keeps the original rank. A test outside the budget can still be recommended.
 
-| Start an analysis | Review the original ranks |
+<details>
+<summary>See the desktop and mobile workspaces</summary>
+
+| Production review | Read-only research comparison |
 | --- | --- |
-| ![Entry](docs/images/lifecycle-flow/entry.png) | ![Tests](docs/images/lifecycle-flow/tests.png) |
-| **Explain one test** | **Compare the changed source** |
-| ![Explanation](docs/images/lifecycle-flow/evidence.png) | ![Source](docs/images/lifecycle-flow/changes.png) |
-| **Focus the graph** | **Examine a lifecycle trace** |
-| ![Map](docs/images/lifecycle-flow/map.png) | ![Lifecycle](docs/images/lifecycle-flow/lifecycle.png) |
-| **Compare decisions** | **Review on a phone** |
-| ![Changes in selection](docs/images/lifecycle-flow/decisions.png) | <img alt="Mobile review" src="docs/images/lifecycle-flow/mobile.png" width="280"> |
+| ![Load a change](docs/screenshots/atlas/01-entry.png) | ![Compare the two engine orders](docs/screenshots/atlas/08-comparison.png) |
+| ![Review the evidence](docs/screenshots/atlas/04-evidence.png) | ![Follow each transition](docs/screenshots/atlas/09-timeline.png) |
+| ![Inspect the changed source](docs/screenshots/atlas/06-source.png) | ![Read the bypass](docs/screenshots/atlas/10-bypass.png) |
+| ![Focus a graph path](docs/screenshots/atlas/05-map.png) | ![Investigate a remaining miss](docs/screenshots/atlas/11-missed.png) |
+
+<img alt="Phone review queue" src="docs/screenshots/atlas/15-mobile-queue.png" width="260">
+<img alt="Phone investigation" src="docs/screenshots/atlas/16-mobile-investigation.png" width="260">
+
+[Full gallery and keyboard walkthrough](docs/DASHBOARD_REVIEW.md#atlas-gallery)
 
 </details>
 
@@ -74,6 +84,17 @@ The Python analyzer indexes syntax and scoped bindings in each revision,
 then combines caller-to-dependency edges with stable IDs. Deleted definitions
 remain available as evidence. FastAPI serves the stateless API. A React and
 TypeScript dashboard displays the graph, source, diagnostics and ranked tests.
+
+```mermaid
+flowchart LR
+    A[PR or snapshot pair] --> B[Base syntax and bindings]
+    A --> C[Head syntax and bindings]
+    B --> D[Changed definitions and directed edges]
+    C --> D
+    D --> E[Reverse search for affected tests]
+    E --> F[Ranked review with source evidence]
+    F -. frozen comparison only .-> G[Offline research workspace]
+```
 
 Analysis treats target code as data. It never checks out, imports, installs
 or runs the analyzed project. The local app supports public GitHub input
@@ -95,20 +116,15 @@ cd web && npm run test:e2e
 
 ### Offline research
 
-Open the [local comparison workspace](http://127.0.0.1:5173/?compare) and
-choose **Explore example**. It uses an authored, read-only example. Switch
-budgets to see which tests enter the queue, inspect an operation or a bypass,
-and check the assumptions behind a conditional recommendation.
+[Atlas v1](datasets/atlas-v1/README.md) investigates why an import can
+overselect tests and why registering a function may never run its body.
+It measures 460 development changes and a separately screened panel of
+23 public projects, with [draft judgments and complete exclusions](datasets/atlas-v1/screen/TRACE.md).
+The primary experiment removed nine draft false positives in one
+development project. All 25 approaches tied on the new panel, finding
+43 of 74 unchanged affected definitions with 47 unnecessary picks.
+An [unsafe withdrawal](datasets/atlas-v1/REVIEW.md) in a separate
+authored example also blocks release. See [results and limitations](datasets/atlas-v1/RESULTS.md).
+The research engines have no effect on ordinary analyses.
 
-The [lifecycle study](datasets/lifecycle-flow-v1/README.md) compares frozen
-engines on 426 development changes and 28 new projects. The new candidate
-improved the development results but tied production on the new panel.
-It remains offline. The [first observation](datasets/lifecycle-flow-v1/FRESH.md)
-uses draft source judgments and reports missed tests alongside noisy picks.
-The [safe runner successor](datasets/safe-runner-v1/README.md) checks
-fixture order, private fields and whether an edited expression actually
-runs under a bounded setup contract. It recovered three development tests.
-[Six new projects](datasets/safe-runner-v1/FRESH.md) tied all references,
-so it also stays offline. The research engines have no effect on ordinary analyses.
-See the [review guide](docs/DASHBOARD_REVIEW.md), [roadmap](docs/BUILD_PLAN.md),
-[contributing guide](CONTRIBUTING.md) and [security policy](SECURITY.md).
+[Lifecycle study](datasets/lifecycle-flow-v1/README.md) · [Safe Runner](datasets/safe-runner-v1/README.md) · [Dashboard guide](docs/DASHBOARD_REVIEW.md) · [Roadmap](docs/BUILD_PLAN.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

@@ -1,0 +1,530 @@
+{
+  "change_url": "https://github.com/DreamLab/AsyncOpenStackClient/commit/fa51b66dc20aac3f7b84ecc881769c9a03b57dd1",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_auth.py::TestAuth.test_authenticate_first_time",
+        "tests/test_auth.py::TestAuth.test_create_object",
+        "tests/test_auth.py::TestAuth.test_create_object_use_environ",
+        "tests/test_auth.py::TestAuth.test_get_endpoint_url_bad_endpoint_name",
+        "tests/test_auth.py::TestAuth.test_get_endpoint_url_bad_interface",
+        "tests/test_auth.py::TestAuth.test_get_endpoint_url_existing_endpoint",
+        "tests/test_auth.py::TestAuth.test_get_token",
+        "tests/test_client.py::TestClient.test_create_object",
+        "tests/test_client.py::TestClient.test_create_object_bad_session",
+        "tests/test_client.py::TestClient.test_custom_api_url",
+        "tests/test_client.py::TestClient.test_get_credentials",
+        "tests/test_client.py::TestClient.test_get_credentials_base_api_url_only_from_catalog",
+        "tests/test_client.py::TestClient.test_init_api"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 13,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_auth.py::TestAuth.test_authenticate_first_time",
+        "tests/test_auth.py::TestAuth.test_create_object",
+        "tests/test_auth.py::TestAuth.test_create_object_use_environ",
+        "tests/test_auth.py::TestAuth.test_get_endpoint_url_bad_endpoint_name",
+        "tests/test_auth.py::TestAuth.test_get_endpoint_url_bad_interface",
+        "tests/test_auth.py::TestAuth.test_get_endpoint_url_existing_endpoint",
+        "tests/test_auth.py::TestAuth.test_get_token",
+        "tests/test_client.py::TestClient.test_create_object",
+        "tests/test_client.py::TestClient.test_create_object_bad_session",
+        "tests/test_client.py::TestClient.test_custom_api_url",
+        "tests/test_client.py::TestClient.test_get_credentials",
+        "tests/test_client.py::TestClient.test_get_credentials_base_api_url_only_from_catalog",
+        "tests/test_client.py::TestClient.test_init_api"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 13,
+      "unparseable_files": []
+    }
+  },
+  "id": "atlas_endpoint",
+  "inputs": {
+    "base": {
+      "files": {
+        "setup.py": "import io\nimport re\nfrom os.path import join, dirname, abspath\nfrom setuptools import setup, find_packages\n\n\ndef read(name):\n    here = abspath(dirname(__file__))\n    return io.open(\n        join(here, name), encoding='utf8'\n    ).read()\n\n\nsetup(\n    name=\"AsyncOpenStackClient\",\n    version=\"0.5.1\",\n    author='Dreamlab - PaaS KRK',\n    author_email='paas-support@dreamlab.pl',\n    url='https://github.com/DreamLab/AsyncOpenStackClient',\n    description='Basic OpenStack client library using asyncio',\n    long_description='%s\\n%s' % (\n        read('README.rst'),\n        re.sub(':[a-z]+:`~?(.*?)`', r'``\\1``', read('CHANGELOG.rst'))\n    ),\n    packages=find_packages('src'),\n    package_dir={'': 'src'},\n    include_package_data=True,\n    install_requires=read('requirements.txt').split('\\n'),\n    zip_safe=False,\n    keywords=[\n        'iaas', 'cloud', 'openstack', 'nova', 'glance'\n    ],\n    classifiers=[\n        'Programming Language :: Python :: 3.5',\n        'Programming Language :: Python :: 3.6',\n        'Programming Language :: Python :: 3.7',\n        'Operating System :: POSIX',\n        'Development Status :: 4 - Beta'\n    ]\n)\n",
+        "src/asyncopenstackclient/__init__.py": "from .auth import AuthPassword  # noqa\nfrom .client import Client  # noqa\nfrom .glance import GlanceClient  # noqa\nfrom .nova import NovaClient  # noqa\n\n__all__ = ['NovaClient', 'GlanceClient', 'AuthPassword']\n",
+        "src/asyncopenstackclient/auth.py": "import aiohttp\nimport os\nfrom dateutil import parser\nfrom time import time\n\n\nclass AuthModel:\n\n    def __init__(self):\n        self._auth_url = None\n        self._username = None\n        self._password = None\n        self._user_domain_name = None\n        self._project_domain_name = None\n        self._project_id = None\n        self._project_name = None\n        self._region_name = None\n\n    async def authenticate(self):\n        raise NotImplementedError\n\n    @property\n    def os_auth_url(self):\n        return self._auth_url or os.environ.get('OS_AUTH_URL')\n\n    @property\n    def os_username(self):\n        return self._username or os.environ.get('OS_USERNAME')\n\n    @property\n    def os_password(self):\n        return self._password or os.environ.get('OS_PASSWORD')\n\n    @property\n    def os_user_domain_name(self):\n        return self._user_domain_name or os.environ.get('OS_USER_DOMAIN_NAME')\n\n    @property\n    def os_project_domain_name(self):\n        return self._project_domain_name or self.os_user_domain_name\n\n    @property\n    def os_project_id(self):\n        return self._project_id or os.environ.get('OS_PROJECT_ID')\n\n    @property\n    def os_project_name(self):\n        return self._project_name or os.environ.get('OS_PROJECT_NAME')\n\n    @property\n    def os_region_name(self):\n        return self._region_name or os.environ.get('OS_REGION_NAME')\n\n\nclass AuthPassword(AuthModel):\n\n    def __init__(self, auth_url=None, username=None, password=None, project_name=None, user_domain_name=None, project_domain_name=None):\n        super().__init__()\n        self._auth_url = auth_url\n        self._username = username\n        self._password = password\n        self._project_name = project_name\n        self._user_domain_name = user_domain_name\n        self._project_domain_name = project_domain_name\n\n        self._auth_endpoint = self.os_auth_url + '/auth/tokens'\n        self.token = None\n        self.token_expires_at = 0\n        self.headers = {\n            'Content-Type': 'application/json'\n        }\n        self._auth_payload = {\n            'auth': {\n                'identity': {\n                    'methods': ['password'],\n                    'password': {\n                        'user': {\n                            'domain': {\n                                'name': self.os_user_domain_name\n                            },\n                            'name': self.os_username,\n                            'password': self.os_password\n                        }\n                    }\n                },\n                'scope': {\n                    \"project\": {\n                        \"domain\": {\n                            \"name\": self.os_project_domain_name\n                        },\n                        \"name\": self.os_project_name\n                    }\n                }\n            }\n        }\n\n    def is_token_valid(self):\n        return self.token_expires_at - time() > 0\n\n    async def get_token(self):\n        async with aiohttp.ClientSession() as session:\n            async with session.post(self._auth_endpoint, json=self._auth_payload, headers=self.headers) as response:\n                result = await response.json()\n                return (\n                    response.headers['X-Subject-Token'],\n                    parser.parse(result['token']['expires_at']).timestamp(),\n                    result['token']['catalog']\n                )\n\n    def get_endpoint_url(self, endpoint_name, prefered_interface=\"public\"):\n        try:\n            for endpoint in self.endpoints:\n                if endpoint['name'] == endpoint_name:\n                    return [url['url'] for url in endpoint['endpoints'] if url['interface'] == prefered_interface][0]\n        except IndexError:\n            raise ValueError(\"could not find desired interface\")\n        raise ValueError(\"endpoint %s not found\" % endpoint_name)\n\n    async def authenticate(self):\n        if self.token is None or self.is_token_valid() is False:\n            self.token, self.token_expires_at, self.endpoints = await self.get_token()\n",
+        "src/asyncopenstackclient/client.py": "import aiohttp\nfrom simple_rest_client.api import API\nfrom simple_rest_client.resource import AsyncResource\nfrom urllib.parse import urlparse\n\n\nclass Client:\n\n    def __init__(self, api_name, resources, session=None, api_url=None):\n        self.api_name = api_name\n        self.resources = resources\n        self.session = session\n        self._custom_api_url = api_url\n        self._catalog_api_url = None\n        self._current_api_url = None\n        if self.session is None:\n            raise AttributeError(\"provided session object is None, probably auth error?\")\n\n    async def init_api(self):\n        await self.get_credentials()\n        self.api = API(\n            api_root_url=self.api_url,\n            headers={'X-Auth-Token': self.session.token},\n            json_encode_body=True\n        )\n        for resource in self.resources:\n            self.api.add_resource(resource_name=resource, resource_class=AsyncResource)\n\n    @property\n    def api_url(self):\n        return self._custom_api_url or self._current_api_url or self._catalog_api_url\n\n    async def get_current_version_api_url(self, url):\n        async with aiohttp.ClientSession() as session:\n            async with session.get(url) as response:\n                versions = await response.json()\n                return [version[\"links\"][0][\"href\"] for version in versions[\"versions\"] if version[\"status\"] == \"CURRENT\"][0]\n\n    async def get_credentials(self):\n        await self.session.authenticate()\n\n        # api_url is provided, don't bother to determine\n        if self.api_url:\n            return\n\n        # take url from catalog\n        url = self.session.get_endpoint_url(self.api_name)\n        parts = urlparse(url)\n        if parts.path:\n            # preasumly full url with api or/and project id\n            self._catalog_api_url = url\n        else:\n            # base url so we need to determine full url with version\n            self._current_api_url = await self.get_current_version_api_url(url)\n",
+        "src/asyncopenstackclient/glance.py": "from .client import Client\n\n\nclass GlanceClient(Client):\n    def __init__(self, session=None, api_url=None):\n        super().__init__('glance', ['images'], session, api_url)\n",
+        "src/asyncopenstackclient/nova.py": "from .client import Client\n\n\nclass NovaClient(Client):\n    def __init__(self, session=None, api_url=None):\n        super().__init__('nova', ['flavors', 'servers', 'metadata'], session, api_url)\n\n    async def init_api(self):\n        await super().init_api()\n        self.api.servers.actions[\"force_delete\"] = {\"method\": \"DELETE\", \"url\": \"servers/{}\"}\n        self.api.servers.actions[\"get\"] = {\"method\": \"GET\", \"url\": \"servers/{}\"}\n        self.api.servers.actions[\"list\"] = {\"method\": \"GET\", \"url\": \"servers/detail\"}\n        self.api.servers.add_action(\"force_delete\")\n        self.api.servers.add_action(\"get\")\n        self.api.flavors.actions[\"list\"] = {\"method\": \"GET\", \"url\": \"flavors/detail\"}\n        self.api.metadata.actions['get'] = {\"method\": \"GET\", \"url\": \"servers/{}/metadata\"}\n        self.api.metadata.actions['set'] = {\"method\": \"POST\", \"url\": \"servers/{}/metadata\"}\n        self.api.metadata.actions['get_item'] = {\"method\": \"GET\", \"url\": \"servers/{}/metadata/{}\"}\n        self.api.metadata.actions['set_item'] = {\"method\": \"PUT\", \"url\": \"servers/{}/metadata/{}\"}\n        self.api.metadata.add_action(\"set_item\")\n        self.api.metadata.add_action(\"get_item\")\n        self.api.metadata.add_action(\"get\")\n        self.api.metadata.add_action(\"set\")\n",
+        "tests/__init__.py": "",
+        "tests/test_auth.py": "import os\nfrom aioresponses import aioresponses\nfrom aiounittest import AsyncTestCase, futurized\nfrom asyncopenstackclient import AuthPassword\nfrom unittest.mock import patch\n\n\nclass TestAuth(AsyncTestCase):\n\n    def setUp(self):\n        self.auth_args = ('http://url', 'm_user', 'm_pass', 'm_project',\n                          'm_user_domain', 'm_project_domain')\n        self.auth = AuthPassword(*self.auth_args)\n\n    def tearDown(self):\n        patch.stopall()\n        for name in list(os.environ.keys()):\n            if name.startswith('OS_'):\n                del os.environ[name]\n\n    async def test_create_object(self):\n        expected_payload = {'auth': {\n            'identity': {'methods': ['password'], 'password': {'user': {\n                'domain': {'name': 'm_user_domain'},\n                'name': 'm_user', 'password': 'm_pass'\n            }}},\n            'scope': {'project': {'domain': {'name': 'm_project_domain'}, 'name': 'm_project'}}\n        }}\n        self.assertEqual(self.auth._auth_payload, expected_payload)\n        self.assertEqual(self.auth._auth_endpoint, 'http://url/auth/tokens')\n        self.assertTrue('Content-Type' in self.auth.headers)\n\n    async def test_create_object_use_environ(self):\n        expected_payload = {'auth': {\n            'identity': {'methods': ['password'], 'password': {'user': {'domain': {'name': 'udm'}, 'name': 'uuu', 'password': 'ppp'}}},\n            'scope': {'project': {'domain': {'name': 'udm'}, 'name': 'prj'}}\n        }}\n        env = {\n            'OS_AUTH_URL': 'https://keystone/v3',\n            'OS_PASSWORD': 'ppp', 'OS_USERNAME': 'uuu',\n            'OS_USER_DOMAIN_NAME': 'udm', 'OS_PROJECT_NAME': 'prj'\n        }\n\n        with patch.dict('os.environ', env, clear=True):\n            auth = AuthPassword()\n        self.assertEqual(auth._auth_payload, expected_payload)\n        self.assertEqual(auth._auth_endpoint, 'https://keystone/v3/auth/tokens')\n        self.assertTrue('Content-Type' in auth.headers)\n\n    async def test_get_token(self):\n        body = {\n            \"token\": {\n                \"catalog\": {\n                    \"endpoints\": [\n                        {\"name\": \"mock_endpoint\", \"endpoints\": [{\"url\": \"mock_url\", \"interface\": \"public\"}]}\n                    ]\n                },\n                \"expires_at\": \"1970-01-01T01:00:00.000000Z\"\n            }\n        }\n        headers = {\n            \"Vary\": \"X-Auth-Token\",\n            \"x-openstack-request-id\": \"1234\",\n            \"Content-Type\": \"application/json\",\n            \"X-Subject-Token\": \"gAAAAABao\"\n        }\n        with aioresponses() as req:\n            req.post('http://url/auth/tokens', payload=body, headers=headers)\n\n            res = await self.auth.get_token()\n\n            self.assertEqual(res, (headers[\"X-Subject-Token\"], 3600, body[\"token\"][\"catalog\"]))\n\n    def test_get_endpoint_url_existing_endpoint(self):\n        self.auth.endpoints = [\n            {\"name\": \"mock_endpoint\", \"endpoints\": [{\"url\": \"mock_url\", \"interface\": \"public\"}]}\n        ]\n\n        endpoint_url = self.auth.get_endpoint_url(\"mock_endpoint\")\n\n        self.assertEqual(endpoint_url, \"mock_url\")\n\n    def test_get_endpoint_url_bad_endpoint_name(self):\n        self.auth.endpoints = [\n            {\"name\": \"mock_endpoint\", \"endpoints\": [{\"url\": \"mock_url\", \"interface\": \"public\"}]}\n        ]\n        with self.assertRaises(ValueError):\n            self.auth.get_endpoint_url(\"none_existing_endpoint\")\n\n    def test_get_endpoint_url_bad_interface(self):\n        self.auth.endpoints = [\n            {\"name\": \"mock_endpoint\", \"endpoints\": [{\"url\": \"mock_url\", \"interface\": \"public\"}]}\n        ]\n        with self.assertRaises(ValueError):\n            self.auth.get_endpoint_url(\"mock_endpoint\", prefered_interface=\"not_existing_interface\")\n\n    async def test_authenticate_first_time(self):\n\n        mock_get_token_results = [\n            futurized(('mock-token1', 1000, 'whatever')),\n            futurized(('mock-token2', 1000, 'whatever')),\n        ]\n\n        # time is gonna be called 2 times becouse of Pythons lazy evaluation\n        mock_time_results = [\n            900,\n            1100\n        ]\n\n        patch('asyncopenstackclient.auth.AuthPassword.get_token', side_effect=mock_get_token_results).start()\n        patch('asyncopenstackclient.auth.time', side_effect=mock_time_results).start()\n\n        # first time token should be None and get_token shall be called\n        await self.auth.authenticate()\n        self.assertEqual(self.auth.token, 'mock-token1')\n\n        # second time, token is not None and current time is before token expiration, no change\n        await self.auth.authenticate()\n        self.assertEqual(self.auth.token, 'mock-token1')\n\n        # third time, token expires and should be renewed\n        await self.auth.authenticate()\n        self.assertEqual(self.auth.token, 'mock-token2')\n",
+        "tests/test_client.py": "from aiounittest import AsyncTestCase, futurized\nfrom asyncopenstackclient import Client\nfrom unittest import mock\n\n\nclass TestClient(AsyncTestCase):\n\n    def setUp(self):\n        super().setUp()\n        self.mock_sess = mock.Mock()\n        self.mock_sess.authenticate.return_value = futurized(None)\n        self.mock_sess.token = 'mock_token'\n        self.mock_sess.get_endpoint_url.return_value = 'mock_url'\n\n    def tearDown(self):\n        mock.patch.stopall()\n\n    def test_create_object(self):\n        api_name = 'mock_api'\n        resources = 'mock_resource'\n        session = 'mock_session'\n        client = Client(api_name, resources, session=session)\n\n        self.assertEqual(client.api_name, api_name)\n        self.assertEqual(client.resources, resources)\n        self.assertEqual(client.session, session)\n\n    def test_create_object_bad_session(self):\n        with self.assertRaises(AttributeError):\n            Client('mock_name', 'resource', session=None)\n\n    async def test_get_credentials(self):\n        self.mock_sess.get_endpoint_url.return_value = 'http://glance.a2.iaas:9292/v2'\n\n        client = Client('glance', ['some_res'], session=self.mock_sess)\n\n        # this is not a good practice but the simplest one\n        client.get_current_version_api_url = mock.Mock(return_value=futurized('http://blah'))\n\n        await client.get_credentials()\n\n        client.get_current_version_api_url.assert_not_called()\n        self.mock_sess.get_endpoint_url.assert_called_once_with('glance')\n        self.assertEqual(client.api_url, 'http://glance.a2.iaas:9292/v2')\n\n    async def test_get_credentials_base_api_url_only_from_catalog(self):\n        self.mock_sess.get_endpoint_url.return_value = 'http://glance.a2.iaas:9292'\n\n        client = Client('glance', ['some_res'], session=self.mock_sess)\n\n        # this is not a good practice but the simplest one\n        client.get_current_version_api_url = mock.Mock(return_value=futurized('http://blah'))\n\n        await client.get_credentials()\n\n        self.mock_sess.get_endpoint_url.assert_called_once_with('glance')\n        client.get_current_version_api_url.assert_called_once_with('http://glance.a2.iaas:9292')\n        self.assertEqual(client.api_url, 'http://blah')\n\n    async def test_custom_api_url(self):\n        client = Client('mock_name', 'some_res', session=self.mock_sess, api_url=\"http://my-api-url/\")\n        await client.get_credentials()\n\n        self.mock_sess.get_endpoint_url.assert_not_called()\n        self.assertEqual(client.api_url, 'http://my-api-url/')\n\n    async def test_init_api(self):\n        mock_api = mock.Mock()\n        mock.patch('asyncopenstackclient.client.API', new_callable=mock_api).start()\n\n        client = Client('mock_name', ['mock', 'resource', 'list'], session=self.mock_sess)\n        await client.init_api()\n\n        mock_api().assert_called_once_with(\n            api_root_url='mock_url',\n            headers={'X-Auth-Token': 'mock_token'},\n            json_encode_body=True\n        )\n\n        mock_api()().add_resource.assert_has_calls([\n            mock.call(resource_name='mock', resource_class=mock.ANY),\n            mock.call(resource_name='resource', resource_class=mock.ANY),\n            mock.call(resource_name='list', resource_class=mock.ANY),\n        ])\n"
+      }
+    },
+    "head": {
+      "files": {
+        "setup.py": "import io\nimport re\nfrom os.path import join, dirname, abspath\nfrom setuptools import setup, find_packages\n\n\ndef read(name):\n    here = abspath(dirname(__file__))\n    return io.open(\n        join(here, name), encoding='utf8'\n    ).read()\n\n\nsetup(\n    name=\"AsyncOpenStackClient\",\n    version=\"0.5.2\",\n    author='Dreamlab - PaaS KRK',\n    author_email='paas-support@dreamlab.pl',\n    url='https://github.com/DreamLab/AsyncOpenStackClient',\n    description='Basic OpenStack client library using asyncio',\n    long_description='%s\\n%s' % (\n        read('README.rst'),\n        re.sub(':[a-z]+:`~?(.*?)`', r'``\\1``', read('CHANGELOG.rst'))\n    ),\n    packages=find_packages('src'),\n    package_dir={'': 'src'},\n    include_package_data=True,\n    install_requires=read('requirements.txt').split('\\n'),\n    zip_safe=False,\n    keywords=[\n        'iaas', 'cloud', 'openstack', 'nova', 'glance'\n    ],\n    classifiers=[\n        'Programming Language :: Python :: 3.5',\n        'Programming Language :: Python :: 3.6',\n        'Programming Language :: Python :: 3.7',\n        'Operating System :: POSIX',\n        'Development Status :: 4 - Beta'\n    ]\n)\n",
+        "src/asyncopenstackclient/__init__.py": "from .auth import AuthPassword  # noqa\nfrom .client import Client  # noqa\nfrom .glance import GlanceClient  # noqa\nfrom .nova import NovaClient  # noqa\n\n__all__ = ['NovaClient', 'GlanceClient', 'AuthPassword']\n",
+        "src/asyncopenstackclient/auth.py": "import aiohttp\nimport os\nfrom dateutil import parser\nfrom time import time\n\n\nclass AuthModel:\n\n    def __init__(self):\n        self._auth_url = None\n        self._username = None\n        self._password = None\n        self._user_domain_name = None\n        self._project_domain_name = None\n        self._project_id = None\n        self._project_name = None\n        self._region_name = None\n\n    async def authenticate(self):\n        raise NotImplementedError\n\n    @property\n    def os_auth_url(self):\n        return self._auth_url or os.environ.get('OS_AUTH_URL')\n\n    @property\n    def os_username(self):\n        return self._username or os.environ.get('OS_USERNAME')\n\n    @property\n    def os_password(self):\n        return self._password or os.environ.get('OS_PASSWORD')\n\n    @property\n    def os_user_domain_name(self):\n        return self._user_domain_name or os.environ.get('OS_USER_DOMAIN_NAME')\n\n    @property\n    def os_project_domain_name(self):\n        return self._project_domain_name or self.os_user_domain_name\n\n    @property\n    def os_project_id(self):\n        return self._project_id or os.environ.get('OS_PROJECT_ID')\n\n    @property\n    def os_project_name(self):\n        return self._project_name or os.environ.get('OS_PROJECT_NAME')\n\n    @property\n    def os_region_name(self):\n        return self._region_name or os.environ.get('OS_REGION_NAME')\n\n\nclass AuthPassword(AuthModel):\n\n    def __init__(self, auth_url=None, username=None, password=None, project_name=None, user_domain_name=None, project_domain_name=None):\n        super().__init__()\n        self._auth_url = auth_url\n        self._username = username\n        self._password = password\n        self._project_name = project_name\n        self._user_domain_name = user_domain_name\n        self._project_domain_name = project_domain_name\n\n        self._auth_endpoint = self.os_auth_url + '/auth/tokens'\n        self.token = None\n        self.token_expires_at = 0\n        self.headers = {\n            'Content-Type': 'application/json'\n        }\n        self._auth_payload = {\n            'auth': {\n                'identity': {\n                    'methods': ['password'],\n                    'password': {\n                        'user': {\n                            'domain': {\n                                'name': self.os_user_domain_name\n                            },\n                            'name': self.os_username,\n                            'password': self.os_password\n                        }\n                    }\n                },\n                'scope': {\n                    \"project\": {\n                        \"domain\": {\n                            \"name\": self.os_project_domain_name\n                        },\n                        \"name\": self.os_project_name\n                    }\n                }\n            }\n        }\n\n    def is_token_valid(self):\n        return self.token_expires_at - time() > 0\n\n    async def get_token(self):\n        async with aiohttp.ClientSession() as session:\n            async with session.post(self._auth_endpoint, json=self._auth_payload, headers=self.headers) as response:\n                result = await response.json()\n                return (\n                    response.headers['X-Subject-Token'],\n                    parser.parse(result['token']['expires_at']).timestamp(),\n                    result['token']['catalog']\n                )\n\n    def get_endpoint_url(self, endpoint_name, prefered_interface=\"public\"):\n        try:\n            for endpoint in self.endpoints:\n                if endpoint['name'] == endpoint_name:\n                    return [url['url'] for url in endpoint['endpoints'] if url['interface'] == prefered_interface][0]\n        except IndexError:\n            raise ValueError(\"could not find desired interface\")\n        raise ValueError(\"endpoint %s not found\" % endpoint_name)\n\n    async def authenticate(self):\n        if self.token is None or self.is_token_valid() is False:\n            self.token, self.token_expires_at, self.endpoints = await self.get_token()\n",
+        "src/asyncopenstackclient/client.py": "import aiohttp\nfrom simple_rest_client.api import API\nfrom simple_rest_client.resource import AsyncResource\nfrom urllib.parse import urlparse\n\n\nclass Client:\n\n    def __init__(self, api_name, resources, session=None, api_url=None):\n        self.api_name = api_name\n        self.resources = resources\n        self.session = session\n        self._custom_api_url = api_url\n        self._catalog_api_url = None\n        self._current_api_url = None\n        if self.session is None:\n            raise AttributeError(\"provided session object is None, probably auth error?\")\n\n    async def init_api(self):\n        await self.get_credentials()\n        self.api = API(\n            api_root_url=self.api_url,\n            headers={'X-Auth-Token': self.session.token},\n            json_encode_body=True\n        )\n        for resource in self.resources:\n            self.api.add_resource(resource_name=resource, resource_class=AsyncResource)\n\n    @property\n    def api_url(self):\n        api_url = self._custom_api_url or self._current_api_url or self._catalog_api_url\n        if api_url and not api_url.endswith('/'):\n            api_url += '/'\n        return api_url\n\n    async def get_current_version_api_url(self, url):\n        async with aiohttp.ClientSession() as session:\n            async with session.get(url) as response:\n                versions = await response.json()\n                return [version[\"links\"][0][\"href\"] for version in versions[\"versions\"] if version[\"status\"] == \"CURRENT\"][0]\n\n    async def get_credentials(self):\n        await self.session.authenticate()\n\n        # api_url is provided, don't bother to determine\n        if self.api_url:\n            return\n\n        # take url from catalog\n        url = self.session.get_endpoint_url(self.api_name)\n        parts = urlparse(url)\n        if parts.path:\n            # preasumly full url with api or/and project id\n            self._catalog_api_url = url\n        else:\n            # base url so we need to determine full url with version\n            self._current_api_url = await self.get_current_version_api_url(url)\n",
+        "src/asyncopenstackclient/glance.py": "from .client import Client\n\n\nclass GlanceClient(Client):\n    def __init__(self, session=None, api_url=None):\n        super().__init__('glance', ['images'], session, api_url)\n",
+        "src/asyncopenstackclient/nova.py": "from .client import Client\n\n\nclass NovaClient(Client):\n    def __init__(self, session=None, api_url=None):\n        super().__init__('nova', ['flavors', 'servers', 'metadata'], session, api_url)\n\n    async def init_api(self):\n        await super().init_api()\n        self.api.servers.actions[\"force_delete\"] = {\"method\": \"DELETE\", \"url\": \"servers/{}\"}\n        self.api.servers.actions[\"get\"] = {\"method\": \"GET\", \"url\": \"servers/{}\"}\n        self.api.servers.actions[\"list\"] = {\"method\": \"GET\", \"url\": \"servers/detail\"}\n        self.api.servers.add_action(\"force_delete\")\n        self.api.servers.add_action(\"get\")\n        self.api.flavors.actions[\"list\"] = {\"method\": \"GET\", \"url\": \"flavors/detail\"}\n        self.api.metadata.actions['get'] = {\"method\": \"GET\", \"url\": \"servers/{}/metadata\"}\n        self.api.metadata.actions['set'] = {\"method\": \"POST\", \"url\": \"servers/{}/metadata\"}\n        self.api.metadata.actions['get_item'] = {\"method\": \"GET\", \"url\": \"servers/{}/metadata/{}\"}\n        self.api.metadata.actions['set_item'] = {\"method\": \"PUT\", \"url\": \"servers/{}/metadata/{}\"}\n        self.api.metadata.add_action(\"set_item\")\n        self.api.metadata.add_action(\"get_item\")\n        self.api.metadata.add_action(\"get\")\n        self.api.metadata.add_action(\"set\")\n",
+        "tests/__init__.py": "",
+        "tests/test_auth.py": "import os\nfrom aioresponses import aioresponses\nfrom aiounittest import AsyncTestCase, futurized\nfrom asyncopenstackclient import AuthPassword\nfrom unittest.mock import patch\n\n\nclass TestAuth(AsyncTestCase):\n\n    def setUp(self):\n        self.auth_args = ('http://url', 'm_user', 'm_pass', 'm_project',\n                          'm_user_domain', 'm_project_domain')\n        self.auth = AuthPassword(*self.auth_args)\n\n    def tearDown(self):\n        patch.stopall()\n        for name in list(os.environ.keys()):\n            if name.startswith('OS_'):\n                del os.environ[name]\n\n    async def test_create_object(self):\n        expected_payload = {'auth': {\n            'identity': {'methods': ['password'], 'password': {'user': {\n                'domain': {'name': 'm_user_domain'},\n                'name': 'm_user', 'password': 'm_pass'\n            }}},\n            'scope': {'project': {'domain': {'name': 'm_project_domain'}, 'name': 'm_project'}}\n        }}\n        self.assertEqual(self.auth._auth_payload, expected_payload)\n        self.assertEqual(self.auth._auth_endpoint, 'http://url/auth/tokens')\n        self.assertTrue('Content-Type' in self.auth.headers)\n\n    async def test_create_object_use_environ(self):\n        expected_payload = {'auth': {\n            'identity': {'methods': ['password'], 'password': {'user': {'domain': {'name': 'udm'}, 'name': 'uuu', 'password': 'ppp'}}},\n            'scope': {'project': {'domain': {'name': 'udm'}, 'name': 'prj'}}\n        }}\n        env = {\n            'OS_AUTH_URL': 'https://keystone/v3',\n            'OS_PASSWORD': 'ppp', 'OS_USERNAME': 'uuu',\n            'OS_USER_DOMAIN_NAME': 'udm', 'OS_PROJECT_NAME': 'prj'\n        }\n\n        with patch.dict('os.environ', env, clear=True):\n            auth = AuthPassword()\n        self.assertEqual(auth._auth_payload, expected_payload)\n        self.assertEqual(auth._auth_endpoint, 'https://keystone/v3/auth/tokens')\n        self.assertTrue('Content-Type' in auth.headers)\n\n    async def test_get_token(self):\n        body = {\n            \"token\": {\n                \"catalog\": {\n                    \"endpoints\": [\n                        {\"name\": \"mock_endpoint\", \"endpoints\": [{\"url\": \"mock_url\", \"interface\": \"public\"}]}\n                    ]\n                },\n                \"expires_at\": \"1970-01-01T01:00:00.000000Z\"\n            }\n        }\n        headers = {\n            \"Vary\": \"X-Auth-Token\",\n            \"x-openstack-request-id\": \"1234\",\n            \"Content-Type\": \"application/json\",\n            \"X-Subject-Token\": \"gAAAAABao\"\n        }\n        with aioresponses() as req:\n            req.post('http://url/auth/tokens', payload=body, headers=headers)\n\n            res = await self.auth.get_token()\n\n            self.assertEqual(res, (headers[\"X-Subject-Token\"], 3600, body[\"token\"][\"catalog\"]))\n\n    def test_get_endpoint_url_existing_endpoint(self):\n        self.auth.endpoints = [\n            {\"name\": \"mock_endpoint\", \"endpoints\": [{\"url\": \"mock_url\", \"interface\": \"public\"}]}\n        ]\n\n        endpoint_url = self.auth.get_endpoint_url(\"mock_endpoint\")\n\n        self.assertEqual(endpoint_url, \"mock_url\")\n\n    def test_get_endpoint_url_bad_endpoint_name(self):\n        self.auth.endpoints = [\n            {\"name\": \"mock_endpoint\", \"endpoints\": [{\"url\": \"mock_url\", \"interface\": \"public\"}]}\n        ]\n        with self.assertRaises(ValueError):\n            self.auth.get_endpoint_url(\"none_existing_endpoint\")\n\n    def test_get_endpoint_url_bad_interface(self):\n        self.auth.endpoints = [\n            {\"name\": \"mock_endpoint\", \"endpoints\": [{\"url\": \"mock_url\", \"interface\": \"public\"}]}\n        ]\n        with self.assertRaises(ValueError):\n            self.auth.get_endpoint_url(\"mock_endpoint\", prefered_interface=\"not_existing_interface\")\n\n    async def test_authenticate_first_time(self):\n\n        mock_get_token_results = [\n            futurized(('mock-token1', 1000, 'whatever')),\n            futurized(('mock-token2', 1000, 'whatever')),\n        ]\n\n        # time is gonna be called 2 times becouse of Pythons lazy evaluation\n        mock_time_results = [\n            900,\n            1100\n        ]\n\n        patch('asyncopenstackclient.auth.AuthPassword.get_token', side_effect=mock_get_token_results).start()\n        patch('asyncopenstackclient.auth.time', side_effect=mock_time_results).start()\n\n        # first time token should be None and get_token shall be called\n        await self.auth.authenticate()\n        self.assertEqual(self.auth.token, 'mock-token1')\n\n        # second time, token is not None and current time is before token expiration, no change\n        await self.auth.authenticate()\n        self.assertEqual(self.auth.token, 'mock-token1')\n\n        # third time, token expires and should be renewed\n        await self.auth.authenticate()\n        self.assertEqual(self.auth.token, 'mock-token2')\n",
+        "tests/test_client.py": "from aiounittest import AsyncTestCase, futurized\nfrom asyncopenstackclient import Client\nfrom unittest import mock\n\n\nclass TestClient(AsyncTestCase):\n\n    def setUp(self):\n        super().setUp()\n        self.mock_sess = mock.Mock()\n        self.mock_sess.authenticate.return_value = futurized(None)\n        self.mock_sess.token = 'mock_token'\n        self.mock_sess.get_endpoint_url.return_value = 'mock_url'\n\n    def tearDown(self):\n        mock.patch.stopall()\n\n    def test_create_object(self):\n        api_name = 'mock_api'\n        resources = 'mock_resource'\n        session = 'mock_session'\n        client = Client(api_name, resources, session=session)\n\n        self.assertEqual(client.api_name, api_name)\n        self.assertEqual(client.resources, resources)\n        self.assertEqual(client.session, session)\n\n    def test_create_object_bad_session(self):\n        with self.assertRaises(AttributeError):\n            Client('mock_name', 'resource', session=None)\n\n    async def test_get_credentials(self):\n        self.mock_sess.get_endpoint_url.return_value = 'http://glance.a2.iaas:9292/v2'\n\n        client = Client('glance', ['some_res'], session=self.mock_sess)\n\n        # this is not a good practice but the simplest one\n        client.get_current_version_api_url = mock.Mock(return_value=futurized('http://blah'))\n\n        await client.get_credentials()\n\n        client.get_current_version_api_url.assert_not_called()\n        self.mock_sess.get_endpoint_url.assert_called_once_with('glance')\n        self.assertEqual(client.api_url, 'http://glance.a2.iaas:9292/v2/')\n\n    async def test_get_credentials_base_api_url_only_from_catalog(self):\n        self.mock_sess.get_endpoint_url.return_value = 'http://glance.a2.iaas:9292'\n\n        client = Client('glance', ['some_res'], session=self.mock_sess)\n\n        # this is not a good practice but the simplest one\n        client.get_current_version_api_url = mock.Mock(return_value=futurized('http://blah'))\n\n        await client.get_credentials()\n\n        self.mock_sess.get_endpoint_url.assert_called_once_with('glance')\n        client.get_current_version_api_url.assert_called_once_with('http://glance.a2.iaas:9292')\n        self.assertEqual(client.api_url, 'http://blah/')\n\n    async def test_custom_api_url(self):\n        client = Client('mock_name', 'some_res', session=self.mock_sess, api_url=\"http://my-api-url/\")\n        await client.get_credentials()\n\n        self.mock_sess.get_endpoint_url.assert_not_called()\n        self.assertEqual(client.api_url, 'http://my-api-url/')\n\n    async def test_init_api(self):\n        mock_api = mock.Mock()\n        mock.patch('asyncopenstackclient.client.API', new_callable=mock_api).start()\n\n        client = Client('mock_name', ['mock', 'resource', 'list'], session=self.mock_sess)\n        await client.init_api()\n\n        mock_api().assert_called_once_with(\n            api_root_url='mock_url/',\n            headers={'X-Auth-Token': 'mock_token'},\n            json_encode_body=True\n        )\n\n        mock_api()().add_resource.assert_has_calls([\n            mock.call(resource_name='mock', resource_class=mock.ANY),\n            mock.call(resource_name='resource', resource_class=mock.ANY),\n            mock.call(resource_name='list', resource_class=mock.ANY),\n        ])\n"
+      }
+    }
+  },
+  "license": "Apache-2.0",
+  "repository": "DreamLab/AsyncOpenStackClient",
+  "repository_url": "https://github.com/DreamLab/AsyncOpenStackClient",
+  "review_data": {
+    "base": {
+      "Pipfile": "[[source]]\n\nurl = \"https://pypi.python.org/simple\"\nverify_ssl = true\nname = \"pypi\"\n\n\n[dev-packages]\n\n\n\n[packages]\n\ntox = \"*\"\naiohttp = \"*\"\nsimple-rest-client = \"*\"\n\n\n[requires]\n\npython_version = \"3.6\"\n",
+      "requirements.txt": "aiohttp==3.0.0\nsimplejson==3.13.2\nsimple-rest-client==0.5.1\npython-dateutil==2.7.2\n",
+      "setup.cfg": "[bdist_wheel]\nuniversal = 1\n\n\n[flake8]\nmax-line-length = 140\nexclude = */migrations/*\n\n[tool:pytest]\nnorecursedirs =\n    .git\n    .tox\n    .env\n    dist\n    build\n\npython_files =\n    test_*.py\n    *_test.py\n    tests.py\naddopts =\n    -ra\n    --strict\n    --ignore=docs/conf.py\n    --ignore=setup.py\n    --ignore=ci\n    --ignore=.eggs\n    --doctest-modules\n    --doctest-glob=\\*.rst\n    --tb=short\n\n[isort]\nforce_single_line = False\nno_inline_sort=True\nline_length = 120\nno_lines_before=NO_LINES_BEFORE\nlines_between_types=0\nno_sections=True\nknown_first_party = asyncopenstackclient\ndefault_section = THIRDPARTY\nforced_separate = test_asyncopenstackclient\nnot_skip = __init__.py\n",
+      "tox.ini": "[tox]\nenvlist =\n    clean,\n    check,\n    python3-cover,\n    report\n\n[testenv]\nbasepython =\n    {docs,spell}: {env:TOXPYTHON:python3}\n    {clean,check,report}: {env:TOXPYTHON:python3}\nsetenv =\n    PYTHONPATH={toxinidir}/tests\n    PYTHONUNBUFFERED=yes\npassenv =\n    *\ndeps =\n    pytest\n    pytest-travis-fold\n    -r{toxinidir}/test-requirements.txt\ncommands =\n    {posargs:py.test -vv --ignore=src}\n    python setup.py install\n\n[testenv:spell]\nsetenv =\n    SPELLCHECK=1\ncommands =\n    sphinx-build -b spelling docs dist/docs\nskip_install = true\nusedevelop = false\ndeps =\n    -r{toxinidir}/docs/requirements.txt\n    sphinxcontrib-spelling\n    pyenchant\n\n[testenv:check]\ndeps =\n    docutils\n    check-manifest\n    flake8\n    readme-renderer\n    pygments\n    isort\nskip_install = true\nusedevelop = false\ncommands =\n    python setup.py check --strict --metadata --restructuredtext\n    check-manifest {toxinidir}\n    flake8 src tests setup.py\n    isort --verbose --check-only --diff --recursive src tests setup.py\n\n[testenv:report]\ndeps = coverage\nskip_install = true\nusedevelop = false\ncommands =\n    coverage combine --append\n    coverage report\n    coverage html\n\n[testenv:clean]\ncommands = coverage erase\nskip_install = true\nusedevelop = false\ndeps = coverage\n\n[testenv:python3-cover]\nbasepython = {env:TOXPYTHON:python3}\nsetenv =\n    {[testenv]setenv}\nusedevelop = true\ncommands =\n    {posargs:py.test --cov --cov-report=term-missing -vv}\ndeps =\n    {[testenv]deps}\n    pytest-cov\n"
+    },
+    "head": {
+      "Pipfile": "[[source]]\n\nurl = \"https://pypi.python.org/simple\"\nverify_ssl = true\nname = \"pypi\"\n\n\n[dev-packages]\n\n\n\n[packages]\n\ntox = \"*\"\naiohttp = \"*\"\nsimple-rest-client = \"*\"\n\n\n[requires]\n\npython_version = \"3.6\"\n",
+      "requirements.txt": "aiohttp==3.0.0\nsimplejson==3.13.2\nsimple-rest-client==0.5.1\npython-dateutil==2.7.2\n",
+      "setup.cfg": "[bdist_wheel]\nuniversal = 1\n\n\n[flake8]\nmax-line-length = 140\nexclude = */migrations/*\n\n[tool:pytest]\nnorecursedirs =\n    .git\n    .tox\n    .env\n    dist\n    build\n\npython_files =\n    test_*.py\n    *_test.py\n    tests.py\naddopts =\n    -ra\n    --strict\n    --ignore=docs/conf.py\n    --ignore=setup.py\n    --ignore=ci\n    --ignore=.eggs\n    --doctest-modules\n    --doctest-glob=\\*.rst\n    --tb=short\n\n[isort]\nforce_single_line = False\nno_inline_sort=True\nline_length = 120\nno_lines_before=NO_LINES_BEFORE\nlines_between_types=0\nno_sections=True\nknown_first_party = asyncopenstackclient\ndefault_section = THIRDPARTY\nforced_separate = test_asyncopenstackclient\nnot_skip = __init__.py\n",
+      "tox.ini": "[tox]\nenvlist =\n    clean,\n    check,\n    python3-cover,\n    report\n\n[testenv]\nbasepython =\n    {docs,spell}: {env:TOXPYTHON:python3}\n    {clean,check,report}: {env:TOXPYTHON:python3}\nsetenv =\n    PYTHONPATH={toxinidir}/tests\n    PYTHONUNBUFFERED=yes\npassenv =\n    *\ndeps =\n    pytest\n    pytest-travis-fold\n    -r{toxinidir}/test-requirements.txt\ncommands =\n    {posargs:py.test -vv --ignore=src}\n    python setup.py install\n\n[testenv:spell]\nsetenv =\n    SPELLCHECK=1\ncommands =\n    sphinx-build -b spelling docs dist/docs\nskip_install = true\nusedevelop = false\ndeps =\n    -r{toxinidir}/docs/requirements.txt\n    sphinxcontrib-spelling\n    pyenchant\n\n[testenv:check]\ndeps =\n    docutils\n    check-manifest\n    flake8\n    readme-renderer\n    pygments\n    isort\nskip_install = true\nusedevelop = false\ncommands =\n    python setup.py check --strict --metadata --restructuredtext\n    check-manifest {toxinidir}\n    flake8 src tests setup.py\n    isort --verbose --check-only --diff --recursive src tests setup.py\n\n[testenv:report]\ndeps = coverage\nskip_install = true\nusedevelop = false\ncommands =\n    coverage combine --append\n    coverage report\n    coverage html\n\n[testenv:clean]\ncommands = coverage erase\nskip_install = true\nusedevelop = false\ndeps = coverage\n\n[testenv:python3-cover]\nbasepython = {env:TOXPYTHON:python3}\nsetenv =\n    {[testenv]setenv}\nusedevelop = true\ncommands =\n    {posargs:py.test --cov --cov-report=term-missing -vv}\ndeps =\n    {[testenv]deps}\n    pytest-cov\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSAzZTVlYmM5YTc5M2M3YWM2NWQ1MTVlM2RiYjc0NDkzY2ZiNjk3ZmNjCnBhcmVudCA5ZDU0Mzc2ZWI3ODYzMjg4OTdhYzMwYWE4MzRiNjI0MmRmZDQ3ZTNmCmF1dGhvciBLcnp5c3p0b2YgV2FydW5layA8a3J6eXN6dG9mQHdhcnVuZWsubmV0PiAxNTI1MDkxNjY5ICswMjAwCmNvbW1pdHRlciBLcnp5c3p0b2YgV2FydW5layA8a3J6eXN6dG9mQHdhcnVuZWsubmV0PiAxNTI1MDkxNjY5ICswMjAwCgpmaXggcnN0Cg==",
+      "receipt": {
+        "commit": {
+          "message": "fix rst\n",
+          "parents": [
+            {
+              "sha": "9d54376eb786328897ac30aa834b6242dfd47e3f"
+            }
+          ],
+          "sha": "8ebfaac88f2400b2b26e1b94d78014b68676906c",
+          "tree": {
+            "sha": "3e5ebc9a793c7ac65d515e3dbb74493cfb697fcc"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "f6885f017992719d2c3b9daa8a4d884fba4866939ffa5703660f099ab1f0e568",
+          "spdx": "Apache-2.0",
+          "text": "                                 Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets \"[]\"\n      replaced with your own identifying information. (Don't include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same \"printed page\" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright 2018 Onet S.A.\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n"
+        },
+        "source_sha256": {
+          "setup.py": "ea1900b900978c979ad5404065c0701889cf85fc831e3ebafe0693d1feed0112",
+          "src/asyncopenstackclient/__init__.py": "88d306ef0bba9924dc4f24534b48d806a2429f5f2d60343abd8deb172f5a96a3",
+          "src/asyncopenstackclient/auth.py": "fafbca2792a39a399aa4bf7c0751af34f89f40ba9e54092ff2bccd207a278ae8",
+          "src/asyncopenstackclient/client.py": "55d58b7d6a26551a67d2869146f7bbb455cf52f174325997e5b10443a06586dc",
+          "src/asyncopenstackclient/glance.py": "09d98b5a0fd83d166f03260c0b210362a0e2440056ff2530a530b2997b2fa846",
+          "src/asyncopenstackclient/nova.py": "88f8f5a2a0a44bfca7ea81391dfa5ae9372835706ba5c013bfaf56a4bfaf627e",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_auth.py": "c04a38bfd0162b0af846e632a37651cd3d9ddfcfcdf9a670e45604a80ea845f3",
+          "tests/test_client.py": "78b39a2068e5e40c5496ae72b8de08359962b5bd926664f62c3fe7b7e398e869"
+        },
+        "tree": {
+          "sha": "3e5ebc9a793c7ac65d515e3dbb74493cfb697fcc",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "8952763565d8f4c3f9421fe5e7e7b5784e5e279a",
+              "size": 129,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "348154d8892ae429d2249e92720ec36d409367be",
+              "size": 902,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "871bc0aa242ae41a9e1e509ebdc6289dab2315f8",
+              "size": 540,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.rst",
+              "sha": "56698cf025b6c3f54f495f29d452ed71bb106e4b",
+              "size": 957,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "649d87005a8f37ad7174d072e1662ca47b953165",
+              "size": 11339,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "3f4e88b750ada7e43f7e882a36be38fa22a8988f",
+              "size": 296,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Pipfile",
+              "sha": "d3c527d8d941fb3d162eab8cac44a040488cc1c2",
+              "size": 201,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Pipfile.lock",
+              "sha": "92176cc570659a1ce26d317a7662b876d41e8c81",
+              "size": 10535,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "2636166866e32a35fa17c67f1042f65dc7bf8390",
+              "size": 2626,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "f8c105cb4c4a61a60e6f147d98f9edd4e4d87bf0",
+              "size": 83,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "2525a58ce86d2f3fbaf7a95895c82ca8d1adaa01",
+              "size": 678,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "ce7956c7bf9f23edb97cc88ac681cfd034b05163",
+              "size": 1145,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "6d1279f733322fa855ee60dc8d5102a73a8ed0ee",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/asyncopenstackclient",
+              "sha": "8fa4cb6562119c43714f2678e0a3270ef6a12fea",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/asyncopenstackclient/__init__.py",
+              "sha": "24c034a3e50fb71d25bcab43cfa36f2d8133a14b",
+              "size": 210,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/asyncopenstackclient/auth.py",
+              "sha": "806c3286ecb51aa96a5aeca723f88307f861a2a2",
+              "size": 4040,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/asyncopenstackclient/client.py",
+              "sha": "1db16943f12b512368e9fde9f08ecf706d206ec4",
+              "size": 1980,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/asyncopenstackclient/glance.py",
+              "sha": "0ab419c23bc4eb5252e02d60993337f05e070777",
+              "size": 174,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/asyncopenstackclient/nova.py",
+              "sha": "dd83d3f46a44e94cb262a1527f76183b092de6b7",
+              "size": 1266,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test-requirements.txt",
+              "sha": "2a0eb73373493a8f0a7ec2d36d979117451171da",
+              "size": 25,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "39bedd9af940aad46a785a51f96703fb745d8db3",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_auth.py",
+              "sha": "18158b201e25540663385f8bb5d32fe60d1a205a",
+              "size": 4852,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_client.py",
+              "sha": "fa8463aeb6fe5a6852fc7d44a518d50654dc2860",
+              "size": 3273,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "e54b736cda14c7f38cdf1f0a9517258005c51028",
+              "size": 1480,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA0M2Q4NWYxY2ZkYTJjNjdhMDY5YmE1MTgxMTRmOGNlYzVhYmE4NTlkCnBhcmVudCA4ZWJmYWFjODhmMjQwMGIyYjI2ZTFiOTRkNzgwMTRiNjg2NzY5MDZjCnBhcmVudCBhMzQzZDE5M2YxNGZhNjljNzI4YTJhZTlkMGE2Y2ExOWExMzY3NDdlCmF1dGhvciByamFzdHJ6ZWJza2kgPHJ0Lmphc3RyemVic2tpQGdtYWlsLmNvbT4gMTUyNTk1ODczMiArMDIwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE1MjU5NTg3MzIgKzAyMDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzQmNCQUFCQ0FBUUJRSmE5RWhNQ1JCSzdoajRPdjNySXdBQWRISUlBR0hWQmVJaWc1WDdjT2Z3aXFwbkFITkUKIGI3ZjNUd0dOTjB5Q3ZmRUs0aWRnSEpIOTdXTnhKckxCWWZaOUtaM0dEVDI0QnFJUnZMTjJvUHp5MncrcjNCUHEKIFVPT3o2Y256cGowWXBjMlJ3b3N0R3FVV3psUS9sMlRmOE9zaE4zZlIrTkx5TlVFWmlyKzR5U0drTkpmdmd6WmgKIEJSaHJKRVc4UkJyWUpnNWJlU3BEUjhEQllhazhWWUdWWlFSQVE1M0xtQit3Q0RsSVl6VUVkekhTbVdiK2ZKQm8KIElIV1ZrdFJrY2tnSlhGU29OY3ZtUGJJdURjVGxpemIrNlFEbFdVVkpTUnNDbFZUWmpPN1V6V2VmY1VHa1F5WWYKIDhxWXhGRjZtcjhaMW8rbmRtYWI2amNxTUdrTjBvRldmV3VtWnFjMUpUOFRCR2pKZktPcWpyOTZmSWx5MTUvRT0KID1HMmp4CiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKTWVyZ2UgcHVsbCByZXF1ZXN0ICMyMSBmcm9tIERyZWFtTGFiL2J1Z2ZpeC9hcGlfcm9vdF91cmwKCmZpeCBhcGlfcm9vdF91cmw=",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #21 from DreamLab/bugfix/api_root_url\n\nfix api_root_url",
+          "parents": [
+            {
+              "sha": "8ebfaac88f2400b2b26e1b94d78014b68676906c"
+            },
+            {
+              "sha": "a343d193f14fa69c728a2ae9d0a6ca19a136747e"
+            }
+          ],
+          "sha": "fa51b66dc20aac3f7b84ecc881769c9a03b57dd1",
+          "tree": {
+            "sha": "43d85f1cfda2c67a069ba518114f8cec5aba859d"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "f6885f017992719d2c3b9daa8a4d884fba4866939ffa5703660f099ab1f0e568",
+          "spdx": "Apache-2.0",
+          "text": "                                 Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets \"[]\"\n      replaced with your own identifying information. (Don't include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same \"printed page\" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright 2018 Onet S.A.\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n"
+        },
+        "source_sha256": {
+          "setup.py": "297fc7974d86ea4579607b6a294a4b5fb0431fc71f099b458dc7afcb56a04ba6",
+          "src/asyncopenstackclient/__init__.py": "88d306ef0bba9924dc4f24534b48d806a2429f5f2d60343abd8deb172f5a96a3",
+          "src/asyncopenstackclient/auth.py": "fafbca2792a39a399aa4bf7c0751af34f89f40ba9e54092ff2bccd207a278ae8",
+          "src/asyncopenstackclient/client.py": "98f78f0856525aaba2894994931e1e03e72673400123b99b82d3e5704096c671",
+          "src/asyncopenstackclient/glance.py": "09d98b5a0fd83d166f03260c0b210362a0e2440056ff2530a530b2997b2fa846",
+          "src/asyncopenstackclient/nova.py": "88f8f5a2a0a44bfca7ea81391dfa5ae9372835706ba5c013bfaf56a4bfaf627e",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_auth.py": "c04a38bfd0162b0af846e632a37651cd3d9ddfcfcdf9a670e45604a80ea845f3",
+          "tests/test_client.py": "e3c20e467bbe47b798c2d03bf0ed4ea011dfe95bad4d79ed04cceebf5c63c4b9"
+        },
+        "tree": {
+          "sha": "43d85f1cfda2c67a069ba518114f8cec5aba859d",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "8952763565d8f4c3f9421fe5e7e7b5784e5e279a",
+              "size": 129,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "348154d8892ae429d2249e92720ec36d409367be",
+              "size": 902,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "871bc0aa242ae41a9e1e509ebdc6289dab2315f8",
+              "size": 540,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.rst",
+              "sha": "379e2e067c9e2697c5241da9a9532e3f1734cdce",
+              "size": 1047,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "649d87005a8f37ad7174d072e1662ca47b953165",
+              "size": 11339,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "3f4e88b750ada7e43f7e882a36be38fa22a8988f",
+              "size": 296,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Pipfile",
+              "sha": "d3c527d8d941fb3d162eab8cac44a040488cc1c2",
+              "size": 201,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Pipfile.lock",
+              "sha": "92176cc570659a1ce26d317a7662b876d41e8c81",
+              "size": 10535,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "2636166866e32a35fa17c67f1042f65dc7bf8390",
+              "size": 2626,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "f8c105cb4c4a61a60e6f147d98f9edd4e4d87bf0",
+              "size": 83,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "2525a58ce86d2f3fbaf7a95895c82ca8d1adaa01",
+              "size": 678,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "fdf270406da6a95886c41dfdbe6fcc2882173bd5",
+              "size": 1145,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "09b601bc6d0a8da8a8e0bfff3b313ccfea46c743",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/asyncopenstackclient",
+              "sha": "02fbdb1b27714751a63b58219b893442fec3a460",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/asyncopenstackclient/__init__.py",
+              "sha": "24c034a3e50fb71d25bcab43cfa36f2d8133a14b",
+              "size": 210,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/asyncopenstackclient/auth.py",
+              "sha": "806c3286ecb51aa96a5aeca723f88307f861a2a2",
+              "size": 4040,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/asyncopenstackclient/client.py",
+              "sha": "e1dfd815fe3d360264f0180944e1e9ca2c46660d",
+              "size": 2083,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/asyncopenstackclient/glance.py",
+              "sha": "0ab419c23bc4eb5252e02d60993337f05e070777",
+              "size": 174,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/asyncopenstackclient/nova.py",
+              "sha": "dd83d3f46a44e94cb262a1527f76183b092de6b7",
+              "size": 1266,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test-requirements.txt",
+              "sha": "2a0eb73373493a8f0a7ec2d36d979117451171da",
+              "size": 25,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "46769564dcb6e9e3687be4f2e7e39aa303695035",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_auth.py",
+              "sha": "18158b201e25540663385f8bb5d32fe60d1a205a",
+              "size": 4852,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_client.py",
+              "sha": "d61b1acd39ee3549589a2c5fb7dd72d80055bfc5",
+              "size": 3276,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "e54b736cda14c7f38cdf1f0a9517258005c51028",
+              "size": 1480,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

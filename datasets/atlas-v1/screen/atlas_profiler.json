@@ -1,0 +1,512 @@
+{
+  "change_url": "https://github.com/duboviy/pybenchmark/commit/2a01787094e3f2ee93e42853971cfdcee51060a6",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_unit.py::test_check_memory",
+        "tests/test_unit.py::test_chrome_profiler_context_mgr_smoke",
+        "tests/test_unit.py::test_chrome_profiler_smoke",
+        "tests/test_unit.py::test_cpu_info_detailed",
+        "tests/test_unit.py::test_cpu_info_smoke",
+        "tests/test_unit.py::test_dict_keys",
+        "tests/test_unit.py::test_dict_values",
+        "tests/test_unit.py::test_mem_info_detailed",
+        "tests/test_unit.py::test_mem_info_smoke",
+        "tests/test_unit.py::test_negative",
+        "tests/test_unit.py::test_node_smoke"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 11,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_unit.py::test_check_memory",
+        "tests/test_unit.py::test_chrome_profiler_context_mgr_smoke",
+        "tests/test_unit.py::test_chrome_profiler_smoke",
+        "tests/test_unit.py::test_chrome_profiler_smoke_empty",
+        "tests/test_unit.py::test_cpu_info_detailed",
+        "tests/test_unit.py::test_cpu_info_smoke",
+        "tests/test_unit.py::test_dict_keys",
+        "tests/test_unit.py::test_dict_values",
+        "tests/test_unit.py::test_mem_info_detailed",
+        "tests/test_unit.py::test_mem_info_smoke",
+        "tests/test_unit.py::test_negative",
+        "tests/test_unit.py::test_node_smoke"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 12,
+      "unparseable_files": []
+    }
+  },
+  "id": "atlas_profiler",
+  "inputs": {
+    "base": {
+      "files": {
+        "pybenchmark/__init__.py": "try:                    # py 2\n    from profile import profile, stats, kpystones, pystones\n    from meminfo import MemInfo\n    from cpuinfo import CpuInfo\n    from .gprofiler import GProfiler\nexcept ImportError:     # py 3\n    from .profile import profile, stats, kpystones, pystones\n    from .meminfo import MemInfo\n    from .cpuinfo import CpuInfo\n    from .gprofiler import GProfiler\n",
+        "pybenchmark/cpuinfo.py": "# -*- coding: utf-8 -*-\nimport re\n\n\nclass CpuInfo(object):\n    def __init__(self, path='/proc/cpuinfo'):\n        self.path = path\n\n    def _file_obj(self):\n        return open(self.path, 'r')\n\n    def __str__(self):\n        with self._file_obj() as f:\n            lines = [line.strip() for line in f]\n        return '\\n'.join(lines)\n\n    def __repr__(self):\n        return self.__str__()\n\n    def dict(self):\n        d = {}\n        with self._file_obj() as f:\n            f = f.read()\n            processor_section_matches = [m for m in re.finditer(r'^processor.*:', f, re.MULTILINE)]\n            p = processor_section_matches\n            processor_section_ranges = [(p[i].start(), p[i + 1].start()) for i in range(len(p) - 1)] + [\n                (p[-1].start(), -1)]\n            processor_sections = [f[r[0]:r[1]] for r in processor_section_ranges]\n            for s in processor_sections:\n                cpu_info = dict([map(str.strip, line.split(':')) for line in s.splitlines() if line.strip()])\n                d[cpu_info['processor']] = cpu_info\n        return d\n\n    def search(self, regex):\n        with self._file_obj() as f:\n            matcher = re.compile(regex, re.IGNORECASE)\n            match = list(filter(matcher.match, f))\n        return match",
+        "pybenchmark/gprofiler.py": "\"\"\"\nModule for visualizing Python code profiles using the Chrome developer tools.\nExample usage:\n>>> profiler = Profiler()\n>>> profiler.start()\n>>> my_expensive_code()\n>>> profiler.stop()\n>>> with open('my.cpuprofile', 'w') as f:\n...    f.write(profiler.output())\n\nIn a gevented environnment, context switches can make things confusing. Data\ncollection can be limited to a single greenlet by passing\n>>> profiler = Profiler(target_greenlet = gevent.getcurrent())\n\"\"\"\nimport os\nimport sys\nimport json\nimport timeit\n\ntry:\n    import gevent\nexcept ImportError:\n    gevent = None\n\n\nclass Node(object):\n\n    def __init__(self, name, id_):\n        self.name = name\n        self.id_ = id_\n        self.children = {}\n        self.hitCount = 1\n\n    def serialize(self):\n        res = {\n            'functionName': self.name,\n            'hitCount': self.hitCount,\n            'children': [c.serialize() for c in self.children.values()],\n            'scriptId': '1',\n            'url': '',\n            'lineNumber': 1,\n            'columnNumber': 1,\n            'deoptReason': '',\n            'id': self.id_,\n            'callUID': self.id_\n        }\n        return res\n\n    def add(self, frames, id_gen):\n        if not frames:\n            self.hitCount += 1\n            return\n        head = frames[0]\n        child = self.children.get(head)\n        if child is None:\n            child = Node(name=head, id_=id_gen())\n            self.children[head] = child\n        child.add(frames[1:], id_gen)\n\n\nclass GProfiler(object):\n\n    def __init__(self, target_greenlet=None, interval=0.0001):\n        self.target_greenlet_id = (\n            id(target_greenlet) if target_greenlet else None)\n        self.interval = interval\n        self.started = None\n        self.last_profile = None\n        self.root = Node('head', 1)\n        self.nextId = 1\n        self.samples = []\n        self.timestamps = []\n\n    def _id_generator(self):\n        self.nextId += 1\n        return self.nextId\n\n    def _profile(self, frame, event, arg):\n        if event == 'call':\n            self._record_frame(frame.f_back)\n\n    def _record_frame(self, frame):\n        if self.target_greenlet_id and id(gevent.getcurrent()) != self.target_greenlet_id:\n            return\n        now = timeit.default_timer()\n        if self.last_profile is not None:\n            if now - self.last_profile < self.interval:\n                return\n        self.last_profile = now\n        self.timestamps.append(int(1e6 * now))\n        stack = []\n        while frame is not None:\n            stack.append(self._format_frame(frame))\n            frame = frame.f_back\n        stack.reverse()\n        self.root.add(stack, self._id_generator)\n        self.samples.append(self.nextId)\n\n    def _format_frame(self, frame):\n        return '{}({})'.format(frame.f_code.co_name,\n                               frame.f_globals.get('__name__'))\n\n    def output(self):\n        if self.samples:\n            data = {\n                'startTime': self.started,\n                'endTime': 0.000001 * self.timestamps[-1],\n                'timestamps': self.timestamps,\n                'samples': self.samples,\n                'head': self.root.serialize()\n            }\n        else:\n            data = {}\n        return json.dumps(data)\n\n    def start(self):\n        sys.setprofile(self._profile)\n        if not self.started:\n            self.started = timeit.default_timer()\n\n    def stop(self):\n        sys.setprofile(None)\n\n    def __enter__(self):\n        sys.setprofile(self._profile)\n        self.started = timeit.default_timer()\n\n    def __exit__(self, type, value, traceback):\n        sys.setprofile(None)\n        filename = './pybenchmark_%s_.cpuprofile' % os.getpid()\n        with open(filename, 'w') as f:\n            f.write(self.output())\n            print((\"Written profile file '%s'.\" % (filename)))\n",
+        "pybenchmark/meminfo.py": "# -*- coding: utf-8 -*-\nimport re\n\n\nclass MemInfo(object):\n    def __init__(self, path='/proc/meminfo'):\n        self.path = path\n\n    def _file_obj(self):\n        return open(self.path, 'r')\n\n    def __str__(self):\n        with self._file_obj() as f:\n            lines = [line.strip() for line in f]\n        return '\\n'.join(lines)\n\n    __repr__ = __str__\n\n    def dict(self):\n        with self._file_obj() as f:\n            d = dict(x.strip().split(None, 1) for x in f)\n            d = {key.strip(':'): item.strip() for key, item in d.items()}\n        return d\n\n    def search(self, regex):\n        with self._file_obj() as f:\n            matcher = re.compile(regex, re.IGNORECASE)\n            return [k for k in f if matcher.match(k)]\n\n    def get(self, string):\n        with self._file_obj() as f:\n            for item in f:\n                line = item.strip()\n                if line.startswith(string):\n                    match = re.findall(r'([0-9]+)\\s', line)\n                    return int(match[0])\n",
+        "pybenchmark/profile.py": "\"\"\" A benchmark utility used in speed/performance tests. \"\"\"\nfrom os import getpid\nfrom test import pystone            # native python-core \"PYSTONE\" Benchmark Program\nfrom timeit import default_timer as timer\n\nfrom psutil import Process\n\n\n# The result is a number of pystones per second the computer is able to perform,\n# and the time used to perform the benchmark, result depends on the hardware.\nbenchtime, pystones = pystone.pystones()\nkpystones = pystones / 1000.0\nstats = {}\n\n\n# pylint: disable-msg=W0102\ndef profile(name='stats', _stats=stats):\n    \"\"\"Calculates a duration (wall clock time, not the CPU time) and a memory size.\"\"\"\n    def _profile(function):\n        def __profile(*args, **kw):\n            start_time = timer()\n            start_memory = _get_memory_usage()\n            try:\n                return function(*args, **kw)\n            finally:\n                total = timer() - start_time\n                kstones = _seconds_to_kpystones(total)\n                memory = _get_memory_usage() - start_memory\n                _stats[name] = {'time': total,\n                                'kstones': kstones,\n                                'memory': memory}\n        return __profile\n    return _profile\n\n\ndef _seconds_to_kpystones(seconds):\n    \"\"\" Return pystones amount of time performing operations. \"\"\"\n    return (pystones * seconds) / 1000\n\n\ndef _get_memory_usage():\n    \"\"\" Return the memory resident set size (top->RES) usage in bytes. \"\"\"\n    process = Process(getpid())\n    mem = process.memory_info().rss\n    return mem\n",
+        "setup.py": "from distutils.core import setup\nsetup(\n  name = 'pybenchmark',\n  packages = ['pybenchmark'], # this must be the same as the name above\n  version = '0.0.3',\n  description = 'A benchmark utility used in performance tests.',\n  author = 'Eugene Duboviy',\n  author_email = 'eugene.dubovoy@gmail.com',\n  url = 'https://github.com/duboviy/pybenchmark', # use the URL to the github repo\n  download_url = 'https://github.com/duboviy/pybenchmark/tarball/0.0.3', # I'll explain this in a second\n  keywords = ['benchmark', 'performance', 'testing'], # arbitrary keywords\n  classifiers = [],\n)\n",
+        "tests/test_unit.py": "import os\nimport sys\nimport time\nimport json\nimport numbers\nimport operator\nimport platform\nfrom test.pystone import main as my_expensive_code\n\nfrom nose.tools import with_setup\n\nfrom pybenchmark import profile, stats, kpystones, CpuInfo, MemInfo, GProfiler\nfrom pybenchmark.gprofiler import Node\n\n\nPOSITIVE_BENCHMARK_TIME = 0.1  # sec\n\n\ndef setup_positive_fixture():\n    # callable that will be decorated and measured below\n    some_code = lambda: time.sleep(POSITIVE_BENCHMARK_TIME)\n    decorated = profile('test')(some_code)  # a la-carte decoration\n    return_value = decorated()  # actual run/call of decorated callable\n\n\ndef setup_negative_fixture():\n    # callable that will be decorated and measured below\n    some_code = lambda: None\n    decorated = profile('test_neg')(some_code)  # a la-carte decoration\n    return_value = decorated()  # actual run/call of decorated callable\n\n\ndef setup_memory_fixture():\n    # callable that will be decorated and measured below\n    some_code = lambda: [[]] * 100000\n    decorated = profile('test_neg')(some_code)  # a la-carte decoration\n    return_value = decorated()  # actual run/call of decorated callable\n\n\n@with_setup(setup_positive_fixture)\ndef test_dict_keys():\n    assert 'test' in stats\n    assert isinstance(stats['test'], dict)\n    assert 'time' in stats['test']\n    assert 'kstones' in stats['test']\n    assert 'memory' in stats['test']\n\n\n@with_setup(setup_positive_fixture)\ndef test_dict_values():\n    assert isinstance(stats['test']['time'], float)\n    assert isinstance(stats['test']['kstones'], float)\n    assert isinstance(stats['test']['memory'], numbers.Real)\n    assert stats['test']['time'] > 0\n    assert abs((kpystones * POSITIVE_BENCHMARK_TIME) - stats['test']['kstones']) < (kpystones / 10)\n    assert stats['test']['memory'] >= 0\n\n\n@with_setup(setup_negative_fixture)\ndef test_negative():\n    assert isinstance(stats['test_neg']['time'], float)\n    assert isinstance(stats['test_neg']['kstones'], float)\n    assert isinstance(stats['test_neg']['memory'], numbers.Real)\n    assert stats['test_neg']['time'] > 0\n    assert stats['test_neg']['kstones'] < kpystones / 100\n    assert stats['test_neg']['memory'] >= 0\n\n\n@with_setup(setup_memory_fixture)\ndef test_check_memory():\n    assert isinstance(stats['test_neg']['time'], float)\n    assert isinstance(stats['test_neg']['kstones'], float)\n    assert isinstance(stats['test_neg']['memory'], numbers.Real)\n    assert stats['test_neg']['time'] > 0\n    assert stats['test_neg']['kstones'] > 0\n\n    is_pypy = '__pypy__' in sys.builtin_module_names\n    op = operator.ge if is_pypy else operator.gt\n    assert op(stats['test_neg']['memory'], 0)\n\n\ndef test_cpu_info_smoke():\n    if platform.system() == 'Windows':\n        cpu_info_stub = './tests/stubs/cpu'\n        cpu = CpuInfo(cpu_info_stub)\n    else:\n        cpu = CpuInfo()\n    assert cpu.__str__()\n    assert cpu.__repr__()\n    assert cpu.dict().keys()\n    assert cpu.search('CPU Mhz')\n\n\ndef test_mem_info_smoke():\n    if platform.system() == 'Windows':\n        mem_info_stub = './tests/stubs/mem'\n        mem = MemInfo(mem_info_stub)\n    else:\n        mem = MemInfo()\n    assert mem.__str__()\n    assert mem.__repr__()\n    assert mem.dict().keys()\n    assert mem.search('Swap')\n    assert mem.get('Inactive(anon)')\n\n\ndef test_cpu_info_detailed():\n    cpu_info_stub = './tests/stubs/cpu'\n    cpu = CpuInfo(cpu_info_stub)\n    content = '\\n'.join(line.strip() for line in open(cpu_info_stub, 'r'))\n    assert cpu.__str__() == cpu.__repr__() == content\n    assert cpu.dict().keys()\n    assert int(cpu.dict()['1']['cpu cores']) == 2\n    assert len(cpu.search('CPU Mhz')) == 4\n\n\ndef test_mem_info_detailed():\n    mem_info_stub = './tests/stubs/mem'\n    mem = MemInfo(mem_info_stub)\n    content = '\\n'.join(line.strip() for line in open(mem_info_stub, 'r'))\n    assert mem.__str__() == mem.__repr__() == content\n    assert mem.dict().keys()\n    assert mem.dict()['Active(anon)'] == '1794356 kB'\n    assert len(mem.search('Swap')) == 3\n    assert mem.get('Inactive(anon)') == 492656\n\n\ndef test_chrome_profiler_smoke():\n    profiler = GProfiler()\n    profiler.start()\n    my_expensive_code()\n    profiler.stop()\n\n    assert isinstance(profiler.output(), str)\n    assert profiler.output() != json.dumps({})\n    assert 'startTime' in profiler.output()\n    assert 'endTime' in profiler.output()\n    assert 'timestamps' in profiler.output()\n    assert 'samples' in profiler.output()\n    assert 'head' in profiler.output()\n\n\ndef test_node_smoke():\n    root = Node('head', 1)\n    id_gen = GProfiler()._id_generator\n    root.add(['1', '2'], id_gen)\n    data = root.serialize()\n\n    assert isinstance(data, dict)\n    assert 'functionName' in data\n    assert 'hitCount' in data\n    assert 'children' in data\n    assert 'scriptId' in data\n    assert 'lineNumber' in data\n    assert 'columnNumber' in data\n    assert 'deoptReason' in data\n    assert 'id' in data\n    assert 'callUID' in data\n    assert isinstance(data['children'], list)\n\n\ndef test_chrome_profiler_context_mgr_smoke():\n    with GProfiler():\n        my_expensive_code()\n\n    filename = './pybenchmark_%s_.cpuprofile' % os.getpid()\n    assert os.path.isfile(filename)\n"
+      }
+    },
+    "head": {
+      "files": {
+        "pybenchmark/__init__.py": "try:                    # py 2\n    from profile import profile, stats, kpystones, pystones\n    from meminfo import MemInfo\n    from cpuinfo import CpuInfo\n    from .gprofiler import GProfiler\nexcept ImportError:     # py 3\n    from .profile import profile, stats, kpystones, pystones\n    from .meminfo import MemInfo\n    from .cpuinfo import CpuInfo\n    from .gprofiler import GProfiler\n",
+        "pybenchmark/cpuinfo.py": "# -*- coding: utf-8 -*-\nimport re\n\n\nclass CpuInfo(object):\n    def __init__(self, path='/proc/cpuinfo'):\n        self.path = path\n\n    def _file_obj(self):\n        return open(self.path, 'r')\n\n    def __str__(self):\n        with self._file_obj() as f:\n            lines = [line.strip() for line in f]\n        return '\\n'.join(lines)\n\n    def __repr__(self):\n        return self.__str__()\n\n    def dict(self):\n        d = {}\n        with self._file_obj() as f:\n            f = f.read()\n            processor_section_matches = [m for m in re.finditer(r'^processor.*:', f, re.MULTILINE)]\n            p = processor_section_matches\n            processor_section_ranges = [(p[i].start(), p[i + 1].start()) for i in range(len(p) - 1)] + [\n                (p[-1].start(), -1)]\n            processor_sections = [f[r[0]:r[1]] for r in processor_section_ranges]\n            for s in processor_sections:\n                cpu_info = dict([map(str.strip, line.split(':')) for line in s.splitlines() if line.strip()])\n                d[cpu_info['processor']] = cpu_info\n        return d\n\n    def search(self, regex):\n        with self._file_obj() as f:\n            matcher = re.compile(regex, re.IGNORECASE)\n            match = list(filter(matcher.match, f))\n        return match",
+        "pybenchmark/gprofiler.py": "\"\"\"\nModule for visualizing Python code profiles using the Chrome developer tools.\nExample usage:\n>>> profiler = Profiler()\n>>> profiler.start()\n>>> my_expensive_code()\n>>> profiler.stop()\n>>> with open('my.cpuprofile', 'w') as f:\n...    f.write(profiler.output())\n\nIn a gevented environnment, context switches can make things confusing. Data\ncollection can be limited to a single greenlet by passing\n>>> profiler = Profiler(target_greenlet = gevent.getcurrent())\n\"\"\"\nimport os\nimport sys\nimport json\nimport timeit\n\ntry:\n    import gevent\nexcept ImportError:\n    gevent = None\n\n\nclass Node(object):\n\n    def __init__(self, name, id_):\n        self.name = name\n        self.id_ = id_\n        self.children = {}\n        self.hitCount = 1\n\n    def serialize(self):\n        res = {\n            'functionName': self.name,\n            'hitCount': self.hitCount,\n            'children': [c.serialize() for c in self.children.values()],\n            'scriptId': '1',\n            'url': '',\n            'lineNumber': 1,\n            'columnNumber': 1,\n            'deoptReason': '',\n            'id': self.id_,\n            'callUID': self.id_\n        }\n        return res\n\n    def add(self, frames, id_gen):\n        if not frames:\n            self.hitCount += 1\n            return\n        head = frames[0]\n        child = self.children.get(head)\n        if child is None:\n            child = Node(name=head, id_=id_gen())\n            self.children[head] = child\n        child.add(frames[1:], id_gen)\n\n\nclass GProfiler(object):\n\n    def __init__(self, target_greenlet=None, interval=0.0001):\n        self.target_greenlet_id = (\n            id(target_greenlet) if target_greenlet else None)\n        self.interval = interval\n        self.started = None\n        self.last_profile = None\n        self.root = Node('head', 1)\n        self.nextId = 1\n        self.samples = []\n        self.timestamps = []\n\n    def _id_generator(self):\n        self.nextId += 1\n        return self.nextId\n\n    def _profile(self, frame, event, arg):\n        if event == 'call':\n            self._record_frame(frame.f_back)\n\n    def _record_frame(self, frame):\n        if self.target_greenlet_id and id(gevent.getcurrent()) != self.target_greenlet_id:\n            return\n        now = timeit.default_timer()\n        if self.last_profile is not None:\n            if now - self.last_profile < self.interval:\n                return\n        self.last_profile = now\n        self.timestamps.append(int(1e6 * now))\n        stack = []\n        while frame is not None:\n            stack.append(self._format_frame(frame))\n            frame = frame.f_back\n        stack.reverse()\n        self.root.add(stack, self._id_generator)\n        self.samples.append(self.nextId)\n\n    def _format_frame(self, frame):\n        return '{}({})'.format(frame.f_code.co_name,\n                               frame.f_globals.get('__name__'))\n\n    def output(self):\n        if self.samples:\n            data = {\n                'startTime': self.started,\n                'endTime': 0.000001 * self.timestamps[-1],\n                'timestamps': self.timestamps,\n                'samples': self.samples,\n                'head': self.root.serialize()\n            }\n        else:\n            data = {}\n        return json.dumps(data)\n\n    def start(self):\n        sys.setprofile(self._profile)\n        self.started = timeit.default_timer()\n        print(\"# Running in profile mode. #\")\n\n    def stop(self):\n        sys.setprofile(None)\n        print(\"# Profile mode stopped. #\")\n\n    def __enter__(self):\n        self.start()\n        return self\n\n    def __exit__(self, type, value, traceback):\n        self.stop()\n        filename = './pybenchmark_%s_.cpuprofile' % os.getpid()\n        with open(filename, 'w') as f:\n            f.write(self.output())\n            print((\"Written profile file '%s'.\" % (filename)))\n",
+        "pybenchmark/meminfo.py": "# -*- coding: utf-8 -*-\nimport re\n\n\nclass MemInfo(object):\n    def __init__(self, path='/proc/meminfo'):\n        self.path = path\n\n    def _file_obj(self):\n        return open(self.path, 'r')\n\n    def __str__(self):\n        with self._file_obj() as f:\n            lines = [line.strip() for line in f]\n        return '\\n'.join(lines)\n\n    __repr__ = __str__\n\n    def dict(self):\n        with self._file_obj() as f:\n            d = dict(x.strip().split(None, 1) for x in f)\n            d = {key.strip(':'): item.strip() for key, item in d.items()}\n        return d\n\n    def search(self, regex):\n        with self._file_obj() as f:\n            matcher = re.compile(regex, re.IGNORECASE)\n            return [k for k in f if matcher.match(k)]\n\n    def get(self, string):\n        with self._file_obj() as f:\n            for item in f:\n                line = item.strip()\n                if line.startswith(string):\n                    match = re.findall(r'([0-9]+)\\s', line)\n                    return int(match[0])\n",
+        "pybenchmark/profile.py": "\"\"\" A benchmark utility used in speed/performance tests. \"\"\"\nfrom os import getpid\nfrom test import pystone            # native python-core \"PYSTONE\" Benchmark Program\nfrom timeit import default_timer as timer\n\nfrom psutil import Process\n\n\n# The result is a number of pystones per second the computer is able to perform,\n# and the time used to perform the benchmark, result depends on the hardware.\nbenchtime, pystones = pystone.pystones()\nkpystones = pystones / 1000.0\nstats = {}\n\n\n# pylint: disable-msg=W0102\ndef profile(name='stats', _stats=stats):\n    \"\"\"Calculates a duration (wall clock time, not the CPU time) and a memory size.\"\"\"\n    def _profile(function):\n        def __profile(*args, **kw):\n            start_time = timer()\n            start_memory = _get_memory_usage()\n            try:\n                return function(*args, **kw)\n            finally:\n                total = timer() - start_time\n                kstones = _seconds_to_kpystones(total)\n                memory = _get_memory_usage() - start_memory\n                _stats[name] = {'time': total,\n                                'kstones': kstones,\n                                'memory': memory}\n        return __profile\n    return _profile\n\n\ndef _seconds_to_kpystones(seconds):\n    \"\"\" Return pystones amount of time performing operations. \"\"\"\n    return (pystones * seconds) / 1000\n\n\ndef _get_memory_usage():\n    \"\"\" Return the memory resident set size (top->RES) usage in bytes. \"\"\"\n    process = Process(getpid())\n    mem = process.memory_info().rss\n    return mem\n",
+        "setup.py": "from distutils.core import setup\nsetup(\n  name = 'pybenchmark',\n  packages = ['pybenchmark'], # this must be the same as the name above\n  version = '0.0.3',\n  description = 'A benchmark utility used in performance tests.',\n  author = 'Eugene Duboviy',\n  author_email = 'eugene.dubovoy@gmail.com',\n  url = 'https://github.com/duboviy/pybenchmark', # use the URL to the github repo\n  download_url = 'https://github.com/duboviy/pybenchmark/tarball/0.0.3', # I'll explain this in a second\n  keywords = ['benchmark', 'performance', 'testing'], # arbitrary keywords\n  classifiers = [],\n)\n",
+        "tests/test_unit.py": "import os\nimport sys\nimport time\nimport json\nimport numbers\nimport operator\nimport platform\nfrom test.pystone import main as my_expensive_code\n\nfrom nose.tools import with_setup\n\nfrom pybenchmark import profile, stats, kpystones, CpuInfo, MemInfo, GProfiler\nfrom pybenchmark.gprofiler import Node\n\n\nPOSITIVE_BENCHMARK_TIME = 0.1  # sec\n\n\ndef setup_positive_fixture():\n    # callable that will be decorated and measured below\n    some_code = lambda: time.sleep(POSITIVE_BENCHMARK_TIME)\n    decorated = profile('test')(some_code)  # a la-carte decoration\n    return_value = decorated()  # actual run/call of decorated callable\n\n\ndef setup_negative_fixture():\n    # callable that will be decorated and measured below\n    some_code = lambda: None\n    decorated = profile('test_neg')(some_code)  # a la-carte decoration\n    return_value = decorated()  # actual run/call of decorated callable\n\n\ndef setup_memory_fixture():\n    # callable that will be decorated and measured below\n    some_code = lambda: [[]] * 100000\n    decorated = profile('test_neg')(some_code)  # a la-carte decoration\n    return_value = decorated()  # actual run/call of decorated callable\n\n\n@with_setup(setup_positive_fixture)\ndef test_dict_keys():\n    assert 'test' in stats\n    assert isinstance(stats['test'], dict)\n    assert 'time' in stats['test']\n    assert 'kstones' in stats['test']\n    assert 'memory' in stats['test']\n\n\n@with_setup(setup_positive_fixture)\ndef test_dict_values():\n    assert isinstance(stats['test']['time'], float)\n    assert isinstance(stats['test']['kstones'], float)\n    assert isinstance(stats['test']['memory'], numbers.Real)\n    assert stats['test']['time'] > 0\n    assert abs((kpystones * POSITIVE_BENCHMARK_TIME) - stats['test']['kstones']) < (kpystones / 10)\n    assert stats['test']['memory'] >= 0\n\n\n@with_setup(setup_negative_fixture)\ndef test_negative():\n    assert isinstance(stats['test_neg']['time'], float)\n    assert isinstance(stats['test_neg']['kstones'], float)\n    assert isinstance(stats['test_neg']['memory'], numbers.Real)\n    assert stats['test_neg']['time'] > 0\n    assert stats['test_neg']['kstones'] < kpystones / 100\n    assert stats['test_neg']['memory'] >= 0\n\n\n@with_setup(setup_memory_fixture)\ndef test_check_memory():\n    assert isinstance(stats['test_neg']['time'], float)\n    assert isinstance(stats['test_neg']['kstones'], float)\n    assert isinstance(stats['test_neg']['memory'], numbers.Real)\n    assert stats['test_neg']['time'] > 0\n    assert stats['test_neg']['kstones'] > 0\n\n    is_pypy = '__pypy__' in sys.builtin_module_names\n    op = operator.ge if is_pypy else operator.gt\n    assert op(stats['test_neg']['memory'], 0)\n\n\ndef test_cpu_info_smoke():\n    if platform.system() == 'Windows':\n        cpu_info_stub = './tests/stubs/cpu'\n        cpu = CpuInfo(cpu_info_stub)\n    else:\n        cpu = CpuInfo()\n    assert cpu.__str__()\n    assert cpu.__repr__()\n    assert cpu.dict().keys()\n    assert cpu.search('CPU Mhz')\n\n\ndef test_mem_info_smoke():\n    if platform.system() == 'Windows':\n        mem_info_stub = './tests/stubs/mem'\n        mem = MemInfo(mem_info_stub)\n    else:\n        mem = MemInfo()\n    assert mem.__str__()\n    assert mem.__repr__()\n    assert mem.dict().keys()\n    assert mem.search('Swap')\n    assert mem.get('Inactive(anon)')\n\n\ndef test_cpu_info_detailed():\n    cpu_info_stub = './tests/stubs/cpu'\n    cpu = CpuInfo(cpu_info_stub)\n    content = '\\n'.join(line.strip() for line in open(cpu_info_stub, 'r'))\n    assert cpu.__str__() == cpu.__repr__() == content\n    assert cpu.dict().keys()\n    assert int(cpu.dict()['1']['cpu cores']) == 2\n    assert len(cpu.search('CPU Mhz')) == 4\n\n\ndef test_mem_info_detailed():\n    mem_info_stub = './tests/stubs/mem'\n    mem = MemInfo(mem_info_stub)\n    content = '\\n'.join(line.strip() for line in open(mem_info_stub, 'r'))\n    assert mem.__str__() == mem.__repr__() == content\n    assert mem.dict().keys()\n    assert mem.dict()['Active(anon)'] == '1794356 kB'\n    assert len(mem.search('Swap')) == 3\n    assert mem.get('Inactive(anon)') == 492656\n\n\ndef test_chrome_profiler_smoke():\n    profiler = GProfiler()\n    profiler.start()\n    my_expensive_code()\n    profiler.stop()\n\n    assert isinstance(profiler.output(), str)\n    assert profiler.output() != json.dumps({})\n    assert 'startTime' in profiler.output()\n    assert 'endTime' in profiler.output()\n    assert 'timestamps' in profiler.output()\n    assert 'samples' in profiler.output()\n    assert 'head' in profiler.output()\n\n\ndef test_chrome_profiler_smoke_empty():\n    profiler = GProfiler()\n    profiler.start()\n    profiler.stop()\n    assert isinstance(profiler.output(), str)\n\n\ndef test_node_smoke():\n    root = Node('head', 1)\n    id_gen = GProfiler()._id_generator\n    root.add(['1', '2'], id_gen)\n    data = root.serialize()\n\n    assert isinstance(data, dict)\n    assert 'functionName' in data\n    assert 'hitCount' in data\n    assert 'children' in data\n    assert 'scriptId' in data\n    assert 'lineNumber' in data\n    assert 'columnNumber' in data\n    assert 'deoptReason' in data\n    assert 'id' in data\n    assert 'callUID' in data\n    assert isinstance(data['children'], list)\n\n\ndef test_chrome_profiler_context_mgr_smoke():\n    with GProfiler() as profiler:\n        my_expensive_code()\n\n    filename = './pybenchmark_%s_.cpuprofile' % os.getpid()\n    assert os.path.isfile(filename)\n\n    assert isinstance(profiler.output(), str)\n    assert profiler.output() != json.dumps({})\n    assert 'startTime' in profiler.output()\n    assert 'endTime' in profiler.output()\n    assert 'timestamps' in profiler.output()\n    assert 'samples' in profiler.output()\n    assert 'head' in profiler.output()\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "duboviy/pybenchmark",
+  "repository_url": "https://github.com/duboviy/pybenchmark",
+  "review_data": {
+    "base": {
+      "requirements.txt": "psutil\n",
+      "setup.cfg": "[metadata]\ndescription-file = README.md\n",
+      "tests/stubs/cpu": "processor\t: 0\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 42\nmodel name\t: Intel(R) Core(TM) i3-2130 CPU @ 3.40GHz\nstepping\t: 7\nmicrocode\t: 0x28\ncpu MHz\t\t: 1600.257\ncache size\t: 3072 KB\nphysical id\t: 0\nsiblings\t: 4\ncore id\t\t: 0\ncpu cores\t: 2\napicid\t\t: 0\ninitial apicid\t: 0\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 13\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx rdtscp lm constant_tsc arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc aperfmperf eagerfpu pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 cx16 xtpr pdcm pcid sse4_1 sse4_2 popcnt tsc_deadline_timer xsave avx lahf_lm arat epb xsaveopt pln pts dtherm tpr_shadow vnmi flexpriority ept vpid\nbogomips\t: 6784.56\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 36 bits physical, 48 bits virtual\npower management:\n\nprocessor\t: 1\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 42\nmodel name\t: Intel(R) Core(TM) i3-2130 CPU @ 3.40GHz\nstepping\t: 7\nmicrocode\t: 0x28\ncpu MHz\t\t: 1600.523\ncache size\t: 3072 KB\nphysical id\t: 0\nsiblings\t: 4\ncore id\t\t: 1\ncpu cores\t: 2\napicid\t\t: 2\ninitial apicid\t: 2\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 13\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx rdtscp lm constant_tsc arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc aperfmperf eagerfpu pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 cx16 xtpr pdcm pcid sse4_1 sse4_2 popcnt tsc_deadline_timer xsave avx lahf_lm arat epb xsaveopt pln pts dtherm tpr_shadow vnmi flexpriority ept vpid\nbogomips\t: 6784.56\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 36 bits physical, 48 bits virtual\npower management:\n\nprocessor\t: 2\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 42\nmodel name\t: Intel(R) Core(TM) i3-2130 CPU @ 3.40GHz\nstepping\t: 7\nmicrocode\t: 0x28\ncpu MHz\t\t: 1595.476\ncache size\t: 3072 KB\nphysical id\t: 0\nsiblings\t: 4\ncore id\t\t: 0\ncpu cores\t: 2\napicid\t\t: 1\ninitial apicid\t: 1\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 13\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx rdtscp lm constant_tsc arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc aperfmperf eagerfpu pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 cx16 xtpr pdcm pcid sse4_1 sse4_2 popcnt tsc_deadline_timer xsave avx lahf_lm arat epb xsaveopt pln pts dtherm tpr_shadow vnmi flexpriority ept vpid\nbogomips\t: 6784.56\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 36 bits physical, 48 bits virtual\npower management:\n\nprocessor\t: 3\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 42\nmodel name\t: Intel(R) Core(TM) i3-2130 CPU @ 3.40GHz\nstepping\t: 7\nmicrocode\t: 0x28\ncpu MHz\t\t: 1599.062\ncache size\t: 3072 KB\nphysical id\t: 0\nsiblings\t: 4\ncore id\t\t: 1\ncpu cores\t: 2\napicid\t\t: 3\ninitial apicid\t: 3\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 13\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx rdtscp lm constant_tsc arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc aperfmperf eagerfpu pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 cx16 xtpr pdcm pcid sse4_1 sse4_2 popcnt tsc_deadline_timer xsave avx lahf_lm arat epb xsaveopt pln pts dtherm tpr_shadow vnmi flexpriority ept vpid\nbogomips\t: 6784.56\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 36 bits physical, 48 bits virtual\n",
+      "tests/stubs/mem": "MemTotal:        8092460 kB\nMemFree:          499880 kB\nMemAvailable:    5454920 kB\nBuffers:          219088 kB\nCached:          4980040 kB\nSwapCached:         7576 kB\nActive:          5647392 kB\nInactive:        1628708 kB\nActive(anon):    1794356 kB\nInactive(anon):   492656 kB\nActive(file):    3853036 kB\nInactive(file):  1136052 kB\nUnevictable:         200 kB\nMlocked:             200 kB\nSwapTotal:      16776188 kB\nSwapFree:       16639112 kB\nDirty:               172 kB\nWriteback:             0 kB\nAnonPages:       2070440 kB\nMapped:           204800 kB\nShmem:            210036 kB\nSlab:             247884 kB\nSReclaimable:     219356 kB\nSUnreclaim:        28528 kB\nKernelStack:        4144 kB\nPageTables:        11904 kB\nNFS_Unstable:          0 kB\nBounce:                0 kB\nWritebackTmp:          0 kB\nCommitLimit:    20822416 kB\nCommitted_AS:    3317504 kB\nVmallocTotal:   34359738367 kB\nVmallocUsed:      362844 kB\nVmallocChunk:   34359347296 kB\nHardwareCorrupted:     0 kB\nAnonHugePages:         0 kB\nHugePages_Total:       0\nHugePages_Free:        0\nHugePages_Rsvd:        0\nHugePages_Surp:        0\nHugepagesize:       2048 kB\nDirectMap4k:       83644 kB\nDirectMap2M:     8202240 kB\n",
+      "tox.ini": "[tox]\nenvlist = py27,py33,py34,py35,py36"
+    },
+    "head": {
+      "requirements.txt": "psutil\n",
+      "setup.cfg": "[metadata]\ndescription-file = README.md\n",
+      "tests/stubs/cpu": "processor\t: 0\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 42\nmodel name\t: Intel(R) Core(TM) i3-2130 CPU @ 3.40GHz\nstepping\t: 7\nmicrocode\t: 0x28\ncpu MHz\t\t: 1600.257\ncache size\t: 3072 KB\nphysical id\t: 0\nsiblings\t: 4\ncore id\t\t: 0\ncpu cores\t: 2\napicid\t\t: 0\ninitial apicid\t: 0\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 13\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx rdtscp lm constant_tsc arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc aperfmperf eagerfpu pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 cx16 xtpr pdcm pcid sse4_1 sse4_2 popcnt tsc_deadline_timer xsave avx lahf_lm arat epb xsaveopt pln pts dtherm tpr_shadow vnmi flexpriority ept vpid\nbogomips\t: 6784.56\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 36 bits physical, 48 bits virtual\npower management:\n\nprocessor\t: 1\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 42\nmodel name\t: Intel(R) Core(TM) i3-2130 CPU @ 3.40GHz\nstepping\t: 7\nmicrocode\t: 0x28\ncpu MHz\t\t: 1600.523\ncache size\t: 3072 KB\nphysical id\t: 0\nsiblings\t: 4\ncore id\t\t: 1\ncpu cores\t: 2\napicid\t\t: 2\ninitial apicid\t: 2\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 13\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx rdtscp lm constant_tsc arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc aperfmperf eagerfpu pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 cx16 xtpr pdcm pcid sse4_1 sse4_2 popcnt tsc_deadline_timer xsave avx lahf_lm arat epb xsaveopt pln pts dtherm tpr_shadow vnmi flexpriority ept vpid\nbogomips\t: 6784.56\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 36 bits physical, 48 bits virtual\npower management:\n\nprocessor\t: 2\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 42\nmodel name\t: Intel(R) Core(TM) i3-2130 CPU @ 3.40GHz\nstepping\t: 7\nmicrocode\t: 0x28\ncpu MHz\t\t: 1595.476\ncache size\t: 3072 KB\nphysical id\t: 0\nsiblings\t: 4\ncore id\t\t: 0\ncpu cores\t: 2\napicid\t\t: 1\ninitial apicid\t: 1\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 13\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx rdtscp lm constant_tsc arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc aperfmperf eagerfpu pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 cx16 xtpr pdcm pcid sse4_1 sse4_2 popcnt tsc_deadline_timer xsave avx lahf_lm arat epb xsaveopt pln pts dtherm tpr_shadow vnmi flexpriority ept vpid\nbogomips\t: 6784.56\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 36 bits physical, 48 bits virtual\npower management:\n\nprocessor\t: 3\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 42\nmodel name\t: Intel(R) Core(TM) i3-2130 CPU @ 3.40GHz\nstepping\t: 7\nmicrocode\t: 0x28\ncpu MHz\t\t: 1599.062\ncache size\t: 3072 KB\nphysical id\t: 0\nsiblings\t: 4\ncore id\t\t: 1\ncpu cores\t: 2\napicid\t\t: 3\ninitial apicid\t: 3\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 13\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx rdtscp lm constant_tsc arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc aperfmperf eagerfpu pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 cx16 xtpr pdcm pcid sse4_1 sse4_2 popcnt tsc_deadline_timer xsave avx lahf_lm arat epb xsaveopt pln pts dtherm tpr_shadow vnmi flexpriority ept vpid\nbogomips\t: 6784.56\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 36 bits physical, 48 bits virtual\n",
+      "tests/stubs/mem": "MemTotal:        8092460 kB\nMemFree:          499880 kB\nMemAvailable:    5454920 kB\nBuffers:          219088 kB\nCached:          4980040 kB\nSwapCached:         7576 kB\nActive:          5647392 kB\nInactive:        1628708 kB\nActive(anon):    1794356 kB\nInactive(anon):   492656 kB\nActive(file):    3853036 kB\nInactive(file):  1136052 kB\nUnevictable:         200 kB\nMlocked:             200 kB\nSwapTotal:      16776188 kB\nSwapFree:       16639112 kB\nDirty:               172 kB\nWriteback:             0 kB\nAnonPages:       2070440 kB\nMapped:           204800 kB\nShmem:            210036 kB\nSlab:             247884 kB\nSReclaimable:     219356 kB\nSUnreclaim:        28528 kB\nKernelStack:        4144 kB\nPageTables:        11904 kB\nNFS_Unstable:          0 kB\nBounce:                0 kB\nWritebackTmp:          0 kB\nCommitLimit:    20822416 kB\nCommitted_AS:    3317504 kB\nVmallocTotal:   34359738367 kB\nVmallocUsed:      362844 kB\nVmallocChunk:   34359347296 kB\nHardwareCorrupted:     0 kB\nAnonHugePages:         0 kB\nHugePages_Total:       0\nHugePages_Free:        0\nHugePages_Rsvd:        0\nHugePages_Surp:        0\nHugepagesize:       2048 kB\nDirectMap4k:       83644 kB\nDirectMap2M:     8202240 kB\n",
+      "tox.ini": "[tox]\nenvlist = py27,py33,py34,py35,py36"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSAzMzIwYmJkZmEzY2UzNjBmZGM3MjUyM2QxYjkyNTYzNDkwOGRmYTc2CnBhcmVudCBkZGQyMWQ0Zjk2M2QyNmU1MDFjM2MyMjEzNmQ5ZGRjMWM1ZTIxMjlmCmF1dGhvciBZZXZnZW4gRHVib3Z5aSA8ZXVnZW5lLmR1Ym92b3lAZ21haWwuY29tPiAxNDc1NDgwMTA3ICswMzAwCmNvbW1pdHRlciBZZXZnZW4gRHVib3Z5aSA8ZXVnZW5lLmR1Ym92b3lAZ21haWwuY29tPiAxNDc1NDgwMTA3ICswMzAwCgpBZGQgY2hyb21lIGNwdSBwcm9maWxlIGNvbnRleHQgbWFuYWdlcgo=",
+      "receipt": {
+        "commit": {
+          "message": "Add chrome cpu profile context manager\n",
+          "parents": [
+            {
+              "sha": "ddd21d4f963d26e501c3c22136d9ddc1c5e2129f"
+            }
+          ],
+          "sha": "01f3ae6ba04a2a04f319e31d4ab6e4bb6f1ee021",
+          "tree": {
+            "sha": "3320bbdfa3ce360fdc72523d1b925634908dfa76"
+          }
+        },
+        "license": {
+          "path": "LICENSE.txt",
+          "sha256": "1f193dbeb7a129b2b4ba43b4fb6ca76d45abe30cd17d63b58bc90322f46c0d84",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2016 Eugene Duboviy\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
+        },
+        "source_sha256": {
+          "pybenchmark/__init__.py": "018ce2761c015f036a75cb58f9eb63dac5d82967502f07b983d559abbc0fe48c",
+          "pybenchmark/cpuinfo.py": "3a301acd7a57005ff61e700229efb1a11534d7e1df4d67343745e2da43d2461a",
+          "pybenchmark/gprofiler.py": "f1201bcd7898b5d0ece57903354cb5e8fd9157644b858f2dad6cac040a4c209e",
+          "pybenchmark/meminfo.py": "d6ed84908605d2428d907e265883083c3c5e18e6148919f80ac94264d6145958",
+          "pybenchmark/profile.py": "f06a25dfbc27bc09016e86eda6d2d3b4f269dfbb3e017c8f3aeb2b52b236da17",
+          "setup.py": "97be5bab6f62029794b5d7b1bf1a34dd834ff0743f0025d573c10f20a5a02fd6",
+          "tests/test_unit.py": "aaf30170943c9488ef228820fecabb92c2afa3dfc13a440617911d31b3efec8b"
+        },
+        "tree": {
+          "sha": "3320bbdfa3ce360fdc72523d1b925634908dfa76",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "1e92da5bfcbc1ab307ff924351d36f4c88775f1c",
+              "size": 1230,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".landscape.yaml",
+              "sha": "ede7bed597409865f04811d40de0edc17dd2c929",
+              "size": 138,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "acec9ca1953ff808ddf6f52180cdc7ef7f9810c8",
+              "size": 618,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE.txt",
+              "sha": "32d9b272e47f02bb9ccb6e8d16ef5ea6ed39323c",
+              "size": 1070,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "2b3673f4f14a57b04b45e0357badd17f0f0d9782",
+              "size": 17247,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "circle.yml",
+              "sha": "a4c626021a87e5b5ad68cb2f8df23476e3fd72a3",
+              "size": 410,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "logo.png",
+              "sha": "54e311a000af34c0c232b8fa6a86ae28b37930d1",
+              "size": 19877,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "pybenchmark",
+              "sha": "3d11e5b01726b10206a9c173c9ba2adf88b2f570",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "pybenchmark/__init__.py",
+              "sha": "79e637ae805acbe2b473ed393d6c666459c253a7",
+              "size": 387,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pybenchmark/cpuinfo.py",
+              "sha": "557225e9eb95144cb7b67d26678ddac519889d2b",
+              "size": 1263,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pybenchmark/gprofiler.py",
+              "sha": "547a031a9d0e00663891716be4aab38a909b2c4b",
+              "size": 3839,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pybenchmark/meminfo.py",
+              "sha": "57d7c8f9356d15a96356a71188f7e52d8e9be82c",
+              "size": 1010,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pybenchmark/profile.py",
+              "sha": "450132c8af29a35a03fd2bb6b82c0c6cee183b88",
+              "size": 1548,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "a4d92cc08db6a0d8bfedbbbd620d1fb11f84677b",
+              "size": 7,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements_testing.txt",
+              "sha": "7cf098ff9017c8c64ee380dd082a1d9d9f586c6d",
+              "size": 91,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "b88034e414bc7b80d686e3c94d516305348053ea",
+              "size": 40,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "83bd0127030f9441669d9d3142f1f108cf9bbc61",
+              "size": 582,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "659ec4731d6ad40016af3e344bc74a6a43218f10",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/stubs",
+              "sha": "62bf2e58d3224445c07f4026f3833100b51cdf40",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/stubs/cpu",
+              "sha": "00d551e44f687db9b45628dec4ebddd3f36284a1",
+              "size": 3605,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/stubs/mem",
+              "sha": "fd097e75381eb35b57a58456a260df6fda81900f",
+              "size": 1198,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_unit.py",
+              "sha": "6196f95c66eb38022e9e3fe72187148625cd9de9",
+              "size": 5184,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "e396591a7b4a77f47c364a003e7c4568d5c3ef65",
+              "size": 40,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA1NzIwM2NkMWNmODc2NmU2ZTU1OGY2MzEyODU3NGI0MThlMTgyYjhmCnBhcmVudCAwMWYzYWU2YmEwNGEyYTA0ZjMxOWUzMWQ0YWI2ZTRiYjZmMWVlMDIxCmF1dGhvciBZZXZnZW4gRHVib3Z5aSA8ZXVnZW5lLmR1Ym92b3lAZ21haWwuY29tPiAxNDc1NDgzOTE1ICswMzAwCmNvbW1pdHRlciBZZXZnZW4gRHVib3Z5aSA8ZXVnZW5lLmR1Ym92b3lAZ21haWwuY29tPiAxNDc1NDgzOTE1ICswMzAwCgpNaW5vcjogYWRkIHRlc3QgYW5kIHNtYWxsIHJlZmFjdG9yaW5nCg==",
+      "receipt": {
+        "commit": {
+          "message": "Minor: add test and small refactoring\n",
+          "parents": [
+            {
+              "sha": "01f3ae6ba04a2a04f319e31d4ab6e4bb6f1ee021"
+            }
+          ],
+          "sha": "2a01787094e3f2ee93e42853971cfdcee51060a6",
+          "tree": {
+            "sha": "57203cd1cf8766e6e558f63128574b418e182b8f"
+          }
+        },
+        "license": {
+          "path": "LICENSE.txt",
+          "sha256": "1f193dbeb7a129b2b4ba43b4fb6ca76d45abe30cd17d63b58bc90322f46c0d84",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2016 Eugene Duboviy\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
+        },
+        "source_sha256": {
+          "pybenchmark/__init__.py": "018ce2761c015f036a75cb58f9eb63dac5d82967502f07b983d559abbc0fe48c",
+          "pybenchmark/cpuinfo.py": "3a301acd7a57005ff61e700229efb1a11534d7e1df4d67343745e2da43d2461a",
+          "pybenchmark/gprofiler.py": "913072fe4b71598bc401e3e0251735416b90c980762aa68178acbe1af0c8b14c",
+          "pybenchmark/meminfo.py": "d6ed84908605d2428d907e265883083c3c5e18e6148919f80ac94264d6145958",
+          "pybenchmark/profile.py": "f06a25dfbc27bc09016e86eda6d2d3b4f269dfbb3e017c8f3aeb2b52b236da17",
+          "setup.py": "97be5bab6f62029794b5d7b1bf1a34dd834ff0743f0025d573c10f20a5a02fd6",
+          "tests/test_unit.py": "4ab95a6663a130fda711019cc35db038432d66afa23265bde324b191382c26df"
+        },
+        "tree": {
+          "sha": "57203cd1cf8766e6e558f63128574b418e182b8f",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "1e92da5bfcbc1ab307ff924351d36f4c88775f1c",
+              "size": 1230,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".landscape.yaml",
+              "sha": "ede7bed597409865f04811d40de0edc17dd2c929",
+              "size": 138,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "acec9ca1953ff808ddf6f52180cdc7ef7f9810c8",
+              "size": 618,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE.txt",
+              "sha": "32d9b272e47f02bb9ccb6e8d16ef5ea6ed39323c",
+              "size": 1070,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "0be20a02f5c0d15b56e4e18408541da5a9ad2ea4",
+              "size": 17429,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "circle.yml",
+              "sha": "a4c626021a87e5b5ad68cb2f8df23476e3fd72a3",
+              "size": 410,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "logo.png",
+              "sha": "54e311a000af34c0c232b8fa6a86ae28b37930d1",
+              "size": 19877,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "pybenchmark",
+              "sha": "5c6ea047ed12dc287a7496675687d4d59ed0cf4f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "pybenchmark/__init__.py",
+              "sha": "79e637ae805acbe2b473ed393d6c666459c253a7",
+              "size": 387,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pybenchmark/cpuinfo.py",
+              "sha": "557225e9eb95144cb7b67d26678ddac519889d2b",
+              "size": 1263,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pybenchmark/gprofiler.py",
+              "sha": "a2aba66d1ad5c4c194e471bb9201cd56e79cf73e",
+              "size": 3843,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pybenchmark/meminfo.py",
+              "sha": "57d7c8f9356d15a96356a71188f7e52d8e9be82c",
+              "size": 1010,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pybenchmark/profile.py",
+              "sha": "450132c8af29a35a03fd2bb6b82c0c6cee183b88",
+              "size": 1548,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "a4d92cc08db6a0d8bfedbbbd620d1fb11f84677b",
+              "size": 7,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements_testing.txt",
+              "sha": "7cf098ff9017c8c64ee380dd082a1d9d9f586c6d",
+              "size": 91,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "b88034e414bc7b80d686e3c94d516305348053ea",
+              "size": 40,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "83bd0127030f9441669d9d3142f1f108cf9bbc61",
+              "size": 582,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "358c6a74d4927b982488c8dc87c43980acbab541",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/stubs",
+              "sha": "62bf2e58d3224445c07f4026f3833100b51cdf40",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/stubs/cpu",
+              "sha": "00d551e44f687db9b45628dec4ebddd3f36284a1",
+              "size": 3605,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/stubs/mem",
+              "sha": "fd097e75381eb35b57a58456a260df6fda81900f",
+              "size": 1198,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_unit.py",
+              "sha": "b9abc411c156608f9f61ef522ceb98890830c588",
+              "size": 5658,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "e396591a7b4a77f47c364a003e7c4568d5c3ef65",
+              "size": 40,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {
+      "tests/stubs/cpu": {
+        "blob": "00d551e44f687db9b45628dec4ebddd3f36284a1",
+        "bytes": 3605,
+        "sha256": "96ea78a15a268fb5a6a8fa0c945b49c8b4af28fd4119787fe79dea8728add87e"
+      },
+      "tests/stubs/mem": {
+        "blob": "fd097e75381eb35b57a58456a260df6fda81900f",
+        "bytes": 1198,
+        "sha256": "c0bf9cb044eb292193c844b2eb91d4f677482e977a43cc2586c4fcc6e9151d16"
+      }
+    },
+    "head": {
+      "tests/stubs/cpu": {
+        "blob": "00d551e44f687db9b45628dec4ebddd3f36284a1",
+        "bytes": 3605,
+        "sha256": "96ea78a15a268fb5a6a8fa0c945b49c8b4af28fd4119787fe79dea8728add87e"
+      },
+      "tests/stubs/mem": {
+        "blob": "fd097e75381eb35b57a58456a260df6fda81900f",
+        "bytes": 1198,
+        "sha256": "c0bf9cb044eb292193c844b2eb91d4f677482e977a43cc2586c4fcc6e9151d16"
+      }
+    }
+  }
+}

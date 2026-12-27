@@ -1,0 +1,492 @@
+{
+  "change_url": "https://github.com/valentinogagliardi/django-monitus/commit/5b8a68be38addb9a5b7c6279883215be15bcdaf4",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_ middleware.py::Error403EmailsMiddleware.test_it_sends_email_to_admins",
+        "tests/test_ middleware.py::FailedLoginMiddlewareTest.test_it_handles_functional_views_without_context_data",
+        "tests/test_ middleware.py::FailedLoginMiddlewareTest.test_it_handles_functional_views_without_forms",
+        "tests/test_ middleware.py::FailedLoginMiddlewareTest.test_it_handles_only_authentication_form_errors",
+        "tests/test_ middleware.py::FailedLoginMiddlewareTest.test_it_sends_email_to_admins"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 5,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_ middleware.py::Error403EmailsMiddleware.test_it_handles_anon_user",
+        "tests/test_ middleware.py::Error403EmailsMiddleware.test_it_sends_email_to_admins",
+        "tests/test_ middleware.py::FailedLoginMiddlewareTest.test_it_handles_functional_views_without_context_data",
+        "tests/test_ middleware.py::FailedLoginMiddlewareTest.test_it_handles_functional_views_without_forms",
+        "tests/test_ middleware.py::FailedLoginMiddlewareTest.test_it_handles_only_authentication_form_errors",
+        "tests/test_ middleware.py::FailedLoginMiddlewareTest.test_it_sends_email_to_admins"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 6,
+      "unparseable_files": []
+    }
+  },
+  "id": "atlas_forbidden",
+  "inputs": {
+    "base": {
+      "files": {
+        "monitus/__init__.py": "",
+        "monitus/middleware.py": "from http import HTTPStatus\nfrom django.conf import settings\nfrom django.contrib.auth.forms import AuthenticationForm\nfrom django.core.mail import mail_admins\n\n\nclass Error403EmailsMiddleware:\n    def __init__(self, get_response):\n        self.get_response = get_response\n\n    def __call__(self, request):\n        response = self.get_response(request)\n        if response.status_code == HTTPStatus.FORBIDDEN and not settings.DEBUG:\n            path = request.get_full_path()\n            ip = request.META.get(\"REMOTE_ADDR\", \"<none>\")\n            user = request.user\n            mail_admins(\n                \"Got 403!\",\n                f\"Got error 403 on {path} from {ip}. User: {user.username} - {user.email}\",\n                fail_silently=True,\n            )\n        return response\n\n\nclass FailedLoginMiddleware:\n    def __init__(self, get_response):\n        self.get_response = get_response\n\n    def __call__(self, request):\n        response = self.get_response(request)\n        try:\n            form = response.context_data.get(\"form\")\n            if isinstance(form, AuthenticationForm) and form.error_messages:\n                path = request.get_full_path()\n                ip = request.META.get(\"REMOTE_ADDR\", \"<none>\")\n                mail_admins(\n                    \"Failed login attempt\",\n                    f\"Failed login attempt from {ip} on {path}.\",\n                    fail_silently=True,\n                )\n        except AttributeError:\n            pass\n        return response\n",
+        "requirements/compile.py": "import os\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nif __name__ == \"__main__\":\n    os.chdir(Path(__file__).parent)\n    os.environ[\"CUSTOM_COMPILE_COMMAND\"] = \"requirements/compile.py\"\n    common_args = [\"-m\", \"piptools\", \"compile\", \"--generate-hashes\"] + sys.argv[1:]\n\n    subprocess.run(\n        [\n            \"python3.8\",\n            *common_args,\n            \"-P\",\n            \"Django>=3.0a1,<3.1\",\n            \"-o\",\n            \"py38-django30.txt\",\n        ],\n        check=True,\n    )\n    subprocess.run(\n        [\n            \"python3.8\",\n            *common_args,\n            \"-P\",\n            \"Django>=3.1a1,<3.2\",\n            \"-o\",\n            \"py38-django31.txt\",\n        ],\n        check=True,\n    )\n",
+        "setup.py": "from setuptools import setup\n\nsetup()\n",
+        "tests/__init__.py": "",
+        "tests/settings.py": "DEBUG = False\nSECRET_KEY = \"NOT_SO_SECRET\"\nDATABASES = {\"default\": {\"ENGINE\": \"django.db.backends.sqlite3\"}}\nROOT_URLCONF = \"tests.urls\"\nINSTALLED_APPS = [\n    \"django.contrib.contenttypes\",\n    \"django.contrib.auth\",\n    \"django.contrib.sessions\",\n    \"monitus\",\n]\nMIDDLEWARE = [\n    \"monitus.middleware.Error403EmailsMiddleware\",\n    \"monitus.middleware.FailedLoginMiddleware\",\n    # Session and auth middlewares needed for having request.user in Error403EmailsMiddleware\n    \"django.contrib.sessions.middleware.SessionMiddleware\",\n    \"django.contrib.auth.middleware.AuthenticationMiddleware\",\n]\nADMINS = [(\"Juliana C.\", \"juliana.crain@dev.io\")]\nEMAIL_BACKEND = \"django.core.mail.backends.locmem.EmailBackend\"\n",
+        "tests/test_ middleware.py": "from django.test import TestCase, SimpleTestCase\nfrom django.core import mail\nfrom model_bakery import baker\n\n\nclass Error403EmailsMiddleware(TestCase):\n    @classmethod\n    def setUpTestData(cls):\n        cls.user = baker.make(\"User\", email=\"some.user@dev.io\")\n\n    def setUp(self):\n        self.client.force_login(self.user)\n\n    def test_it_sends_email_to_admins(self):\n        self.client.get(\"/secret-area/\")\n        self.assertEqual(mail.outbox[0].subject, \"[Django] Got 403!\")\n        self.assertIn(\"juliana.crain@dev.io\", mail.outbox[0].to)\n        body = mail.outbox[0].body\n        self.assertIn(\"127.0.0.1\", body)\n        self.assertIn(\"/\", body)\n        self.assertIn(self.user.username, body)\n        self.assertIn(self.user.email, body)\n\n\nclass FailedLoginMiddlewareTest(SimpleTestCase):\n    def test_it_sends_email_to_admins(self):\n        self.client.post(\"/login/\", {\"username\": \"brute\", \"password\": \"force\"})\n        self.assertEqual(mail.outbox[0].subject, \"[Django] Failed login attempt\")\n        self.assertIn(\"juliana.crain@dev.io\", mail.outbox[0].to)\n        body = mail.outbox[0].body\n        self.assertIn(\"127.0.0.1\", body)\n        self.assertIn(\"/login/\", body)\n\n    def test_it_handles_only_authentication_form_errors(self):\n        self.client.post(\"/tickets/\", {\"subject\": \"Website instable\"})\n        self.assertFalse(mail.outbox)\n\n    def test_it_handles_functional_views_without_forms(self):\n        self.client.get(\"/without-form/\")\n\n    def test_it_handles_functional_views_without_context_data(self):\n        self.client.get(\"/without-context-data/\")\n",
+        "tests/urls.py": "from django.urls import path\nfrom django.http import HttpResponse\nfrom django.contrib.auth.forms import AuthenticationForm\n\n\ndef secret(request):\n    return HttpResponse(\"For testing.\", status=403)\n\n\ndef login(request):\n    response = HttpResponse()\n    form = AuthenticationForm(request.POST)\n    form.error_messages = {\n        \"invalid_login\": \"Please enter a correct username and password. Note that both fields may be case-sensitive.\"\n    }\n    setattr(response, \"context_data\", {\"form\": form})\n    return response\n\n\ndef ticket_create(request):\n    response = HttpResponse()\n    setattr(response, \"context_data\", {\"form\": None})\n    return response\n\n\ndef without_form(request):\n    response = HttpResponse()\n    setattr(response, \"context_data\", {})\n    return response\n\n\ndef without_context_data(request):\n    return HttpResponse(\"For testing\")\n\n\nurlpatterns = [\n    path(\"secret-area/\", secret),\n    path(\"login/\", login),\n    path(\"tickets/\", ticket_create),\n    path(\"without-form/\", without_form),\n    path(\"without-context-data/\", without_context_data),\n]\n"
+      }
+    },
+    "head": {
+      "files": {
+        "monitus/__init__.py": "",
+        "monitus/middleware.py": "from http import HTTPStatus\nfrom django.conf import settings\nfrom django.contrib.auth.forms import AuthenticationForm\nfrom django.core.mail import mail_admins\n\n\nclass Error403EmailsMiddleware:\n    def __init__(self, get_response):\n        self.get_response = get_response\n\n    def __call__(self, request):\n        response = self.get_response(request)\n        if response.status_code == HTTPStatus.FORBIDDEN and not settings.DEBUG:\n            path = request.get_full_path()\n            ip = request.META.get(\"REMOTE_ADDR\", \"<none>\")\n            if not request.user.is_authenticated:\n                mail_admins(\n                    \"Got 403!\",\n                    f\"Got error 403 on {path} from {ip}. User: Anonymous\",\n                    fail_silently=True,\n                )\n                return response\n            user = request.user\n            mail_admins(\n                \"Got 403!\",\n                f\"Got error 403 on {path} from {ip}. User: {user.username} - {user.email}\",\n                fail_silently=True,\n            )\n        return response\n\n\nclass FailedLoginMiddleware:\n    def __init__(self, get_response):\n        self.get_response = get_response\n\n    def __call__(self, request):\n        response = self.get_response(request)\n        try:\n            form = response.context_data.get(\"form\")\n            if isinstance(form, AuthenticationForm) and form.error_messages:\n                path = request.get_full_path()\n                ip = request.META.get(\"REMOTE_ADDR\", \"<none>\")\n                mail_admins(\n                    \"Failed login attempt\",\n                    f\"Failed login attempt from {ip} on {path}.\",\n                    fail_silently=True,\n                )\n        except AttributeError:\n            pass\n        return response\n",
+        "requirements/compile.py": "import os\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nif __name__ == \"__main__\":\n    os.chdir(Path(__file__).parent)\n    os.environ[\"CUSTOM_COMPILE_COMMAND\"] = \"requirements/compile.py\"\n    common_args = [\"-m\", \"piptools\", \"compile\", \"--generate-hashes\"] + sys.argv[1:]\n\n    subprocess.run(\n        [\n            \"python3.8\",\n            *common_args,\n            \"-P\",\n            \"Django>=3.0a1,<3.1\",\n            \"-o\",\n            \"py38-django30.txt\",\n        ],\n        check=True,\n    )\n    subprocess.run(\n        [\n            \"python3.8\",\n            *common_args,\n            \"-P\",\n            \"Django>=3.1a1,<3.2\",\n            \"-o\",\n            \"py38-django31.txt\",\n        ],\n        check=True,\n    )\n",
+        "setup.py": "from setuptools import setup\n\nsetup()\n",
+        "tests/__init__.py": "",
+        "tests/settings.py": "DEBUG = False\nSECRET_KEY = \"NOT_SO_SECRET\"\nDATABASES = {\"default\": {\"ENGINE\": \"django.db.backends.sqlite3\"}}\nROOT_URLCONF = \"tests.urls\"\nINSTALLED_APPS = [\n    \"django.contrib.contenttypes\",\n    \"django.contrib.auth\",\n    \"django.contrib.sessions\",\n    \"monitus\",\n]\nMIDDLEWARE = [\n    \"monitus.middleware.Error403EmailsMiddleware\",\n    \"monitus.middleware.FailedLoginMiddleware\",\n    # Session and auth middlewares needed for having request.user in Error403EmailsMiddleware\n    \"django.contrib.sessions.middleware.SessionMiddleware\",\n    \"django.contrib.auth.middleware.AuthenticationMiddleware\",\n]\nADMINS = [(\"Juliana C.\", \"juliana.crain@dev.io\")]\nEMAIL_BACKEND = \"django.core.mail.backends.locmem.EmailBackend\"\n",
+        "tests/test_ middleware.py": "from django.test import TestCase, SimpleTestCase\nfrom django.core import mail\nfrom model_bakery import baker\n\n\nclass Error403EmailsMiddleware(TestCase):\n    @classmethod\n    def setUpTestData(cls):\n        cls.user = baker.make(\"User\", email=\"some.user@dev.io\")\n\n    def setUp(self):\n        self.client.force_login(self.user)\n\n    def test_it_sends_email_to_admins(self):\n        self.client.get(\"/secret-area/\")\n        self.assertEqual(mail.outbox[0].subject, \"[Django] Got 403!\")\n        self.assertIn(\"juliana.crain@dev.io\", mail.outbox[0].to)\n        body = mail.outbox[0].body\n        self.assertIn(\"127.0.0.1\", body)\n        self.assertIn(\"/\", body)\n        self.assertIn(self.user.username, body)\n        self.assertIn(self.user.email, body)\n\n    def test_it_handles_anon_user(self):\n        self.client.logout()\n        self.client.get(\"/secret-area/\")\n\n\nclass FailedLoginMiddlewareTest(SimpleTestCase):\n    def test_it_sends_email_to_admins(self):\n        self.client.post(\"/login/\", {\"username\": \"brute\", \"password\": \"force\"})\n        self.assertEqual(mail.outbox[0].subject, \"[Django] Failed login attempt\")\n        self.assertIn(\"juliana.crain@dev.io\", mail.outbox[0].to)\n        body = mail.outbox[0].body\n        self.assertIn(\"127.0.0.1\", body)\n        self.assertIn(\"/login/\", body)\n\n    def test_it_handles_only_authentication_form_errors(self):\n        self.client.post(\"/tickets/\", {\"subject\": \"Website instable\"})\n        self.assertFalse(mail.outbox)\n\n    def test_it_handles_functional_views_without_forms(self):\n        self.client.get(\"/without-form/\")\n\n    def test_it_handles_functional_views_without_context_data(self):\n        self.client.get(\"/without-context-data/\")\n",
+        "tests/urls.py": "from django.urls import path\nfrom django.http import HttpResponse\nfrom django.contrib.auth.forms import AuthenticationForm\n\n\ndef secret(request):\n    return HttpResponse(\"For testing.\", status=403)\n\n\ndef login(request):\n    response = HttpResponse()\n    form = AuthenticationForm(request.POST)\n    form.error_messages = {\n        \"invalid_login\": \"Please enter a correct username and password. Note that both fields may be case-sensitive.\"\n    }\n    setattr(response, \"context_data\", {\"form\": form})\n    return response\n\n\ndef ticket_create(request):\n    response = HttpResponse()\n    setattr(response, \"context_data\", {\"form\": None})\n    return response\n\n\ndef without_form(request):\n    response = HttpResponse()\n    setattr(response, \"context_data\", {})\n    return response\n\n\ndef without_context_data(request):\n    return HttpResponse(\"For testing\")\n\n\nurlpatterns = [\n    path(\"secret-area/\", secret),\n    path(\"login/\", login),\n    path(\"tickets/\", ticket_create),\n    path(\"without-form/\", without_form),\n    path(\"without-context-data/\", without_context_data),\n]\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "valentinogagliardi/django-monitus",
+  "repository_url": "https://github.com/valentinogagliardi/django-monitus",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires = [\"setuptools >= 40.6.0\", \"wheel\"]\nbuild-backend = \"setuptools.build_meta\"",
+      "setup.cfg": "[metadata]\nname = django-monitus\nversion = 0.0.3\ndescription = Tiny error reporting middleware(s) for Django.\nlong_description = file: README.rst\nlong_description_content_type = text/x-rst\nauthor = Valentino Gagliardi\nauthor_email = valentino@valentinog.com\nmaintainer = Valentino Gagliardi\nurl = https://github.com/valentinogagliardi/django-monitus\nproject_urls =\n    Twitter = https://twitter.com/gagliardi_vale\nlicense = MIT License\nkeywords =\n    django\n    middleware\n    notification\n    admins\nclassifiers =\n    Development Status :: 4 - Beta\n    Framework :: Django\n    Framework :: Django :: 3.0\n    Framework :: Django :: 3.1\n    Intended Audience :: Developers\n    License :: OSI Approved :: MIT License\n    Programming Language :: Python\n    Programming Language :: Python :: 3\n    Programming Language :: Python :: 3.8\nlicense_file = LICENSE\n\n[options]\ninclude_package_data = true\npackages = find:\ninstall_requires = Django>=3.0\npython_requires = >=3.7",
+      "tox.ini": "[tox]\nisolated_build = True\nenvlist =\n    py3.9-django{30,31}\n\n[testenv]\ncommands = pytest {posargs}\n\n[testenv:py3.8-django30]\ndeps = -rrequirements/py38-django30.txt\n\n[testenv:py3.8-django31]\ndeps = -rrequirements/py38-django31.txt\n\n[pytest]\nDJANGO_SETTINGS_MODULE = tests.settings\npython_files = test_*.py\ndjango_find_project = false\npython_paths = monitus\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires = [\"setuptools >= 40.6.0\", \"wheel\"]\nbuild-backend = \"setuptools.build_meta\"",
+      "setup.cfg": "[metadata]\nname = django-monitus\nversion = 0.0.4\ndescription = Tiny error reporting middleware(s) for Django.\nlong_description = file: README.rst\nlong_description_content_type = text/x-rst\nauthor = Valentino Gagliardi\nauthor_email = valentino@valentinog.com\nmaintainer = Valentino Gagliardi\nurl = https://github.com/valentinogagliardi/django-monitus\nproject_urls =\n    Twitter = https://twitter.com/gagliardi_vale\nlicense = MIT License\nkeywords =\n    django\n    middleware\n    notification\n    admins\nclassifiers =\n    Development Status :: 4 - Beta\n    Framework :: Django\n    Framework :: Django :: 3.0\n    Framework :: Django :: 3.1\n    Intended Audience :: Developers\n    License :: OSI Approved :: MIT License\n    Programming Language :: Python\n    Programming Language :: Python :: 3\n    Programming Language :: Python :: 3.8\nlicense_file = LICENSE\n\n[options]\ninclude_package_data = true\npackages = find:\ninstall_requires = Django>=3.0\npython_requires = >=3.7",
+      "tox.ini": "[tox]\nisolated_build = True\nenvlist =\n    py3.9-django{30,31}\n\n[testenv]\ncommands = pytest {posargs}\n\n[testenv:py3.8-django30]\ndeps = -rrequirements/py38-django30.txt\n\n[testenv:py3.8-django31]\ndeps = -rrequirements/py38-django31.txt\n\n[pytest]\nDJANGO_SETTINGS_MODULE = tests.settings\npython_files = test_*.py\ndjango_find_project = false\npython_paths = monitus\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSAwZWE2MmNlYTljZmYzODY5YzkyNzk4MzZjOWMzMDk1Y2VjYWY1YzllCnBhcmVudCA3ZDQ5MDE1NzBlYzY4ZGZlNDMyZDYyZDU0NWQ5YzA3N2M0NzgxMTIxCmF1dGhvciB2YWxlbnRpbm9nYWdsaWFyZGkgPHZhbGVudGlub0B2YWxlbnRpbm9nLmNvbT4gMTYwODU1NzA5NyArMDEwMApjb21taXR0ZXIgdmFsZW50aW5vZ2FnbGlhcmRpIDx2YWxlbnRpbm9AdmFsZW50aW5vZy5jb20+IDE2MDg1NTcwOTcgKzAxMDAKCnJ1biBHQSBvbiBwcgo=",
+      "receipt": {
+        "commit": {
+          "message": "run GA on pr\n",
+          "parents": [
+            {
+              "sha": "7d4901570ec68dfe432d62d545d9c077c4781121"
+            }
+          ],
+          "sha": "f2278150be56578965fda360c795795066816a55",
+          "tree": {
+            "sha": "0ea62cea9cff3869c9279836c9c3095cecaf5c9e"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "e4a5360c2f1791810228893f07dacff7cbb6992ee054fe33fb960498f7cfc6b3",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2020 Valentino Gagliardi\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "monitus/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "monitus/middleware.py": "dfb2ff1b67e289cac2b1dc8fc822552360c94849117602a2864aaa9635d44aea",
+          "requirements/compile.py": "b6d24fce13e992d747f1e348172ae0aab9158814f7c46a3f43b6ebf6f0626a79",
+          "setup.py": "843ac26c38a41abae578250bc0f9419194b320a0f67327d941037a4268f6cfe7",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/settings.py": "0cd4032cfdd7dccc1c72bed00f27be7b578c0917d5152845f0043afdfffb437e",
+          "tests/test_ middleware.py": "f54973e6bc812f4cadd7edb6385c366ab54fe58ba6f0bb35ef2b37a98d18307a",
+          "tests/urls.py": "98f645f42f155a1094f473c4f50d5ded9e722ba0baafac844c5f361e87f55cca"
+        },
+        "tree": {
+          "sha": "0ea62cea9cff3869c9279836c9c3095cecaf5c9e",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "6969775b22ae7e84a6308ead8a0a09e0a9f91edb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "b2247df6b7aff05a724bec0b3d26085218ff04bd",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test.yml",
+              "sha": "575064be9c4b508dcf8b51f154680efebb45aa2a",
+              "size": 597,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "872c981f6ddc757cb6adfead70e5e182f16ff416",
+              "size": 1806,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "5814082f86d5a8a97dc576c214be0754c1ae22d5",
+              "size": 1076,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "9c8317c4510812c42d632f2b905fc8fdd88e0c4d",
+              "size": 34,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "59476c234c386101b5199deba2ff3e06458da160",
+              "size": 1154,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "monitus",
+              "sha": "efcda98830e75c8bae1e961aa59e4b6a49cdbede",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "monitus/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "monitus/middleware.py",
+              "sha": "c784f6e9cbcd8c627070ec3e323f23bd1af8bdce",
+              "size": 1497,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "d984fdce760d5e180e8579533b0e34dee92ea540",
+              "size": 99,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "requirements",
+              "sha": "d1ec2e5c31d599706712d7cf30dff8165be26197",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/compile.py",
+              "sha": "a21b3640a4babed9ec4dda93c7a6b4be03e524c7",
+              "size": 724,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/py38-django30.txt",
+              "sha": "fe97f645afaef4e3b60991b6a17e7cfb9c0546d2",
+              "size": 3200,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/py38-django31.txt",
+              "sha": "9b7f480076c9b5a8c58344cdcdd9f822c7e58685",
+              "size": 3199,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/requirements.in",
+              "sha": "da8fcbf22bce09c13ef99dfc0425720236e487b9",
+              "size": 58,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "2dc17714190703569f66b301e0482acfbb9ed131",
+              "size": 965,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "606849326a4002007fd42060b51e69a19c18675c",
+              "size": 38,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "fee75f58ae8a13f190d83afbf8420a3fba4f745e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/settings.py",
+              "sha": "d05029e72d7fceebb6680570df093a8f827d941b",
+              "size": 713,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_ middleware.py",
+              "sha": "33d86bbe85dcb89610f007f842fa5766aaf2f35e",
+              "size": 1587,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/urls.py",
+              "sha": "9d61bc9f11114f04c8b8e33084eddbfe8feb4c5e",
+              "size": 1067,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "67bd5af6e5a18f6aa53a614562d1eae8d0c648c2",
+              "size": 359,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA2ZDdlMTQyNTZlNTBmMTVhNjdlYWJjMjdlMGYzYzhiNDA5YTZhMWQzCnBhcmVudCBmMjI3ODE1MGJlNTY1Nzg5NjVmZGEzNjBjNzk1Nzk1MDY2ODE2YTU1CmF1dGhvciB2YWxlbnRpbm9nYWdsaWFyZGkgPHZhbGVudGlub0B2YWxlbnRpbm9nLmNvbT4gMTYwODU1OTAwMCArMDEwMApjb21taXR0ZXIgdmFsZW50aW5vZ2FnbGlhcmRpIDx2YWxlbnRpbm9AdmFsZW50aW5vZy5jb20+IDE2MDg1NTkwMDAgKzAxMDAKCml0IGhhbmRsZXMgYW5vbnltb3VzIHVzZXJzOyBjbG9zZXMgIzYK",
+      "receipt": {
+        "commit": {
+          "message": "it handles anonymous users; closes #6\n",
+          "parents": [
+            {
+              "sha": "f2278150be56578965fda360c795795066816a55"
+            }
+          ],
+          "sha": "5b8a68be38addb9a5b7c6279883215be15bcdaf4",
+          "tree": {
+            "sha": "6d7e14256e50f15a67eabc27e0f3c8b409a6a1d3"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "e4a5360c2f1791810228893f07dacff7cbb6992ee054fe33fb960498f7cfc6b3",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2020 Valentino Gagliardi\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "monitus/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "monitus/middleware.py": "082fec0518847128b680b306dde86b7159afbc686a654f10223f7f192f97bc1c",
+          "requirements/compile.py": "b6d24fce13e992d747f1e348172ae0aab9158814f7c46a3f43b6ebf6f0626a79",
+          "setup.py": "843ac26c38a41abae578250bc0f9419194b320a0f67327d941037a4268f6cfe7",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/settings.py": "0cd4032cfdd7dccc1c72bed00f27be7b578c0917d5152845f0043afdfffb437e",
+          "tests/test_ middleware.py": "7a33725a0cdedd7c419abf9a467c2ac7dde58bc7572b1837e70a0c621f26601d",
+          "tests/urls.py": "98f645f42f155a1094f473c4f50d5ded9e722ba0baafac844c5f361e87f55cca"
+        },
+        "tree": {
+          "sha": "6d7e14256e50f15a67eabc27e0f3c8b409a6a1d3",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "6969775b22ae7e84a6308ead8a0a09e0a9f91edb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "b2247df6b7aff05a724bec0b3d26085218ff04bd",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test.yml",
+              "sha": "575064be9c4b508dcf8b51f154680efebb45aa2a",
+              "size": 597,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "872c981f6ddc757cb6adfead70e5e182f16ff416",
+              "size": 1806,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "5814082f86d5a8a97dc576c214be0754c1ae22d5",
+              "size": 1076,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "9c8317c4510812c42d632f2b905fc8fdd88e0c4d",
+              "size": 34,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "59476c234c386101b5199deba2ff3e06458da160",
+              "size": 1154,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "monitus",
+              "sha": "6386707a0038bb4cd280846029b05c6c2528f93a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "monitus/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "monitus/middleware.py",
+              "sha": "54a18e36da6e75e2dffd76638ca67e0ce93b59f0",
+              "size": 1773,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "d984fdce760d5e180e8579533b0e34dee92ea540",
+              "size": 99,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "requirements",
+              "sha": "d1ec2e5c31d599706712d7cf30dff8165be26197",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/compile.py",
+              "sha": "a21b3640a4babed9ec4dda93c7a6b4be03e524c7",
+              "size": 724,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/py38-django30.txt",
+              "sha": "fe97f645afaef4e3b60991b6a17e7cfb9c0546d2",
+              "size": 3200,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/py38-django31.txt",
+              "sha": "9b7f480076c9b5a8c58344cdcdd9f822c7e58685",
+              "size": 3199,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements/requirements.in",
+              "sha": "da8fcbf22bce09c13ef99dfc0425720236e487b9",
+              "size": 58,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "167650c0ef829df72f63a366499391984e1730c2",
+              "size": 965,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "606849326a4002007fd42060b51e69a19c18675c",
+              "size": 38,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "5d62c85ed580abfc7e2031687bd26b9f4878bf25",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/settings.py",
+              "sha": "d05029e72d7fceebb6680570df093a8f827d941b",
+              "size": 713,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_ middleware.py",
+              "sha": "142109d43542405706fd8596443d39ac1dbff431",
+              "size": 1699,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/urls.py",
+              "sha": "9d61bc9f11114f04c8b8e33084eddbfe8feb4c5e",
+              "size": 1067,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "67bd5af6e5a18f6aa53a614562d1eae8d0c648c2",
+              "size": 359,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

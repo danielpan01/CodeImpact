@@ -1,8 +1,10 @@
 # Project guide through PR #176
 
 This is the repository guide as of the semantic-flow study. The [current
-overview](../README.md) and [lifecycle report](../datasets/lifecycle-flow-v1/README.md)
-cover the subsequent work. Commands below run from the repository root.
+overview](../README.md), [lifecycle report](../datasets/lifecycle-flow-v1/README.md),
+[Safe Runner](../datasets/safe-runner-v1/README.md) and
+[Atlas](../datasets/atlas-v1/README.md) cover subsequent work.
+Commands below run from the repository root.
 Historical validation numbers, scope and next steps describe their respective studies.
 
 ---

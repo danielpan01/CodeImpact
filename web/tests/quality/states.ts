@@ -15,8 +15,13 @@ export const states = [
   "comparison",
   "comparison-error",
   "comparison-lifecycle",
+  "comparison-atlas",
+  "comparison-atlas-source",
+  "comparison-atlas-miss",
+  "comparison-atlas-start",
   "comparison-source",
   "trace-review",
+  "trace-assumptions",
   "comparison-withheld",
   "review-plan",
   "evidence",
@@ -79,6 +84,45 @@ export async function renderState(page: Page, state: State, theme: Theme) {
     });
     await page.goto("/?compare");
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    if (state === "comparison-atlas-start") {
+      await expect(
+        page.getByRole("button", { name: "Investigate rates" }),
+      ).toBeVisible();
+      expect(
+        await page.locator(".atlas-preview code").allTextContents(),
+      ).toEqual([
+        "def quote(service):",
+        '    if service == "express":',
+        "−       return 12",
+        "+       return 18",
+        "    return 4",
+      ]);
+      return { release: () => {} };
+    }
+    if (
+      state === "comparison-atlas" ||
+      state === "comparison-atlas-source" ||
+      state === "comparison-atlas-miss"
+    ) {
+      await page.getByRole("button", { name: "Investigate rates" }).click();
+      const missed = state === "comparison-atlas-miss";
+      if (missed) await page.getByLabel("Show tests").selectOption("missed");
+      await page.locator(".atlas-row").first().click();
+      if (missed) {
+        await expect(page.locator(".atlas-gap")).toContainText(
+          "Dynamic fixture lookup",
+        );
+      } else if (state === "comparison-atlas-source") {
+        await page.getByRole("button", { name: /Changed expression/ }).click();
+        await expect(page.getByRole("dialog")).toBeVisible();
+      } else {
+        await expect(page.locator(".atlas-steps li")).toHaveCount(8);
+        await expect(page.locator(".atlas-condition")).toContainText(
+          "pytest 7.4.4",
+        );
+      }
+      return { release: () => {} };
+    }
     if (state === "comparison-lifecycle" || state === "comparison-source") {
       await page.getByRole("button", { name: "Explore example" }).click();
       await page
@@ -227,9 +271,17 @@ export async function renderState(page: Page, state: State, theme: Theme) {
   await expect(page.locator(".test-row")).toHaveCount(
     report.recommendations.length,
   );
-  if (state === "trace-review") {
+  if (state === "trace-review" || state === "trace-assumptions") {
     await page.getByRole("button", { name: "Trace view" }).click();
     await expect(page.locator(".inline-trail").first()).toBeVisible();
+  }
+  if (state === "trace-assumptions") {
+    await page.locator(".test-row").last().click();
+    await showEvidence(page);
+    await page.getByText("Review assumptions", { exact: true }).click();
+    await expect(page.locator(".review-assumptions")).toContainText(
+      "branch conditions",
+    );
   }
   if (state === "review-limit") {
     await page.getByLabel("Review limit").selectOption("1");

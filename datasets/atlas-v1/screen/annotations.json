@@ -1,0 +1,3632 @@
+{
+  "author": "Codex source-only reviewer, Atlas v1",
+  "cases": {
+    "atlas_adapter": {
+      "attribution": "simon-weber/gpsoauth contributors. See the included upstream license and source notices.",
+      "delivery": "none",
+      "kind": "framework",
+      "labels": {
+        "tests/test_all.py::test_conversion_roundtrip": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The isolated conversion, signature, header and field-builder checks do not mount an HTTP adapter or request a TLS context.",
+          "spans": {
+            "base": [
+              16,
+              18
+            ],
+            "head": [
+              16,
+              18
+            ]
+          }
+        },
+        "tests/test_all.py::test_static_signature": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The isolated conversion, signature, header and field-builder checks do not mount an HTTP adapter or request a TLS context.",
+          "spans": {
+            "base": [
+              7,
+              13
+            ],
+            "head": [
+              7,
+              13
+            ]
+          }
+        },
+        "tests/test_builders.py::test_build_auth_headers": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The isolated conversion, signature, header and field-builder checks do not mount an HTTP adapter or request a TLS context.",
+          "spans": {
+            "base": [
+              170,
+              180
+            ],
+            "head": [
+              170,
+              180
+            ]
+          }
+        },
+        "tests/test_builders.py::test_build_data": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The isolated conversion, signature, header and field-builder checks do not mount an HTTP adapter or request a TLS context.",
+          "spans": {
+            "base": [
+              151,
+              167
+            ],
+            "head": [
+              151,
+              167
+            ]
+          }
+        },
+        "tests/test_builders.py::test_ssl_context_checks_hostname": {
+          "direct_edit": false,
+          "label": "uncertain",
+          "rationale": "The local TLS server cases require openssl subprocess completion in the module fixture, creation of temporary files and a listening server before context construction.",
+          "spans": {
+            "base": [
+              336,
+              350
+            ],
+            "head": [
+              336,
+              350
+            ]
+          }
+        },
+        "tests/test_builders.py::test_ssl_context_ciphers": {
+          "direct_edit": true,
+          "label": "affected",
+          "rationale": "The head directly adds or edits this discovered definition.",
+          "spans": {
+            "base": [
+              371,
+              382
+            ],
+            "head": [
+              376,
+              387
+            ]
+          }
+        },
+        "tests/test_builders.py::test_ssl_context_settings": {
+          "direct_edit": true,
+          "label": "affected",
+          "rationale": "The head directly adds or edits this discovered definition.",
+          "spans": {
+            "base": [
+              353,
+              360
+            ],
+            "head": [
+              353,
+              365
+            ]
+          }
+        },
+        "tests/test_builders.py::test_wrapper_checks_hostname": {
+          "direct_edit": false,
+          "label": "uncertain",
+          "rationale": "The local TLS server cases require openssl subprocess completion in the module fixture, creation of temporary files and a listening server before context construction.",
+          "spans": {
+            "base": [
+              302,
+              333
+            ],
+            "head": [
+              302,
+              333
+            ]
+          }
+        },
+        "tests/test_builders.py::test_wrapper_request": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The recording adapter changes send but inherits init_poolmanager and its call to create_ssl_context.",
+          "spans": {
+            "base": [
+              183,
+              233
+            ],
+            "head": [
+              183,
+              233
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "framework",
+        "fixture",
+        "inherited",
+        "companion"
+      ],
+      "operation": {
+        "base": [
+          "gpsoauth/__init__.py",
+          85,
+          85
+        ],
+        "bypasses": "tests/test_builders.py::test_build_auth_headers",
+        "head": [
+          "gpsoauth/__init__.py",
+          85,
+          85
+        ],
+        "rationale": "Under the declared Requests API and pytest fixtures the parameterized wrapper test replaces AuthHTTPAdapter with RecordingAdapter at tests/test_builders.py 198–215. It inherits pool initialization, called by HTTPAdapter construction from _perform_auth_request at 124. That invokes create_ssl_context at 100 before any patched send. The separate header builder at 107–117 never builds an adapter. No request or certificate generation is needed for these two controls.",
+        "reaches": "tests/test_builders.py::test_wrapper_request"
+      },
+      "population": "atlas-general"
+    },
+    "atlas_admin": {
+      "attribution": "inueni/django-subadmin contributors. See the included upstream license and source notices.",
+      "delivery": "direct_path",
+      "kind": "registration",
+      "labels": {
+        "tests/test_admin.py::NestedAdminTests.test_bulk_delete_confirmation_has_parent_context": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Deletion, change actions, list scoping, permission GETs and navigation do not save a new object and cannot enter response_add.",
+          "spans": {
+            "base": [
+              314,
+              320
+            ],
+            "head": [
+              315,
+              321
+            ]
+          }
+        },
+        "tests/test_admin.py::NestedAdminTests.test_child_change_form_action": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Deletion, change actions, list scoping, permission GETs and navigation do not save a new object and cannot enter response_add.",
+          "spans": {
+            "base": [
+              202,
+              215
+            ],
+            "head": [
+              203,
+              216
+            ]
+          }
+        },
+        "tests/test_admin.py::NestedAdminTests.test_child_change_responses": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The final copied child POST with _saveasnew takes the add response under the original superuser. Ordinary change responses alone would bypass.",
+          "spans": {
+            "base": [
+              161,
+              200
+            ],
+            "head": [
+              162,
+              201
+            ]
+          }
+        },
+        "tests/test_admin.py::NestedAdminTests.test_child_changelist_is_scoped_to_parent": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Deletion, change actions, list scoping, permission GETs and navigation do not save a new object and cannot enter response_add.",
+          "spans": {
+            "base": [
+              91,
+              95
+            ],
+            "head": [
+              92,
+              96
+            ]
+          }
+        },
+        "tests/test_admin.py::NestedAdminTests.test_child_creation_sets_parent": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The initial add POST has a parent, child name and change permission. This enters the changed URL formatting before redirection.",
+          "spans": {
+            "base": [
+              97,
+              121
+            ],
+            "head": [
+              98,
+              122
+            ]
+          }
+        },
+        "tests/test_admin.py::NestedAdminTests.test_child_delete_responses": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Deletion, change actions, list scoping, permission GETs and navigation do not save a new object and cannot enter response_add.",
+          "spans": {
+            "base": [
+              294,
+              312
+            ],
+            "head": [
+              295,
+              313
+            ]
+          }
+        },
+        "tests/test_admin.py::NestedAdminTests.test_custom_subadmin_label_follows_collection_navigation": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Deletion, change actions, list scoping, permission GETs and navigation do not save a new object and cannot enter response_add.",
+          "spans": {
+            "base": [
+              66,
+              89
+            ],
+            "head": [
+              67,
+              90
+            ]
+          }
+        },
+        "tests/test_admin.py::NestedAdminTests.test_nested_creation_with_reused_parent_field": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The valid nested add or filtered child add POST enters the inherited response_add under superuser permission, assuming standard admin forms and templates.",
+          "spans": {
+            "base": [
+              123,
+              138
+            ],
+            "head": [
+              124,
+              139
+            ]
+          }
+        },
+        "tests/test_admin.py::NestedAdminTests.test_nested_filter_navigation": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The valid nested add or filtered child add POST enters the inherited response_add under superuser permission, assuming standard admin forms and templates.",
+          "spans": {
+            "base": [
+              217,
+              265
+            ],
+            "head": [
+              218,
+              266
+            ]
+          }
+        },
+        "tests/test_admin.py::NestedAdminTests.test_nested_form_preserves_unrelated_parent_field": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The valid nested add or filtered child add POST enters the inherited response_add under superuser permission, assuming standard admin forms and templates.",
+          "spans": {
+            "base": [
+              140,
+              159
+            ],
+            "head": [
+              141,
+              160
+            ]
+          }
+        },
+        "tests/test_admin.py::NestedAdminTests.test_nested_views_and_templates_render": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Deletion, change actions, list scoping, permission GETs and navigation do not save a new object and cannot enter response_add.",
+          "spans": {
+            "base": [
+              49,
+              64
+            ],
+            "head": [
+              50,
+              65
+            ]
+          }
+        },
+        "tests/test_admin.py::NestedAdminTests.test_nested_views_require_ancestor_permissions": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Deletion, change actions, list scoping, permission GETs and navigation do not save a new object and cannot enter response_add.",
+          "spans": {
+            "base": [
+              267,
+              292
+            ],
+            "head": [
+              268,
+              293
+            ]
+          }
+        },
+        "tests/test_admin.py::NestedAdminTests.test_string_primary_key_navigation": {
+          "direct_edit": true,
+          "label": "affected",
+          "rationale": "The head directly adds or edits this discovered definition.",
+          "spans": {
+            "base": [
+              322,
+              377
+            ],
+            "head": [
+              323,
+              380
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "registration",
+        "framework",
+        "setup",
+        "argument",
+        "companion"
+      ],
+      "operation": {
+        "base": [
+          "subadmin/base.py",
+          380,
+          380
+        ],
+        "bypasses": "tests/test_admin.py::NestedAdminTests.test_child_delete_responses",
+        "head": [
+          "subadmin/base.py",
+          380,
+          380
+        ],
+        "rationale": "Assume the declared Django test runner with tests/settings.py, in-memory SQLite and the standard admin add-response hook after successful validation. The registered ChildAdmin at tests/testapp/admin.py 29–45 inherits SubAdmin.response_add. setUpTestData and setUp at tests/test_admin.py 26–37 provide a logged-in superuser. The first valid add POST at 99–101 reaches the change-permission link at 380. The subsequent viewer lacks change permission. Deletions use a distinct response method.",
+        "reaches": "tests/test_admin.py::NestedAdminTests.test_child_creation_sets_parent"
+      },
+      "population": "atlas-general"
+    },
+    "atlas_document": {
+      "attribution": "Kozea/Flask-WeasyPrint contributors. See the included upstream license and source notices.",
+      "delivery": "none",
+      "kind": "registration",
+      "labels": {
+        "tests/test_flask_weasyprint.py::test_dispatcher": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Redirect, graph, encoded URL and dispatcher tests fetch local responses without calling the PDF route or supplying HTML or CSS arguments to _wrapper.",
+          "spans": {
+            "base": [
+              109,
+              200
+            ],
+            "head": [
+              109,
+              200
+            ]
+          }
+        },
+        "tests/test_flask_weasyprint.py::test_funky_urls": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Redirect, graph, encoded URL and dispatcher tests fetch local responses without calling the PDF route or supplying HTML or CSS arguments to _wrapper.",
+          "spans": {
+            "base": [
+              203,
+              212
+            ],
+            "head": [
+              203,
+              212
+            ]
+          }
+        },
+        "tests/test_flask_weasyprint.py::test_pdf": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The cookie-free PDF route passes a positional URL into HTML, entering the changed unpacking before fetching document contents.",
+          "spans": {
+            "base": [
+              49,
+              79
+            ],
+            "head": [
+              49,
+              79
+            ]
+          }
+        },
+        "tests/test_flask_weasyprint.py::test_redirects": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Redirect, graph, encoded URL and dispatcher tests fetch local responses without calling the PDF route or supplying HTML or CSS arguments to _wrapper.",
+          "spans": {
+            "base": [
+              82,
+              106
+            ],
+            "head": [
+              82,
+              106
+            ]
+          }
+        },
+        "tests/test_flask_weasyprint.py::test_url_fetcher": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Redirect, graph, encoded URL and dispatcher tests fetch local responses without calling the PDF route or supplying HTML or CSS arguments to _wrapper.",
+          "spans": {
+            "base": [
+              11,
+              38
+            ],
+            "head": [
+              11,
+              38
+            ]
+          }
+        },
+        "tests/test_flask_weasyprint.py::test_wrappers": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "HTML and CSS here receive only url keywords, taking the kwargs branch at _wrapper. A link to a PDF in a document does not itself request the PDF route.",
+          "spans": {
+            "base": [
+              41,
+              46
+            ],
+            "head": [
+              41,
+              46
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "registration",
+        "framework",
+        "argument"
+      ],
+      "operation": {
+        "base": [
+          "flask_weasyprint/__init__.py",
+          134,
+          134
+        ],
+        "bypasses": "tests/test_flask_weasyprint.py::test_dispatcher",
+        "head": [
+          "flask_weasyprint/__init__.py",
+          133,
+          133
+        ],
+        "rationale": "With compatible Flask, Werkzeug and WeasyPrint, the first /foo.pdf row enters the local test client at tests/test_flask_weasyprint.py 56–61. The route in tests/__init__.py 49–51 calls render_pdf with a string, so HTML(html) supplies positional args and _wrapper extracts args[0] on each side. The dispatcher test uses a separate app without that route. Documentation edits are not executable operations.",
+        "reaches": "tests/test_flask_weasyprint.py::test_pdf"
+      },
+      "population": "atlas-general"
+    },
+    "atlas_endpoint": {
+      "attribution": "DreamLab/AsyncOpenStackClient contributors. See the included upstream license and source notices.",
+      "delivery": "none",
+      "kind": "framework",
+      "labels": {
+        "tests/test_auth.py::TestAuth.test_authenticate_first_time": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "These tests exercise AuthPassword only. Its endpoint retrieval is separate from the Client.api_url property.",
+          "spans": {
+            "base": [
+              97,
+              123
+            ],
+            "head": [
+              97,
+              123
+            ]
+          }
+        },
+        "tests/test_auth.py::TestAuth.test_create_object": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "These tests exercise AuthPassword only. Its endpoint retrieval is separate from the Client.api_url property.",
+          "spans": {
+            "base": [
+              21,
+              31
+            ],
+            "head": [
+              21,
+              31
+            ]
+          }
+        },
+        "tests/test_auth.py::TestAuth.test_create_object_use_environ": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "These tests exercise AuthPassword only. Its endpoint retrieval is separate from the Client.api_url property.",
+          "spans": {
+            "base": [
+              33,
+              48
+            ],
+            "head": [
+              33,
+              48
+            ]
+          }
+        },
+        "tests/test_auth.py::TestAuth.test_get_endpoint_url_bad_endpoint_name": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "These tests exercise AuthPassword only. Its endpoint retrieval is separate from the Client.api_url property.",
+          "spans": {
+            "base": [
+              83,
+              88
+            ],
+            "head": [
+              83,
+              88
+            ]
+          }
+        },
+        "tests/test_auth.py::TestAuth.test_get_endpoint_url_bad_interface": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "These tests exercise AuthPassword only. Its endpoint retrieval is separate from the Client.api_url property.",
+          "spans": {
+            "base": [
+              90,
+              95
+            ],
+            "head": [
+              90,
+              95
+            ]
+          }
+        },
+        "tests/test_auth.py::TestAuth.test_get_endpoint_url_existing_endpoint": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "These tests exercise AuthPassword only. Its endpoint retrieval is separate from the Client.api_url property.",
+          "spans": {
+            "base": [
+              74,
+              81
+            ],
+            "head": [
+              74,
+              81
+            ]
+          }
+        },
+        "tests/test_auth.py::TestAuth.test_get_token": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "These tests exercise AuthPassword only. Its endpoint retrieval is separate from the Client.api_url property.",
+          "spans": {
+            "base": [
+              50,
+              72
+            ],
+            "head": [
+              50,
+              72
+            ]
+          }
+        },
+        "tests/test_client.py::TestClient.test_create_object": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Client construction sets fields or rejects a missing session. Neither branch reads the URL property.",
+          "spans": {
+            "base": [
+              18,
+              26
+            ],
+            "head": [
+              18,
+              26
+            ]
+          }
+        },
+        "tests/test_client.py::TestClient.test_create_object_bad_session": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Client construction sets fields or rejects a missing session. Neither branch reads the URL property.",
+          "spans": {
+            "base": [
+              28,
+              30
+            ],
+            "head": [
+              28,
+              30
+            ]
+          }
+        },
+        "tests/test_client.py::TestClient.test_custom_api_url": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Explicit URL precedence is evaluated inside get_credentials after the mock authentication future. Already having a slash bypasses only the append, not the changed handling.",
+          "spans": {
+            "base": [
+              60,
+              65
+            ],
+            "head": [
+              60,
+              65
+            ]
+          }
+        },
+        "tests/test_client.py::TestClient.test_get_credentials": {
+          "direct_edit": true,
+          "label": "affected",
+          "rationale": "The head directly adds or edits this discovered definition.",
+          "spans": {
+            "base": [
+              32,
+              44
+            ],
+            "head": [
+              32,
+              44
+            ]
+          }
+        },
+        "tests/test_client.py::TestClient.test_get_credentials_base_api_url_only_from_catalog": {
+          "direct_edit": true,
+          "label": "affected",
+          "rationale": "The head directly adds or edits this discovered definition.",
+          "spans": {
+            "base": [
+              46,
+              58
+            ],
+            "head": [
+              46,
+              58
+            ]
+          }
+        },
+        "tests/test_client.py::TestClient.test_init_api": {
+          "direct_edit": true,
+          "label": "affected",
+          "rationale": "The head directly adds or edits this discovered definition.",
+          "spans": {
+            "base": [
+              67,
+              84
+            ],
+            "head": [
+              67,
+              84
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "framework",
+        "setup",
+        "descriptor",
+        "async",
+        "argument",
+        "companion"
+      ],
+      "operation": {
+        "base": [
+          "src/asyncopenstackclient/client.py",
+          31,
+          31
+        ],
+        "bypasses": "tests/test_client.py::TestClient.test_create_object_bad_session",
+        "head": [
+          "src/asyncopenstackclient/client.py",
+          31,
+          31
+        ],
+        "rationale": "Under compatible aiounittest AsyncTestCase and futurized semantics, tests/test_client.py 8–13 installs a mock session with completed authenticate result. The custom URL test at 60–65 supplies a trailing slash, awaits get_credentials and reads Client.api_url at client.py 46 before any network or catalog lookup. Both sides evaluate the URL precedence expression and head adds normalization. The bad-session test instead raises in construction.",
+        "reaches": "tests/test_client.py::TestClient.test_custom_api_url"
+      },
+      "population": "atlas-enriched"
+    },
+    "atlas_extract": {
+      "attribution": "kichik/email-scraper contributors. See the included upstream license and source notices.",
+      "delivery": "none",
+      "kind": "parser",
+      "labels": {
+        "tests/test_readme.py::TestReadmeClass.test_readme": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The readme check inspects documentation and does not invoke the extractor.",
+          "spans": {
+            "base": [
+              8,
+              12
+            ],
+            "head": [
+              8,
+              12
+            ]
+          }
+        },
+        "tests/test_scraping.py::TestDeobfuscate.test_atob": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "deobfuscate_html only decodes HTML or encoded strings, it does not call extract_emails.",
+          "spans": {
+            "base": [
+              31,
+              33
+            ],
+            "head": [
+              31,
+              33
+            ]
+          }
+        },
+        "tests/test_scraping.py::TestDeobfuscate.test_entities": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "deobfuscate_html only decodes HTML or encoded strings, it does not call extract_emails.",
+          "spans": {
+            "base": [
+              27,
+              29
+            ],
+            "head": [
+              27,
+              29
+            ]
+          }
+        },
+        "tests/test_scraping.py::TestExtractor.test_basic": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Direct literal extractor calls enter the return search after the hidden-address loop.",
+          "spans": {
+            "base": [
+              7,
+              13
+            ],
+            "head": [
+              7,
+              13
+            ]
+          }
+        },
+        "tests/test_scraping.py::TestExtractor.test_basic_html": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Direct literal extractor calls enter the return search after the hidden-address loop.",
+          "spans": {
+            "base": [
+              15,
+              18
+            ],
+            "head": [
+              15,
+              18
+            ]
+          }
+        },
+        "tests/test_scraping.py::TestExtractor.test_tlds": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Direct literal extractor calls enter the return search after the hidden-address loop.",
+          "spans": {
+            "base": [
+              20,
+              23
+            ],
+            "head": [
+              20,
+              23
+            ]
+          }
+        },
+        "tests/test_scraping.py::TestHidden.test_hidden": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Direct literal extractor calls enter the return search after the hidden-address loop.",
+          "spans": {
+            "base": [
+              36,
+              40
+            ],
+            "head": [
+              36,
+              40
+            ]
+          }
+        },
+        "tests/test_scraping.py::TestScraping.test_atob": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "scrape_emails decodes the pinned HTML and calls extract_emails before building the set.",
+          "spans": {
+            "base": [
+              51,
+              53
+            ],
+            "head": [
+              51,
+              53
+            ]
+          }
+        },
+        "tests/test_scraping.py::TestScraping.test_basic": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "scrape_emails decodes the pinned HTML and calls extract_emails before building the set.",
+          "spans": {
+            "base": [
+              43,
+              49
+            ],
+            "head": [
+              43,
+              49
+            ]
+          }
+        },
+        "tests/test_scraping.py::TestScraping.test_entities": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "scrape_emails decodes the pinned HTML and calls extract_emails before building the set.",
+          "spans": {
+            "base": [
+              55,
+              60
+            ],
+            "head": [
+              55,
+              60
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "parser"
+      ],
+      "operation": {
+        "base": [
+          "email_scraper/scrape.py",
+          33,
+          33
+        ],
+        "bypasses": "tests/test_scraping.py::TestDeobfuscate.test_entities",
+        "head": [
+          "email_scraper/scrape.py",
+          37,
+          37
+        ],
+        "rationale": "Under ordinary Python 3 and a compatible tlds dependency, direct extract_emails at tests/test_scraping.py 8 receives a literal. The prior hidden-address checks complete and the terminal regex changes its input to prefiltered text. The entity-only control at 27–29 calls only deobfuscate_html.",
+        "reaches": "tests/test_scraping.py::TestExtractor.test_basic"
+      },
+      "population": "atlas-general"
+    },
+    "atlas_forbidden": {
+      "attribution": "valentinogagliardi/django-monitus contributors. See the included upstream license and source notices.",
+      "delivery": "none",
+      "kind": "registration",
+      "labels": {
+        "tests/test_ middleware.py::Error403EmailsMiddleware.test_it_handles_anon_user": {
+          "direct_edit": true,
+          "label": "affected",
+          "rationale": "The head directly adds or edits this discovered definition.",
+          "spans": {
+            "base": null,
+            "head": [
+              24,
+              26
+            ]
+          }
+        },
+        "tests/test_ middleware.py::Error403EmailsMiddleware.test_it_sends_email_to_admins": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The authenticated 403 enters the changed handling and reaches the new authentication decision. No assertion of changed mail content.",
+          "spans": {
+            "base": [
+              14,
+              22
+            ],
+            "head": [
+              14,
+              22
+            ]
+          }
+        },
+        "tests/test_ middleware.py::FailedLoginMiddlewareTest.test_it_handles_functional_views_without_context_data": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "These requests select different views at tests/urls.py 10–41 with ordinary 200 responses. Form warnings in FailedLoginMiddleware do not enter the 403 body.",
+          "spans": {
+            "base": [
+              41,
+              42
+            ],
+            "head": [
+              45,
+              46
+            ]
+          }
+        },
+        "tests/test_ middleware.py::FailedLoginMiddlewareTest.test_it_handles_functional_views_without_forms": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "These requests select different views at tests/urls.py 10–41 with ordinary 200 responses. Form warnings in FailedLoginMiddleware do not enter the 403 body.",
+          "spans": {
+            "base": [
+              38,
+              39
+            ],
+            "head": [
+              42,
+              43
+            ]
+          }
+        },
+        "tests/test_ middleware.py::FailedLoginMiddlewareTest.test_it_handles_only_authentication_form_errors": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "These requests select different views at tests/urls.py 10–41 with ordinary 200 responses. Form warnings in FailedLoginMiddleware do not enter the 403 body.",
+          "spans": {
+            "base": [
+              34,
+              36
+            ],
+            "head": [
+              38,
+              40
+            ]
+          }
+        },
+        "tests/test_ middleware.py::FailedLoginMiddlewareTest.test_it_sends_email_to_admins": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "These requests select different views at tests/urls.py 10–41 with ordinary 200 responses. Form warnings in FailedLoginMiddleware do not enter the 403 body.",
+          "spans": {
+            "base": [
+              26,
+              32
+            ],
+            "head": [
+              30,
+              36
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "registration",
+        "framework",
+        "setup",
+        "receiver",
+        "argument",
+        "companion"
+      ],
+      "operation": {
+        "base": [
+          "monitus/middleware.py",
+          13,
+          21
+        ],
+        "bypasses": "tests/test_ middleware.py::FailedLoginMiddlewareTest.test_it_handles_functional_views_without_context_data",
+        "head": [
+          "monitus/middleware.py",
+          13,
+          28
+        ],
+        "rationale": "Assume direct invocation of the pinned test module under Django test settings including in-memory mail, SQLite and configured middleware at tests/settings.py 1–19. tests/test_ middleware.py 7–15 supplies a logged-in user and GETs /secret-area/. The explicit view at tests/urls.py 6–7 returns 403 with DEBUG false. Both sides enter the notification block that now checks authentication before reading user fields. /without-context-data/ returns a normal 200 and never enters the block.",
+        "reaches": "tests/test_ middleware.py::Error403EmailsMiddleware.test_it_sends_email_to_admins"
+      },
+      "population": "atlas-enriched"
+    },
+    "atlas_format": {
+      "attribution": "lleites/topyn contributors. See the included upstream license and source notices.",
+      "delivery": "none",
+      "kind": "framework",
+      "labels": {
+        "tests/test_topyn.py::test_bad_options": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first run uses one path. The formatter command reports its status before executing a formatter or linter. None of these patches replace running.",
+          "spans": {
+            "base": [
+              38,
+              44
+            ],
+            "head": [
+              38,
+              44
+            ]
+          }
+        },
+        "tests/test_topyn.py::test_fix": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first run uses one path. The formatter command reports its status before executing a formatter or linter. None of these patches replace running.",
+          "spans": {
+            "base": [
+              66,
+              84
+            ],
+            "head": [
+              66,
+              84
+            ]
+          }
+        },
+        "tests/test_topyn.py::test_missing_types": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first run uses one path. The formatter command reports its status before executing a formatter or linter. None of these patches replace running.",
+          "spans": {
+            "base": [
+              29,
+              35
+            ],
+            "head": [
+              29,
+              35
+            ]
+          }
+        },
+        "tests/test_topyn.py::test_ok": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first run uses one path. The formatter command reports its status before executing a formatter or linter. None of these patches replace running.",
+          "spans": {
+            "base": [
+              56,
+              63
+            ],
+            "head": [
+              56,
+              63
+            ]
+          }
+        },
+        "tests/test_topyn.py::test_version": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Import and the direct version assertion do not dispatch any command.",
+          "spans": {
+            "base": [
+              10,
+              11
+            ],
+            "head": [
+              10,
+              11
+            ]
+          }
+        },
+        "tests/test_topyn.py::test_wrong_formatting": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first run uses one path. The formatter command reports its status before executing a formatter or linter. None of these patches replace running.",
+          "spans": {
+            "base": [
+              47,
+              53
+            ],
+            "head": [
+              47,
+              53
+            ]
+          }
+        },
+        "tests/test_topyn.py::test_wrong_types": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first run uses one path. The formatter command reports its status before executing a formatter or linter. None of these patches replace running.",
+          "spans": {
+            "base": [
+              20,
+              26
+            ],
+            "head": [
+              20,
+              26
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "framework",
+        "fixture",
+        "callback"
+      ],
+      "operation": {
+        "base": [
+          "topyn/tui.py",
+          13,
+          13
+        ],
+        "bypasses": "tests/test_topyn.py::test_version",
+        "head": [
+          "topyn/tui.py",
+          13,
+          13
+        ],
+        "rationale": "Assume the standard pytest tmpdir fixture with py.path and writable temporary storage. test_fix at tests/test_topyn.py 66–74 writes a temporary file, patches failed and calls _run_system_exit with that directory. In console.py 26–34 the path parses and fix defaults false. commands/format.py 20–21 calls run_command which unconditionally calls running at commands/__init__.py 16 before external tools. The version test only inspects a constant.",
+        "reaches": "tests/test_topyn.py::test_fix"
+      },
+      "population": "atlas-enriched"
+    },
+    "atlas_freezer": {
+      "attribution": "pytest-dev/pytest-freezer contributors. See the included upstream license and source notices.",
+      "delivery": "none",
+      "kind": "plugin",
+      "labels": {
+        "tests/test_plugin.py::test_freezer_move_to_method": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The generated nested test explicitly requests freezer. Its ordinary fixture setup reaches the changed freeze_time call before the nested body.",
+          "spans": {
+            "base": [
+              1,
+              13
+            ],
+            "head": [
+              1,
+              13
+            ]
+          }
+        },
+        "tests/test_plugin.py::test_frozen_by_default_with_fixture": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The generated nested test explicitly requests freezer. Its ordinary fixture setup reaches the changed freeze_time call before the nested body.",
+          "spans": {
+            "base": [
+              30,
+              43
+            ],
+            "head": [
+              30,
+              43
+            ]
+          }
+        },
+        "tests/test_plugin.py::test_mark_decorator": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The generated freeze_time marker causes pytest_collection_modifyitems to insert freezer at the front of fixturenames. Under the declared compatible driver assumption this activates the fixture.",
+          "spans": {
+            "base": [
+              16,
+              27
+            ],
+            "head": [
+              16,
+              27
+            ]
+          }
+        },
+        "tests/test_plugin.py::test_not_frozen_with_no_fixture": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The nested test requests no fixture and carries no freeze_time marker. The plugin does not autouse freezer.",
+          "spans": {
+            "base": [
+              46,
+              59
+            ],
+            "head": [
+              46,
+              59
+            ]
+          }
+        },
+        "tests/test_plugin.py::test_tick_method": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The generated nested test explicitly requests freezer. Its ordinary fixture setup reaches the changed freeze_time call before the nested body.",
+          "spans": {
+            "base": [
+              62,
+              76
+            ],
+            "head": [
+              62,
+              76
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "plugin",
+        "framework",
+        "fixture",
+        "callback"
+      ],
+      "operation": {
+        "base": [
+          "pytest_freezer.py",
+          18,
+          18
+        ],
+        "bypasses": "tests/test_plugin.py::test_not_frozen_with_no_fixture",
+        "head": [
+          "pytest_freezer.py",
+          15,
+          15
+        ],
+        "rationale": "Conditional on a compatible pytest with testdir and automatic loading of the pinned pytest11 freezer entry in pyproject.toml, no other plugins beyond declared prerequisites and no overrides. tests/conftest.py loads pytester. test_plugin.py 1–13 creates an explicit freezer argument and calls runpytest synchronously. Collection leaves the explicit fixture in place. Setup calls freeze_time before yielding. The unmarked no-argument case at 46–59 never selects freezer. No sleep outcome is inferred.",
+        "reaches": "tests/test_plugin.py::test_freezer_move_to_method"
+      },
+      "population": "atlas-enriched"
+    },
+    "atlas_inject": {
+      "attribution": "xlevus/python-diana contributors. See the included upstream license and source notices.",
+      "delivery": "none",
+      "kind": "proxy",
+      "labels": {
+        "tests/test_injector.py::test_context": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Each fixture consumer explicitly invokes the decorated inner with one captured keyword. Provider or override lookup occurs inside the changed loop.",
+          "spans": {
+            "base": [
+              68,
+              81
+            ],
+            "head": [
+              68,
+              81
+            ]
+          }
+        },
+        "tests/test_injector.py::test_duplicate_aliases": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "These tests only register providers. Duplicate rejection in provide does not invoke the decorator wrapper.",
+          "spans": {
+            "base": [
+              95,
+              103
+            ],
+            "head": [
+              95,
+              103
+            ]
+          }
+        },
+        "tests/test_injector.py::test_duplicate_provider": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "These tests only register providers. Duplicate rejection in provide does not invoke the decorator wrapper.",
+          "spans": {
+            "base": [
+              84,
+              92
+            ],
+            "head": [
+              84,
+              92
+            ]
+          }
+        },
+        "tests/test_injector.py::test_inject_aliases": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Each fixture consumer explicitly invokes the decorated inner with one captured keyword. Provider or override lookup occurs inside the changed loop.",
+          "spans": {
+            "base": [
+              33,
+              43
+            ],
+            "head": [
+              33,
+              43
+            ]
+          }
+        },
+        "tests/test_injector.py::test_inject_factory": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Each fixture consumer explicitly invokes the decorated inner with one captured keyword. Provider or override lookup occurs inside the changed loop.",
+          "spans": {
+            "base": [
+              19,
+              30
+            ],
+            "head": [
+              19,
+              30
+            ]
+          }
+        },
+        "tests/test_injector.py::test_inject_value": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Each fixture consumer explicitly invokes the decorated inner with one captured keyword. Provider or override lookup occurs inside the changed loop.",
+          "spans": {
+            "base": [
+              6,
+              16
+            ],
+            "head": [
+              6,
+              16
+            ]
+          }
+        },
+        "tests/test_injector.py::test_no_provider": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The missing-provider error or soft fallback occurs after the loop starts.",
+          "spans": {
+            "base": [
+              46,
+              55
+            ],
+            "head": [
+              46,
+              55
+            ]
+          }
+        },
+        "tests/test_injector.py::test_no_provider_soft": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The missing-provider error or soft fallback occurs after the loop starts.",
+          "spans": {
+            "base": [
+              58,
+              65
+            ],
+            "head": [
+              58,
+              65
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "proxy",
+        "registration",
+        "framework",
+        "fixture",
+        "closure",
+        "receiver"
+      ],
+      "operation": {
+        "base": [
+          "diana/injector.py",
+          141,
+          144
+        ],
+        "bypasses": "tests/test_injector.py::test_duplicate_provider",
+        "head": [
+          "diana/injector.py",
+          141,
+          145
+        ],
+        "rationale": "The fixture in tests/conftest.py 7–9 returns a fresh diana.Injector. test_inject_value at tests/test_injector.py 6–16 registers a value, decorates inner through Injector.__call__ and depends at 98–108, then explicitly calls inner(). Its captured fish mapping is nonempty and no keyword override is supplied. This enters the modified injection loop. Duplicate-provider checks call provide twice without decorating or invoking a function.",
+        "reaches": "tests/test_injector.py::test_inject_value"
+      },
+      "population": "atlas-enriched"
+    },
+    "atlas_join": {
+      "attribution": "Tadaboody/good_smell contributors. See the included upstream license and source notices.",
+      "delivery": "none",
+      "kind": "generator",
+      "labels": {
+        "tests/test_collection.py::test_collect_tests": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Parsing the example format or visiting NestedFor alone never dispatches JoinLiteral.",
+          "spans": {
+            "base": [
+              71,
+              81
+            ],
+            "head": [
+              71,
+              81
+            ]
+          }
+        },
+        "tests/test_collection.py::test_smell_fixing": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The join_literal example supplies a list argument on a string join. Both the warning and fix loops visit JoinLiteral after other rules leave that call intact.",
+          "spans": {
+            "base": [
+              105,
+              107
+            ],
+            "head": [
+              105,
+              107
+            ]
+          }
+        },
+        "tests/test_collection.py::test_smell_warning": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The join_literal example supplies a list argument on a string join. Both the warning and fix loops visit JoinLiteral after other rules leave that call intact.",
+          "spans": {
+            "base": [
+              100,
+              102
+            ],
+            "head": [
+              100,
+              102
+            ]
+          }
+        },
+        "tests/test_enumerate_fix.py::test_range_len_fix": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Range examples do traverse other rules but contain no literal join, so the new tail predicate is skipped and neither the list check nor earlier tests differ.",
+          "spans": {
+            "base": [
+              17,
+              20
+            ],
+            "head": [
+              17,
+              20
+            ]
+          }
+        },
+        "tests/test_no_transform.py::test_no_transform": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Parsing the example format or visiting NestedFor alone never dispatches JoinLiteral.",
+          "spans": {
+            "base": [
+              23,
+              34
+            ],
+            "head": [
+              23,
+              34
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "generator",
+        "parser",
+        "argument"
+      ],
+      "operation": {
+        "base": [
+          "good_smell/smells/join_literal.py",
+          62,
+          69
+        ],
+        "bypasses": "tests/test_no_transform.py::test_no_transform",
+        "head": [
+          "good_smell/smells/join_literal.py",
+          62,
+          70
+        ],
+        "rationale": "Under isolated pytest discovery with the captured examples in a readable, clean source tree, tests/test_collection.py 84–102 iterates cases including tests/examples/join_literal.py 3–5. The literal join on [a,b] reaches the tail of Transformer.is_smelly via smell_warnings, implemented_smells and LoggingTransformer.visit at ast_smell.py 20–26. The extra starred-element guard is evaluated in head. The isolated NestedFor visitor never constructs JoinLiteral.",
+        "reaches": "tests/test_collection.py::test_smell_warning"
+      },
+      "population": "atlas-general"
+    },
+    "atlas_keys": {
+      "attribution": "rafa-acioly/animal_case contributors. See the included upstream license and source notices.",
+      "delivery": "none",
+      "kind": "framework",
+      "labels": {
+        "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_camel_case": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The keyword type is not accepted by parse_keys(data, types). Binding fails before either changed comprehension.",
+          "spans": {
+            "base": [
+              65,
+              75
+            ],
+            "head": [
+              65,
+              75
+            ]
+          }
+        },
+        "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_snake_case": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The accepted default reaches the changed camel-key comprehension through the builtin type comparison. No claim that the assertion on snake keys succeeds.",
+          "spans": {
+            "base": [
+              43,
+              54
+            ],
+            "head": [
+              43,
+              54
+            ]
+          }
+        },
+        "tests/test_convert_keys.py::ConvertKeysTest.test_convert_string_to_camel_case": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Only direct string helpers are used. These are callees of the changed comprehensions and do not call back into them.",
+          "spans": {
+            "base": [
+              57,
+              62
+            ],
+            "head": [
+              57,
+              62
+            ]
+          }
+        },
+        "tests/test_convert_keys.py::ConvertKeysTest.test_convert_string_to_snake_case": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Only direct string helpers are used. These are callees of the changed comprehensions and do not call back into them.",
+          "spans": {
+            "base": [
+              35,
+              40
+            ],
+            "head": [
+              35,
+              40
+            ]
+          }
+        },
+        "tests/test_convert_keys.py::ConvertKeysTest.test_invalid_option_parse_keys": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Eager evaluation of parse_keys with invalid as its second positional argument raises before conversion.",
+          "spans": {
+            "base": [
+              78,
+              80
+            ],
+            "head": [
+              78,
+              80
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "framework",
+        "setup",
+        "argument",
+        "exception"
+      ],
+      "operation": {
+        "base": [
+          "animal_case/convert.py",
+          44,
+          44
+        ],
+        "bypasses": "tests/test_convert_keys.py::ConvertKeysTest.test_invalid_option_parse_keys",
+        "head": [
+          "animal_case/convert.py",
+          44,
+          44
+        ],
+        "rationale": "Use package-aware unittest discovery with the repository root package imported from its parent, resolving the relative import at tests/test_convert_keys.py 3. setUp builds the dictionaries at 7–32. The call at 44 passes only the camel dictionary. The valid default types selects line 60, which compares the builtin type, not the types parameter, with snake. Hence even this test enters keys_to_camel_case at 44. The invalid option at 78–80 raises before conversion.",
+        "reaches": "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_snake_case"
+      },
+      "population": "atlas-enriched"
+    },
+    "atlas_learn": {
+      "attribution": "jacobkrantz/Simple-HOHMM contributors. See the included upstream license and source notices.",
+      "delivery": "none",
+      "kind": "framework",
+      "labels": {
+        "test/test_builder.py::TestHMMBuilder.test_build": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Builder estimation does not call model.learn.",
+          "spans": {
+            "base": [
+              31,
+              52
+            ],
+            "head": [
+              31,
+              52
+            ]
+          }
+        },
+        "test/test_builder.py::TestHMMBuilder.test_build_random": {
+          "direct_edit": true,
+          "label": "affected",
+          "rationale": "The head directly adds or edits this discovered definition.",
+          "spans": {
+            "base": [
+              73,
+              90
+            ],
+            "head": [
+              74,
+              95
+            ]
+          }
+        },
+        "test/test_builder.py::TestHMMBuilder.test_build_uniform": {
+          "direct_edit": true,
+          "label": "affected",
+          "rationale": "The head directly adds or edits this discovered definition.",
+          "spans": {
+            "base": [
+              54,
+              71
+            ],
+            "head": [
+              54,
+              72
+            ]
+          }
+        },
+        "test/test_hmm.py::TestHMM.test_hmm_decode": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The shared initialized model is used for decoding or forward evaluation only. Neither method invokes training.",
+          "spans": {
+            "base": [
+              40,
+              44
+            ],
+            "head": [
+              40,
+              44
+            ]
+          }
+        },
+        "test/test_hmm.py::TestHMM.test_hmm_evaluate": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The shared initialized model is used for decoding or forward evaluation only. Neither method invokes training.",
+          "spans": {
+            "base": [
+              35,
+              38
+            ],
+            "head": [
+              35,
+              38
+            ]
+          }
+        },
+        "test/test_hmm.py::TestHMM.test_hmm_learn": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Nonempty known sequences reach the first training iteration. No assumption of eventual convergence or execution of an unconsumed lazy map.",
+          "spans": {
+            "base": [
+              46,
+              58
+            ],
+            "head": [
+              46,
+              58
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "framework",
+        "setup",
+        "receiver",
+        "companion"
+      ],
+      "operation": {
+        "base": [
+          "SimpleHOHMM/model.py",
+          95,
+          95
+        ],
+        "bypasses": "test/test_hmm.py::TestHMM.test_hmm_evaluate",
+        "head": [
+          "SimpleHOHMM/model.py",
+          95,
+          96
+        ],
+        "rationale": "Under Python 3 the unittest setUp at test/test_hmm.py 7–29 constructs the model with two states, positive transition and emission entries, and all three observations. The six sequences at 47–55 use that alphabet. Each finite forward sum is positive, so the initial log scoring completes. This reaches the base lazy map construction and the head explicit for loop. The base map need not invoke _train at all. Direct model evaluation at 35–38 bypasses learning.",
+        "reaches": "test/test_hmm.py::TestHMM.test_hmm_learn"
+      },
+      "population": "atlas-general"
+    },
+    "atlas_limits": {
+      "attribution": "dolong2110/long-banking-system contributors. See the included upstream license and source notices.",
+      "delivery": "none",
+      "kind": "argument",
+      "labels": {
+        "test_utils.py::Test.test_is_valid_name": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The separate name validator follows length, punctuation and numeric checks with different literal inputs but never invokes the edited validators or other changed helpers.",
+          "spans": {
+            "base": [
+              20,
+              30
+            ],
+            "head": [
+              20,
+              30
+            ]
+          }
+        },
+        "test_utils.py::Test.test_is_valid_password": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first password call reaches the changed threshold operand even if base cannot resolve the module name. No later comparison is assumed.",
+          "spans": {
+            "base": [
+              49,
+              52
+            ],
+            "head": [
+              49,
+              52
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "argument",
+        "exception"
+      ],
+      "operation": {
+        "base": [
+          "utils.py",
+          152,
+          154
+        ],
+        "bypasses": "test_utils.py::Test.test_is_valid_name",
+        "head": [
+          "utils.py",
+          152,
+          154
+        ],
+        "rationale": "With the repository root resolving utils and consts, test_utils.py 49–50 calls the password guard with a nonempty literal. At utils.py 152 base attempts a qualified lookup although the wildcard import at 9 supplies the bare constant only. Head uses the exported threshold at consts.py 18. The bypass at test_utils.py 20–30 varies max_len in is_valid_name so the same four-letter name passes at four and returns early at three. Both paths avoid every changed guard. This argument control is inside a separate validator.",
+        "reaches": "test_utils.py::Test.test_is_valid_password"
+      },
+      "population": "atlas-enriched"
+    },
+    "atlas_loaders": {
+      "attribution": "wojole/pytest-testconfig contributors. See the included upstream license and source notices.",
+      "delivery": "none",
+      "kind": "plugin",
+      "labels": {
+        "tests/test_testconfig.py::test_help_message": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Help and override-only runs supply no file. The environment defaults yield no truthy file entry to load.",
+          "spans": {
+            "base": [
+              227,
+              247
+            ],
+            "head": [
+              227,
+              247
+            ]
+          }
+        },
+        "tests/test_testconfig.py::test_tc_exact_override": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Help and override-only runs supply no file. The environment defaults yield no truthy file entry to load.",
+          "spans": {
+            "base": [
+              155,
+              181
+            ],
+            "head": [
+              155,
+              181
+            ]
+          }
+        },
+        "tests/test_testconfig.py::test_tc_file_from_ini": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The default format is INI. Its loader does not compose with JSON, YAML or Python loaders.",
+          "spans": {
+            "base": [
+              5,
+              41
+            ],
+            "head": [
+              5,
+              41
+            ]
+          }
+        },
+        "tests/test_testconfig.py::test_tc_file_from_json": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Explicit JSON, Python or YAML format and corresponding generated files reach the modified opening operation before any content-specific processing. The Python loader is assessed only through file opening.",
+          "spans": {
+            "base": [
+              44,
+              83
+            ],
+            "head": [
+              44,
+              83
+            ]
+          }
+        },
+        "tests/test_testconfig.py::test_tc_file_from_python": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Explicit JSON, Python or YAML format and corresponding generated files reach the modified opening operation before any content-specific processing. The Python loader is assessed only through file opening.",
+          "spans": {
+            "base": [
+              184,
+              224
+            ],
+            "head": [
+              184,
+              224
+            ]
+          }
+        },
+        "tests/test_testconfig.py::test_tc_file_from_yaml": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Explicit JSON, Python or YAML format and corresponding generated files reach the modified opening operation before any content-specific processing. The Python loader is assessed only through file opening.",
+          "spans": {
+            "base": [
+              86,
+              123
+            ],
+            "head": [
+              86,
+              123
+            ]
+          }
+        },
+        "tests/test_testconfig.py::test_tc_override": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Help and override-only runs supply no file. The environment defaults yield no truthy file entry to load.",
+          "spans": {
+            "base": [
+              126,
+              152
+            ],
+            "head": [
+              126,
+              152
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "plugin",
+        "registration",
+        "framework",
+        "fixture",
+        "argument",
+        "parser"
+      ],
+      "operation": {
+        "base": [
+          "pytest_testconfig.py",
+          79,
+          79
+        ],
+        "bypasses": "tests/test_testconfig.py::test_tc_file_from_ini",
+        "head": [
+          "pytest_testconfig.py",
+          79,
+          81
+        ],
+        "rationale": "Conditional on compatible pytest testdir semantics, setup.py 44 pytest11 entry activation, pytester from tests/conftest.py and no configuration environment overrides. tests/test_testconfig.py 86–113 creates a YAML file under the temporary working directory, passes --tc-file and --tc-format=yaml, and invokes runpytest. pytest_configure selects the registered load_yaml via valid_loaders. The INI call omits --tc-format, using the unchanged default INI loader. No dynamic target code is evaluated for this judgment.",
+        "reaches": "tests/test_testconfig.py::test_tc_file_from_yaml"
+      },
+      "population": "atlas-enriched"
+    },
+    "atlas_matrix": {
+      "attribution": "GeoStat-Framework/pentapy contributors. See the included upstream license and source notices.",
+      "delivery": "none",
+      "kind": "setup",
+      "labels": {
+        "tests/test_pentapy.py::TestPentapy.test_error": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "A literal full matrix goes through create_banded and the changed solver-2 right-hand-side conversion at 102.",
+          "spans": {
+            "base": [
+              118,
+              125
+            ],
+            "head": [
+              118,
+              125
+            ]
+          }
+        },
+        "tests/test_pentapy.py::TestPentapy.test_solve1": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The initial flat matrix call enters the modified conversion at 78 or 94 before invoking the solver.",
+          "spans": {
+            "base": [
+              66,
+              90
+            ],
+            "head": [
+              66,
+              90
+            ]
+          }
+        },
+        "tests/test_pentapy.py::TestPentapy.test_solve2": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The initial flat matrix call enters the modified conversion at 78 or 94 before invoking the solver.",
+          "spans": {
+            "base": [
+              92,
+              116
+            ],
+            "head": [
+              92,
+              116
+            ]
+          }
+        },
+        "tests/test_pentapy.py::TestPentapy.test_tools": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The shared setup provides arrays. The body exercises only conversion and index utilities, never solve.",
+          "spans": {
+            "base": [
+              25,
+              64
+            ],
+            "head": [
+              25,
+              64
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "setup",
+        "argument"
+      ],
+      "operation": {
+        "base": [
+          "pentapy/core.py",
+          78,
+          78
+        ],
+        "bypasses": "tests/test_pentapy.py::TestPentapy.test_tools",
+        "head": [
+          "pentapy/core.py",
+          78,
+          78
+        ],
+        "rationale": "Assume the declared numeric stack and compatible pentapy extension are available. TestPentapy.setUp at tests/test_pentapy.py 18–23 provides a 5 by 1000 band matrix. test_solve1 does two shape conversions and calls solve at 70 with is_flat=True and solver=1. Default index_row_wise=True selects the changed initial conversion before the native solver. Tools tests never call solve.",
+        "reaches": "tests/test_pentapy.py::TestPentapy.test_solve1"
+      },
+      "population": "atlas-general"
+    },
+    "atlas_padding": {
+      "attribution": "thrift-labs/thrift-fmt contributors. See the included upstream license and source notices.",
+      "delivery": "none",
+      "kind": "argument",
+      "labels": {
+        "tests/fmt_test.py::test_AnnotationTest": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Regardless of file contents, run_fmt constructs Option without assign_align. That branch cannot run.",
+          "spans": {
+            "base": [
+              37,
+              40
+            ],
+            "head": [
+              37,
+              40
+            ]
+          }
+        },
+        "tests/fmt_test.py::test_all": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Regardless of file contents, run_fmt constructs Option without assign_align. That branch cannot run.",
+          "spans": {
+            "base": [
+              43,
+              48
+            ],
+            "head": [
+              43,
+              48
+            ]
+          }
+        },
+        "tests/fmt_test.py::test_all_part": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The pure formatter alone never dispatches ThriftFormatter padding logic.",
+          "spans": {
+            "base": [
+              70,
+              86
+            ],
+            "head": [
+              70,
+              86
+            ]
+          }
+        },
+        "tests/fmt_test.py::test_complex": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Regardless of file contents, run_fmt constructs Option without assign_align. That branch cannot run.",
+          "spans": {
+            "base": [
+              25,
+              28
+            ],
+            "head": [
+              25,
+              28
+            ]
+          }
+        },
+        "tests/fmt_test.py::test_field_assign_align": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Each embedded struct or enum contains field subblocks, and each call sets assign_align=True. This enters the changed assignment-padding branch after splitting the fields.",
+          "spans": {
+            "base": [
+              120,
+              135
+            ],
+            "head": [
+              120,
+              135
+            ]
+          }
+        },
+        "tests/fmt_test.py::test_field_assign_align_for_enum": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Each embedded struct or enum contains field subblocks, and each call sets assign_align=True. This enters the changed assignment-padding branch after splitting the fields.",
+          "spans": {
+            "base": [
+              137,
+              161
+            ],
+            "head": [
+              137,
+              161
+            ]
+          }
+        },
+        "tests/fmt_test.py::test_field_assign_align_with_complex": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Each embedded struct or enum contains field subblocks, and each call sets assign_align=True. This enters the changed assignment-padding branch after splitting the fields.",
+          "spans": {
+            "base": [
+              164,
+              180
+            ],
+            "head": [
+              164,
+              180
+            ]
+          }
+        },
+        "tests/fmt_test.py::test_field_assign_align_with_complex2": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Each embedded struct or enum contains field subblocks, and each call sets assign_align=True. This enters the changed assignment-padding branch after splitting the fields.",
+          "spans": {
+            "base": [
+              183,
+              199
+            ],
+            "head": [
+              183,
+              199
+            ]
+          }
+        },
+        "tests/fmt_test.py::test_from_string": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The default Option at 18–29 sets assign_align=False, so the inline example bypasses this branch.",
+          "spans": {
+            "base": [
+              88,
+              118
+            ],
+            "head": [
+              88,
+              118
+            ]
+          }
+        },
+        "tests/fmt_test.py::test_only_part": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The pure formatter alone never dispatches ThriftFormatter padding logic.",
+          "spans": {
+            "base": [
+              51,
+              67
+            ],
+            "head": [
+              51,
+              67
+            ]
+          }
+        },
+        "tests/fmt_test.py::test_simple": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Regardless of file contents, run_fmt constructs Option without assign_align. That branch cannot run.",
+          "spans": {
+            "base": [
+              18,
+              22
+            ],
+            "head": [
+              18,
+              22
+            ]
+          }
+        },
+        "tests/fmt_test.py::test_thrift_test": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Regardless of file contents, run_fmt constructs Option without assign_align. That branch cannot run.",
+          "spans": {
+            "base": [
+              31,
+              34
+            ],
+            "head": [
+              31,
+              34
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "argument",
+        "parser",
+        "closure"
+      ],
+      "operation": {
+        "base": [
+          "thrift_fmt/core.py",
+          405,
+          405
+        ],
+        "bypasses": "tests/fmt_test.py::test_from_string",
+        "head": [
+          "thrift_fmt/core.py",
+          404,
+          404
+        ],
+        "rationale": "Assume the declared thrift_parser produces ordinary ThriftParser contexts for the embedded valid struct and enum literals. tests/fmt_test.py 120–131 supplies two fields and assign_align=True. Struct_Context at thrift_fmt/core.py 218 comes from gen_subblocks_Context. Its closure at 142–153 dispatches before_subblocks_hook with nonempty fields, reaching _calc_subblocks_padding and the changed comment calculation. The inline example at 88–103 leaves assign_align false. No external file contents are needed.",
+        "reaches": "tests/fmt_test.py::test_field_assign_align"
+      },
+      "population": "atlas-enriched"
+    },
+    "atlas_preprocess": {
+      "attribution": "CakeCrusher/mimicbot contributors. See the included upstream license and source notices.",
+      "delivery": "none",
+      "kind": "framework",
+      "labels": {
+        "tests/dev/test_mine.py::TestMine.test_successful_mine": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The separate mine action does not invoke preprocessing. Its default disk configuration and live-service dependencies cannot establish mining success.",
+          "spans": {
+            "base": [
+              38,
+              53
+            ],
+            "head": [
+              38,
+              53
+            ]
+          }
+        },
+        "tests/test_init.py::TestInit.test_create_file": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "These calls target the configuration writer, never the preprocessing action.",
+          "spans": {
+            "base": [
+              95,
+              107
+            ],
+            "head": [
+              95,
+              107
+            ]
+          }
+        },
+        "tests/test_init.py::TestInit.test_create_file_forced": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "These calls target the configuration writer, never the preprocessing action.",
+          "spans": {
+            "base": [
+              122,
+              142
+            ],
+            "head": [
+              122,
+              142
+            ]
+          }
+        },
+        "tests/test_init.py::TestInit.test_create_file_with_training": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "These calls target the configuration writer, never the preprocessing action.",
+          "spans": {
+            "base": [
+              109,
+              120
+            ],
+            "head": [
+              109,
+              120
+            ]
+          }
+        },
+        "tests/test_init.py::TestInit.test_no_override": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "These calls target the configuration writer, never the preprocessing action.",
+          "spans": {
+            "base": [
+              87,
+              93
+            ],
+            "head": [
+              87,
+              93
+            ]
+          }
+        },
+        "tests/test_preprocess.py::TestPreprocess.test_extrapolated_preprocess": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "An explicit context window of six or a context length of six leaves two messages after slicing. Both commands dispatch into package_data_for_training.",
+          "spans": {
+            "base": [
+              70,
+              91
+            ],
+            "head": [
+              70,
+              91
+            ]
+          }
+        },
+        "tests/test_preprocess.py::TestPreprocess.test_standard_preprocess": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "An explicit context window of six or a context length of six leaves two messages after slicing. Both commands dispatch into package_data_for_training.",
+          "spans": {
+            "base": [
+              47,
+              68
+            ],
+            "head": [
+              47,
+              68
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "framework",
+        "fixture",
+        "parser",
+        "argument"
+      ],
+      "operation": {
+        "base": [
+          "mimicbot/data_preprocessing.py",
+          58,
+          58
+        ],
+        "bypasses": "tests/test_init.py::TestInit.test_create_file",
+        "head": [
+          "mimicbot/data_preprocessing.py",
+          58,
+          58
+        ],
+        "rationale": "Assume compatible Typer and Click conversion of explicit option values to strings and ordinary pytest temporary paths. The fixture at tests/test_preprocess.py 31–42 writes the two embedded CSVs. The command at 58–59 supplies both paths. preprocess_data at cli.py 444–451 cleans eight rows without discarding any and selects SomeUser. The six-row slice leaves two iterations through the modified comparison at 58. The init tests register this command but never invoke it.",
+        "reaches": "tests/test_preprocess.py::TestPreprocess.test_standard_preprocess"
+      },
+      "population": "atlas-general"
+    },
+    "atlas_processor": {
+      "attribution": "miguelteixeiraa/crinkle contributors. See the included upstream license and source notices.",
+      "delivery": "none",
+      "kind": "registration",
+      "labels": {
+        "tests/test_context.py::test_context_generics_case1": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Context model construction and validation do not register any processor.",
+          "spans": {
+            "base": [
+              8,
+              18
+            ],
+            "head": [
+              8,
+              18
+            ]
+          }
+        },
+        "tests/test_context.py::test_context_generics_case2": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Context model construction and validation do not register any processor.",
+          "spans": {
+            "base": [
+              21,
+              30
+            ],
+            "head": [
+              21,
+              30
+            ]
+          }
+        },
+        "tests/test_context.py::test_context_generics_case3": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Context model construction and validation do not register any processor.",
+          "spans": {
+            "base": [
+              33,
+              45
+            ],
+            "head": [
+              33,
+              45
+            ]
+          }
+        },
+        "tests/test_context.py::test_context_model_invalid_additional_data": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Context model construction and validation do not register any processor.",
+          "spans": {
+            "base": [
+              57,
+              62
+            ],
+            "head": [
+              57,
+              62
+            ]
+          }
+        },
+        "tests/test_context.py::test_context_model_optional_additional_data": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Context model construction and validation do not register any processor.",
+          "spans": {
+            "base": [
+              48,
+              54
+            ],
+            "head": [
+              48,
+              54
+            ]
+          }
+        },
+        "tests/test_flow.py::test_execute_should_execute_all_processors_until_one_return_true_case1": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first @flow.processor creates decorator at flow.py 48–52 before applying it to the local synchronous processor. Later async execution is immaterial.",
+          "spans": {
+            "base": [
+              81,
+              104
+            ],
+            "head": [
+              81,
+              104
+            ]
+          }
+        },
+        "tests/test_flow.py::test_execute_should_execute_all_processors_until_one_return_true_case2": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first @flow.processor creates decorator at flow.py 48–52 before applying it to the local synchronous processor. Later async execution is immaterial.",
+          "spans": {
+            "base": [
+              107,
+              130
+            ],
+            "head": [
+              107,
+              130
+            ]
+          }
+        },
+        "tests/test_flow.py::test_execute_should_execute_all_processors_until_one_return_true_case3": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first @flow.processor creates decorator at flow.py 48–52 before applying it to the local synchronous processor. Later async execution is immaterial.",
+          "spans": {
+            "base": [
+              133,
+              180
+            ],
+            "head": [
+              133,
+              180
+            ]
+          }
+        },
+        "tests/test_flow.py::test_flow_add_processor_should_add_processor_to_flow": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The constructor, optional explicit processors and direct add_processor calls bypass the decorator factory.",
+          "spans": {
+            "base": [
+              43,
+              53
+            ],
+            "head": [
+              43,
+              53
+            ]
+          }
+        },
+        "tests/test_flow.py::test_flow_constructor_with_invalid_processors": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The constructor, optional explicit processors and direct add_processor calls bypass the decorator factory.",
+          "spans": {
+            "base": [
+              36,
+              40
+            ],
+            "head": [
+              36,
+              40
+            ]
+          }
+        },
+        "tests/test_flow.py::test_flow_constructor_with_processors": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The constructor, optional explicit processors and direct add_processor calls bypass the decorator factory.",
+          "spans": {
+            "base": [
+              17,
+              26
+            ],
+            "head": [
+              17,
+              26
+            ]
+          }
+        },
+        "tests/test_flow.py::test_flow_constructor_without_processors": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The constructor, optional explicit processors and direct add_processor calls bypass the decorator factory.",
+          "spans": {
+            "base": [
+              29,
+              33
+            ],
+            "head": [
+              29,
+              33
+            ]
+          }
+        },
+        "tests/test_flow.py::test_flow_processor_method_should_work_as_an_annotation_factory_to_add_processors": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first @flow.processor creates decorator at flow.py 48–52 before applying it to the local synchronous processor. Later async execution is immaterial.",
+          "spans": {
+            "base": [
+              56,
+              68
+            ],
+            "head": [
+              56,
+              68
+            ]
+          }
+        },
+        "tests/test_flow.py::test_get_processors_should_return_processors": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first @flow.processor creates decorator at flow.py 48–52 before applying it to the local synchronous processor. Later async execution is immaterial.",
+          "spans": {
+            "base": [
+              71,
+              78
+            ],
+            "head": [
+              71,
+              78
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "registration",
+        "closure",
+        "receiver"
+      ],
+      "operation": {
+        "base": [
+          "crinkle/flow.py",
+          48,
+          61
+        ],
+        "bypasses": "tests/test_flow.py::test_flow_constructor_without_processors",
+        "head": [
+          "crinkle/flow.py",
+          48,
+          62
+        ],
+        "rationale": "Under Python 3.10 and compatible Pydantic, test_flow_processor_method_should_work_as_an_annotation_factory_to_add_processors constructs Flow and uses @flow.processor at test_flow.py 59. Both sides evaluate the decorator definition including its changed annotation at 52. Its sync path appends a processor then falls through in base and returns it in head. A plain Flow constructor at test_flow.py 29–33 never calls processor.",
+        "reaches": "tests/test_flow.py::test_flow_processor_method_should_work_as_an_annotation_factory_to_add_processors"
+      },
+      "population": "atlas-general"
+    },
+    "atlas_profiler": {
+      "attribution": "duboviy/pybenchmark contributors. See the included upstream license and source notices.",
+      "delivery": "direct_path",
+      "kind": "registration",
+      "labels": {
+        "tests/test_unit.py::test_check_memory": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The setup helpers wrap callables using the independent stats and memory decorator. No edited GProfiler methods are invoked.",
+          "spans": {
+            "base": [
+              69,
+              79
+            ],
+            "head": [
+              69,
+              79
+            ]
+          }
+        },
+        "tests/test_unit.py::test_chrome_profiler_context_mgr_smoke": {
+          "direct_edit": true,
+          "label": "affected",
+          "rationale": "The head directly adds or edits this discovered definition.",
+          "spans": {
+            "base": [
+              162,
+              167
+            ],
+            "head": [
+              169,
+              182
+            ]
+          }
+        },
+        "tests/test_unit.py::test_chrome_profiler_smoke": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The first start reaches the original initial-timer branch or the new assignment immediately after registration. Later output is not needed.",
+          "spans": {
+            "base": [
+              128,
+              140
+            ],
+            "head": [
+              128,
+              140
+            ]
+          }
+        },
+        "tests/test_unit.py::test_chrome_profiler_smoke_empty": {
+          "direct_edit": true,
+          "label": "affected",
+          "rationale": "The head directly adds or edits this discovered definition.",
+          "spans": {
+            "base": null,
+            "head": [
+              143,
+              147
+            ]
+          }
+        },
+        "tests/test_unit.py::test_cpu_info_detailed": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Only CPU and memory utilities are exercised. No branch reads or starts the callback profiler.",
+          "spans": {
+            "base": [
+              107,
+              114
+            ],
+            "head": [
+              107,
+              114
+            ]
+          }
+        },
+        "tests/test_unit.py::test_cpu_info_smoke": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Only CPU and memory utilities are exercised. No branch reads or starts the callback profiler.",
+          "spans": {
+            "base": [
+              82,
+              91
+            ],
+            "head": [
+              82,
+              91
+            ]
+          }
+        },
+        "tests/test_unit.py::test_dict_keys": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The setup helpers wrap callables using the independent stats and memory decorator. No edited GProfiler methods are invoked.",
+          "spans": {
+            "base": [
+              40,
+              46
+            ],
+            "head": [
+              40,
+              46
+            ]
+          }
+        },
+        "tests/test_unit.py::test_dict_values": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The setup helpers wrap callables using the independent stats and memory decorator. No edited GProfiler methods are invoked.",
+          "spans": {
+            "base": [
+              49,
+              56
+            ],
+            "head": [
+              49,
+              56
+            ]
+          }
+        },
+        "tests/test_unit.py::test_mem_info_detailed": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Only CPU and memory utilities are exercised. No branch reads or starts the callback profiler.",
+          "spans": {
+            "base": [
+              117,
+              125
+            ],
+            "head": [
+              117,
+              125
+            ]
+          }
+        },
+        "tests/test_unit.py::test_mem_info_smoke": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Only CPU and memory utilities are exercised. No branch reads or starts the callback profiler.",
+          "spans": {
+            "base": [
+              94,
+              104
+            ],
+            "head": [
+              94,
+              104
+            ]
+          }
+        },
+        "tests/test_unit.py::test_negative": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The setup helpers wrap callables using the independent stats and memory decorator. No edited GProfiler methods are invoked.",
+          "spans": {
+            "base": [
+              59,
+              66
+            ],
+            "head": [
+              59,
+              66
+            ]
+          }
+        },
+        "tests/test_unit.py::test_node_smoke": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Node.add invokes the bound ID method without entering the profiling lifecycle.",
+          "spans": {
+            "base": [
+              143,
+              159
+            ],
+            "head": [
+              150,
+              166
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "registration",
+        "framework",
+        "setup",
+        "callback",
+        "stored",
+        "companion"
+      ],
+      "operation": {
+        "base": [
+          "pybenchmark/gprofiler.py",
+          118,
+          119
+        ],
+        "bypasses": "tests/test_unit.py::test_dict_keys",
+        "head": [
+          "pybenchmark/gprofiler.py",
+          118,
+          118
+        ],
+        "rationale": "Assume a historical Python 3 environment including test.pystone, nose with_setup, psutil and ordinary profiling support. Module initialization benchmarks pystone separately. The direct smoke test at tests/test_unit.py 128–131 constructs GProfiler with started=None, registers its bound callback via sys.setprofile, and reaches the timer update. The separate nose setup at 19–23 decorates a lambda with pybenchmark/profile.py 17–33. Its stats wrapper never starts GProfiler. No profiling callback delivery is presumed.",
+        "reaches": "tests/test_unit.py::test_chrome_profiler_smoke"
+      },
+      "population": "atlas-enriched"
+    },
+    "atlas_send": {
+      "attribution": "frankV/flask-sendgrid contributors. See the included upstream license and source notices.",
+      "delivery": "none",
+      "kind": "framework",
+      "labels": {
+        "tests/test_extension.py::SendGridTest.test_fails_no_content": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "A new client lacking a default sender or a call lacking body content fails validation at 47–50 before the final post.",
+          "spans": {
+            "base": [
+              41,
+              45
+            ],
+            "head": [
+              41,
+              45
+            ]
+          }
+        },
+        "tests/test_extension.py::SendGridTest.test_fails_no_key": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Missing required arguments reject send_email before its body.",
+          "spans": {
+            "base": [
+              32,
+              33
+            ],
+            "head": [
+              32,
+              33
+            ]
+          }
+        },
+        "tests/test_extension.py::SendGridTest.test_fails_no_sender": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "A new client lacking a default sender or a call lacking body content fails validation at 47–50 before the final post.",
+          "spans": {
+            "base": [
+              35,
+              39
+            ],
+            "head": [
+              35,
+              39
+            ]
+          }
+        },
+        "tests/test_extension.py::SendGridTest.test_get_api_key": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The key assertion and the two manually composed messages inspect fields or get() without calling send_email.",
+          "spans": {
+            "base": [
+              29,
+              30
+            ],
+            "head": [
+              29,
+              30
+            ]
+          }
+        },
+        "tests/test_extension.py::SendGridTest.test_hello_email": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The key assertion and the two manually composed messages inspect fields or get() without calling send_email.",
+          "spans": {
+            "base": [
+              117,
+              138
+            ],
+            "head": [
+              117,
+              138
+            ]
+          }
+        },
+        "tests/test_extension.py::SendGridTest.test_kitchenSink": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The key assertion and the two manually composed messages inspect fields or get() without calling send_email.",
+          "spans": {
+            "base": [
+              140,
+              248
+            ],
+            "head": [
+              140,
+              248
+            ]
+          }
+        },
+        "tests/test_extension.py::SendGridTest.test_mandrill_compat_email_send": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Valid recipients with body content enter send_email from the initialized instance. The patched transport is downstream of the changed client attribute path.",
+          "spans": {
+            "base": [
+              47,
+              59
+            ],
+            "head": [
+              47,
+              59
+            ]
+          }
+        },
+        "tests/test_extension.py::SendGridTest.test_mandrill_compat_multiple_recipient": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Valid recipients with body content enter send_email from the initialized instance. The patched transport is downstream of the changed client attribute path.",
+          "spans": {
+            "base": [
+              75,
+              87
+            ],
+            "head": [
+              75,
+              87
+            ]
+          }
+        },
+        "tests/test_extension.py::SendGridTest.test_mandrill_compat_single_recipient": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Valid recipients with body content enter send_email from the initialized instance. The patched transport is downstream of the changed client attribute path.",
+          "spans": {
+            "base": [
+              61,
+              73
+            ],
+            "head": [
+              61,
+              73
+            ]
+          }
+        },
+        "tests/test_extension.py::SendGridTest.test_multiple_recipient_email_object": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Valid recipients with body content enter send_email from the initialized instance. The patched transport is downstream of the changed client attribute path.",
+          "spans": {
+            "base": [
+              103,
+              115
+            ],
+            "head": [
+              103,
+              115
+            ]
+          }
+        },
+        "tests/test_extension.py::SendGridTest.test_single_recipient_email_object": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Valid recipients with body content enter send_email from the initialized instance. The patched transport is downstream of the changed client attribute path.",
+          "spans": {
+            "base": [
+              89,
+              101
+            ],
+            "head": [
+              89,
+              101
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "framework",
+        "setup",
+        "argument"
+      ],
+      "operation": {
+        "base": [
+          "flask_sendgrid.py",
+          70,
+          70
+        ],
+        "bypasses": "tests/test_extension.py::SendGridTest.test_get_api_key",
+        "head": [
+          "flask_sendgrid.py",
+          70,
+          70
+        ],
+        "rationale": "With compatible historical SendGrid helpers and mock, TestCase setup at tests/test_extension.py 26–27 initializes SendGrid with an app carrying the default sender and a dummy key. The text recipient and HTML at 53–57 satisfy both guards and prepare a valid message before accessing the changed send path. The lower transport is patched. Reading the key uses the same setup without calling send_email. The literal release version is masked by the study rule.",
+        "reaches": "tests/test_extension.py::SendGridTest.test_mandrill_compat_email_send"
+      },
+      "population": "atlas-general"
+    },
+    "atlas_template": {
+      "attribution": "12rambau/pytest-copie contributors. See the included upstream license and source notices.",
+      "delivery": "direct_path",
+      "kind": "plugin",
+      "labels": {
+        "demo_template/tests/test_custom_template_fixture.py::test_copie_custom_project": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The local fixture supplies the custom directory with _subdirectory. Its name field is overwritten, which does not affect this guard.",
+          "spans": {
+            "base": [
+              26,
+              34
+            ],
+            "head": [
+              26,
+              34
+            ]
+          }
+        },
+        "demo_template/tests/test_template.py::test_template": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Both demo tests explicitly choose the pinned demo_template directory. Its copier.yaml has _subdirectory and passes the key guard.",
+          "spans": {
+            "base": [
+              5,
+              19
+            ],
+            "head": [
+              5,
+              19
+            ]
+          }
+        },
+        "demo_template/tests/test_template.py::test_template_with_extra_answers": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Both demo tests explicitly choose the pinned demo_template directory. Its copier.yaml has _subdirectory and passes the key guard.",
+          "spans": {
+            "base": [
+              22,
+              38
+            ],
+            "head": [
+              22,
+              38
+            ]
+          }
+        },
+        "tests/test_copie.py::test_config": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Configuration, help, and the callable attribute inspection never invoke the worker method.",
+          "spans": {
+            "base": [
+              181,
+              211
+            ],
+            "head": [
+              181,
+              211
+            ]
+          }
+        },
+        "tests/test_copie.py::test_cookies_group": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Configuration, help, and the callable attribute inspection never invoke the worker method.",
+          "spans": {
+            "base": [
+              175,
+              178
+            ],
+            "head": [
+              175,
+              178
+            ]
+          }
+        },
+        "tests/test_copie.py::test_copie_copy": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The nested tests call copy on a fixture receiver. The selected directory passed as option or explicit argument comes from tests/conftest.py 13–43 and includes _subdirectory.",
+          "spans": {
+            "base": [
+              21,
+              44
+            ],
+            "head": [
+              21,
+              44
+            ]
+          }
+        },
+        "tests/test_copie.py::test_copie_copy_with_extra": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The nested tests call copy on a fixture receiver. The selected directory passed as option or explicit argument comes from tests/conftest.py 13–43 and includes _subdirectory.",
+          "spans": {
+            "base": [
+              68,
+              83
+            ],
+            "head": [
+              68,
+              83
+            ]
+          }
+        },
+        "tests/test_copie.py::test_copie_copy_without_subdirectory": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "The generated configuration in tests/conftest.py 47–58 contains only test. This raises before run_copy.",
+          "spans": {
+            "base": [
+              47,
+              65
+            ],
+            "head": [
+              47,
+              65
+            ]
+          }
+        },
+        "tests/test_copie.py::test_copie_fixture": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Configuration, help, and the callable attribute inspection never invoke the worker method.",
+          "spans": {
+            "base": [
+              4,
+              18
+            ],
+            "head": [
+              4,
+              18
+            ]
+          }
+        },
+        "tests/test_copie.py::test_copie_fixture_keeps_directories": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The nested tests call copy on a fixture receiver. The selected directory passed as option or explicit argument comes from tests/conftest.py 13–43 and includes _subdirectory.",
+          "spans": {
+            "base": [
+              133,
+              154
+            ],
+            "head": [
+              133,
+              154
+            ]
+          }
+        },
+        "tests/test_copie.py::test_copie_fixture_removes_directories": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The nested tests call copy on a fixture receiver. The selected directory passed as option or explicit argument comes from tests/conftest.py 13–43 and includes _subdirectory.",
+          "spans": {
+            "base": [
+              111,
+              130
+            ],
+            "head": [
+              111,
+              130
+            ]
+          }
+        },
+        "tests/test_copie.py::test_copie_result_context": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The nested tests call copy on a fixture receiver. The selected directory passed as option or explicit argument comes from tests/conftest.py 13–43 and includes _subdirectory.",
+          "spans": {
+            "base": [
+              157,
+              172
+            ],
+            "head": [
+              157,
+              172
+            ]
+          }
+        },
+        "tests/test_copie.py::test_copie_with_template_kwarg": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The nested tests call copy on a fixture receiver. The selected directory passed as option or explicit argument comes from tests/conftest.py 13–43 and includes _subdirectory.",
+          "spans": {
+            "base": [
+              86,
+              108
+            ],
+            "head": [
+              86,
+              108
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "plugin",
+        "proxy",
+        "framework",
+        "fixture",
+        "generator",
+        "argument"
+      ],
+      "operation": {
+        "base": [
+          "pytest_copie/plugin.py",
+          83,
+          89
+        ],
+        "bypasses": "tests/test_copie.py::test_copie_copy_without_subdirectory",
+        "head": [
+          "pytest_copie/plugin.py",
+          83,
+          90
+        ],
+        "rationale": "Assume compatible pytest and pytester testdir with the pinned pytest11 copie plugin active, ordinary temporary files and compatible YAML. demo_template/tests/test_custom_template_fixture.py 9–29 writes one copier.yaml with _subdirectory and invokes copy on the Copie instance yielded at plugin.py 145. next at 65 consumes the eligible file. The key check passes before the changed run_copy call. tests/test_copie.py 47–65 invokes a nested test with the incomplete template and hits ValueError before that call. No template execution is assumed.",
+        "reaches": "demo_template/tests/test_custom_template_fixture.py::test_copie_custom_project"
+      },
+      "population": "atlas-enriched"
+    },
+    "atlas_variance": {
+      "attribution": "jacobgil/confidenceinterval contributors. See the included upstream license and source notices.",
+      "delivery": "none",
+      "kind": "argument",
+      "labels": {
+        "tests/test_delong.py::test_compute_ground_truth_statistics": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "AUC, DeLong statistics and accuracy are separate algorithms without these Takahashi averages.",
+          "spans": {
+            "base": [
+              7,
+              25
+            ],
+            "head": [
+              7,
+              25
+            ]
+          }
+        },
+        "tests/test_delong.py::test_delong_auc_does_not_exceed_one_for_perfect_separation": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "AUC, DeLong statistics and accuracy are separate algorithms without these Takahashi averages.",
+          "spans": {
+            "base": [
+              28,
+              41
+            ],
+            "head": [
+              28,
+              41
+            ]
+          }
+        },
+        "tests/test_delong.py::test_delong_auc_matches_sklearn_in_double_precision": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "AUC, DeLong statistics and accuracy are separate algorithms without these Takahashi averages.",
+          "spans": {
+            "base": [
+              44,
+              52
+            ],
+            "head": [
+              44,
+              52
+            ]
+          }
+        },
+        "tests/test_sklearn_equality.py::test_accuracy": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "AUC, DeLong statistics and accuracy are separate algorithms without these Takahashi averages.",
+          "spans": {
+            "base": [
+              17,
+              24
+            ],
+            "head": [
+              17,
+              24
+            ]
+          }
+        },
+        "tests/test_sklearn_equality.py::test_auc": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "AUC, DeLong statistics and accuracy are separate algorithms without these Takahashi averages.",
+          "spans": {
+            "base": [
+              69,
+              78
+            ],
+            "head": [
+              69,
+              78
+            ]
+          }
+        },
+        "tests/test_sklearn_equality.py::test_binary_f1": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The binary average takes binary_f1_score_takahashi and the changed interval variance.",
+          "spans": {
+            "base": [
+              81,
+              88
+            ],
+            "head": [
+              81,
+              88
+            ]
+          }
+        },
+        "tests/test_sklearn_equality.py::test_macro_f1": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Explicit macro averages enter the modified F1, precision or recall variance terms with confidence intervals enabled.",
+          "spans": {
+            "base": [
+              59,
+              66
+            ],
+            "head": [
+              59,
+              66
+            ]
+          }
+        },
+        "tests/test_sklearn_equality.py::test_macro_precision": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Explicit macro averages enter the modified F1, precision or recall variance terms with confidence intervals enabled.",
+          "spans": {
+            "base": [
+              103,
+              112
+            ],
+            "head": [
+              103,
+              112
+            ]
+          }
+        },
+        "tests/test_sklearn_equality.py::test_macro_recall": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "Explicit macro averages enter the modified F1, precision or recall variance terms with confidence intervals enabled.",
+          "spans": {
+            "base": [
+              91,
+              100
+            ],
+            "head": [
+              91,
+              100
+            ]
+          }
+        },
+        "tests/test_sklearn_equality.py::test_micro_precision": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Micro precision and the default metric rows use the unchanged micro branch or distinct metrics. The F1 default is micro.",
+          "spans": {
+            "base": [
+              27,
+              35
+            ],
+            "head": [
+              27,
+              35
+            ]
+          }
+        },
+        "tests/test_sklearn_equality.py::test_run_metrics": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Micro precision and the default metric rows use the unchanged micro branch or distinct metrics. The F1 default is micro.",
+          "spans": {
+            "base": [
+              38,
+              45
+            ],
+            "head": [
+              38,
+              45
+            ]
+          }
+        },
+        "tests/test_sklearn_equality.py::test_run_metrics_bootstrap": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Explicit bootstrap_bca selects the alternative bootstrap implementation.",
+          "spans": {
+            "base": [
+              48,
+              56
+            ],
+            "head": [
+              48,
+              56
+            ]
+          }
+        },
+        "tests/test_takahashi_variance.py::test_delta_method_se": {
+          "direct_edit": true,
+          "label": "affected",
+          "rationale": "The head directly adds or edits this discovered definition.",
+          "spans": {
+            "base": null,
+            "head": [
+              75,
+              87
+            ]
+          }
+        },
+        "tests/test_takahashi_variance.py::test_macro_f1_matches_takahashi_table1": {
+          "direct_edit": true,
+          "label": "affected",
+          "rationale": "The head directly adds or edits this discovered definition.",
+          "spans": {
+            "base": null,
+            "head": [
+              60,
+              68
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "argument",
+        "companion"
+      ],
+      "operation": {
+        "base": [
+          "confidenceinterval/takahashi_methods.py",
+          426,
+          426
+        ],
+        "bypasses": "tests/test_sklearn_equality.py::test_micro_precision",
+        "head": [
+          "confidenceinterval/takahashi_methods.py",
+          427,
+          427
+        ],
+        "rationale": "With the declared numeric stack the two-class literal row at test_sklearn_equality.py 81–87 explicitly selects binary F1. Default Takahashi intervals enter the binary path with compute_ci true. The confusion matrix has positive support and a nonzero denominator. After flattening it the variance switches to an outer product. Explicit micro precision enters a separate unchanged calculation.",
+        "reaches": "tests/test_sklearn_equality.py::test_binary_f1"
+      },
+      "population": "atlas-general"
+    },
+    "atlas_wrapped": {
+      "attribution": "paulroujansky/pydeco contributors. See the included upstream license and source notices.",
+      "delivery": "direct_path",
+      "kind": "registration",
+      "labels": {
+        "tests/test_class_decoration.py::test_class_decoration": {
+          "direct_edit": false,
+          "label": "affected",
+          "rationale": "The freshly registered class exposes decorated method_1. A wrapped instance reaches the edited lookup after its decorator records that instance.",
+          "spans": {
+            "base": [
+              119,
+              170
+            ],
+            "head": [
+              118,
+              169
+            ]
+          }
+        },
+        "tests/test_class_decoration.py::test_deepcopying": {
+          "direct_edit": false,
+          "label": "uncertain",
+          "rationale": "Reaching the edited activation check depends on reproducing dynamically registered classes and method bindings across deepcopy, parallel delivery or serialization. Those identities remain unverified.",
+          "spans": {
+            "base": [
+              173,
+              286
+            ],
+            "head": [
+              172,
+              285
+            ]
+          }
+        },
+        "tests/test_class_decoration.py::test_parallelizing": {
+          "direct_edit": false,
+          "label": "uncertain",
+          "rationale": "Reaching the edited activation check depends on reproducing dynamically registered classes and method bindings across deepcopy, parallel delivery or serialization. Those identities remain unverified.",
+          "spans": {
+            "base": [
+              410,
+              467
+            ],
+            "head": [
+              409,
+              466
+            ]
+          }
+        },
+        "tests/test_class_decoration.py::test_pickling": {
+          "direct_edit": false,
+          "label": "uncertain",
+          "rationale": "Reaching the edited activation check depends on reproducing dynamically registered classes and method bindings across deepcopy, parallel delivery or serialization. Those identities remain unverified.",
+          "spans": {
+            "base": [
+              289,
+              407
+            ],
+            "head": [
+              288,
+              406
+            ]
+          }
+        },
+        "tests/test_decorator.py::test_decoration": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "An unrecorded instance raises before the lookup. Direct method decoration on the original class does not set the private Wrapper marker and returns early.",
+          "spans": {
+            "base": [
+              98,
+              149
+            ],
+            "head": [
+              98,
+              149
+            ]
+          }
+        },
+        "tests/test_utils.py::test_class_registration": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "These tests inspect registration and wrapper identities without invoking the mapped methods. A copy by itself does not call is_active.",
+          "spans": {
+            "base": [
+              136,
+              203
+            ],
+            "head": [
+              136,
+              203
+            ]
+          }
+        },
+        "tests/test_utils.py::test_is_wrapped": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "These tests inspect registration and wrapper identities without invoking the mapped methods. A copy by itself does not call is_active.",
+          "spans": {
+            "base": [
+              82,
+              113
+            ],
+            "head": [
+              82,
+              113
+            ]
+          }
+        },
+        "tests/test_utils.py::test_python_version": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "Only the Python version is checked.",
+          "spans": {
+            "base": [
+              76,
+              79
+            ],
+            "head": [
+              76,
+              79
+            ]
+          }
+        },
+        "tests/test_utils.py::test_wrapped_class": {
+          "direct_edit": false,
+          "label": "unaffected",
+          "rationale": "These tests inspect registration and wrapper identities without invoking the mapped methods. A copy by itself does not call is_active.",
+          "spans": {
+            "base": [
+              116,
+              133
+            ],
+            "head": [
+              116,
+              133
+            ]
+          }
+        }
+      },
+      "mechanisms": [
+        "registration",
+        "receiver",
+        "closure",
+        "argument"
+      ],
+      "operation": {
+        "base": [
+          "pydeco/decorator.py",
+          59,
+          59
+        ],
+        "bypasses": "tests/test_decorator.py::test_decoration",
+        "head": [
+          "pydeco/decorator.py",
+          61,
+          64
+        ],
+        "rationale": "Assume isolated execution with compatible dependencies and the pinned pydeco/config.yml. The class-decoration test at tests/test_class_decoration.py 118–154 disables extra dispatch, creates and registers Wrapper with metaclass-installed decorators, then invokes method_1. The outer decorator records the receiver before is_active. _Wrapper__decorated is true, so activation lookup for the class name enters the changed wrapped branch. The individual-decorator test uses a bare class without this marker.",
+        "reaches": "tests/test_class_decoration.py::test_class_decoration"
+      },
+      "population": "atlas-enriched"
+    }
+  },
+  "independent_review": "pending",
+  "status": "draft",
+  "unclassified": [],
+  "version": 1
+}

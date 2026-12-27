@@ -41,6 +41,8 @@ export type ComparisonDetail = {
   missing_proof: string | null;
   edges: DependencyEdge[];
   operations: Record<"base" | "head", Record<string, Location>>;
+  atlas?: import("./atlas-comparison").AtlasProof;
+  scenario?: import("./atlas-comparison").InheritedScenario;
   lifecycle?: import("./lifecycle-comparison").Trace;
   unavailable?: boolean;
   inherited?: boolean;
@@ -55,6 +57,8 @@ export type Scores = {
 };
 export type ComparisonRow = Record<Side, ComparisonDetail> & {
   test: string;
+  direct?: boolean;
+  rationale?: string | null;
   label: (typeof labels)[number];
   status: "enters" | "remains" | "exits" | "outside";
 };
@@ -69,6 +73,7 @@ export type Comparison = Record<Side, string> & {
   experiment?: {
     population: string;
     lifecycle?: boolean;
+    atlas?: boolean;
     inputs_sha256: string;
     base: string;
     head: string;

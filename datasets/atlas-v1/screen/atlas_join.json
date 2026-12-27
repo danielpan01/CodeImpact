@@ -1,0 +1,813 @@
+{
+  "change_url": "https://github.com/Tadaboody/good_smell/commit/40c20c4be3c750503e7b84340935d91a8b574695",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_collection.py::test_collect_tests",
+        "tests/test_collection.py::test_smell_fixing",
+        "tests/test_collection.py::test_smell_warning",
+        "tests/test_enumerate_fix.py::test_range_len_fix",
+        "tests/test_no_transform.py::test_no_transform"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 5,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_collection.py::test_collect_tests",
+        "tests/test_collection.py::test_smell_fixing",
+        "tests/test_collection.py::test_smell_warning",
+        "tests/test_enumerate_fix.py::test_range_len_fix",
+        "tests/test_no_transform.py::test_no_transform"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 5,
+      "unparseable_files": []
+    }
+  },
+  "id": "atlas_join",
+  "inputs": {
+    "base": {
+      "files": {
+        "docs/generate_smell_doc.py": "from tests.test_collection import collect_tests, test_case_files\n\n\ndef generate_smell_docs():\n    for example_test in [list(collect_tests(file))[0] for file in test_case_files]:\n        desc, symbols, before, after = example_test\n        symbol = list(symbols)[0]\n        print(\n            f\"\"\"### {desc} ({symbol})\n```py\n{before}```\nWill be fixed to\n```py\n{after}```\"\"\"\n        )\n\n\nif __name__ == \"__main__\":\n    generate_smell_docs()\n",
+        "good_smell/__init__.py": "# flake8:noqa\ntry:\n    from importlib import metadata\nexcept ImportError:\n    # Running on pre-3.8 Python; use importlib-metadata package\n    import importlib_metadata as metadata\n__version__ = metadata.version(\"good-smell\")\n\nfrom .smell_warning import SmellWarning\nfrom .lint_smell import LintSmell\nfrom .ast_smell import AstSmell, LoggingTransformer\nfrom .smells import implemented_smells\nfrom .main import fix_smell, print_fixed_smell, main, smell_warnings\nfrom . import smells  # Allow importing good_smell.smells\nfrom .flake8_ext import LintingFlake8\n",
+        "good_smell/ast_smell.py": "import abc\nimport ast\nfrom typing import List, Optional, Type, TypeVar\n\nimport astor\nfrom good_smell import LintSmell, SmellWarning\n\n\nclass LoggingTransformer(ast.NodeTransformer, abc.ABC):\n    \"\"\"A subclass of transformer that logs the nodes it transforms\"\"\"\n\n    def __init__(self, transform):\n        self.transformed_nodes = list()\n        self.transofrm = transform\n\n    @abc.abstractmethod\n    def is_smelly(self, node: ast.AST) -> bool:\n        \"\"\"Checks if the given `node` should be transformed\"\"\"\n\n    def visit(self, node: ast.AST):\n        if not self.is_smelly(node):\n            return self.generic_visit(node)\n        self.transformed_nodes.append(node)\n        if self.transofrm:\n            return super().visit(node)\n        return self.generic_visit(node)\n\n\nT = TypeVar(\"T\")\n\n\ndef unwrap(x: Optional[T]) -> T:\n    if x is None:\n        raise ValueError(\"Unrwapped None\")\n    return x\n\n\nclass AstSmell(LintSmell):\n    def check_for_smell(self) -> List[SmellWarning]:\n        \"\"\"Return a list of all occuring smells of this smell class\"\"\"\n        transformer = self.transformer_class(self.transform)\n        transformer.visit(unwrap(self.tree))\n        node: ast.stmt\n        return [\n            SmellWarning(\n                msg=self.warning_message,\n                row=node.lineno,\n                col=node.col_offset,\n                path=unwrap(self.path),\n                symbol=self.symbol,\n            )\n            for node in transformer.transformed_nodes\n        ]\n\n    def fix_smell(self) -> str:\n        \"\"\"Return a fixed version of the code without the code smell\"\"\"\n        return astor.to_source(self.transformer_class(True).visit(unwrap(self.tree)))\n\n    @property\n    @abc.abstractmethod\n    def transformer_class(self) -> Type[LoggingTransformer]:\n        \"\"\"The class for the transformer used to create\"\"\"\n",
+        "good_smell/flake8_ext.py": "import ast\nfrom typing import Generator, Tuple\n\nfrom good_smell import SmellWarning, implemented_smells, __version__\n\n\nclass LintingFlake8:\n    \"\"\"Entry point good smell to be used as a flake8 linting plugin\"\"\"\n\n    name = \"good-smell\"\n    version = __version__\n\n    def __init__(self, tree: ast.AST, filename: str):\n        \"\"\"\"http://flake8.pycqa.org/en/latest/plugin-development/plugin-parameters.html\"\"\"\n        self.tree = tree\n        self.filename = filename\n\n    def run(self) -> Generator[Tuple[int, int, str, str], None, None]:\n        for num, smell in enumerate(implemented_smells):\n            warnings = smell(\n                transform=False, tree=self.tree, path=self.filename\n            ).check_for_smell()\n            warning: SmellWarning\n            yield from (\n                (\n                    warning.row,\n                    warning.col,\n                    f\"SML{str(num).zfill(3)} {warning.msg}\",\n                    \"GoodSmell\",\n                )\n                for warning in warnings\n            )\n",
+        "good_smell/lint_smell.py": "import abc\nimport ast\nimport os\nfrom typing import List, Optional\nfrom good_smell import SmellWarning\n\n\nclass LintSmell(abc.ABC):\n    \"\"\"Abstract Base class to represent the sniffing instructions for the linter\"\"\"\n\n    def __init__(\n        self,\n        transform: bool,\n        path: Optional[str] = None,\n        tree: Optional[ast.AST] = None,\n    ):\n        self.tree = tree\n        self.path = path\n        self.transform = transform\n\n    @classmethod\n    def from_source(\n        cls,\n        source_code: str,\n        transform: bool = True,\n        start_line: Optional[int] = 0,\n        end_line: Optional[int] = None,\n        path: Optional[str] = None,\n    ) -> \"LintSmell\":\n        start_line = start_line\n        end_line = end_line or len(source_code.splitlines())\n        source_code = os.linesep.join(source_code.splitlines()[start_line:end_line])\n        return cls(transform=transform, path=path, tree=ast.parse(source_code))\n\n    @abc.abstractmethod\n    def check_for_smell(self) -> List[SmellWarning]:\n        \"\"\"Return a list of all occuring smells of this smell class\"\"\"\n\n    @abc.abstractmethod\n    def fix_smell(self) -> str:\n        \"\"\"Return a fixed version of the code without the code smell\"\"\"\n\n    @property\n    @abc.abstractmethod\n    def symbol(self) -> str:\n        \"\"\"The symbolic name for the smell\"\"\"\n\n    @property\n    @abc.abstractmethod\n    def warning_message(self) -> str:\n        \"\"\"The symbolic name for the smell\"\"\"\n",
+        "good_smell/main.py": "from pathlib import Path\nfrom typing import Iterable, Type\n\nfrom fire import Fire\n\nfrom good_smell import LintSmell, SmellWarning, implemented_smells\n\n\ndef print_smell_warnings(path: str):\n    \"\"\"Prints any warning messages about smells\"\"\"\n    print(\n        \"\\n\".join(\n            warning.warning_string()\n            for warning in smell_warnings(Path(path).read_text(), path)\n        )\n    )\n\n\ndef smell_warnings(source: str, path: str = \"\") -> Iterable[SmellWarning]:\n    for smell in implemented_smells:\n        yield from smell.from_source(\n            source_code=source, path=str(path), transform=False\n        ).check_for_smell()\n\n\ndef print_fixed_smell(path: str, starting_line: int = 0, end_line: int = None):\n    \"\"\"Prints a fixed version of `source`\"\"\"\n    pathlib_path = Path(path)\n    source = pathlib_path.read_text()\n    print(fix_smell(source, starting_line, end_line))\n\n\ndef fix_smell(\n    source: str, starting_line: int = 0, end_line: int = None, path: str = None\n) -> str:\n    \"\"\"Returns a fixed version of `source`\"\"\"\n    smell: Type[LintSmell]\n    for smell in implemented_smells:\n        source = smell.from_source(\n            source_code=source,\n            start_line=starting_line,\n            end_line=end_line,\n            path=path,\n            transform=True,\n        ).fix_smell()\n    return source\n\n\ndef main():\n    Fire({\"fix\": print_fixed_smell})\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "good_smell/smell_warning.py": "from typing import NamedTuple\n\nFLAKE8_FORMAT = \"{path}:{row}:{col} {symbol} {msg}\"\nPYLINT_FORMAT = \"{path}:{line}:{column}: {msg} ({symbol})\"\n\n\ndef to_dict(namedtuple: NamedTuple) -> dict:\n    return dict(zip(namedtuple._fields, list(namedtuple)))\n\n\nclass SmellWarning(NamedTuple):\n    \"\"\"Class to represent a warning message about a smell\"\"\"\n\n    row: int\n    col: int\n    path: str\n    msg: str\n    symbol: str\n\n    def warning_string(self, formatter: str = PYLINT_FORMAT):\n        return formatter.format(**to_dict(self))\n",
+        "good_smell/smells/__init__.py": "from .filter import FilterIterator\nfrom .join_literal import JoinLiteral\nfrom .nested_for import NestedFor\nfrom .range_len_fix import RangeLenSmell\nfrom .yield_from import YieldFrom\n\nimplemented_smells = (RangeLenSmell, NestedFor, FilterIterator, YieldFrom, JoinLiteral)\n",
+        "good_smell/smells/filter.py": "from typing import TypeVar\nimport ast\nfrom typing import cast\n\nfrom good_smell import AstSmell, LoggingTransformer\n\n\nclass NameReplacer(ast.NodeTransformer):\n    def __init__(self, old: ast.Name, new: ast.AST):\n        self.old = old\n        self.new = new\n\n    def visit_Name(self, node: ast.Name) -> ast.AST:\n        if node.id == self.old.id:\n            return self.new\n        return node\n\n\nT = TypeVar(\"T\", bound=ast.AST)\n\n\ndef replace_name_with_node(node: T, old_val: ast.Name, new_val: ast.AST) -> T:\n    \"\"\"Returns `node` with all occurences of `old_val` (a variable) replaced with `new_val` (an expression)\"\"\"\n    return NameReplacer(old_val, new_val).visit(node)\n\n\nclass FilterTransformer(LoggingTransformer):\n    \"\"\"Bumps the filter to the iterator\"\"\"\n\n    def visit_For(self, node: ast.For) -> ast.For:\n        if_node: ast.If = node.body[0]\n        filter_condition: ast.Expr = if_node.test\n        if not isinstance(node.iter, ast.GeneratorExp):\n            # Create a generator expression if it doesn't exist\n            GEN_ELT_NAME = \"x\"\n            gen_exp: ast.GeneratorExp = cast(\n                ast.GeneratorExp,\n                ast_node(f\"({GEN_ELT_NAME} for {GEN_ELT_NAME} in seq)\").value,\n            )\n            gen_target = ast_node(GEN_ELT_NAME).value\n            iter_comprehension = gen_exp.generators[0]\n            iter_comprehension.iter = replace_name_with_node(\n                node.iter, node.target, gen_target\n            )\n        else:\n            gen_exp = node.iter\n            iter_comprehension = gen_exp.generators[0]\n            gen_target = gen_exp.elt\n\n        iter_comprehension.ifs.append(\n            replace_name_with_node(filter_condition, node.target, gen_target)\n        )\n        node.iter = gen_exp\n        node.body = if_node.body\n        return node\n\n    def is_smelly(self, node: ast.AST):\n        \"\"\"Check if the node is only a nested for\"\"\"\n        return (\n            isinstance(node, ast.For)\n            and len(node.body) == 1\n            and isinstance(node.body[0], ast.If)\n        )\n\n\nclass FilterIterator(AstSmell):\n    \"\"\"Checks for adjacent nested fors and replaces them with itertools.product\"\"\"\n\n    @property\n    def transformer_class(self):\n        return FilterTransformer\n\n    @property\n    def warning_message(self):\n        return \"Consider using itertools.product instead of a nested for\"\n\n    @property\n    def symbol(self) -> str:\n        return \"filter-iterator\"\n\n\ndef ast_node(expr: str) -> ast.AST:\n    \"\"\"Helper function to parse a string denoting an expression into an AST node\"\"\"\n    # ast.parse returns \"Module(body=[Node])\"\n    return ast.parse(expr).body[0]\n",
+        "good_smell/smells/join_literal.py": "import ast\n\nfrom good_smell import AstSmell, LoggingTransformer\n\ntry:\n    # ast.Str is deprecated in py3.8 and will be removed\n    StrConst = (ast.Constant, ast.Str)\nexcept AttributeError:\n    StrConst = (ast.Constant,)\n\n\nclass JoinLiteral(AstSmell):\n    \"\"\"Checks if joining a literal of a sequence.\"\"\"\n\n    @property\n    def transformer_class(self):\n        return Transformer\n\n    @property\n    def warning_message(self):\n        return (\n            \"Consider using str.format instead of joining a constant amount of strings.\"\n        )\n\n    @property\n    def symbol(self):\n        return \"join-literal\"\n\n\nclass Transformer(LoggingTransformer):\n    \"\"\"Checks for usages of str.join with a constant amount of arguments.\"\"\"\n\n    @staticmethod\n    def normalize_constant(node) -> ast.Constant:\n        \"\"\"Compatibility wrapper for py3.8+, ast, ast.Str and ast.Num are replaced by ast.Constant.\n\n        We don't type annotate `node` so it doesn't break on py3.10+ when these classes will be removed.\n        \"\"\"\n        for attr in [\"value\", \"s\", \"n\"]:\n            try:\n                return ast.Constant(value=getattr(node, attr))\n            except AttributeError:\n                pass\n        raise ValueError(\"Not a constat.\")\n\n    def visit_Call(self, node: ast.Call) -> ast.Call:\n        format_arguments = node.args[0].elts\n        format_delimiter = self.normalize_constant(node.func.value).value\n        format_string = format_delimiter.join([\"{}\"] * len(format_arguments))\n        new_call = ast.Call(\n            func=ast.Attribute(\n                value=ast.Constant(value=format_string), attr=\"format\", ctx=ast.Load()\n            ),\n            args=format_arguments,\n            keywords=[],\n        )\n        return ast.fix_missing_locations(new_call)\n\n    @staticmethod\n    def is_smelly(node: ast.AST):\n        \"\"\"Check if the node is only a nested for\"\"\"\n        return (\n            isinstance(node, ast.Call)\n            and isinstance(node.func, ast.Attribute)\n            and isinstance(node.func.value, StrConst)\n            and node.func.attr == \"join\"\n            and len(node.args) == 1\n            and isinstance(node.args[0], ast.List)\n        )\n",
+        "good_smell/smells/nested_for.py": "from good_smell import AstSmell, LoggingTransformer\nimport ast\n\n\nclass NameInNode(LoggingTransformer):\n    def __init__(self, name: ast.Name):\n        self.name = name\n        super().__init__(transform=False)\n\n    def is_smelly(self, node: ast.AST) -> bool:\n        return isinstance(node, ast.Name) and node.id == self.name.id\n\n\ndef name_in_node(node: ast.AST, name: ast.Name) -> bool:\n    \"\"\"Checks if the node `name` is in `node`\"\"\"\n    checker = NameInNode(name)\n    checker.visit(node)\n    return bool(checker.transformed_nodes)\n\n\nclass NestedFor(AstSmell):\n    \"\"\"Checks for adjacent nested fors and replaces them with itertools.product\"\"\"\n\n    @property\n    def transformer_class(self):\n        return NestedForTransformer\n\n    @property\n    def warning_message(self):\n        return \"Consider using a nested comprehension instead of a nested for\"\n\n    @property\n    def symbol(self):\n        return \"nested-for\"\n\n\nclass NestedForTransformer(LoggingTransformer):\n    \"\"\"NodeTransformer that goes visits all the nested `for`s and replaces them\n    with itertools.product\"\"\"\n\n    def visit_For(self, node: ast.For) -> ast.For:\n        inner_for: ast.For = node.body[0]\n        new_target = ast.Tuple(elts=[node.target, inner_for.target])\n\n        def create_comprehension(for_node: ast.For) -> ast.comprehension:\n            return ast.comprehension(target=for_node.target, iter=for_node.iter, ifs=[])\n\n        gen_exp = ast.GeneratorExp(\n            elt=new_target,\n            generators=[create_comprehension(node), create_comprehension(inner_for)],\n        )\n        new_for = ast.For(\n            target=new_target, iter=gen_exp, body=inner_for.body, orelse=node.orelse\n        )\n        new_for = ast.fix_missing_locations(new_for)\n        return new_for\n\n    @staticmethod\n    def is_smelly(node: ast.AST):\n        \"\"\"Check if the node is only a nested for\"\"\"\n        return (\n            isinstance(node, ast.For)\n            and isinstance(node.body[0], ast.For)\n            and len(node.body) == 1\n            # Check there's no dependancy between nodes\n            and not name_in_node(node.body[0].iter, node.target)\n        )\n\n\ndef ast_node(expr: str) -> ast.AST:\n    \"\"\"Helper function to parse a string denoting an expression into an AST node\"\"\"\n    # ast.parse returns \"Module(body=[Node])\"\n    return ast.parse(expr).body[0]\n",
+        "good_smell/smells/range_len_fix.py": "import ast\n\nfrom good_smell import AstSmell, LoggingTransformer\nfrom typing import Union, Container\n\n\nclass RangeLenSmell(AstSmell):\n    @property\n    def transformer_class(self):\n        return EnumerateFixer\n\n    @property\n    def symbol(self):\n        return \"range-len\"\n\n    @property\n    def warning_message(self) -> str:\n        return \"Instead of using a c-style for loop, try using enumerate!\"\n\n\nclass AssignDeleter(ast.NodeTransformer):\n    def __init__(self, seq: ast.Name, target: ast.Name):\n        self.id = target\n        self.seq = seq\n        self.elem_target = None or ast.Name(id=\"elm\", ctx=ast.Store())\n        self.uses_seq = False\n\n    def visit_Assign(self, node: ast.Assign):\n        \"\"\"Deletes a node if it assigning using the for target\"\"\"\n        if self.accesses_seq(node.value):\n            self.elem_target = node.targets[0]\n            return None\n        return self.generic_visit(node)\n\n    @staticmethod\n    def __get_slice_id(node: ast.Subscript) -> Container[str]:\n        \"\"\"Get slice identifier.\n\n        Needed because in python3.9 ast.Subscript.slice became a ast.Name, instead of a ast.Index.\"\"\"\n        slice = node.slice\n        if isinstance(slice, ast.Name):\n            return [slice.id]\n        if isinstance(slice, ast.Index):\n            return [slice.value.id]\n        if isinstance(slice, ast.Slice):\n            return [slice.upper, slice.lower]\n\n    def accesses_seq(self, node) -> bool:\n        \"\"\"Checks if the node acceses the sequence[target]\"\"\"\n        if (\n            isinstance(node, ast.Subscript)\n            and self.id.id in self.__get_slice_id(node)\n            and node.value.id == self.seq.id\n        ):\n            self.uses_seq = True\n            return True\n\n    def visit_Subscript(self, node: ast.Subscript):\n        if self.accesses_seq(node):\n            return self.elem_target\n        return self.generic_visit(node)\n\n\nclass EnumerateFixer(LoggingTransformer):\n    def visit_For(self, node: ast.For) -> Union[bool, ast.For]:\n        enumerate_node = ast.Name(id=\"enumerate\", ctx=ast.Load())\n        node_iterable = node.iter.args[0].args[0]\n        original_target = node.target\n        deleter = AssignDeleter(target=original_target, seq=node_iterable)\n        new_body = deleter.visit(node).body or [ast.Pass()]\n        elm_target = (\n            deleter.elem_target\n            if deleter.uses_seq\n            else ast.Name(id=\"_\", ctx=ast.Store())\n        )\n        # for (original_target,elm_target) in enumerate(node_iterable):\n        new_node = ast.For(\n            target=ast.Tuple(elts=[original_target, elm_target], ctx=ast.Store()),\n            iter=ast.Call(func=enumerate_node, args=[node_iterable], keywords=[]),\n            body=new_body,\n            orelse=node.orelse,\n        )\n        new_node = ast.fix_missing_locations(ast.copy_location(new_node, node))\n        new_node = self.generic_visit(new_node)\n        return new_node\n\n    @staticmethod\n    def is_smelly(node: ast.For):\n        try:\n            return node.iter.func.id == \"range\" and node.iter.args[0].func.id == \"len\"\n        except AttributeError:\n            return False\n",
+        "good_smell/smells/yield_from.py": "from good_smell import AstSmell, LoggingTransformer\nimport ast\n\n\nclass YieldFrom(AstSmell):\n    \"\"\"Checks for yields inside for loops\"\"\"\n\n    @property\n    def transformer_class(self):\n        return YieldFromTransformer\n\n    @property\n    def warning_message(self):\n        return \"Consider using yield from instead of yield inside of a for loop\"\n\n    @property\n    def symbol(self):\n        return \"yield-from\"\n\n\nclass YieldFromTransformer(LoggingTransformer):\n    \"\"\"NodeTransformer that goes visits all the yields in fors and replaces them\n    with yield from\"\"\"\n\n    def visit_For(self, node: ast.For):\n        yield_from = ast.Expr(value=ast.YieldFrom(node.iter))\n        return ast.fix_missing_locations(yield_from)\n\n    @staticmethod\n    def is_smelly(node: ast.AST):\n        \"\"\"Check if the node is a yield inside a for\"\"\"\n        return (\n            isinstance(node, ast.For)\n            and len(node.body) == 1\n            and isinstance(node.body[0], ast.Expr)\n            and isinstance(node.body[0].value, ast.Yield)\n        )\n",
+        "tests/__init__.py": "",
+        "tests/examples/example.py": "#: example\n# example-symbol,another-one\nbefore = 0\nbefore = 1\n# ==>\nafter = 0\nafter = 1\n# END\n#: example\n# None\nbefore = 0\nbefore = 1\n# ==>\nafter = 0\nafter = 1\n# END",
+        "tests/examples/filter.py": "#: Move if to iterator\n# filter-iterator\nfor i in range(10):\n    if i == 2:\n        print(1)\n        print(2)\n# ==>\nfor i in (x for x in range(10) if x == 2):\n    print(1)\n    print(2)\n# END\n#: Don't move if there's code before\n# None\nfor i in range(10):\n    print(1)\n    if pred(i):\n        print(2)\n# ==>\nfor i in range(10):\n    print(1)\n    if pred(i):\n        print(2)\n# END\n#: don't move if there's code after\n# None\nfor i in range(10):\n    if pred(i):\n        print(1)\n    print(2)\n# ==>\nfor i in range(10):\n    if pred(i):\n        print(1)\n    print(2)\n# END\n#: Merge into existing expr\n# filter-iterator\nfor i in (a * 2 for a in range(2)):\n    if pred(i):\n        pass\n# ==>\nfor i in (a * 2 for a in range(2) if pred(a * 2)):\n    pass\n\n# END\n#: Merge into existing complex expr\n# filter-iterator\nfor i in (f(a) * 2 for a in range(2)):\n    if pred(i):\n        pass\n# ==>\nfor i in (f(a) * 2 for a in range(2) if pred(f(a) * 2)):\n    pass\n# END\n",
+        "tests/examples/join_literal.py": "#: Warn when using join on a list of known literals.\n# join-literal\na = \"foo\"\nb = \"bar\"\n\",\".join([a, b])\n# ==>\na = \"foo\"\nb = \"bar\"\n\"{},{}\".format(a, b)\n# END\n#: Don't warn when joining an iterable\n# None\niterable = [\"a\",\"b\"]\n\",\".join(iterable)\n# ==>\niterable = [\"a\",\"b\"]\n\",\".join(iterable)\n# END\n#: Don't warn when joining a generator expression\n# None\n\",\".join(str(i) for i in range(100))\n# ==>\n\",\".join(str(i) for i in range(100))\n# END\n#: Don't warn when joining a list comprehension\n# None\n\",\".join([str(i) for i in range(100)])\n# ==>\n\",\".join([str(i) for i in range(100)])\n# END",
+        "tests/examples/nested_for.py": "#: Flatten for-loops using nested comprehensions\n# nested-for\nseq_a = [0]\nseq_b = range(10)\nfor i in seq_a:\n    for j in seq_b:\n        print(i, j)\n# ==>\nseq_a = [0]\nseq_b = range(10)\nfor i, j in ((i,j) for i in seq_a for j in seq_b):\n    print(i, j)\n\n# END\n#: Don't work if there's code between the loops (no way to know if it's unsafe)\n# None\nfor i in seq_a:\n    print(i)\n    for j in seq_b:\n        print(i, j)\n# ==>\nfor i in seq_a:\n    print(i)\n    for j in seq_b:\n        print(i, j)\n# END\n#: Don't work if there's code after the nested for\n# None\nfor i in seq_a:\n    for j in seq_b:\n        print(i, j)\n    print(i)\n# ==>\nfor i in seq_a:\n    for j in seq_b:\n        print(i, j)\n    print(i)\n# END\n#: Don't flatten a nested for with dependencies (#26)\n# None\nfor num in range(1, 5):\n    for digits in range(1, 10 ** num):\n        pass\n# ==>\nfor num in range(1, 5):\n    for digits in range(1, 10 ** num):\n        pass\n",
+        "tests/examples/range_len.py": "#: Range len instead of enumerate\n# range-len\nfor i in range(len(sequence)):\n    a = sequence[i]\n    print(a)\n# ==>\nfor i, a in enumerate(sequence):\n    print(a)\n# END\n#: Replace an empty body with pass\n# range-len\nfor i in range(len(sequence)):\n    a = sequence[i]\n# ==>\nfor i, a in enumerate(sequence):\n    pass\n# END\n#: replaces access\n# range-len\nfor i in range(len(sequence)):\n    other_thing(sequence[i], i)\n# ==>\nfor i, elm in enumerate(sequence):\n    other_thing(elm, i)\n# END\n#: Multiple replaces\n# range-len\nfor i in range(len(sequence)):\n    x = sequence[i]\n    do_thing(x, i)\n    other_thing(sequence[i], i)\n# ==>\nfor i, x in enumerate(sequence):\n    do_thing(x, i)\n    other_thing(x, i)\n\n# END\n#: Nested for\n# range-len\nfor i in range(len(sequence)):\n    x = sequence[i]\n    for j in range(len(sequence)):\n        do_thing(x, j)\n    other_thing(sequence[i], i)\n# ==>\nfor i, x in enumerate(sequence):\n    for j, _ in enumerate(sequence):\n        do_thing(x, j)\n    other_thing(x, i)\n# END\n#: Replace unused var with _\n# range-len\nfor i in range(len(sequence)):\n    do_thing(i)\n# ==>\nfor i, _ in enumerate(sequence):\n    do_thing(i)\n# END\n#: Don't remove an assign to something else\n# range-len\nfor i in range(len(sequence)):\n    a = 0\n    print(sequence[j])\n# ==>\nfor i, _ in enumerate(sequence):\n    a = 0\n    print(sequence[j])\n# END\n#: Behave correctly when used in the upper part of a slice\n# range-len\nfor i in range(len(sequence)):\n    print(sequence[1:i])\n# ==>\nfor i, _ in enumerate(sequence):\n    print(sequence[1:i])\n# END\n#: Don't replace access when used in the upper part of a slice\n# range-len\nfor i in range(len(sequence)):\n    print(sequence[i:1])\n# ==>\nfor i, _ in enumerate(sequence):\n    print(sequence[i:1])\n# END\n#: Don't replace access used in the upper part of a slice\n# range-len\nfor i in range(len(sequence)):\n    print(sequence[2:1])\n# ==>\nfor i, _ in enumerate(sequence):\n    print(sequence[2:1])\n# END",
+        "tests/examples/yield_from.py": "#: Use \"yield from\" instead of yield inside of a for loop\n# yield-from\nseq = range(10)\nfor x in seq:\n    yield x\n# ==>\nseq = range(10)\nyield from seq\n",
+        "tests/test_collection.py": "import ast\nimport itertools\nfrom os import PathLike\nfrom pathlib import Path\nfrom typing import Iterator, NamedTuple, Set\n\nimport astor\nimport black\nimport pytest\n\nfrom good_smell import fix_smell, smell_warnings\n\nFILE_DIR = Path(__file__).parent\nEXAMPLES_DIR = FILE_DIR / \"examples\"\n\n\ndef normalize_formatting(code: str) -> str:\n    \"\"\"Returns a string of the code with normalized formatting for easier compares\"\"\"\n    code = astor.to_source(ast.parse(code))\n    try:\n        return black.format_file_contents(code, fast=True, mode=black.Mode())\n    except black.NothingChanged:\n        return code\n\n\nclass CollectedTest(NamedTuple):\n    desc: str\n    error_symbols: Set[str]\n    before: int\n    after: str\n\n\ndef is_title(line: str) -> bool:\n    return line.startswith(TITLE_PREFIX)\n\n\nTITLE_PREFIX = \"#:\"\nBEFORE_AFTER_SPLITTER = \"==>\"\nEND_SYMBOL = \"END\"\nSPECIAL_SYMBOLS = (TITLE_PREFIX, BEFORE_AFTER_SPLITTER, END_SYMBOL)\n\n\ndef collect_tests(path: PathLike) -> Iterator[CollectedTest]:\n    \"\"\"Collects all test cases listed in `path`\"\"\"\n    with open(path) as fp:\n        lines = fp.readlines()\n    lines_iter = iter(lines)  # Create iterator for continued iteration\n    for line_num, line in enumerate(line for line in lines_iter if is_title(line)):\n        desc = line.strip(\"#:\").strip()\n        symbols_line = next(lines_iter).strip(\"#\").strip()\n        symbols = {symbol for symbol in symbols_line.split(\",\") if symbol != \"None\"}\n        before = \"\".join(\n            itertools.takewhile(lambda l: BEFORE_AFTER_SPLITTER not in l, lines_iter)\n        )\n        after = \"\".join(itertools.takewhile(lambda l: END_SYMBOL not in l, lines_iter))\n\n        collected_test = CollectedTest(\n            desc=desc, error_symbols=symbols, before=before, after=after\n        )\n        if any(\n            symbol in field\n            for field, symbol in itertools.product(collected_test, SPECIAL_SYMBOLS)\n        ):\n            raise Exception(\n                f\"\"\"Wrongly formatted example in {path}:{line_num}\n            {collected_test}\"\"\"\n            )\n        yield collected_test\n\n\ndef test_collect_tests():\n    example_path = EXAMPLES_DIR / \"example.py\"\n    collected_tests = list(collect_tests(example_path))\n    assert len(collected_tests) == 2\n    case_with_symbol, case_with_no_symbol = collected_tests\n    assert case_with_symbol.desc == \"example\"\n    assert case_with_symbol.error_symbols == {\"example-symbol\", \"another-one\"}\n    assert case_with_symbol.before == \"\"\"before = 0\\nbefore = 1\\n\"\"\"\n    assert case_with_symbol.after == \"\"\"after = 0\\nafter = 1\\n\"\"\"\n\n    assert case_with_no_symbol.error_symbols == set()\n\n\ntest_case_files = [f for f in EXAMPLES_DIR.iterdir() if \"example\" not in f.name]\n\n\ndef params_from_file():\n    for file in test_case_files:\n        yield from (\n            pytest.param(\n                case.before,\n                case.after,\n                case.error_symbols,\n                id=f\"{file.with_suffix('').name}:{case.desc}\",\n            )\n            for case in collect_tests(file)\n        )\n\n\n@pytest.mark.parametrize([\"before\", \"_\", \"symbols\"], params_from_file())\ndef test_smell_warning(before, _, symbols):\n    assert set(symbols) == {smell.symbol for smell in smell_warnings(before)}\n\n\n@pytest.mark.parametrize([\"before\", \"after\", \"_\"], list(params_from_file()))\ndef test_smell_fixing(before, after, _):\n    assert normalize_formatting(fix_smell(before)) == normalize_formatting(after)\n",
+        "tests/test_enumerate_fix.py": "from good_smell import fix_smell\nfrom re import match\nimport pytest\n\nvalid_sources = [\"\"\"\na = [0]\nfor i in range(len(a)):\n    print(a[i])\n\"\"\",\n                 \"\"\"\nb = [1]\nfor i in range(len(a + b)):\n    print(i)\n\"\"\"]\n\n\n@pytest.mark.parametrize(\"source\", valid_sources)\ndef test_range_len_fix(source):\n    assert not match(r'for \\w+ in range\\(len\\(.+\\)\\):',\n                     fix_smell(source))\n",
+        "tests/test_no_transform.py": "import itertools\nimport ast\nfrom good_smell.smells import NestedFor\n\n\ndef compare_ast(node1, node2):\n    \"\"\"Compare two ast, adapted from https://stackoverflow.com/a/30581854 to py3\"\"\"\n    if type(node1) is not type(node2):\n        return False\n    if isinstance(node1, ast.AST):\n        for k, v in vars(node1).items():\n            if k in (\"lineno\", \"col_offset\", \"ctx\"):\n                continue\n            if not compare_ast(v, getattr(node2, k)):\n                return False\n        return True\n    elif isinstance(node1, list):\n        return all(itertools.starmap(compare_ast, zip(node1, node2)))\n    else:\n        return node1 == node2\n\n\ndef test_no_transform():\n    source = \"\"\"\nseq_a = [0]\nseq_b = range(10)\nfor i in seq_a:\n    for j in seq_b:\n        print(i, j)\"\"\"\n    original_tree = ast.parse(source)\n    tree = ast.parse(source)\n    assert NestedFor(transform=False, path=\"test\", tree=tree).check_for_smell()\n\n    assert compare_ast(original_tree, tree)\n"
+      }
+    },
+    "head": {
+      "files": {
+        "docs/generate_smell_doc.py": "from tests.test_collection import collect_tests, test_case_files\n\n\ndef generate_smell_docs():\n    for example_test in [list(collect_tests(file))[0] for file in test_case_files]:\n        desc, symbols, before, after = example_test\n        symbol = list(symbols)[0]\n        print(\n            f\"\"\"### {desc} ({symbol})\n```py\n{before}```\nWill be fixed to\n```py\n{after}```\"\"\"\n        )\n\n\nif __name__ == \"__main__\":\n    generate_smell_docs()\n",
+        "good_smell/__init__.py": "# flake8:noqa\ntry:\n    from importlib import metadata\nexcept ImportError:\n    # Running on pre-3.8 Python; use importlib-metadata package\n    import importlib_metadata as metadata\n__version__ = metadata.version(\"good-smell\")\n\nfrom .smell_warning import SmellWarning\nfrom .lint_smell import LintSmell\nfrom .ast_smell import AstSmell, LoggingTransformer\nfrom .smells import implemented_smells\nfrom .main import fix_smell, print_fixed_smell, main, smell_warnings\nfrom . import smells  # Allow importing good_smell.smells\nfrom .flake8_ext import LintingFlake8\n",
+        "good_smell/ast_smell.py": "import abc\nimport ast\nfrom typing import List, Optional, Type, TypeVar\n\nimport astor\nfrom good_smell import LintSmell, SmellWarning\n\n\nclass LoggingTransformer(ast.NodeTransformer, abc.ABC):\n    \"\"\"A subclass of transformer that logs the nodes it transforms\"\"\"\n\n    def __init__(self, transform):\n        self.transformed_nodes = list()\n        self.transofrm = transform\n\n    @abc.abstractmethod\n    def is_smelly(self, node: ast.AST) -> bool:\n        \"\"\"Checks if the given `node` should be transformed\"\"\"\n\n    def visit(self, node: ast.AST):\n        if not self.is_smelly(node):\n            return self.generic_visit(node)\n        self.transformed_nodes.append(node)\n        if self.transofrm:\n            return super().visit(node)\n        return self.generic_visit(node)\n\n\nT = TypeVar(\"T\")\n\n\ndef unwrap(x: Optional[T]) -> T:\n    if x is None:\n        raise ValueError(\"Unrwapped None\")\n    return x\n\n\nclass AstSmell(LintSmell):\n    def check_for_smell(self) -> List[SmellWarning]:\n        \"\"\"Return a list of all occuring smells of this smell class\"\"\"\n        transformer = self.transformer_class(self.transform)\n        transformer.visit(unwrap(self.tree))\n        node: ast.stmt\n        return [\n            SmellWarning(\n                msg=self.warning_message,\n                row=node.lineno,\n                col=node.col_offset,\n                path=unwrap(self.path),\n                symbol=self.symbol,\n            )\n            for node in transformer.transformed_nodes\n        ]\n\n    def fix_smell(self) -> str:\n        \"\"\"Return a fixed version of the code without the code smell\"\"\"\n        return astor.to_source(self.transformer_class(True).visit(unwrap(self.tree)))\n\n    @property\n    @abc.abstractmethod\n    def transformer_class(self) -> Type[LoggingTransformer]:\n        \"\"\"The class for the transformer used to create\"\"\"\n",
+        "good_smell/flake8_ext.py": "import ast\nfrom typing import Generator, Tuple\n\nfrom good_smell import SmellWarning, implemented_smells, __version__\n\n\nclass LintingFlake8:\n    \"\"\"Entry point good smell to be used as a flake8 linting plugin\"\"\"\n\n    name = \"good-smell\"\n    version = __version__\n\n    def __init__(self, tree: ast.AST, filename: str):\n        \"\"\"\"http://flake8.pycqa.org/en/latest/plugin-development/plugin-parameters.html\"\"\"\n        self.tree = tree\n        self.filename = filename\n\n    def run(self) -> Generator[Tuple[int, int, str, str], None, None]:\n        for num, smell in enumerate(implemented_smells):\n            warnings = smell(\n                transform=False, tree=self.tree, path=self.filename\n            ).check_for_smell()\n            warning: SmellWarning\n            yield from (\n                (\n                    warning.row,\n                    warning.col,\n                    f\"SML{str(num).zfill(3)} {warning.msg}\",\n                    \"GoodSmell\",\n                )\n                for warning in warnings\n            )\n",
+        "good_smell/lint_smell.py": "import abc\nimport ast\nimport os\nfrom typing import List, Optional\nfrom good_smell import SmellWarning\n\n\nclass LintSmell(abc.ABC):\n    \"\"\"Abstract Base class to represent the sniffing instructions for the linter\"\"\"\n\n    def __init__(\n        self,\n        transform: bool,\n        path: Optional[str] = None,\n        tree: Optional[ast.AST] = None,\n    ):\n        self.tree = tree\n        self.path = path\n        self.transform = transform\n\n    @classmethod\n    def from_source(\n        cls,\n        source_code: str,\n        transform: bool = True,\n        start_line: Optional[int] = 0,\n        end_line: Optional[int] = None,\n        path: Optional[str] = None,\n    ) -> \"LintSmell\":\n        start_line = start_line\n        end_line = end_line or len(source_code.splitlines())\n        source_code = os.linesep.join(source_code.splitlines()[start_line:end_line])\n        return cls(transform=transform, path=path, tree=ast.parse(source_code))\n\n    @abc.abstractmethod\n    def check_for_smell(self) -> List[SmellWarning]:\n        \"\"\"Return a list of all occuring smells of this smell class\"\"\"\n\n    @abc.abstractmethod\n    def fix_smell(self) -> str:\n        \"\"\"Return a fixed version of the code without the code smell\"\"\"\n\n    @property\n    @abc.abstractmethod\n    def symbol(self) -> str:\n        \"\"\"The symbolic name for the smell\"\"\"\n\n    @property\n    @abc.abstractmethod\n    def warning_message(self) -> str:\n        \"\"\"The symbolic name for the smell\"\"\"\n",
+        "good_smell/main.py": "from pathlib import Path\nfrom typing import Iterable, Type\n\nfrom fire import Fire\n\nfrom good_smell import LintSmell, SmellWarning, implemented_smells\n\n\ndef print_smell_warnings(path: str):\n    \"\"\"Prints any warning messages about smells\"\"\"\n    print(\n        \"\\n\".join(\n            warning.warning_string()\n            for warning in smell_warnings(Path(path).read_text(), path)\n        )\n    )\n\n\ndef smell_warnings(source: str, path: str = \"\") -> Iterable[SmellWarning]:\n    for smell in implemented_smells:\n        yield from smell.from_source(\n            source_code=source, path=str(path), transform=False\n        ).check_for_smell()\n\n\ndef print_fixed_smell(path: str, starting_line: int = 0, end_line: int = None):\n    \"\"\"Prints a fixed version of `source`\"\"\"\n    pathlib_path = Path(path)\n    source = pathlib_path.read_text()\n    print(fix_smell(source, starting_line, end_line))\n\n\ndef fix_smell(\n    source: str, starting_line: int = 0, end_line: int = None, path: str = None\n) -> str:\n    \"\"\"Returns a fixed version of `source`\"\"\"\n    smell: Type[LintSmell]\n    for smell in implemented_smells:\n        source = smell.from_source(\n            source_code=source,\n            start_line=starting_line,\n            end_line=end_line,\n            path=path,\n            transform=True,\n        ).fix_smell()\n    return source\n\n\ndef main():\n    Fire({\"fix\": print_fixed_smell})\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "good_smell/smell_warning.py": "from typing import NamedTuple\n\nFLAKE8_FORMAT = \"{path}:{row}:{col} {symbol} {msg}\"\nPYLINT_FORMAT = \"{path}:{line}:{column}: {msg} ({symbol})\"\n\n\ndef to_dict(namedtuple: NamedTuple) -> dict:\n    return dict(zip(namedtuple._fields, list(namedtuple)))\n\n\nclass SmellWarning(NamedTuple):\n    \"\"\"Class to represent a warning message about a smell\"\"\"\n\n    row: int\n    col: int\n    path: str\n    msg: str\n    symbol: str\n\n    def warning_string(self, formatter: str = PYLINT_FORMAT):\n        return formatter.format(**to_dict(self))\n",
+        "good_smell/smells/__init__.py": "from .filter import FilterIterator\nfrom .join_literal import JoinLiteral\nfrom .nested_for import NestedFor\nfrom .range_len_fix import RangeLenSmell\nfrom .yield_from import YieldFrom\n\nimplemented_smells = (RangeLenSmell, NestedFor, FilterIterator, YieldFrom, JoinLiteral)\n",
+        "good_smell/smells/filter.py": "from typing import TypeVar\nimport ast\nfrom typing import cast\n\nfrom good_smell import AstSmell, LoggingTransformer\n\n\nclass NameReplacer(ast.NodeTransformer):\n    def __init__(self, old: ast.Name, new: ast.AST):\n        self.old = old\n        self.new = new\n\n    def visit_Name(self, node: ast.Name) -> ast.AST:\n        if node.id == self.old.id:\n            return self.new\n        return node\n\n\nT = TypeVar(\"T\", bound=ast.AST)\n\n\ndef replace_name_with_node(node: T, old_val: ast.Name, new_val: ast.AST) -> T:\n    \"\"\"Returns `node` with all occurences of `old_val` (a variable) replaced with `new_val` (an expression)\"\"\"\n    return NameReplacer(old_val, new_val).visit(node)\n\n\nclass FilterTransformer(LoggingTransformer):\n    \"\"\"Bumps the filter to the iterator\"\"\"\n\n    def visit_For(self, node: ast.For) -> ast.For:\n        if_node: ast.If = node.body[0]\n        filter_condition: ast.Expr = if_node.test\n        if not isinstance(node.iter, ast.GeneratorExp):\n            # Create a generator expression if it doesn't exist\n            GEN_ELT_NAME = \"x\"\n            gen_exp: ast.GeneratorExp = cast(\n                ast.GeneratorExp,\n                ast_node(f\"({GEN_ELT_NAME} for {GEN_ELT_NAME} in seq)\").value,\n            )\n            gen_target = ast_node(GEN_ELT_NAME).value\n            iter_comprehension = gen_exp.generators[0]\n            iter_comprehension.iter = replace_name_with_node(\n                node.iter, node.target, gen_target\n            )\n        else:\n            gen_exp = node.iter\n            iter_comprehension = gen_exp.generators[0]\n            gen_target = gen_exp.elt\n\n        iter_comprehension.ifs.append(\n            replace_name_with_node(filter_condition, node.target, gen_target)\n        )\n        node.iter = gen_exp\n        node.body = if_node.body\n        return node\n\n    def is_smelly(self, node: ast.AST):\n        \"\"\"Check if the node is only a nested for\"\"\"\n        return (\n            isinstance(node, ast.For)\n            and len(node.body) == 1\n            and isinstance(node.body[0], ast.If)\n        )\n\n\nclass FilterIterator(AstSmell):\n    \"\"\"Checks for adjacent nested fors and replaces them with itertools.product\"\"\"\n\n    @property\n    def transformer_class(self):\n        return FilterTransformer\n\n    @property\n    def warning_message(self):\n        return \"Consider using itertools.product instead of a nested for\"\n\n    @property\n    def symbol(self) -> str:\n        return \"filter-iterator\"\n\n\ndef ast_node(expr: str) -> ast.AST:\n    \"\"\"Helper function to parse a string denoting an expression into an AST node\"\"\"\n    # ast.parse returns \"Module(body=[Node])\"\n    return ast.parse(expr).body[0]\n",
+        "good_smell/smells/join_literal.py": "import ast\n\nfrom good_smell import AstSmell, LoggingTransformer\n\ntry:\n    # ast.Str is deprecated in py3.8 and will be removed\n    StrConst = (ast.Constant, ast.Str)\nexcept AttributeError:\n    StrConst = (ast.Constant,)\n\n\nclass JoinLiteral(AstSmell):\n    \"\"\"Checks if joining a literal of a sequence.\"\"\"\n\n    @property\n    def transformer_class(self):\n        return Transformer\n\n    @property\n    def warning_message(self):\n        return (\n            \"Consider using str.format instead of joining a constant amount of strings.\"\n        )\n\n    @property\n    def symbol(self):\n        return \"join-literal\"\n\n\nclass Transformer(LoggingTransformer):\n    \"\"\"Checks for usages of str.join with a constant amount of arguments.\"\"\"\n\n    @staticmethod\n    def normalize_constant(node) -> ast.Constant:\n        \"\"\"Compatibility wrapper for py3.8+, ast, ast.Str and ast.Num are replaced by ast.Constant.\n\n        We don't type annotate `node` so it doesn't break on py3.10+ when these classes will be removed.\n        \"\"\"\n        for attr in [\"value\", \"s\", \"n\"]:\n            try:\n                return ast.Constant(value=getattr(node, attr))\n            except AttributeError:\n                pass\n        raise ValueError(\"Not a constat.\")\n\n    def visit_Call(self, node: ast.Call) -> ast.Call:\n        format_arguments = node.args[0].elts\n        format_delimiter = self.normalize_constant(node.func.value).value\n        format_string = format_delimiter.join([\"{}\"] * len(format_arguments))\n        new_call = ast.Call(\n            func=ast.Attribute(\n                value=ast.Constant(value=format_string), attr=\"format\", ctx=ast.Load()\n            ),\n            args=format_arguments,\n            keywords=[],\n        )\n        return ast.fix_missing_locations(new_call)\n\n    @staticmethod\n    def is_smelly(node: ast.AST):\n        \"\"\"Check if the node is only a nested for\"\"\"\n        return (\n            isinstance(node, ast.Call)\n            and isinstance(node.func, ast.Attribute)\n            and isinstance(node.func.value, StrConst)\n            and node.func.attr == \"join\"\n            and len(node.args) == 1\n            and isinstance(node.args[0], ast.List)\n            and not any(isinstance(el, ast.Starred) for el in node.args[0].elts)\n        )\n",
+        "good_smell/smells/nested_for.py": "from good_smell import AstSmell, LoggingTransformer\nimport ast\n\n\nclass NameInNode(LoggingTransformer):\n    def __init__(self, name: ast.Name):\n        self.name = name\n        super().__init__(transform=False)\n\n    def is_smelly(self, node: ast.AST) -> bool:\n        return isinstance(node, ast.Name) and node.id == self.name.id\n\n\ndef name_in_node(node: ast.AST, name: ast.Name) -> bool:\n    \"\"\"Checks if the node `name` is in `node`\"\"\"\n    checker = NameInNode(name)\n    checker.visit(node)\n    return bool(checker.transformed_nodes)\n\n\nclass NestedFor(AstSmell):\n    \"\"\"Checks for adjacent nested fors and replaces them with itertools.product\"\"\"\n\n    @property\n    def transformer_class(self):\n        return NestedForTransformer\n\n    @property\n    def warning_message(self):\n        return \"Consider using a nested comprehension instead of a nested for\"\n\n    @property\n    def symbol(self):\n        return \"nested-for\"\n\n\nclass NestedForTransformer(LoggingTransformer):\n    \"\"\"NodeTransformer that goes visits all the nested `for`s and replaces them\n    with itertools.product\"\"\"\n\n    def visit_For(self, node: ast.For) -> ast.For:\n        inner_for: ast.For = node.body[0]\n        new_target = ast.Tuple(elts=[node.target, inner_for.target])\n\n        def create_comprehension(for_node: ast.For) -> ast.comprehension:\n            return ast.comprehension(target=for_node.target, iter=for_node.iter, ifs=[])\n\n        gen_exp = ast.GeneratorExp(\n            elt=new_target,\n            generators=[create_comprehension(node), create_comprehension(inner_for)],\n        )\n        new_for = ast.For(\n            target=new_target, iter=gen_exp, body=inner_for.body, orelse=node.orelse\n        )\n        new_for = ast.fix_missing_locations(new_for)\n        return new_for\n\n    @staticmethod\n    def is_smelly(node: ast.AST):\n        \"\"\"Check if the node is only a nested for\"\"\"\n        return (\n            isinstance(node, ast.For)\n            and isinstance(node.body[0], ast.For)\n            and len(node.body) == 1\n            # Check there's no dependancy between nodes\n            and not name_in_node(node.body[0].iter, node.target)\n        )\n\n\ndef ast_node(expr: str) -> ast.AST:\n    \"\"\"Helper function to parse a string denoting an expression into an AST node\"\"\"\n    # ast.parse returns \"Module(body=[Node])\"\n    return ast.parse(expr).body[0]\n",
+        "good_smell/smells/range_len_fix.py": "import ast\n\nfrom good_smell import AstSmell, LoggingTransformer\nfrom typing import Union, Container\n\n\nclass RangeLenSmell(AstSmell):\n    @property\n    def transformer_class(self):\n        return EnumerateFixer\n\n    @property\n    def symbol(self):\n        return \"range-len\"\n\n    @property\n    def warning_message(self) -> str:\n        return \"Instead of using a c-style for loop, try using enumerate!\"\n\n\nclass AssignDeleter(ast.NodeTransformer):\n    def __init__(self, seq: ast.Name, target: ast.Name):\n        self.id = target\n        self.seq = seq\n        self.elem_target = None or ast.Name(id=\"elm\", ctx=ast.Store())\n        self.uses_seq = False\n\n    def visit_Assign(self, node: ast.Assign):\n        \"\"\"Deletes a node if it assigning using the for target\"\"\"\n        if self.accesses_seq(node.value):\n            self.elem_target = node.targets[0]\n            return None\n        return self.generic_visit(node)\n\n    @staticmethod\n    def __get_slice_id(node: ast.Subscript) -> Container[str]:\n        \"\"\"Get slice identifier.\n\n        Needed because in python3.9 ast.Subscript.slice became a ast.Name, instead of a ast.Index.\"\"\"\n        slice = node.slice\n        if isinstance(slice, ast.Name):\n            return [slice.id]\n        if isinstance(slice, ast.Index):\n            return [slice.value.id]\n        if isinstance(slice, ast.Slice):\n            return [slice.upper, slice.lower]\n\n    def accesses_seq(self, node) -> bool:\n        \"\"\"Checks if the node acceses the sequence[target]\"\"\"\n        if (\n            isinstance(node, ast.Subscript)\n            and self.id.id in self.__get_slice_id(node)\n            and node.value.id == self.seq.id\n        ):\n            self.uses_seq = True\n            return True\n\n    def visit_Subscript(self, node: ast.Subscript):\n        if self.accesses_seq(node):\n            return self.elem_target\n        return self.generic_visit(node)\n\n\nclass EnumerateFixer(LoggingTransformer):\n    def visit_For(self, node: ast.For) -> Union[bool, ast.For]:\n        enumerate_node = ast.Name(id=\"enumerate\", ctx=ast.Load())\n        node_iterable = node.iter.args[0].args[0]\n        original_target = node.target\n        deleter = AssignDeleter(target=original_target, seq=node_iterable)\n        new_body = deleter.visit(node).body or [ast.Pass()]\n        elm_target = (\n            deleter.elem_target\n            if deleter.uses_seq\n            else ast.Name(id=\"_\", ctx=ast.Store())\n        )\n        # for (original_target,elm_target) in enumerate(node_iterable):\n        new_node = ast.For(\n            target=ast.Tuple(elts=[original_target, elm_target], ctx=ast.Store()),\n            iter=ast.Call(func=enumerate_node, args=[node_iterable], keywords=[]),\n            body=new_body,\n            orelse=node.orelse,\n        )\n        new_node = ast.fix_missing_locations(ast.copy_location(new_node, node))\n        new_node = self.generic_visit(new_node)\n        return new_node\n\n    @staticmethod\n    def is_smelly(node: ast.For):\n        try:\n            return node.iter.func.id == \"range\" and node.iter.args[0].func.id == \"len\"\n        except AttributeError:\n            return False\n",
+        "good_smell/smells/yield_from.py": "from good_smell import AstSmell, LoggingTransformer\nimport ast\n\n\nclass YieldFrom(AstSmell):\n    \"\"\"Checks for yields inside for loops\"\"\"\n\n    @property\n    def transformer_class(self):\n        return YieldFromTransformer\n\n    @property\n    def warning_message(self):\n        return \"Consider using yield from instead of yield inside of a for loop\"\n\n    @property\n    def symbol(self):\n        return \"yield-from\"\n\n\nclass YieldFromTransformer(LoggingTransformer):\n    \"\"\"NodeTransformer that goes visits all the yields in fors and replaces them\n    with yield from\"\"\"\n\n    def visit_For(self, node: ast.For):\n        yield_from = ast.Expr(value=ast.YieldFrom(node.iter))\n        return ast.fix_missing_locations(yield_from)\n\n    @staticmethod\n    def is_smelly(node: ast.AST):\n        \"\"\"Check if the node is a yield inside a for\"\"\"\n        return (\n            isinstance(node, ast.For)\n            and len(node.body) == 1\n            and isinstance(node.body[0], ast.Expr)\n            and isinstance(node.body[0].value, ast.Yield)\n        )\n",
+        "tests/__init__.py": "",
+        "tests/examples/example.py": "#: example\n# example-symbol,another-one\nbefore = 0\nbefore = 1\n# ==>\nafter = 0\nafter = 1\n# END\n#: example\n# None\nbefore = 0\nbefore = 1\n# ==>\nafter = 0\nafter = 1\n# END",
+        "tests/examples/filter.py": "#: Move if to iterator\n# filter-iterator\nfor i in range(10):\n    if i == 2:\n        print(1)\n        print(2)\n# ==>\nfor i in (x for x in range(10) if x == 2):\n    print(1)\n    print(2)\n# END\n#: Don't move if there's code before\n# None\nfor i in range(10):\n    print(1)\n    if pred(i):\n        print(2)\n# ==>\nfor i in range(10):\n    print(1)\n    if pred(i):\n        print(2)\n# END\n#: don't move if there's code after\n# None\nfor i in range(10):\n    if pred(i):\n        print(1)\n    print(2)\n# ==>\nfor i in range(10):\n    if pred(i):\n        print(1)\n    print(2)\n# END\n#: Merge into existing expr\n# filter-iterator\nfor i in (a * 2 for a in range(2)):\n    if pred(i):\n        pass\n# ==>\nfor i in (a * 2 for a in range(2) if pred(a * 2)):\n    pass\n\n# END\n#: Merge into existing complex expr\n# filter-iterator\nfor i in (f(a) * 2 for a in range(2)):\n    if pred(i):\n        pass\n# ==>\nfor i in (f(a) * 2 for a in range(2) if pred(f(a) * 2)):\n    pass\n# END\n",
+        "tests/examples/join_literal.py": "#: Warn when using join on a list of known literals.\n# join-literal\na = \"foo\"\nb = \"bar\"\n\",\".join([a, b])\n# ==>\na = \"foo\"\nb = \"bar\"\n\"{},{}\".format(a, b)\n# END\n#: Don't warn when joining an iterable\n# None\niterable = [\"a\",\"b\"]\n\",\".join(iterable)\n# ==>\niterable = [\"a\",\"b\"]\n\",\".join(iterable)\n# END\n#: Don't warn when joining a generator expression\n# None\n\",\".join(str(i) for i in range(100))\n# ==>\n\",\".join(str(i) for i in range(100))\n# END\n#: Don't warn when joining a list comprehension\n# None\n\",\".join([str(i) for i in range(100)])\n# ==>\n\",\".join([str(i) for i in range(100)])\n# END\n#: Don't warn when the list literal includes an unpacking\n# None\n\",\".join([1,2,3,*a])\n# ==>\n\",\".join([1,2,3,*a])\n# END",
+        "tests/examples/nested_for.py": "#: Flatten for-loops using nested comprehensions\n# nested-for\nseq_a = [0]\nseq_b = range(10)\nfor i in seq_a:\n    for j in seq_b:\n        print(i, j)\n# ==>\nseq_a = [0]\nseq_b = range(10)\nfor i, j in ((i,j) for i in seq_a for j in seq_b):\n    print(i, j)\n\n# END\n#: Don't work if there's code between the loops (no way to know if it's unsafe)\n# None\nfor i in seq_a:\n    print(i)\n    for j in seq_b:\n        print(i, j)\n# ==>\nfor i in seq_a:\n    print(i)\n    for j in seq_b:\n        print(i, j)\n# END\n#: Don't work if there's code after the nested for\n# None\nfor i in seq_a:\n    for j in seq_b:\n        print(i, j)\n    print(i)\n# ==>\nfor i in seq_a:\n    for j in seq_b:\n        print(i, j)\n    print(i)\n# END\n#: Don't flatten a nested for with dependencies (#26)\n# None\nfor num in range(1, 5):\n    for digits in range(1, 10 ** num):\n        pass\n# ==>\nfor num in range(1, 5):\n    for digits in range(1, 10 ** num):\n        pass\n",
+        "tests/examples/range_len.py": "#: Range len instead of enumerate\n# range-len\nfor i in range(len(sequence)):\n    a = sequence[i]\n    print(a)\n# ==>\nfor i, a in enumerate(sequence):\n    print(a)\n# END\n#: Replace an empty body with pass\n# range-len\nfor i in range(len(sequence)):\n    a = sequence[i]\n# ==>\nfor i, a in enumerate(sequence):\n    pass\n# END\n#: replaces access\n# range-len\nfor i in range(len(sequence)):\n    other_thing(sequence[i], i)\n# ==>\nfor i, elm in enumerate(sequence):\n    other_thing(elm, i)\n# END\n#: Multiple replaces\n# range-len\nfor i in range(len(sequence)):\n    x = sequence[i]\n    do_thing(x, i)\n    other_thing(sequence[i], i)\n# ==>\nfor i, x in enumerate(sequence):\n    do_thing(x, i)\n    other_thing(x, i)\n\n# END\n#: Nested for\n# range-len\nfor i in range(len(sequence)):\n    x = sequence[i]\n    for j in range(len(sequence)):\n        do_thing(x, j)\n    other_thing(sequence[i], i)\n# ==>\nfor i, x in enumerate(sequence):\n    for j, _ in enumerate(sequence):\n        do_thing(x, j)\n    other_thing(x, i)\n# END\n#: Replace unused var with _\n# range-len\nfor i in range(len(sequence)):\n    do_thing(i)\n# ==>\nfor i, _ in enumerate(sequence):\n    do_thing(i)\n# END\n#: Don't remove an assign to something else\n# range-len\nfor i in range(len(sequence)):\n    a = 0\n    print(sequence[j])\n# ==>\nfor i, _ in enumerate(sequence):\n    a = 0\n    print(sequence[j])\n# END\n#: Behave correctly when used in the upper part of a slice\n# range-len\nfor i in range(len(sequence)):\n    print(sequence[1:i])\n# ==>\nfor i, _ in enumerate(sequence):\n    print(sequence[1:i])\n# END\n#: Don't replace access when used in the upper part of a slice\n# range-len\nfor i in range(len(sequence)):\n    print(sequence[i:1])\n# ==>\nfor i, _ in enumerate(sequence):\n    print(sequence[i:1])\n# END\n#: Don't replace access used in the upper part of a slice\n# range-len\nfor i in range(len(sequence)):\n    print(sequence[2:1])\n# ==>\nfor i, _ in enumerate(sequence):\n    print(sequence[2:1])\n# END",
+        "tests/examples/yield_from.py": "#: Use \"yield from\" instead of yield inside of a for loop\n# yield-from\nseq = range(10)\nfor x in seq:\n    yield x\n# ==>\nseq = range(10)\nyield from seq\n",
+        "tests/test_collection.py": "import ast\nimport itertools\nfrom os import PathLike\nfrom pathlib import Path\nfrom typing import Iterator, NamedTuple, Set\n\nimport astor\nimport black\nimport pytest\n\nfrom good_smell import fix_smell, smell_warnings\n\nFILE_DIR = Path(__file__).parent\nEXAMPLES_DIR = FILE_DIR / \"examples\"\n\n\ndef normalize_formatting(code: str) -> str:\n    \"\"\"Returns a string of the code with normalized formatting for easier compares\"\"\"\n    code = astor.to_source(ast.parse(code))\n    try:\n        return black.format_file_contents(code, fast=True, mode=black.Mode())\n    except black.NothingChanged:\n        return code\n\n\nclass CollectedTest(NamedTuple):\n    desc: str\n    error_symbols: Set[str]\n    before: int\n    after: str\n\n\ndef is_title(line: str) -> bool:\n    return line.startswith(TITLE_PREFIX)\n\n\nTITLE_PREFIX = \"#:\"\nBEFORE_AFTER_SPLITTER = \"==>\"\nEND_SYMBOL = \"END\"\nSPECIAL_SYMBOLS = (TITLE_PREFIX, BEFORE_AFTER_SPLITTER, END_SYMBOL)\n\n\ndef collect_tests(path: PathLike) -> Iterator[CollectedTest]:\n    \"\"\"Collects all test cases listed in `path`\"\"\"\n    with open(path) as fp:\n        lines = fp.readlines()\n    lines_iter = iter(lines)  # Create iterator for continued iteration\n    for line_num, line in enumerate(line for line in lines_iter if is_title(line)):\n        desc = line.strip(\"#:\").strip()\n        symbols_line = next(lines_iter).strip(\"#\").strip()\n        symbols = {symbol for symbol in symbols_line.split(\",\") if symbol != \"None\"}\n        before = \"\".join(\n            itertools.takewhile(lambda l: BEFORE_AFTER_SPLITTER not in l, lines_iter)\n        )\n        after = \"\".join(itertools.takewhile(lambda l: END_SYMBOL not in l, lines_iter))\n\n        collected_test = CollectedTest(\n            desc=desc, error_symbols=symbols, before=before, after=after\n        )\n        if any(\n            symbol in field\n            for field, symbol in itertools.product(collected_test, SPECIAL_SYMBOLS)\n        ):\n            raise Exception(\n                f\"\"\"Wrongly formatted example in {path}:{line_num}\n            {collected_test}\"\"\"\n            )\n        yield collected_test\n\n\ndef test_collect_tests():\n    example_path = EXAMPLES_DIR / \"example.py\"\n    collected_tests = list(collect_tests(example_path))\n    assert len(collected_tests) == 2\n    case_with_symbol, case_with_no_symbol = collected_tests\n    assert case_with_symbol.desc == \"example\"\n    assert case_with_symbol.error_symbols == {\"example-symbol\", \"another-one\"}\n    assert case_with_symbol.before == \"\"\"before = 0\\nbefore = 1\\n\"\"\"\n    assert case_with_symbol.after == \"\"\"after = 0\\nafter = 1\\n\"\"\"\n\n    assert case_with_no_symbol.error_symbols == set()\n\n\ntest_case_files = [f for f in EXAMPLES_DIR.iterdir() if \"example\" not in f.name]\n\n\ndef params_from_file():\n    for file in test_case_files:\n        yield from (\n            pytest.param(\n                case.before,\n                case.after,\n                case.error_symbols,\n                id=f\"{file.with_suffix('').name}:{case.desc}\",\n            )\n            for case in collect_tests(file)\n        )\n\n\n@pytest.mark.parametrize([\"before\", \"_\", \"symbols\"], params_from_file())\ndef test_smell_warning(before, _, symbols):\n    assert set(symbols) == {smell.symbol for smell in smell_warnings(before)}\n\n\n@pytest.mark.parametrize([\"before\", \"after\", \"_\"], list(params_from_file()))\ndef test_smell_fixing(before, after, _):\n    assert normalize_formatting(fix_smell(before)) == normalize_formatting(after)\n",
+        "tests/test_enumerate_fix.py": "from good_smell import fix_smell\nfrom re import match\nimport pytest\n\nvalid_sources = [\"\"\"\na = [0]\nfor i in range(len(a)):\n    print(a[i])\n\"\"\",\n                 \"\"\"\nb = [1]\nfor i in range(len(a + b)):\n    print(i)\n\"\"\"]\n\n\n@pytest.mark.parametrize(\"source\", valid_sources)\ndef test_range_len_fix(source):\n    assert not match(r'for \\w+ in range\\(len\\(.+\\)\\):',\n                     fix_smell(source))\n",
+        "tests/test_no_transform.py": "import itertools\nimport ast\nfrom good_smell.smells import NestedFor\n\n\ndef compare_ast(node1, node2):\n    \"\"\"Compare two ast, adapted from https://stackoverflow.com/a/30581854 to py3\"\"\"\n    if type(node1) is not type(node2):\n        return False\n    if isinstance(node1, ast.AST):\n        for k, v in vars(node1).items():\n            if k in (\"lineno\", \"col_offset\", \"ctx\"):\n                continue\n            if not compare_ast(v, getattr(node2, k)):\n                return False\n        return True\n    elif isinstance(node1, list):\n        return all(itertools.starmap(compare_ast, zip(node1, node2)))\n    else:\n        return node1 == node2\n\n\ndef test_no_transform():\n    source = \"\"\"\nseq_a = [0]\nseq_b = range(10)\nfor i in seq_a:\n    for j in seq_b:\n        print(i, j)\"\"\"\n    original_tree = ast.parse(source)\n    tree = ast.parse(source)\n    assert NestedFor(transform=False, path=\"test\", tree=tree).check_for_smell()\n\n    assert compare_ast(original_tree, tree)\n"
+      }
+    }
+  },
+  "license": "BSD-3-Clause",
+  "repository": "Tadaboody/good_smell",
+  "repository_url": "https://github.com/Tadaboody/good_smell",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[tool.poetry]\nname = \"good_smell\"\nversion = \"0.17\"\ndescription = \"A linter/refactoring tool to make your code smell better!\"\nauthors = [\"Tomer Keren <tomer.keren.dev@gmail.com>\"]\nlicense = \"BSD-3-Clause\"\nreadme = \"README.md\"\nrepository = \"https://github.com/Tadaboody/good_smell\"\nclassifiers = [\n\"Development Status :: 3 - Alpha\",\n\"Framework :: Flake8\",\n\"Environment :: Console\",\n\"Operating System :: OS Independent\",\n]\n\n[tool.poetry.dependencies]\npython = \"^3.6\"\nfire = \"*\"\nastor = \"*\"\nflake8 = \"^3\"\n\n[tool.poetry.dev-dependencies]\npre-commit = \"*\"\npytest = \"*\"\nautopep8 = \"*\"\npylint = \"*\"\nblack = \"==20.8b1\"\n\n[tool.poetry.scripts]\ngood_smell = \"good_smell:main\"\n\n[tool.poetry.plugins]\n[tool.poetry.plugins.\"flake8.extension\"]\nSML = \"good_smell:LintingFlake8\"\n\n[build-system]\nrequires = [\"poetry>=0.12\"]\nbuild-backend = \"poetry.masonry.api\"\n"
+    },
+    "head": {
+      "pyproject.toml": "[tool.poetry]\nname = \"good_smell\"\nversion = \"0.17\"\ndescription = \"A linter/refactoring tool to make your code smell better!\"\nauthors = [\"Tomer Keren <tomer.keren.dev@gmail.com>\"]\nlicense = \"BSD-3-Clause\"\nreadme = \"README.md\"\nrepository = \"https://github.com/Tadaboody/good_smell\"\nclassifiers = [\n\"Development Status :: 3 - Alpha\",\n\"Framework :: Flake8\",\n\"Environment :: Console\",\n\"Operating System :: OS Independent\",\n]\n\n[tool.poetry.dependencies]\npython = \"^3.6\"\nfire = \"*\"\nastor = \"*\"\nflake8 = \"^3\"\n\n[tool.poetry.dev-dependencies]\npre-commit = \"*\"\npytest = \"*\"\nautopep8 = \"*\"\npylint = \"*\"\nblack = \"==20.8b1\"\n\n[tool.poetry.scripts]\ngood_smell = \"good_smell:main\"\n\n[tool.poetry.plugins]\n[tool.poetry.plugins.\"flake8.extension\"]\nSML = \"good_smell:LintingFlake8\"\n\n[build-system]\nrequires = [\"poetry>=0.12\"]\nbuild-backend = \"poetry.masonry.api\"\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSAxODQ0YjQ0MzgyOTMxMjI1NDhiZjQ5ZDJjOWNjOWI0ZDY3MDA2NmYxCnBhcmVudCA2MTBiNDliZTQyNzZmNzYyYzM2YjA0ZWEyOGM3MTU4OTA5YmZhMWIzCmF1dGhvciBUb21lciBLZXJlbiA8dG9tZXIua2VyZW4uZGV2QGdtYWlsLmNvbT4gMTYxNjc1MjgxNiArMDMwMApjb21taXR0ZXIgVG9tZXIgPHRvbWVyLmtlcmVuLmRldkBnbWFpbC5jb20+IDE2MTY4MzUzNjIgKzAzMDAKCmpvaW4tbGl0ZXJhbDogSGFuZGxlIHB5My44IGRlcHJlY2F0aW5nIGFzdC5TdHIK",
+      "receipt": {
+        "commit": {
+          "message": "join-literal: Handle py3.8 deprecating ast.Str\n",
+          "parents": [
+            {
+              "sha": "610b49be4276f762c36b04ea28c7158909bfa1b3"
+            }
+          ],
+          "sha": "acb0c66918e573f23806201d17c2984fa3090b6f",
+          "tree": {
+            "sha": "1844b4438293122548bf49d2c9cc9b4d670066f1"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "e7bc9289ba9967c842ccaf42144bd7925fcf3bf4e48d535d8587881b6e72658b",
+          "spdx": "BSD-3-Clause",
+          "text": "BSD 3-Clause License\n\nCopyright (c) 2018, Tomer Keren\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are met:\n\n* Redistributions of source code must retain the above copyright notice, this\n  list of conditions and the following disclaimer.\n\n* Redistributions in binary form must reproduce the above copyright notice,\n  this list of conditions and the following disclaimer in the documentation\n  and/or other materials provided with the distribution.\n\n* Neither the name of the copyright holder nor the names of its\n  contributors may be used to endorse or promote products derived from\n  this software without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\nAND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\nIMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE\nFOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL\nDAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR\nSERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER\nCAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,\nOR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\nOF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\n"
+        },
+        "source_sha256": {
+          "docs/generate_smell_doc.py": "fa41f996b6d8b4466739ad432bc450bab41f5e34c298d2407d2abfe75d66a11c",
+          "good_smell/__init__.py": "5d42010453f28c9e426967e9b87fb14ac37d11703adbf19b6be9502ea8fce1ff",
+          "good_smell/ast_smell.py": "9349993ee0abf833c5e54dd22f7a64b373f39252901ba58a3f3044fb689bf152",
+          "good_smell/flake8_ext.py": "d201f171aebfc5746293a27997c343c47577c6567e1e688d65bf25d08fa8a730",
+          "good_smell/lint_smell.py": "f3fbada8d59d6abc59441e63017b417b5d39ca1f59333424c564d06e9e60c1c6",
+          "good_smell/main.py": "441dda82cfa81415f084f302888910c1f4d11baed8c9f31392b867196e956199",
+          "good_smell/smell_warning.py": "2e7c6f7484c2b201c365b00ff7f0a5edd69166b5e7d9b623a66de4de208297ac",
+          "good_smell/smells/__init__.py": "dc4eb739ddefc23663c343b2e6b1f8a839d144e8df88e1d463abab045d0f6e2c",
+          "good_smell/smells/filter.py": "49d7e69d731b8023f351fac73e1d96ebba2abdf0db0666733b6336340d548904",
+          "good_smell/smells/join_literal.py": "b72d0482cf7fa656cd259f8685196b34e15888444774f10919ef6651ce43b7bc",
+          "good_smell/smells/nested_for.py": "5562ec50b67f0792c12ef62971b60e5e23a10ea456812dc6dddef8b8e5de0a22",
+          "good_smell/smells/range_len_fix.py": "ce99309a581fef9393a283b4f6e31b20ebe5fce6935677e40c2b4db035630909",
+          "good_smell/smells/yield_from.py": "b43c78c5a8736f450fefec5c860778e9d35e24f17e94440a0b2889750f69c913",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/examples/example.py": "f54e25d645b43a1116ae3a97f678caf971ec19c13a35dbf584c985f6b999bc94",
+          "tests/examples/filter.py": "f16bca6b11f24fdedc4ebfed1f8b78b44e22048a149d85194353725bed722e74",
+          "tests/examples/join_literal.py": "ae55f692f1011fc3bf35d4880d180b9274836209cb2882bdec61895a24631c56",
+          "tests/examples/nested_for.py": "72847b27673630b9175617c1d4db41ec1ddb9a2d8fcdb7a4a706988d73b84ddb",
+          "tests/examples/range_len.py": "fa0c2af6ca1d95c482c56ee17a5b9814a80362db4fe5dfff2a1d7aa103874763",
+          "tests/examples/yield_from.py": "e776af616700fbf34802680ec7c63e54d19f1262c64ad17697e3f1ee75fbbb23",
+          "tests/test_collection.py": "6d008479b459368787db4f770e7903ffdf8746a0d7dc2037f5de9e6396c65fa9",
+          "tests/test_enumerate_fix.py": "352a0e783ce5daf0347d75b120fdec1ab89778d9265802ac07ae3f97af76ab64",
+          "tests/test_no_transform.py": "f4bb6560f4fba68b35287a1553ca49ad03f61c8c1f825c1a6b8f8072363438a3"
+        },
+        "tree": {
+          "sha": "1844b4438293122548bf49d2c9cc9b4d670066f1",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "4a662ea672c92eb92f7f1cff41e4b074c0634fab",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/ISSUE_TEMPLATE",
+              "sha": "fb1f4236ecc173d9b39505171f80e2f1e09eb6a9",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/bug_report.md",
+              "sha": "253a73bc781bd8065b4309b8ae394deb985c32d5",
+              "size": 699,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/feature_request.md",
+              "sha": "79ada65516c461e12e63b3f0fa0c320802ecb0f7",
+              "size": 122,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/new-smell.md",
+              "sha": "6cbd3aa86c85dbf0a36048b954cc1186eb066610",
+              "size": 254,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "b2b06c2def2b0d2f2862814769c92f9ae1338441",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/pythonpackage.yml",
+              "sha": "22554b42b20e7b518fb28c71c5deb2f5c6582194",
+              "size": 1488,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/pythonpublish.yml",
+              "sha": "39ccf9565ff8d5dd16272db2557e14f222de7e1a",
+              "size": 856,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "bf844f25387d49ad89a2010f5c198dff5f3e23bf",
+              "size": 85,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "b7ac54f395b1d39d16754b57c619dc13356c15ff",
+              "size": 247,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CONTRIBUTING.md",
+              "sha": "5ad90ced37d09397f144885bb6fd5772fdcb2ed7",
+              "size": 1796,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "b4d0dcde07c2302f18763ae5b4f4fad28d9832db",
+              "size": 1511,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "6cfceaa1bfc09b9440eaca0385fd7edbbaa06eb5",
+              "size": 1406,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "cc9bee0a838b0ce92c49b9051ce604a344f03793",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/generate_smell_doc.py",
+              "sha": "f6250ba68a7e2ea96281dade329179cbd2f5334f",
+              "size": 437,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/smell_list.md",
+              "sha": "3334b1715b32b6ad2f7efe5455cadbde5600ba54",
+              "size": 1061,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "good_smell",
+              "sha": "a0fb36ca1368bcdaaa047bef41fab8ef56bb4a37",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "good_smell/__init__.py",
+              "sha": "a191132c36d5ee4292a4c402ba573c0fa1357994",
+              "size": 556,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "good_smell/ast_smell.py",
+              "sha": "dae3b94d65cf5dfbe4850b1759de3629f07026ec",
+              "size": 1844,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "good_smell/flake8_ext.py",
+              "sha": "2a49da43b125a2eb7535001e430047750fbd6f9e",
+              "size": 1034,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "good_smell/lint_smell.py",
+              "sha": "65b3adc9ce1b0710de1feb926e388f8bbbe97586",
+              "size": 1460,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "good_smell/main.py",
+              "sha": "03877125ed8dc4a89f87e1ce63125eacb023a8c4",
+              "size": 1424,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "good_smell/smell_warning.py",
+              "sha": "5ec5cb04e1f585642039c4cf86f450118da728c9",
+              "size": 525,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "good_smell/smells",
+              "sha": "940ef503b57ded6b43e2cae0af6e90c0ff2c0adb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "good_smell/smells/__init__.py",
+              "sha": "801b0a18718b7535df0e3600316d3b549f26db82",
+              "size": 271,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "good_smell/smells/filter.py",
+              "sha": "d271ceec387e3ff921de254c8f89dbfa292c51bb",
+              "size": 2654,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "good_smell/smells/join_literal.py",
+              "sha": "0fdc7f374e1e8d2fbb36a74ce1b2b5ede39c6078",
+              "size": 2176,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "good_smell/smells/nested_for.py",
+              "sha": "5c52acd52364494ad478e71956dde6d2b3ed12e8",
+              "size": 2348,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "good_smell/smells/range_len_fix.py",
+              "sha": "b8dce54ce7ef374c818aba467d4a56fdd719c574",
+              "size": 3134,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "good_smell/smells/yield_from.py",
+              "sha": "3fcb772a88503ff54f762cb43aec1a02ead5c02a",
+              "size": 1042,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "3a6d008090aac5b5b690a35447627558506a4862",
+              "size": 842,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "208b25ed2ca82a065b5d7bbebf86cf46e4bc4080",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/examples",
+              "sha": "365b57fa7f872df08fa638597401e9dd610bf783",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/examples/example.py",
+              "sha": "480cf96520f3d4260fae02e02a8691b39f2fcfee",
+              "size": 165,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/examples/filter.py",
+              "sha": "c2fbbf7e162e527ea4c0d86e02e01d0c505acad1",
+              "size": 950,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/examples/join_literal.py",
+              "sha": "aef0cfb50c1e988d3de9ca5ee4056db97c0dfd00",
+              "size": 583,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/examples/nested_for.py",
+              "sha": "dcd7e1c0f13049a2c6f84f4c17d5e6155bd013b5",
+              "size": 922,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/examples/range_len.py",
+              "sha": "6dd54d6a81461e2cb1729e49be320da877ba286d",
+              "size": 1941,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/examples/yield_from.py",
+              "sha": "d287eb6d0e8594619faa4bc4264163146898c56a",
+              "size": 150,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_collection.py",
+              "sha": "b7ddcec339664a9ecaae53bf8bd6f616d691e848",
+              "size": 3435,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_enumerate_fix.py",
+              "sha": "417fba6f813de45343725cccc1ed0759b0cdad40",
+              "size": 398,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_no_transform.py",
+              "sha": "5d0a3d84a24db067a19fad2e16440b842540908e",
+              "size": 971,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBkOTExNzYzNTIzNDM4NDc5NTJkYmQ5Y2Q2ZGUzZTdhNWU1MTM0Yjg4CnBhcmVudCBhY2IwYzY2OTE4ZTU3M2YyMzgwNjIwMWQxN2MyOTg0ZmEzMDkwYjZmCmF1dGhvciBUb21lciBLZXJlbiA8dG9tZXIua2VyZW4uZGV2QGdtYWlsLmNvbT4gMTYxNjc3NjI1NSArMDMwMApjb21taXR0ZXIgVG9tZXIgPHRvbWVyLmtlcmVuLmRldkBnbWFpbC5jb20+IDE2MTY4MzUzNjIgKzAzMDAKCmpvaW4tbGl0ZXJhbDpEb24ndCB3YXJuIHdoZW4gbGlzdCBlbGVtZW50cyBhcmUgc3RhcnJlZAo=",
+      "receipt": {
+        "commit": {
+          "message": "join-literal:Don't warn when list elements are starred\n",
+          "parents": [
+            {
+              "sha": "acb0c66918e573f23806201d17c2984fa3090b6f"
+            }
+          ],
+          "sha": "40c20c4be3c750503e7b84340935d91a8b574695",
+          "tree": {
+            "sha": "d91176352343847952dbd9cd6de3e7a5e5134b88"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "e7bc9289ba9967c842ccaf42144bd7925fcf3bf4e48d535d8587881b6e72658b",
+          "spdx": "BSD-3-Clause",
+          "text": "BSD 3-Clause License\n\nCopyright (c) 2018, Tomer Keren\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are met:\n\n* Redistributions of source code must retain the above copyright notice, this\n  list of conditions and the following disclaimer.\n\n* Redistributions in binary form must reproduce the above copyright notice,\n  this list of conditions and the following disclaimer in the documentation\n  and/or other materials provided with the distribution.\n\n* Neither the name of the copyright holder nor the names of its\n  contributors may be used to endorse or promote products derived from\n  this software without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\nAND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\nIMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE\nFOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL\nDAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR\nSERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER\nCAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,\nOR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\nOF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\n"
+        },
+        "source_sha256": {
+          "docs/generate_smell_doc.py": "fa41f996b6d8b4466739ad432bc450bab41f5e34c298d2407d2abfe75d66a11c",
+          "good_smell/__init__.py": "5d42010453f28c9e426967e9b87fb14ac37d11703adbf19b6be9502ea8fce1ff",
+          "good_smell/ast_smell.py": "9349993ee0abf833c5e54dd22f7a64b373f39252901ba58a3f3044fb689bf152",
+          "good_smell/flake8_ext.py": "d201f171aebfc5746293a27997c343c47577c6567e1e688d65bf25d08fa8a730",
+          "good_smell/lint_smell.py": "f3fbada8d59d6abc59441e63017b417b5d39ca1f59333424c564d06e9e60c1c6",
+          "good_smell/main.py": "441dda82cfa81415f084f302888910c1f4d11baed8c9f31392b867196e956199",
+          "good_smell/smell_warning.py": "2e7c6f7484c2b201c365b00ff7f0a5edd69166b5e7d9b623a66de4de208297ac",
+          "good_smell/smells/__init__.py": "dc4eb739ddefc23663c343b2e6b1f8a839d144e8df88e1d463abab045d0f6e2c",
+          "good_smell/smells/filter.py": "49d7e69d731b8023f351fac73e1d96ebba2abdf0db0666733b6336340d548904",
+          "good_smell/smells/join_literal.py": "8ba8de601164f0e3e844a2bcfbdbd15910d01d6becc92bd079e2fb4b2387e850",
+          "good_smell/smells/nested_for.py": "5562ec50b67f0792c12ef62971b60e5e23a10ea456812dc6dddef8b8e5de0a22",
+          "good_smell/smells/range_len_fix.py": "ce99309a581fef9393a283b4f6e31b20ebe5fce6935677e40c2b4db035630909",
+          "good_smell/smells/yield_from.py": "b43c78c5a8736f450fefec5c860778e9d35e24f17e94440a0b2889750f69c913",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/examples/example.py": "f54e25d645b43a1116ae3a97f678caf971ec19c13a35dbf584c985f6b999bc94",
+          "tests/examples/filter.py": "f16bca6b11f24fdedc4ebfed1f8b78b44e22048a149d85194353725bed722e74",
+          "tests/examples/join_literal.py": "b9253246cca45427d060f9fcc02c51210659b0f176468eb292e7b6099cf1c82f",
+          "tests/examples/nested_for.py": "72847b27673630b9175617c1d4db41ec1ddb9a2d8fcdb7a4a706988d73b84ddb",
+          "tests/examples/range_len.py": "fa0c2af6ca1d95c482c56ee17a5b9814a80362db4fe5dfff2a1d7aa103874763",
+          "tests/examples/yield_from.py": "e776af616700fbf34802680ec7c63e54d19f1262c64ad17697e3f1ee75fbbb23",
+          "tests/test_collection.py": "6d008479b459368787db4f770e7903ffdf8746a0d7dc2037f5de9e6396c65fa9",
+          "tests/test_enumerate_fix.py": "352a0e783ce5daf0347d75b120fdec1ab89778d9265802ac07ae3f97af76ab64",
+          "tests/test_no_transform.py": "f4bb6560f4fba68b35287a1553ca49ad03f61c8c1f825c1a6b8f8072363438a3"
+        },
+        "tree": {
+          "sha": "d91176352343847952dbd9cd6de3e7a5e5134b88",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "4a662ea672c92eb92f7f1cff41e4b074c0634fab",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/ISSUE_TEMPLATE",
+              "sha": "fb1f4236ecc173d9b39505171f80e2f1e09eb6a9",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/bug_report.md",
+              "sha": "253a73bc781bd8065b4309b8ae394deb985c32d5",
+              "size": 699,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/feature_request.md",
+              "sha": "79ada65516c461e12e63b3f0fa0c320802ecb0f7",
+              "size": 122,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/new-smell.md",
+              "sha": "6cbd3aa86c85dbf0a36048b954cc1186eb066610",
+              "size": 254,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "b2b06c2def2b0d2f2862814769c92f9ae1338441",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/pythonpackage.yml",
+              "sha": "22554b42b20e7b518fb28c71c5deb2f5c6582194",
+              "size": 1488,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/pythonpublish.yml",
+              "sha": "39ccf9565ff8d5dd16272db2557e14f222de7e1a",
+              "size": 856,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "bf844f25387d49ad89a2010f5c198dff5f3e23bf",
+              "size": 85,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "b7ac54f395b1d39d16754b57c619dc13356c15ff",
+              "size": 247,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CONTRIBUTING.md",
+              "sha": "5ad90ced37d09397f144885bb6fd5772fdcb2ed7",
+              "size": 1796,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "b4d0dcde07c2302f18763ae5b4f4fad28d9832db",
+              "size": 1511,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "6cfceaa1bfc09b9440eaca0385fd7edbbaa06eb5",
+              "size": 1406,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "cc9bee0a838b0ce92c49b9051ce604a344f03793",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/generate_smell_doc.py",
+              "sha": "f6250ba68a7e2ea96281dade329179cbd2f5334f",
+              "size": 437,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/smell_list.md",
+              "sha": "3334b1715b32b6ad2f7efe5455cadbde5600ba54",
+              "size": 1061,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "good_smell",
+              "sha": "7aca9b203d3d20584a298c0f188bfb1979cf919a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "good_smell/__init__.py",
+              "sha": "a191132c36d5ee4292a4c402ba573c0fa1357994",
+              "size": 556,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "good_smell/ast_smell.py",
+              "sha": "dae3b94d65cf5dfbe4850b1759de3629f07026ec",
+              "size": 1844,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "good_smell/flake8_ext.py",
+              "sha": "2a49da43b125a2eb7535001e430047750fbd6f9e",
+              "size": 1034,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "good_smell/lint_smell.py",
+              "sha": "65b3adc9ce1b0710de1feb926e388f8bbbe97586",
+              "size": 1460,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "good_smell/main.py",
+              "sha": "03877125ed8dc4a89f87e1ce63125eacb023a8c4",
+              "size": 1424,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "good_smell/smell_warning.py",
+              "sha": "5ec5cb04e1f585642039c4cf86f450118da728c9",
+              "size": 525,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "good_smell/smells",
+              "sha": "457c9b8d7c0914e738076cdd6d8d6a7435c7594e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "good_smell/smells/__init__.py",
+              "sha": "801b0a18718b7535df0e3600316d3b549f26db82",
+              "size": 271,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "good_smell/smells/filter.py",
+              "sha": "d271ceec387e3ff921de254c8f89dbfa292c51bb",
+              "size": 2654,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "good_smell/smells/join_literal.py",
+              "sha": "a2ae542a113bd17bb715f43e44c32da07a16a1cc",
+              "size": 2257,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "good_smell/smells/nested_for.py",
+              "sha": "5c52acd52364494ad478e71956dde6d2b3ed12e8",
+              "size": 2348,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "good_smell/smells/range_len_fix.py",
+              "sha": "b8dce54ce7ef374c818aba467d4a56fdd719c574",
+              "size": 3134,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "good_smell/smells/yield_from.py",
+              "sha": "3fcb772a88503ff54f762cb43aec1a02ead5c02a",
+              "size": 1042,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "3a6d008090aac5b5b690a35447627558506a4862",
+              "size": 842,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "9cf584f030b6d6c0c8dfd283ca7b6d494c880b5d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/examples",
+              "sha": "298c06cd744d317396360d9b18ba3312283a3945",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/examples/example.py",
+              "sha": "480cf96520f3d4260fae02e02a8691b39f2fcfee",
+              "size": 165,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/examples/filter.py",
+              "sha": "c2fbbf7e162e527ea4c0d86e02e01d0c505acad1",
+              "size": 950,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/examples/join_literal.py",
+              "sha": "fcca21c53361113711a5be8a7f5b54ac6d5214bd",
+              "size": 702,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/examples/nested_for.py",
+              "sha": "dcd7e1c0f13049a2c6f84f4c17d5e6155bd013b5",
+              "size": 922,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/examples/range_len.py",
+              "sha": "6dd54d6a81461e2cb1729e49be320da877ba286d",
+              "size": 1941,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/examples/yield_from.py",
+              "sha": "d287eb6d0e8594619faa4bc4264163146898c56a",
+              "size": 150,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_collection.py",
+              "sha": "b7ddcec339664a9ecaae53bf8bd6f616d691e848",
+              "size": 3435,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_enumerate_fix.py",
+              "sha": "417fba6f813de45343725cccc1ed0759b0cdad40",
+              "size": 398,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_no_transform.py",
+              "sha": "5d0a3d84a24db067a19fad2e16440b842540908e",
+              "size": 971,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

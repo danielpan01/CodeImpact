@@ -1,0 +1,915 @@
+{
+  "change_url": "https://github.com/inueni/django-subadmin/commit/babab9a33f160ac632b4344e6c064bb14f8c1ec6",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_admin.py::NestedAdminTests.test_bulk_delete_confirmation_has_parent_context",
+        "tests/test_admin.py::NestedAdminTests.test_child_change_form_action",
+        "tests/test_admin.py::NestedAdminTests.test_child_change_responses",
+        "tests/test_admin.py::NestedAdminTests.test_child_changelist_is_scoped_to_parent",
+        "tests/test_admin.py::NestedAdminTests.test_child_creation_sets_parent",
+        "tests/test_admin.py::NestedAdminTests.test_child_delete_responses",
+        "tests/test_admin.py::NestedAdminTests.test_custom_subadmin_label_follows_collection_navigation",
+        "tests/test_admin.py::NestedAdminTests.test_nested_creation_with_reused_parent_field",
+        "tests/test_admin.py::NestedAdminTests.test_nested_filter_navigation",
+        "tests/test_admin.py::NestedAdminTests.test_nested_form_preserves_unrelated_parent_field",
+        "tests/test_admin.py::NestedAdminTests.test_nested_views_and_templates_render",
+        "tests/test_admin.py::NestedAdminTests.test_nested_views_require_ancestor_permissions",
+        "tests/test_admin.py::NestedAdminTests.test_string_primary_key_navigation"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 13,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_admin.py::NestedAdminTests.test_bulk_delete_confirmation_has_parent_context",
+        "tests/test_admin.py::NestedAdminTests.test_child_change_form_action",
+        "tests/test_admin.py::NestedAdminTests.test_child_change_responses",
+        "tests/test_admin.py::NestedAdminTests.test_child_changelist_is_scoped_to_parent",
+        "tests/test_admin.py::NestedAdminTests.test_child_creation_sets_parent",
+        "tests/test_admin.py::NestedAdminTests.test_child_delete_responses",
+        "tests/test_admin.py::NestedAdminTests.test_custom_subadmin_label_follows_collection_navigation",
+        "tests/test_admin.py::NestedAdminTests.test_nested_creation_with_reused_parent_field",
+        "tests/test_admin.py::NestedAdminTests.test_nested_filter_navigation",
+        "tests/test_admin.py::NestedAdminTests.test_nested_form_preserves_unrelated_parent_field",
+        "tests/test_admin.py::NestedAdminTests.test_nested_views_and_templates_render",
+        "tests/test_admin.py::NestedAdminTests.test_nested_views_require_ancestor_permissions",
+        "tests/test_admin.py::NestedAdminTests.test_string_primary_key_navigation"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 13,
+      "unparseable_files": []
+    }
+  },
+  "id": "atlas_admin",
+  "inputs": {
+    "base": {
+      "files": {
+        "scripts/verify_release_version.py": "\"\"\"Check that a release wheel's version matches its Git tag.\"\"\"\n\nimport sys\nfrom email.parser import BytesParser\nfrom pathlib import Path\nfrom zipfile import ZipFile\n\n\ndef main():\n    tag = sys.argv[1]\n    dist = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(\"dist\")\n    wheels = list(dist.glob(\"*.whl\"))\n    if len(wheels) != 1:\n        raise SystemExit(f\"Expected one wheel in {dist}, found {len(wheels)}\")\n\n    with ZipFile(wheels[0]) as archive:\n        metadata_files = [\n            name for name in archive.namelist() if name.endswith(\".dist-info/METADATA\")\n        ]\n        if len(metadata_files) != 1:\n            raise SystemExit(\"Expected one wheel METADATA file\")\n        version = BytesParser().parsebytes(archive.read(metadata_files[0]))[\"Version\"]\n\n    if version != tag:\n        raise SystemExit(f\"Tag {tag!r} does not match package version {version!r}\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "subadmin/__init__.py": "from django.contrib import admin\n\nfrom .base import RootSubAdminMixin, SubAdminMixin\nfrom .base import SubAdminBase as SubAdminBase\nfrom .changelist import SubAdminChangeList\nfrom .forms import SubAdminFormMixin\nfrom .helpers import SubAdminHelper\n\n__all__ = (\n    \"RootSubAdmin\",\n    \"RootSubAdminMixin\",\n    \"SubAdmin\",\n    \"SubAdminChangeList\",\n    \"SubAdminFormMixin\",\n    \"SubAdminHelper\",\n    \"SubAdminMixin\",\n)\n\n\nclass SubAdmin(SubAdminMixin, admin.ModelAdmin):\n    pass\n\n\nclass RootSubAdmin(RootSubAdminMixin, admin.ModelAdmin):\n    pass\n",
+        "subadmin/base.py": "import json\nfrom copy import copy\nfrom dataclasses import replace\nfrom functools import update_wrapper\nfrom urllib.parse import parse_qsl, urlsplit, urlunsplit\nfrom urllib.parse import quote as urlquote\nfrom urllib.parse import unquote as urlunquote\n\nfrom django.conf import settings\nfrom django.contrib import messages\nfrom django.contrib.admin import ActionLocation\nfrom django.contrib.admin.options import IS_POPUP_VAR, TO_FIELD_VAR\nfrom django.contrib.admin.utils import quote, unquote\nfrom django.core.exceptions import PermissionDenied\nfrom django.forms.models import _get_foreign_key\nfrom django.http import Http404, HttpResponseRedirect\nfrom django.shortcuts import get_object_or_404\nfrom django.template.response import TemplateResponse\nfrom django.urls import (\n    Resolver404,\n    get_script_prefix,\n    include,\n    path,\n    re_path,\n    resolve,\n    reverse,\n)\nfrom django.utils.html import format_html\nfrom django.utils.http import urlencode\nfrom django.utils.translation import gettext as _\n\nfrom .changelist import SubAdminChangeList\nfrom .forms import SubAdminFormMixin\nfrom .helpers import SubAdminHelper\n\n\nclass SubAdminBase:\n    subadmins = None\n    subadmin_label = None\n\n    def get_subadmin_label(self, request):\n        \"\"\"Return the label for links and collection breadcrumbs to this admin.\"\"\"\n        if self.subadmin_label is not None:\n            return self.subadmin_label\n        return self.model._meta.verbose_name_plural\n\n    def get_subadmin_instances(self):\n        return [\n            modeladmin_class(self.model, self)\n            for modeladmin_class in self.subadmins or []\n        ]\n\n    def get_subadmin_urls(self):\n        urlpatterns = []\n\n        for modeladmin in self.subadmin_instances:\n            regex = rf\"^(.+)/{modeladmin.model._meta.model_name}/\"\n\n            urls = [re_path(regex, include(modeladmin.urls))]\n\n            urlpatterns += urls\n\n        return urlpatterns\n\n    def render_change_form(\n        self, request, context, add=False, change=False, form_url=\"\", obj=None\n    ):\n        subadmin_links = []\n        if obj:\n            for modeladmin in self.subadmin_instances:\n                if modeladmin.has_view_or_change_permission(request):\n                    url_args = modeladmin.get_base_url_args(request) or [obj.pk]\n                    subadmin_links.append(\n                        {\n                            \"subadmin\": modeladmin,\n                            \"name\": modeladmin.get_subadmin_label(request),\n                            \"url\": modeladmin.reverse_url(\n                                \"changelist\", *[quote(arg) for arg in url_args]\n                            ),\n                        }\n                    )\n\n        context.update({\"subadmin_links\": subadmin_links})\n        return super().render_change_form(\n            request, context, add=add, change=change, form_url=form_url, obj=obj\n        )\n\n\nclass SubAdminMixin(SubAdminBase):\n    model = None\n    fk_name = None\n\n    change_list_template = \"subadmin/change_list.html\"\n    change_form_template = \"subadmin/change_form.html\"\n    delete_confirmation_template = \"subadmin/delete_confirmation.html\"\n    delete_selected_confirmation_template = \"subadmin/delete_selected_confirmation.html\"\n    object_history_template = \"subadmin/object_history.html\"\n    subadmin_helper_class = SubAdminHelper\n\n    def __init__(self, parent_model, parent_admin):\n        self.parent_model = parent_model\n        self.parent_admin = parent_admin\n\n        if self.fk_name is None:\n            self.fk_name = _get_foreign_key(parent_model, self.model).name\n\n        super().__init__(self.model, parent_admin.admin_site)\n\n        self.subadmin_instances = self.get_subadmin_instances()\n\n    def get_subadmin_helper(self, request, view_args, object_id=None):\n        parent_ids = view_args[:-1] if object_id is not None else view_args\n        chain = []\n        sub_admin = self\n        while isinstance(sub_admin, SubAdminMixin):\n            chain.append(sub_admin)\n            sub_admin = sub_admin.parent_admin\n        chain.reverse()\n\n        if len(parent_ids) != len(chain):\n            raise Http404\n\n        loaded = []\n        for depth, (sub_admin, parent_id) in enumerate(zip(chain, parent_ids)):\n            parent_admin = sub_admin.parent_admin\n            parent_request = copy(request)\n            if depth:\n                # The parent's queryset needs its own ancestor context.\n                parent_request.subadmin = parent_admin.subadmin_helper_class(\n                    parent_admin,\n                    parent_ids[: depth + 1],\n                    reversed(loaded),\n                    object_id=parent_id,\n                )\n            elif hasattr(parent_request, \"subadmin\"):\n                del parent_request.subadmin\n\n            obj = sub_admin.get_parent_instance(parent_request, parent_id)\n            if not parent_admin.has_view_or_change_permission(parent_request, obj):\n                raise PermissionDenied\n            loaded.append({\"admin\": parent_admin, \"object\": obj})\n\n        return self.subadmin_helper_class(\n            self, view_args, reversed(loaded), object_id=object_id\n        )\n\n    def get_actions(self, request, action_location=ActionLocation.CHANGE_LIST):\n        actions = super().get_actions(request, action_location=action_location)\n\n        if \"delete_selected\" in actions:\n            action = actions[\"delete_selected\"]\n\n            def subadmin_delete_selected(modeladmin, req, qs):\n                response = action.func(modeladmin, req, qs)\n                context_data = getattr(response, \"context_data\", None)\n                if context_data is not None:\n                    context_data.update(self.context_add_parent_data(req))\n                return response\n\n            actions[\"delete_selected\"] = replace(\n                action, func=subadmin_delete_selected\n            )\n\n        return actions\n\n    def get_changelist(self, request, **kwargs):\n        return SubAdminChangeList\n\n    def get_urls(self):\n        def wrap(view):\n            def wrapper(*args, **kwargs):\n                return self.admin_site.admin_view(view)(*args, **kwargs)\n\n            wrapper.model_admin = self\n            return update_wrapper(wrapper, view)\n\n        base_viewname = self.get_base_viewname()\n\n        urlpatterns = [\n            path(\"\", include(self.get_subadmin_urls())),\n            path(\"\", wrap(self.changelist_view), name=f\"{base_viewname}_changelist\"),\n            path(\"add/\", wrap(self.add_view), name=f\"{base_viewname}_add\"),\n            re_path(\n                r\"^(.+)/history/$\",\n                wrap(self.history_view),\n                name=f\"{base_viewname}_history\",\n            ),\n            re_path(\n                r\"^(.+)/delete/$\",\n                wrap(self.delete_view),\n                name=f\"{base_viewname}_delete\",\n            ),\n            re_path(\n                r\"^(.+)/change/$\",\n                wrap(self.change_view),\n                name=f\"{base_viewname}_change\",\n            ),\n        ]\n\n        return urlpatterns\n\n    def get_queryset(self, request):\n        lookup_kwargs = request.subadmin.lookup_kwargs\n        return super().get_queryset(request).filter(**lookup_kwargs)\n\n    def get_exclude(self, request, obj=None):\n        exclude = super().get_exclude(request, obj)\n        exclude = list(exclude) if exclude else []\n        exclude.extend(request.subadmin.related_instances.keys())\n        return list(set(exclude))\n\n    def prep_subadmin_form(self, request, form):\n        attrs = {\"_related_instances\": request.subadmin.related_instances}\n        return type(form)(form.__name__, (SubAdminFormMixin, form), attrs)\n\n    def get_form(self, request, obj=None, **kwargs):\n        form = super().get_form(request, obj, **kwargs)\n        return self.prep_subadmin_form(request, form)\n\n    def get_changelist_form(self, request, **kwargs):\n        form = super().get_changelist_form(request, **kwargs)\n        return self.prep_subadmin_form(request, form)\n\n    def get_base_viewname(self):\n        if hasattr(self.parent_admin, \"get_base_viewname\"):\n            base_viewname = self.parent_admin.get_base_viewname()\n        else:\n            base_viewname = f\"{self.parent_model._meta.app_label}_{self.parent_model._meta.model_name}\"\n\n        return f\"{base_viewname}_{self.model._meta.model_name}\"\n\n    def reverse_url(self, viewname, *args, **kwargs):\n        return reverse(\n            f\"admin:{self.get_base_viewname()}_{viewname}\",\n            args=args,\n            kwargs=kwargs,\n            current_app=self.admin_site.name,\n        )\n\n    def get_base_url_args(self, request):\n        if hasattr(request, \"subadmin\"):\n            return request.subadmin.base_url_args\n        return []\n\n    def context_add_parent_data(self, request, context=None):\n        context = context or {}\n        parent_instance = request.subadmin.parent_instance\n        context.update(\n            {\n                \"parent_instance\": parent_instance,\n                \"parent_opts\": parent_instance._meta,\n                \"subadmin_label\": self.get_subadmin_label(request),\n            }\n        )\n        return context\n\n    def get_parent_instance(self, request, parent_id):\n        if getattr(settings, \"SUBADMIN_USE_DIRECT_PARENT_LOOKUP\", False):\n            return get_object_or_404(self.parent_model, pk=unquote(parent_id))\n\n        obj = self.parent_admin.get_object(request, unquote(parent_id))\n        if obj is None:\n            raise Http404\n        return obj\n\n    def get_preserved_filters(self, request):\n        match = request.resolver_match\n        if self.preserve_filters and match:\n            current_url = f\"{match.app_name}:{match.url_name}\"\n            changelist_url = f\"admin:{self.get_base_viewname()}_changelist\"\n            if current_url == changelist_url:\n                preserved_filters = request.GET.urlencode()\n            else:\n                preserved_filters = request.GET.get(\"_changelist_filters\")\n\n            if preserved_filters:\n                return urlencode({\"_changelist_filters\": preserved_filters})\n        return \"\"\n\n    def add_preserved_filters(self, context, url, popup=False, to_field=None):\n        opts = context.get(\"opts\")\n        preserved_filters = context.get(\"preserved_filters\")\n        preserved_qsl = context.get(\"preserved_qsl\")\n\n        parsed_url = list(urlsplit(url))\n        parsed_qs = dict(parse_qsl(parsed_url[3]))\n        merged_qs = {}\n\n        if preserved_qsl:\n            merged_qs.update(preserved_qsl)\n\n        if opts and preserved_filters:\n            preserved_filters = dict(parse_qsl(preserved_filters))\n\n            match_url = f\"/{urlunquote(url).partition(get_script_prefix())[2]}\"\n            try:\n                match = resolve(match_url)\n            except Resolver404:\n                pass\n            else:\n                current_url = f\"{match.app_name}:{match.url_name}\"\n                changelist_url = f\"admin:{self.get_base_viewname()}_changelist\"\n                if (\n                    changelist_url == current_url\n                    and \"_changelist_filters\" in preserved_filters\n                ):\n                    preserved_filters = dict(\n                        parse_qsl(preserved_filters[\"_changelist_filters\"])\n                    )\n\n            merged_qs.update(preserved_filters)\n\n        if popup:\n            from django.contrib.admin.options import IS_POPUP_VAR\n\n            merged_qs[IS_POPUP_VAR] = 1\n        if to_field:\n            from django.contrib.admin.options import TO_FIELD_VAR\n\n            merged_qs[TO_FIELD_VAR] = to_field\n\n        merged_qs.update(parsed_qs)\n\n        parsed_url[3] = urlencode(merged_qs)\n        return urlunsplit(parsed_url)\n\n    def changelist_view(self, request, *args, **kwargs):\n        extra_context = kwargs.get(\"extra_context\")\n        request.subadmin = self.get_subadmin_helper(request, args)\n        extra_context = self.context_add_parent_data(request, extra_context)\n        return super().changelist_view(request, extra_context)\n\n    def add_view(self, request, *args, **kwargs):\n        form_url, extra_context = (\n            kwargs.get(\"form_url\", \"\"),\n            kwargs.get(\"extra_context\"),\n        )\n        request.subadmin = self.get_subadmin_helper(request, args)\n        extra_context = self.context_add_parent_data(request, extra_context)\n        return super().add_view(request, form_url, extra_context)\n\n    def change_view(self, request, *args, **kwargs):\n        form_url, extra_context = (\n            kwargs.get(\"form_url\", \"\"),\n            kwargs.get(\"extra_context\"),\n        )\n        object_id = args[-1]\n        request.subadmin = self.get_subadmin_helper(request, args, object_id=object_id)\n        extra_context = self.context_add_parent_data(request, extra_context)\n        return super().change_view(request, object_id, form_url, extra_context)\n\n    def delete_view(self, request, *args, **kwargs):\n        extra_context = kwargs.get(\"extra_context\")\n        object_id = args[-1]\n        request.subadmin = self.get_subadmin_helper(request, args, object_id=object_id)\n        extra_context = self.context_add_parent_data(request, extra_context)\n        return super().delete_view(request, object_id, extra_context)\n\n    def history_view(self, request, *args, **kwargs):\n        extra_context = kwargs.get(\"extra_context\")\n        object_id = args[-1]\n        request.subadmin = self.get_subadmin_helper(request, args, object_id=object_id)\n        extra_context = self.context_add_parent_data(request, extra_context)\n        return super().history_view(request, object_id, extra_context)\n\n    def response_add(self, request, obj, post_url_continue=None):\n        opts = obj._meta\n        preserved_filters = self.get_preserved_filters(request)\n        preserved_qsl = self._get_preserved_qsl(request, preserved_filters)\n        url_args = self.get_base_url_args(request)\n\n        if \"_saveasnew\" in request.POST:\n            url_args = url_args[:-1]\n\n        obj_url = self.reverse_url(\n            \"change\", *[quote(arg) for arg in url_args + [obj.pk]]\n        )\n\n        if self.has_change_permission(request, obj):\n            obj_repr = format_html('<a href=\"{}\">{}</a>', urlquote(obj_url), obj)\n        else:\n            obj_repr = str(obj)\n\n        msg_dict = {\n            \"name\": opts.verbose_name,\n            \"obj\": obj_repr,\n        }\n\n        if IS_POPUP_VAR in request.POST:\n            to_field = request.POST.get(TO_FIELD_VAR)\n            if to_field:\n                attr = str(to_field)\n            else:\n                attr = obj._meta.pk.attname\n            value = obj.serializable_value(attr)\n            popup_response_data = json.dumps(\n                {\n                    \"value\": str(value),\n                    \"obj\": str(obj),\n                }\n            )\n            return TemplateResponse(\n                request,\n                self.popup_response_template\n                or [\n                    f\"admin/{opts.app_label}/{opts.model_name}/popup_response.html\",\n                    f\"admin/{opts.app_label}/popup_response.html\",\n                    \"admin/popup_response.html\",\n                ],\n                {\n                    \"popup_response_data\": popup_response_data,\n                },\n            )\n\n        elif \"_continue\" in request.POST or (\n            \"_saveasnew\" in request.POST\n            and self.save_as_continue\n            and self.has_change_permission(request, obj)\n        ):\n            msg = _('The {name} \"{obj}\" was added successfully.')\n            if self.has_change_permission(request, obj):\n                msg += \" \" + _(\"You may edit it again below.\")\n            self.message_user(request, format_html(msg, **msg_dict), messages.SUCCESS)\n            if post_url_continue is None:\n                post_url_continue = obj_url\n            post_url_continue = self.add_preserved_filters(\n                {\n                    \"preserved_filters\": preserved_filters,\n                    \"preserved_qsl\": preserved_qsl,\n                    \"opts\": opts,\n                },\n                post_url_continue,\n            )\n            return HttpResponseRedirect(post_url_continue)\n\n        elif \"_addanother\" in request.POST:\n            msg = format_html(\n                _(\n                    'The {name} \"{obj}\" was added successfully. You may add another {name} below.'\n                ),\n                **msg_dict,\n            )\n            self.message_user(request, msg, messages.SUCCESS)\n            redirect_url = request.path\n            redirect_url = self.add_preserved_filters(\n                {\n                    \"preserved_filters\": preserved_filters,\n                    \"preserved_qsl\": preserved_qsl,\n                    \"opts\": opts,\n                },\n                redirect_url,\n            )\n            return HttpResponseRedirect(redirect_url)\n\n        else:\n            msg = format_html(\n                _('The {name} \"{obj}\" was added successfully.'), **msg_dict\n            )\n            self.message_user(request, msg, messages.SUCCESS)\n            return self.response_post_save_add(request, obj)\n\n    def response_change(self, request, obj):\n        if IS_POPUP_VAR in request.POST:\n            return self._response_change_popup(request, obj)\n        if \"_addanother\" in request.POST:\n            return self._response_change_add_another(request, obj)\n        return super().response_change(request, obj)\n\n    def _response_change_popup(self, request, obj):\n        opts = self.model._meta\n        to_field = request.POST.get(TO_FIELD_VAR)\n        attr = str(to_field) if to_field else obj._meta.pk.attname\n        value = unquote(request.subadmin.object_id)\n        new_value = obj.serializable_value(attr)\n        popup_response_data = json.dumps(\n            {\n                \"action\": \"change\",\n                \"value\": str(value),\n                \"obj\": str(obj),\n                \"new_value\": str(new_value),\n            }\n        )\n        return TemplateResponse(\n            request,\n            self.popup_response_template\n            or [\n                f\"admin/{opts.app_label}/{opts.model_name}/popup_response.html\",\n                f\"admin/{opts.app_label}/popup_response.html\",\n                \"admin/popup_response.html\",\n            ],\n            {\n                \"popup_response_data\": popup_response_data,\n            },\n        )\n\n    def _response_change_add_another(self, request, obj):\n        opts = self.model._meta\n        preserved_filters = self.get_preserved_filters(request)\n        preserved_qsl = self._get_preserved_qsl(request, preserved_filters)\n        msg_dict = {\n            \"name\": str(opts.verbose_name),\n            \"obj\": format_html('<a href=\"{}\">{}</a>', urlquote(request.path), obj),\n        }\n        msg = format_html(\n            _(\n                'The {name} \"{obj}\" was changed successfully. You may add another {name} below.'\n            ),\n            **msg_dict,\n        )\n        self.message_user(request, msg, messages.SUCCESS)\n        url_args = self.get_base_url_args(request)[:-1]\n        redirect_url = self.reverse_url(\"add\", *[quote(arg) for arg in url_args])\n        redirect_url = self.add_preserved_filters(\n            {\n                \"preserved_filters\": preserved_filters,\n                \"preserved_qsl\": preserved_qsl,\n                \"opts\": opts,\n            },\n            redirect_url,\n        )\n        return HttpResponseRedirect(redirect_url)\n\n    def _response_post_save(self, request, obj):\n        if self.has_view_or_change_permission(request):\n            url_args = self.get_base_url_args(request)\n            if request.subadmin.object_id is not None:\n                url_args = url_args[:-1]\n            post_url = self.reverse_url(\"changelist\", *[quote(arg) for arg in url_args])\n            preserved_filters = self.get_preserved_filters(request)\n            post_url = self.add_preserved_filters(\n                {\"preserved_filters\": preserved_filters, \"opts\": self.opts}, post_url\n            )\n        else:\n            post_url = reverse(\"admin:index\", current_app=self.admin_site.name)\n        return HttpResponseRedirect(post_url)\n\n    def response_delete(self, request, obj_display, obj_id):\n        if IS_POPUP_VAR in request.POST:\n            return super().response_delete(request, obj_display, obj_id)\n\n        opts = self.model._meta\n        self.message_user(\n            request,\n            _('The %(name)s \"%(obj)s\" was deleted successfully.')\n            % {\n                \"name\": str(opts.verbose_name),\n                \"obj\": str(obj_display),\n            },\n            messages.SUCCESS,\n        )\n\n        if self.has_change_permission(request, None):\n            url_args = self.get_base_url_args(request)[:-1]\n            post_url = self.reverse_url(\"changelist\", *[quote(arg) for arg in url_args])\n            preserved_filters = self.get_preserved_filters(request)\n            post_url = self.add_preserved_filters(\n                {\"preserved_filters\": preserved_filters, \"opts\": opts}, post_url\n            )\n        else:\n            post_url = reverse(\"admin:index\", current_app=self.admin_site.name)\n        return HttpResponseRedirect(post_url)\n\n\nclass RootSubAdminMixin(SubAdminBase):\n    change_form_template = \"subadmin/parent_change_form.html\"\n\n    def __init__(self, *args, **kwargs):\n        super().__init__(*args, **kwargs)\n        self.subadmin_instances = self.get_subadmin_instances()\n\n    def get_urls(self):\n        return self.get_subadmin_urls() + super().get_urls()\n\n    def reverse_url(self, viewname, *args, **kwargs):\n        opts = self.model._meta\n        return reverse(\n            f\"admin:{opts.app_label}_{opts.model_name}_{viewname}\",\n            args=args,\n            kwargs=kwargs,\n            current_app=self.admin_site.name,\n        )\n",
+        "subadmin/changelist.py": "from django.contrib.admin.utils import quote\nfrom django.contrib.admin.views.main import ChangeList\n\n\nclass SubAdminChangeList(ChangeList):\n    def __init__(self, request, *args, **kwargs):\n        super().__init__(request, *args, **kwargs)\n        self.request = request\n\n    def url_for_result(self, result):\n        pk = getattr(result, self.pk_attname)\n        url_args = self.model_admin.get_base_url_args(self.request) + [pk]\n        return self.model_admin.reverse_url(\"change\", *[quote(arg) for arg in url_args])\n",
+        "subadmin/forms.py": "from django.core.exceptions import NON_FIELD_ERRORS, FieldDoesNotExist, ValidationError\nfrom django.utils.functional import cached_property\n\n\nclass SubAdminFormMixin:\n    def _post_clean(self):\n        for fk_field, fk_instance in self._related_instances_fields.items():\n            setattr(self.instance, fk_field, fk_instance)\n        super()._post_clean()\n\n    def _get_validation_exclusions(self):\n        return (\n            super()._get_validation_exclusions() - self._related_instances_fields.keys()\n        )\n\n    def _update_errors(self, errors):\n        if hasattr(errors, \"error_dict\"):\n            error_dict = {\n                name: list(messages) for name, messages in errors.error_dict.items()\n            }\n            for name in self._related_instances_fields.keys() - self.fields.keys():\n                if name in error_dict:\n                    error_dict.setdefault(NON_FIELD_ERRORS, []).extend(\n                        error_dict.pop(name)\n                    )\n            errors = ValidationError(error_dict)\n        super()._update_errors(errors)\n\n    @cached_property\n    def _related_instances_fields(self):\n        fields = {}\n        for name, instance in self._related_instances.items():\n            try:\n                field = self._meta.model._meta.get_field(name)\n            except FieldDoesNotExist:\n                continue\n            if field.concrete:\n                fields[name] = instance\n        return fields\n",
+        "subadmin/helpers.py": "from django.contrib.admin.utils import unquote\nfrom django.core.exceptions import FieldDoesNotExist\nfrom django.http import Http404\nfrom django.utils.functional import cached_property\n\n\nclass SubAdminHelper:\n    def __init__(self, sub_admin, view_args, parents, object_id=None):\n        self.parents = list(parents)\n        self.lookup_kwargs = {}\n        self.related_instances = {}\n        self.object_id = object_id\n        self.view_args = view_args\n        self.base_viewname = sub_admin.get_base_viewname()\n        nested_model = sub_admin.model\n        fk_lookup = sub_admin.fk_name\n\n        for parent in self.parents:\n            obj = parent[\"object\"]\n            self.lookup_kwargs[fk_lookup] = obj\n            try:\n                field = nested_model._meta.get_field(sub_admin.fk_name)\n            except FieldDoesNotExist:\n                pass\n            else:\n                if (\n                    field.concrete\n                    and (field.many_to_one or field.one_to_one)\n                    and isinstance(obj, field.remote_field.model)\n                ):\n                    self.related_instances.setdefault(sub_admin.fk_name, obj)\n\n            sub_admin = parent[\"admin\"]\n            if getattr(sub_admin, \"parent_admin\", None):\n                fk_lookup = f\"{fk_lookup}__{sub_admin.fk_name}\"\n\n        for parent, ancestor in zip(self.parents, self.parents[1:]):\n            obj = parent[\"object\"]\n            parent_field = obj._meta.get_field(parent[\"admin\"].fk_name)\n            expected = getattr(ancestor[\"object\"], parent_field.target_field.attname)\n            if getattr(obj, parent_field.attname) != expected:\n                raise Http404\n\n    @cached_property\n    def parent(self):\n        return self.parents[0]\n\n    @cached_property\n    def root(self):\n        return self.parents[-1]\n\n    @cached_property\n    def parent_instance(self):\n        return self.parent[\"object\"]\n\n    @cached_property\n    def base_url_args(self):\n        return [unquote(arg) for arg in self.view_args]\n",
+        "subadmin/templatetags/__init__.py": "\n",
+        "subadmin/templatetags/subadmin_tags.py": "from django.contrib.admin.templatetags.admin_modify import submit_row\nfrom django.contrib.admin.utils import quote\nfrom django.template import Library\nfrom django.urls import reverse\nfrom django.utils.encoding import force_str\n\nregister = Library()\n\n\n@register.inclusion_tag(\"subadmin/breadcrumbs.html\", takes_context=True)\ndef subadmin_breadcrumbs(context):\n    request = context[\"request\"]\n    opts = context[\"opts\"]\n    root = {\n        \"name\": request.subadmin.root[\"object\"]._meta.app_config.verbose_name,\n        \"url\": reverse(\n            \"admin:app_list\",\n            kwargs={\"app_label\": request.subadmin.root[\"object\"]._meta.app_label},\n            current_app=getattr(request, \"current_app\", None),\n        ),\n    }\n\n    breadcrumbs = []\n    view_args = list(request.subadmin.view_args)\n\n    subadmin_parents = request.subadmin.parents[::-1]\n\n    for i, parent in enumerate(subadmin_parents):\n        adm = parent[\"admin\"]\n        obj = parent[\"object\"]\n\n        breadcrumbs.extend(\n            [\n                {\n                    \"name\": adm.get_subadmin_label(request),\n                    \"url\": adm.reverse_url(\"changelist\", *view_args[:i]),\n                    \"has_view_permission\": adm.has_view_permission(request),\n                },\n                {\n                    \"name\": force_str(obj),\n                    \"url\": adm.reverse_url(\"change\", *view_args[: i + 1]),\n                    \"has_view_permission\": adm.has_view_permission(request, obj),\n                },\n            ]\n        )\n    return {\n        \"root\": root,\n        \"breadcrumbs\": breadcrumbs,\n        \"opts\": opts,\n    }\n\n\n@register.simple_tag(takes_context=True)\ndef subadmin_url(context, viewname, *args, **kwargs):\n    request = context[\"request\"]\n    subadmin = request.subadmin\n    view_args = (\n        subadmin.base_url_args[:-1] if subadmin.object_id else subadmin.base_url_args\n    )\n    return reverse(\n        f\"admin:{subadmin.base_viewname}_{viewname}\",\n        args=[quote(arg) for arg in view_args] + list(args),\n        kwargs=kwargs,\n        current_app=getattr(request, \"current_app\", None),\n    )\n\n\n@register.simple_tag(takes_context=True)\ndef subadmin_add_preserved_filters(context, url, popup=False, to_field=None):\n    adminform = context.get(\"adminform\")\n    model_admin = adminform.model_admin if adminform else context[\"cl\"].model_admin\n    return model_admin.add_preserved_filters(context, url, popup, to_field)\n\n\n@register.inclusion_tag(\"subadmin/submit_line.html\", takes_context=True)\ndef subadmin_submit_row(context):\n    ctx = submit_row(context)\n    ctx.update({\"request\": context[\"request\"]})\n    return ctx\n",
+        "tests/__init__.py": "",
+        "tests/settings.py": "\"\"\"Minimal project for exercising django-subadmin with real admin views.\"\"\"\n\nSECRET_KEY = \"test-only\"\nDEBUG = True\nALLOWED_HOSTS = [\"testserver\"]\nROOT_URLCONF = \"tests.urls\"\nMIDDLEWARE = [\n    \"django.contrib.sessions.middleware.SessionMiddleware\",\n    \"django.contrib.auth.middleware.AuthenticationMiddleware\",\n    \"django.contrib.messages.middleware.MessageMiddleware\",\n]\nINSTALLED_APPS = [\n    \"django.contrib.admin\",\n    \"django.contrib.auth\",\n    \"django.contrib.contenttypes\",\n    \"django.contrib.sessions\",\n    \"django.contrib.messages\",\n    \"subadmin\",\n    \"tests.testapp\",\n]\nDATABASES = {\"default\": {\"ENGINE\": \"django.db.backends.sqlite3\", \"NAME\": \":memory:\"}}\nTEMPLATES = [\n    {\n        \"BACKEND\": \"django.template.backends.django.DjangoTemplates\",\n        \"APP_DIRS\": True,\n        \"OPTIONS\": {\n            \"context_processors\": [\n                \"django.template.context_processors.request\",\n                \"django.contrib.auth.context_processors.auth\",\n                \"django.contrib.messages.context_processors.messages\",\n            ]\n        },\n    }\n]\nDEFAULT_AUTO_FIELD = \"django.db.models.AutoField\"\n",
+        "tests/test_admin.py": "import json\nfrom unittest.mock import patch\nfrom urllib.parse import parse_qs, urlsplit\n\nfrom django.contrib import admin\nfrom django.contrib.admin.utils import quote\nfrom django.contrib.auth import get_user_model\nfrom django.contrib.auth.models import Permission\nfrom django.contrib.contenttypes.models import ContentType\nfrom django.test import TestCase, override_settings\nfrom django.urls import reverse\n\nfrom .testapp.models import (\n    Child,\n    Grandchild,\n    Parent,\n    RepeatedParentGrandchild,\n    StringChild,\n    StringParent,\n    UnrelatedParentGrandchild,\n)\n\n\nclass NestedAdminTests(TestCase):\n    @classmethod\n    def setUpTestData(cls):\n        cls.user = get_user_model().objects.create_superuser(\n            \"admin\", \"admin@example.com\", \"password\"\n        )\n        cls.parent = Parent.objects.create(name=\"Parent\")\n        cls.other_parent = Parent.objects.create(name=\"Other\")\n        cls.child = Child.objects.create(parent=cls.parent, name=\"Existing\")\n        cls.grandchild = Grandchild.objects.create(child=cls.child, name=\"Grandchild\")\n\n    def setUp(self):\n        self.client.force_login(self.user)\n\n    def child_url(self, action, *args):\n        return reverse(\n            f\"admin:testapp_parent_child_{action}\", args=[self.parent.pk, *args]\n        )\n\n    def grandchild_url(self, action, *args):\n        return reverse(\n            f\"admin:testapp_parent_child_grandchild_{action}\",\n            args=[self.parent.pk, self.child.pk, *args],\n        )\n\n    def test_nested_views_and_templates_render(self):\n        for url in (\n            reverse(\"admin:testapp_parent_change\", args=[self.parent.pk]),\n            self.child_url(\"changelist\"),\n            self.child_url(\"add\"),\n            self.child_url(\"change\", self.child.pk),\n            self.grandchild_url(\"changelist\"),\n            self.grandchild_url(\"add\"),\n            self.grandchild_url(\"change\", self.grandchild.pk),\n        ):\n            with self.subTest(url=url):\n                response = self.client.get(url)\n                self.assertEqual(response.status_code, 200)\n                self.assertContains(response, \"Parent\")\n                self.assertContains(response, '<ol class=\"breadcrumbs\">')\n                self.assertContains(response, '<li aria-current=\"page\">')\n\n    def test_custom_subadmin_label_follows_collection_navigation(self):\n        child_admin = admin.site._registry[Parent].subadmin_instances[0]\n        with patch.object(child_admin, \"subadmin_label\", \"Members\"):\n            parent_change = self.client.get(\n                reverse(\"admin:testapp_parent_change\", args=[self.parent.pk])\n            )\n            self.assertEqual(parent_change.context[\"subadmin_links\"][0][\"name\"], \"Members\")\n\n            for url in (\n                self.child_url(\"changelist\"),\n                self.child_url(\"add\"),\n                self.child_url(\"change\", self.child.pk),\n                self.child_url(\"history\", self.child.pk),\n                self.child_url(\"delete\", self.child.pk),\n                self.grandchild_url(\"changelist\"),\n            ):\n                with self.subTest(url=url):\n                    self.assertContains(self.client.get(url), \"Members\")\n\n            delete_selected = self.client.post(\n                self.child_url(\"changelist\"),\n                {\"action\": \"delete_selected\", \"_selected_action\": [str(self.child.pk)]},\n            )\n            self.assertContains(delete_selected, \"Members\")\n\n    def test_child_changelist_is_scoped_to_parent(self):\n        Child.objects.create(parent=self.other_parent, name=\"Other child\")\n        response = self.client.get(self.child_url(\"changelist\"))\n        self.assertContains(response, \"Existing\")\n        self.assertNotContains(response, \"Other child\")\n\n    def test_child_creation_sets_parent(self):\n        response = self.client.post(\n            self.child_url(\"add\"), {\"name\": \"New\", \"_save\": \"Save\"}\n        )\n        self.assertEqual(response.status_code, 302)\n        self.assertTrue(Child.objects.filter(parent=self.parent, name=\"New\").exists())\n\n        viewer = get_user_model().objects.create_user(\"add-and-view\", is_staff=True)\n        child_type = ContentType.objects.get_for_model(Child)\n        parent_type = ContentType.objects.get_for_model(Parent)\n        viewer.user_permissions.add(\n            Permission.objects.get(content_type=child_type, codename=\"add_child\"),\n            Permission.objects.get(content_type=child_type, codename=\"view_child\"),\n            Permission.objects.get(content_type=parent_type, codename=\"view_parent\"),\n        )\n        self.client.force_login(viewer)\n        response = self.client.post(\n            self.child_url(\"add\"), {\"name\": \"Viewable\", \"_save\": \"Save\"}\n        )\n        self.assertRedirects(\n            response, self.child_url(\"changelist\"), fetch_redirect_response=False\n        )\n        self.assertTrue(\n            Child.objects.filter(parent=self.parent, name=\"Viewable\").exists()\n        )\n\n    def test_nested_creation_with_reused_parent_field(self):\n        add_url = reverse(\n            \"admin:testapp_parent_child_repeatedparentgrandchild_add\",\n            args=[self.parent.pk, self.child.pk],\n        )\n        response = self.client.get(add_url)\n        self.assertEqual(response.status_code, 200)\n        self.assertNotIn(\"parent\", response.context[\"adminform\"].form.fields)\n\n        response = self.client.post(add_url, {\"name\": \"Nested\", \"_save\": \"Save\"})\n        self.assertEqual(response.status_code, 302)\n        self.assertTrue(\n            RepeatedParentGrandchild.objects.filter(\n                parent=self.child, name=\"Nested\"\n            ).exists()\n        )\n\n    def test_nested_form_preserves_unrelated_parent_field(self):\n        unrelated_parent = StringParent.objects.create(id=\"unrelated\", name=\"Unrelated\")\n        add_url = reverse(\n            \"admin:testapp_parent_child_unrelatedparentgrandchild_add\",\n            args=[self.parent.pk, self.child.pk],\n        )\n        response = self.client.get(add_url)\n        self.assertEqual(response.status_code, 200)\n        self.assertIn(\"parent\", response.context[\"adminform\"].form.fields)\n        self.assertNotIn(\"child\", response.context[\"adminform\"].form.fields)\n\n        response = self.client.post(\n            add_url, {\"parent\": unrelated_parent.pk, \"name\": \"Nested\", \"_save\": \"Save\"}\n        )\n        self.assertEqual(response.status_code, 302)\n        self.assertTrue(\n            UnrelatedParentGrandchild.objects.filter(\n                child=self.child, parent=unrelated_parent, name=\"Nested\"\n            ).exists()\n        )\n\n    def test_child_change_responses(self):\n        change_url = self.child_url(\"change\", self.child.pk)\n        destinations = {\n            \"_save\": self.child_url(\"changelist\"),\n            \"_continue\": change_url,\n            \"_addanother\": self.child_url(\"add\"),\n        }\n\n        for button, destination in destinations.items():\n            with self.subTest(button=button):\n                name = f\"Changed {button}\"\n                response = self.client.post(change_url, {\"name\": name, button: \"1\"})\n                self.assertRedirects(\n                    response, destination, fetch_redirect_response=False\n                )\n                self.child.refresh_from_db()\n                self.assertEqual(self.child.name, name)\n\n        response = self.client.post(\n            change_url, {\"name\": \"Changed popup\", \"_popup\": \"1\"}\n        )\n        self.assertEqual(response.status_code, 200)\n        popup_data = json.loads(response.context_data[\"popup_response_data\"])\n        self.assertEqual(popup_data[\"action\"], \"change\")\n        self.assertEqual(popup_data[\"value\"], str(self.child.pk))\n\n        child_admin = admin.site._registry[Parent].subadmin_instances[0]\n        with (\n            patch.object(child_admin, \"save_as\", True),\n            patch.object(child_admin, \"save_as_continue\", False),\n        ):\n            response = self.client.post(\n                change_url, {\"name\": \"Copied\", \"_saveasnew\": \"1\"}\n            )\n        self.assertRedirects(\n            response, self.child_url(\"changelist\"), fetch_redirect_response=False\n        )\n        self.assertTrue(\n            Child.objects.filter(parent=self.parent, name=\"Copied\").exists()\n        )\n\n    def test_child_change_form_action(self):\n        change_url = self.child_url(\"change\", self.child.pk)\n        self.assertContains(self.client.get(change_url), \"Mark as actioned\")\n\n        response = self.client.post(\n            change_url,\n            {\n                \"CHANGE_FORM-action\": \"mark_actioned\",\n                \"_selected_action\": str(self.child.pk),\n            },\n        )\n        self.assertRedirects(response, change_url, fetch_redirect_response=False)\n        self.child.refresh_from_db()\n        self.assertEqual(self.child.name, \"Actioned\")\n\n    def test_nested_filter_navigation(self):\n        changelist_url = self.child_url(\"changelist\")\n        add_url = self.child_url(\"add\")\n        filters = \"_changelist_filters=name%3DExisting&extra=1\"\n\n        response = self.client.get(f\"{changelist_url}?name=Existing\")\n        self.assertContains(response, f\"{add_url}?_changelist_filters=name%3DExisting\")\n\n        response = self.client.post(\n            f\"{add_url}?{filters}\", {\"name\": \"New\", \"_continue\": \"1\"}\n        )\n        self.assertEqual(response.status_code, 302)\n        new_child = Child.objects.get(parent=self.parent, name=\"New\")\n        self.assertEqual(\n            urlsplit(response[\"Location\"]).path, self.child_url(\"change\", new_child.pk)\n        )\n        self.assertEqual(\n            parse_qs(urlsplit(response[\"Location\"]).query),\n            {\"_changelist_filters\": [\"name=Existing\"], \"extra\": [\"1\"]},\n        )\n\n        change_url = self.child_url(\"change\", new_child.pk)\n        response = self.client.post(\n            f\"{change_url}?{filters}\", {\"name\": \"New\", \"_addanother\": \"1\"}\n        )\n        self.assertEqual(response.status_code, 302)\n        self.assertEqual(urlsplit(response[\"Location\"]).path, add_url)\n        self.assertEqual(\n            parse_qs(urlsplit(response[\"Location\"]).query),\n            {\"_changelist_filters\": [\"name=Existing\"], \"extra\": [\"1\"]},\n        )\n\n        viewer = get_user_model().objects.create_user(\"viewer\", is_staff=True)\n        child_type = ContentType.objects.get_for_model(Child)\n        parent_type = ContentType.objects.get_for_model(Parent)\n        viewer.user_permissions.add(\n            Permission.objects.get(content_type=child_type, codename=\"view_child\"),\n            Permission.objects.get(content_type=parent_type, codename=\"view_parent\"),\n        )\n        self.client.force_login(viewer)\n        response = self.client.get(\n            f\"{self.child_url('change', self.child.pk)}?_changelist_filters=name%3DExisting\"\n        )\n        self.assertContains(\n            response, f'href=\"{changelist_url}?name=Existing\" class=\"closelink\"'\n        )\n        self.assertEqual(\n            self.client.get(f\"{changelist_url}?name=Existing\").status_code, 200\n        )\n\n    def test_nested_views_require_ancestor_permissions(self):\n        viewer = get_user_model().objects.create_user(\"ancestor-viewer\", is_staff=True)\n        parent_type = ContentType.objects.get_for_model(Parent)\n        child_type = ContentType.objects.get_for_model(Child)\n        grandchild_type = ContentType.objects.get_for_model(Grandchild)\n        viewer.user_permissions.add(\n            Permission.objects.get(\n                content_type=grandchild_type, codename=\"view_grandchild\"\n            )\n        )\n        self.client.force_login(viewer)\n\n        url = self.grandchild_url(\"changelist\")\n        self.assertEqual(self.client.get(url).status_code, 403)\n        with override_settings(SUBADMIN_USE_DIRECT_PARENT_LOOKUP=True):\n            self.assertEqual(self.client.get(url).status_code, 403)\n\n        viewer.user_permissions.add(\n            Permission.objects.get(content_type=parent_type, codename=\"view_parent\")\n        )\n        self.assertEqual(self.client.get(url).status_code, 403)\n\n        viewer.user_permissions.add(\n            Permission.objects.get(content_type=child_type, codename=\"view_child\")\n        )\n        self.assertEqual(self.client.get(url).status_code, 200)\n\n    def test_child_delete_responses(self):\n        response = self.client.post(\n            self.child_url(\"delete\", self.child.pk), {\"post\": \"yes\"}\n        )\n        self.assertRedirects(\n            response, self.child_url(\"changelist\"), fetch_redirect_response=False\n        )\n        self.assertFalse(Child.objects.filter(pk=self.child.pk).exists())\n\n        popup_child = Child.objects.create(parent=self.parent, name=\"Popup\")\n        response = self.client.post(\n            self.child_url(\"delete\", popup_child.pk),\n            {\"post\": \"yes\", \"_popup\": \"1\"},\n        )\n        self.assertEqual(response.status_code, 200)\n        popup_data = json.loads(response.context_data[\"popup_response_data\"])\n        self.assertEqual(popup_data[\"action\"], \"delete\")\n        self.assertEqual(popup_data[\"value\"], str(popup_child.pk))\n        self.assertFalse(Child.objects.filter(pk=popup_child.pk).exists())\n\n    def test_bulk_delete_confirmation_has_parent_context(self):\n        response = self.client.post(\n            self.child_url(\"changelist\"),\n            {\"action\": \"delete_selected\", \"_selected_action\": [str(self.child.pk)]},\n        )\n        self.assertEqual(response.status_code, 200)\n        self.assertEqual(response.context[\"parent_instance\"], self.parent)\n\n    def test_string_primary_key_navigation(self):\n        parent = StringParent.objects.create(id=\"parent_2Fid\", name=\"String parent\")\n        child = StringChild.objects.create(\n            id=\"child_2Fid\", parent=parent, name=\"String child\"\n        )\n        parent_id = quote(parent.pk)\n        child_id = quote(child.pk)\n        parent_url = reverse(\"admin:testapp_stringparent_change\", args=[parent_id])\n        changelist_url = reverse(\n            \"admin:testapp_stringparent_stringchild_changelist\", args=[parent_id]\n        )\n        add_url = reverse(\n            \"admin:testapp_stringparent_stringchild_add\", args=[parent_id]\n        )\n        change_url = reverse(\n            \"admin:testapp_stringparent_stringchild_change\", args=[parent_id, child_id]\n        )\n        history_url = reverse(\n            \"admin:testapp_stringparent_stringchild_history\", args=[parent_id, child_id]\n        )\n        delete_url = reverse(\n            \"admin:testapp_stringparent_stringchild_delete\", args=[parent_id, child_id]\n        )\n\n        self.assertContains(self.client.get(parent_url), changelist_url)\n        changelist = self.client.get(changelist_url)\n        self.assertContains(changelist, change_url)\n        self.assertContains(changelist, add_url)\n        change_form = self.client.get(change_url)\n        self.assertContains(change_form, changelist_url)\n        self.assertContains(change_form, history_url)\n        self.assertContains(change_form, delete_url)\n        self.assertEqual(self.client.get(history_url).status_code, 200)\n        self.assertEqual(self.client.get(delete_url).status_code, 200)\n\n        response = self.client.post(\n            change_url, {\"id\": child.pk, \"name\": \"Renamed\", \"_addanother\": \"1\"}\n        )\n        self.assertRedirects(response, add_url, fetch_redirect_response=False)\n        added_id = \"added_2Fid\"\n        response = self.client.post(\n            add_url, {\"id\": added_id, \"name\": \"Added\", \"_continue\": \"1\"}\n        )\n        added_url = reverse(\n            \"admin:testapp_stringparent_stringchild_change\",\n            args=[parent_id, quote(added_id)],\n        )\n        self.assertRedirects(response, added_url, fetch_redirect_response=False)\n        self.assertTrue(StringChild.objects.filter(pk=added_id, parent=parent).exists())\n\n        response = self.client.post(\n            added_url, {\"id\": added_id, \"name\": \"Added\", \"_save\": \"1\"}\n        )\n        self.assertRedirects(response, changelist_url, fetch_redirect_response=False)\n        response = self.client.post(delete_url, {\"post\": \"yes\"})\n        self.assertRedirects(response, changelist_url, fetch_redirect_response=False)\n",
+        "tests/testapp/__init__.py": "",
+        "tests/testapp/admin.py": "from django.contrib import admin\nfrom django.contrib.admin import ActionLocation\n\nfrom subadmin import RootSubAdmin, SubAdmin\n\nfrom .models import (\n    Child,\n    Grandchild,\n    Parent,\n    RepeatedParentGrandchild,\n    StringChild,\n    StringParent,\n    UnrelatedParentGrandchild,\n)\n\n\nclass GrandchildAdmin(SubAdmin):\n    model = Grandchild\n\n\nclass RepeatedParentGrandchildAdmin(SubAdmin):\n    model = RepeatedParentGrandchild\n\n\nclass UnrelatedParentGrandchildAdmin(SubAdmin):\n    model = UnrelatedParentGrandchild\n\n\nclass ChildAdmin(SubAdmin):\n    model = Child\n    actions = (\"mark_actioned\",)\n    subadmins = (\n        GrandchildAdmin,\n        RepeatedParentGrandchildAdmin,\n        UnrelatedParentGrandchildAdmin,\n    )\n\n    @admin.action(description=\"Mark as actioned\", location=ActionLocation.CHANGE_FORM)\n    def mark_actioned(self, request, queryset):\n        queryset.update(name=\"Actioned\")\n\n\n@admin.register(Parent)\nclass ParentAdmin(RootSubAdmin):\n    subadmins = (ChildAdmin,)\n\n\nclass StringChildAdmin(SubAdmin):\n    model = StringChild\n\n\n@admin.register(StringParent)\nclass StringParentAdmin(RootSubAdmin):\n    subadmins = (StringChildAdmin,)\n",
+        "tests/testapp/models.py": "from django.db import models\n\n\nclass Parent(models.Model):\n    name = models.CharField(max_length=100)\n\n    def __str__(self):\n        return self.name\n\n\nclass Child(models.Model):\n    parent = models.ForeignKey(Parent, on_delete=models.CASCADE)\n    name = models.CharField(max_length=100)\n\n    class Meta:\n        verbose_name_plural = \"children\"\n        constraints = (\n            models.UniqueConstraint(\n                fields=[\"parent\", \"name\"], name=\"unique_child_per_parent\"\n            ),\n        )\n\n    def __str__(self):\n        return self.name\n\n\nclass Grandchild(models.Model):\n    child = models.ForeignKey(Child, on_delete=models.CASCADE)\n    name = models.CharField(max_length=100)\n\n    def __str__(self):\n        return self.name\n\n\nclass RepeatedParentGrandchild(models.Model):\n    parent = models.ForeignKey(Child, on_delete=models.CASCADE)\n    name = models.CharField(max_length=100)\n\n    def __str__(self):\n        return self.name\n\n\nclass StringParent(models.Model):\n    id = models.CharField(max_length=50, primary_key=True)\n    name = models.CharField(max_length=100)\n\n    def __str__(self):\n        return self.name\n\n\nclass UnrelatedParentGrandchild(models.Model):\n    child = models.ForeignKey(Child, on_delete=models.CASCADE)\n    parent = models.ForeignKey(StringParent, on_delete=models.CASCADE)\n    name = models.CharField(max_length=100)\n\n    def __str__(self):\n        return self.name\n\n\nclass StringChild(models.Model):\n    id = models.CharField(max_length=50, primary_key=True)\n    parent = models.ForeignKey(StringParent, on_delete=models.CASCADE)\n    name = models.CharField(max_length=100)\n\n    def __str__(self):\n        return self.name\n",
+        "tests/urls.py": "from django.contrib import admin\nfrom django.urls import path\n\nurlpatterns = [path(\"admin/\", admin.site.urls)]\n"
+      }
+    },
+    "head": {
+      "files": {
+        "scripts/verify_release_version.py": "\"\"\"Check that a release wheel's version matches its Git tag.\"\"\"\n\nimport sys\nfrom email.parser import BytesParser\nfrom pathlib import Path\nfrom zipfile import ZipFile\n\n\ndef main():\n    tag = sys.argv[1]\n    dist = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(\"dist\")\n    wheels = list(dist.glob(\"*.whl\"))\n    if len(wheels) != 1:\n        raise SystemExit(f\"Expected one wheel in {dist}, found {len(wheels)}\")\n\n    with ZipFile(wheels[0]) as archive:\n        metadata_files = [\n            name for name in archive.namelist() if name.endswith(\".dist-info/METADATA\")\n        ]\n        if len(metadata_files) != 1:\n            raise SystemExit(\"Expected one wheel METADATA file\")\n        version = BytesParser().parsebytes(archive.read(metadata_files[0]))[\"Version\"]\n\n    if version != tag:\n        raise SystemExit(f\"Tag {tag!r} does not match package version {version!r}\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "subadmin/__init__.py": "from django.contrib import admin\n\nfrom .base import RootSubAdminMixin, SubAdminMixin\nfrom .base import SubAdminBase as SubAdminBase\nfrom .changelist import SubAdminChangeList\nfrom .forms import SubAdminFormMixin\nfrom .helpers import SubAdminHelper\n\n__all__ = (\n    \"RootSubAdmin\",\n    \"RootSubAdminMixin\",\n    \"SubAdmin\",\n    \"SubAdminChangeList\",\n    \"SubAdminFormMixin\",\n    \"SubAdminHelper\",\n    \"SubAdminMixin\",\n)\n\n\nclass SubAdmin(SubAdminMixin, admin.ModelAdmin):\n    pass\n\n\nclass RootSubAdmin(RootSubAdminMixin, admin.ModelAdmin):\n    pass\n",
+        "subadmin/base.py": "import json\nfrom copy import copy\nfrom dataclasses import replace\nfrom functools import update_wrapper\nfrom urllib.parse import parse_qsl, urlsplit, urlunsplit\nfrom urllib.parse import quote as urlquote\nfrom urllib.parse import unquote as urlunquote\n\nfrom django.conf import settings\nfrom django.contrib import messages\nfrom django.contrib.admin import ActionLocation\nfrom django.contrib.admin.options import IS_POPUP_VAR, TO_FIELD_VAR\nfrom django.contrib.admin.utils import quote, unquote\nfrom django.core.exceptions import PermissionDenied\nfrom django.forms.models import _get_foreign_key\nfrom django.http import Http404, HttpResponseRedirect\nfrom django.shortcuts import get_object_or_404\nfrom django.template.response import TemplateResponse\nfrom django.urls import (\n    Resolver404,\n    get_script_prefix,\n    include,\n    path,\n    re_path,\n    resolve,\n    reverse,\n)\nfrom django.utils.html import format_html\nfrom django.utils.http import urlencode\nfrom django.utils.translation import gettext as _\n\nfrom .changelist import SubAdminChangeList\nfrom .forms import SubAdminFormMixin\nfrom .helpers import SubAdminHelper\n\n\nclass SubAdminBase:\n    subadmins = None\n    subadmin_label = None\n\n    def get_subadmin_label(self, request):\n        \"\"\"Return the label for links and collection breadcrumbs to this admin.\"\"\"\n        if self.subadmin_label is not None:\n            return self.subadmin_label\n        return self.model._meta.verbose_name_plural\n\n    def get_subadmin_instances(self):\n        return [\n            modeladmin_class(self.model, self)\n            for modeladmin_class in self.subadmins or []\n        ]\n\n    def get_subadmin_urls(self):\n        urlpatterns = []\n\n        for modeladmin in self.subadmin_instances:\n            regex = rf\"^(.+)/{modeladmin.model._meta.model_name}/\"\n\n            urls = [re_path(regex, include(modeladmin.urls))]\n\n            urlpatterns += urls\n\n        return urlpatterns\n\n    def render_change_form(\n        self, request, context, add=False, change=False, form_url=\"\", obj=None\n    ):\n        subadmin_links = []\n        if obj:\n            for modeladmin in self.subadmin_instances:\n                if modeladmin.has_view_or_change_permission(request):\n                    url_args = modeladmin.get_base_url_args(request) or [obj.pk]\n                    subadmin_links.append(\n                        {\n                            \"subadmin\": modeladmin,\n                            \"name\": modeladmin.get_subadmin_label(request),\n                            \"url\": modeladmin.reverse_url(\n                                \"changelist\", *[quote(arg) for arg in url_args]\n                            ),\n                        }\n                    )\n\n        context.update({\"subadmin_links\": subadmin_links})\n        return super().render_change_form(\n            request, context, add=add, change=change, form_url=form_url, obj=obj\n        )\n\n\nclass SubAdminMixin(SubAdminBase):\n    model = None\n    fk_name = None\n\n    change_list_template = \"subadmin/change_list.html\"\n    change_form_template = \"subadmin/change_form.html\"\n    delete_confirmation_template = \"subadmin/delete_confirmation.html\"\n    delete_selected_confirmation_template = \"subadmin/delete_selected_confirmation.html\"\n    object_history_template = \"subadmin/object_history.html\"\n    subadmin_helper_class = SubAdminHelper\n\n    def __init__(self, parent_model, parent_admin):\n        self.parent_model = parent_model\n        self.parent_admin = parent_admin\n\n        if self.fk_name is None:\n            self.fk_name = _get_foreign_key(parent_model, self.model).name\n\n        super().__init__(self.model, parent_admin.admin_site)\n\n        self.subadmin_instances = self.get_subadmin_instances()\n\n    def get_subadmin_helper(self, request, view_args, object_id=None):\n        parent_ids = view_args[:-1] if object_id is not None else view_args\n        chain = []\n        sub_admin = self\n        while isinstance(sub_admin, SubAdminMixin):\n            chain.append(sub_admin)\n            sub_admin = sub_admin.parent_admin\n        chain.reverse()\n\n        if len(parent_ids) != len(chain):\n            raise Http404\n\n        loaded = []\n        for depth, (sub_admin, parent_id) in enumerate(zip(chain, parent_ids)):\n            parent_admin = sub_admin.parent_admin\n            parent_request = copy(request)\n            if depth:\n                # The parent's queryset needs its own ancestor context.\n                parent_request.subadmin = parent_admin.subadmin_helper_class(\n                    parent_admin,\n                    parent_ids[: depth + 1],\n                    reversed(loaded),\n                    object_id=parent_id,\n                )\n            elif hasattr(parent_request, \"subadmin\"):\n                del parent_request.subadmin\n\n            obj = sub_admin.get_parent_instance(parent_request, parent_id)\n            if not parent_admin.has_view_or_change_permission(parent_request, obj):\n                raise PermissionDenied\n            loaded.append({\"admin\": parent_admin, \"object\": obj})\n\n        return self.subadmin_helper_class(\n            self, view_args, reversed(loaded), object_id=object_id\n        )\n\n    def get_actions(self, request, action_location=ActionLocation.CHANGE_LIST):\n        actions = super().get_actions(request, action_location=action_location)\n\n        if \"delete_selected\" in actions:\n            action = actions[\"delete_selected\"]\n\n            def subadmin_delete_selected(modeladmin, req, qs):\n                response = action.func(modeladmin, req, qs)\n                context_data = getattr(response, \"context_data\", None)\n                if context_data is not None:\n                    context_data.update(self.context_add_parent_data(req))\n                return response\n\n            actions[\"delete_selected\"] = replace(\n                action, func=subadmin_delete_selected\n            )\n\n        return actions\n\n    def get_changelist(self, request, **kwargs):\n        return SubAdminChangeList\n\n    def get_urls(self):\n        def wrap(view):\n            def wrapper(*args, **kwargs):\n                return self.admin_site.admin_view(view)(*args, **kwargs)\n\n            wrapper.model_admin = self\n            return update_wrapper(wrapper, view)\n\n        base_viewname = self.get_base_viewname()\n\n        urlpatterns = [\n            path(\"\", include(self.get_subadmin_urls())),\n            path(\"\", wrap(self.changelist_view), name=f\"{base_viewname}_changelist\"),\n            path(\"add/\", wrap(self.add_view), name=f\"{base_viewname}_add\"),\n            re_path(\n                r\"^(.+)/history/$\",\n                wrap(self.history_view),\n                name=f\"{base_viewname}_history\",\n            ),\n            re_path(\n                r\"^(.+)/delete/$\",\n                wrap(self.delete_view),\n                name=f\"{base_viewname}_delete\",\n            ),\n            re_path(\n                r\"^(.+)/change/$\",\n                wrap(self.change_view),\n                name=f\"{base_viewname}_change\",\n            ),\n        ]\n\n        return urlpatterns\n\n    def get_queryset(self, request):\n        lookup_kwargs = request.subadmin.lookup_kwargs\n        return super().get_queryset(request).filter(**lookup_kwargs)\n\n    def get_exclude(self, request, obj=None):\n        exclude = super().get_exclude(request, obj)\n        exclude = list(exclude) if exclude else []\n        exclude.extend(request.subadmin.related_instances.keys())\n        return list(set(exclude))\n\n    def prep_subadmin_form(self, request, form):\n        attrs = {\"_related_instances\": request.subadmin.related_instances}\n        return type(form)(form.__name__, (SubAdminFormMixin, form), attrs)\n\n    def get_form(self, request, obj=None, **kwargs):\n        form = super().get_form(request, obj, **kwargs)\n        return self.prep_subadmin_form(request, form)\n\n    def get_changelist_form(self, request, **kwargs):\n        form = super().get_changelist_form(request, **kwargs)\n        return self.prep_subadmin_form(request, form)\n\n    def get_base_viewname(self):\n        if hasattr(self.parent_admin, \"get_base_viewname\"):\n            base_viewname = self.parent_admin.get_base_viewname()\n        else:\n            base_viewname = f\"{self.parent_model._meta.app_label}_{self.parent_model._meta.model_name}\"\n\n        return f\"{base_viewname}_{self.model._meta.model_name}\"\n\n    def reverse_url(self, viewname, *args, **kwargs):\n        return reverse(\n            f\"admin:{self.get_base_viewname()}_{viewname}\",\n            args=args,\n            kwargs=kwargs,\n            current_app=self.admin_site.name,\n        )\n\n    def get_base_url_args(self, request):\n        if hasattr(request, \"subadmin\"):\n            return request.subadmin.base_url_args\n        return []\n\n    def context_add_parent_data(self, request, context=None):\n        context = context or {}\n        parent_instance = request.subadmin.parent_instance\n        context.update(\n            {\n                \"parent_instance\": parent_instance,\n                \"parent_opts\": parent_instance._meta,\n                \"subadmin_label\": self.get_subadmin_label(request),\n            }\n        )\n        return context\n\n    def get_parent_instance(self, request, parent_id):\n        if getattr(settings, \"SUBADMIN_USE_DIRECT_PARENT_LOOKUP\", False):\n            return get_object_or_404(self.parent_model, pk=unquote(parent_id))\n\n        obj = self.parent_admin.get_object(request, unquote(parent_id))\n        if obj is None:\n            raise Http404\n        return obj\n\n    def get_preserved_filters(self, request):\n        match = request.resolver_match\n        if self.preserve_filters and match:\n            current_url = f\"{match.app_name}:{match.url_name}\"\n            changelist_url = f\"admin:{self.get_base_viewname()}_changelist\"\n            if current_url == changelist_url:\n                preserved_filters = request.GET.urlencode()\n            else:\n                preserved_filters = request.GET.get(\"_changelist_filters\")\n\n            if preserved_filters:\n                return urlencode({\"_changelist_filters\": preserved_filters})\n        return \"\"\n\n    def add_preserved_filters(self, context, url, popup=False, to_field=None):\n        opts = context.get(\"opts\")\n        preserved_filters = context.get(\"preserved_filters\")\n        preserved_qsl = context.get(\"preserved_qsl\")\n\n        parsed_url = list(urlsplit(url))\n        parsed_qs = dict(parse_qsl(parsed_url[3]))\n        merged_qs = {}\n\n        if preserved_qsl:\n            merged_qs.update(preserved_qsl)\n\n        if opts and preserved_filters:\n            preserved_filters = dict(parse_qsl(preserved_filters))\n\n            match_url = f\"/{urlunquote(url).partition(get_script_prefix())[2]}\"\n            try:\n                match = resolve(match_url)\n            except Resolver404:\n                pass\n            else:\n                current_url = f\"{match.app_name}:{match.url_name}\"\n                changelist_url = f\"admin:{self.get_base_viewname()}_changelist\"\n                if (\n                    changelist_url == current_url\n                    and \"_changelist_filters\" in preserved_filters\n                ):\n                    preserved_filters = dict(\n                        parse_qsl(preserved_filters[\"_changelist_filters\"])\n                    )\n\n            merged_qs.update(preserved_filters)\n\n        if popup:\n            from django.contrib.admin.options import IS_POPUP_VAR\n\n            merged_qs[IS_POPUP_VAR] = 1\n        if to_field:\n            from django.contrib.admin.options import TO_FIELD_VAR\n\n            merged_qs[TO_FIELD_VAR] = to_field\n\n        merged_qs.update(parsed_qs)\n\n        parsed_url[3] = urlencode(merged_qs)\n        return urlunsplit(parsed_url)\n\n    def changelist_view(self, request, *args, **kwargs):\n        extra_context = kwargs.get(\"extra_context\")\n        request.subadmin = self.get_subadmin_helper(request, args)\n        extra_context = self.context_add_parent_data(request, extra_context)\n        return super().changelist_view(request, extra_context)\n\n    def add_view(self, request, *args, **kwargs):\n        form_url, extra_context = (\n            kwargs.get(\"form_url\", \"\"),\n            kwargs.get(\"extra_context\"),\n        )\n        request.subadmin = self.get_subadmin_helper(request, args)\n        extra_context = self.context_add_parent_data(request, extra_context)\n        return super().add_view(request, form_url, extra_context)\n\n    def change_view(self, request, *args, **kwargs):\n        form_url, extra_context = (\n            kwargs.get(\"form_url\", \"\"),\n            kwargs.get(\"extra_context\"),\n        )\n        object_id = args[-1]\n        request.subadmin = self.get_subadmin_helper(request, args, object_id=object_id)\n        extra_context = self.context_add_parent_data(request, extra_context)\n        return super().change_view(request, object_id, form_url, extra_context)\n\n    def delete_view(self, request, *args, **kwargs):\n        extra_context = kwargs.get(\"extra_context\")\n        object_id = args[-1]\n        request.subadmin = self.get_subadmin_helper(request, args, object_id=object_id)\n        extra_context = self.context_add_parent_data(request, extra_context)\n        return super().delete_view(request, object_id, extra_context)\n\n    def history_view(self, request, *args, **kwargs):\n        extra_context = kwargs.get(\"extra_context\")\n        object_id = args[-1]\n        request.subadmin = self.get_subadmin_helper(request, args, object_id=object_id)\n        extra_context = self.context_add_parent_data(request, extra_context)\n        return super().history_view(request, object_id, extra_context)\n\n    def response_add(self, request, obj, post_url_continue=None):\n        opts = obj._meta\n        preserved_filters = self.get_preserved_filters(request)\n        preserved_qsl = self._get_preserved_qsl(request, preserved_filters)\n        url_args = self.get_base_url_args(request)\n\n        if \"_saveasnew\" in request.POST:\n            url_args = url_args[:-1]\n\n        obj_url = self.reverse_url(\n            \"change\", *[quote(arg) for arg in url_args + [obj.pk]]\n        )\n\n        if self.has_change_permission(request, obj):\n            obj_repr = format_html('<a href=\"{}\">{}</a>', obj_url, obj)\n        else:\n            obj_repr = str(obj)\n\n        msg_dict = {\n            \"name\": opts.verbose_name,\n            \"obj\": obj_repr,\n        }\n\n        if IS_POPUP_VAR in request.POST:\n            to_field = request.POST.get(TO_FIELD_VAR)\n            if to_field:\n                attr = str(to_field)\n            else:\n                attr = obj._meta.pk.attname\n            value = obj.serializable_value(attr)\n            popup_response_data = json.dumps(\n                {\n                    \"value\": str(value),\n                    \"obj\": str(obj),\n                }\n            )\n            return TemplateResponse(\n                request,\n                self.popup_response_template\n                or [\n                    f\"admin/{opts.app_label}/{opts.model_name}/popup_response.html\",\n                    f\"admin/{opts.app_label}/popup_response.html\",\n                    \"admin/popup_response.html\",\n                ],\n                {\n                    \"popup_response_data\": popup_response_data,\n                },\n            )\n\n        elif \"_continue\" in request.POST or (\n            \"_saveasnew\" in request.POST\n            and self.save_as_continue\n            and self.has_change_permission(request, obj)\n        ):\n            msg = _('The {name} \"{obj}\" was added successfully.')\n            if self.has_change_permission(request, obj):\n                msg += \" \" + _(\"You may edit it again below.\")\n            self.message_user(request, format_html(msg, **msg_dict), messages.SUCCESS)\n            if post_url_continue is None:\n                post_url_continue = obj_url\n            post_url_continue = self.add_preserved_filters(\n                {\n                    \"preserved_filters\": preserved_filters,\n                    \"preserved_qsl\": preserved_qsl,\n                    \"opts\": opts,\n                },\n                post_url_continue,\n            )\n            return HttpResponseRedirect(post_url_continue)\n\n        elif \"_addanother\" in request.POST:\n            msg = format_html(\n                _(\n                    'The {name} \"{obj}\" was added successfully. You may add another {name} below.'\n                ),\n                **msg_dict,\n            )\n            self.message_user(request, msg, messages.SUCCESS)\n            redirect_url = request.path\n            redirect_url = self.add_preserved_filters(\n                {\n                    \"preserved_filters\": preserved_filters,\n                    \"preserved_qsl\": preserved_qsl,\n                    \"opts\": opts,\n                },\n                redirect_url,\n            )\n            return HttpResponseRedirect(redirect_url)\n\n        else:\n            msg = format_html(\n                _('The {name} \"{obj}\" was added successfully.'), **msg_dict\n            )\n            self.message_user(request, msg, messages.SUCCESS)\n            return self.response_post_save_add(request, obj)\n\n    def response_change(self, request, obj):\n        if IS_POPUP_VAR in request.POST:\n            return self._response_change_popup(request, obj)\n        if \"_addanother\" in request.POST:\n            return self._response_change_add_another(request, obj)\n        return super().response_change(request, obj)\n\n    def _response_change_popup(self, request, obj):\n        opts = self.model._meta\n        to_field = request.POST.get(TO_FIELD_VAR)\n        attr = str(to_field) if to_field else obj._meta.pk.attname\n        value = unquote(request.subadmin.object_id)\n        new_value = obj.serializable_value(attr)\n        popup_response_data = json.dumps(\n            {\n                \"action\": \"change\",\n                \"value\": str(value),\n                \"obj\": str(obj),\n                \"new_value\": str(new_value),\n            }\n        )\n        return TemplateResponse(\n            request,\n            self.popup_response_template\n            or [\n                f\"admin/{opts.app_label}/{opts.model_name}/popup_response.html\",\n                f\"admin/{opts.app_label}/popup_response.html\",\n                \"admin/popup_response.html\",\n            ],\n            {\n                \"popup_response_data\": popup_response_data,\n            },\n        )\n\n    def _response_change_add_another(self, request, obj):\n        opts = self.model._meta\n        preserved_filters = self.get_preserved_filters(request)\n        preserved_qsl = self._get_preserved_qsl(request, preserved_filters)\n        msg_dict = {\n            \"name\": str(opts.verbose_name),\n            \"obj\": format_html('<a href=\"{}\">{}</a>', urlquote(request.path), obj),\n        }\n        msg = format_html(\n            _(\n                'The {name} \"{obj}\" was changed successfully. You may add another {name} below.'\n            ),\n            **msg_dict,\n        )\n        self.message_user(request, msg, messages.SUCCESS)\n        url_args = self.get_base_url_args(request)[:-1]\n        redirect_url = self.reverse_url(\"add\", *[quote(arg) for arg in url_args])\n        redirect_url = self.add_preserved_filters(\n            {\n                \"preserved_filters\": preserved_filters,\n                \"preserved_qsl\": preserved_qsl,\n                \"opts\": opts,\n            },\n            redirect_url,\n        )\n        return HttpResponseRedirect(redirect_url)\n\n    def _response_post_save(self, request, obj):\n        if self.has_view_or_change_permission(request):\n            url_args = self.get_base_url_args(request)\n            if request.subadmin.object_id is not None:\n                url_args = url_args[:-1]\n            post_url = self.reverse_url(\"changelist\", *[quote(arg) for arg in url_args])\n            preserved_filters = self.get_preserved_filters(request)\n            post_url = self.add_preserved_filters(\n                {\"preserved_filters\": preserved_filters, \"opts\": self.opts}, post_url\n            )\n        else:\n            post_url = reverse(\"admin:index\", current_app=self.admin_site.name)\n        return HttpResponseRedirect(post_url)\n\n    def response_delete(self, request, obj_display, obj_id):\n        if IS_POPUP_VAR in request.POST:\n            return super().response_delete(request, obj_display, obj_id)\n\n        opts = self.model._meta\n        self.message_user(\n            request,\n            _('The %(name)s \"%(obj)s\" was deleted successfully.')\n            % {\n                \"name\": str(opts.verbose_name),\n                \"obj\": str(obj_display),\n            },\n            messages.SUCCESS,\n        )\n\n        if self.has_change_permission(request, None):\n            url_args = self.get_base_url_args(request)[:-1]\n            post_url = self.reverse_url(\"changelist\", *[quote(arg) for arg in url_args])\n            preserved_filters = self.get_preserved_filters(request)\n            post_url = self.add_preserved_filters(\n                {\"preserved_filters\": preserved_filters, \"opts\": opts}, post_url\n            )\n        else:\n            post_url = reverse(\"admin:index\", current_app=self.admin_site.name)\n        return HttpResponseRedirect(post_url)\n\n\nclass RootSubAdminMixin(SubAdminBase):\n    change_form_template = \"subadmin/parent_change_form.html\"\n\n    def __init__(self, *args, **kwargs):\n        super().__init__(*args, **kwargs)\n        self.subadmin_instances = self.get_subadmin_instances()\n\n    def get_urls(self):\n        return self.get_subadmin_urls() + super().get_urls()\n\n    def reverse_url(self, viewname, *args, **kwargs):\n        opts = self.model._meta\n        return reverse(\n            f\"admin:{opts.app_label}_{opts.model_name}_{viewname}\",\n            args=args,\n            kwargs=kwargs,\n            current_app=self.admin_site.name,\n        )\n",
+        "subadmin/changelist.py": "from django.contrib.admin.utils import quote\nfrom django.contrib.admin.views.main import ChangeList\n\n\nclass SubAdminChangeList(ChangeList):\n    def __init__(self, request, *args, **kwargs):\n        super().__init__(request, *args, **kwargs)\n        self.request = request\n\n    def url_for_result(self, result):\n        pk = getattr(result, self.pk_attname)\n        url_args = self.model_admin.get_base_url_args(self.request) + [pk]\n        return self.model_admin.reverse_url(\"change\", *[quote(arg) for arg in url_args])\n",
+        "subadmin/forms.py": "from django.core.exceptions import NON_FIELD_ERRORS, FieldDoesNotExist, ValidationError\nfrom django.utils.functional import cached_property\n\n\nclass SubAdminFormMixin:\n    def _post_clean(self):\n        for fk_field, fk_instance in self._related_instances_fields.items():\n            setattr(self.instance, fk_field, fk_instance)\n        super()._post_clean()\n\n    def _get_validation_exclusions(self):\n        return (\n            super()._get_validation_exclusions() - self._related_instances_fields.keys()\n        )\n\n    def _update_errors(self, errors):\n        if hasattr(errors, \"error_dict\"):\n            error_dict = {\n                name: list(messages) for name, messages in errors.error_dict.items()\n            }\n            for name in self._related_instances_fields.keys() - self.fields.keys():\n                if name in error_dict:\n                    error_dict.setdefault(NON_FIELD_ERRORS, []).extend(\n                        error_dict.pop(name)\n                    )\n            errors = ValidationError(error_dict)\n        super()._update_errors(errors)\n\n    @cached_property\n    def _related_instances_fields(self):\n        fields = {}\n        for name, instance in self._related_instances.items():\n            try:\n                field = self._meta.model._meta.get_field(name)\n            except FieldDoesNotExist:\n                continue\n            if field.concrete:\n                fields[name] = instance\n        return fields\n",
+        "subadmin/helpers.py": "from django.contrib.admin.utils import unquote\nfrom django.core.exceptions import FieldDoesNotExist\nfrom django.http import Http404\nfrom django.utils.functional import cached_property\n\n\nclass SubAdminHelper:\n    def __init__(self, sub_admin, view_args, parents, object_id=None):\n        self.parents = list(parents)\n        self.lookup_kwargs = {}\n        self.related_instances = {}\n        self.object_id = object_id\n        self.view_args = view_args\n        self.base_viewname = sub_admin.get_base_viewname()\n        nested_model = sub_admin.model\n        fk_lookup = sub_admin.fk_name\n\n        for parent in self.parents:\n            obj = parent[\"object\"]\n            self.lookup_kwargs[fk_lookup] = obj\n            try:\n                field = nested_model._meta.get_field(sub_admin.fk_name)\n            except FieldDoesNotExist:\n                pass\n            else:\n                if (\n                    field.concrete\n                    and (field.many_to_one or field.one_to_one)\n                    and isinstance(obj, field.remote_field.model)\n                ):\n                    self.related_instances.setdefault(sub_admin.fk_name, obj)\n\n            sub_admin = parent[\"admin\"]\n            if getattr(sub_admin, \"parent_admin\", None):\n                fk_lookup = f\"{fk_lookup}__{sub_admin.fk_name}\"\n\n        for parent, ancestor in zip(self.parents, self.parents[1:]):\n            obj = parent[\"object\"]\n            parent_field = obj._meta.get_field(parent[\"admin\"].fk_name)\n            expected = getattr(ancestor[\"object\"], parent_field.target_field.attname)\n            if getattr(obj, parent_field.attname) != expected:\n                raise Http404\n\n    @cached_property\n    def parent(self):\n        return self.parents[0]\n\n    @cached_property\n    def root(self):\n        return self.parents[-1]\n\n    @cached_property\n    def parent_instance(self):\n        return self.parent[\"object\"]\n\n    @cached_property\n    def base_url_args(self):\n        return [unquote(arg) for arg in self.view_args]\n",
+        "subadmin/templatetags/__init__.py": "\n",
+        "subadmin/templatetags/subadmin_tags.py": "from django.contrib.admin.templatetags.admin_modify import submit_row\nfrom django.contrib.admin.utils import quote\nfrom django.template import Library\nfrom django.urls import reverse\nfrom django.utils.encoding import force_str\n\nregister = Library()\n\n\n@register.inclusion_tag(\"subadmin/breadcrumbs.html\", takes_context=True)\ndef subadmin_breadcrumbs(context):\n    request = context[\"request\"]\n    opts = context[\"opts\"]\n    root = {\n        \"name\": request.subadmin.root[\"object\"]._meta.app_config.verbose_name,\n        \"url\": reverse(\n            \"admin:app_list\",\n            kwargs={\"app_label\": request.subadmin.root[\"object\"]._meta.app_label},\n            current_app=getattr(request, \"current_app\", None),\n        ),\n    }\n\n    breadcrumbs = []\n    view_args = list(request.subadmin.view_args)\n\n    subadmin_parents = request.subadmin.parents[::-1]\n\n    for i, parent in enumerate(subadmin_parents):\n        adm = parent[\"admin\"]\n        obj = parent[\"object\"]\n\n        breadcrumbs.extend(\n            [\n                {\n                    \"name\": adm.get_subadmin_label(request),\n                    \"url\": adm.reverse_url(\"changelist\", *view_args[:i]),\n                    \"has_view_permission\": adm.has_view_permission(request),\n                },\n                {\n                    \"name\": force_str(obj),\n                    \"url\": adm.reverse_url(\"change\", *view_args[: i + 1]),\n                    \"has_view_permission\": adm.has_view_permission(request, obj),\n                },\n            ]\n        )\n    return {\n        \"root\": root,\n        \"breadcrumbs\": breadcrumbs,\n        \"opts\": opts,\n    }\n\n\n@register.simple_tag(takes_context=True)\ndef subadmin_url(context, viewname, *args, **kwargs):\n    request = context[\"request\"]\n    subadmin = request.subadmin\n    view_args = (\n        subadmin.base_url_args[:-1] if subadmin.object_id else subadmin.base_url_args\n    )\n    return reverse(\n        f\"admin:{subadmin.base_viewname}_{viewname}\",\n        args=[quote(arg) for arg in view_args] + list(args),\n        kwargs=kwargs,\n        current_app=getattr(request, \"current_app\", None),\n    )\n\n\n@register.simple_tag(takes_context=True)\ndef subadmin_add_preserved_filters(context, url, popup=False, to_field=None):\n    adminform = context.get(\"adminform\")\n    model_admin = adminform.model_admin if adminform else context[\"cl\"].model_admin\n    return model_admin.add_preserved_filters(context, url, popup, to_field)\n\n\n@register.inclusion_tag(\"subadmin/submit_line.html\", takes_context=True)\ndef subadmin_submit_row(context):\n    ctx = submit_row(context)\n    ctx.update({\"request\": context[\"request\"]})\n    return ctx\n",
+        "tests/__init__.py": "",
+        "tests/settings.py": "\"\"\"Minimal project for exercising django-subadmin with real admin views.\"\"\"\n\nSECRET_KEY = \"test-only\"\nDEBUG = True\nALLOWED_HOSTS = [\"testserver\"]\nROOT_URLCONF = \"tests.urls\"\nMIDDLEWARE = [\n    \"django.contrib.sessions.middleware.SessionMiddleware\",\n    \"django.contrib.auth.middleware.AuthenticationMiddleware\",\n    \"django.contrib.messages.middleware.MessageMiddleware\",\n]\nINSTALLED_APPS = [\n    \"django.contrib.admin\",\n    \"django.contrib.auth\",\n    \"django.contrib.contenttypes\",\n    \"django.contrib.sessions\",\n    \"django.contrib.messages\",\n    \"subadmin\",\n    \"tests.testapp\",\n]\nDATABASES = {\"default\": {\"ENGINE\": \"django.db.backends.sqlite3\", \"NAME\": \":memory:\"}}\nTEMPLATES = [\n    {\n        \"BACKEND\": \"django.template.backends.django.DjangoTemplates\",\n        \"APP_DIRS\": True,\n        \"OPTIONS\": {\n            \"context_processors\": [\n                \"django.template.context_processors.request\",\n                \"django.contrib.auth.context_processors.auth\",\n                \"django.contrib.messages.context_processors.messages\",\n            ]\n        },\n    }\n]\nDEFAULT_AUTO_FIELD = \"django.db.models.AutoField\"\n",
+        "tests/test_admin.py": "import json\nfrom unittest.mock import patch\nfrom urllib.parse import parse_qs, urlsplit\n\nfrom django.contrib import admin\nfrom django.contrib.admin.utils import quote\nfrom django.contrib.auth import get_user_model\nfrom django.contrib.auth.models import Permission\nfrom django.contrib.contenttypes.models import ContentType\nfrom django.contrib.messages import get_messages\nfrom django.test import TestCase, override_settings\nfrom django.urls import reverse\n\nfrom .testapp.models import (\n    Child,\n    Grandchild,\n    Parent,\n    RepeatedParentGrandchild,\n    StringChild,\n    StringParent,\n    UnrelatedParentGrandchild,\n)\n\n\nclass NestedAdminTests(TestCase):\n    @classmethod\n    def setUpTestData(cls):\n        cls.user = get_user_model().objects.create_superuser(\n            \"admin\", \"admin@example.com\", \"password\"\n        )\n        cls.parent = Parent.objects.create(name=\"Parent\")\n        cls.other_parent = Parent.objects.create(name=\"Other\")\n        cls.child = Child.objects.create(parent=cls.parent, name=\"Existing\")\n        cls.grandchild = Grandchild.objects.create(child=cls.child, name=\"Grandchild\")\n\n    def setUp(self):\n        self.client.force_login(self.user)\n\n    def child_url(self, action, *args):\n        return reverse(\n            f\"admin:testapp_parent_child_{action}\", args=[self.parent.pk, *args]\n        )\n\n    def grandchild_url(self, action, *args):\n        return reverse(\n            f\"admin:testapp_parent_child_grandchild_{action}\",\n            args=[self.parent.pk, self.child.pk, *args],\n        )\n\n    def test_nested_views_and_templates_render(self):\n        for url in (\n            reverse(\"admin:testapp_parent_change\", args=[self.parent.pk]),\n            self.child_url(\"changelist\"),\n            self.child_url(\"add\"),\n            self.child_url(\"change\", self.child.pk),\n            self.grandchild_url(\"changelist\"),\n            self.grandchild_url(\"add\"),\n            self.grandchild_url(\"change\", self.grandchild.pk),\n        ):\n            with self.subTest(url=url):\n                response = self.client.get(url)\n                self.assertEqual(response.status_code, 200)\n                self.assertContains(response, \"Parent\")\n                self.assertContains(response, '<ol class=\"breadcrumbs\">')\n                self.assertContains(response, '<li aria-current=\"page\">')\n\n    def test_custom_subadmin_label_follows_collection_navigation(self):\n        child_admin = admin.site._registry[Parent].subadmin_instances[0]\n        with patch.object(child_admin, \"subadmin_label\", \"Members\"):\n            parent_change = self.client.get(\n                reverse(\"admin:testapp_parent_change\", args=[self.parent.pk])\n            )\n            self.assertEqual(parent_change.context[\"subadmin_links\"][0][\"name\"], \"Members\")\n\n            for url in (\n                self.child_url(\"changelist\"),\n                self.child_url(\"add\"),\n                self.child_url(\"change\", self.child.pk),\n                self.child_url(\"history\", self.child.pk),\n                self.child_url(\"delete\", self.child.pk),\n                self.grandchild_url(\"changelist\"),\n            ):\n                with self.subTest(url=url):\n                    self.assertContains(self.client.get(url), \"Members\")\n\n            delete_selected = self.client.post(\n                self.child_url(\"changelist\"),\n                {\"action\": \"delete_selected\", \"_selected_action\": [str(self.child.pk)]},\n            )\n            self.assertContains(delete_selected, \"Members\")\n\n    def test_child_changelist_is_scoped_to_parent(self):\n        Child.objects.create(parent=self.other_parent, name=\"Other child\")\n        response = self.client.get(self.child_url(\"changelist\"))\n        self.assertContains(response, \"Existing\")\n        self.assertNotContains(response, \"Other child\")\n\n    def test_child_creation_sets_parent(self):\n        response = self.client.post(\n            self.child_url(\"add\"), {\"name\": \"New\", \"_save\": \"Save\"}\n        )\n        self.assertEqual(response.status_code, 302)\n        self.assertTrue(Child.objects.filter(parent=self.parent, name=\"New\").exists())\n\n        viewer = get_user_model().objects.create_user(\"add-and-view\", is_staff=True)\n        child_type = ContentType.objects.get_for_model(Child)\n        parent_type = ContentType.objects.get_for_model(Parent)\n        viewer.user_permissions.add(\n            Permission.objects.get(content_type=child_type, codename=\"add_child\"),\n            Permission.objects.get(content_type=child_type, codename=\"view_child\"),\n            Permission.objects.get(content_type=parent_type, codename=\"view_parent\"),\n        )\n        self.client.force_login(viewer)\n        response = self.client.post(\n            self.child_url(\"add\"), {\"name\": \"Viewable\", \"_save\": \"Save\"}\n        )\n        self.assertRedirects(\n            response, self.child_url(\"changelist\"), fetch_redirect_response=False\n        )\n        self.assertTrue(\n            Child.objects.filter(parent=self.parent, name=\"Viewable\").exists()\n        )\n\n    def test_nested_creation_with_reused_parent_field(self):\n        add_url = reverse(\n            \"admin:testapp_parent_child_repeatedparentgrandchild_add\",\n            args=[self.parent.pk, self.child.pk],\n        )\n        response = self.client.get(add_url)\n        self.assertEqual(response.status_code, 200)\n        self.assertNotIn(\"parent\", response.context[\"adminform\"].form.fields)\n\n        response = self.client.post(add_url, {\"name\": \"Nested\", \"_save\": \"Save\"})\n        self.assertEqual(response.status_code, 302)\n        self.assertTrue(\n            RepeatedParentGrandchild.objects.filter(\n                parent=self.child, name=\"Nested\"\n            ).exists()\n        )\n\n    def test_nested_form_preserves_unrelated_parent_field(self):\n        unrelated_parent = StringParent.objects.create(id=\"unrelated\", name=\"Unrelated\")\n        add_url = reverse(\n            \"admin:testapp_parent_child_unrelatedparentgrandchild_add\",\n            args=[self.parent.pk, self.child.pk],\n        )\n        response = self.client.get(add_url)\n        self.assertEqual(response.status_code, 200)\n        self.assertIn(\"parent\", response.context[\"adminform\"].form.fields)\n        self.assertNotIn(\"child\", response.context[\"adminform\"].form.fields)\n\n        response = self.client.post(\n            add_url, {\"parent\": unrelated_parent.pk, \"name\": \"Nested\", \"_save\": \"Save\"}\n        )\n        self.assertEqual(response.status_code, 302)\n        self.assertTrue(\n            UnrelatedParentGrandchild.objects.filter(\n                child=self.child, parent=unrelated_parent, name=\"Nested\"\n            ).exists()\n        )\n\n    def test_child_change_responses(self):\n        change_url = self.child_url(\"change\", self.child.pk)\n        destinations = {\n            \"_save\": self.child_url(\"changelist\"),\n            \"_continue\": change_url,\n            \"_addanother\": self.child_url(\"add\"),\n        }\n\n        for button, destination in destinations.items():\n            with self.subTest(button=button):\n                name = f\"Changed {button}\"\n                response = self.client.post(change_url, {\"name\": name, button: \"1\"})\n                self.assertRedirects(\n                    response, destination, fetch_redirect_response=False\n                )\n                self.child.refresh_from_db()\n                self.assertEqual(self.child.name, name)\n\n        response = self.client.post(\n            change_url, {\"name\": \"Changed popup\", \"_popup\": \"1\"}\n        )\n        self.assertEqual(response.status_code, 200)\n        popup_data = json.loads(response.context_data[\"popup_response_data\"])\n        self.assertEqual(popup_data[\"action\"], \"change\")\n        self.assertEqual(popup_data[\"value\"], str(self.child.pk))\n\n        child_admin = admin.site._registry[Parent].subadmin_instances[0]\n        with (\n            patch.object(child_admin, \"save_as\", True),\n            patch.object(child_admin, \"save_as_continue\", False),\n        ):\n            response = self.client.post(\n                change_url, {\"name\": \"Copied\", \"_saveasnew\": \"1\"}\n            )\n        self.assertRedirects(\n            response, self.child_url(\"changelist\"), fetch_redirect_response=False\n        )\n        self.assertTrue(\n            Child.objects.filter(parent=self.parent, name=\"Copied\").exists()\n        )\n\n    def test_child_change_form_action(self):\n        change_url = self.child_url(\"change\", self.child.pk)\n        self.assertContains(self.client.get(change_url), \"Mark as actioned\")\n\n        response = self.client.post(\n            change_url,\n            {\n                \"CHANGE_FORM-action\": \"mark_actioned\",\n                \"_selected_action\": str(self.child.pk),\n            },\n        )\n        self.assertRedirects(response, change_url, fetch_redirect_response=False)\n        self.child.refresh_from_db()\n        self.assertEqual(self.child.name, \"Actioned\")\n\n    def test_nested_filter_navigation(self):\n        changelist_url = self.child_url(\"changelist\")\n        add_url = self.child_url(\"add\")\n        filters = \"_changelist_filters=name%3DExisting&extra=1\"\n\n        response = self.client.get(f\"{changelist_url}?name=Existing\")\n        self.assertContains(response, f\"{add_url}?_changelist_filters=name%3DExisting\")\n\n        response = self.client.post(\n            f\"{add_url}?{filters}\", {\"name\": \"New\", \"_continue\": \"1\"}\n        )\n        self.assertEqual(response.status_code, 302)\n        new_child = Child.objects.get(parent=self.parent, name=\"New\")\n        self.assertEqual(\n            urlsplit(response[\"Location\"]).path, self.child_url(\"change\", new_child.pk)\n        )\n        self.assertEqual(\n            parse_qs(urlsplit(response[\"Location\"]).query),\n            {\"_changelist_filters\": [\"name=Existing\"], \"extra\": [\"1\"]},\n        )\n\n        change_url = self.child_url(\"change\", new_child.pk)\n        response = self.client.post(\n            f\"{change_url}?{filters}\", {\"name\": \"New\", \"_addanother\": \"1\"}\n        )\n        self.assertEqual(response.status_code, 302)\n        self.assertEqual(urlsplit(response[\"Location\"]).path, add_url)\n        self.assertEqual(\n            parse_qs(urlsplit(response[\"Location\"]).query),\n            {\"_changelist_filters\": [\"name=Existing\"], \"extra\": [\"1\"]},\n        )\n\n        viewer = get_user_model().objects.create_user(\"viewer\", is_staff=True)\n        child_type = ContentType.objects.get_for_model(Child)\n        parent_type = ContentType.objects.get_for_model(Parent)\n        viewer.user_permissions.add(\n            Permission.objects.get(content_type=child_type, codename=\"view_child\"),\n            Permission.objects.get(content_type=parent_type, codename=\"view_parent\"),\n        )\n        self.client.force_login(viewer)\n        response = self.client.get(\n            f\"{self.child_url('change', self.child.pk)}?_changelist_filters=name%3DExisting\"\n        )\n        self.assertContains(\n            response, f'href=\"{changelist_url}?name=Existing\" class=\"closelink\"'\n        )\n        self.assertEqual(\n            self.client.get(f\"{changelist_url}?name=Existing\").status_code, 200\n        )\n\n    def test_nested_views_require_ancestor_permissions(self):\n        viewer = get_user_model().objects.create_user(\"ancestor-viewer\", is_staff=True)\n        parent_type = ContentType.objects.get_for_model(Parent)\n        child_type = ContentType.objects.get_for_model(Child)\n        grandchild_type = ContentType.objects.get_for_model(Grandchild)\n        viewer.user_permissions.add(\n            Permission.objects.get(\n                content_type=grandchild_type, codename=\"view_grandchild\"\n            )\n        )\n        self.client.force_login(viewer)\n\n        url = self.grandchild_url(\"changelist\")\n        self.assertEqual(self.client.get(url).status_code, 403)\n        with override_settings(SUBADMIN_USE_DIRECT_PARENT_LOOKUP=True):\n            self.assertEqual(self.client.get(url).status_code, 403)\n\n        viewer.user_permissions.add(\n            Permission.objects.get(content_type=parent_type, codename=\"view_parent\")\n        )\n        self.assertEqual(self.client.get(url).status_code, 403)\n\n        viewer.user_permissions.add(\n            Permission.objects.get(content_type=child_type, codename=\"view_child\")\n        )\n        self.assertEqual(self.client.get(url).status_code, 200)\n\n    def test_child_delete_responses(self):\n        response = self.client.post(\n            self.child_url(\"delete\", self.child.pk), {\"post\": \"yes\"}\n        )\n        self.assertRedirects(\n            response, self.child_url(\"changelist\"), fetch_redirect_response=False\n        )\n        self.assertFalse(Child.objects.filter(pk=self.child.pk).exists())\n\n        popup_child = Child.objects.create(parent=self.parent, name=\"Popup\")\n        response = self.client.post(\n            self.child_url(\"delete\", popup_child.pk),\n            {\"post\": \"yes\", \"_popup\": \"1\"},\n        )\n        self.assertEqual(response.status_code, 200)\n        popup_data = json.loads(response.context_data[\"popup_response_data\"])\n        self.assertEqual(popup_data[\"action\"], \"delete\")\n        self.assertEqual(popup_data[\"value\"], str(popup_child.pk))\n        self.assertFalse(Child.objects.filter(pk=popup_child.pk).exists())\n\n    def test_bulk_delete_confirmation_has_parent_context(self):\n        response = self.client.post(\n            self.child_url(\"changelist\"),\n            {\"action\": \"delete_selected\", \"_selected_action\": [str(self.child.pk)]},\n        )\n        self.assertEqual(response.status_code, 200)\n        self.assertEqual(response.context[\"parent_instance\"], self.parent)\n\n    def test_string_primary_key_navigation(self):\n        parent = StringParent.objects.create(id=\"parent_2Fid\", name=\"String parent\")\n        child = StringChild.objects.create(\n            id=\"child_2Fid\", parent=parent, name=\"String child\"\n        )\n        parent_id = quote(parent.pk)\n        child_id = quote(child.pk)\n        parent_url = reverse(\"admin:testapp_stringparent_change\", args=[parent_id])\n        changelist_url = reverse(\n            \"admin:testapp_stringparent_stringchild_changelist\", args=[parent_id]\n        )\n        add_url = reverse(\n            \"admin:testapp_stringparent_stringchild_add\", args=[parent_id]\n        )\n        change_url = reverse(\n            \"admin:testapp_stringparent_stringchild_change\", args=[parent_id, child_id]\n        )\n        history_url = reverse(\n            \"admin:testapp_stringparent_stringchild_history\", args=[parent_id, child_id]\n        )\n        delete_url = reverse(\n            \"admin:testapp_stringparent_stringchild_delete\", args=[parent_id, child_id]\n        )\n\n        self.assertContains(self.client.get(parent_url), changelist_url)\n        changelist = self.client.get(changelist_url)\n        self.assertContains(changelist, change_url)\n        self.assertContains(changelist, add_url)\n        change_form = self.client.get(change_url)\n        self.assertContains(change_form, changelist_url)\n        self.assertContains(change_form, history_url)\n        self.assertContains(change_form, delete_url)\n        self.assertEqual(self.client.get(history_url).status_code, 200)\n        self.assertEqual(self.client.get(delete_url).status_code, 200)\n\n        response = self.client.post(\n            change_url, {\"id\": child.pk, \"name\": \"Renamed\", \"_addanother\": \"1\"}\n        )\n        self.assertRedirects(response, add_url, fetch_redirect_response=False)\n        added_id = \"added id\"\n        response = self.client.post(\n            add_url, {\"id\": added_id, \"name\": \"Added\", \"_continue\": \"1\"}\n        )\n        added_url = reverse(\n            \"admin:testapp_stringparent_stringchild_change\",\n            args=[parent_id, quote(added_id)],\n        )\n        self.assertRedirects(response, added_url, fetch_redirect_response=False)\n        messages = list(get_messages(response.wsgi_request))\n        self.assertIn(f'href=\"{added_url}\"', str(messages[-1]))\n        self.assertTrue(StringChild.objects.filter(pk=added_id, parent=parent).exists())\n\n        response = self.client.post(\n            added_url, {\"id\": added_id, \"name\": \"Added\", \"_save\": \"1\"}\n        )\n        self.assertRedirects(response, changelist_url, fetch_redirect_response=False)\n        response = self.client.post(delete_url, {\"post\": \"yes\"})\n        self.assertRedirects(response, changelist_url, fetch_redirect_response=False)\n",
+        "tests/testapp/__init__.py": "",
+        "tests/testapp/admin.py": "from django.contrib import admin\nfrom django.contrib.admin import ActionLocation\n\nfrom subadmin import RootSubAdmin, SubAdmin\n\nfrom .models import (\n    Child,\n    Grandchild,\n    Parent,\n    RepeatedParentGrandchild,\n    StringChild,\n    StringParent,\n    UnrelatedParentGrandchild,\n)\n\n\nclass GrandchildAdmin(SubAdmin):\n    model = Grandchild\n\n\nclass RepeatedParentGrandchildAdmin(SubAdmin):\n    model = RepeatedParentGrandchild\n\n\nclass UnrelatedParentGrandchildAdmin(SubAdmin):\n    model = UnrelatedParentGrandchild\n\n\nclass ChildAdmin(SubAdmin):\n    model = Child\n    actions = (\"mark_actioned\",)\n    subadmins = (\n        GrandchildAdmin,\n        RepeatedParentGrandchildAdmin,\n        UnrelatedParentGrandchildAdmin,\n    )\n\n    @admin.action(description=\"Mark as actioned\", location=ActionLocation.CHANGE_FORM)\n    def mark_actioned(self, request, queryset):\n        queryset.update(name=\"Actioned\")\n\n\n@admin.register(Parent)\nclass ParentAdmin(RootSubAdmin):\n    subadmins = (ChildAdmin,)\n\n\nclass StringChildAdmin(SubAdmin):\n    model = StringChild\n\n\n@admin.register(StringParent)\nclass StringParentAdmin(RootSubAdmin):\n    subadmins = (StringChildAdmin,)\n",
+        "tests/testapp/models.py": "from django.db import models\n\n\nclass Parent(models.Model):\n    name = models.CharField(max_length=100)\n\n    def __str__(self):\n        return self.name\n\n\nclass Child(models.Model):\n    parent = models.ForeignKey(Parent, on_delete=models.CASCADE)\n    name = models.CharField(max_length=100)\n\n    class Meta:\n        verbose_name_plural = \"children\"\n        constraints = (\n            models.UniqueConstraint(\n                fields=[\"parent\", \"name\"], name=\"unique_child_per_parent\"\n            ),\n        )\n\n    def __str__(self):\n        return self.name\n\n\nclass Grandchild(models.Model):\n    child = models.ForeignKey(Child, on_delete=models.CASCADE)\n    name = models.CharField(max_length=100)\n\n    def __str__(self):\n        return self.name\n\n\nclass RepeatedParentGrandchild(models.Model):\n    parent = models.ForeignKey(Child, on_delete=models.CASCADE)\n    name = models.CharField(max_length=100)\n\n    def __str__(self):\n        return self.name\n\n\nclass StringParent(models.Model):\n    id = models.CharField(max_length=50, primary_key=True)\n    name = models.CharField(max_length=100)\n\n    def __str__(self):\n        return self.name\n\n\nclass UnrelatedParentGrandchild(models.Model):\n    child = models.ForeignKey(Child, on_delete=models.CASCADE)\n    parent = models.ForeignKey(StringParent, on_delete=models.CASCADE)\n    name = models.CharField(max_length=100)\n\n    def __str__(self):\n        return self.name\n\n\nclass StringChild(models.Model):\n    id = models.CharField(max_length=50, primary_key=True)\n    parent = models.ForeignKey(StringParent, on_delete=models.CASCADE)\n    name = models.CharField(max_length=100)\n\n    def __str__(self):\n        return self.name\n",
+        "tests/urls.py": "from django.contrib import admin\nfrom django.urls import path\n\nurlpatterns = [path(\"admin/\", admin.site.urls)]\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "inueni/django-subadmin",
+  "repository_url": "https://github.com/inueni/django-subadmin",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires = [\"setuptools>=77.0.0\", \"setuptools-scm>=7.1\"]\nbuild-backend = \"setuptools.build_meta\"\n\n[project]\nname = \"django-subadmin\"\ndynamic = [\"version\"]\nauthors = [\n    {name = \"Mitja Pagon\", email = \"mitja@inueni.com\"},\n]\ndescription = \"A special kind of ModelAdmin that allows it to be nested within another ModelAdmin\"\nreadme = \"README.md\"\nrequires-python = \">=3.12\"\ndependencies = [\"Django>=6.1\"]\nkeywords = [\"django\", \"admin\", \"modeladmin\", \"foreignkey\", \"related field\"]\nlicense = \"MIT\"\nclassifiers=[\n    \"Development Status :: 5 - Production/Stable\",\n    \"Environment :: Web Environment\",\n    \"Intended Audience :: Developers\",\n    \"Operating System :: OS Independent\",\n    \"Topic :: Software Development :: Libraries :: Python Modules\",\n    \"Programming Language :: Python\",\n    \"Programming Language :: Python :: 3\",\n    \"Programming Language :: Python :: 3.12\",\n    \"Programming Language :: Python :: 3.13\",\n    \"Programming Language :: Python :: 3.14\",\n    \"Framework :: Django\",\n    \"Framework :: Django :: 6.1\",\n]\n\n[project.urls]\n\"Homepage\" = \"https://github.com/inueni/django-subadmin/\"\n\"Bug Tracker\" = \"https://github.com/inueni/django-subadmin/issues\"\n\"Changelog\" = \"https://github.com/inueni/django-subadmin/releases\"\n\n[tool.setuptools_scm]\nlocal_scheme = \"no-local-version\"\n",
+      "subadmin/templates/subadmin/breadcrumbs.html": "{% load i18n %}\n\n<li><a href=\"{% url 'admin:index' %}\">{% trans 'Home' %}</a></li>\n<li><a href=\"{{ root.url }}\">{{ root.name }}</a></li>\n{% for item in breadcrumbs %}\n<li>{% if item.has_view_permission %}<a href=\"{{ item.url }}\">{{ item.name|capfirst }}</a>{% else %}{{ item.name|capfirst }}{% endif %}</li>\n{% endfor %}\n",
+      "subadmin/templates/subadmin/change_form.html": "{% extends \"admin/change_form.html\" %}\n{% load i18n admin_urls admin_filters subadmin_tags %}\n\n{% block breadcrumbs %}\n<ol class=\"breadcrumbs\">\n{% subadmin_breadcrumbs %}\n<li>{% if has_view_permission %}<a href=\"{% subadmin_url 'changelist' %}\">{{ subadmin_label|capfirst }}</a>{% else %}{{ subadmin_label|capfirst }}{% endif %}</li>\n<li aria-current=\"page\">{% if add %}{% blocktranslate with name=opts.verbose_name %}Add {{ name }}{% endblocktranslate %}{% else %}{{ original|to_object_display_value|truncatewords:\"18\" }}{% endif %}</li>\n</ol>\n{% endblock %}\n\n{% block object-tools-items %}\n    {% for link in subadmin_links %}\n    <li><a href=\"{{ link.url }}\">{{ link.name }}</a></li>\n    {% endfor %}\n    <li>\n        {% subadmin_url 'history' original.pk|admin_urlquote as history_url %}\n        <a href=\"{% subadmin_add_preserved_filters history_url %}\" class=\"historylink\">{% trans \"History\" %}</a>\n    </li>\n    {% if has_absolute_url %}<li><a href=\"{{ absolute_url }}\" class=\"viewsitelink\">{% trans \"View on site\" %}</a></li>{% endif %}\n\n{% endblock %}\n\n{% block submit_buttons_top %}{% subadmin_submit_row %}{% endblock %}\n{% block submit_buttons_bottom %}{% subadmin_submit_row %}{% endblock %}\n",
+      "subadmin/templates/subadmin/change_list.html": "{% extends \"admin/change_list.html\" %}\n{% load i18n admin_urls subadmin_tags %}\n\n{% if not is_popup %}\n{% block breadcrumbs %}\n<ol class=\"breadcrumbs\">\n{% subadmin_breadcrumbs %}\n<li aria-current=\"page\">{{ subadmin_label|capfirst }}</li>\n</ol>\n{% endblock %}\n{% endif %}\n\n{% block object-tools-items %}\n{% if has_add_permission %}\n<li>\n{% subadmin_url 'add' as add_url %}\n<a href=\"{% subadmin_add_preserved_filters add_url is_popup to_field %}\" class=\"addlink\">\n{% blocktrans with cl.opts.verbose_name as name %}Add {{ name }}{% endblocktrans %}\n</a>\n</li>\n{% endif %}\n{% endblock %}\n",
+      "subadmin/templates/subadmin/delete_confirmation.html": "{% extends \"admin/delete_confirmation.html\" %}\n{% load i18n admin_urls admin_filters subadmin_tags %}\n\n{% block breadcrumbs %}\n<ol class=\"breadcrumbs\">\n{% subadmin_breadcrumbs %}\n<li><a href=\"{% subadmin_url 'changelist' %}\">{{ subadmin_label|capfirst }}</a></li>\n<li><a href=\"{% subadmin_url 'change' object.pk|admin_urlquote %}\">{{ object|to_object_display_value|truncatewords:\"18\" }}</a></li>\n<li aria-current=\"page\">{% trans 'Delete' %}</li>\n</ol>\n{% endblock %}\n",
+      "subadmin/templates/subadmin/delete_selected_confirmation.html": "{% extends \"admin/delete_selected_confirmation.html\" %}\n{% load i18n admin_urls subadmin_tags %}\n\n{% block breadcrumbs %}\n<ol class=\"breadcrumbs\">\n{% subadmin_breadcrumbs %}\n<li><a href=\"{% subadmin_url 'changelist' %}\">{{ subadmin_label|capfirst }}</a></li>\n<li aria-current=\"page\">{% trans 'Delete multiple objects' %}</li>\n</ol>\n{% endblock %}\n",
+      "subadmin/templates/subadmin/object_history.html": "{% extends \"admin/object_history.html\" %}\n{% load i18n admin_urls admin_filters subadmin_tags %}\n\n\n{% block breadcrumbs %}\n<ol class=\"breadcrumbs\">\n{% subadmin_breadcrumbs %}\n<li><a href=\"{% subadmin_url 'changelist' %}\">{{ subadmin_label|capfirst }}</a></li>\n<li><a href=\"{% subadmin_url 'change' object.pk|admin_urlquote %}\">{{ object|to_object_display_value|truncatewords:\"18\" }}</a></li>\n<li aria-current=\"page\">{% trans 'History' %}</li>\n</ol>\n{% endblock %}\n",
+      "subadmin/templates/subadmin/parent_change_form.html": "{% extends \"admin/change_form.html\" %}\n{% load i18n admin_urls subadmin_tags %}\n\n{% block object-tools-items %}\n    {% for link in subadmin_links %}\n    <li><a href=\"{{ link.url }}\">{{ link.name }}</a></li>\n    {% endfor %}\n     \n    {{ block.super }}\n{% endblock %}",
+      "subadmin/templates/subadmin/submit_line.html": "{% load i18n admin_urls subadmin_tags %}\n<div class=\"submit-row\">\n{% block submit-row %}\n{% if show_save %}<input type=\"submit\" value=\"{% translate 'Save' %}\" class=\"default\" name=\"_save\">{% endif %}\n{% if show_save_as_new %}<input type=\"submit\" value=\"{% translate 'Save as new' %}\" name=\"_saveasnew\">{% endif %}\n{% if show_save_and_add_another %}<input type=\"submit\" value=\"{% translate 'Save and add another' %}\" name=\"_addanother\">{% endif %}\n{% if show_save_and_continue %}<input type=\"submit\" value=\"{% if can_change %}{% translate 'Save and continue editing' %}{% else %}{% translate 'Save and view' %}{% endif %}\" name=\"_continue\">{% endif %}\n{% if show_close %}\n    {% subadmin_url 'changelist' as changelist_url %}\n    <a role=\"button\" href=\"{% subadmin_add_preserved_filters changelist_url %}\" class=\"closelink\">{% translate 'Close' %}</a>\n{% endif %}\n{% if show_delete_link and original %}\n    {% subadmin_url 'delete' original.pk|admin_urlquote as delete_url %}\n    <a role=\"button\" href=\"{% subadmin_add_preserved_filters delete_url %}\" class=\"deletelink\">{% translate \"Delete\" %}</a>\n{% endif %}\n{% endblock %}\n</div>\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires = [\"setuptools>=77.0.0\", \"setuptools-scm>=7.1\"]\nbuild-backend = \"setuptools.build_meta\"\n\n[project]\nname = \"django-subadmin\"\ndynamic = [\"version\"]\nauthors = [\n    {name = \"Mitja Pagon\", email = \"mitja@inueni.com\"},\n]\ndescription = \"A special kind of ModelAdmin that allows it to be nested within another ModelAdmin\"\nreadme = \"README.md\"\nrequires-python = \">=3.12\"\ndependencies = [\"Django>=6.1\"]\nkeywords = [\"django\", \"admin\", \"modeladmin\", \"foreignkey\", \"related field\"]\nlicense = \"MIT\"\nclassifiers=[\n    \"Development Status :: 5 - Production/Stable\",\n    \"Environment :: Web Environment\",\n    \"Intended Audience :: Developers\",\n    \"Operating System :: OS Independent\",\n    \"Topic :: Software Development :: Libraries :: Python Modules\",\n    \"Programming Language :: Python\",\n    \"Programming Language :: Python :: 3\",\n    \"Programming Language :: Python :: 3.12\",\n    \"Programming Language :: Python :: 3.13\",\n    \"Programming Language :: Python :: 3.14\",\n    \"Framework :: Django\",\n    \"Framework :: Django :: 6.1\",\n]\n\n[project.urls]\n\"Homepage\" = \"https://github.com/inueni/django-subadmin/\"\n\"Bug Tracker\" = \"https://github.com/inueni/django-subadmin/issues\"\n\"Changelog\" = \"https://github.com/inueni/django-subadmin/releases\"\n\n[tool.setuptools_scm]\nlocal_scheme = \"no-local-version\"\n",
+      "subadmin/templates/subadmin/breadcrumbs.html": "{% load i18n %}\n\n<li><a href=\"{% url 'admin:index' %}\">{% trans 'Home' %}</a></li>\n<li><a href=\"{{ root.url }}\">{{ root.name }}</a></li>\n{% for item in breadcrumbs %}\n<li>{% if item.has_view_permission %}<a href=\"{{ item.url }}\">{{ item.name|capfirst }}</a>{% else %}{{ item.name|capfirst }}{% endif %}</li>\n{% endfor %}\n",
+      "subadmin/templates/subadmin/change_form.html": "{% extends \"admin/change_form.html\" %}\n{% load i18n admin_urls admin_filters subadmin_tags %}\n\n{% block breadcrumbs %}\n<ol class=\"breadcrumbs\">\n{% subadmin_breadcrumbs %}\n<li>{% if has_view_permission %}<a href=\"{% subadmin_url 'changelist' %}\">{{ subadmin_label|capfirst }}</a>{% else %}{{ subadmin_label|capfirst }}{% endif %}</li>\n<li aria-current=\"page\">{% if add %}{% blocktranslate with name=opts.verbose_name %}Add {{ name }}{% endblocktranslate %}{% else %}{{ original|to_object_display_value|truncatewords:\"18\" }}{% endif %}</li>\n</ol>\n{% endblock %}\n\n{% block object-tools-items %}\n    {% for link in subadmin_links %}\n    <li><a href=\"{{ link.url }}\">{{ link.name }}</a></li>\n    {% endfor %}\n    <li>\n        {% subadmin_url 'history' original.pk|admin_urlquote as history_url %}\n        <a href=\"{% subadmin_add_preserved_filters history_url %}\" class=\"historylink\">{% trans \"History\" %}</a>\n    </li>\n    {% if has_absolute_url %}<li><a href=\"{{ absolute_url }}\" class=\"viewsitelink\">{% trans \"View on site\" %}</a></li>{% endif %}\n\n{% endblock %}\n\n{% block submit_buttons_top %}{% subadmin_submit_row %}{% endblock %}\n{% block submit_buttons_bottom %}{% subadmin_submit_row %}{% endblock %}\n",
+      "subadmin/templates/subadmin/change_list.html": "{% extends \"admin/change_list.html\" %}\n{% load i18n admin_urls subadmin_tags %}\n\n{% if not is_popup %}\n{% block breadcrumbs %}\n<ol class=\"breadcrumbs\">\n{% subadmin_breadcrumbs %}\n<li aria-current=\"page\">{{ subadmin_label|capfirst }}</li>\n</ol>\n{% endblock %}\n{% endif %}\n\n{% block object-tools-items %}\n{% if has_add_permission %}\n<li>\n{% subadmin_url 'add' as add_url %}\n<a href=\"{% subadmin_add_preserved_filters add_url is_popup to_field %}\" class=\"addlink\">\n{% blocktrans with cl.opts.verbose_name as name %}Add {{ name }}{% endblocktrans %}\n</a>\n</li>\n{% endif %}\n{% endblock %}\n",
+      "subadmin/templates/subadmin/delete_confirmation.html": "{% extends \"admin/delete_confirmation.html\" %}\n{% load i18n admin_urls admin_filters subadmin_tags %}\n\n{% block breadcrumbs %}\n<ol class=\"breadcrumbs\">\n{% subadmin_breadcrumbs %}\n<li><a href=\"{% subadmin_url 'changelist' %}\">{{ subadmin_label|capfirst }}</a></li>\n<li><a href=\"{% subadmin_url 'change' object.pk|admin_urlquote %}\">{{ object|to_object_display_value|truncatewords:\"18\" }}</a></li>\n<li aria-current=\"page\">{% trans 'Delete' %}</li>\n</ol>\n{% endblock %}\n",
+      "subadmin/templates/subadmin/delete_selected_confirmation.html": "{% extends \"admin/delete_selected_confirmation.html\" %}\n{% load i18n admin_urls subadmin_tags %}\n\n{% block breadcrumbs %}\n<ol class=\"breadcrumbs\">\n{% subadmin_breadcrumbs %}\n<li><a href=\"{% subadmin_url 'changelist' %}\">{{ subadmin_label|capfirst }}</a></li>\n<li aria-current=\"page\">{% trans 'Delete multiple objects' %}</li>\n</ol>\n{% endblock %}\n",
+      "subadmin/templates/subadmin/object_history.html": "{% extends \"admin/object_history.html\" %}\n{% load i18n admin_urls admin_filters subadmin_tags %}\n\n\n{% block breadcrumbs %}\n<ol class=\"breadcrumbs\">\n{% subadmin_breadcrumbs %}\n<li><a href=\"{% subadmin_url 'changelist' %}\">{{ subadmin_label|capfirst }}</a></li>\n<li><a href=\"{% subadmin_url 'change' object.pk|admin_urlquote %}\">{{ object|to_object_display_value|truncatewords:\"18\" }}</a></li>\n<li aria-current=\"page\">{% trans 'History' %}</li>\n</ol>\n{% endblock %}\n",
+      "subadmin/templates/subadmin/parent_change_form.html": "{% extends \"admin/change_form.html\" %}\n{% load i18n admin_urls subadmin_tags %}\n\n{% block object-tools-items %}\n    {% for link in subadmin_links %}\n    <li><a href=\"{{ link.url }}\">{{ link.name }}</a></li>\n    {% endfor %}\n     \n    {{ block.super }}\n{% endblock %}",
+      "subadmin/templates/subadmin/submit_line.html": "{% load i18n admin_urls subadmin_tags %}\n<div class=\"submit-row\">\n{% block submit-row %}\n{% if show_save %}<input type=\"submit\" value=\"{% translate 'Save' %}\" class=\"default\" name=\"_save\">{% endif %}\n{% if show_save_as_new %}<input type=\"submit\" value=\"{% translate 'Save as new' %}\" name=\"_saveasnew\">{% endif %}\n{% if show_save_and_add_another %}<input type=\"submit\" value=\"{% translate 'Save and add another' %}\" name=\"_addanother\">{% endif %}\n{% if show_save_and_continue %}<input type=\"submit\" value=\"{% if can_change %}{% translate 'Save and continue editing' %}{% else %}{% translate 'Save and view' %}{% endif %}\" name=\"_continue\">{% endif %}\n{% if show_close %}\n    {% subadmin_url 'changelist' as changelist_url %}\n    <a role=\"button\" href=\"{% subadmin_add_preserved_filters changelist_url %}\" class=\"closelink\">{% translate 'Close' %}</a>\n{% endif %}\n{% if show_delete_link and original %}\n    {% subadmin_url 'delete' original.pk|admin_urlquote as delete_url %}\n    <a role=\"button\" href=\"{% subadmin_add_preserved_filters delete_url %}\" class=\"deletelink\">{% translate \"Delete\" %}</a>\n{% endif %}\n{% endblock %}\n</div>\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBhNzNhYTg5ZGNjNTM4ZTIyOWJlYmJlZjczMGVmNmQ0ZTk0OGE4MWI4CnBhcmVudCAxMmM1NTk2OWRkZWIyYzllZWZmZjIxNWVhZDczZWQ1MWY0YzNiNGMzCnBhcmVudCA1ZDFiNjFhYzg5NDFjZjQzODFhZjVjY2E1YjNjYzAyNzdiMDEwYjhhCmF1dGhvciBNaXRqYSBQYWdvbiA8c2VjdDJrQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5MDYzMDU2NiArMDIwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE3OTA2MzA1NjYgKzAyMDAKCk1lcmdlIHB1bGwgcmVxdWVzdCAjMjAgZnJvbSBpbnVlbmkvZGphbmdvLTYuMS1zdXBwb3J0CgpBZGQgRGphbmdvIDYuMSBzdXBwb3J0",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #20 from inueni/django-6.1-support\n\nAdd Django 6.1 support",
+          "parents": [
+            {
+              "sha": "12c55969ddeb2c9eefff215ead73ed51f4c3b4c3"
+            },
+            {
+              "sha": "5d1b61ac8941cf4381af5cca5b3cc0277b010b8a"
+            }
+          ],
+          "sha": "21ca199e20de91d4a9cc3fa80881c8aa9a3e41e1",
+          "tree": {
+            "sha": "a73aa89dcc538e229bebbef730ef6d4e948a81b8"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "aa7ebd4055519d7e5faec751dfd2dc91bc70abb569b9a55d87b745cb32b4dac0",
+          "spdx": "MIT",
+          "text": "The MIT License\n\nCopyright (c) 2017 Mitja Pagon, Inueni Ltd.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "scripts/verify_release_version.py": "620433546e0bf6961999524dfa1b467f4eb807a14f4d12607bd81335efe22a3e",
+          "subadmin/__init__.py": "4d4015b46006ce5705c389ba36944c060ad8553470e0df9f55afbf34dc560c96",
+          "subadmin/base.py": "9adbf97e0bb58ac3b3aaffaba150be05932caf6d40cf7bf54cf19ed061493021",
+          "subadmin/changelist.py": "503a8b3b4848f5f7d42ccb07019053738223c29e1c85252efa4318ad8ed82d4a",
+          "subadmin/forms.py": "4b404671f8ac506676c29b73c1106319f48c32b7e5ba70724e3bba6151adad9c",
+          "subadmin/helpers.py": "e7c836244c8cfab46b59054d533976cad9973406d6512cbcaba6d6350315573d",
+          "subadmin/templatetags/__init__.py": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "subadmin/templatetags/subadmin_tags.py": "1a89061922e591c57b46d19e3f0940bbf6c5972d48580dfcbe47bff83dec919a",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/settings.py": "0c9531124950b8a363ec75fe33ae27336ad6c3eaf39f61cfdaf4c99539f07779",
+          "tests/test_admin.py": "daa0fb702037b8da81a116d7871b5f4da03bcab2d5195dce8ec9c03a825a34de",
+          "tests/testapp/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/testapp/admin.py": "a0d2387e85065c1e9fd57f4abbe35da6eb27c1ddc101c49d1a8affcb73ae101c",
+          "tests/testapp/models.py": "38a41e608dad5c36edd34e268fbaccb1878d4c28a0aaf96a7ebfb2a7fba35b16",
+          "tests/urls.py": "fec5429d07a20054582a1c606b7fc38e82a3ff86e0b35b368237329c389aa6f0"
+        },
+        "tree": {
+          "sha": "a73aa89dcc538e229bebbef730ef6d4e948a81b8",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "0a140c9f2789f744bd13d9cfb7d5a21f64895ad2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "dd8784c6ff378431bb21c9af182796be5d006197",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/ci.yml",
+              "sha": "8122117a4dfdbfd684f299f8d78ea11bb93c8f01",
+              "size": 1294,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish.yml",
+              "sha": "469642b50ff5169fe16ac0890117010348b38841",
+              "size": 1987,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish_test.yml",
+              "sha": "643c795a8a84571d492532cca30be45e5e0fb839",
+              "size": 1288,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "b8ff3e391493c911f7d096a3fc237cc87f77bb11",
+              "size": 65,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "876275155d3f9a5dc437e0ceaf1704f8b8ac83eb",
+              "size": 1085,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "4c7aa5ce55d24192af923afbf2a844f624905bc8",
+              "size": 4357,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "fd640772adf90154c03675ef1e2a1fc9cbe797d7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/images",
+              "sha": "1d57bfd156360e2eaa773fa0662cfb2da8623268",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/images/child-add.png",
+              "sha": "38e69c85c504694f773a9a3cfd42367900e57cb8",
+              "size": 39623,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/images/child-list.png",
+              "sha": "2f2de19982a69fcf490e07bee48b8ef18d30024c",
+              "size": 43653,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/images/parent-change.png",
+              "sha": "e2798fc65653c4d5b51ce932e6e5d37bcf104a44",
+              "size": 45074,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "b208a781df3abdadcae091e019b26103574ad5b4",
+              "size": 1309,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "scripts",
+              "sha": "6d6a50ae1c82cc78749c0df804c6c60f66cfea9b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "scripts/verify_release_version.py",
+              "sha": "67d87417a0023bef3d6fd87cfbb8ca986cda6119",
+              "size": 915,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "subadmin",
+              "sha": "4682f0f36c7d152facfa0e8c6070a034bba8e6ef",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/__init__.py",
+              "sha": "7f598a7b2af219ac689fd81be05edf367fbd00c7",
+              "size": 546,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/base.py",
+              "sha": "3c314955d709cec602065b5b7efe25662e2a9730",
+              "size": 21844,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/changelist.py",
+              "sha": "eae496365b8c489348290964b2e4e37161963b8e",
+              "size": 521,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/forms.py",
+              "sha": "4011afc96983c967d6d8c1a2e3908167affba1b4",
+              "size": 1457,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/helpers.py",
+              "sha": "8d795432206821f0573ed5818b2c757ce0334486",
+              "size": 2023,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "subadmin/templates",
+              "sha": "011eb3e197572d9f2cfd52f1ebff3b8871f34cc0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "subadmin/templates/subadmin",
+              "sha": "78dd484e93ae736ab0b7ae26a5f5d63bbdca0297",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/templates/subadmin/breadcrumbs.html",
+              "sha": "cacb12d2a26b98d7ac82101cbd4b862a3e115068",
+              "size": 321,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/templates/subadmin/change_form.html",
+              "sha": "39426e27a708e174ffc0f0a17b14f85c05ae3241",
+              "size": 1205,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/templates/subadmin/change_list.html",
+              "sha": "4bd29609aac4bd50116c808e6d01bf89d36fdb8f",
+              "size": 584,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/templates/subadmin/delete_confirmation.html",
+              "sha": "54d6a1f4d5b9c3aab7615ca808445968e26ab244",
+              "size": 467,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/templates/subadmin/delete_selected_confirmation.html",
+              "sha": "a68e01ed32aea20b38dcefd11381593fb2882d5e",
+              "size": 347,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/templates/subadmin/object_history.html",
+              "sha": "97ce8227963f83a8a31d6912da6d4da8648e11eb",
+              "size": 464,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/templates/subadmin/parent_change_form.html",
+              "sha": "69b0765e7cf10fe355a3b7196362437187131eb5",
+              "size": 266,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/templates/subadmin/submit_line.html",
+              "sha": "2fa69ce4a8ee25ff200519e18d9e31c3ab3b9cd9",
+              "size": 1133,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "subadmin/templatetags",
+              "sha": "aa6037421c3418ba7b754ff67cbaa54f44b42f9a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/templatetags/__init__.py",
+              "sha": "8b137891791fe96927ad78e64b0aad7bded08bdc",
+              "size": 1,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/templatetags/subadmin_tags.py",
+              "sha": "e94e638eeb5830f7efeb75670cc5eb321fe85cec",
+              "size": 2638,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "c95847207bf56608cac6e605be66b68f6858ae09",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/settings.py",
+              "sha": "728fa4a98475a65664c27bcc329c15b5502317c1",
+              "size": 1122,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_admin.py",
+              "sha": "f764f458644a725b31a19be8a7e2d0f45ca584b9",
+              "size": 16175,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/testapp",
+              "sha": "fb95eb62c7d4a5ff9d967391bf16be75d1b0a580",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/testapp/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/testapp/admin.py",
+              "sha": "15a56c4f366db13c6f0f03528e530da71e0c49e5",
+              "size": 1160,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/testapp/models.py",
+              "sha": "84a6879f1eb331faaaaf32c0ecebb18da04cb11c",
+              "size": 1674,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/urls.py",
+              "sha": "4096fa280ec50c61c4fa98f52714de631d40d19a",
+              "size": 111,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA2OWM3MmNkNDc1ZDM0NTJlNzRiODVlZGI3OGRhMjNiZTM2NzE5MmI3CnBhcmVudCAyMWNhMTk5ZTIwZGU5MWQ0YTljYzNmYTgwODgxYzhhYTlhM2U0MWUxCnBhcmVudCBmZmE2ZTQxNDAwYTI3ODcyNTQxYjk1MzhiMTcyMDNmMTU4M2YxNDdmCmF1dGhvciBNaXRqYSBQYWdvbiA8c2VjdDJrQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5MDYzMjI0NCArMDIwMApjb21taXR0ZXIgTWl0amEgUGFnb24gPHNlY3Qya0B1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTA2MzIyNDQgKzAyMDAKCk1lcmdlIFBSICMxNzogRml4IG5lc3RlZCBzdWNjZXNzLW1lc3NhZ2UgbGlua3MK",
+      "receipt": {
+        "commit": {
+          "message": "Merge PR #17: Fix nested success-message links\n",
+          "parents": [
+            {
+              "sha": "21ca199e20de91d4a9cc3fa80881c8aa9a3e41e1"
+            },
+            {
+              "sha": "ffa6e41400a27872541b9538b17203f1583f147f"
+            }
+          ],
+          "sha": "babab9a33f160ac632b4344e6c064bb14f8c1ec6",
+          "tree": {
+            "sha": "69c72cd475d3452e74b85edb78da23be367192b7"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "aa7ebd4055519d7e5faec751dfd2dc91bc70abb569b9a55d87b745cb32b4dac0",
+          "spdx": "MIT",
+          "text": "The MIT License\n\nCopyright (c) 2017 Mitja Pagon, Inueni Ltd.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "scripts/verify_release_version.py": "620433546e0bf6961999524dfa1b467f4eb807a14f4d12607bd81335efe22a3e",
+          "subadmin/__init__.py": "4d4015b46006ce5705c389ba36944c060ad8553470e0df9f55afbf34dc560c96",
+          "subadmin/base.py": "0d0015746f175b7c74b598857e1df7a0e7f677e9ee23933670786107af330c7e",
+          "subadmin/changelist.py": "503a8b3b4848f5f7d42ccb07019053738223c29e1c85252efa4318ad8ed82d4a",
+          "subadmin/forms.py": "4b404671f8ac506676c29b73c1106319f48c32b7e5ba70724e3bba6151adad9c",
+          "subadmin/helpers.py": "e7c836244c8cfab46b59054d533976cad9973406d6512cbcaba6d6350315573d",
+          "subadmin/templatetags/__init__.py": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "subadmin/templatetags/subadmin_tags.py": "1a89061922e591c57b46d19e3f0940bbf6c5972d48580dfcbe47bff83dec919a",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/settings.py": "0c9531124950b8a363ec75fe33ae27336ad6c3eaf39f61cfdaf4c99539f07779",
+          "tests/test_admin.py": "b6daea4e7bada2cf502f4fb7cac0e1af91c7454b0bee7787f9ae24608c4c9ed2",
+          "tests/testapp/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/testapp/admin.py": "a0d2387e85065c1e9fd57f4abbe35da6eb27c1ddc101c49d1a8affcb73ae101c",
+          "tests/testapp/models.py": "38a41e608dad5c36edd34e268fbaccb1878d4c28a0aaf96a7ebfb2a7fba35b16",
+          "tests/urls.py": "fec5429d07a20054582a1c606b7fc38e82a3ff86e0b35b368237329c389aa6f0"
+        },
+        "tree": {
+          "sha": "69c72cd475d3452e74b85edb78da23be367192b7",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "0a140c9f2789f744bd13d9cfb7d5a21f64895ad2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "dd8784c6ff378431bb21c9af182796be5d006197",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/ci.yml",
+              "sha": "8122117a4dfdbfd684f299f8d78ea11bb93c8f01",
+              "size": 1294,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish.yml",
+              "sha": "469642b50ff5169fe16ac0890117010348b38841",
+              "size": 1987,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish_test.yml",
+              "sha": "643c795a8a84571d492532cca30be45e5e0fb839",
+              "size": 1288,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "b8ff3e391493c911f7d096a3fc237cc87f77bb11",
+              "size": 65,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "876275155d3f9a5dc437e0ceaf1704f8b8ac83eb",
+              "size": 1085,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "4c7aa5ce55d24192af923afbf2a844f624905bc8",
+              "size": 4357,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "fd640772adf90154c03675ef1e2a1fc9cbe797d7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/images",
+              "sha": "1d57bfd156360e2eaa773fa0662cfb2da8623268",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/images/child-add.png",
+              "sha": "38e69c85c504694f773a9a3cfd42367900e57cb8",
+              "size": 39623,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/images/child-list.png",
+              "sha": "2f2de19982a69fcf490e07bee48b8ef18d30024c",
+              "size": 43653,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/images/parent-change.png",
+              "sha": "e2798fc65653c4d5b51ce932e6e5d37bcf104a44",
+              "size": 45074,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "b208a781df3abdadcae091e019b26103574ad5b4",
+              "size": 1309,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "scripts",
+              "sha": "6d6a50ae1c82cc78749c0df804c6c60f66cfea9b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "scripts/verify_release_version.py",
+              "sha": "67d87417a0023bef3d6fd87cfbb8ca986cda6119",
+              "size": 915,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "subadmin",
+              "sha": "c72c043faba48762d7f801f5da5818bd4db0c0bd",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/__init__.py",
+              "sha": "7f598a7b2af219ac689fd81be05edf367fbd00c7",
+              "size": 546,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/base.py",
+              "sha": "922e7cc50eb803ece7fe3e84f4e41fda4d151c16",
+              "size": 21834,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/changelist.py",
+              "sha": "eae496365b8c489348290964b2e4e37161963b8e",
+              "size": 521,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/forms.py",
+              "sha": "4011afc96983c967d6d8c1a2e3908167affba1b4",
+              "size": 1457,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/helpers.py",
+              "sha": "8d795432206821f0573ed5818b2c757ce0334486",
+              "size": 2023,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "subadmin/templates",
+              "sha": "011eb3e197572d9f2cfd52f1ebff3b8871f34cc0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "subadmin/templates/subadmin",
+              "sha": "78dd484e93ae736ab0b7ae26a5f5d63bbdca0297",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/templates/subadmin/breadcrumbs.html",
+              "sha": "cacb12d2a26b98d7ac82101cbd4b862a3e115068",
+              "size": 321,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/templates/subadmin/change_form.html",
+              "sha": "39426e27a708e174ffc0f0a17b14f85c05ae3241",
+              "size": 1205,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/templates/subadmin/change_list.html",
+              "sha": "4bd29609aac4bd50116c808e6d01bf89d36fdb8f",
+              "size": 584,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/templates/subadmin/delete_confirmation.html",
+              "sha": "54d6a1f4d5b9c3aab7615ca808445968e26ab244",
+              "size": 467,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/templates/subadmin/delete_selected_confirmation.html",
+              "sha": "a68e01ed32aea20b38dcefd11381593fb2882d5e",
+              "size": 347,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/templates/subadmin/object_history.html",
+              "sha": "97ce8227963f83a8a31d6912da6d4da8648e11eb",
+              "size": 464,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/templates/subadmin/parent_change_form.html",
+              "sha": "69b0765e7cf10fe355a3b7196362437187131eb5",
+              "size": 266,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/templates/subadmin/submit_line.html",
+              "sha": "2fa69ce4a8ee25ff200519e18d9e31c3ab3b9cd9",
+              "size": 1133,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "subadmin/templatetags",
+              "sha": "aa6037421c3418ba7b754ff67cbaa54f44b42f9a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/templatetags/__init__.py",
+              "sha": "8b137891791fe96927ad78e64b0aad7bded08bdc",
+              "size": 1,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "subadmin/templatetags/subadmin_tags.py",
+              "sha": "e94e638eeb5830f7efeb75670cc5eb321fe85cec",
+              "size": 2638,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "494a6715535abd2d65fc4781985460ebd51ea92e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/settings.py",
+              "sha": "728fa4a98475a65664c27bcc329c15b5502317c1",
+              "size": 1122,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_admin.py",
+              "sha": "55ead48927e774e79324c0b7459e992ea7641475",
+              "size": 16347,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/testapp",
+              "sha": "fb95eb62c7d4a5ff9d967391bf16be75d1b0a580",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/testapp/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/testapp/admin.py",
+              "sha": "15a56c4f366db13c6f0f03528e530da71e0c49e5",
+              "size": 1160,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/testapp/models.py",
+              "sha": "84a6879f1eb331faaaaf32c0ecebb18da04cb11c",
+              "size": 1674,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/urls.py",
+              "sha": "4096fa280ec50c61c4fa98f52714de631d40d19a",
+              "size": 111,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {
+      "subadmin/templates/subadmin/breadcrumbs.html": {
+        "blob": "cacb12d2a26b98d7ac82101cbd4b862a3e115068",
+        "bytes": 321,
+        "sha256": "af3a252a4cc55cc494f5e78fd1fcdcec3bed387dc94b5693493e279d92eae757"
+      },
+      "subadmin/templates/subadmin/change_form.html": {
+        "blob": "39426e27a708e174ffc0f0a17b14f85c05ae3241",
+        "bytes": 1205,
+        "sha256": "2866ea74a3fc4f9c29d390ea8d5ec5260c25683f2017841a18e30048f8c1c2be"
+      },
+      "subadmin/templates/subadmin/change_list.html": {
+        "blob": "4bd29609aac4bd50116c808e6d01bf89d36fdb8f",
+        "bytes": 584,
+        "sha256": "6564dd3d97928693a8b23e277097bed1fef7b69a6b9c95fd52dc81385cae95b6"
+      },
+      "subadmin/templates/subadmin/delete_confirmation.html": {
+        "blob": "54d6a1f4d5b9c3aab7615ca808445968e26ab244",
+        "bytes": 467,
+        "sha256": "5d299cc860f69eb4ff05fe7896d490febd887e95641f2785a54fdecd5db0c7bc"
+      },
+      "subadmin/templates/subadmin/delete_selected_confirmation.html": {
+        "blob": "a68e01ed32aea20b38dcefd11381593fb2882d5e",
+        "bytes": 347,
+        "sha256": "03953b6f3c0280fcfedd37acbb011feb988cf55c2d418fc2e9f68390c0f47031"
+      },
+      "subadmin/templates/subadmin/object_history.html": {
+        "blob": "97ce8227963f83a8a31d6912da6d4da8648e11eb",
+        "bytes": 464,
+        "sha256": "5acb82795c0cea944c6119b6dfefcca622c0018af40d86a9f78be145e887e498"
+      },
+      "subadmin/templates/subadmin/parent_change_form.html": {
+        "blob": "69b0765e7cf10fe355a3b7196362437187131eb5",
+        "bytes": 266,
+        "sha256": "56bc70f3dee502b94c2f631c1ad056173839d548e72dd3a8ee066473579e4c27"
+      },
+      "subadmin/templates/subadmin/submit_line.html": {
+        "blob": "2fa69ce4a8ee25ff200519e18d9e31c3ab3b9cd9",
+        "bytes": 1133,
+        "sha256": "c2c209de19b08af9bea4ef59977696c60aa95b9cf38d015f88612b2597c4ec19"
+      }
+    },
+    "head": {
+      "subadmin/templates/subadmin/breadcrumbs.html": {
+        "blob": "cacb12d2a26b98d7ac82101cbd4b862a3e115068",
+        "bytes": 321,
+        "sha256": "af3a252a4cc55cc494f5e78fd1fcdcec3bed387dc94b5693493e279d92eae757"
+      },
+      "subadmin/templates/subadmin/change_form.html": {
+        "blob": "39426e27a708e174ffc0f0a17b14f85c05ae3241",
+        "bytes": 1205,
+        "sha256": "2866ea74a3fc4f9c29d390ea8d5ec5260c25683f2017841a18e30048f8c1c2be"
+      },
+      "subadmin/templates/subadmin/change_list.html": {
+        "blob": "4bd29609aac4bd50116c808e6d01bf89d36fdb8f",
+        "bytes": 584,
+        "sha256": "6564dd3d97928693a8b23e277097bed1fef7b69a6b9c95fd52dc81385cae95b6"
+      },
+      "subadmin/templates/subadmin/delete_confirmation.html": {
+        "blob": "54d6a1f4d5b9c3aab7615ca808445968e26ab244",
+        "bytes": 467,
+        "sha256": "5d299cc860f69eb4ff05fe7896d490febd887e95641f2785a54fdecd5db0c7bc"
+      },
+      "subadmin/templates/subadmin/delete_selected_confirmation.html": {
+        "blob": "a68e01ed32aea20b38dcefd11381593fb2882d5e",
+        "bytes": 347,
+        "sha256": "03953b6f3c0280fcfedd37acbb011feb988cf55c2d418fc2e9f68390c0f47031"
+      },
+      "subadmin/templates/subadmin/object_history.html": {
+        "blob": "97ce8227963f83a8a31d6912da6d4da8648e11eb",
+        "bytes": 464,
+        "sha256": "5acb82795c0cea944c6119b6dfefcca622c0018af40d86a9f78be145e887e498"
+      },
+      "subadmin/templates/subadmin/parent_change_form.html": {
+        "blob": "69b0765e7cf10fe355a3b7196362437187131eb5",
+        "bytes": 266,
+        "sha256": "56bc70f3dee502b94c2f631c1ad056173839d548e72dd3a8ee066473579e4c27"
+      },
+      "subadmin/templates/subadmin/submit_line.html": {
+        "blob": "2fa69ce4a8ee25ff200519e18d9e31c3ab3b9cd9",
+        "bytes": 1133,
+        "sha256": "c2c209de19b08af9bea4ef59977696c60aa95b9cf38d015f88612b2597c4ec19"
+      }
+    }
+  }
+}

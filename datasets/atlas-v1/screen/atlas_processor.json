@@ -1,0 +1,531 @@
+{
+  "change_url": "https://github.com/miguelteixeiraa/crinkle/commit/57ddb99ac744279d03b68e9cabe765cdb8c718ef",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_context.py::test_context_generics_case1",
+        "tests/test_context.py::test_context_generics_case2",
+        "tests/test_context.py::test_context_generics_case3",
+        "tests/test_context.py::test_context_model_invalid_additional_data",
+        "tests/test_context.py::test_context_model_optional_additional_data",
+        "tests/test_flow.py::test_execute_should_execute_all_processors_until_one_return_true_case1",
+        "tests/test_flow.py::test_execute_should_execute_all_processors_until_one_return_true_case2",
+        "tests/test_flow.py::test_execute_should_execute_all_processors_until_one_return_true_case3",
+        "tests/test_flow.py::test_flow_add_processor_should_add_processor_to_flow",
+        "tests/test_flow.py::test_flow_constructor_with_invalid_processors",
+        "tests/test_flow.py::test_flow_constructor_with_processors",
+        "tests/test_flow.py::test_flow_constructor_without_processors",
+        "tests/test_flow.py::test_flow_processor_method_should_work_as_an_annotation_factory_to_add_processors",
+        "tests/test_flow.py::test_get_processors_should_return_processors"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 14,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_context.py::test_context_generics_case1",
+        "tests/test_context.py::test_context_generics_case2",
+        "tests/test_context.py::test_context_generics_case3",
+        "tests/test_context.py::test_context_model_invalid_additional_data",
+        "tests/test_context.py::test_context_model_optional_additional_data",
+        "tests/test_flow.py::test_execute_should_execute_all_processors_until_one_return_true_case1",
+        "tests/test_flow.py::test_execute_should_execute_all_processors_until_one_return_true_case2",
+        "tests/test_flow.py::test_execute_should_execute_all_processors_until_one_return_true_case3",
+        "tests/test_flow.py::test_flow_add_processor_should_add_processor_to_flow",
+        "tests/test_flow.py::test_flow_constructor_with_invalid_processors",
+        "tests/test_flow.py::test_flow_constructor_with_processors",
+        "tests/test_flow.py::test_flow_constructor_without_processors",
+        "tests/test_flow.py::test_flow_processor_method_should_work_as_an_annotation_factory_to_add_processors",
+        "tests/test_flow.py::test_get_processors_should_return_processors"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 14,
+      "unparseable_files": []
+    }
+  },
+  "id": "atlas_processor",
+  "inputs": {
+    "base": {
+      "files": {
+        "crinkle/__init__.py": "from crinkle.context import Context\nfrom crinkle.processor import ProcessorBase, ProcessorBaseAsync\nfrom crinkle.flow import Flow\n",
+        "crinkle/context.py": "from typing import Generic, Optional, TypeVar\n\nfrom pydantic import BaseModel, ConfigDict\n\nT = TypeVar('T')\nD = TypeVar('D')\n\n\nclass Context(BaseModel, Generic[T, D]):\n    state: T\n    additional_data: Optional[D]\n\n    model_config = ConfigDict(arbitrary_types_allowed=True)\n\n    def __init__(self, initial_state: T, additional_data: Optional[D]):\n        super().__init__(state=initial_state, additional_data=additional_data)\n",
+        "crinkle/flow.py": "import asyncio\nfrom typing import (\n    List,\n    Optional,\n    Callable,\n    Union,\n)\nfrom pydantic import BaseModel\nfrom collections import deque\n\nfrom crinkle.context import Context\nfrom crinkle.processor import (\n    TypeFunctionProcessorAsync,\n    TypeFunctionProcessor,\n    FunctionProcessor,\n    FunctionProcessorAsync,\n    ProcessorBase,\n)\n\n\nclass Flow(BaseModel):\n    name: str\n    current_processor: Optional[str] = ''\n    _processors: deque[ProcessorBase] = deque()\n\n    def __init__(self, name: str, processors: Optional[List[ProcessorBase]] = None):\n        super().__init__(name=name)\n        if processors is None:\n            processors = []\n\n        if any(not isinstance(processor, ProcessorBase) for processor in processors):\n            raise ValueError(\n                'Invalid processors iterable. Must be instance of AbstractProcessorBase'\n            )\n        self._processors.extend(processors)\n        self._name = name\n\n    def add_processor(self, processor: ProcessorBase) -> None:\n        if not isinstance(processor, ProcessorBase):\n            raise TypeError(\n                f'Invalid processor type: {type(processor)}. Expected inheritance from Processor.'\n            )\n        self._processors.append(processor)\n\n    def processor(\n        self, name: str\n    ) -> Callable[[Union[TypeFunctionProcessor, TypeFunctionProcessorAsync]], None]:\n        def decorator(\n            function_processor: Union[\n                TypeFunctionProcessor, TypeFunctionProcessorAsync\n            ],\n        ) -> None:\n            if asyncio.iscoroutinefunction(function_processor):\n                self.add_processor(\n                    processor=FunctionProcessorAsync(func=function_processor, name=name)\n                )\n                return\n\n            self.add_processor(\n                processor=FunctionProcessor(func=function_processor, name=name)\n            )\n\n        return decorator\n\n    def execute(self, context: Context) -> None:\n        if any(\n            self._run_processor(func=processor, context=context)\n            for processor in self._processors\n        ):\n            return\n\n    def _run_processor(\n        self,\n        context: Context,\n        func: Union[ProcessorBase, FunctionProcessor, FunctionProcessorAsync],\n    ):\n        self.current_processor = func.name\n        if not (asyncio.iscoroutinefunction(func.process)):\n            return func.process(context=context)\n\n        loop = asyncio.get_event_loop()\n        task = asyncio.ensure_future(func.process(context=context))\n\n        loop.run_until_complete(task)\n\n        result = task.result()\n        return result\n\n    def get_current_processor(self) -> str:\n        return self.current_processor or ''\n\n    def get_processors(self) -> deque:\n        return self._processors\n",
+        "crinkle/processor.py": "from abc import ABC, abstractmethod\nfrom typing import (\n    Callable,\n    Optional,\n    Awaitable,\n    TypeAlias,\n    ParamSpec,\n)\n\nfrom crinkle.context import Context\n\nContextSpec: TypeAlias = ParamSpec('ContextSpec', bound=Context)\nTypeFunctionProcessor: TypeAlias = Callable[[ContextSpec], bool]\nTypeFunctionProcessorAsync: TypeAlias = Callable[[ContextSpec], Awaitable[bool]]\n\n\nclass ProcessorBase(ABC):\n    name: Optional[str] = ''\n\n    @abstractmethod\n    def process(self, context: ContextSpec) -> bool:\n        pass\n\n\nclass ProcessorBaseAsync(ProcessorBase):\n    @abstractmethod\n    async def process(self, context: ContextSpec) -> bool:\n        pass\n\n\nclass FunctionProcessor(ProcessorBase):\n    def __init__(self, func: TypeFunctionProcessor, name: Optional[str] = ''):\n        self.func = func\n        self.name = name\n\n    def process(\n        self,\n        context: Context,\n    ) -> bool:\n        return self.func(context)\n\n\nclass FunctionProcessorAsync(ProcessorBaseAsync):\n    def __init__(self, func: TypeFunctionProcessorAsync, name: Optional[str] = ''):\n        self.func = func\n        self.name = name\n\n    async def process(self, context: Context) -> bool:\n        return await self.func(context)\n",
+        "tests/test_context.py": "from typing import Dict\n\nimport pytest\nfrom pydantic import BaseModel\nfrom crinkle import Context\n\n\ndef test_context_generics_case1():\n    class State(BaseModel):\n        dummy: str\n\n    initial_state = State(dummy='dummy')\n    additional_data = {'foo': 'bar'}\n\n    context = Context(initial_state=initial_state, additional_data=additional_data)\n\n    assert context.state == initial_state\n    assert context.additional_data == additional_data\n\n\ndef test_context_generics_case2():\n    initial_state = 'dummy'\n    additional_data = {'foo': 'bar'}\n\n    context = Context[str, dict](\n        initial_state=initial_state, additional_data=additional_data\n    )\n\n    assert context.state == initial_state\n    assert context.additional_data == additional_data\n\n\ndef test_context_generics_case3():\n    class State(BaseModel):\n        dummy: str\n\n    initial_state = State(dummy='dummy')\n    additional_data = {'foo': 'bar'}\n\n    context = Context[State, Dict](\n        initial_state=initial_state, additional_data=additional_data\n    )\n\n    assert context.state == initial_state\n    assert context.additional_data == additional_data\n\n\ndef test_context_model_optional_additional_data():\n    initial_state = 'example_state'\n\n    context = Context(initial_state=initial_state, additional_data=None)\n\n    assert context.state == initial_state\n    assert context.additional_data is None\n\n\ndef test_context_model_invalid_additional_data():\n    initial_state = 'this_should_be_an_int'\n    invalid_data = 'this_should_be_a_dict'\n\n    with pytest.raises(ValueError):\n        Context[dict, int](initial_state=initial_state, additional_data=invalid_data)\n",
+        "tests/test_flow.py": "from collections import deque\n\nimport pytest\n\nfrom crinkle import Flow, Context, ProcessorBase\n\n\n@pytest.fixture\ndef dummy_processor():\n    class DummyProcessor(ProcessorBase):\n        def process(self, context: Context) -> bool:\n            return True\n\n    return DummyProcessor\n\n\ndef test_flow_constructor_with_processors(dummy_processor):\n    processors = [\n        dummy_processor(),\n        dummy_processor(),\n        dummy_processor(),\n    ]\n    flow = Flow(name='Dummy', processors=processors)\n\n    assert flow.name == 'Dummy'\n    assert flow.get_processors() == deque(processors)\n\n\ndef test_flow_constructor_without_processors():\n    flow = Flow(name='Dummy')\n\n    assert flow.name == 'Dummy'\n    assert flow.get_processors() == deque()\n\n\ndef test_flow_constructor_with_invalid_processors():\n    invalid_processors = [1, 'not_a_processor', {}]\n\n    with pytest.raises(ValueError):\n        Flow(name='Invalid Processors Flow', processors=invalid_processors)\n\n\ndef test_flow_add_processor_should_add_processor_to_flow():\n    flow = Flow(name='Dummy')\n\n    class DummyProcessor(ProcessorBase):\n        def process(self, context: Context) -> bool:\n            return True\n\n    dummy_processor = DummyProcessor()\n    flow.add_processor(dummy_processor)\n\n    assert flow.get_processors()[0] == dummy_processor\n\n\ndef test_flow_processor_method_should_work_as_an_annotation_factory_to_add_processors():\n    flow = Flow(name='Dummy')\n\n    @flow.processor(name='Dummy Processor')\n    def dummy_processor(_: Context) -> bool:\n        return True\n\n    @flow.processor(name='Dummy Async Processor')\n    async def dummy_processor_async(_: Context) -> bool:\n        return True\n\n    assert flow.get_processors()[0].name == 'Dummy Processor'\n    assert flow.get_processors()[1].name == 'Dummy Async Processor'\n\n\ndef test_get_processors_should_return_processors():\n    flow = Flow(name='Dummy')\n\n    @flow.processor(name='Dummy Processor')\n    def dummy_processor(context: Context) -> bool:\n        return True\n\n    assert len(flow.get_processors())\n\n\ndef test_execute_should_execute_all_processors_until_one_return_true_case1():\n    flow = Flow(name='Dummy')\n\n    @flow.processor(name='Dummy Processor 1')\n    def dummy_processor_1(_: Context) -> bool:\n        return False\n\n    @flow.processor(name='Dummy Processor 2')\n    def dummy_processor_2(_: Context) -> bool:\n        return False\n\n    @flow.processor(name='Dummy Processor 3')\n    def dummy_processor_3(_: Context) -> bool:\n        return False\n\n    initial_state = 'dummy state'\n    additional_data = 'dummy additional data'\n    context = Context[str, str](\n        initial_state=initial_state, additional_data=additional_data\n    )\n\n    flow.execute(context=context)\n\n    assert flow.get_current_processor() == 'Dummy Processor 3'\n\n\ndef test_execute_should_execute_all_processors_until_one_return_true_case2():\n    flow = Flow(name='Dummy')\n\n    @flow.processor(name='Dummy Processor 1')\n    def dummy_processor_1(_: Context) -> bool:\n        return False\n\n    @flow.processor(name='Dummy Processor 2')\n    def dummy_processor_2(_: Context) -> bool:\n        return True\n\n    @flow.processor(name='Dummy Processor 3')\n    def dummy_processor_3(_: Context) -> bool:\n        return False\n\n    initial_state = 'dummy state'\n    additional_data = 'dummy additional data'\n    context = Context[str, str](\n        initial_state=initial_state, additional_data=additional_data\n    )\n\n    flow.execute(context=context)\n\n    assert flow.get_current_processor() == 'Dummy Processor 2'\n\n\ndef test_execute_should_execute_all_processors_until_one_return_true_case3():\n    flow = Flow(name='Dummy')\n\n    @flow.processor(name='Dummy Processor 1')\n    def dummy_processor_1(_: Context) -> bool:\n        return False\n\n    @flow.processor(name='Dummy Async Processor 2')\n    async def dummy_processor_2(_: Context) -> bool:\n        return True\n\n    @flow.processor(name='Dummy Processor 3')\n    def dummy_processor_3(_: Context) -> bool:\n        return False\n\n    initial_state = 'dummy state'\n    additional_data = 'dummy additional data'\n    context = Context[str, str](\n        initial_state=initial_state, additional_data=additional_data\n    )\n\n    flow.execute(context=context)\n\n    assert flow.get_current_processor() == 'Dummy Async Processor 2'\n\n    flow = Flow(name='Dummy')\n\n    @flow.processor(name='Dummy Processor 1')\n    def dummy_processor_4(_: Context) -> bool:\n        return False\n\n    @flow.processor(name='Dummy Async Processor 2')\n    async def dummy_processor_5(_: Context) -> bool:\n        return False\n\n    @flow.processor(name='Dummy Async Processor 3')\n    async def dummy_processor_6(_: Context) -> bool:\n        return True\n\n    initial_state = 'dummy state'\n    additional_data = 'dummy additional data'\n    context = Context[str, str](\n        initial_state=initial_state, additional_data=additional_data\n    )\n\n    flow.execute(context=context)\n\n    assert flow.get_current_processor() == 'Dummy Async Processor 3'\n"
+      }
+    },
+    "head": {
+      "files": {
+        "crinkle/__init__.py": "from crinkle.context import Context\nfrom crinkle.processor import ProcessorBase, ProcessorBaseAsync\nfrom crinkle.flow import Flow\n",
+        "crinkle/context.py": "from typing import Generic, Optional, TypeVar\n\nfrom pydantic import BaseModel, ConfigDict\n\nT = TypeVar('T')\nD = TypeVar('D')\n\n\nclass Context(BaseModel, Generic[T, D]):\n    state: T\n    additional_data: Optional[D]\n\n    model_config = ConfigDict(arbitrary_types_allowed=True)\n\n    def __init__(self, initial_state: T, additional_data: Optional[D]):\n        super().__init__(state=initial_state, additional_data=additional_data)\n",
+        "crinkle/flow.py": "import asyncio\nfrom typing import (\n    List,\n    Optional,\n    Callable,\n    Union,\n)\nfrom pydantic import BaseModel\nfrom collections import deque\n\nfrom crinkle.context import Context\nfrom crinkle.processor import (\n    TypeFunctionProcessorAsync,\n    TypeFunctionProcessor,\n    FunctionProcessor,\n    FunctionProcessorAsync,\n    ProcessorBase,\n)\n\n\nclass Flow(BaseModel):\n    name: str\n    current_processor: Optional[str] = ''\n    _processors: deque[ProcessorBase] = deque()\n\n    def __init__(self, name: str, processors: Optional[List[ProcessorBase]] = None):\n        super().__init__(name=name)\n        if processors is None:\n            processors = []\n\n        if any(not isinstance(processor, ProcessorBase) for processor in processors):\n            raise ValueError(\n                'Invalid processors iterable. Must be instance of AbstractProcessorBase'\n            )\n        self._processors.extend(processors)\n        self._name = name\n\n    def add_processor(self, processor: ProcessorBase) -> None:\n        if not isinstance(processor, ProcessorBase):\n            raise TypeError(\n                f'Invalid processor type: {type(processor)}. Expected inheritance from Processor.'\n            )\n        self._processors.append(processor)\n\n    def processor(\n        self, name: str\n    ) -> Callable[[Union[TypeFunctionProcessor, TypeFunctionProcessorAsync]], None]:\n        def decorator(\n            function_processor: Union[\n                TypeFunctionProcessor, TypeFunctionProcessorAsync\n            ],\n        ) -> Union[TypeFunctionProcessor, TypeFunctionProcessorAsync]:\n            if asyncio.iscoroutinefunction(function_processor):\n                self.add_processor(\n                    processor=FunctionProcessorAsync(func=function_processor, name=name)\n                )\n                return\n\n            self.add_processor(\n                processor=FunctionProcessor(func=function_processor, name=name)\n            )\n            return function_processor\n\n        return decorator\n\n    def execute(self, context: Context) -> None:\n        if any(\n            self._run_processor(func=processor, context=context)\n            for processor in self._processors\n        ):\n            return\n\n    def _run_processor(\n        self,\n        context: Context,\n        func: Union[ProcessorBase, FunctionProcessor, FunctionProcessorAsync],\n    ):\n        self.current_processor = func.name\n        if not (asyncio.iscoroutinefunction(func.process)):\n            return func.process(context=context)\n\n        loop = asyncio.get_event_loop()\n        task = asyncio.ensure_future(func.process(context=context))\n\n        loop.run_until_complete(task)\n\n        result = task.result()\n        return result\n\n    def get_current_processor(self) -> str:\n        return self.current_processor or ''\n\n    def get_processors(self) -> deque:\n        return self._processors\n",
+        "crinkle/processor.py": "from abc import ABC, abstractmethod\nfrom typing import (\n    Callable,\n    Optional,\n    Awaitable,\n    TypeAlias,\n    ParamSpec,\n)\n\nfrom crinkle.context import Context\n\nContextSpec: TypeAlias = ParamSpec('ContextSpec', bound=Context)\nTypeFunctionProcessor: TypeAlias = Callable[[ContextSpec], bool]\nTypeFunctionProcessorAsync: TypeAlias = Callable[[ContextSpec], Awaitable[bool]]\n\n\nclass ProcessorBase(ABC):\n    name: Optional[str] = ''\n\n    @abstractmethod\n    def process(self, context: ContextSpec) -> bool:\n        pass\n\n\nclass ProcessorBaseAsync(ProcessorBase):\n    @abstractmethod\n    async def process(self, context: ContextSpec) -> bool:\n        pass\n\n\nclass FunctionProcessor(ProcessorBase):\n    def __init__(self, func: TypeFunctionProcessor, name: Optional[str] = ''):\n        self.func = func\n        self.name = name\n\n    def process(\n        self,\n        context: Context,\n    ) -> bool:\n        return self.func(context)\n\n\nclass FunctionProcessorAsync(ProcessorBaseAsync):\n    def __init__(self, func: TypeFunctionProcessorAsync, name: Optional[str] = ''):\n        self.func = func\n        self.name = name\n\n    async def process(self, context: Context) -> bool:\n        return await self.func(context)\n",
+        "tests/test_context.py": "from typing import Dict\n\nimport pytest\nfrom pydantic import BaseModel\nfrom crinkle import Context\n\n\ndef test_context_generics_case1():\n    class State(BaseModel):\n        dummy: str\n\n    initial_state = State(dummy='dummy')\n    additional_data = {'foo': 'bar'}\n\n    context = Context(initial_state=initial_state, additional_data=additional_data)\n\n    assert context.state == initial_state\n    assert context.additional_data == additional_data\n\n\ndef test_context_generics_case2():\n    initial_state = 'dummy'\n    additional_data = {'foo': 'bar'}\n\n    context = Context[str, dict](\n        initial_state=initial_state, additional_data=additional_data\n    )\n\n    assert context.state == initial_state\n    assert context.additional_data == additional_data\n\n\ndef test_context_generics_case3():\n    class State(BaseModel):\n        dummy: str\n\n    initial_state = State(dummy='dummy')\n    additional_data = {'foo': 'bar'}\n\n    context = Context[State, Dict](\n        initial_state=initial_state, additional_data=additional_data\n    )\n\n    assert context.state == initial_state\n    assert context.additional_data == additional_data\n\n\ndef test_context_model_optional_additional_data():\n    initial_state = 'example_state'\n\n    context = Context(initial_state=initial_state, additional_data=None)\n\n    assert context.state == initial_state\n    assert context.additional_data is None\n\n\ndef test_context_model_invalid_additional_data():\n    initial_state = 'this_should_be_an_int'\n    invalid_data = 'this_should_be_a_dict'\n\n    with pytest.raises(ValueError):\n        Context[dict, int](initial_state=initial_state, additional_data=invalid_data)\n",
+        "tests/test_flow.py": "from collections import deque\n\nimport pytest\n\nfrom crinkle import Flow, Context, ProcessorBase\n\n\n@pytest.fixture\ndef dummy_processor():\n    class DummyProcessor(ProcessorBase):\n        def process(self, context: Context) -> bool:\n            return True\n\n    return DummyProcessor\n\n\ndef test_flow_constructor_with_processors(dummy_processor):\n    processors = [\n        dummy_processor(),\n        dummy_processor(),\n        dummy_processor(),\n    ]\n    flow = Flow(name='Dummy', processors=processors)\n\n    assert flow.name == 'Dummy'\n    assert flow.get_processors() == deque(processors)\n\n\ndef test_flow_constructor_without_processors():\n    flow = Flow(name='Dummy')\n\n    assert flow.name == 'Dummy'\n    assert flow.get_processors() == deque()\n\n\ndef test_flow_constructor_with_invalid_processors():\n    invalid_processors = [1, 'not_a_processor', {}]\n\n    with pytest.raises(ValueError):\n        Flow(name='Invalid Processors Flow', processors=invalid_processors)\n\n\ndef test_flow_add_processor_should_add_processor_to_flow():\n    flow = Flow(name='Dummy')\n\n    class DummyProcessor(ProcessorBase):\n        def process(self, context: Context) -> bool:\n            return True\n\n    dummy_processor = DummyProcessor()\n    flow.add_processor(dummy_processor)\n\n    assert flow.get_processors()[0] == dummy_processor\n\n\ndef test_flow_processor_method_should_work_as_an_annotation_factory_to_add_processors():\n    flow = Flow(name='Dummy')\n\n    @flow.processor(name='Dummy Processor')\n    def dummy_processor(_: Context) -> bool:\n        return True\n\n    @flow.processor(name='Dummy Async Processor')\n    async def dummy_processor_async(_: Context) -> bool:\n        return True\n\n    assert flow.get_processors()[0].name == 'Dummy Processor'\n    assert flow.get_processors()[1].name == 'Dummy Async Processor'\n\n\ndef test_get_processors_should_return_processors():\n    flow = Flow(name='Dummy')\n\n    @flow.processor(name='Dummy Processor')\n    def dummy_processor(context: Context) -> bool:\n        return True\n\n    assert len(flow.get_processors())\n\n\ndef test_execute_should_execute_all_processors_until_one_return_true_case1():\n    flow = Flow(name='Dummy')\n\n    @flow.processor(name='Dummy Processor 1')\n    def dummy_processor_1(_: Context) -> bool:\n        return False\n\n    @flow.processor(name='Dummy Processor 2')\n    def dummy_processor_2(_: Context) -> bool:\n        return False\n\n    @flow.processor(name='Dummy Processor 3')\n    def dummy_processor_3(_: Context) -> bool:\n        return False\n\n    initial_state = 'dummy state'\n    additional_data = 'dummy additional data'\n    context = Context[str, str](\n        initial_state=initial_state, additional_data=additional_data\n    )\n\n    flow.execute(context=context)\n\n    assert flow.get_current_processor() == 'Dummy Processor 3'\n\n\ndef test_execute_should_execute_all_processors_until_one_return_true_case2():\n    flow = Flow(name='Dummy')\n\n    @flow.processor(name='Dummy Processor 1')\n    def dummy_processor_1(_: Context) -> bool:\n        return False\n\n    @flow.processor(name='Dummy Processor 2')\n    def dummy_processor_2(_: Context) -> bool:\n        return True\n\n    @flow.processor(name='Dummy Processor 3')\n    def dummy_processor_3(_: Context) -> bool:\n        return False\n\n    initial_state = 'dummy state'\n    additional_data = 'dummy additional data'\n    context = Context[str, str](\n        initial_state=initial_state, additional_data=additional_data\n    )\n\n    flow.execute(context=context)\n\n    assert flow.get_current_processor() == 'Dummy Processor 2'\n\n\ndef test_execute_should_execute_all_processors_until_one_return_true_case3():\n    flow = Flow(name='Dummy')\n\n    @flow.processor(name='Dummy Processor 1')\n    def dummy_processor_1(_: Context) -> bool:\n        return False\n\n    @flow.processor(name='Dummy Async Processor 2')\n    async def dummy_processor_2(_: Context) -> bool:\n        return True\n\n    @flow.processor(name='Dummy Processor 3')\n    def dummy_processor_3(_: Context) -> bool:\n        return False\n\n    initial_state = 'dummy state'\n    additional_data = 'dummy additional data'\n    context = Context[str, str](\n        initial_state=initial_state, additional_data=additional_data\n    )\n\n    flow.execute(context=context)\n\n    assert flow.get_current_processor() == 'Dummy Async Processor 2'\n\n    flow = Flow(name='Dummy')\n\n    @flow.processor(name='Dummy Processor 1')\n    def dummy_processor_4(_: Context) -> bool:\n        return False\n\n    @flow.processor(name='Dummy Async Processor 2')\n    async def dummy_processor_5(_: Context) -> bool:\n        return False\n\n    @flow.processor(name='Dummy Async Processor 3')\n    async def dummy_processor_6(_: Context) -> bool:\n        return True\n\n    initial_state = 'dummy state'\n    additional_data = 'dummy additional data'\n    context = Context[str, str](\n        initial_state=initial_state, additional_data=additional_data\n    )\n\n    flow.execute(context=context)\n\n    assert flow.get_current_processor() == 'Dummy Async Processor 3'\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "miguelteixeiraa/crinkle",
+  "repository_url": "https://github.com/miguelteixeiraa/crinkle",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[tool.poetry]\nname = \"crinkle\"\nversion = \"0.2.0\"\ndescription = \"\"\nauthors = [\"Miguel Teixeira <miguel.teixeira@poli.ufrj.br>\"]\nlicense = \"MIT\"\nreadme = \"README.md\"\npackages = [\n    { include = \"crinkle\" }\n]\n\n[tool.poetry.dependencies]\npython = \"^3.7.0\"\npydantic = \"^2.5.2\"\n\n[tool.poetry.group.dev.dependencies]\npytest = \"^7.4.3\"\ncoverage-badge = \"^1.1.0\"\npytest-cov = \"^4.1.0\"\nruff = \"^0.1.7\"\n\n[build-system]\nrequires = [\"poetry-core\"]\nbuild-backend = \"poetry.core.masonry.api\"\n"
+    },
+    "head": {
+      "pyproject.toml": "[tool.poetry]\nname = \"crinkle\"\nversion = \"0.2.1\"\ndescription = \"\"\nauthors = [\"Miguel Teixeira <miguel.teixeira@poli.ufrj.br>\"]\nlicense = \"MIT\"\nreadme = \"README.md\"\npackages = [\n    { include = \"crinkle\" }\n]\n\n[tool.poetry.dependencies]\npython = \"^3.7.0\"\npydantic = \"^2.5.2\"\n\n[tool.poetry.group.dev.dependencies]\npytest = \"^7.4.3\"\ncoverage-badge = \"^1.1.0\"\npytest-cov = \"^4.1.0\"\nruff = \"^0.1.7\"\n\n[build-system]\nrequires = [\"poetry-core\"]\nbuild-backend = \"poetry.core.masonry.api\"\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA0MzE3MzQ0ZDAzZWNlNjkxMGJmYjgzNjM2NjBlZTg3NjQyM2JhZDI5CnBhcmVudCBiOTZlZTFlYWI5ZmNkOWE3NDZjYTYyNDBmNzc0OWVjYTk5ZDA4ZmViCnBhcmVudCA2M2E5MWU1NDhkOGIxYjE3ZDM1MjkyMWY4OTVlM2Y4NDEyM2NmMTY1CmF1dGhvciBNaWd1ZWwgVGVpeGVpcmEgPG1pZ3VlbHRlaXhlaXJhQGlkLnVmZi5icj4gMTcwMjUxODQ3MCAtMDMwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE3MDI1MTg0NzAgLTAzMDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzQmNCQUFCQ0FBUUJRSmxlbDdHQ1JCSzdoajRPdjNySXdBQUJOOElBSm5tbWczM1MxdVd0dG5idlZnS0VQaUYKIFJ2cUFIMXpzcVNRT2FJaE4wNXluaVE0VS8wUG1RQndnTEs5WGFTdUJ1U2RtT2RiOXJXejRWNStnVUd3L1ZnTjEKIGpNN3lSZTRtWjlJV3NsbUpMclVMckhVWlZhQ3ZoaDhGRnpjR2hrU1RSS2tGVXkraCs0eGh2bEFCS0toU2l0bzUKIFZhT1k3NnluUXJ4ajk4QnBEZlU4U3VxRWhmblFtZXNGaTIrdFZ4YWxiVWRiMUtRTnVpNWE5c2hkeVduazNDaGQKIEtTNUlRWVFEMmFWL0RSRUNhcy84UEloWlE1SDNRSmx3bklHelpUNWlsby9XZE01dXErVkh3Y2ZhbzYyRWh5M1AKIEs3NTVLRkc2SHJzRm44L040TE5pUEVwQ05RbmVnZXE0RGVXeFpKdUxZeDltSmoxR3JKVUxRSXQ0bGoyelFhcz0KID0yNWljCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKTWVyZ2UgcHVsbCByZXF1ZXN0ICMyIGZyb20gbWlndWVsdGVpeGVpcmFhL2ZlYXQvZml4LXB5dGhvbi1jb21wYXRpYmxlLXZlcnNpb25zCgpmaXggcHl0aG9uIGNvbXBhdGlibGUgdmVyc2lvbnMgKGFsbG93IDMuNysp",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #2 from miguelteixeiraa/feat/fix-python-compatible-versions\n\nfix python compatible versions (allow 3.7+)",
+          "parents": [
+            {
+              "sha": "b96ee1eab9fcd9a746ca6240f7749eca99d08feb"
+            },
+            {
+              "sha": "63a91e548d8b1b17d352921f895e3f84123cf165"
+            }
+          ],
+          "sha": "715e09146722986691ca9084eef096fb4d7dc971",
+          "tree": {
+            "sha": "4317344d03ece6910bfb8363660ee876423bad29"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "302b9f0068ed38c4ce7049fd2df08fed3892a343d2f6791f4427d80f96cb2617",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2023 Miguel Teixeira\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "crinkle/__init__.py": "cad31a301f00e758911b328efdf2bba16f17e97efa8b6494e10ee34d8d5fd3ac",
+          "crinkle/context.py": "e946397273d14f9f988cc029f4d6f83a39e2429375d8ecb6d93b89d3eeec33fb",
+          "crinkle/flow.py": "ce12243982ef70e2416bd7ee7ef8a9a8efffdd063eba9f66a36e3b6b2d799923",
+          "crinkle/processor.py": "87592c19a9b0d0e330f8c10fd200b120c9eaf18d9ababa0014de8d3450981382",
+          "tests/test_context.py": "fde7c1658cbf29d7bd79c7137dd2f6e2d4186b9c4db56bdfd6defab1042c79e2",
+          "tests/test_flow.py": "340d12952487882011ef6e7a15ff996001a348dab838db99d83a75fad637b4b5"
+        },
+        "tree": {
+          "sha": "4317344d03ece6910bfb8363660ee876423bad29",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "61f0d9d197e3d4ac4b952e8577d04b08bfced69a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yml",
+              "sha": "176e70aa1452c546f3d639f7777eb577263bd45b",
+              "size": 108,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "f550e32bbf59f0063064c55a1d0533e7d3436a68",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/codeql.yml",
+              "sha": "bceb6b298ba1c4246bb7228ced02a8b184e69f6b",
+              "size": 3578,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/lint-and-format.yaml",
+              "sha": "baeef7c8bcc0a63b3525d9ec8b7e31b5d4ea97fa",
+              "size": 860,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/release.yaml",
+              "sha": "767e8779f045ee3fefe7e8a492b843ef0b284af0",
+              "size": 1393,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/scorecard.yml",
+              "sha": "d17aab80fd96121e9694068f61d2709d07f33511",
+              "size": 2978,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/tests.yaml",
+              "sha": "352cee386603779e8716ba756a41e373d54434aa",
+              "size": 766,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "9663215d6e3f3420444ec4ef5fc08590a07f08c7",
+              "size": 37,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "1b661cecc4e882510a8e5dfd0df8f8784b41997d",
+              "size": 1072,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "fed782d875725945a5ea3512a5fdbd984c986ee0",
+              "size": 5168,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "assets",
+              "sha": "a639a8688084dc70cd3d67608e896f17ff457689",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "assets/battery-charging.svg",
+              "sha": "e1d46d65d4ca201b84eeba29c4480254b08dec86",
+              "size": 422,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "assets/coverage.svg",
+              "sha": "ee07d4c27b3d46b3edd9a90ea05b28c50edfc8f4",
+              "size": 901,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "assets/crinkle.png",
+              "sha": "a9c023f7a45c7be1dffc711cb10d8a23f65bbadc",
+              "size": 20837,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "crinkle",
+              "sha": "7c588e34d587fc75ba4f17a029dfc016b06efae0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "crinkle/__init__.py",
+              "sha": "08376a136902ca16f4c206affc14b01b27625753",
+              "size": 130,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "crinkle/context.py",
+              "sha": "ad80abb5bb4590d4fb0fdcde11cdfa6ce8bfb994",
+              "size": 427,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "crinkle/flow.py",
+              "sha": "c9eff0f94e2ec44ade4f33d040fc14bac20fe42b",
+              "size": 2797,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "crinkle/processor.py",
+              "sha": "f17edd9757dee865fd88f0416e8cefef07287456",
+              "size": 1220,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "3361d4c7511dc068c4e979abff16bacf0e26c294",
+              "size": 33856,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "36fc732851966b0fff38da680adf2dc602ee102e",
+              "size": 478,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "ruff.toml",
+              "sha": "aa57623380c88ebd393992391cf3dbb6aad3cfc6",
+              "size": 425,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "3473c038ff317f0bac46c71ac576f585057f9fab",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_context.py",
+              "sha": "b8802b24ff2565e8e0d0378ba0bad60af08cb71a",
+              "size": 1635,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_flow.py",
+              "sha": "bf347d0105cecfbdf2932e6d2a3f7b9c8122b232",
+              "size": 4980,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA0MzZhYjhlNjEzYWEzNTFjMjQwZmY1ZmI5OWE2YTkyYTViYTgyYTgwCnBhcmVudCA3MTVlMDkxNDY3MjI5ODY2OTFjYTkwODRlZWYwOTZmYjRkN2RjOTcxCnBhcmVudCA0MGFiNGU4MGNhNzdmM2RhMmRkZGQwNDg1MDRhZDRiNTQ3OWFlNTJkCmF1dGhvciBNaWd1ZWwgVGVpeGVpcmEgPG1pZ3VlbHRlaXhlaXJhQGlkLnVmZi5icj4gMTcwMjUyMDgyOSAtMDMwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE3MDI1MjA4MjkgLTAzMDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzQmNCQUFCQ0FBUUJRSmxlbWY5Q1JCSzdoajRPdjNySXdBQXlYTUlBRXE0b1hhQisrc1NONURNc0YvY1FjNmMKIFpmcldlSWYrMnR6aU1nVWxBUEM1d1JacGhHRW9Fb3BZUWZFUkV5ZzVFNDNTOHMwUGFiZEtSWXA0dkFxc0F3RFEKIEpIQXFLSXVjNkxhMjVUN0xOMFZnSnVDTURNYWpnemZEU2FVU3I5b0JzOUtPRnNyRExGYVJwRS9Nc3NvVlBuZTYKIFl6QTJKMGZqbWpLV0h1MkVmTUZCVlV6dTd0RlBwa0lwREVNK2xTMS8zS3dlREovb1BVekNud3RkeG5ERUh2d0cKIHFURkUvNGdCcC9aSkQ2aHhhR1kwR0VQWGRjNUtEVm4ybjJSREtUd3FlSGNuckhlNjVYeGlkVlZCd0dTK29uL20KIC9sTnVMMVFBQWpTTS9xRHB2RUk4Ym5WQXhYc1R0cEJlZjlpZmJOc3hidWFueXlNRlVhWjhLSjBYRDVOa0Mxaz0KID10cGsyCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKTWVyZ2UgcHVsbCByZXF1ZXN0ICMzIGZyb20gbWlndWVsdGVpeGVpcmFhL2ZlYXQvbWFrZS1kZWNvcmF0b3ItcmV0dXJuLXdyYXBwZWQtZnVuY3Rpb24KCk1ha2UgZGVjb3JhdG9yIHJldHVybiB3cmFwcGVkIGZ1bmN0aW9u",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #3 from miguelteixeiraa/feat/make-decorator-return-wrapped-function\n\nMake decorator return wrapped function",
+          "parents": [
+            {
+              "sha": "715e09146722986691ca9084eef096fb4d7dc971"
+            },
+            {
+              "sha": "40ab4e80ca77f3da2dddd048504ad4b5479ae52d"
+            }
+          ],
+          "sha": "57ddb99ac744279d03b68e9cabe765cdb8c718ef",
+          "tree": {
+            "sha": "436ab8e613aa351c240ff5fb99a6a92a5ba82a80"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "302b9f0068ed38c4ce7049fd2df08fed3892a343d2f6791f4427d80f96cb2617",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2023 Miguel Teixeira\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "crinkle/__init__.py": "cad31a301f00e758911b328efdf2bba16f17e97efa8b6494e10ee34d8d5fd3ac",
+          "crinkle/context.py": "e946397273d14f9f988cc029f4d6f83a39e2429375d8ecb6d93b89d3eeec33fb",
+          "crinkle/flow.py": "aea0c064b3f554ec4b9ea74070736f9de3eb9f3ffe66feef2139faf0c57e1b7e",
+          "crinkle/processor.py": "87592c19a9b0d0e330f8c10fd200b120c9eaf18d9ababa0014de8d3450981382",
+          "tests/test_context.py": "fde7c1658cbf29d7bd79c7137dd2f6e2d4186b9c4db56bdfd6defab1042c79e2",
+          "tests/test_flow.py": "340d12952487882011ef6e7a15ff996001a348dab838db99d83a75fad637b4b5"
+        },
+        "tree": {
+          "sha": "436ab8e613aa351c240ff5fb99a6a92a5ba82a80",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "61f0d9d197e3d4ac4b952e8577d04b08bfced69a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yml",
+              "sha": "176e70aa1452c546f3d639f7777eb577263bd45b",
+              "size": 108,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "f550e32bbf59f0063064c55a1d0533e7d3436a68",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/codeql.yml",
+              "sha": "bceb6b298ba1c4246bb7228ced02a8b184e69f6b",
+              "size": 3578,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/lint-and-format.yaml",
+              "sha": "baeef7c8bcc0a63b3525d9ec8b7e31b5d4ea97fa",
+              "size": 860,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/release.yaml",
+              "sha": "767e8779f045ee3fefe7e8a492b843ef0b284af0",
+              "size": 1393,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/scorecard.yml",
+              "sha": "d17aab80fd96121e9694068f61d2709d07f33511",
+              "size": 2978,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/tests.yaml",
+              "sha": "352cee386603779e8716ba756a41e373d54434aa",
+              "size": 766,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "9663215d6e3f3420444ec4ef5fc08590a07f08c7",
+              "size": 37,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "1b661cecc4e882510a8e5dfd0df8f8784b41997d",
+              "size": 1072,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "fed782d875725945a5ea3512a5fdbd984c986ee0",
+              "size": 5168,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "assets",
+              "sha": "a639a8688084dc70cd3d67608e896f17ff457689",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "assets/battery-charging.svg",
+              "sha": "e1d46d65d4ca201b84eeba29c4480254b08dec86",
+              "size": 422,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "assets/coverage.svg",
+              "sha": "ee07d4c27b3d46b3edd9a90ea05b28c50edfc8f4",
+              "size": 901,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "assets/crinkle.png",
+              "sha": "a9c023f7a45c7be1dffc711cb10d8a23f65bbadc",
+              "size": 20837,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "crinkle",
+              "sha": "a21a915d2fe3596b289b8d565c19587de0229b4f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "crinkle/__init__.py",
+              "sha": "08376a136902ca16f4c206affc14b01b27625753",
+              "size": 130,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "crinkle/context.py",
+              "sha": "ad80abb5bb4590d4fb0fdcde11cdfa6ce8bfb994",
+              "size": 427,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "crinkle/flow.py",
+              "sha": "5d81c96e667b7de3ff78f3f0e51c7f249af39889",
+              "size": 2887,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "crinkle/processor.py",
+              "sha": "f17edd9757dee865fd88f0416e8cefef07287456",
+              "size": 1220,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "3361d4c7511dc068c4e979abff16bacf0e26c294",
+              "size": 33856,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "a2d3f73d37e476204ff4e9c6f3eb192bab4001af",
+              "size": 478,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "ruff.toml",
+              "sha": "aa57623380c88ebd393992391cf3dbb6aad3cfc6",
+              "size": 425,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "3473c038ff317f0bac46c71ac576f585057f9fab",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_context.py",
+              "sha": "b8802b24ff2565e8e0d0378ba0bad60af08cb71a",
+              "size": 1635,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_flow.py",
+              "sha": "bf347d0105cecfbdf2932e6d2a3f7b9c8122b232",
+              "size": 4980,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

@@ -3295,3 +3295,85 @@ This changes which seed may explain an unchanged test in that same module. The g
 The first word must be `SELECT` or `select`, followed by one space and an ASCII letter, star or quote in a string of 8–128 characters. The audited scanner reaches the word rule. Only the revision containing the new `GO` row attempts it and rejects the input. That read receives a caller-specific conservative module edge. The first DML token reaches the splitter decision in both revisions, without requiring a successful match or a later yield. The resolved splitter path takes precedence when that decision changes. Existing distance and fan-in rules rank the paths. Unknown input, missing file data or an unproved binding leaves the independent fallback available. [Exact traces and ranking changes](../datasets/eager-sql-v1/README.md)
 
 The literal proof also accepts `''.join([a, b])` when the first two statements assign exact string constants to distinct locals in that order and the next assignment calls the verified eager consumer directly. The literal separator fixes the method binding and the fresh list has no user-defined iteration. After checking the combined length, the analyzer concatenates the two values as data and reuses the first-token proof in that revision. Reassignment, unknown elements, a nonliteral receiver or a missing consumer binding leave the fallback available. The frozen eager engine retains its earlier literal logic. Both engines receive the same source snapshots, with the original and expanded labels applied separately after ranking. [Joined input, label overlay and replay](../datasets/joined-sql-v1/README.md)
+
+## Atlas v1 offline comparison
+
+The [sealed study](../datasets/atlas-v1/README.md) is a separate consumer
+of the existing research evidence. No experimental option enters a production
+request. Existing IDs, schema versions, scores, deletion handling and
+caller-to-dependency edges remain unchanged.
+
+```mermaid
+flowchart TD
+    S[Paired source and supplemental inventory] --> B[Bounded base facts]
+    S --> H[Bounded head facts]
+    P[Authenticated Safe Runner graph] --> D[Candidate obligations]
+    B --> D
+    H --> D
+    D --> T[Ordered transition sites]
+    T --> V[Cold reconstruction and independent checks]
+    P --> V
+    V --> O[Orders and evidence categories]
+    O --> M[Evaluation and protected budgets]
+    J[Separate draft source judgments] --> M
+    M --> X[Sealed comparison export]
+    X --> R[Local review workspace]
+```
+
+### Identity and limits
+
+`atlas_core.Revision` copies the file mapping into a read-only view.
+Base and head never share an AST, even with equal content. Each request
+can reuse parsed syntax and completed startup checks for the identical
+tree. Each obligation pays for every unique syntax node it needs in both
+modes. Retiring a tree evicts its startup entry. No persistent store holds
+target syntax. Header checks catch invalid call or parameter lists and
+special class state that successful parsing alone cannot exclude.
+
+`atlas_engine.Parent` projects the preceding recommendation order, categories,
+changes, edges, prior proofs, vetoes and witnesses. Inference receives
+the list of test symbols. Review labels, repository names, scores against
+other arms and prospective membership belong to evaluation. Only
+modified targets with supported shapes activate a search. Work bounds
+are defined in the [contract](../datasets/atlas-v1/CONTRACTS.md).
+A miss in this narrower proof search cannot establish absence of a call.
+
+### Delivery and proof
+
+A transition names the phase, lexical symbol, exact UTF-8 AST range and a
+short explanation. A new proof has two revision-specific sequences.
+The verifier requires the test at the beginning, a matching terminal owner,
+an actual syntax change and correctly attached intermediate sites.
+It also reconstructs the proof and ordering in a fresh context. Additional
+checks inspect control order, request arguments, driver activation and
+original graph continuity. This shares low-level grammar with inference.
+An independent human assessment is still needed for semantic adequacy.
+
+A generator can be created without entering its body. A registration call
+can execute without ever invoking the registered function. A fixture may
+return a proxy which stores arguments before invoking an encoder. These
+are distinct events under the [versioned driver contracts](../datasets/atlas-v1/PLUGIN.md).
+No async body reach follows solely from a marker. The explicit plugin
+scenario needs the approved driver, options, marker location and invocation.
+The general source trace can still prove prior synchronous setup.
+
+An exclusion additionally requires closed initialization and a complete
+two-sided graph check. The original conservative path remains available
+in the comparison. Ranked alternatives reorder the resulting membership
+only. `atlas_metrics` deduplicates identical order/category vectors per
+case, filters direct tests before cutting and preserves each resulting
+pick list. The [reader contract](DASHBOARD_REVIEW.md#atlas-file-contract)
+binds exported projections to a separate browser index. Source snippets
+remain local. The index binds the file to a release projection and does
+not by itself attest upstream source authenticity.
+
+### What the second traversal misses
+
+The verifier rechecks results against source and the prior graph.
+An implicit assignment of a newly loaded submodule to its parent can
+be absent from **both** binding models. The post-freeze
+[package audit](../datasets/atlas-v1/REVIEW.md) demonstrates that
+failure and rules out this particular collision for the nine recorded
+withdrawals. It is an additional veto outside the locked comparison.
+An unverified prior upgrade can abort projection if its original fallback
+is unavailable. Never interpret an aborted projection as an empty queue.

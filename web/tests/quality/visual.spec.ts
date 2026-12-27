@@ -20,6 +20,8 @@ const cases: VisualCase[] = [
   ["tests", "desktop", "dark", undefined, "lifecycle-"],
   ["tests", "phone", "light", undefined, "lifecycle-"],
   ["review-limit", "desktop", "light", undefined, "lifecycle-"],
+  ["comparison-atlas", "desktop", "light", ".atlas-workspace", ""],
+  ["comparison-atlas-source", "phone", "dark", ".atlas-source", ""],
   ["comparison-lifecycle", "desktop", "light", ".comparison", ""],
   ["comparison-source", "phone", "dark", ".lifecycle-dialog", ""],
   ["trace-review", "desktop", "light", ".explorer-layout", "lifecycle-"],
