@@ -1,0 +1,355 @@
+{
+  "change_url": "https://github.com/mpyatishev/aioevents/commit/9f7f2deb41a06be0cdc289085b55326b370f3b0c",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_aioevents.py::TestEvents.test_should_publish_event_to_queue",
+        "tests/test_aioevents.py::TestManager.test_get_should_return_list_of_handlers",
+        "tests/test_aioevents.py::TestManager.test_register_should_bind_event_to_handler",
+        "tests/test_aioevents.py::TestManager.test_register_should_bind_events_to_handler",
+        "tests/test_aioevents.py::TestManager.test_register_with_different_events",
+        "tests/test_aioevents.py::TestWorker.test_should_call_handler_with_consumed_event_in_another_loop",
+        "tests/test_aioevents.py::TestWorker.test_should_stop_on_signal"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 7,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_aioevents.py::TestEvents.test_should_publish_event_to_queue",
+        "tests/test_aioevents.py::TestManager.test_get_should_return_list_of_handlers",
+        "tests/test_aioevents.py::TestManager.test_register_should_bind_event_to_handler",
+        "tests/test_aioevents.py::TestManager.test_register_should_bind_events_to_handler",
+        "tests/test_aioevents.py::TestManager.test_register_with_different_events",
+        "tests/test_aioevents.py::TestWorker.test_should_call_handler_with_consumed_event_in_another_loop",
+        "tests/test_aioevents.py::TestWorker.test_should_stop_on_signal"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 7,
+      "unparseable_files": []
+    }
+  },
+  "id": "safe_wait",
+  "inputs": {
+    "base": {
+      "files": {
+        "aioevents/__init__.py": "import asyncio\nimport sys\nimport threading\n\nfrom collections import defaultdict, abc\n\nif (3, 5) <= sys.version_info < (3, 7):\n    from typing import AsyncContextManager as AbstractAsyncContextManager\nelse:\n    from contextlib import AbstractAsyncContextManager\n\nfrom dataclasses import dataclass\nfrom functools import wraps\nfrom typing import (\n    Callable,\n    DefaultDict,\n    List,\n    Optional,\n    Sequence,\n    Type,\n    Union,\n)\n\nimport janus\n\n\n__all__ = (\n    \"Event\",\n\n    \"events\",\n    \"manager\",\n    \"worker\",\n)\n\n__VERSION__ = \"0.0.3\"\n\n\n@dataclass\nclass Event:\n    pass\n\n\nTEvent = Type[Event]\n\n\nclass _Manager:\n    __slots__ = (\n        '_events',\n    )\n    _handlers: DefaultDict[TEvent, List[Callable]] = defaultdict(list)\n\n    def register(self, events: Union[TEvent, Sequence[TEvent]], **kwargs):\n        if not isinstance(events, abc.Sequence):\n            self._events: Sequence[TEvent] = (events,)\n        else:\n            self._events: Sequence[TEvent] = events\n\n        def deco(func: Callable) -> Callable:\n            for event in self._events:\n                self._handlers[event].append(func)\n\n            @wraps(func)\n            def wrapper(*fargs, **fkwargs) -> Callable:\n                return func(*fargs, **fkwargs)\n\n            return wrapper\n\n        return deco\n\n    def clear(self, events: Optional[Union[TEvent, Sequence[TEvent]]] = None):\n        _events: Sequence[TEvent] = tuple()\n\n        if events is None:\n            _events = tuple(self._handlers.keys())\n        elif not isinstance(events, abc.Sequence):\n            _events = (events,)\n        else:\n            _events = events\n\n        for event in _events:\n            del self._handlers[event]\n\n    def get(self, event: Event) -> List[Callable]:\n        if not isinstance(event, type):\n            return self._handlers[event.__class__]\n        return self._handlers[event]\n\n\nclass _Worker(threading.Thread):\n    __slots__ = (\n        '_main_loop',\n        '_manager',\n        '_stopped',\n    )\n    _loop = asyncio.new_event_loop()\n    _queue: janus.Queue = janus.Queue(loop=_loop)\n\n    def __init__(self, manager, *args, **kwargs):\n        super().__init__(*args, **kwargs)\n\n        self._manager = manager\n        self._stopped = False\n        self._main_loop = None\n\n    @property\n    def queue(self):\n        return self._queue.async_q\n\n    def run(self):\n        self._loop.run_until_complete(self.main())\n\n        self._loop.close()\n\n    def stop(self):\n        self._stopped = True\n\n    def set_main_event_loop(self, loop):\n        self._main_loop = loop\n\n    def get_event_loop(self):\n        return self._loop\n\n    async def main(self):\n        async_q = self._queue.async_q\n        manager = self._manager\n        main_loop = self._main_loop\n        while not (self._stopped and async_q.empty()):\n            try:\n                event = async_q.get_nowait()\n            except asyncio.QueueEmpty:\n                pass\n            else:\n                coros = manager.get(event)\n                for coro in coros:\n                    asyncio.run_coroutine_threadsafe(\n                        coro(event),\n                        main_loop\n                    )\n                async_q.task_done()\n            await asyncio.sleep(0.0001)  # let other coroutines work\n\n\nclass _Events(AbstractAsyncContextManager):\n    __slots__ = (\n        '_queue',\n    )\n\n    _sleep = 0.001\n\n    def __init__(self, worker, sleep: float = None):\n        self._queue = worker.queue\n\n        if sleep is not None:\n            self._sleep = sleep\n\n    async def publish(self, event: Event):\n        future = asyncio.run_coroutine_threadsafe(\n            self._queue.put(event),\n            worker.get_event_loop()\n        )\n        future.result()  # wait for the event to be saved in the queue\n        await asyncio.sleep(self._sleep)  # let other coroutines work\n\n    async def __aexit__(self, *args, **kwargs):\n        return None\n\n\nmanager = _Manager()\nregister = manager.register\nworker = _Worker(manager)\nevents = _Events(worker)\n\n\ndef start(loop):\n    worker.set_main_event_loop(loop)\n    worker.start()\n\n\ndef stop():\n    worker.stop()\n    worker.join()\n",
+        "examples/main.py": "import asyncio\nimport random\n\nfrom dataclasses import dataclass\n\nimport aioevents\n\n\n@dataclass\nclass SimpleEvent(aioevents.Event):\n    payload: str\n\n\n@aioevents.manager.register(SimpleEvent)\nasync def event_hadler(event: aioevents.Event):\n    print(f\"recieved: {event}\")\n\n\nevents_num = 5000\n\n\nasync def one():\n    async with aioevents.events as events:\n        for i in range(events_num):\n            event = SimpleEvent(str(i))\n            print(f'sending: {event}')\n            await events.publish(event)\n            # await asyncio.sleep(random.random())\n        await events.publish(SimpleEvent(\"last payload from one\"))\n\n\nasync def two():\n    async with aioevents.events as events:\n        for i in range(events_num, events_num * 2):\n            event = SimpleEvent(str(i))\n            print(f'sending: {event}')\n            await events.publish(event)\n            # await asyncio.sleep(random.random())\n        await events.publish(SimpleEvent(\"last payload from two\"))\n\n\nasync def main():\n    aioevents.start(asyncio.get_event_loop())\n\n    await asyncio.gather(one(), two())\n\n    print('stopping worker')\n    aioevents.stop()\n\n    # wait for all coroutines\n    await asyncio.sleep(1)\n\n\nif __name__ == \"__main__\":\n    asyncio.run(main())\n",
+        "setup.py": "from setuptools import setup, find_packages\n\nsetup(\n    packages=find_packages(),\n    python_requires='>=3.6',\n)\n",
+        "tests/test_aioevents.py": "import asyncio\n\nfrom concurrent.futures import Future\n\nfrom unittest import mock\n\nimport pytest\n\nimport janus\n\nfrom aioevents import (\n    Event,\n\n    _Manager,\n    _Worker,\n    _Events,\n)\n\n\nclass QueueMock(janus.Queue):\n    pass\n\n\nclass AsyncQueueMock:\n    pass\n\n\n@pytest.fixture\ndef loop():\n    return asyncio.get_event_loop()\n\n\n@pytest.fixture\ndef manager():\n    manager = _Manager()\n    yield manager\n    manager.clear()\n\n\n@pytest.fixture\ndef queue():\n    mocked_queue = mock.MagicMock(spec=QueueMock)\n\n    class async_q:\n        _q = list()\n\n        def put(self, e):\n            self._q.append(e)\n\n        def empty(self):\n            return len(self._q) <= 0\n\n        def get_nowait(self):\n            try:\n                return self._q[0]\n            except IndexError:\n                raise asyncio.QueueEmpty\n\n        def task_done(self):\n            try:\n                del self._q[0]\n            except IndexError:\n                pass\n\n    mocked_queue.async_q = async_q()\n\n    return mocked_queue\n\n\n@pytest.fixture\ndef worker(manager, loop, queue):\n    worker = _Worker(manager)\n    worker._queue = queue\n    worker.set_main_event_loop(loop)\n    yield worker\n\n\n@pytest.fixture\ndef events(worker):\n    return _Events(worker)\n\n\nclass TestManager:\n    def test_register_should_bind_event_to_handler(self, manager):\n        \"\"\"\n        it should bind event to handler\n        \"\"\"\n\n        def handler(event):\n            pass\n\n        manager.register(Event)(handler)\n\n        assert Event in manager._handlers\n        assert manager._handlers[Event] == [handler]\n\n    def test_register_should_bind_events_to_handler(self, manager):\n        \"\"\"\n        it should bind collection of events to handler\n        \"\"\"\n\n        def handler1(event):\n            pass\n\n        def handler2(event):\n            pass\n\n        manager.register(Event)(handler1)\n        manager.register(Event)(handler2)\n\n        assert Event in manager._handlers\n        assert manager._handlers[Event] == [handler1, handler2]\n\n    def test_register_with_different_events(self, manager):\n        \"\"\"\n        it should bind different events to different handlers\n        \"\"\"\n\n        def handler1(event):\n            pass\n\n        def handler2(event):\n            pass\n\n        class OtherEvent(Event):\n            pass\n\n        manager.register(Event)(handler1)\n        manager.register(OtherEvent)(handler2)\n\n        assert manager._handlers[Event] == [handler1]\n        assert manager._handlers[OtherEvent] == [handler2]\n\n    def test_get_should_return_list_of_handlers(self, manager):\n        \"\"\"\n        it should return list of handlers\n        \"\"\"\n\n        def handler(event):\n            pass\n\n        manager.register(Event)(handler)\n\n        assert manager.get(Event) == [handler]\n        assert manager.get(Event()) == [handler]\n\n\nclass TestWorker:\n    @pytest.mark.asyncio\n    async def test_should_call_handler_with_consumed_event_in_another_loop(\n        self,\n        loop,\n        manager,\n        worker,\n        events,\n    ):\n        \"\"\"\n        it should call handler with consumed event in another event-loop\n        \"\"\"\n\n        @manager.register(Event)\n        def handler(event):\n            pass\n\n        queue = worker.queue\n        queue.put(Event)\n        worker._stopped = True\n\n        expected = [mock.call(None, loop)]\n\n        with mock.patch('aioevents.asyncio.run_coroutine_threadsafe') as m_run:\n            await worker.main()\n            assert m_run.mock_calls == expected\n\n    @pytest.mark.asyncio\n    async def test_should_stop_on_signal(self, worker):\n        \"\"\"\n        it should stop when the stop signal has been sent and queue is empty\n        \"\"\"\n\n        worker.start()\n        worker.stop()\n        worker.join()\n\n        assert not worker.is_alive()\n\n\nclass TestEvents:\n    @pytest.mark.asyncio\n    async def test_should_publish_event_to_queue(self, events, worker):\n        \"\"\"\n        it should publish event to the queue\n        \"\"\"\n\n        expected = [mock.call(None, worker._loop)]\n        future = Future()\n        future.set_result(None)\n\n        with mock.patch('aioevents.asyncio.run_coroutine_threadsafe') as m_run:\n            m_run.return_value = future\n\n            await events.publish(Event)\n\n            assert m_run.mock_calls == expected\n\n        assert not worker.queue.empty()\n        assert worker.queue.get_nowait() == Event\n"
+      }
+    },
+    "head": {
+      "files": {
+        "aioevents/__init__.py": "import asyncio\nimport sys\nimport threading\n\nfrom collections import defaultdict, abc\n\nif (3, 5) <= sys.version_info < (3, 7):\n    from typing import AsyncContextManager as AbstractAsyncContextManager\nelse:\n    from contextlib import AbstractAsyncContextManager\n\nfrom dataclasses import dataclass\nfrom functools import wraps\nfrom typing import (\n    Callable,\n    DefaultDict,\n    List,\n    Optional,\n    Sequence,\n    Type,\n    Union,\n)\n\nimport janus\n\n\n__all__ = (\n    \"Event\",\n\n    \"events\",\n    \"manager\",\n    \"worker\",\n)\n\n__VERSION__ = \"0.0.3\"\n\n\n@dataclass\nclass Event:\n    pass\n\n\nTEvent = Type[Event]\n\n\nclass _Manager:\n    __slots__ = (\n        '_events',\n    )\n    _handlers: DefaultDict[TEvent, List[Callable]] = defaultdict(list)\n\n    def register(self, events: Union[TEvent, Sequence[TEvent]], **kwargs):\n        if not isinstance(events, abc.Sequence):\n            self._events: Sequence[TEvent] = (events,)\n        else:\n            self._events: Sequence[TEvent] = events\n\n        def deco(func: Callable) -> Callable:\n            for event in self._events:\n                self._handlers[event].append(func)\n\n            @wraps(func)\n            def wrapper(*fargs, **fkwargs) -> Callable:\n                return func(*fargs, **fkwargs)\n\n            return wrapper\n\n        return deco\n\n    def clear(self, events: Optional[Union[TEvent, Sequence[TEvent]]] = None):\n        _events: Sequence[TEvent] = tuple()\n\n        if events is None:\n            _events = tuple(self._handlers.keys())\n        elif not isinstance(events, abc.Sequence):\n            _events = (events,)\n        else:\n            _events = events\n\n        for event in _events:\n            del self._handlers[event]\n\n    def get(self, event: Event) -> List[Callable]:\n        if not isinstance(event, type):\n            return self._handlers[event.__class__]\n        return self._handlers[event]\n\n\nclass _Worker(threading.Thread):\n    __slots__ = (\n        '_main_loop',\n        '_manager',\n        '_stopped',\n    )\n    _loop = asyncio.new_event_loop()\n    _queue: janus.Queue = janus.Queue(loop=_loop)\n\n    def __init__(self, manager, *args, **kwargs):\n        super().__init__(*args, **kwargs)\n\n        self._manager = manager\n        self._stopped = False\n        self._main_loop = None\n\n    @property\n    def queue(self):\n        return self._queue.async_q\n\n    def run(self):\n        self._loop.run_until_complete(self.main())\n\n        self._loop.close()\n\n    def stop(self):\n        self._stopped = True\n\n    def set_main_event_loop(self, loop):\n        self._main_loop = loop\n\n    def get_event_loop(self):\n        return self._loop\n\n    async def main(self):\n        async_q = self._queue.async_q\n        manager = self._manager\n        main_loop = self._main_loop\n        while not (self._stopped and async_q.empty()):\n            try:\n                event = async_q.get_nowait()\n            except asyncio.QueueEmpty:\n                pass\n            else:\n                coros = manager.get(event)\n                for coro in coros:\n                    asyncio.run_coroutine_threadsafe(\n                        coro(event),\n                        main_loop\n                    )\n                async_q.task_done()\n            await asyncio.sleep(0.01)  # let other coroutines work\n\n\nclass _Events(AbstractAsyncContextManager):\n    __slots__ = (\n        '_queue',\n    )\n\n    _sleep = 0.001\n\n    def __init__(self, worker, sleep: float = None):\n        self._queue = worker.queue\n\n        if sleep is not None:\n            self._sleep = sleep\n\n    async def publish(self, event: Event):\n        future = asyncio.run_coroutine_threadsafe(\n            self._queue.put(event),\n            worker.get_event_loop()\n        )\n        future.result()  # wait for the event to be saved in the queue\n        await asyncio.sleep(self._sleep)  # let other coroutines work\n\n    async def __aexit__(self, *args, **kwargs):\n        return None\n\n\nmanager = _Manager()\nregister = manager.register\nworker = _Worker(manager)\nevents = _Events(worker)\n\n\ndef start(loop):\n    worker.set_main_event_loop(loop)\n    worker.start()\n\n\ndef stop():\n    worker.stop()\n    worker.join()\n",
+        "examples/main.py": "import asyncio\nimport random\n\nfrom dataclasses import dataclass\n\nimport aioevents\n\n\n@dataclass\nclass SimpleEvent(aioevents.Event):\n    payload: str\n\n\n@aioevents.manager.register(SimpleEvent)\nasync def event_hadler(event: aioevents.Event):\n    print(f\"recieved: {event}\")\n\n\nevents_num = 5000\n\n\nasync def one():\n    async with aioevents.events as events:\n        for i in range(events_num):\n            event = SimpleEvent(str(i))\n            print(f'sending: {event}')\n            await events.publish(event)\n            # await asyncio.sleep(random.random())\n        await events.publish(SimpleEvent(\"last payload from one\"))\n\n\nasync def two():\n    async with aioevents.events as events:\n        for i in range(events_num, events_num * 2):\n            event = SimpleEvent(str(i))\n            print(f'sending: {event}')\n            await events.publish(event)\n            # await asyncio.sleep(random.random())\n        await events.publish(SimpleEvent(\"last payload from two\"))\n\n\nasync def main():\n    aioevents.start(asyncio.get_event_loop())\n\n    await asyncio.gather(one(), two())\n\n    print('stopping worker')\n    aioevents.stop()\n\n    # wait for all coroutines\n    await asyncio.sleep(1)\n\n\nif __name__ == \"__main__\":\n    asyncio.run(main())\n",
+        "setup.py": "from setuptools import setup, find_packages\n\nsetup(\n    packages=find_packages(),\n    python_requires='>=3.6',\n)\n",
+        "tests/test_aioevents.py": "import asyncio\n\nfrom concurrent.futures import Future\n\nfrom unittest import mock\n\nimport pytest\n\nimport janus\n\nfrom aioevents import (\n    Event,\n\n    _Manager,\n    _Worker,\n    _Events,\n)\n\n\nclass QueueMock(janus.Queue):\n    pass\n\n\nclass AsyncQueueMock:\n    pass\n\n\n@pytest.fixture\ndef loop():\n    return asyncio.get_event_loop()\n\n\n@pytest.fixture\ndef manager():\n    manager = _Manager()\n    yield manager\n    manager.clear()\n\n\n@pytest.fixture\ndef queue():\n    mocked_queue = mock.MagicMock(spec=QueueMock)\n\n    class async_q:\n        _q = list()\n\n        def put(self, e):\n            self._q.append(e)\n\n        def empty(self):\n            return len(self._q) <= 0\n\n        def get_nowait(self):\n            try:\n                return self._q[0]\n            except IndexError:\n                raise asyncio.QueueEmpty\n\n        def task_done(self):\n            try:\n                del self._q[0]\n            except IndexError:\n                pass\n\n    mocked_queue.async_q = async_q()\n\n    return mocked_queue\n\n\n@pytest.fixture\ndef worker(manager, loop, queue):\n    worker = _Worker(manager)\n    worker._queue = queue\n    worker.set_main_event_loop(loop)\n    yield worker\n\n\n@pytest.fixture\ndef events(worker):\n    return _Events(worker)\n\n\nclass TestManager:\n    def test_register_should_bind_event_to_handler(self, manager):\n        \"\"\"\n        it should bind event to handler\n        \"\"\"\n\n        def handler(event):\n            pass\n\n        manager.register(Event)(handler)\n\n        assert Event in manager._handlers\n        assert manager._handlers[Event] == [handler]\n\n    def test_register_should_bind_events_to_handler(self, manager):\n        \"\"\"\n        it should bind collection of events to handler\n        \"\"\"\n\n        def handler1(event):\n            pass\n\n        def handler2(event):\n            pass\n\n        manager.register(Event)(handler1)\n        manager.register(Event)(handler2)\n\n        assert Event in manager._handlers\n        assert manager._handlers[Event] == [handler1, handler2]\n\n    def test_register_with_different_events(self, manager):\n        \"\"\"\n        it should bind different events to different handlers\n        \"\"\"\n\n        def handler1(event):\n            pass\n\n        def handler2(event):\n            pass\n\n        class OtherEvent(Event):\n            pass\n\n        manager.register(Event)(handler1)\n        manager.register(OtherEvent)(handler2)\n\n        assert manager._handlers[Event] == [handler1]\n        assert manager._handlers[OtherEvent] == [handler2]\n\n    def test_get_should_return_list_of_handlers(self, manager):\n        \"\"\"\n        it should return list of handlers\n        \"\"\"\n\n        def handler(event):\n            pass\n\n        manager.register(Event)(handler)\n\n        assert manager.get(Event) == [handler]\n        assert manager.get(Event()) == [handler]\n\n\nclass TestWorker:\n    @pytest.mark.asyncio\n    async def test_should_call_handler_with_consumed_event_in_another_loop(\n        self,\n        loop,\n        manager,\n        worker,\n        events,\n    ):\n        \"\"\"\n        it should call handler with consumed event in another event-loop\n        \"\"\"\n\n        @manager.register(Event)\n        def handler(event):\n            pass\n\n        queue = worker.queue\n        queue.put(Event)\n        worker._stopped = True\n\n        expected = [mock.call(None, loop)]\n\n        with mock.patch('aioevents.asyncio.run_coroutine_threadsafe') as m_run:\n            await worker.main()\n            assert m_run.mock_calls == expected\n\n    @pytest.mark.asyncio\n    async def test_should_stop_on_signal(self, worker):\n        \"\"\"\n        it should stop when the stop signal has been sent and queue is empty\n        \"\"\"\n\n        worker.start()\n        worker.stop()\n        worker.join()\n\n        assert not worker.is_alive()\n\n\nclass TestEvents:\n    @pytest.mark.asyncio\n    async def test_should_publish_event_to_queue(self, events, worker):\n        \"\"\"\n        it should publish event to the queue\n        \"\"\"\n\n        expected = [mock.call(None, worker._loop)]\n        future = Future()\n        future.set_result(None)\n\n        with mock.patch('aioevents.asyncio.run_coroutine_threadsafe') as m_run:\n            m_run.return_value = future\n\n            await events.publish(Event)\n\n            assert m_run.mock_calls == expected\n\n        assert not worker.queue.empty()\n        assert worker.queue.get_nowait() == Event\n"
+      }
+    }
+  },
+  "license": "Apache-2.0",
+  "repository": "mpyatishev/aioevents",
+  "repository_url": "https://github.com/mpyatishev/aioevents",
+  "review_data": {
+    "base": {
+      "Pipfile": "[[source]]\nname = \"pypi\"\nurl = \"https://pypi.org/simple\"\nverify_ssl = true\n\n[dev-packages]\npytest = \"*\"\npytest-asyncio = \"*\"\npytest-pspec = \"*\"\nmypy = \"*\"\ncodecov = \"*\"\npytest-cov = \"*\"\n\n[packages]\njanus = \"*\"\n\n[requires]\npython_version = \"3.7\"\n",
+      "pytest.ini": "[pytest]\naddopts = --pspec\npspec_format = plaintext\n",
+      "requirements-dev.txt": "janus\n-e .\npytest\npytest-asyncio\npytest-pspec\nmypy\ncodecov\npytest-cov\n\n",
+      "setup.cfg": "[metadata]\nname = aioevents-ng\nversion = attr: aioevents.__VERSION__\ndescription = A simple library for managing events through an asynchronous queue\nlong_description = file: README.rst, CHANGELOG.rst\nlong_description_content_type = text/x-rst\nclassifiers = \n\tLicense :: OSI Approved :: Apache Software License\n\tIntended Audience :: Developers\n\tProgramming Language :: Python\n\tProgramming Language :: Python :: 3\n\tProgramming Language :: Python :: 3.6\n\tProgramming Language :: Python :: 3.7\n\tTopic :: Software Development :: Libraries\n\tFramework :: AsyncIO\nauthor = Maxim Pyatishev\nauthor_email = mpyatishev@gmail.com\nurl = https://github.com/mpyatishev/aioevents\n\n[options]\nzip_safe = False\ninstall_requires = janus\ntests_require =\n\tpytest\n\tpytest-asyncio\n\tpytest-cov\n\tpytest-pspec\n"
+    },
+    "head": {
+      "Pipfile": "[[source]]\nname = \"pypi\"\nurl = \"https://pypi.org/simple\"\nverify_ssl = true\n\n[dev-packages]\npytest = \"*\"\npytest-asyncio = \"*\"\npytest-pspec = \"*\"\nmypy = \"*\"\ncodecov = \"*\"\npytest-cov = \"*\"\n\n[packages]\njanus = \"*\"\n\n[requires]\npython_version = \"3.7\"\n",
+      "pytest.ini": "[pytest]\naddopts = --pspec\npspec_format = plaintext\n",
+      "requirements-dev.txt": "janus\n-e .\npytest\npytest-asyncio\npytest-pspec\nmypy\ncodecov\npytest-cov\n\n",
+      "setup.cfg": "[metadata]\nname = aioevents-ng\nversion = attr: aioevents.__VERSION__\ndescription = A simple library for managing events through an asynchronous queue\nlong_description = file: README.rst, CHANGELOG.rst\nlong_description_content_type = text/x-rst\nclassifiers = \n\tLicense :: OSI Approved :: Apache Software License\n\tIntended Audience :: Developers\n\tProgramming Language :: Python\n\tProgramming Language :: Python :: 3\n\tProgramming Language :: Python :: 3.6\n\tProgramming Language :: Python :: 3.7\n\tTopic :: Software Development :: Libraries\n\tFramework :: AsyncIO\nauthor = Maxim Pyatishev\nauthor_email = mpyatishev@gmail.com\nurl = https://github.com/mpyatishev/aioevents\n\n[options]\nzip_safe = False\ninstall_requires = janus\ntests_require =\n\tpytest\n\tpytest-asyncio\n\tpytest-cov\n\tpytest-pspec\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSAzNTRhMzY0MmUzYTQ5OWQ0NWU3MjFjYjY1NWVkNGY1ZThjMjNkOGU1CnBhcmVudCA5YTJlZTc1ZjllZDAwOTE1ZGI2ZTgyOWMxMGUxN2IyZjY5ZDc3Y2RkCmF1dGhvciBNYXggPG1weWF0aXNoZXZAZ21haWwuY29tPiAxNTU1NDAxNTU4ICswMzAwCmNvbW1pdHRlciBNYXggPG1weWF0aXNoZXZAZ21haWwuY29tPiAxNTU1NDAxNTU4ICswMzAwCgp1cGRhdGUgLnRyYXZpcy55bWwK",
+      "receipt": {
+        "commit": {
+          "message": "update .travis.yml\n",
+          "parents": [
+            {
+              "sha": "9a2ee75f9ed00915db6e829c10e17b2f69d77cdd"
+            }
+          ],
+          "sha": "41ba9db5c803272a15eaed8773d425a20534bf8f",
+          "tree": {
+            "sha": "354a3642e3a499d45e721cb655ed4f5e8c23d8e5"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "spdx": "Apache-2.0",
+          "text": "                                 Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets \"[]\"\n      replaced with your own identifying information. (Don't include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same \"printed page\" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright [yyyy] [name of copyright owner]\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n"
+        },
+        "source_sha256": {
+          "aioevents/__init__.py": "bafdc00c91b071ba05a059403daffff0b1159140ba068f89962772477f3b5a58",
+          "examples/main.py": "f8d9a71406c1482c4622fe2554ae1b02dae45ba8deef22b9ca574d9c3bf68369",
+          "setup.py": "ea4e595448a62be239d574e312ca2ffe70b9d3bb333b46ce76f00d9e60735ac2",
+          "tests/test_aioevents.py": "b557a2354225ec8fe34c6483917dd5ed39c787ca4a71c388b466add86cff362c"
+        },
+        "tree": {
+          "sha": "354a3642e3a499d45e721cb655ed4f5e8c23d8e5",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "894a44cc066a027465cd26d634948d56d13af9af",
+              "size": 1203,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "9c836d4b56954e9193d501086f4cb0824e1a5c44",
+              "size": 1262,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+              "size": 11357,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Pipfile",
+              "sha": "336306c5a2b351db93a50098e8488be73704fc3a",
+              "size": 245,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "58d5a2d3519a6f71589e9540dafa1eee76caf6ad",
+              "size": 1440,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "aioevents",
+              "sha": "87f6d7b5dfba80abc15208c002a1a6c3fc15dcfe",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "aioevents/__init__.py",
+              "sha": "2cd42b8429b563827bbdd7bc0b8347474f7dd73c",
+              "size": 4153,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples",
+              "sha": "5886c7f814e39ce91d2d5323be90fe08254208db",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/main.py",
+              "sha": "04076a330cffd2a7128b2ade649c73f4fe396092",
+              "size": 1245,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest.ini",
+              "sha": "f5f117a00d6b474b8cf5cb656c210777ef435934",
+              "size": 52,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-dev.txt",
+              "sha": "7c4dd41ee701b4436349e9a938fbbdbf3ada2cb7",
+              "size": 71,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "1894f4be11ce93fb46ea3f13c39800bb74fbdffa",
+              "size": 783,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "0e03128ccd6ad82189a2c2c57cccabe7c80b15b5",
+              "size": 113,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "4056fd5923649497ab1500af2f68f0a536d8d287",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_aioevents.py",
+              "sha": "a2976ba73ac9fd6eccf05afec9325185211bbfb1",
+              "size": 4381,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBjZGE3NGMyODZlZDllOGU2YzU3MGRlYzA4NDFlYjg4ZGM2M2M2NzhhCnBhcmVudCA0MWJhOWRiNWM4MDMyNzJhMTVlYWVkODc3M2Q0MjVhMjA1MzRiZjhmCmF1dGhvciBNYXggPG1weWF0aXNoZXZAZ21haWwuY29tPiAxNTU5MjA3MzM5ICswMzAwCmNvbW1pdHRlciBNYXggPG1weWF0aXNoZXZAZ21haWwuY29tPiAxNTU5MjA3MzM5ICswMzAwCgpmaXggZm9yIHVzZSB3aXRoIHV2bG9vcAo=",
+      "receipt": {
+        "commit": {
+          "message": "fix for use with uvloop\n",
+          "parents": [
+            {
+              "sha": "41ba9db5c803272a15eaed8773d425a20534bf8f"
+            }
+          ],
+          "sha": "9f7f2deb41a06be0cdc289085b55326b370f3b0c",
+          "tree": {
+            "sha": "cda74c286ed9e8e6c570dec0841eb88dc63c678a"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "spdx": "Apache-2.0",
+          "text": "                                 Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets \"[]\"\n      replaced with your own identifying information. (Don't include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same \"printed page\" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright [yyyy] [name of copyright owner]\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n"
+        },
+        "source_sha256": {
+          "aioevents/__init__.py": "ce10a5f4086c59e88bb61d3fed7243138cdad003ad88553669306cdf40f69fb2",
+          "examples/main.py": "f8d9a71406c1482c4622fe2554ae1b02dae45ba8deef22b9ca574d9c3bf68369",
+          "setup.py": "ea4e595448a62be239d574e312ca2ffe70b9d3bb333b46ce76f00d9e60735ac2",
+          "tests/test_aioevents.py": "b557a2354225ec8fe34c6483917dd5ed39c787ca4a71c388b466add86cff362c"
+        },
+        "tree": {
+          "sha": "cda74c286ed9e8e6c570dec0841eb88dc63c678a",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "894a44cc066a027465cd26d634948d56d13af9af",
+              "size": 1203,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "9c836d4b56954e9193d501086f4cb0824e1a5c44",
+              "size": 1262,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+              "size": 11357,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Pipfile",
+              "sha": "336306c5a2b351db93a50098e8488be73704fc3a",
+              "size": 245,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "58d5a2d3519a6f71589e9540dafa1eee76caf6ad",
+              "size": 1440,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "aioevents",
+              "sha": "47edad6a85a3e6f8453706b5ee7272b3a890cf36",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "aioevents/__init__.py",
+              "sha": "d4143d18bd9eebb1f211ceba3bfc18dbcf54f2ef",
+              "size": 4151,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples",
+              "sha": "5886c7f814e39ce91d2d5323be90fe08254208db",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/main.py",
+              "sha": "04076a330cffd2a7128b2ade649c73f4fe396092",
+              "size": 1245,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest.ini",
+              "sha": "f5f117a00d6b474b8cf5cb656c210777ef435934",
+              "size": 52,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-dev.txt",
+              "sha": "7c4dd41ee701b4436349e9a938fbbdbf3ada2cb7",
+              "size": 71,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "1894f4be11ce93fb46ea3f13c39800bb74fbdffa",
+              "size": 783,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "0e03128ccd6ad82189a2c2c57cccabe7c80b15b5",
+              "size": 113,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "4056fd5923649497ab1500af2f68f0a536d8d287",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_aioevents.py",
+              "sha": "a2976ba73ac9fd6eccf05afec9325185211bbfb1",
+              "size": 4381,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

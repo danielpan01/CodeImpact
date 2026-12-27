@@ -1,6 +1,6 @@
 # Build plan and portfolio strategy
 
-## Active roadmap — updated December 26, 2026
+## Active roadmap — updated December 27, 2026
 
 **Recommendation accuracy is the current priority.** Milestones 1–6 match their
 implemented technical scope, including local deployment preparation. Live hosting
@@ -577,46 +577,58 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     The [workspace](DASHBOARD_REVIEW.md#lifecycle-comparison) now exposes
     the assumptions, prior fallback, operation sites and rank changes.
 
-### Next decisions after lifecycle flow
+80. **Implemented safe lifecycle proofs and bounded pytest configuration offline.**
+    [Safe runner v1](../datasets/safe-runner-v1/README.md) starts at PR #177.
+    Authored probes exposed incorrect private receiver identity, unstable
+    autouse order and statement-level evidence for skipped operands. The
+    [corrections](../datasets/safe-runner-v1/SAFETY.md) preserved all seven
+    affected historical certificates. Runner eligibility advanced all
+    23 targeted misses. Three gained bilateral setup evidence and the
+    other 20 still lack delivery or expression proof. Four existing
+    recommendations gained stronger evidence. The six new projects tied
+    all references at every budget. The [first resource trial](../datasets/safe-runner-v1/PERFORMANCE.md)
+    passed the limits against all 13 references. The worst median increases
+    were 21.332% for python-aioretry, 17.378% for Riprova and 0.474% for
+    Traitlets. Peak RSS rose by at most 8.25 MiB. Keep production unchanged.
 
-**Fix the [post-freeze counterexamples](../datasets/lifecycle-flow-v1/SAFETY.md)
-before broadening the proof grammar.** Preserve declaring-class identity,
-decline unordered setup where it matters and prove the edited operand
-before claiming expression reach. Version these corrections separately.
+### Next decisions after safe runner
 
-1. **Investigate transfer before adding more adapters.** All 454 cases
-   are now development material. Use the [exact omissions and fallbacks](../datasets/lifecycle-flow-v1/CHANGES.md)
-   to separate absence of a dependency, inability to resolve the
-   receiver and missing proof of branch entry. Prioritize the earliest
-   shared obstruction on several independent projects. Preserve the first
-   unfavorable result and the comparison engine identities.
-2. **Expand receiver and argument flow one obligation at a time.** Follow
-   stored aliases through registration and distinguish callable selection
-   from delivery. Require an unaffected sibling and a nontrivial
-   adversarial example. Keep unsupported async scheduling and external
-   I/O explicit. Seek independent examples for returned closures,
-   the conditional driver and annotation-specific fields.
-3. **Validate precision independently.** Review the disputed tuple
-   adapter and the new uncertain judgments separately. Record any new
-   review as a versioned sensitivity analysis. Keep the unmodified oracle
-   for regression comparisons. Require a complete independent-path audit
-   before extending the three exclusion rules.
-4. **Protect runtime and evidence quality.** Profile the cold index,
-   inherited isolation and verification separately. Check the original
-   resource limits against every reference. A faster alternative still
-   needs identical orders and evidence. Check a future version on a quiet
-   host without suspend events.
-5. **Repeat prospectively.** Freeze new independent changes, draft
-   labels, references and rules before prediction. Require a strict
-   common-cell affected gain, unchanged protections and all remaining
-   [release gates](../datasets/lifecycle-flow-v1/RELEASE.md). A replicated
-   precision gain is useful evidence but does not replace this policy.
-   Any production proposal requires separate owner review.
+**First move the [post-freeze vetoes](../datasets/safe-runner-v1/REVIEW.md)
+into the next version's inference.** Reject unscheduled coroutine delivery
+and competing imported class construction before granting precision.
+Keep the frozen counterexamples reproducible.
+
+1. **Model explicit plugin activation and proxy construction separately.**
+   All 460 cases are now development data. Fourteen of the latest 21 misses
+   involve one plugin. Prove activation, request, fixture body, receiver
+   and the first encode before lock rejection. Protect the duplicate-name
+   bypass. Verify the distinction in a second project before judging
+   transfer. Do not globally accept coverage or plugin flags.
+2. **Investigate framework prerequisites.** Seventeen serializer misses
+   need Django bootstrap, DRF field construction and a paired proof for
+   comprehension versus list construction. Six new registration misses
+   need import-time application setup and template provenance. Three feed
+   tests need generator consumption up to request construction. Keep
+   scheduling, response delivery and external files separate.
+3. **Require independent precision evidence.** Review the six Django
+   authentication fallbacks, disputed iterable judgment and uncertain
+   cases as separate sensitivity work. Preserve every frozen label. A
+   known control branch cannot close independent initialization and
+   setup paths on its own.
+4. **Profile end-to-end cost.** Request-local scope preparation saved
+   calls but increased independent verification time in the diagnostic.
+   Keep unoptimized reconstruction, exact output comparisons and all
+   reference-specific limits. Check the long tail on a dedicated host
+   before drawing conclusions about latency on a shared laptop.
+5. **Repeat prospectively.** Seek genuinely independent examples of
+   supported runner options and a reaching setup prefix. The first six
+   had no such example. Require the [same common-cell gain and protections](../datasets/safe-runner-v1/RELEASE.md)
+   and owner approval before considering production.
 
 ### Next accuracy milestones by observed reach
 
 The following is the prior ordering from the semantic-flow release.
-Item 79 and the decisions above supersede it where they overlap.
+Items 79–80 and the decisions above supersede it where they overlap.
 
 1. **Model fixture results, setup and callback identity.** Start with
    a fixture that returns a local callable, its captured bindings and
