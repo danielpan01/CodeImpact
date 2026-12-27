@@ -1,0 +1,463 @@
+{
+  "change_url": "https://github.com/pohmelie/pytest-automock/commit/ce9a4aa574191b7e66d631ae0e0a2d51601e583e",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_automock.py::test_bad_attribute",
+        "tests/test_automock.py::test_broken_memory",
+        "tests/test_automock.py::test_debug",
+        "tests/test_automock.py::test_exception",
+        "tests/test_automock.py::test_function_mock",
+        "tests/test_automock.py::test_lock",
+        "tests/test_automock.py::test_missed_key",
+        "tests/test_automock.py::test_multiple_instance",
+        "tests/test_automock.py::test_out_of_sequence",
+        "tests/test_automock.py::test_simple",
+        "tests/test_plugin.py::test_automock_sync",
+        "tests/test_plugin.py::test_defaults",
+        "tests/test_plugin.py::test_names_collision",
+        "tests/test_plugin.py::test_remove",
+        "tests/test_plugin.py::test_target_variants"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 15,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_automock.py::test_bad_attribute",
+        "tests/test_automock.py::test_broken_memory",
+        "tests/test_automock.py::test_debug",
+        "tests/test_automock.py::test_exception",
+        "tests/test_automock.py::test_function_mock",
+        "tests/test_automock.py::test_lock",
+        "tests/test_automock.py::test_missed_key",
+        "tests/test_automock.py::test_multiple_instance",
+        "tests/test_automock.py::test_out_of_sequence",
+        "tests/test_automock.py::test_simple",
+        "tests/test_plugin.py::test_automock_sync",
+        "tests/test_plugin.py::test_defaults",
+        "tests/test_plugin.py::test_names_collision",
+        "tests/test_plugin.py::test_remove",
+        "tests/test_plugin.py::test_target_variants"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 15,
+      "unparseable_files": []
+    }
+  },
+  "id": "safe_encode",
+  "inputs": {
+    "base": {
+      "files": {
+        "pytest_automock/__init__.py": "# flake8: noqa\n\nfrom .mock import *\n\n__version__ = \"0.9.0\"\nversion = tuple(map(int, __version__.split(\".\")))\n",
+        "pytest_automock/mock.py": "import gzip\nimport inspect\nimport itertools\nimport pickle\nfrom enum import Enum\nfrom functools import partial\nfrom typing import Any, Callable, Dict, Optional\n\n__all__ = (\n    \"automock\",\n    \"AutoMockException\",\n    \"default_decode\",\n    \"default_encode\",\n    \"Call\",\n)\n\n\nclass AutoMockException(Exception):\n    pass\n\n\nclass _CallType(Enum):\n    sync = \"sync\"\n    async_ = \"async\"\n\n\ndef default_encode(v: Any) -> bytes:\n    return gzip.compress(pickle.dumps(v))\n\n\ndef default_decode(b: bytes) -> Any:\n    return pickle.loads(gzip.decompress(b))\n\n\nclass Call:\n    def __init__(self,\n                 instance_index: int,\n                 call_index: int,\n                 method: str,\n                 request: bytes,\n                 type: Optional[_CallType] = None,\n                 response: Optional[bytes] = None,\n                 is_exception: bool = False,\n                 encode: Callable[[Any], bytes] = default_encode,\n                 decode: Callable[[bytes], Any] = default_decode):\n        self.instance_index = instance_index\n        self.call_index = call_index\n        self.method = method\n        self.request = request\n        self.type = type\n        self.response = response\n        self.is_exception = is_exception\n        self.encode = encode\n        self.decode = decode\n\n    @property\n    def key(self):\n        return self.instance_index, self.call_index\n\n    @property\n    def args(self):\n        args, _ = self.decode(self.request)\n        return args\n\n    @property\n    def kwargs(self):\n        _, kwargs = self.decode(self.request)\n        return kwargs\n\n    @property\n    def result(self):\n        return self.decode(self.response)\n\n    def __repr__(self):\n        return f\"{self.__class__.__name__}(instance_index={self.instance_index}, call_index={self.call_index}, \" \\\n               f\"method={self.method})\"\n\n\ndef automock(factory: Callable, *,\n             memory: Dict,\n             locked: bool = True,\n             encode: Callable[[Any], bytes] = default_encode,\n             decode: Callable[[bytes], Any] = default_decode,\n             debug: Optional[Callable[[Dict, Call, Optional[Call]], None]] = None):\n    counter = itertools.count()\n    if inspect.isfunction(factory) or inspect.isbuiltin(factory):\n        factory = partial(_FunctionAsClass, factory)\n        return _Proxy(memory, counter, factory, locked, encode, decode, debug)\n    return partial(_Proxy, memory, counter, factory, locked, encode, decode, debug)\n\n\nclass _FunctionAsClass:\n\n    def __init__(self, f):\n        self._f = f\n\n    def __call__(self, *args, **kwargs):\n        return self._f(*args, **kwargs)\n\n\nclass _Proxy:\n\n    def __init__(self, memory, counter, factory, locked, encode, decode, debug, *args, **kwargs):\n        self.__memory = memory\n        self.__instance_index = next(counter)\n        self.__counter = itertools.count()\n        self.__instance = None\n        self.__locked = locked\n        self.__encode = encode\n        self.__decode = decode\n        if debug == \"pdb\":\n            debug = self.__pdb_debug\n        self.__debug = debug\n        call = self.__build_call(\"__init__\", args, kwargs)\n        if call.key in self.__memory:\n            self.__compare_request_with_saved(call)\n        else:\n            self.__check_if_can_call(call)\n            self.__instance = factory(*args, **kwargs)\n            call.type = _CallType.sync\n            self.__memory[call.key] = call\n\n    def __build_call(self, method, args, kwargs):\n        request = self.__encode((args, kwargs))\n        return Call(self.__instance_index, next(self.__counter), method, request,\n                    encode=self.__encode, decode=self.__decode)\n\n    @staticmethod\n    def __pdb_debug(memory: Dict, call_wanted: Call, call_saved: Optional[Call] = None):\n        import pdb\n        pdb.set_trace()\n\n    def __invoke_debug(self, call_wanted: Call, call_saved: Optional[Call] = None):\n        if self.__debug is not None:\n            self.__debug(self.__memory, call_wanted, call_saved)\n\n    def __compare_request_with_saved(self, call_wanted: Call) -> Call:\n        call_saved = self.__memory[call_wanted.key]\n        if (call_wanted.method, call_wanted.request) == (call_saved.method, call_saved.request):\n            return call_saved\n        self.__invoke_debug(call_wanted, call_saved)\n        raise AutoMockException(f\"Requested broken call:\\n\"\n                                f\"Wanted: {call_wanted.method}, {call_wanted.args}, {call_wanted.kwargs}\\n\"\n                                f\"Saved:  {call_saved.method}, {call_saved.args}, {call_saved.kwargs}\")\n\n    def __check_if_can_call(self, call: Call):\n        if self.__locked:\n            self.__invoke_debug(call)\n            raise AutoMockException(f\"Mock is locked, but {call!r} wanted, there is no such \"\n                                    f\"instance and call indexes pair in memory\")\n\n    def __resolve_method(self, name):\n        def wrapper(*args, **kwargs):\n            call_wanted = self.__build_call(name, args, kwargs)\n            if call_wanted.key in self.__memory:\n                call_saved = self.__compare_request_with_saved(call_wanted)\n                if call_saved.type == _CallType.async_:\n                    return self.__resolve_async(call_saved)\n                elif call_saved.type == _CallType.sync:\n                    return self.__resolve_sync(call_saved)\n                else:\n                    self.__invoke_debug(call_wanted, call_saved)\n                    raise AutoMockException(f\"Unknown call type {call_saved}\")\n            if self.__instance is None:\n                self.__invoke_debug(call_wanted)\n                calls = sorted(self.__memory.values(), key=lambda c: c.key)\n                raise AutoMockException(f\"Missed call {call_wanted} in mock sequence {calls}\")\n            self.__check_if_can_call(call_wanted)\n            attr = getattr(self.__instance, call_wanted.method)\n            if inspect.iscoroutinefunction(attr):\n                return self.__resolve_async(call_wanted)\n            elif inspect.ismethod(attr):\n                return self.__resolve_sync(call_wanted)\n            else:\n                self.__invoke_debug(call_wanted)\n                raise AutoMockException(f\"Unsupported attribute {call_wanted.method} {attr}\")\n        return wrapper\n\n    async def __resolve_async(self, call: Call, *, coroutine=None):\n        call.type = _CallType.async_\n        if call.key not in self.__memory:\n            f = getattr(self.__instance, call.method)\n            try:\n                if coroutine is None:\n                    value = await f(*call.args, **call.kwargs)\n                else:\n                    value = await coroutine\n            except Exception as e:\n                call.response = self.__encode(e)\n                call.is_exception = True\n            else:\n                call.response = self.__encode(value)\n            self.__memory[call.key] = call\n        return self.__resolve_result(call)\n\n    def __resolve_sync(self, call: Call):\n        call.type = _CallType.sync\n        if call.key not in self.__memory:\n            f = getattr(self.__instance, call.method)\n            try:\n                value = f(*call.args, **call.kwargs)\n                if inspect.iscoroutine(value):\n                    return self.__resolve_async(call, coroutine=value)\n            except Exception as e:\n                call.response = self.__encode(e)\n                call.is_exception = True\n            else:\n                call.response = self.__encode(value)\n            self.__memory[call.key] = call\n        return self.__resolve_result(call)\n\n    def __resolve_result(self, call: Call):\n        if call.is_exception:\n            raise call.result\n        return call.result\n\n    def __getattr__(self, name):\n        return self.__resolve_method(name)\n\n    def __call__(self, *args, **kwargs):\n        return self.__getattr__(\"__call__\")(*args, **kwargs)\n",
+        "pytest_automock/plugin.py": "import contextlib\nimport importlib\nfrom pathlib import Path\nfrom typing import Any, Callable, Dict, Optional, Union\n\nimport pytest\n\nfrom .mock import default_decode, default_encode, Call\nfrom .mock import automock as automock_implementation\n\n\ndef pytest_addoption(parser):\n    parser.addoption(\"--automock-unlocked\", action=\"store_true\", default=False,\n                     help=\"Unlock automock plugin storage and actual calls\")\n    parser.addoption(\"--automock-remove\", action=\"store_true\", default=False,\n                     help=\"Remove appropriate existing mock before each test\")\n\n\n@pytest.fixture(scope=\"session\")\ndef automock_unlocked(request):\n    return request.config.getoption(\"--automock-unlocked\")\n\n\n@pytest.fixture(scope=\"session\")\ndef automock_remove(request):\n    return request.config.getoption(\"--automock-remove\")\n\n\n@pytest.fixture\ndef automock(request, monkeypatch, automock_unlocked, automock_remove):\n    @contextlib.contextmanager\n    def automocker(*targets,\n                   storage: Union[str, Path] = \"tests/mocks\",\n                   override_name: Optional[str] = None,\n                   unlocked: Optional[bool] = None,\n                   remove: Optional[bool] = None,\n                   encode: Callable[[Any], bytes] = default_encode,\n                   decode: Callable[[bytes], Any] = default_decode,\n                   debug: Optional[Callable[[Dict, Call, Optional[Call]], None]] = None):\n        if unlocked is None:\n            unlocked = automock_unlocked\n        if remove is None:\n            remove = automock_remove\n        with monkeypatch.context() as m:\n            memories = {}\n            for target in targets:\n                if isinstance(target, tuple):\n                    obj, name = target\n                elif isinstance(target, str):\n                    module_name, name = target.rsplit(\".\", maxsplit=1)\n                    obj = importlib.import_module(module_name)\n                else:\n                    raise TypeError(f\"Expect tuple of (obj, name) or string-path, got {target!r}\")\n                filename = override_name or name\n                p = Path(storage).joinpath(request.node.name, obj.__name__, filename)\n                if p in memories:\n                    raise RuntimeError(f\"Mock with path {p} already exist\")\n                if remove and p.exists():\n                    p.unlink()\n                memory = {}\n                if p.exists():\n                    memory = decode(p.read_bytes())\n                original = getattr(obj, name)\n                mocked = automock_implementation(\n                    original,\n                    memory=memory,\n                    locked=not unlocked,\n                    encode=encode,\n                    decode=decode,\n                    debug=debug,\n                )\n                m.setattr(obj, name, mocked)\n                memories[p] = memory\n            yield memories\n            if unlocked:\n                for p, memory in memories.items():\n                    p.parent.mkdir(parents=True, exist_ok=True)\n                    p.write_bytes(encode(memory))\n\n    return automocker\n",
+        "setup.py": "from setuptools import setup\n\n\nsetup()\n",
+        "tests/conftest.py": "from functools import partial\n\nimport pytest\n\n\n@pytest.fixture\ndef tmp_path_automock(automock, tmp_path):\n    return partial(automock, storage=tmp_path)\n",
+        "tests/test_automock.py": "import time\n\nimport pytest\nfrom pytest_automock import AutoMockException, automock\n\n\nclass TException(Exception):\n    def __init__(self):\n        self.time = time.perf_counter()\n\n\nclass T:\n\n    def __init__(self, x):\n        self.x = x\n\n    def some_sync(self, y):\n        return self.x + y\n\n    def some_sync2(self, y):\n        return self.x + y\n\n    async def some_async(self, y):\n        return self.x + y\n\n    def some_coro(self, y):\n        async def some():\n            return self.x + y\n        return some()\n\n    @staticmethod\n    def some_static_sync(x, y):\n        return x + y\n\n    @staticmethod\n    async def some_static_async(x, y):\n        return x + y\n\n    def some_exception_sync(self):\n        raise TException\n\n    async def some_exception_async(self):\n        raise TException\n\n    def side_sync(self):\n        return time.perf_counter()\n\n    @property\n    def some_property(self):\n        return\n\n\n@pytest.mark.asyncio\nasync def test_simple():\n    m = {}\n    t = automock(T, memory=m, locked=False)(1)\n    assert t.some_sync(1) == 2\n    assert await t.some_async(2) == 3\n    assert await t.some_coro(3) == 4\n    assert t.some_sync(1) == 2\n    assert t.some_sync(4) == 5\n    assert len(m) == 6\n\n    t = automock(None, memory=m, locked=True)(1)\n    assert t.some_sync(1) == 2\n    assert await t.some_async(2) == 3\n    assert await t.some_coro(3) == 4\n    assert t.some_sync(1) == 2\n    assert t.some_sync(4) == 5\n    assert len(m) == 6\n\n\ndef test_multiple_instance():\n    m = {}\n    t = automock(T, memory=m, locked=False)\n    t11 = t(1)\n    t12 = t(2)\n    r11 = t11.side_sync()\n    r12 = t12.side_sync()\n    assert r11 != r12\n\n    t = automock(T, memory=m, locked=True)\n    t21 = t(1)\n    t22 = t(2)\n    r22 = t22.side_sync()\n    r21 = t21.side_sync()\n    assert r21 != r22\n\n    assert r11 == r21\n    assert r12 == r22\n\n\ndef test_out_of_sequence():\n    m = {}\n    t = automock(T, memory=m, locked=False)(1)\n    assert t.some_sync(1) == 2\n    assert t.some_sync(2) == 3\n    assert len(m) == 3\n\n    with pytest.raises(AutoMockException):\n        t = automock(None, memory=m, locked=True)(2)\n\n    t = automock(None, memory=m, locked=True)(1)\n    with pytest.raises(AutoMockException):\n        t.some_sync(2)\n\n\n@pytest.mark.asyncio\nasync def test_function_mock():\n    m = {}\n    f = automock(T.some_static_sync, memory=m, locked=False)\n    assert f(1, 2) == 3\n    assert f(1, 2) == 3\n    assert f(1, 3) == 4\n    assert len(m) == 4\n\n    f = automock(T.some_static_sync, memory=m, locked=True)\n    assert f(1, 2) == 3\n    assert f(1, 2) == 3\n    assert f(1, 3) == 4\n    assert len(m) == 4\n\n    m = {}\n    f = automock(T.some_static_async, memory=m, locked=False)\n    assert await f(1, 2) == 3\n    assert await f(1, 2) == 3\n    assert await f(1, 3) == 4\n    assert len(m) == 4\n\n\n@pytest.mark.asyncio\nasync def test_exception():\n    m = {}\n    t = automock(T, memory=m, locked=False)(1)\n    a = None\n    try:\n        t.some_exception_sync()\n    except TException as e:\n        a = e\n\n    t = automock(T, memory=m, locked=True)(1)\n    b = None\n    try:\n        t.some_exception_sync()\n    except TException as e:\n        b = e\n\n    assert a.time == b.time\n\n    m = {}\n    t = automock(T, memory=m, locked=False)(1)\n    a = None\n    try:\n        await t.some_exception_async()\n    except TException as e:\n        a = e\n\n    t = automock(T, memory=m, locked=True)(1)\n    b = None\n    try:\n        await t.some_exception_async()\n    except TException as e:\n        b = e\n\n    assert a.time == b.time\n\n\ndef test_lock():\n    m = {}\n    with pytest.raises(AutoMockException):\n        automock(T, memory=m, locked=True)(1)\n\n\ndef test_missed_key():\n    m = {}\n    t = automock(T, memory=m, locked=False)(1)\n    t.some_sync(1)\n\n    t = automock(T, memory=m, locked=True)(1)\n    t.some_sync(1)\n    with pytest.raises(AutoMockException):\n        t.some_sync(1)\n\n\ndef test_broken_memory():\n    m = {}\n    t = automock(T, memory=m, locked=False)(1)\n    t.some_sync(1)\n\n    m[0, 1].type = \"foo\"\n\n    t = automock(T, memory=m, locked=True)(1)\n    with pytest.raises(AutoMockException):\n        t.some_sync(1)\n\n\ndef test_bad_attribute():\n    m = {}\n    t = automock(T, memory=m, locked=False)(1)\n    with pytest.raises(AutoMockException):\n        t.some_property()\n\n\ndef test_debug():\n    called = False\n\n    def debug(m, c1, c2):\n        nonlocal called\n        called = True\n        assert isinstance(m, dict)\n        assert len(m) == 2\n        assert c1.args == (2,)\n        assert c2.args == (1,)\n\n    m = {}\n    t = automock(T, memory=m, locked=False)(1)\n    t.some_sync(1)\n\n    t = automock(T, memory=m, locked=True, debug=debug)(1)\n    with pytest.raises(AutoMockException):\n        t.some_sync(2)\n    assert called\n",
+        "tests/test_plugin.py": "import time\n\nimport pytest\n\nfrom pytest_automock import AutoMockException\n\n\nclass Namespace:\n    class T:\n        def get(self):\n            return time.perf_counter()\n\n\ndef test_automock_sync(tmp_path_automock):\n    a = []\n    with tmp_path_automock((Namespace, \"T\"), unlocked=True, remove=False) as memories:\n        t = Namespace.T()\n        a.append(t.get())\n        a.append(t.get())\n        memory, *_ = memories.values()\n        assert len(memory) == 3\n\n    b = []\n    with tmp_path_automock((Namespace, \"T\"), unlocked=False, remove=False) as memories:\n        t = Namespace.T()\n        b.append(t.get())\n        b.append(t.get())\n        memory, *_ = memories.values()\n        assert len(memory) == 3\n\n    assert a == b\n\n\ndef test_names_collision(tmp_path_automock):\n    with pytest.raises(RuntimeError):\n        with tmp_path_automock((Namespace, \"T\"), (Namespace, \"T\"), unlocked=True, remove=False):\n            pass\n\n\ndef test_remove(tmp_path_automock):\n    with tmp_path_automock((Namespace, \"T\"), unlocked=True, remove=False):\n        a = Namespace.T().get()\n    with tmp_path_automock((Namespace, \"T\"), unlocked=True, remove=False):\n        b = Namespace.T().get()\n    with tmp_path_automock((Namespace, \"T\"), unlocked=True, remove=True):\n        c = Namespace.T().get()\n    assert a == b\n    assert a != c\n\n\ndef test_target_variants(tmp_path_automock):\n    with tmp_path_automock(\"time.perf_counter\", unlocked=True, remove=False):\n        a = time.perf_counter()\n    with tmp_path_automock(\"time.perf_counter\", unlocked=False, remove=False):\n        b = time.perf_counter()\n    assert a == b\n    with pytest.raises(TypeError):\n        with tmp_path_automock(Namespace.T, unlocked=True, remove=False):\n            pass\n\n\ndef test_defaults(tmp_path_automock, automock_unlocked, automock_remove):\n    assert automock_unlocked is False\n    assert automock_remove is False\n    with pytest.raises(AutoMockException):\n        with tmp_path_automock(\"time.perf_counter\"):\n            time.perf_counter()\n    with tmp_path_automock(\"time.perf_counter\", unlocked=True):\n        a = time.perf_counter()\n    with tmp_path_automock(\"time.perf_counter\"):\n        b = time.perf_counter()\n    assert a == b\n"
+      }
+    },
+    "head": {
+      "files": {
+        "pytest_automock/__init__.py": "# flake8: noqa\n\nfrom .mock import *\n\n__version__ = \"0.9.0\"\nversion = tuple(map(int, __version__.split(\".\")))\n",
+        "pytest_automock/mock.py": "import gzip\nimport inspect\nimport itertools\nimport pickle\nfrom enum import Enum\nfrom functools import partial\nfrom typing import Any, Callable, Dict, Optional\n\n__all__ = (\n    \"automock\",\n    \"AutoMockException\",\n    \"default_decode\",\n    \"default_encode\",\n    \"Call\",\n)\n\n\nclass AutoMockException(Exception):\n    pass\n\n\nclass _CallType(Enum):\n    sync = \"sync\"\n    async_ = \"async\"\n\n\ndef default_encode(v: Any) -> bytes:\n    return gzip.compress(pickle.dumps(v), mtime=0)\n\n\ndef default_decode(b: bytes) -> Any:\n    return pickle.loads(gzip.decompress(b))\n\n\nclass Call:\n    def __init__(self,\n                 instance_index: int,\n                 call_index: int,\n                 method: str,\n                 request: bytes,\n                 type: Optional[_CallType] = None,\n                 response: Optional[bytes] = None,\n                 is_exception: bool = False,\n                 encode: Callable[[Any], bytes] = default_encode,\n                 decode: Callable[[bytes], Any] = default_decode):\n        self.instance_index = instance_index\n        self.call_index = call_index\n        self.method = method\n        self.request = request\n        self.type = type\n        self.response = response\n        self.is_exception = is_exception\n        self.encode = encode\n        self.decode = decode\n\n    @property\n    def key(self):\n        return self.instance_index, self.call_index\n\n    @property\n    def args(self):\n        args, _ = self.decode(self.request)\n        return args\n\n    @property\n    def kwargs(self):\n        _, kwargs = self.decode(self.request)\n        return kwargs\n\n    @property\n    def result(self):\n        return self.decode(self.response)\n\n    def __repr__(self):\n        return f\"{self.__class__.__name__}(instance_index={self.instance_index}, call_index={self.call_index}, \" \\\n               f\"method={self.method})\"\n\n\ndef automock(factory: Callable, *,\n             memory: Dict,\n             locked: bool = True,\n             encode: Callable[[Any], bytes] = default_encode,\n             decode: Callable[[bytes], Any] = default_decode,\n             debug: Optional[Callable[[Dict, Call, Optional[Call]], None]] = None):\n    counter = itertools.count()\n    if inspect.isfunction(factory) or inspect.isbuiltin(factory):\n        factory = partial(_FunctionAsClass, factory)\n        return _Proxy(memory, counter, factory, locked, encode, decode, debug)\n    return partial(_Proxy, memory, counter, factory, locked, encode, decode, debug)\n\n\nclass _FunctionAsClass:\n\n    def __init__(self, f):\n        self._f = f\n\n    def __call__(self, *args, **kwargs):\n        return self._f(*args, **kwargs)\n\n\nclass _Proxy:\n\n    def __init__(self, memory, counter, factory, locked, encode, decode, debug, *args, **kwargs):\n        self.__memory = memory\n        self.__instance_index = next(counter)\n        self.__counter = itertools.count()\n        self.__instance = None\n        self.__locked = locked\n        self.__encode = encode\n        self.__decode = decode\n        if debug == \"pdb\":\n            debug = self.__pdb_debug\n        self.__debug = debug\n        call = self.__build_call(\"__init__\", args, kwargs)\n        if call.key in self.__memory:\n            self.__compare_request_with_saved(call)\n        else:\n            self.__check_if_can_call(call)\n            self.__instance = factory(*args, **kwargs)\n            call.type = _CallType.sync\n            self.__memory[call.key] = call\n\n    def __build_call(self, method, args, kwargs):\n        request = self.__encode((args, kwargs))\n        return Call(self.__instance_index, next(self.__counter), method, request,\n                    encode=self.__encode, decode=self.__decode)\n\n    @staticmethod\n    def __pdb_debug(memory: Dict, call_wanted: Call, call_saved: Optional[Call] = None):\n        import pdb\n        pdb.set_trace()\n\n    def __invoke_debug(self, call_wanted: Call, call_saved: Optional[Call] = None):\n        if self.__debug is not None:\n            self.__debug(self.__memory, call_wanted, call_saved)\n\n    def __compare_request_with_saved(self, call_wanted: Call) -> Call:\n        call_saved = self.__memory[call_wanted.key]\n        if (call_wanted.method, call_wanted.request) == (call_saved.method, call_saved.request):\n            return call_saved\n        self.__invoke_debug(call_wanted, call_saved)\n        raise AutoMockException(f\"Requested broken call:\\n\"\n                                f\"Wanted: {call_wanted.method}, {call_wanted.args}, {call_wanted.kwargs}\\n\"\n                                f\"Saved:  {call_saved.method}, {call_saved.args}, {call_saved.kwargs}\")\n\n    def __check_if_can_call(self, call: Call):\n        if self.__locked:\n            self.__invoke_debug(call)\n            raise AutoMockException(f\"Mock is locked, but {call!r} wanted, there is no such \"\n                                    f\"instance and call indexes pair in memory\")\n\n    def __resolve_method(self, name):\n        def wrapper(*args, **kwargs):\n            call_wanted = self.__build_call(name, args, kwargs)\n            if call_wanted.key in self.__memory:\n                call_saved = self.__compare_request_with_saved(call_wanted)\n                if call_saved.type == _CallType.async_:\n                    return self.__resolve_async(call_saved)\n                elif call_saved.type == _CallType.sync:\n                    return self.__resolve_sync(call_saved)\n                else:\n                    self.__invoke_debug(call_wanted, call_saved)\n                    raise AutoMockException(f\"Unknown call type {call_saved}\")\n            if self.__instance is None:\n                self.__invoke_debug(call_wanted)\n                calls = sorted(self.__memory.values(), key=lambda c: c.key)\n                raise AutoMockException(f\"Missed call {call_wanted} in mock sequence {calls}\")\n            self.__check_if_can_call(call_wanted)\n            attr = getattr(self.__instance, call_wanted.method)\n            if inspect.iscoroutinefunction(attr):\n                return self.__resolve_async(call_wanted)\n            elif inspect.ismethod(attr):\n                return self.__resolve_sync(call_wanted)\n            else:\n                self.__invoke_debug(call_wanted)\n                raise AutoMockException(f\"Unsupported attribute {call_wanted.method} {attr}\")\n        return wrapper\n\n    async def __resolve_async(self, call: Call, *, coroutine=None):\n        call.type = _CallType.async_\n        if call.key not in self.__memory:\n            f = getattr(self.__instance, call.method)\n            try:\n                if coroutine is None:\n                    value = await f(*call.args, **call.kwargs)\n                else:\n                    value = await coroutine\n            except Exception as e:\n                call.response = self.__encode(e)\n                call.is_exception = True\n            else:\n                call.response = self.__encode(value)\n            self.__memory[call.key] = call\n        return self.__resolve_result(call)\n\n    def __resolve_sync(self, call: Call):\n        call.type = _CallType.sync\n        if call.key not in self.__memory:\n            f = getattr(self.__instance, call.method)\n            try:\n                value = f(*call.args, **call.kwargs)\n                if inspect.iscoroutine(value):\n                    return self.__resolve_async(call, coroutine=value)\n            except Exception as e:\n                call.response = self.__encode(e)\n                call.is_exception = True\n            else:\n                call.response = self.__encode(value)\n            self.__memory[call.key] = call\n        return self.__resolve_result(call)\n\n    def __resolve_result(self, call: Call):\n        if call.is_exception:\n            raise call.result\n        return call.result\n\n    def __getattr__(self, name):\n        return self.__resolve_method(name)\n\n    def __call__(self, *args, **kwargs):\n        return self.__getattr__(\"__call__\")(*args, **kwargs)\n",
+        "pytest_automock/plugin.py": "import contextlib\nimport importlib\nfrom pathlib import Path\nfrom typing import Any, Callable, Dict, Optional, Union\n\nimport pytest\n\nfrom .mock import default_decode, default_encode, Call\nfrom .mock import automock as automock_implementation\n\n\ndef pytest_addoption(parser):\n    parser.addoption(\"--automock-unlocked\", action=\"store_true\", default=False,\n                     help=\"Unlock automock plugin storage and actual calls\")\n    parser.addoption(\"--automock-remove\", action=\"store_true\", default=False,\n                     help=\"Remove appropriate existing mock before each test\")\n\n\n@pytest.fixture(scope=\"session\")\ndef automock_unlocked(request):\n    return request.config.getoption(\"--automock-unlocked\")\n\n\n@pytest.fixture(scope=\"session\")\ndef automock_remove(request):\n    return request.config.getoption(\"--automock-remove\")\n\n\n@pytest.fixture\ndef automock(request, monkeypatch, automock_unlocked, automock_remove):\n    @contextlib.contextmanager\n    def automocker(*targets,\n                   storage: Union[str, Path] = \"tests/mocks\",\n                   override_name: Optional[str] = None,\n                   unlocked: Optional[bool] = None,\n                   remove: Optional[bool] = None,\n                   encode: Callable[[Any], bytes] = default_encode,\n                   decode: Callable[[bytes], Any] = default_decode,\n                   debug: Optional[Callable[[Dict, Call, Optional[Call]], None]] = None):\n        if unlocked is None:\n            unlocked = automock_unlocked\n        if remove is None:\n            remove = automock_remove\n        with monkeypatch.context() as m:\n            memories = {}\n            for target in targets:\n                if isinstance(target, tuple):\n                    obj, name = target\n                elif isinstance(target, str):\n                    module_name, name = target.rsplit(\".\", maxsplit=1)\n                    obj = importlib.import_module(module_name)\n                else:\n                    raise TypeError(f\"Expect tuple of (obj, name) or string-path, got {target!r}\")\n                filename = override_name or name\n                p = Path(storage).joinpath(request.node.name, obj.__name__, filename)\n                if p in memories:\n                    raise RuntimeError(f\"Mock with path {p} already exist\")\n                if remove and p.exists():\n                    p.unlink()\n                memory = {}\n                if p.exists():\n                    memory = decode(p.read_bytes())\n                original = getattr(obj, name)\n                mocked = automock_implementation(\n                    original,\n                    memory=memory,\n                    locked=not unlocked,\n                    encode=encode,\n                    decode=decode,\n                    debug=debug,\n                )\n                m.setattr(obj, name, mocked)\n                memories[p] = memory\n            yield memories\n            if unlocked:\n                for p, memory in memories.items():\n                    p.parent.mkdir(parents=True, exist_ok=True)\n                    p.write_bytes(encode(memory))\n\n    return automocker\n",
+        "setup.py": "from setuptools import setup\n\n\nsetup()\n",
+        "tests/conftest.py": "from functools import partial\n\nimport pytest\n\n\n@pytest.fixture\ndef tmp_path_automock(automock, tmp_path):\n    return partial(automock, storage=tmp_path)\n",
+        "tests/test_automock.py": "import time\n\nimport pytest\nfrom pytest_automock import AutoMockException, automock\n\n\nclass TException(Exception):\n    def __init__(self):\n        self.time = time.perf_counter()\n\n\nclass T:\n\n    def __init__(self, x):\n        self.x = x\n\n    def some_sync(self, y):\n        return self.x + y\n\n    def some_sync2(self, y):\n        return self.x + y\n\n    async def some_async(self, y):\n        return self.x + y\n\n    def some_coro(self, y):\n        async def some():\n            return self.x + y\n        return some()\n\n    @staticmethod\n    def some_static_sync(x, y):\n        return x + y\n\n    @staticmethod\n    async def some_static_async(x, y):\n        return x + y\n\n    def some_exception_sync(self):\n        raise TException\n\n    async def some_exception_async(self):\n        raise TException\n\n    def side_sync(self):\n        return time.perf_counter()\n\n    @property\n    def some_property(self):\n        return\n\n\n@pytest.mark.asyncio\nasync def test_simple():\n    m = {}\n    t = automock(T, memory=m, locked=False)(1)\n    assert t.some_sync(1) == 2\n    assert await t.some_async(2) == 3\n    assert await t.some_coro(3) == 4\n    assert t.some_sync(1) == 2\n    assert t.some_sync(4) == 5\n    assert len(m) == 6\n\n    t = automock(None, memory=m, locked=True)(1)\n    assert t.some_sync(1) == 2\n    assert await t.some_async(2) == 3\n    assert await t.some_coro(3) == 4\n    assert t.some_sync(1) == 2\n    assert t.some_sync(4) == 5\n    assert len(m) == 6\n\n\ndef test_multiple_instance():\n    m = {}\n    t = automock(T, memory=m, locked=False)\n    t11 = t(1)\n    t12 = t(2)\n    r11 = t11.side_sync()\n    r12 = t12.side_sync()\n    assert r11 != r12\n\n    t = automock(T, memory=m, locked=True)\n    t21 = t(1)\n    t22 = t(2)\n    r22 = t22.side_sync()\n    r21 = t21.side_sync()\n    assert r21 != r22\n\n    assert r11 == r21\n    assert r12 == r22\n\n\ndef test_out_of_sequence():\n    m = {}\n    t = automock(T, memory=m, locked=False)(1)\n    assert t.some_sync(1) == 2\n    assert t.some_sync(2) == 3\n    assert len(m) == 3\n\n    with pytest.raises(AutoMockException):\n        t = automock(None, memory=m, locked=True)(2)\n\n    t = automock(None, memory=m, locked=True)(1)\n    with pytest.raises(AutoMockException):\n        t.some_sync(2)\n\n\n@pytest.mark.asyncio\nasync def test_function_mock():\n    m = {}\n    f = automock(T.some_static_sync, memory=m, locked=False)\n    assert f(1, 2) == 3\n    assert f(1, 2) == 3\n    assert f(1, 3) == 4\n    assert len(m) == 4\n\n    f = automock(T.some_static_sync, memory=m, locked=True)\n    assert f(1, 2) == 3\n    assert f(1, 2) == 3\n    assert f(1, 3) == 4\n    assert len(m) == 4\n\n    m = {}\n    f = automock(T.some_static_async, memory=m, locked=False)\n    assert await f(1, 2) == 3\n    assert await f(1, 2) == 3\n    assert await f(1, 3) == 4\n    assert len(m) == 4\n\n\n@pytest.mark.asyncio\nasync def test_exception():\n    m = {}\n    t = automock(T, memory=m, locked=False)(1)\n    a = None\n    try:\n        t.some_exception_sync()\n    except TException as e:\n        a = e\n\n    t = automock(T, memory=m, locked=True)(1)\n    b = None\n    try:\n        t.some_exception_sync()\n    except TException as e:\n        b = e\n\n    assert a.time == b.time\n\n    m = {}\n    t = automock(T, memory=m, locked=False)(1)\n    a = None\n    try:\n        await t.some_exception_async()\n    except TException as e:\n        a = e\n\n    t = automock(T, memory=m, locked=True)(1)\n    b = None\n    try:\n        await t.some_exception_async()\n    except TException as e:\n        b = e\n\n    assert a.time == b.time\n\n\ndef test_lock():\n    m = {}\n    with pytest.raises(AutoMockException):\n        automock(T, memory=m, locked=True)(1)\n\n\ndef test_missed_key():\n    m = {}\n    t = automock(T, memory=m, locked=False)(1)\n    t.some_sync(1)\n\n    t = automock(T, memory=m, locked=True)(1)\n    t.some_sync(1)\n    with pytest.raises(AutoMockException):\n        t.some_sync(1)\n\n\ndef test_broken_memory():\n    m = {}\n    t = automock(T, memory=m, locked=False)(1)\n    t.some_sync(1)\n\n    m[0, 1].type = \"foo\"\n\n    t = automock(T, memory=m, locked=True)(1)\n    with pytest.raises(AutoMockException):\n        t.some_sync(1)\n\n\ndef test_bad_attribute():\n    m = {}\n    t = automock(T, memory=m, locked=False)(1)\n    with pytest.raises(AutoMockException):\n        t.some_property()\n\n\ndef test_debug():\n    called = False\n\n    def debug(m, c1, c2):\n        nonlocal called\n        called = True\n        assert isinstance(m, dict)\n        assert len(m) == 2\n        assert c1.args == (2,)\n        assert c2.args == (1,)\n\n    m = {}\n    t = automock(T, memory=m, locked=False)(1)\n    t.some_sync(1)\n\n    t = automock(T, memory=m, locked=True, debug=debug)(1)\n    with pytest.raises(AutoMockException):\n        t.some_sync(2)\n    assert called\n",
+        "tests/test_plugin.py": "import time\n\nimport pytest\n\nfrom pytest_automock import AutoMockException\n\n\nclass Namespace:\n    class T:\n        def get(self):\n            return time.perf_counter()\n\n\ndef test_automock_sync(tmp_path_automock):\n    a = []\n    with tmp_path_automock((Namespace, \"T\"), unlocked=True, remove=False) as memories:\n        t = Namespace.T()\n        a.append(t.get())\n        a.append(t.get())\n        memory, *_ = memories.values()\n        assert len(memory) == 3\n\n    b = []\n    with tmp_path_automock((Namespace, \"T\"), unlocked=False, remove=False) as memories:\n        t = Namespace.T()\n        b.append(t.get())\n        b.append(t.get())\n        memory, *_ = memories.values()\n        assert len(memory) == 3\n\n    assert a == b\n\n\ndef test_names_collision(tmp_path_automock):\n    with pytest.raises(RuntimeError):\n        with tmp_path_automock((Namespace, \"T\"), (Namespace, \"T\"), unlocked=True, remove=False):\n            pass\n\n\ndef test_remove(tmp_path_automock):\n    with tmp_path_automock((Namespace, \"T\"), unlocked=True, remove=False):\n        a = Namespace.T().get()\n    with tmp_path_automock((Namespace, \"T\"), unlocked=True, remove=False):\n        b = Namespace.T().get()\n    with tmp_path_automock((Namespace, \"T\"), unlocked=True, remove=True):\n        c = Namespace.T().get()\n    assert a == b\n    assert a != c\n\n\ndef test_target_variants(tmp_path_automock):\n    with tmp_path_automock(\"time.perf_counter\", unlocked=True, remove=False):\n        a = time.perf_counter()\n    with tmp_path_automock(\"time.perf_counter\", unlocked=False, remove=False):\n        b = time.perf_counter()\n    assert a == b\n    with pytest.raises(TypeError):\n        with tmp_path_automock(Namespace.T, unlocked=True, remove=False):\n            pass\n\n\ndef test_defaults(tmp_path_automock, automock_unlocked, automock_remove):\n    assert automock_unlocked is False\n    assert automock_remove is False\n    with pytest.raises(AutoMockException):\n        with tmp_path_automock(\"time.perf_counter\"):\n            time.perf_counter()\n    with tmp_path_automock(\"time.perf_counter\", unlocked=True):\n        a = time.perf_counter()\n    with tmp_path_automock(\"time.perf_counter\"):\n        b = time.perf_counter()\n    assert a == b\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "pohmelie/pytest-automock",
+  "repository_url": "https://github.com/pohmelie/pytest-automock",
+  "review_data": {
+    "base": {
+      "pytest.ini": "[pytest]\naddopts = --cov-config=.coveragerc --cov=pytest_automock --cov-report=term-missing --cov-report=xml -x --durations=10 --cov-append\nlog_level = NOTSET\nasyncio_mode = strict\n",
+      "setup.cfg": "[metadata]\nname = pytest-automock\nversion = attr: pytest_automock.__version__\nurl = https://github.com/pohmelie/pytest-automock\ndescription = Pytest plugin for automatical mocks creation\nlong_description = file: README.md\nlong_description_content_type = text/markdown\n\n[options]\npackages = pytest_automock\npython_requires = >= 3.6\n\n[options.extras_require]\ndev =\n    pytest\n    pytest-cov\n    pytest-asyncio\n    flake8\n\n[options.entry_points]\npytest11 =\n    automock = pytest_automock.plugin\n"
+    },
+    "head": {
+      "pytest.ini": "[pytest]\naddopts = --cov-config=.coveragerc --cov=pytest_automock --cov-report=term-missing --cov-report=xml -x --durations=10 --cov-append\nlog_level = NOTSET\nasyncio_mode = strict\n",
+      "setup.cfg": "[metadata]\nname = pytest-automock\nversion = attr: pytest_automock.__version__\nurl = https://github.com/pohmelie/pytest-automock\ndescription = Pytest plugin for automatical mocks creation\nlong_description = file: README.md\nlong_description_content_type = text/markdown\n\n[options]\npackages = pytest_automock\npython_requires = >= 3.6\n\n[options.extras_require]\ndev =\n    pytest\n    pytest-cov\n    pytest-asyncio\n    flake8\n\n[options.entry_points]\npytest11 =\n    automock = pytest_automock.plugin\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBjOGJkMTg2ODUyNTVlYWQ4ODhlOTZjMGRiMmY4YzEwYjE1ZWRiOTJiCnBhcmVudCBkNmI1M2U0YjBhN2UxN2ViYjhhMGUzZmYyMWFmNmU4NmZlZDA1NmM0CmF1dGhvciBwb2htZWxpZSA8bXVsdGlzb3Nub29sZXlAZ21haWwuY29tPiAxNjcwNDIxOTE5ICswNDAwCmNvbW1pdHRlciBwb2htZWxpZSA8bXVsdGlzb3Nub29sZXlAZ21haWwuY29tPiAxNjcwNDIxOTE5ICswNDAwCgpjaTogcmVtb3ZlIG9ic29sZXRlIHB5dGhvbiB2ZXJzaW9ucwo=",
+      "receipt": {
+        "commit": {
+          "message": "ci: remove obsolete python versions\n",
+          "parents": [
+            {
+              "sha": "d6b53e4b0a7e17ebb8a0e3ff21af6e86fed056c4"
+            }
+          ],
+          "sha": "8afea2162761f00530f790cab6a10087689eb990",
+          "tree": {
+            "sha": "c8bd18685255ead888e96c0db2f8c10b15edb92b"
+          }
+        },
+        "license": {
+          "path": "license.txt",
+          "sha256": "b2077ae31c85419d6e8900ca849a99e64a44f34d6e26c934f25e4ec7f819fb2b",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2019 Nikita Melentev\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "pytest_automock/__init__.py": "dce343bc981b7bcd8dda9613381153165f8c566cad08f0b19c898f1ad3fe31b7",
+          "pytest_automock/mock.py": "f7f189a38ab20cbc548f7b93bde3899610ff92015c1bf20f2d336e6b8d098932",
+          "pytest_automock/plugin.py": "ee39a30cccc84a7e1585de5612620ec12cda210711c33ebe4c5555e3f8ed48c9",
+          "setup.py": "dad977c0e28121827bc42ee786411eb3d8903817f643584602fbd61baaf9d9e5",
+          "tests/conftest.py": "b447540a5ac6619901671e4b027f890ee060d52c62cc05406b590446e037e976",
+          "tests/test_automock.py": "44923a65efb2d9be203adbf869e88484810502961fccfeaf6061a51f07029330",
+          "tests/test_plugin.py": "484b1b257ad32792fc17d97d771d99cfe1a7dc38e5db5236c73ca2d2bd8b5dd0"
+        },
+        "tree": {
+          "sha": "c8bd18685255ead888e96c0db2f8c10b15edb92b",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "013dd2021de1a5afd414b8f87a273204170a9d5d",
+              "size": 29,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".flake8",
+              "sha": "6deafc261704e20369c0983af88042e502ae4880",
+              "size": 31,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "492b852cf39f5db5f129e3b5985eef65bee4d275",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "22c2f3ddca03ba0102e143c315336e0b815409a0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/ci.yml",
+              "sha": "bd8d8ad401623dba5be8765234339d4d00f6ac05",
+              "size": 1211,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "9bb00a891a6cd2b33aaa529948efa4e48e2313f5",
+              "size": 913,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "1976e6318f38ee6fbeec22440328125d674cbbf9",
+              "size": 83,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "8456eca4d198e5523e86b99994828e5a465b2626",
+              "size": 7270,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "history.md",
+              "sha": "feb2570556418219ca605124223ef52aaed83119",
+              "size": 1279,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "license.txt",
+              "sha": "7b265c2631007c8a55cf71ce3ee166f30a826a26",
+              "size": 1072,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest.ini",
+              "sha": "224f5ee1828649210eb64addd22bcc3b939c4be3",
+              "size": 181,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "pytest_automock",
+              "sha": "db9c17ed72e2c212ad20b7d96a0a607c0ce9335a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_automock/__init__.py",
+              "sha": "5b4b826cae1e12f3c0be4d201b7d1dccc4afa649",
+              "size": 109,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_automock/mock.py",
+              "sha": "b42319e559e3f0758eae524defe74bfecc921cf5",
+              "size": 7912,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_automock/plugin.py",
+              "sha": "4bcc7ef385c2a285b3012fb0fbf1ebe52a38e817",
+              "size": 3127,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "8ebadd06ac5fbe3842b2926515e9e0e5f1ad58fb",
+              "size": 492,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "b024da80e9c1c8c800cc1b46e90c1e783cb446cc",
+              "size": 39,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "c989ed318303d97b1f3691e8d2e7e5f1417df0c2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "a58b165a46c6b5741899ec1014c29827c56d2364",
+              "size": 153,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_automock.py",
+              "sha": "d9927889c43af04e2302c915c4e199d6b181ea36",
+              "size": 4717,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_plugin.py",
+              "sha": "681134c4eb209c8f0f32989ad9c2c6b8b687b16e",
+              "size": 2206,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBjZjU1NzYyZDllNDE3NjFmMzI5MjZiMjY0YTg1YzZhM2NjNTM2NTZiCnBhcmVudCA4YWZlYTIxNjI3NjFmMDA1MzBmNzkwY2FiNmExMDA4NzY4OWViOTkwCmF1dGhvciBwb2htZWxpZSA8bXVsdGlzb3Nub29sZXlAZ21haWwuY29tPiAxNjg0MjcyNzMyICswNDAwCmNvbW1pdHRlciBwb2htZWxpZSA8bXVsdGlzb3Nub29sZXlAZ21haWwuY29tPiAxNjg0MjcyNzMyICswNDAwCgphZGQgYG10aW1lPTBgIHRvIGBnemlwLmNvbXByZXNzYCBjYWxsIGZvciByZXByb2R1Y2libGUgYnVpbGRzCg==",
+      "receipt": {
+        "commit": {
+          "message": "add `mtime=0` to `gzip.compress` call for reproducible builds\n",
+          "parents": [
+            {
+              "sha": "8afea2162761f00530f790cab6a10087689eb990"
+            }
+          ],
+          "sha": "ce9a4aa574191b7e66d631ae0e0a2d51601e583e",
+          "tree": {
+            "sha": "cf55762d9e41761f32926b264a85c6a3cc53656b"
+          }
+        },
+        "license": {
+          "path": "license.txt",
+          "sha256": "b2077ae31c85419d6e8900ca849a99e64a44f34d6e26c934f25e4ec7f819fb2b",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2019 Nikita Melentev\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "pytest_automock/__init__.py": "dce343bc981b7bcd8dda9613381153165f8c566cad08f0b19c898f1ad3fe31b7",
+          "pytest_automock/mock.py": "eec22a336ff5adab1758d248df243554044a8105a4f894f3dd6c24dbebeb61f9",
+          "pytest_automock/plugin.py": "ee39a30cccc84a7e1585de5612620ec12cda210711c33ebe4c5555e3f8ed48c9",
+          "setup.py": "dad977c0e28121827bc42ee786411eb3d8903817f643584602fbd61baaf9d9e5",
+          "tests/conftest.py": "b447540a5ac6619901671e4b027f890ee060d52c62cc05406b590446e037e976",
+          "tests/test_automock.py": "44923a65efb2d9be203adbf869e88484810502961fccfeaf6061a51f07029330",
+          "tests/test_plugin.py": "484b1b257ad32792fc17d97d771d99cfe1a7dc38e5db5236c73ca2d2bd8b5dd0"
+        },
+        "tree": {
+          "sha": "cf55762d9e41761f32926b264a85c6a3cc53656b",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "013dd2021de1a5afd414b8f87a273204170a9d5d",
+              "size": 29,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".flake8",
+              "sha": "6deafc261704e20369c0983af88042e502ae4880",
+              "size": 31,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "492b852cf39f5db5f129e3b5985eef65bee4d275",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "22c2f3ddca03ba0102e143c315336e0b815409a0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/ci.yml",
+              "sha": "bd8d8ad401623dba5be8765234339d4d00f6ac05",
+              "size": 1211,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "9bb00a891a6cd2b33aaa529948efa4e48e2313f5",
+              "size": 913,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "1976e6318f38ee6fbeec22440328125d674cbbf9",
+              "size": 83,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "8456eca4d198e5523e86b99994828e5a465b2626",
+              "size": 7270,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "history.md",
+              "sha": "feb2570556418219ca605124223ef52aaed83119",
+              "size": 1279,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "license.txt",
+              "sha": "7b265c2631007c8a55cf71ce3ee166f30a826a26",
+              "size": 1072,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest.ini",
+              "sha": "224f5ee1828649210eb64addd22bcc3b939c4be3",
+              "size": 181,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "pytest_automock",
+              "sha": "1298c882b9f194586824af0ee79a33dbe13304b4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_automock/__init__.py",
+              "sha": "5b4b826cae1e12f3c0be4d201b7d1dccc4afa649",
+              "size": 109,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_automock/mock.py",
+              "sha": "0b03ebd2fea53c3c62d27253c2b190833993044b",
+              "size": 7921,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_automock/plugin.py",
+              "sha": "4bcc7ef385c2a285b3012fb0fbf1ebe52a38e817",
+              "size": 3127,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "8ebadd06ac5fbe3842b2926515e9e0e5f1ad58fb",
+              "size": 492,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "b024da80e9c1c8c800cc1b46e90c1e783cb446cc",
+              "size": 39,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "c989ed318303d97b1f3691e8d2e7e5f1417df0c2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "a58b165a46c6b5741899ec1014c29827c56d2364",
+              "size": 153,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_automock.py",
+              "sha": "d9927889c43af04e2302c915c4e199d6b181ea36",
+              "size": 4717,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_plugin.py",
+              "sha": "681134c4eb209c8f0f32989ad9c2c6b8b687b16e",
+              "size": 2206,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

@@ -724,6 +724,32 @@ The [review tool](../datasets/receiver-dispatch-v1/GUIDE.md) separates
 the graph explanation from the dispatch proof. The [first comparison](../datasets/receiver-dispatch-v1/FRESH.md)
 had identical selections across ten references and four candidate arms.
 
+## Safe runner and operation entry
+
+[Safe runner v1](../datasets/safe-runner-v1/README.md) is an offline
+successor to the sealed lifecycle candidate. The [projection](../scripts/saferunner_engine.py)
+keeps the reference report separate. A fresh object identity and the
+declaring method's lexical class jointly determine a private field.
+The fixture scheduler orders dependencies before consumers and treats
+only demonstrably inert independent setup as commuting. The expression
+proof records the active guards and exact changed literal on each side.
+
+The [runner gate](../scripts/safeconfig_policy.py) checks the direct-root
+pytest scenario, inventory, directory ancestors and option semantics in
+each revision. Eligibility grants no execution. Under the additional
+[TestCase and mock contract](../datasets/safe-runner-v1/SETUP.md) a separate
+prefix proof can end at a changed setup argument. It never requires the
+test method to finish. Unsupported flags, competing initialization or
+unproved delivery leave prior evidence intact. Failed generic upgrades
+restore their original witness unless an independent proof succeeds.
+
+An [offline preparation layer](../scripts/safeperf_engine.py) avoids
+redundant scans within a single analysis. Validation reruns sealed retry
+proofs and reconstructs runner, operand and setup facts with fresh revision
+contexts. It checks types, decision records, graph paths and sites before
+labels are joined. The research CLI consumes pinned local receipts. There
+is no new public report field, dashboard format or production code path.
+
 ## Lifecycle analysis and review
 
 The [successor](../datasets/lifecycle-flow-v1/README.md) lives under

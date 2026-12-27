@@ -1,5 +1,133 @@
 # Validation record
 
+## Safe runner v1 · local verification
+
+At the start of this milestone local main, origin/main and the hosted main
+ref matched merged PR #177 at `849aef146bb73c9217dfca6099f2a693cc16e8dc`.
+The working tree was clean. [The push run](https://github.com/danielpan01/CodeImpact/actions/runs/52017634756)
+initially failed one canonical visual assertion on review-plan-phone-dark
+with a 472-pixel difference. The other seven jobs passed. The diff was
+confined to the pending count and the edge of the Next pending button.
+The [visual rerun](https://github.com/danielpan01/CodeImpact/actions/runs/52017634756/job/161067592710)
+passed on the same revision with unchanged baselines and comparison
+thresholds. The offline workflow now also reconstructs and audits the
+pinned successor.
+
+The sealed 454-case lifecycle study replayed from source with SHA-256
+`5ed3a3fef3b438d94c3123a4f1f77a03e85b3b46ea384a990bbe1a04a7cb06bb`
+for the report, `04116daa4fc5a14b8b6a130f6490d4f4d1fbf28f40dfaddcb10edc3c89b7456a`
+for the picks and `4bb10a093b759e136ac9a70617995b6dd0b5038c54a4a1427d3ef363e11b1bc8`
+for its first prospective observation. The three original audit hashes
+also matched. The [safe runner study](../datasets/safe-runner-v1/README.md)
+adds no production behavior. It recovered three unchanged tests and
+strengthened four fallbacks on a single development project. No
+protected losses, weaker retained precise paths or affected-count drops
+appeared across either pool or any cutoff. All 16 arms tied on the
+[six prospective projects](../datasets/safe-runner-v1/FRESH.md), with
+4/10 classified precision and 4/25 recall. There was one unselected
+uncertain definition and no unclassified definitions on that panel.
+The strict fresh-gain gate fails. No draft judgment is independent
+human review or evidence of a runtime failure.
+
+The [first resource trial](../datasets/safe-runner-v1/PERFORMANCE.md)
+passed all median and peak memory bounds in 1,218 fresh processes,
+including warm-ups. Maximum overhead fell within 25% for python-aioretry
+(+21.332%), 20% for Riprova (+17.378%) and 10% for Traitlets (+0.474%).
+The largest increase in peak RSS was 8.25 MiB against the 12 MiB limit.
+No other project jobs ran concurrently. Activity on the shared laptop
+increased during the trial. The high p95 and host activity warrant caution
+about generalizing these results. No timing sample was dropped or replaced.
+
+### Safe runner SHA-256 receipts
+
+The [manifest](../datasets/safe-runner-v1/pins.json) is pinned separately
+from the implementation seal. See [results by budget and repository](../datasets/safe-runner-v1/RESULTS.md)
+and [exact decisions](../datasets/safe-runner-v1/CHANGES.md). The replay
+produces the following stable artifacts.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Implementation and source freeze | `92d48fa4cdce52f09fc29047f19c220d93f033cae8671bfba179dfbc993441a6` |
+| First prospective observation | `19ecdf6a09ccec8f2a2e062f2801aa0cd762f979c8958266107de3e9af7e71b5` |
+| First resource trial | `bda63063c89738eda15eb5cfad6d7dc85b668176963faf33099dbfddc9821917` |
+| Report | `cf82bea569327b11e7a56fc8b2ae46a57897ec715be666373754d18115f1360f` |
+| Budget matrix | `e1ae391319576abe55a7210a01ba300cfee8dcae2c4b499302b03c4df324ae80` |
+| Decisions audit | `d00a6e31bbd295a6c60ba7e718a442fe2007c5b7c5666cfefb256a7ab80c07ec` |
+| Summary | `05973d5e253338bab3d5a667209fe4e0c8b53b095a09b32395342f31211eab76` |
+
+### Local checks for this successor
+
+* Both lifecycle v1 and safe runner v1 passed all eight independent
+  reconstructions each. Seeds 11 and 73, forward and reversed file
+  insertion, and cold and prepared analysis reproduced the pinned
+  artifacts and the same offline decision. Resource checks replay the
+  first raw observations and do not collect new timings.
+* The successor evaluation reproduced all seven pinned digests. The audit
+  recomputed the budgets and protections, then reconstructed seven runner
+  proofs and seven generic proofs. The audit emitted 96 invalid-escape
+  warnings while parsing historical source. The 342 precision wins in
+  the audit are comparisons against older references, counting both pools
+  and multiple references. None is a fresh win or a win over lifecycle v1.
+  The comparison CLI showed the budget-five entrant and four changed
+  explanations, the exact expression in both revisions, and the later
+  stop for the feed generator.
+* The updated `make check-fast` passed 2,258 tests with four warnings,
+  then passed both baseline evaluations. A final `make check-static`
+  checked 749 Python files including the new receipt anchor. Mypy passed
+  on all 144 production files.
+* The first full check completed 6,952 Python passes, one platform skip,
+  96 warnings and 92% line coverage plus the web build. Seven cases were added
+  after collection. A complete second `make check` passed 6,959 tests
+  with one macOS skip, 96 warnings, 92% line coverage and a successful
+  build. Ruff checked 748 files and mypy passed on 144. The focused final suite
+  passed all 210 tests with four invalid-escape syntax warnings from
+  parsing a historical snapshot as data. The [additional audit](../datasets/safe-runner-v1/REVIEW.md)
+  replays the original proof functions and applies separate syntax checks
+  that reject the two post-freeze counterexamples. The measured engine
+  and the first prospective result are unchanged.
+* The Linux address-space test passed on ARM64, Python 3.12.16. The first
+  container could not mount the host temporary requirements file. A second
+  attempt set PYTHONPATH, ignored by the isolated worker, and failed with
+  worker_failed. Supplying CodeImpact through a virtual environment for
+  both the test and worker corrected the harness. No worker settings changed.
+* All 100 historical evaluation and audit targets listed in
+  [the previous checklist](../datasets/lifecycle-flow-v1/CHECKS.md),
+  plus the semantic replay and audit, returned zero. The remaining
+  sequential jobs were redistributed to a three-worker pool during the
+  run. The in-flight keyed-parameters evaluation was rerun to verify its
+  exit status. No failed comparison was removed.
+* The cross-language replay accepted 11,076 semantic files and 3,632
+  lifecycle files. The [existing comparison contract](DASHBOARD_REVIEW.md#lifecycle-comparison)
+  is unchanged. Ten Playwright checks across desktop, Pixel 7, Firefox,
+  desktop WebKit and iPhone WebKit passed the multi-width and 320-pixel
+  navigation regressions. All 26 canonical Linux ARM64 views matched
+  locally without updating baselines, including the view that initially
+  failed on GitHub. The local pilot passed.
+
+```sh
+make check-static
+make check-fast
+make check
+.venv/bin/pytest --no-cov -o addopts= tests/test_safe*.py
+make evaluate-semantic-flow audit-semantic-flow
+make evaluate-lifecycle-flow audit-lifecycle-flow
+make verify-lifecycle-determinism
+make verify-lifecycle-comparisons
+make evaluate-safe-runner audit-safe-runner
+make verify-safe-runner-determinism
+make profile-safe-runner
+# Optional diagnostic on a quiet machine. Supply a new output filename.
+make benchmark-safe-runner OUTPUT=reports/another-uncached-run.json
+make verify-pilot
+cd web
+npm run test:e2e -- tests/lifecycle-review.spec.ts --grep "compact explorer tabs|source and dashboard" --workers=1
+CODEIMPACT_DOCKER_CONTEXT=colima-codeimpact npm run quality:container -- visual
+```
+
+See [commands and exact ID inspection](../datasets/safe-runner-v1/README.md#reproduce)
+and the [performance record](../datasets/safe-runner-v1/PERFORMANCE.md).
+The research CLI does not change the browser comparison format.
+
 ## Lifecycle flow v1 · local verification
 
 This study started from merged PR #176. At baseline verification

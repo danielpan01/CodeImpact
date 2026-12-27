@@ -1,0 +1,503 @@
+{
+  "change_url": "https://github.com/walison17/django-rest-firebase-auth/commit/91412b7a3c2e6743141a796d761262e62afb78ad",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_authentication.py::test_authenticate_header",
+        "tests/test_authentication.py::test_authenticate_raises_exception",
+        "tests/test_authentication.py::test_authenticate_with_anonymous_method",
+        "tests/test_authentication.py::test_authenticate_with_email_verification_disabled",
+        "tests/test_authentication.py::test_authenticate_with_email_verification_enabled",
+        "tests/test_authentication.py::test_authenticate_with_invalid_token",
+        "tests/test_authentication.py::test_base_abstract_methods_must_be_overriden",
+        "tests/test_authentication.py::test_create_new_user_with_firebase_payload",
+        "tests/test_authentication.py::test_default_settings",
+        "tests/test_authentication.py::test_default_uid_field",
+        "tests/test_authentication.py::test_get_token",
+        "tests/test_authentication.py::test_get_token_raises_exception",
+        "tests/test_authentication.py::test_valid_authentication"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 13,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_authentication.py::test_authenticate_header",
+        "tests/test_authentication.py::test_authenticate_raises_exception",
+        "tests/test_authentication.py::test_authenticate_with_anonymous_method",
+        "tests/test_authentication.py::test_authenticate_with_email_verification_disabled",
+        "tests/test_authentication.py::test_authenticate_with_email_verification_enabled",
+        "tests/test_authentication.py::test_authenticate_with_invalid_token",
+        "tests/test_authentication.py::test_base_abstract_methods_must_be_overriden",
+        "tests/test_authentication.py::test_create_new_user_with_firebase_payload",
+        "tests/test_authentication.py::test_default_settings",
+        "tests/test_authentication.py::test_default_uid_field",
+        "tests/test_authentication.py::test_get_token",
+        "tests/test_authentication.py::test_get_token_raises_exception",
+        "tests/test_authentication.py::test_valid_authentication"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 13,
+      "unparseable_files": []
+    }
+  },
+  "id": "safe_user",
+  "inputs": {
+    "base": {
+      "files": {
+        "firebase_auth/__init__.py": "__title__ = 'django-rest-firebase-auth'\n__version__ = '0.2.0'\n__author__ = 'Walison Filipe'\n__license__ = 'MIT'\n__copyright__ = 'Copyright 2020 Walison Filipe'\n\n# Version synonym\nVERSION = __version__\n",
+        "firebase_auth/apps.py": "from django.apps import AppConfig\n\nfrom firebase_admin import credentials, initialize_app\nfrom firebase_auth.settings import firebase_auth_settings\n\n\nclass FirebaseAuthConfig(AppConfig):\n    name = \"firebase_auth\"\n\n    def ready(self) -> None:\n        initialize_app(\n            credentials.Certificate(firebase_auth_settings.SERVICE_ACCOUNT_KEY_FILE)\n        )\n",
+        "firebase_auth/authentication.py": "from django.contrib.auth import get_user_model\nfrom django.utils.translation import gettext as _\nfrom rest_framework import exceptions\nfrom rest_framework.authentication import BaseAuthentication, get_authorization_header\n\nfrom firebase_admin import auth\n\nfrom firebase_auth.settings import firebase_auth_settings\n\n\nUser = get_user_model()\n\n\nclass BaseFirebaseAuthentication(BaseAuthentication):\n    \"\"\"\n    Base implementation of token based authentication using firebase.\n    \"\"\"\n\n    www_authenticate_realm = \"api\"\n    auth_header_prefix = \"Bearer\"\n    uid_field = User.USERNAME_FIELD\n\n    def authenticate(self, request):\n        \"\"\"\n        Returns a two-tuple of `User` and decoded firebase payload if a valid signature\n        has been supplied. Otherwise returns `None`.\n        \"\"\"\n        firebase_token = self.get_token(request)\n\n        if not firebase_token:\n            return None\n\n        try:\n            payload = auth.verify_id_token(firebase_token)\n        except ValueError:\n            msg = _(\"Invalid firebase ID token.\")\n            raise exceptions.AuthenticationFailed(msg)\n        except (\n            auth.ExpiredIdTokenError,\n            auth.InvalidIdTokenError,\n            auth.RevokedIdTokenError,\n        ):\n            msg = _(\"Could not log in.\")\n            raise exceptions.AuthenticationFailed(msg)\n\n        user = self.authenticate_credentials(payload)\n\n        return (user, payload)\n\n    def get_token(self, request):\n        \"\"\"\n        Returns the firebase ID token from request.\n        \"\"\"\n        auth = get_authorization_header(request).split()\n\n        if not auth or auth[0].lower() != self.auth_header_prefix.lower().encode():\n            return None\n\n        if len(auth) == 1:\n            msg = _(\"Invalid Authorization header. No credentials provided.\")\n            raise exceptions.AuthenticationFailed(msg)\n        elif len(auth) > 2:\n            msg = _(\n                \"Invalid Authorization header. Token string should not contain spaces.\"\n            )\n            raise exceptions.AuthenticationFailed(msg)\n\n        return auth[1]\n\n    def authenticate_credentials(self, payload):\n        \"\"\"\n        Returns an user that matches the payload's user uid and email.\n        \"\"\"\n        if payload[\"firebase\"][\"sign_in_provider\"] == \"anonymous\":\n            msg = _(\"Firebase anonymous sign-in is not supported.\")\n            raise exceptions.AuthenticationFailed(msg)\n\n        if firebase_auth_settings.EMAIL_VERIFICATION:\n            if not payload[\"email_verified\"]:\n                msg = _(\"User email not yet confirmed.\")\n                raise exceptions.AuthenticationFailed(msg)\n\n        uid = payload[\"uid\"]\n\n        try:\n            user = self.get_user(uid)\n        except User.DoesNotExist:\n            firebase_user = auth.get_user(uid)\n            user = self.create_user_from_firebase(uid, firebase_user)\n\n        return user\n\n    def get_user(self, uid: str) -> User:\n        \"\"\"Returns the user with given uid\"\"\"\n        raise NotImplementedError(\".get_user() must be overriden.\")\n\n    def create_user_from_firebase(\n        self, uid: str, firebase_user: auth.UserRecord\n    ) -> User:\n        \"\"\"Creates a new user with firebase info\"\"\"\n        raise NotImplementedError(\".create_user_from_firebase() must be overriden.\")\n\n    def authenticate_header(self, request):\n        return '{} realm=\"{}\"'.format(\n            self.auth_header_prefix, self.www_authenticate_realm\n        )\n\n\nclass FirebaseAuthentication(BaseFirebaseAuthentication):\n    \"\"\"\n    Token based authentication using firebase.\n\n    Clients should authenticate by passing a Firebase ID token in the\n    Authorization header using Bearer scheme.\n    \"\"\"\n\n    def get_user(self, uid: str) -> User:\n        return User.objects.get(**{self.uid_field: uid})\n\n    def create_user_from_firebase(\n        self, uid: str, firebase_user: auth.UserRecord\n    ) -> User:\n        fields = {self.uid_field: uid, \"email\": firebase_user.email}\n\n        return User.objects.create(**fields)\n",
+        "firebase_auth/settings.py": "from django.conf import settings\nfrom rest_framework.settings import APISettings\n\n\nFIREBASE_AUTH_SETTINGS = \"FIREBASE_AUTH\"\n\nUSER_SETTINGS = getattr(settings, FIREBASE_AUTH_SETTINGS)\n\nDEFAULTS = {\"SERVICE_ACCOUNT_KEY_FILE\": \"\", \"EMAIL_VERIFICATION\": False}\n\nIMPORT_STRINGS = ()\n\nfirebase_auth_settings = APISettings(USER_SETTINGS, DEFAULTS, IMPORT_STRINGS)\n",
+        "manage.py": "#!/usr/bin/env python\n\"\"\"Django's command-line utility for administrative tasks.\"\"\"\nimport os\nimport sys\n\n\ndef main():\n    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'test_settings')\n    try:\n        from django.core.management import execute_from_command_line\n    except ImportError as exc:\n        raise ImportError(\n            \"Couldn't import Django. Are you sure it's installed and \"\n            \"available on your PYTHONPATH environment variable? Did you \"\n            \"forget to activate a virtual environment?\"\n        ) from exc\n    execute_from_command_line(sys.argv)\n\n\nif __name__ == '__main__':\n    main()\n",
+        "setup.py": "import os\nimport re\nimport shutil\nimport sys\n\nfrom setuptools import setup\n\n\ndef get_version(package):\n    \"\"\"\n    Return package version as listed in `__version__` in `init.py`.\n    \"\"\"\n    with open(os.path.join(package, \"__init__.py\"), \"rb\") as init_py:\n        src = init_py.read().decode(\"utf-8\")\n        return re.search(\"__version__ = ['\\\"]([^'\\\"]+)['\\\"]\", src).group(1)\n\n\nname = \"django-rest-firebase-auth\"\nversion = get_version(\"firebase_auth\")\npackage = \"firebase_auth\"\ndescription = \"Firebase authentication for Django REST framework\"\nurl = \"https://github.com/walison17/django-rest-firebase-auth\"\nauthor = \"Walison Filipe\"\nauthor_email = \"walisonfilipe@hotmail.com\"\nlicense = \"MIT\"\ninstall_requires = [\n    \"firebase-admin>=2.0.0\"\n]\n\n\ndef read(*paths):\n    \"\"\"\n    Build a file path from paths and return the contents.\n    \"\"\"\n    with open(os.path.join(*paths), \"r\") as f:\n        return f.read()\n\n\ndef get_packages(package):\n    \"\"\"\n    Return root package and all sub-packages.\n    \"\"\"\n    return [\n        dirpath\n        for dirpath, dirnames, filenames in os.walk(package)\n        if os.path.exists(os.path.join(dirpath, \"__init__.py\"))\n    ]\n\n\ndef get_package_data(package):\n    \"\"\"\n    Return all files under the root package, that are not in a\n    package themselves.\n    \"\"\"\n    walk = [\n        (dirpath.replace(package + os.sep, \"\", 1), filenames)\n        for dirpath, dirnames, filenames in os.walk(package)\n        if not os.path.exists(os.path.join(dirpath, \"__init__.py\"))\n    ]\n\n    filepaths = []\n    for base, filenames in walk:\n        filepaths.extend([os.path.join(base, filename) for filename in filenames])\n    return {package: filepaths}\n\n\nif sys.argv[-1] == \"publish\":\n    if os.system(\"pip freeze | grep twine\"):\n        print(\"twine not installed.\\nUse `pip install twine`.\\nExiting.\")\n        sys.exit()\n\n    os.system(\"python setup.py sdist bdist_wheel\")\n    os.system(\"twine upload dist/*\")\n\n    shutil.rmtree(\"dist\")\n    shutil.rmtree(\"build\")\n    shutil.rmtree(\"django_rest_firebase_auth.egg-info\")\n\n    print(\"You probably want to also tag the version now:\")\n    print(\"  git tag -a {0} -m 'version {0}'\".format(version))\n    print(\"  git push --tags\")\n\n    sys.exit()\n\n\nsetup(\n    name=name,\n    version=version,\n    url=url,\n    license=license,\n    description=description,\n    long_description_content_type=\"text/markdown\",\n    long_description=read(\"README.md\"),\n    author=author,\n    author_email=author_email,\n    packages=get_packages(package),\n    package_data=get_package_data(package),\n    install_requires=install_requires,\n    classifiers=[\n        \"Development Status :: 3 - Alpha\",\n        \"Environment :: Web Environment\",\n        \"Framework :: Django\",\n        \"Framework :: Django :: 2.2\",\n        \"Framework :: Django :: 3.0\",\n        \"Intended Audience :: Developers\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Operating System :: OS Independent\",\n        \"Programming Language :: Python\",\n        \"Programming Language :: Python :: 3.5\",\n        \"Programming Language :: Python :: 3.6\",\n        \"Programming Language :: Python :: 3.7\",\n        \"Programming Language :: Python :: 3.8\",\n        \"Topic :: Internet :: WWW/HTTP\",\n    ],\n)\n",
+        "test_settings.py": "\"\"\"\nDjango settings for firebase_auth example project.\n\nGenerated by 'django-admin startproject' using Django 3.0.6.\n\nFor more information on this file, see\nhttps://docs.djangoproject.com/en/3.0/topics/settings/\n\nFor the full list of settings and their values, see\nhttps://docs.djangoproject.com/en/3.0/ref/settings/\n\"\"\"\n\nimport os\n\n# Build paths inside the project like this: os.path.join(BASE_DIR, ...)\nBASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))\n\n\n# Quick-start development settings - unsuitable for production\n# See https://docs.djangoproject.com/en/3.0/howto/deployment/checklist/\n\n# SECURITY WARNING: keep the secret key used in production secret!\nSECRET_KEY = \"__Secr3t__\"\n\n# SECURITY WARNING: don't run with debug turned on in production!\nDEBUG = True\n\nALLOWED_HOSTS = []\n\n\n# Application definition\n\nINSTALLED_APPS = [\n    \"django.contrib.admin\",\n    \"django.contrib.auth\",\n    \"django.contrib.contenttypes\",\n    \"django.contrib.sessions\",\n    \"django.contrib.messages\",\n    \"django.contrib.staticfiles\",\n    \"rest_framework\",\n    \"firebase_auth\",\n]\n\nMIDDLEWARE = [\n    \"django.middleware.security.SecurityMiddleware\",\n    \"django.contrib.sessions.middleware.SessionMiddleware\",\n    \"django.middleware.common.CommonMiddleware\",\n    \"django.middleware.csrf.CsrfViewMiddleware\",\n    \"django.contrib.auth.middleware.AuthenticationMiddleware\",\n    \"django.contrib.messages.middleware.MessageMiddleware\",\n    \"django.middleware.clickjacking.XFrameOptionsMiddleware\",\n]\n\nROOT_URLCONF = \"example.urls\"\n\nTEMPLATES = [\n    {\n        \"BACKEND\": \"django.template.backends.django.DjangoTemplates\",\n        \"DIRS\": [],\n        \"APP_DIRS\": True,\n        \"OPTIONS\": {\n            \"context_processors\": [\n                \"django.template.context_processors.debug\",\n                \"django.template.context_processors.request\",\n                \"django.contrib.auth.context_processors.auth\",\n                \"django.contrib.messages.context_processors.messages\",\n            ],\n        },\n    },\n]\n\nWSGI_APPLICATION = \"example.wsgi.application\"\n\n\n# Database\n# https://docs.djangoproject.com/en/3.0/ref/settings/#databases\n\nDATABASES = {\n    \"default\": {\n        \"ENGINE\": \"django.db.backends.sqlite3\",\n        \"NAME\": os.path.join(BASE_DIR, \"db.sqlite3\"),\n    }\n}\n\n\n# Password validation\n# https://docs.djangoproject.com/en/3.0/ref/settings/#auth-password-validators\n\nAUTH_PASSWORD_VALIDATORS = [\n    {\n        \"NAME\": \"django.contrib.auth.password_validation.UserAttributeSimilarityValidator\",\n    },\n    {\"NAME\": \"django.contrib.auth.password_validation.MinimumLengthValidator\"},\n    {\"NAME\": \"django.contrib.auth.password_validation.CommonPasswordValidator\"},\n    {\"NAME\": \"django.contrib.auth.password_validation.NumericPasswordValidator\"},\n]\n\n\n# Internationalization\n# https://docs.djangoproject.com/en/3.0/topics/i18n/\n\nLANGUAGE_CODE = \"pt-br\"\n\nTIME_ZONE = \"America/Recife\"\n\nUSE_I18N = True\n\nUSE_L10N = True\n\nUSE_TZ = True\n\n\n# Static files (CSS, JavaScript, Images)\n# https://docs.djangoproject.com/en/3.0/howto/static-files/\n\nSTATIC_URL = \"/static/\"\n\nREST_FRAMEWORK = {\n    \"DEFAULT_AUTHENTICATION_CLASSES\": [\n        \"firebase_auth.authentication.FirebaseAuthentication\",\n        \"rest_framework.authentication.SessionAuthentication\",\n    ],\n    \"DEFAULT_PERMISSION_CLASSES\": [\"rest_framework.permissions.IsAuthenticated\"],\n}\n\nFIREBASE_AUTH = {\n    \"EMAIL_VERIFICATION\": False,\n}\n",
+        "tests/__init__.py": "",
+        "tests/test_authentication.py": "import pytest\nimport operator\n\nfrom django.contrib.auth import get_user_model\nfrom django.utils.translation import gettext as _\nfrom rest_framework import exceptions\n\nfrom firebase_admin import auth\n\nfrom firebase_auth.authentication import (\n    BaseFirebaseAuthentication,\n    FirebaseAuthentication,\n)\nfrom firebase_auth.settings import firebase_auth_settings\n\n\nUser = get_user_model()\n\n\n@pytest.fixture\ndef firebase_authentication():\n    return FirebaseAuthentication()\n\n\n@pytest.fixture\ndef firebase_uid():\n    return \"firebase_uid\"\n\n\n@pytest.fixture\ndef firebase_payload(firebase_uid):\n    return {\n        \"iss\": \"https://securetoken.google.com/firebase-authentication-example\",\n        \"aud\": \"firebase-authentication-example\",\n        \"auth_time\": 1590388218,\n        \"user_id\": firebase_uid,\n        \"sub\": firebase_uid,\n        \"iat\": 1590388218,\n        \"exp\": 1590391818,\n        \"email\": \"walisonfilipe@hotmail.com\",\n        \"email_verified\": True,\n        \"firebase\": {\n            \"identities\": {\"email\": [\"walisonfilipe@hotmail.com\"]},\n            \"sign_in_provider\": \"password\",\n        },\n        \"uid\": firebase_uid,\n    }\n\n\n@pytest.fixture\ndef user(firebase_uid, db):\n    return User.objects.create_user(\n        email=\"walisonfilipe@hotmail.com\", password=\"102030\", username=firebase_uid\n    )\n\n\n@pytest.fixture\ndef make_request(rf):\n    def _make_request(token):\n        headers = {\"HTTP_AUTHORIZATION\": token}\n        return rf.post(\"/token\", **headers)\n\n    return _make_request\n\n\n@pytest.fixture\ndef fake_request(make_request):\n    return make_request(\"Bearer token\")\n\n\n@pytest.mark.parametrize(\n    \"method,args,exc_msg\",\n    [\n        (\"get_user\", (\"fake_uid\",), \".get_user() must be overriden.\"),\n        (\n            \"create_user_from_firebase\",\n            (\n                \"fake_uid\",\n                auth.UserRecord(\n                    {\n                        \"localId\": \"fake_uid\",\n                        \"display_name\": \"walison17\",\n                        \"email\": \"walisonfilipe@hotmail.com\",\n                        \"email_verified\": True,\n                        \"disabled\": False,\n                    }\n                ),\n            ),\n            \".create_user_from_firebase() must be overriden.\",\n        ),\n    ],\n)\ndef test_base_abstract_methods_must_be_overriden(method, args, exc_msg):\n    base = BaseFirebaseAuthentication()\n\n    with pytest.raises(NotImplementedError) as exc:\n        mcaller = operator.methodcaller(method, *args)\n        mcaller(base)\n\n    assert str(exc.value) == exc_msg\n\n\ndef test_default_uid_field(firebase_authentication):\n    assert firebase_authentication.uid_field == User.USERNAME_FIELD\n\n\n@pytest.mark.parametrize(\n    \"token,extracted\", [(\"Bearer token\", b\"token\"), (\"InvalidPrefix token\", None)]\n)\ndef test_get_token(firebase_authentication, make_request, token, extracted):\n    request = make_request(token)\n\n    token = firebase_authentication.get_token(request)\n\n    assert token == extracted\n\n\n@pytest.mark.parametrize(\n    \"token,exc_message\",\n    [\n        (\"Bearer\", _(\"Invalid Authorization header. No credentials provided.\")),\n        (\n            \"Bearer token with spaces\",\n            _(\"Invalid Authorization header. Token string should not contain spaces.\"),\n        ),\n    ],\n)\ndef test_get_token_raises_exception(\n    firebase_authentication, make_request, token, exc_message\n):\n    request = make_request(token)\n\n    with pytest.raises(exceptions.AuthenticationFailed) as exc:\n        firebase_authentication.get_token(request)\n\n    assert exc.value.detail == exc_message\n\n\ndef test_valid_authentication(\n    firebase_authentication, firebase_payload, fake_request, user, mocker\n):\n    mocker.patch(\n        \"firebase_auth.authentication.auth.verify_id_token\",\n        return_value=firebase_payload,\n    )\n\n    authenticated_user, payload = firebase_authentication.authenticate(fake_request)\n\n    assert authenticated_user == user\n    assert payload == firebase_payload\n\n\ndef test_authenticate_with_invalid_token(\n    firebase_authentication, fake_request, user, mocker\n):\n    mocker.patch(\n        \"firebase_auth.authentication.FirebaseAuthentication.get_token\",\n        return_value=None,\n    )\n\n    result = firebase_authentication.authenticate(fake_request)\n\n    assert result is None\n\n\ndef test_authenticate_with_anonymous_method(\n    firebase_authentication, firebase_uid, firebase_payload\n):\n    firebase_payload[\"firebase\"][\"sign_in_provider\"] = \"anonymous\"\n\n    with pytest.raises(exceptions.AuthenticationFailed):\n        firebase_authentication.authenticate_credentials(firebase_payload)\n\n\ndef test_authenticate_with_email_verification_disabled(\n    firebase_authentication, firebase_uid, firebase_payload, user\n):\n    firebase_auth_settings.EMAIL_VERIFICATION = False\n\n    firebase_payload[\"email_verified\"] = False\n\n    assert firebase_authentication.authenticate_credentials(firebase_payload) == user\n\n\ndef test_authenticate_with_email_verification_enabled(\n    firebase_authentication, firebase_uid, firebase_payload\n):\n    firebase_auth_settings.EMAIL_VERIFICATION = True\n\n    firebase_payload[\"email_verified\"] = False\n\n    with pytest.raises(exceptions.AuthenticationFailed):\n        firebase_authentication.authenticate_credentials(firebase_payload)\n\n\n@pytest.mark.django_db\ndef test_create_new_user_with_firebase_payload(\n    firebase_authentication, firebase_payload, firebase_uid, mocker\n):\n    user_data = {\n        \"localId\": firebase_uid,\n        \"display_name\": \"\",\n        \"email\": \"walisonfilipe@hotmail.com\",\n        \"email_verified\": True,\n        \"disabled\": False,\n    }\n\n    mocker.patch(\n        \"firebase_auth.authentication.auth.get_user\",\n        return_value=auth.UserRecord(user_data),\n    )\n\n    assert not User.objects.exists()\n\n    new_user = firebase_authentication.authenticate_credentials(firebase_payload)\n\n    assert getattr(new_user, User.USERNAME_FIELD) == firebase_uid\n    assert new_user.email == user_data[\"email\"]\n\n\n@pytest.mark.parametrize(\n    \"side_effect,exc_message\",\n    [\n        [ValueError(), _(\"Invalid firebase ID token.\")],\n        [\n            auth.ExpiredIdTokenError(message=\"expired id token\", cause=\"expired\"),\n            _(\"Could not log in.\"),\n        ],\n        [auth.InvalidIdTokenError(message=\"invalid id token\"), _(\"Could not log in.\")],\n        [auth.RevokedIdTokenError(message=\"revoked id token\"), _(\"Could not log in.\")],\n    ],\n)\ndef test_authenticate_raises_exception(\n    mocker, side_effect, exc_message, firebase_authentication, fake_request\n):\n    mocker.patch(\n        \"firebase_auth.authentication.auth.verify_id_token\", side_effect=side_effect\n    )\n\n    with pytest.raises(exceptions.AuthenticationFailed) as exc:\n        firebase_authentication.authenticate(fake_request)\n\n    assert exc.value.detail == exc_message\n\n\n@pytest.mark.parametrize(\n    \"auth_prefix,realm,result_header\",\n    [(\"Bearer\", \"api\", 'Bearer realm=\"api\"'), (\"Token\", \"api\", 'Token realm=\"api\"')],\n)\ndef test_authenticate_header(\n    firebase_authentication, fake_request, auth_prefix, realm, result_header\n):\n    firebase_authentication.auth_header_prefix = auth_prefix\n\n    header = firebase_authentication.authenticate_header(fake_request)\n\n    assert header == result_header\n\n\n@pytest.mark.parametrize(\n    \"key,value\", [(\"SERVICE_ACCOUNT_KEY_FILE\", \"\"), (\"EMAIL_VERIFICATION\", False)]\n)\ndef test_default_settings(settings, key, value):\n    settings.FIREBASE_AUTH = {}\n\n    firebase_auth_settings.reload()\n\n    assert getattr(firebase_auth_settings, key) == value\n"
+      }
+    },
+    "head": {
+      "files": {
+        "firebase_auth/__init__.py": "__title__ = 'django-rest-firebase-auth'\n__version__ = '0.2.0'\n__author__ = 'Walison Filipe'\n__license__ = 'MIT'\n__copyright__ = 'Copyright 2020 Walison Filipe'\n\n# Version synonym\nVERSION = __version__\n",
+        "firebase_auth/apps.py": "from django.apps import AppConfig\n\nfrom firebase_admin import credentials, initialize_app\nfrom firebase_auth.settings import firebase_auth_settings\n\n\nclass FirebaseAuthConfig(AppConfig):\n    name = \"firebase_auth\"\n\n    def ready(self) -> None:\n        initialize_app(\n            credentials.Certificate(firebase_auth_settings.SERVICE_ACCOUNT_KEY_FILE)\n        )\n",
+        "firebase_auth/authentication.py": "from django.contrib.auth import get_user_model\nfrom django.utils.translation import gettext as _\nfrom rest_framework import exceptions\nfrom rest_framework.authentication import BaseAuthentication, get_authorization_header\n\nfrom firebase_admin import auth\n\nfrom firebase_auth.settings import firebase_auth_settings\n\n\nUser = get_user_model()\n\n\nclass BaseFirebaseAuthentication(BaseAuthentication):\n    \"\"\"\n    Base implementation of token based authentication using firebase.\n    \"\"\"\n\n    www_authenticate_realm = \"api\"\n    auth_header_prefix = \"Bearer\"\n    uid_field = User.USERNAME_FIELD\n\n    def authenticate(self, request):\n        \"\"\"\n        Returns a two-tuple of `User` and decoded firebase payload if a valid signature\n        has been supplied. Otherwise returns `None`.\n        \"\"\"\n        firebase_token = self.get_token(request)\n\n        if not firebase_token:\n            return None\n\n        try:\n            payload = auth.verify_id_token(firebase_token)\n        except ValueError:\n            msg = _(\"Invalid firebase ID token.\")\n            raise exceptions.AuthenticationFailed(msg)\n        except (\n            auth.ExpiredIdTokenError,\n            auth.InvalidIdTokenError,\n            auth.RevokedIdTokenError,\n        ):\n            msg = _(\"Could not log in.\")\n            raise exceptions.AuthenticationFailed(msg)\n\n        user = self.authenticate_credentials(payload)\n\n        return (user, payload)\n\n    def get_token(self, request):\n        \"\"\"\n        Returns the firebase ID token from request.\n        \"\"\"\n        auth = get_authorization_header(request).split()\n\n        if not auth or auth[0].lower() != self.auth_header_prefix.lower().encode():\n            return None\n\n        if len(auth) == 1:\n            msg = _(\"Invalid Authorization header. No credentials provided.\")\n            raise exceptions.AuthenticationFailed(msg)\n        elif len(auth) > 2:\n            msg = _(\n                \"Invalid Authorization header. Token string should not contain spaces.\"\n            )\n            raise exceptions.AuthenticationFailed(msg)\n\n        return auth[1]\n\n    def authenticate_credentials(self, payload):\n        \"\"\"\n        Returns an user that matches the payload's user uid and email.\n        \"\"\"\n        if payload[\"firebase\"][\"sign_in_provider\"] == \"anonymous\":\n            msg = _(\"Firebase anonymous sign-in is not supported.\")\n            raise exceptions.AuthenticationFailed(msg)\n\n        if firebase_auth_settings.EMAIL_VERIFICATION:\n            if not payload[\"email_verified\"]:\n                msg = _(\"User email not yet confirmed.\")\n                raise exceptions.AuthenticationFailed(msg)\n\n        uid = payload[\"uid\"]\n\n        try:\n            user = self.get_user(uid)\n        except User.DoesNotExist:\n            firebase_user = auth.get_user(uid)\n            user = self.create_user_from_firebase(uid, firebase_user)\n\n        return user\n\n    def get_user(self, uid: str) -> User:\n        \"\"\"Returns the user with given uid\"\"\"\n        raise NotImplementedError(\".get_user() must be overriden.\")\n\n    def create_user_from_firebase(\n        self, uid: str, firebase_user: auth.UserRecord\n    ) -> User:\n        \"\"\"Creates a new user with firebase info\"\"\"\n        raise NotImplementedError(\".create_user_from_firebase() must be overriden.\")\n\n    def authenticate_header(self, request):\n        return '{} realm=\"{}\"'.format(\n            self.auth_header_prefix, self.www_authenticate_realm\n        )\n\n\nclass FirebaseAuthentication(BaseFirebaseAuthentication):\n    \"\"\"\n    Token based authentication using firebase.\n\n    Clients should authenticate by passing a Firebase ID token in the\n    Authorization header using Bearer scheme.\n    \"\"\"\n\n    def get_user(self, uid: str) -> User:\n        return User.objects.get(**{self.uid_field: uid})\n\n    def create_user_from_firebase(\n        self, uid: str, firebase_user: auth.UserRecord\n    ) -> User:\n        query = {self.uid_field: uid}\n        user, _ = User.objects.get_or_create(**query, defaults={\"email\": firebase_user.email})\n\n        return user\n",
+        "firebase_auth/settings.py": "from django.conf import settings\nfrom rest_framework.settings import APISettings\n\n\nFIREBASE_AUTH_SETTINGS = \"FIREBASE_AUTH\"\n\nUSER_SETTINGS = getattr(settings, FIREBASE_AUTH_SETTINGS)\n\nDEFAULTS = {\"SERVICE_ACCOUNT_KEY_FILE\": \"\", \"EMAIL_VERIFICATION\": False}\n\nIMPORT_STRINGS = ()\n\nfirebase_auth_settings = APISettings(USER_SETTINGS, DEFAULTS, IMPORT_STRINGS)\n",
+        "manage.py": "#!/usr/bin/env python\n\"\"\"Django's command-line utility for administrative tasks.\"\"\"\nimport os\nimport sys\n\n\ndef main():\n    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'test_settings')\n    try:\n        from django.core.management import execute_from_command_line\n    except ImportError as exc:\n        raise ImportError(\n            \"Couldn't import Django. Are you sure it's installed and \"\n            \"available on your PYTHONPATH environment variable? Did you \"\n            \"forget to activate a virtual environment?\"\n        ) from exc\n    execute_from_command_line(sys.argv)\n\n\nif __name__ == '__main__':\n    main()\n",
+        "setup.py": "import os\nimport re\nimport shutil\nimport sys\n\nfrom setuptools import setup\n\n\ndef get_version(package):\n    \"\"\"\n    Return package version as listed in `__version__` in `init.py`.\n    \"\"\"\n    with open(os.path.join(package, \"__init__.py\"), \"rb\") as init_py:\n        src = init_py.read().decode(\"utf-8\")\n        return re.search(\"__version__ = ['\\\"]([^'\\\"]+)['\\\"]\", src).group(1)\n\n\nname = \"django-rest-firebase-auth\"\nversion = get_version(\"firebase_auth\")\npackage = \"firebase_auth\"\ndescription = \"Firebase authentication for Django REST framework\"\nurl = \"https://github.com/walison17/django-rest-firebase-auth\"\nauthor = \"Walison Filipe\"\nauthor_email = \"walisonfilipe@hotmail.com\"\nlicense = \"MIT\"\ninstall_requires = [\n    \"firebase-admin>=2.0.0\"\n]\n\n\ndef read(*paths):\n    \"\"\"\n    Build a file path from paths and return the contents.\n    \"\"\"\n    with open(os.path.join(*paths), \"r\") as f:\n        return f.read()\n\n\ndef get_packages(package):\n    \"\"\"\n    Return root package and all sub-packages.\n    \"\"\"\n    return [\n        dirpath\n        for dirpath, dirnames, filenames in os.walk(package)\n        if os.path.exists(os.path.join(dirpath, \"__init__.py\"))\n    ]\n\n\ndef get_package_data(package):\n    \"\"\"\n    Return all files under the root package, that are not in a\n    package themselves.\n    \"\"\"\n    walk = [\n        (dirpath.replace(package + os.sep, \"\", 1), filenames)\n        for dirpath, dirnames, filenames in os.walk(package)\n        if not os.path.exists(os.path.join(dirpath, \"__init__.py\"))\n    ]\n\n    filepaths = []\n    for base, filenames in walk:\n        filepaths.extend([os.path.join(base, filename) for filename in filenames])\n    return {package: filepaths}\n\n\nif sys.argv[-1] == \"publish\":\n    if os.system(\"pip freeze | grep twine\"):\n        print(\"twine not installed.\\nUse `pip install twine`.\\nExiting.\")\n        sys.exit()\n\n    os.system(\"python setup.py sdist bdist_wheel\")\n    os.system(\"twine upload dist/*\")\n\n    shutil.rmtree(\"dist\")\n    shutil.rmtree(\"build\")\n    shutil.rmtree(\"django_rest_firebase_auth.egg-info\")\n\n    print(\"You probably want to also tag the version now:\")\n    print(\"  git tag -a {0} -m 'version {0}'\".format(version))\n    print(\"  git push --tags\")\n\n    sys.exit()\n\n\nsetup(\n    name=name,\n    version=version,\n    url=url,\n    license=license,\n    description=description,\n    long_description_content_type=\"text/markdown\",\n    long_description=read(\"README.md\"),\n    author=author,\n    author_email=author_email,\n    packages=get_packages(package),\n    package_data=get_package_data(package),\n    install_requires=install_requires,\n    classifiers=[\n        \"Development Status :: 3 - Alpha\",\n        \"Environment :: Web Environment\",\n        \"Framework :: Django\",\n        \"Framework :: Django :: 2.2\",\n        \"Framework :: Django :: 3.0\",\n        \"Intended Audience :: Developers\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Operating System :: OS Independent\",\n        \"Programming Language :: Python\",\n        \"Programming Language :: Python :: 3.5\",\n        \"Programming Language :: Python :: 3.6\",\n        \"Programming Language :: Python :: 3.7\",\n        \"Programming Language :: Python :: 3.8\",\n        \"Topic :: Internet :: WWW/HTTP\",\n    ],\n)\n",
+        "test_settings.py": "\"\"\"\nDjango settings for firebase_auth example project.\n\nGenerated by 'django-admin startproject' using Django 3.0.6.\n\nFor more information on this file, see\nhttps://docs.djangoproject.com/en/3.0/topics/settings/\n\nFor the full list of settings and their values, see\nhttps://docs.djangoproject.com/en/3.0/ref/settings/\n\"\"\"\n\nimport os\n\n# Build paths inside the project like this: os.path.join(BASE_DIR, ...)\nBASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))\n\n\n# Quick-start development settings - unsuitable for production\n# See https://docs.djangoproject.com/en/3.0/howto/deployment/checklist/\n\n# SECURITY WARNING: keep the secret key used in production secret!\nSECRET_KEY = \"__Secr3t__\"\n\n# SECURITY WARNING: don't run with debug turned on in production!\nDEBUG = True\n\nALLOWED_HOSTS = []\n\n\n# Application definition\n\nINSTALLED_APPS = [\n    \"django.contrib.admin\",\n    \"django.contrib.auth\",\n    \"django.contrib.contenttypes\",\n    \"django.contrib.sessions\",\n    \"django.contrib.messages\",\n    \"django.contrib.staticfiles\",\n    \"rest_framework\",\n    \"firebase_auth\",\n]\n\nMIDDLEWARE = [\n    \"django.middleware.security.SecurityMiddleware\",\n    \"django.contrib.sessions.middleware.SessionMiddleware\",\n    \"django.middleware.common.CommonMiddleware\",\n    \"django.middleware.csrf.CsrfViewMiddleware\",\n    \"django.contrib.auth.middleware.AuthenticationMiddleware\",\n    \"django.contrib.messages.middleware.MessageMiddleware\",\n    \"django.middleware.clickjacking.XFrameOptionsMiddleware\",\n]\n\nROOT_URLCONF = \"example.urls\"\n\nTEMPLATES = [\n    {\n        \"BACKEND\": \"django.template.backends.django.DjangoTemplates\",\n        \"DIRS\": [],\n        \"APP_DIRS\": True,\n        \"OPTIONS\": {\n            \"context_processors\": [\n                \"django.template.context_processors.debug\",\n                \"django.template.context_processors.request\",\n                \"django.contrib.auth.context_processors.auth\",\n                \"django.contrib.messages.context_processors.messages\",\n            ],\n        },\n    },\n]\n\nWSGI_APPLICATION = \"example.wsgi.application\"\n\n\n# Database\n# https://docs.djangoproject.com/en/3.0/ref/settings/#databases\n\nDATABASES = {\n    \"default\": {\n        \"ENGINE\": \"django.db.backends.sqlite3\",\n        \"NAME\": os.path.join(BASE_DIR, \"db.sqlite3\"),\n    }\n}\n\n\n# Password validation\n# https://docs.djangoproject.com/en/3.0/ref/settings/#auth-password-validators\n\nAUTH_PASSWORD_VALIDATORS = [\n    {\n        \"NAME\": \"django.contrib.auth.password_validation.UserAttributeSimilarityValidator\",\n    },\n    {\"NAME\": \"django.contrib.auth.password_validation.MinimumLengthValidator\"},\n    {\"NAME\": \"django.contrib.auth.password_validation.CommonPasswordValidator\"},\n    {\"NAME\": \"django.contrib.auth.password_validation.NumericPasswordValidator\"},\n]\n\n\n# Internationalization\n# https://docs.djangoproject.com/en/3.0/topics/i18n/\n\nLANGUAGE_CODE = \"pt-br\"\n\nTIME_ZONE = \"America/Recife\"\n\nUSE_I18N = True\n\nUSE_L10N = True\n\nUSE_TZ = True\n\n\n# Static files (CSS, JavaScript, Images)\n# https://docs.djangoproject.com/en/3.0/howto/static-files/\n\nSTATIC_URL = \"/static/\"\n\nREST_FRAMEWORK = {\n    \"DEFAULT_AUTHENTICATION_CLASSES\": [\n        \"firebase_auth.authentication.FirebaseAuthentication\",\n        \"rest_framework.authentication.SessionAuthentication\",\n    ],\n    \"DEFAULT_PERMISSION_CLASSES\": [\"rest_framework.permissions.IsAuthenticated\"],\n}\n\nFIREBASE_AUTH = {\n    \"EMAIL_VERIFICATION\": False,\n}\n",
+        "tests/__init__.py": "",
+        "tests/test_authentication.py": "import pytest\nimport operator\n\nfrom django.contrib.auth import get_user_model\nfrom django.utils.translation import gettext as _\nfrom rest_framework import exceptions\n\nfrom firebase_admin import auth\n\nfrom firebase_auth.authentication import (\n    BaseFirebaseAuthentication,\n    FirebaseAuthentication,\n)\nfrom firebase_auth.settings import firebase_auth_settings\n\n\nUser = get_user_model()\n\n\n@pytest.fixture\ndef firebase_authentication():\n    return FirebaseAuthentication()\n\n\n@pytest.fixture\ndef firebase_uid():\n    return \"firebase_uid\"\n\n\n@pytest.fixture\ndef firebase_payload(firebase_uid):\n    return {\n        \"iss\": \"https://securetoken.google.com/firebase-authentication-example\",\n        \"aud\": \"firebase-authentication-example\",\n        \"auth_time\": 1590388218,\n        \"user_id\": firebase_uid,\n        \"sub\": firebase_uid,\n        \"iat\": 1590388218,\n        \"exp\": 1590391818,\n        \"email\": \"walisonfilipe@hotmail.com\",\n        \"email_verified\": True,\n        \"firebase\": {\n            \"identities\": {\"email\": [\"walisonfilipe@hotmail.com\"]},\n            \"sign_in_provider\": \"password\",\n        },\n        \"uid\": firebase_uid,\n    }\n\n\n@pytest.fixture\ndef user(firebase_uid, db):\n    return User.objects.create_user(\n        email=\"walisonfilipe@hotmail.com\", password=\"102030\", username=firebase_uid\n    )\n\n\n@pytest.fixture\ndef make_request(rf):\n    def _make_request(token):\n        headers = {\"HTTP_AUTHORIZATION\": token}\n        return rf.post(\"/token\", **headers)\n\n    return _make_request\n\n\n@pytest.fixture\ndef fake_request(make_request):\n    return make_request(\"Bearer token\")\n\n\n@pytest.mark.parametrize(\n    \"method,args,exc_msg\",\n    [\n        (\"get_user\", (\"fake_uid\",), \".get_user() must be overriden.\"),\n        (\n            \"create_user_from_firebase\",\n            (\n                \"fake_uid\",\n                auth.UserRecord(\n                    {\n                        \"localId\": \"fake_uid\",\n                        \"display_name\": \"walison17\",\n                        \"email\": \"walisonfilipe@hotmail.com\",\n                        \"email_verified\": True,\n                        \"disabled\": False,\n                    }\n                ),\n            ),\n            \".create_user_from_firebase() must be overriden.\",\n        ),\n    ],\n)\ndef test_base_abstract_methods_must_be_overriden(method, args, exc_msg):\n    base = BaseFirebaseAuthentication()\n\n    with pytest.raises(NotImplementedError) as exc:\n        mcaller = operator.methodcaller(method, *args)\n        mcaller(base)\n\n    assert str(exc.value) == exc_msg\n\n\ndef test_default_uid_field(firebase_authentication):\n    assert firebase_authentication.uid_field == User.USERNAME_FIELD\n\n\n@pytest.mark.parametrize(\n    \"token,extracted\", [(\"Bearer token\", b\"token\"), (\"InvalidPrefix token\", None)]\n)\ndef test_get_token(firebase_authentication, make_request, token, extracted):\n    request = make_request(token)\n\n    token = firebase_authentication.get_token(request)\n\n    assert token == extracted\n\n\n@pytest.mark.parametrize(\n    \"token,exc_message\",\n    [\n        (\"Bearer\", _(\"Invalid Authorization header. No credentials provided.\")),\n        (\n            \"Bearer token with spaces\",\n            _(\"Invalid Authorization header. Token string should not contain spaces.\"),\n        ),\n    ],\n)\ndef test_get_token_raises_exception(\n    firebase_authentication, make_request, token, exc_message\n):\n    request = make_request(token)\n\n    with pytest.raises(exceptions.AuthenticationFailed) as exc:\n        firebase_authentication.get_token(request)\n\n    assert exc.value.detail == exc_message\n\n\ndef test_valid_authentication(\n    firebase_authentication, firebase_payload, fake_request, user, mocker\n):\n    mocker.patch(\n        \"firebase_auth.authentication.auth.verify_id_token\",\n        return_value=firebase_payload,\n    )\n\n    authenticated_user, payload = firebase_authentication.authenticate(fake_request)\n\n    assert authenticated_user == user\n    assert payload == firebase_payload\n\n\ndef test_authenticate_with_invalid_token(\n    firebase_authentication, fake_request, user, mocker\n):\n    mocker.patch(\n        \"firebase_auth.authentication.FirebaseAuthentication.get_token\",\n        return_value=None,\n    )\n\n    result = firebase_authentication.authenticate(fake_request)\n\n    assert result is None\n\n\ndef test_authenticate_with_anonymous_method(\n    firebase_authentication, firebase_uid, firebase_payload\n):\n    firebase_payload[\"firebase\"][\"sign_in_provider\"] = \"anonymous\"\n\n    with pytest.raises(exceptions.AuthenticationFailed):\n        firebase_authentication.authenticate_credentials(firebase_payload)\n\n\ndef test_authenticate_with_email_verification_disabled(\n    firebase_authentication, firebase_uid, firebase_payload, user\n):\n    firebase_auth_settings.EMAIL_VERIFICATION = False\n\n    firebase_payload[\"email_verified\"] = False\n\n    assert firebase_authentication.authenticate_credentials(firebase_payload) == user\n\n\ndef test_authenticate_with_email_verification_enabled(\n    firebase_authentication, firebase_uid, firebase_payload\n):\n    firebase_auth_settings.EMAIL_VERIFICATION = True\n\n    firebase_payload[\"email_verified\"] = False\n\n    with pytest.raises(exceptions.AuthenticationFailed):\n        firebase_authentication.authenticate_credentials(firebase_payload)\n\n\n@pytest.mark.django_db\ndef test_create_new_user_with_firebase_payload(\n    firebase_authentication, firebase_payload, firebase_uid, mocker\n):\n    user_data = {\n        \"localId\": firebase_uid,\n        \"display_name\": \"\",\n        \"email\": \"walisonfilipe@hotmail.com\",\n        \"email_verified\": True,\n        \"disabled\": False,\n    }\n\n    mocker.patch(\n        \"firebase_auth.authentication.auth.get_user\",\n        return_value=auth.UserRecord(user_data),\n    )\n\n    assert not User.objects.exists()\n\n    new_user = firebase_authentication.authenticate_credentials(firebase_payload)\n\n    assert getattr(new_user, User.USERNAME_FIELD) == firebase_uid\n    assert new_user.email == user_data[\"email\"]\n\n\n@pytest.mark.parametrize(\n    \"side_effect,exc_message\",\n    [\n        [ValueError(), _(\"Invalid firebase ID token.\")],\n        [\n            auth.ExpiredIdTokenError(message=\"expired id token\", cause=\"expired\"),\n            _(\"Could not log in.\"),\n        ],\n        [auth.InvalidIdTokenError(message=\"invalid id token\"), _(\"Could not log in.\")],\n        [auth.RevokedIdTokenError(message=\"revoked id token\"), _(\"Could not log in.\")],\n    ],\n)\ndef test_authenticate_raises_exception(\n    mocker, side_effect, exc_message, firebase_authentication, fake_request\n):\n    mocker.patch(\n        \"firebase_auth.authentication.auth.verify_id_token\", side_effect=side_effect\n    )\n\n    with pytest.raises(exceptions.AuthenticationFailed) as exc:\n        firebase_authentication.authenticate(fake_request)\n\n    assert exc.value.detail == exc_message\n\n\n@pytest.mark.parametrize(\n    \"auth_prefix,realm,result_header\",\n    [(\"Bearer\", \"api\", 'Bearer realm=\"api\"'), (\"Token\", \"api\", 'Token realm=\"api\"')],\n)\ndef test_authenticate_header(\n    firebase_authentication, fake_request, auth_prefix, realm, result_header\n):\n    firebase_authentication.auth_header_prefix = auth_prefix\n\n    header = firebase_authentication.authenticate_header(fake_request)\n\n    assert header == result_header\n\n\n@pytest.mark.parametrize(\n    \"key,value\", [(\"SERVICE_ACCOUNT_KEY_FILE\", \"\"), (\"EMAIL_VERIFICATION\", False)]\n)\ndef test_default_settings(settings, key, value):\n    settings.FIREBASE_AUTH = {}\n\n    firebase_auth_settings.reload()\n\n    assert getattr(firebase_auth_settings, key) == value\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "walison17/django-rest-firebase-auth",
+  "repository_url": "https://github.com/walison17/django-rest-firebase-auth",
+  "review_data": {
+    "base": {
+      "pytest.ini": "[pytest]\nDJANGO_SETTINGS_MODULE = test_settings\npython_files = tests.py test_*.py *_tests.py",
+      "requirements-dev.txt": "-r requirements.txt \npytest\npytest-django\npytest-mock\npytest-cov",
+      "requirements.txt": "Django==2.2.20\ndjangorestframework==3.11.0\nfirebase-admin==4.3.0"
+    },
+    "head": {
+      "pytest.ini": "[pytest]\nDJANGO_SETTINGS_MODULE = test_settings\npython_files = tests.py test_*.py *_tests.py",
+      "requirements-dev.txt": "-r requirements.txt \npytest\npytest-django\npytest-mock\npytest-cov",
+      "requirements.txt": "Django==2.2.20\ndjangorestframework==3.11.0\nfirebase-admin==4.3.0"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSAyYzJlZjU5OTYzMDgzNWUzYjE3YmNkZDUxMGMyZjFiYWNkNzBhMjk1CnBhcmVudCBkMmJlMjAwODIzNDlhMzMwN2QwYTAyMDc4OWZmNDJkODUzMzhjYjY5CnBhcmVudCA5ZGY2NDY2MzIxNWIxYzZhNzJlNmRiNTY2YjIzYWU5NjQxZWI4NGFlCmF1dGhvciBXYWxpc29uIEZpbGlwZSA8d2FsaXNvbmZpbGlwZUBob3RtYWlsLmNvbT4gMTY5Mzc1NjE5NCAtMDMwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE2OTM3NTYxOTQgLTAzMDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzQmNCQUFCQ0FBUUJRSms5S3NpQ1JCSzdoajRPdjNySXdBQVR1MElBR1NzcmtXalBscmRJVmFubUJ3L21XNS8KIDVJbyt6RFJVZHViVzBWK3QyV3Bhcy94RGRkMFR2cmx4OEVRcFdvZk04dndMZlNSR21MRDVCS21CMk8vdzloMm8KIC94bjMvaTJEZkRIaHJSV1NwNVcvUFJCWThyN080VXN5WFJSbzRIV3BTSjN6N1dqRVYxcTFWU2xwWnBOd0pjQksKIHRGbjVCN1JGL1dtbCtHV1g5ODFScTAwaGN0ckVEUjNPdTI2eUkzR29CK3lYWi9lSmhtUVlYMUVVY3lsdmU5MmEKIDdrcGhqcS9KSUhpeDVCTWRCLy9kd3FxK3JLMmNwOVBaS1gyVDE2NGdidGRRMk4rdGFXaWxWRUJQMkZCM2hQV0sKIDIrNGt4SkhGY2ZoWmlmOVBUN0VsUldFZmZZZGZtcTNCRWtmQzdwUyt2OUJrM21hY1Y2ZmdMUC9CVS8zL25qdz0KID1YM3Z4CiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKTWVyZ2UgcHVsbCByZXF1ZXN0ICMxOSBmcm9tIHdhbGlzb24xNy91cGRhdGUtY2kKCmZpeCBnaXRodWIgYWN0aW9ucyBjaQ==",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #19 from walison17/update-ci\n\nfix github actions ci",
+          "parents": [
+            {
+              "sha": "d2be20082349a3307d0a020789ff42d85338cb69"
+            },
+            {
+              "sha": "9df64663215b1c6a72e6db566b23ae9641eb84ae"
+            }
+          ],
+          "sha": "5b360440f0ea1344ec7adcd2a236d9ab1dc108db",
+          "tree": {
+            "sha": "2c2ef599630835e3b17bcdd510c2f1bacd70a295"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "d7372a8a3b0e318130ab19c8af83f043ef52c6f8baa714d137eec0abc52b8722",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2020 Walison Filipe\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "firebase_auth/__init__.py": "a66841ba80e7c316ab73762cac54786077f8701bbb323999edddf784767d4c16",
+          "firebase_auth/apps.py": "800022d59d911da4d91e4dc473c2a3cccc72f87904afdf0d290a15c8d6a5250c",
+          "firebase_auth/authentication.py": "a7858c849763fb4446c73293d3638b082ae7c8f939a0605170790e43f6b03538",
+          "firebase_auth/settings.py": "2fcd3b605f764482dbe7087751ece65b56d328a27a0026a23cb94f5564e91714",
+          "manage.py": "94d6d6250d811e2c5644ed0a9e40fef8720fa8ad89a37e6115084758b96d93ee",
+          "setup.py": "9723d86900d71908fe3dd76ca86aceef6813c22b65afe7eca7ad77c292fad1d4",
+          "test_settings.py": "ab2854a51677c48b2303e1350c3dd24fdb4f8e7e7571b31f231b1a69113a10d0",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_authentication.py": "3eeb9e8d5562346a120fbf9f3ed246859a370e57f79a5dd87c7de6d02f6600d4"
+        },
+        "tree": {
+          "sha": "2c2ef599630835e3b17bcdd510c2f1bacd70a295",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "849e91a3e080e43541acc322c1a5c868398f6f31",
+              "size": 60,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".editorconfig",
+              "sha": "59aaeece7fe063e66df9dd3cb705758bdc14ed7e",
+              "size": 137,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".flake8",
+              "sha": "b8a5cd5401468af4987f53f1980195f70d8c43a8",
+              "size": 49,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "721498b839db716adc1ce2ff51015142dd22354d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "f9bdf5fc586854efd49141c1029c1b25ca1e5771",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/main.yml",
+              "sha": "24434f6384efecbb0662ccd00ac691e41d31c8e1",
+              "size": 1266,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "893f3534f613eb397d67a93addaf0c96e5719fb7",
+              "size": 298,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "2d7b5d5b598cb76572913b6ee4abc8b3ef65b828",
+              "size": 1071,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "30a4113e950c1e7f38543dc3304879f831355a53",
+              "size": 1128,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "firebase_auth",
+              "sha": "396fb4e5b5306a2f4d0ec83f1d381c5d221169f1",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "firebase_auth/__init__.py",
+              "sha": "17af885a123d991dccc94504d311a3165ec01f32",
+              "size": 201,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "firebase_auth/apps.py",
+              "sha": "9715d60cb42b4772e7b5810c3514337223491073",
+              "size": 363,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "firebase_auth/authentication.py",
+              "sha": "98bb14b6306ff49e142575a6e9c25072b4743a7f",
+              "size": 4020,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "firebase_auth/settings.py",
+              "sha": "b9496ae95a02d7a13ff1e2f8b6f11a106c490188",
+              "size": 357,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "manage.py",
+              "sha": "c3c9ad36c15ba0b57e09493a1e2fcd438fbba0da",
+              "size": 624,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest.ini",
+              "sha": "7420d880e4a38d23adce44867da3799288a0e083",
+              "size": 92,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-dev.txt",
+              "sha": "756780dc2f7a2c49f8d07e3899ec4687b9e56fab",
+              "size": 64,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "cc898c870faae6e53c1663aeaa940066a0a0680c",
+              "size": 64,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "2b37f5dcbfd146c9be711b1168280631e1ab1272",
+              "size": 3220,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test_settings.py",
+              "sha": "46024834f93fca6b3f2186184f8b951324186ca8",
+              "size": 3405,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "152e32499af9f7a5f972b74668c63a72c91b91ad",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_authentication.py",
+              "sha": "ecfac487573226fbf1d92b0ae948301d4cea08d0",
+              "size": 7536,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA5NTFhNTkyNGMxMjk1MjFkZjM0ZjRhOTVlYmIwYTExNTc1NmY2NDI1CnBhcmVudCA1YjM2MDQ0MGYwZWExMzQ0ZWM3YWRjZDJhMjM2ZDlhYjFkYzEwOGRiCnBhcmVudCBjMDY3NmJlNzk2ZmI1ZWExOTRhN2U1MmUzMWUwZDkxOTQyMDliNWUwCmF1dGhvciBXYWxpc29uIEZpbGlwZSA8d2FsaXNvbmZpbGlwZUBob3RtYWlsLmNvbT4gMTY5Mzc1ODk5MiAtMDMwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE2OTM3NTg5OTIgLTAzMDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzQmNCQUFCQ0FBUUJRSms5TFlRQ1JCSzdoajRPdjNySXdBQVFuVUlBR2EyeHF3YmJkUHpKOUowbzVJNlZLUXUKIFRtOGgxNkMxdkxTd0NCYW14cjdMcWFNNGprRm9wNVRIeHJkY1VNYThZZmtkZjkzMDNHd3ZtTWF6d2JFcWhrNUoKIGEwelp0eUhBSVNxc1hYcTk4V2l4OU1pMGNkclp4YTRWQXp5T2Mrb3V1ZlVVa2wwRDFNWUtPSTdidGlFSHg3ZXIKIGRQa2I2ZnFhQkRjMXNhcE1DeWVkL1dsQkZSTFZCdXBMTG15WXBoYVBLMTJ6ckNoQ1JVSjlpUnM2bGFhS28xNjYKIEU5SGErMFZZQ2t6WnlZYVdObXJYSWxZZ0lwM3FRMEdTWjBLUFFiVDBRa0RhRGFLZFc4UjJ1U212Q29DdUZFUjIKICtCTVdXbGlCWnoyaUpDazlYWGJNcDJkcjRjRjlIYzVvOGhjNHZROXNzR0lBVTlkYWR6K0psNWZ0Yi83c1N5az0KID12dEpJCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKTWVyZ2UgcHVsbCByZXF1ZXN0ICMxOCBmcm9tIHdhbGlzb24xNy9maXgtcmFjZS1jb25kaXRpb24tY3JlYXRlLXVzZXIKCkhhbmRsZSByYWNlIGNvbmRpdGlvbiBvbiBgY3JlYXRlX3VzZXJfZnJvbV9maXJlYmFzZWA=",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #18 from walison17/fix-race-condition-create-user\n\nHandle race condition on `create_user_from_firebase`",
+          "parents": [
+            {
+              "sha": "5b360440f0ea1344ec7adcd2a236d9ab1dc108db"
+            },
+            {
+              "sha": "c0676be796fb5ea194a7e52e31e0d9194209b5e0"
+            }
+          ],
+          "sha": "91412b7a3c2e6743141a796d761262e62afb78ad",
+          "tree": {
+            "sha": "951a5924c129521df34f4a95ebb0a115756f6425"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "d7372a8a3b0e318130ab19c8af83f043ef52c6f8baa714d137eec0abc52b8722",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2020 Walison Filipe\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "firebase_auth/__init__.py": "a66841ba80e7c316ab73762cac54786077f8701bbb323999edddf784767d4c16",
+          "firebase_auth/apps.py": "800022d59d911da4d91e4dc473c2a3cccc72f87904afdf0d290a15c8d6a5250c",
+          "firebase_auth/authentication.py": "7653078fc724797de099d3b0d49dd6a3aeaf49954cc60373986aef76b8ad624c",
+          "firebase_auth/settings.py": "2fcd3b605f764482dbe7087751ece65b56d328a27a0026a23cb94f5564e91714",
+          "manage.py": "94d6d6250d811e2c5644ed0a9e40fef8720fa8ad89a37e6115084758b96d93ee",
+          "setup.py": "9723d86900d71908fe3dd76ca86aceef6813c22b65afe7eca7ad77c292fad1d4",
+          "test_settings.py": "ab2854a51677c48b2303e1350c3dd24fdb4f8e7e7571b31f231b1a69113a10d0",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_authentication.py": "3eeb9e8d5562346a120fbf9f3ed246859a370e57f79a5dd87c7de6d02f6600d4"
+        },
+        "tree": {
+          "sha": "951a5924c129521df34f4a95ebb0a115756f6425",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "849e91a3e080e43541acc322c1a5c868398f6f31",
+              "size": 60,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".editorconfig",
+              "sha": "59aaeece7fe063e66df9dd3cb705758bdc14ed7e",
+              "size": 137,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".flake8",
+              "sha": "b8a5cd5401468af4987f53f1980195f70d8c43a8",
+              "size": 49,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "721498b839db716adc1ce2ff51015142dd22354d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "f9bdf5fc586854efd49141c1029c1b25ca1e5771",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/main.yml",
+              "sha": "24434f6384efecbb0662ccd00ac691e41d31c8e1",
+              "size": 1266,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "893f3534f613eb397d67a93addaf0c96e5719fb7",
+              "size": 298,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "2d7b5d5b598cb76572913b6ee4abc8b3ef65b828",
+              "size": 1071,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "30a4113e950c1e7f38543dc3304879f831355a53",
+              "size": 1128,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "firebase_auth",
+              "sha": "75b287d8bdb5d318f62058b0a93f9c3d8983b3da",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "firebase_auth/__init__.py",
+              "sha": "17af885a123d991dccc94504d311a3165ec01f32",
+              "size": 201,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "firebase_auth/apps.py",
+              "sha": "9715d60cb42b4772e7b5810c3514337223491073",
+              "size": 363,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "firebase_auth/authentication.py",
+              "sha": "0dd1147a531fbb1d097f830e6c71be210f7bddf9",
+              "size": 4059,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "firebase_auth/settings.py",
+              "sha": "b9496ae95a02d7a13ff1e2f8b6f11a106c490188",
+              "size": 357,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "manage.py",
+              "sha": "c3c9ad36c15ba0b57e09493a1e2fcd438fbba0da",
+              "size": 624,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest.ini",
+              "sha": "7420d880e4a38d23adce44867da3799288a0e083",
+              "size": 92,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-dev.txt",
+              "sha": "756780dc2f7a2c49f8d07e3899ec4687b9e56fab",
+              "size": 64,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "cc898c870faae6e53c1663aeaa940066a0a0680c",
+              "size": 64,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "2b37f5dcbfd146c9be711b1168280631e1ab1272",
+              "size": 3220,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test_settings.py",
+              "sha": "46024834f93fca6b3f2186184f8b951324186ca8",
+              "size": 3405,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "152e32499af9f7a5f972b74668c63a72c91b91ad",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_authentication.py",
+              "sha": "ecfac487573226fbf1d92b0ae948301d4cea08d0",
+              "size": 7536,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

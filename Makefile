@@ -495,7 +495,7 @@ benchmark-impact:
 profile-impact:
 	@.venv/bin/python -m scripts.profile_impact
 check-fast: check-static
-	.venv/bin/pytest --no-cov tests/test_http_*.py tests/test_impact_*.py tests/test_scope_*.py tests/test_package_*.py tests/test_batch_*.py tests/test_helper_*.py tests/test_argument_*.py tests/test_receiver_*.py tests/test_semantic_*.py tests/test_lifecycle_*.py tests/test_revision_evidence.py tests/test_transfer_replay.py
+	.venv/bin/pytest --no-cov tests/test_http_*.py tests/test_impact_*.py tests/test_scope_*.py tests/test_package_*.py tests/test_batch_*.py tests/test_helper_*.py tests/test_argument_*.py tests/test_receiver_*.py tests/test_semantic_*.py tests/test_lifecycle_*.py tests/test_safe*.py tests/test_revision_evidence.py tests/test_transfer_replay.py
 	$(MAKE) evaluate evaluate-fixed-budget
 
 .PHONY: evaluate-module-scope compare-scope explain-scope benchmark-scope profile-scope
@@ -595,3 +595,19 @@ verify-lifecycle-determinism:
 	@.venv/bin/python -m scripts.evaluate_lifecycle_flow --determinism
 profile-lifecycle-flow:
 	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.profile_lifecycle_flow
+
+.PHONY: evaluate-safe-runner audit-safe-runner compare-safe-runner verify-safe-runner-determinism
+.PHONY: profile-safe-runner benchmark-safe-runner
+evaluate-safe-runner:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_safe_runner
+audit-safe-runner:
+	@.venv/bin/python -m scripts.evaluate_safe_runner --audit
+	@.venv/bin/python -m scripts.audit_safe_runner
+compare-safe-runner:
+	@.venv/bin/python -m scripts.compare_safe_runner
+verify-safe-runner-determinism:
+	@.venv/bin/python -m scripts.evaluate_safe_runner --determinism
+profile-safe-runner:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.safeperf_profile
+benchmark-safe-runner:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_safe_runner "$${OUTPUT:-reports/safe-runner-trial.json}"

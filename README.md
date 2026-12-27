@@ -105,6 +105,10 @@ engines on 426 development changes and 28 new projects. The new candidate
 improved the development results but tied production on the new panel.
 It remains offline. The [first observation](datasets/lifecycle-flow-v1/FRESH.md)
 uses draft source judgments and reports missed tests alongside noisy picks.
-The research engines have no effect on ordinary analyses.
+The [safe runner successor](datasets/safe-runner-v1/README.md) checks
+fixture order, private fields and whether an edited expression actually
+runs under a bounded setup contract. It recovered three development tests.
+[Six new projects](datasets/safe-runner-v1/FRESH.md) tied all references,
+so it also stays offline. The research engines have no effect on ordinary analyses.
 See the [review guide](docs/DASHBOARD_REVIEW.md), [roadmap](docs/BUILD_PLAN.md),
 [contributing guide](CONTRIBUTING.md) and [security policy](SECURITY.md).
