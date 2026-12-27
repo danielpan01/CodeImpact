@@ -12,34 +12,44 @@ type VisualCase = [
   prefix?: string,
 ];
 const cases: VisualCase[] = [
-  ["entry", "desktop", "light"],
-  ["entry", "phone", "dark", undefined, "offline-"],
-  ["saved-report", "desktop", "light", undefined, "lifecycle-"],
-  ["saved-report", "phone", "dark", undefined, "lifecycle-"],
-  ["tests", "desktop", "light", undefined, "lifecycle-"],
-  ["tests", "desktop", "dark", undefined, "lifecycle-"],
-  ["tests", "phone", "light", undefined, "lifecycle-"],
-  ["review-limit", "desktop", "light", undefined, "lifecycle-"],
+  ["entry", "desktop", "light", undefined, "horizon-"],
+  ["entry", "phone", "dark", undefined, "horizon-"],
+  ["saved-report", "desktop", "light", undefined, "horizon-"],
+  ["saved-report", "phone", "dark", undefined, "horizon-"],
+  ["tests", "desktop", "light", undefined, "horizon-"],
+  ["tests", "desktop", "dark", undefined, "horizon-"],
+  ["tests", "phone", "light", undefined, "horizon-"],
+  ["review-limit", "desktop", "light", undefined, "horizon-"],
+  ["refine", "phone", "light", ".refine-dialog", "horizon-"],
+  ["comparison-collision", "desktop", "dark", ".collision-review", "horizon-"],
+  [
+    "comparison-horizon-recovered",
+    "desktop",
+    "light",
+    ".atlas-workspace",
+    "horizon-",
+  ],
+  ["comparison-horizon-bypass", "phone", "dark", ".atlas-detail", "horizon-"],
   ["comparison-atlas", "desktop", "light", ".atlas-workspace", ""],
   ["comparison-atlas-source", "phone", "dark", ".atlas-source", ""],
   ["comparison-lifecycle", "desktop", "light", ".comparison", ""],
   ["comparison-source", "phone", "dark", ".lifecycle-dialog", ""],
-  ["trace-review", "desktop", "light", ".explorer-layout", "lifecycle-"],
+  ["trace-review", "desktop", "light", ".explorer-layout", "horizon-"],
   ["comparison", "desktop", "dark", undefined, "semantic-"],
   ["comparison", "phone", "light", ".comparison", "semantic-"],
-  ["review-plan", "desktop", "light", ".review-plan-dialog"],
-  ["review-plan", "phone", "dark", ".review-plan-dialog", ""],
-  ["evidence", "phone", "dark", ".detail-panel"],
-  ["map", "desktop", "dark", ".explorer-layout"],
-  ["changes", "desktop", "light", ".explorer-layout"],
-  ["mixed", "phone", "dark", ".app-shell"],
-  ["deleted", "phone", "light", ".graph-panel"],
-  ["diagnostics", "desktop", "light", ".diagnostics", ""],
-  ["diagnostics", "phone", "dark", ".diagnostics", "lifecycle-"],
-  ["empty", "phone", "light", ".app-shell", "lifecycle-"],
-  ["zero-discovery", "desktop", "dark", undefined, "review-workspace-"],
-  ["error", "phone", "dark", undefined, "offline-"],
-  ["loading", "desktop", "light", undefined, "offline-"],
+  ["review-plan", "desktop", "light", ".review-plan-dialog", "horizon-"],
+  ["review-plan", "phone", "dark", ".review-plan-dialog", "horizon-"],
+  ["evidence", "phone", "dark", ".detail-panel", "horizon-"],
+  ["map", "desktop", "dark", ".explorer-layout", "horizon-"],
+  ["changes", "desktop", "light", ".explorer-layout", "horizon-"],
+  ["mixed", "phone", "dark", ".app-shell", "horizon-"],
+  ["deleted", "phone", "light", ".graph-panel", "horizon-"],
+  ["diagnostics", "desktop", "light", ".diagnostics", "horizon-"],
+  ["diagnostics", "phone", "dark", ".diagnostics", "horizon-"],
+  ["empty", "phone", "light", ".app-shell", "horizon-"],
+  ["zero-discovery", "desktop", "dark", undefined, "horizon-"],
+  ["error", "phone", "dark", undefined, "horizon-"],
+  ["loading", "desktop", "light", undefined, "horizon-"],
 ];
 
 for (const [state, layout, theme, selector, prefix = "impact-"] of cases) {
@@ -64,7 +74,13 @@ for (const [state, layout, theme, selector, prefix = "impact-"] of cases) {
         // Capture the empty-state heading and action. Browser/axe checks exercise
         // the expanded explanation, including scrolling to its final paragraph.
         await page.locator(".discovery-scope summary").click();
+        await expect(
+          page.locator(".empty-tests .empty-state > .icon"),
+        ).toBeInViewport({
+          ratio: 1,
+        });
       }
+      if (state.startsWith("comparison-horizon-")) await page.mouse.move(0, 0);
       if (["mixed", "empty"].includes(state))
         await page.evaluate(() => window.scrollTo(0, 0));
       if (state === "tests" && layout === "phone") {

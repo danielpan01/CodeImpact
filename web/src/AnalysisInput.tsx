@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useLayoutEffect, useState, useRef, type RefObject } from "react";
 import { maxReportMiB } from "./saved-report";
 import { Icon } from "./Icon";
 
@@ -43,7 +43,22 @@ export function AnalysisInput({
   useLayoutEffect(() => {
     if (fileError) savedButton.current?.focus();
   }, [fileError]);
+  const [dropError, setDropError] = useState(false);
   const keyInput = useRef<HTMLInputElement>(null);
+  // Put the offline demonstration within reach on the first phone screen.
+  // While a review is open, keep the existing file-first tab sequence.
+  const demo = (
+    <div>
+      <Icon name="impact" />
+      <div>
+        <strong>Try a discount change</strong>
+        <p>Four tests, three recommendations. No GitHub access needed.</p>
+      </div>
+      <button className="secondary" disabled={busy} onClick={onDemo}>
+        Load demo
+      </button>
+    </div>
+  );
   return (
     <section className="analysis-input" aria-label="New analysis">
       <div className="input-heading">
@@ -54,31 +69,38 @@ export function AnalysisInput({
           <span className="eyebrow">Python change analysis</span>
           <h1>Start with a change.</h1>
           <p>
-            Find the tests that deserve attention, then follow the evidence.
+            See which Python tests depend on an edit. Follow the evidence to the
+            changed line.
           </p>
-          <ol className="entry-workflow" aria-label="Review workflow">
-            <li>
-              <Icon name="tests" />
-              <span>
-                <strong>Prioritize tests</strong>
-                <small>Start with a reason, not a guess.</small>
-              </span>
-            </li>
-            <li>
-              <Icon name="map" />
-              <span>
-                <strong>Trace dependencies</strong>
-                <small>Follow the path to what changed.</small>
-              </span>
-            </li>
-            <li>
-              <Icon name="code" />
-              <span>
-                <strong>Inspect the source</strong>
-                <small>Compare both analyzed revisions.</small>
-              </span>
-            </li>
-          </ol>
+          <figure className="entry-example">
+            <figcaption>
+              <Icon name="branch" /> Checkout demo
+            </figcaption>
+            <ol>
+              {[
+                "test_create_order",
+                "create_order",
+                "checkout",
+                "discount",
+              ].map((name, i) => (
+                <li key={name}>
+                  <span>{i === 0 ? "Test" : i === 3 ? "Edited" : "Call"}</span>
+                  <code>{name}</code>
+                </li>
+              ))}
+            </ol>
+            <pre>
+              <del>− return total * 0.10</del>
+              <ins>+ return total * 0.15</ins>
+            </pre>
+          </figure>
+          <p className="offline-link">
+            Compare research engines separately in the{" "}
+            <a href="/?compare" target="_blank" rel="noreferrer">
+              offline viewer <Icon name="external" />
+            </a>
+            .
+          </p>
         </div>
         {onClose && (
           <button
@@ -137,8 +159,20 @@ export function AnalysisInput({
         >
           <label htmlFor="pr-url">Analyze a GitHub pull request</label>
           <p id="pr-help">
-            Public GitHub PRs with Python source. Read as data; never executed.
+            Public GitHub PRs only. CodeImpact reads Python source without
+            executing it.
           </p>
+          <button
+            className="text-button sample-pr"
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setPrUrl("https://github.com/pallets/markupsafe/pull/469");
+              inputRef.current?.focus();
+            }}
+          >
+            Use example URL
+          </button>
           <div className="pr-input-row">
             <input
               id="pr-url"
@@ -146,7 +180,7 @@ export function AnalysisInput({
               type="url"
               required
               maxLength={300}
-              placeholder="https://github.com/owner/repo/pull/123"
+              placeholder="Paste a public PR URL"
               aria-describedby="pr-help"
               aria-invalid={invalidPR || undefined}
               value={prUrl}
@@ -160,15 +194,34 @@ export function AnalysisInput({
           </div>
         </form>
         <div className="input-alternatives">
-          <div className="saved-report-entry">
+          {!onClose && demo}
+          <div
+            className="saved-report-entry"
+            onDragOver={(event) => {
+              event.preventDefault();
+              event.dataTransfer.dropEffect = busy ? "none" : "copy";
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              if (busy) return;
+              const files = event.dataTransfer.files;
+              if (files.length !== 1) {
+                setDropError(true);
+                return;
+              }
+              setDropError(false);
+              onOpenSaved(files[0]);
+            }}
+          >
             <Icon name="file" />
             <div>
               <strong>Resume a review</strong>
               <p id="saved-file-help">
-                Open an exported JSON file on this device. Up to {maxReportMiB}{" "}
-                MiB.
+                Drop one exported report here or choose a file. Stays on this
+                device · {maxReportMiB} MiB max.
               </p>
             </div>
+            {dropError && <p role="alert">Drop one report at a time.</p>}
             {fileError && (
               <div
                 className="saved-file-error"
@@ -202,7 +255,10 @@ export function AnalysisInput({
               disabled={busy}
               onChange={(event) => {
                 const file = event.target.files?.[0];
-                if (file) onOpenSaved(file);
+                if (file) {
+                  setDropError(false);
+                  onOpenSaved(file);
+                }
                 event.target.value = "";
               }}
             />
@@ -212,7 +268,10 @@ export function AnalysisInput({
             <Icon name="upload" />
             <div>
               <strong>Have a snapshot pair?</strong>
-              <p>Upload before / after Python files as JSON.</p>
+              <p>
+                Send base.files and head.files JSON to the analysis service · 6
+                MB max.
+              </p>
             </div>
             <button
               ref={snapshotButtonRef}
@@ -237,16 +296,7 @@ export function AnalysisInput({
               }}
             />
           </div>
-          <div>
-            <Icon name="impact" />
-            <div>
-              <strong>Explore the checkout demo</strong>
-              <p>A discount change, three tests, traceable paths.</p>
-            </div>
-            <button className="secondary" disabled={busy} onClick={onDemo}>
-              Load demo
-            </button>
-          </div>
+          {onClose && demo}
         </div>
         <p className="input-footnote">
           <Icon name="shield" /> Static evidence guides review. Keep the full

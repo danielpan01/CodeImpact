@@ -1,0 +1,1205 @@
+{
+  "change_url": "https://github.com/mityax/rustimport/commit/d7bb8430b9c165605618691a9e14c23885ad3d4c",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_cli.py::CLITestCase.test_build_all",
+        "tests/test_cli.py::CLITestCase.test_crate",
+        "tests/test_cli.py::CLITestCase.test_debug_and_release_builds",
+        "tests/test_cli.py::CLITestCase.test_singlefile",
+        "tests/test_examples.py::TestExamples.test_crate",
+        "tests/test_examples.py::TestExamples.test_doublecount",
+        "tests/test_examples.py::TestExamples.test_minimal",
+        "tests/test_examples.py::TestExamples.test_singlefile",
+        "tests/test_examples.py::TestExamples.test_singlefile_manifest_only_templating",
+        "tests/test_examples.py::TestExamples.test_singlefile_templating",
+        "tests/test_examples.py::TestExamples.test_string_sum",
+        "tests/test_examples.py::TestExamples.test_workspace",
+        "tests/test_ipython_magic.py::TestIPythonMagic.test_helloworld_error",
+        "tests/test_ipython_magic.py::TestIPythonMagic.test_module_path_variable",
+        "tests/test_ipython_magic.py::TestIPythonMagic.test_square",
+        "tests/test_ipython_magic.py::TestIPythonMagic.test_square_release",
+        "tests/test_ipython_magic.py::TestIPythonMagic.test_square_twice",
+        "tests/test_ipython_magic.py::TestLoadIPythonExtension.test_import_error"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 18,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_cli.py::CLITestCase.test_build_all",
+        "tests/test_cli.py::CLITestCase.test_crate",
+        "tests/test_cli.py::CLITestCase.test_debug_and_release_builds",
+        "tests/test_cli.py::CLITestCase.test_singlefile",
+        "tests/test_examples.py::TestExamples.test_crate",
+        "tests/test_examples.py::TestExamples.test_doublecount",
+        "tests/test_examples.py::TestExamples.test_minimal",
+        "tests/test_examples.py::TestExamples.test_singlefile",
+        "tests/test_examples.py::TestExamples.test_singlefile_manifest_only_templating",
+        "tests/test_examples.py::TestExamples.test_singlefile_templating",
+        "tests/test_examples.py::TestExamples.test_string_sum",
+        "tests/test_examples.py::TestExamples.test_workspace",
+        "tests/test_ipython_magic.py::TestIPythonMagic.test_helloworld_error",
+        "tests/test_ipython_magic.py::TestIPythonMagic.test_module_path_variable",
+        "tests/test_ipython_magic.py::TestIPythonMagic.test_square",
+        "tests/test_ipython_magic.py::TestIPythonMagic.test_square_release",
+        "tests/test_ipython_magic.py::TestIPythonMagic.test_square_twice",
+        "tests/test_ipython_magic.py::TestLoadIPythonExtension.test_import_error"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 18,
+      "unparseable_files": []
+    }
+  },
+  "id": "horizon_034",
+  "inputs": {
+    "base": {
+      "files": {
+        "examples/__init__.py": "",
+        "rustimport/__init__.py": "# See CONTRIBUTING.md for a description of the project structure and the internal logic.\n\n\"\"\"\nrustimport - Import Rust source files directly from Python!\n\nExample:\nSave the Rust code below as somecode.rs.\n\n```rust\n// rustimport:pyo3\n\nuse pyo3::prelude::*;\n\n#[pyfunction]\nfn square(x: i32) -> i32 {\n    x * x\n}\n```\n\nThen open a Python interpreter and import the Rust extension:\n\n```python\n>>> import rustimport.import_hook\n>>> import somecode  # This will pause for a moment to compile the module\n>>> somecode.square(9)\n81\n```\n\nHurray, you've called some Rust code from Python using a combination of rustimport and pyo3!\n\nFor more information check the Readme on GitHub: https://github.com/mityax/rustimport\n\"\"\"\n\nfrom shutil import which\nimport logging as _logging\nfrom types import ModuleType\n\nfrom rustimport import settings\nfrom rustimport.error_handling import BuildError\n\n_logger = _logging.getLogger(\"rustimport\")\n\n\ndef imp(fullname, opt_in: bool = False, force_rebuild: bool = settings.force_rebuild) -> ModuleType:\n    \"\"\"\n    `imp` is the explicit alternative to using rustimport.import_hook.\n\n    Parameters\n    ----------\n    fullname : the name of the module to import.\n    opt_in : should we require rust files to opt in via adding \"rustimport\" to\n             the first line of the file? This is on by default for the\n             import hook, but is off by default for this function since the\n             intent to import a rust module is clearly specified.\n\n    Returns\n    -------\n    module : the compiled and loaded Python extension module\n    \"\"\"\n    from rustimport.load import dlopen_flags\n\n    if settings.release_mode:\n        import importlib\n        with dlopen_flags():\n            return importlib.import_module(fullname)\n\n    from rustimport.find import find_module_importable\n    from rustimport.importable import should_rebuild\n\n    importable = find_module_importable(fullname, opt_in)\n\n    if should_rebuild(importable, force_rebuild=force_rebuild):\n        importable.build(release=settings.compile_release_binaries)\n\n    return importable.load()\n\n\ndef imp_from_path(path, fullname=None, opt_in: bool = False, force_rebuild: bool = settings.force_rebuild) -> ModuleType:\n    \"\"\"\n    `imp_from_path` serves the same purpose as `imp` except allows\n    specifying the exact path of the rust file or crate.\n\n    Parameters\n    ----------\n    filepath : the filepath to the C++ file to build and import.\n    fullname : the name of the module to import. This can be different from the\n               module name inferred from the filepath if desired.\n\n    Returns\n    -------\n    module : the compiled and loaded Python extension module\n    \"\"\"\n    from rustimport.load import dlopen_flags\n\n    if settings.release_mode:\n        import importlib\n        with dlopen_flags():\n            return importlib.import_module(fullname)\n\n    from rustimport.importable import all_importables\n    from rustimport.importable import should_rebuild\n\n    for importable in all_importables:\n        if i := importable.try_create(path, fullname=fullname, opt_in=opt_in):\n            if should_rebuild(i, force_rebuild=force_rebuild):\n                i.build(release=settings.compile_release_binaries)\n            return i.load()\n\n\ndef build(fullname, opt_in: bool = False, force_rebuild: bool = settings.force_rebuild,\n          release: bool = settings.compile_release_binaries):\n    \"\"\"\n    `build` builds a extension module like `imp` but does not import the\n    extension.\n\n    Parameters\n    ----------\n    fullname : the name of the module to import.\n\n    Returns\n    -------\n    ext_path : the path to the compiled extension.\n    \"\"\"\n    from rustimport.find import find_module_importable\n    from rustimport.importable import should_rebuild\n\n    importable = find_module_importable(fullname, opt_in=opt_in)\n    if should_rebuild(importable, force_rebuild=force_rebuild, force_release=release):\n        importable.build(release=release)\n    return importable\n\n\ndef build_filepath(path, opt_in: bool = False, force_rebuild: bool = settings.force_rebuild,\n                   release: bool = settings.compile_release_binaries):\n    \"\"\"\n    `build_filepath` builds a extension module like `build` but allows\n    to directly specify a file path.\n\n    Parameters\n    ----------\n    filepath : the filepath to the C++ file to build.\n    fullname : the name of the module to build.\n\n    Returns\n    -------\n    ext_path : the path to the compiled extension.\n    \"\"\"\n\n    from rustimport.importable import all_importables\n    from rustimport.importable import should_rebuild\n\n    for importable in all_importables:\n        if i := importable.try_create(path, opt_in=opt_in):\n            if should_rebuild(i, force_rebuild=force_rebuild, force_release=release):\n                i.build(release=release)\n                return importable\n\n\ndef build_all(root_directory, opt_in: bool = True, force_rebuild: bool = settings.force_rebuild,\n              release: bool = settings.compile_release_binaries):\n    \"\"\"\n    `build_all` builds a extension module like `build` for each eligible (that is,\n    containing the \"rustimport\" header) source file within the given `root_directory`.\n\n    Parameters\n    ----------\n    root_directory : the root directory to search for cpp source files in.\n    \"\"\"\n    import os\n    from rustimport.importable import (\n        SingleFileImportable,\n        CrateImportable,\n        should_rebuild,\n    )\n\n    importables = []\n\n    _logger.info(f\"Collecting rust extensions in {root_directory}…\")\n    for directory, subdirs, files in os.walk(root_directory, topdown=True):\n        if any(f.lower() == 'cargo.toml' for f in files):\n            if i := CrateImportable.try_create(directory, opt_in=opt_in):\n                importables.append(i)\n            # We never recurse into subdirectories of crates:\n            del subdirs[:]\n        else:\n            for file in files:\n                if os.path.splitext(file)[1] == '.rs':\n                    i = SingleFileImportable.try_create(os.path.join(directory, file), opt_in=opt_in)\n                    if i is not None:\n                        importables.append(i)\n\n    _logger.info(f\"Found {len(importables)} {'extension' if len(importables) == 1 else 'extensions'}.\")\n    not_built = []\n    for index, i in enumerate(importables):\n        if should_rebuild(i, force_rebuild=force_rebuild, force_release=release):\n            _logger.info(f\"Building {i.path} ({index + 1}/{len(importables)})…\")\n            i.build(release=release)\n        else:\n            not_built.append(i)\n\n    if not_built:\n        _logger.info(f\"Skipped building {len(not_built)} {'extension' if len(not_built) == 1 else 'extensions'} due\"\n                     f\" to unchanged source files. Re-run with `--force` to rebuild everything.\")\n    _logger.info(\"Completed successfully.\")\n\n\ndef load_ipython_extension(ipython):\n    rustc_is_installed = which(\"rustc\") is not None\n    if not rustc_is_installed:\n        msg = \"rustc must be installed to ust rustimport\"\n        raise OSError(msg)\n\n    # Delay import RustImportIPython so that IPython is a soft dependency\n    from rustimport.ipython_magic import RustImportIPython\n\n    ipython.register_magics(RustImportIPython)\n\n\n__all__ = [\n    'settings', 'imp', 'imp_from_path', 'build',\n    'build_filepath', 'build_all', 'BuildError',\n]\n",
+        "rustimport/__main__.py": "import argparse\nimport logging\nimport os\nimport re\nimport sys\nfrom typing import List\n\nfrom rustimport import build_all, build_filepath, settings\nfrom rustimport.pre_processing import PyO3Template\n\nrust_lib_template = \"\"\"// rustimport:pyo3\n\nuse pyo3::prelude::*;\n\n#[pyfunction]\nfn say_hello() {\n    println!(\"Hello from {{EXTENSION_NAME}}, implemented in Rust!\")\n}\n\n// Uncomment the below to implement custom pyo3 binding code. Otherwise, \n// rustimport will generate it for you for all functions annotated with\n// #[pyfunction] and all structs annotated with #[pyclass].\n//\n//#[pymodule]\n//fn {{EXTENSION_NAME}}(_py: Python, m: &Bound<'_, PyModule>) -> PyResult<()> {\n//    m.add_function(wrap_pyfunction!(say_hello, m)?)?;\n//    Ok(())\n//}\n\"\"\"\n\ncargo_toml_template = \"\"\"[package]\nname = \"{{EXTENSION_NAME}}\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n\n# ======================\n#  pyo3 configuration: \n# ======================\n\n# You can safely remove the code below to let rustimport define your \n# pyo3-configuration automatically. It's still possible to add other \n# configuration or dependencies, or overwrite specific parts here.\n# rustimport will merge your Cargo.toml file into it's generated \n# default configuration.\n[lib]\n# The name of the native library. This is the name which will be used in Python to import the\n# library (i.e. `import {{EXTENSION_NAME}}`).\nname = \"{{EXTENSION_NAME}}\"\n#\n# \"cdylib\" is necessary to produce a shared library for Python to import from.\n# Downstream Rust code (including code in `bin/`, `examples/`, and `examples/`) will not be able\n# to `use {{EXTENSION_NAME}};` unless the \"rlib\" or \"lib\" crate type is also included, e.g.:\n# crate-type = [\"cdylib\", \"rlib\"]\ncrate-type = [\"cdylib\"]\n\n[dependencies]\npyo3 = { version = \"{{PYO3_VERSION}}\", features = [\"extension-module\"] }\n\"\"\"\n\n\ndef create_extension(name: str, cwd: str = '.'):\n    if not re.match(r'^[a-zA-Z]\\w*(\\.rs)?$', name):\n        raise ValueError(f\"Invalid extension name: {name}. The name may only contain letters (preferably lowercase), \"\n                         f\"numbers and underscores and should start with a letter.\")\n\n    path = os.path.realpath(os.path.join(cwd, name))\n    name = os.path.splitext(os.path.basename(name))[0]\n\n    if path.endswith(\".rs\"):\n        with open(path, 'w+') as f:\n            f.write(rust_lib_template.replace('{{EXTENSION_NAME}}', name))\n    else:\n        src_dir = os.path.join(path, 'src')\n        os.makedirs(src_dir)\n        with open(os.path.join(src_dir, 'lib.rs'), 'w+') as f:\n            f.write(rust_lib_template.replace('{{EXTENSION_NAME}}', name))\n        with open(os.path.join(path, 'Cargo.toml'), 'w+') as f:\n            f.write(cargo_toml_template\n                    .replace('{{EXTENSION_NAME}}', name)\n                    .replace('{{PYO3_VERSION}}', PyO3Template.PYO3_VERSION))\n        with open(os.path.join(path, '.rustimport'), 'w+') as f:\n            f.write(\"This is a marker-file to make this crate importable by rustimport.\")\n\n\ndef _run_from_commandline(raw_args: List[str]):\n    parser = argparse.ArgumentParser(\"rustimport\")\n\n    parser.add_argument(\n        \"--verbose\", \"-v\", action=\"store_true\", help=\"Increase log verbosity.\"\n    )\n    parser.add_argument(\n        \"--quiet\", \"-q\", action=\"store_true\", help=\"Only print critical log messages.\"\n    )\n\n    subparsers = parser.add_subparsers(dest=\"action\", required=True)\n\n    build_parser = subparsers.add_parser(\n        \"build\",\n        help=\"Build one or more cpp source files.\",\n    )\n    build_parser.add_argument(\n        \"root\",\n        help=\"The file or directory to build. If a directory is given, \"\n        \"rustimport walks it recursively to build all eligible source \"\n        \"files.\",\n        nargs=\"*\",\n    )\n    build_parser.add_argument(\n        \"--force\", \"-f\", action=\"store_true\", help=\"Force rebuild.\"\n    )\n    build_parser.add_argument(\n        \"--release\", \"-r\", action=\"store_true\", help=\"Build release-optimized binaries (toggle's cargo's --release flag).\"\n    )\n\n    new_parser = subparsers.add_parser(\n        \"new\",\n        help=\"Create a new crate or single-file extension ready to be imported with rustimport. If the specified \"\n             \"name ends with \\\".rs\\\", a single-file extension is created, otherwise, a crate will be set up.\",\n    )\n    new_parser.add_argument(\"path\")\n\n    args = parser.parse_args(raw_args[1:])\n\n    ch = logging.StreamHandler()\n    ch.setFormatter(CLILoggingFormatter())\n\n    if args.quiet:\n        logging.basicConfig(level=logging.CRITICAL, handlers=[ch])\n    elif args.verbose:\n        logging.basicConfig(level=logging.DEBUG, handlers=[ch])\n    else:\n        logging.basicConfig(level=logging.INFO, handlers=[ch])\n\n    if args.action == \"build\":\n        release = args.release or settings.compile_release_binaries\n        force = args.force or settings.force_rebuild\n\n        for path in args.root or [\".\"]:\n            path = os.path.abspath(os.path.expandvars(path))\n            if os.path.isfile(path):\n                build_filepath(path, release=release, force_rebuild=force)\n            elif os.path.isdir(path):\n                build_all(path, release=release, force_rebuild=force)\n            else:\n                raise FileNotFoundError(f'The given root path \"{path}\" could not be found.')\n    elif args.action == \"new\":\n        create_extension(args.path)\n    else:\n        parser.print_usage()\n\n\nclass CLILoggingFormatter(logging.Formatter):\n    grey = \"\\33[90m\"\n    blue = \"\\033[94m\"\n    yellow = \"\\033[93m\"\n    red = \"\\033[91m\"\n    bold = \"\\033[1m\"\n    reset = \"\\033[1;0m\"\n\n    format_tag = \"[%(levelname)s]\"  # \"%(asctime)s - %(name)s - %(levelname)s - %(message)s (%(filename)s:%(lineno)d)\"\n    format_message = \" %(message)s\"\n\n    FORMATS = {\n        logging.DEBUG: grey + format_tag + reset + format_message,\n        logging.INFO: blue + format_tag + reset + format_message,\n        logging.WARNING: yellow + format_tag + reset + format_message,\n        logging.ERROR: red + format_tag + reset + format_message,\n        logging.CRITICAL: bold + red + format_tag + reset + format_message\n    }\n    COLORLESS_FORMAT = format_tag + format_message\n\n    def format(self, record):\n        if self.supports_color():\n            log_fmt = self.FORMATS.get(record.levelno)\n        else:\n            log_fmt = self.COLORLESS_FORMAT\n        formatter = logging.Formatter(log_fmt)\n        return formatter.format(record)\n\n    @staticmethod\n    def supports_color():\n        \"\"\"\n        Returns True if the running system's terminal supports color, and False\n        otherwise.\n        \"\"\"\n        # Taken from django: https://stackoverflow.com/questions/7445658/how-to-detect-if-the-console-does-support-ansi-escape-codes-in-python/22254892#22254892\n        plat = sys.platform\n        supported_platform = plat != 'Pocket PC' and (plat != 'win32' or\n                                                      'ANSICON' in os.environ)\n        # isatty is not always implemented, #6223.\n        is_a_tty = hasattr(sys.stdout, 'isatty') and sys.stdout.isatty()\n        return supported_platform and is_a_tty\n\n\nif __name__ == \"__main__\":\n    _run_from_commandline(sys.argv)\n",
+        "rustimport/checksum.py": "import glob\nimport logging\nimport os\nimport struct\nfrom typing import List, Tuple, Optional\n\nfrom rustimport import settings\n\n_TAG = b\"rustimport\"\n_FMT = struct.Struct(\"q\" + str(len(_TAG)) + \"s\")\n\nlogger = logging.getLogger(__name__)\n\n\ndef is_checksum_valid(extension_path: str, file_patterns: List[str], release: bool = False) -> bool:\n    \"\"\"\n    Load the saved checksum from the extension file check if it matches the\n    checksum computed from current source files.\n    \"\"\"\n    old_checksum = _load_checksum_trailer(extension_path)\n    if old_checksum is None:\n        return False  # Already logged error in load_checksum_trailer.\n    try:\n        return old_checksum == _calc_cur_checksum(file_patterns, release=release)\n    except OSError as e:\n        logger.info(\n            \"Checksummed file not found while checking rustimport checksum \"\n            \"(%s); rebuilding.\" % e\n        )\n        return False\n\n\ndef save_checksum(extension_path: str, file_patterns: List[str], release: bool = False):\n    \"\"\"\n    Calculate the module checksum and then write it to the end of the shared\n    object.\n    \"\"\"\n    _save_checksum_trailer(extension_path, _calc_cur_checksum(file_patterns, release=release))\n\n\ndef _load_checksum_trailer(extension_path: str) -> Optional[bytes]:\n    try:\n        with open(extension_path, \"rb\") as f:\n            f.seek(-_FMT.size, 2)\n            length, tag = _FMT.unpack(f.read(_FMT.size))\n            if tag != _TAG:\n                logger.info(\n                    \"The extension is missing the trailer tag and thus is missing\"\n                    \" its checksum; rebuilding.\"\n                )\n                return None\n            f.seek(-(_FMT.size + length), 2)\n            return f.read(length)\n    except FileNotFoundError:\n        logger.info(\"Failed to find compiled extension; rebuilding.\")\n        return None\n\n\ndef _save_checksum_trailer(extension_path: str, cur_checksum: bytes):\n    # We can just append the checksum to the shared object; this is effectively\n    # legal (see e.g. https://stackoverflow.com/questions/10106447).\n    with open(extension_path, \"ab\") as file:\n        file.write(cur_checksum + _FMT.pack(len(cur_checksum), _TAG))\n\n\ndef _calc_cur_checksum(file_patterns: List[str], hasher=settings.checksum_hasher, release: bool = False) -> bytes:\n    \"\"\"\n    Calculate the checksum for the given list of file patterns.\n\n    By default, sha1 is used as it has the [best performance](https://github.com/SharkyRawr/python-hashlib-benchmark)\n    and is [reasonably collision-proof](https://crypto.stackexchange.com/a/2584).\n    \"\"\"\n    checksums: List[Tuple[str, str]] = []\n\n    all_files: List[str] = []\n\n    for entity in file_patterns:\n        if glob.has_magic(entity):\n            for file in glob.iglob(entity, recursive=True):\n                all_files.append(file)\n        elif os.path.isdir(entity):\n            for file in glob.iglob(os.path.join(entity, '**'), recursive=True):\n                all_files.append(file)\n        else:\n            all_files.append(entity)\n\n    for filepath in sorted(all_files):\n        with open(filepath, \"rb\") as f:\n            if not any(c[0] == filepath for c in checksums):\n                checksums.append((filepath, hasher(f.read()).hexdigest()))\n\n    payload = '\\n'.join(\n        f'{p}:{c}' for p, c in checksums\n    ).encode()\n\n    if release:\n        payload = b\"r\\n\" + payload\n\n    return hasher(payload).hexdigest().encode()\n",
+        "rustimport/compiler.py": "import json\nimport logging\nimport os\nimport shutil\nimport subprocess\nimport sys\nfrom dataclasses import dataclass\nfrom typing import Optional, List, Dict, Any\n\nfrom rustimport import settings\n\n_logger = logging.getLogger(__name__)\n\n\nclass Cargo:\n    def __init__(self, executable_path: Optional[str] = None):\n        self.executable_path = executable_path or settings.cargo_executable or require('cargo')\n\n    @dataclass\n    class BuildResult:\n        artifact_path: Optional[str]\n        exit_code: int\n        success: bool\n        error_output: List[str]\n        compiler_messages: List[Dict[str, Any]]\n\n    def build(self, crate_path: str,\n              destination_path: Optional[str] = None,\n              release: bool = False,\n              suppress_output: bool = False,\n              additional_args: Optional[List[str]] = None) -> BuildResult:\n        \"\"\"\n        Runs `cargo build --lib` for the given `crate_path`.\n\n        @param crate_path: The path of the crate's root directory (the directory containing Cargo.toml).\n        @param destination_path: Copy the built library artifact to this folder or file path.\n        @param release: Whether to build a release binary (toggles Cargo's \"--release\" flag)\n        @param suppress_output: If true, no process output will be printed to stdout. In case of build failure,\n                                the output will be collected and logged using `logging.error()` for debugging.\n        @param additional_args: Additional command line arguments to supply to the cargo executable.\n        \"\"\"\n\n        cmd = [\n            self.executable_path, 'rustc',\n            '--lib',\n            '--message-format', 'json'\n        ]\n\n        if suppress_output:\n            cmd.append(\"--quiet\")\n        if release:\n            cmd.append('--release')\n        if additional_args:\n            cmd.extend(additional_args)\n\n        _logger.debug(f'Building {crate_path}: {\" \".join(cmd)}')\n\n        proc = subprocess.Popen(\n            cmd,\n            cwd=crate_path,\n            stdout=subprocess.PIPE,\n            stderr=subprocess.PIPE if suppress_output else None,\n        )\n\n        with proc:\n            result = self.__handle_build_process(crate_path, proc)\n\n        if not result.success and suppress_output:\n            _logger.error(f\"Compilation failed. Cargo build output:\\n\\n\"\n                          + '\\n'.join(result.error_output) +\n                          f\"{proc.stderr.read().decode()}\")\n\n        _logger.info(f'Cargo exited with code {result.exit_code}.')\n\n        if result.success and result.artifact_path and destination_path:\n            _logger.info(f\"Copying artifact {result.artifact_path} to {destination_path}\")\n            shutil.copy2(result.artifact_path, destination_path)\n\n        return result\n\n    @classmethod\n    def __handle_build_process(cls, crate_path: str, proc: subprocess.Popen) -> BuildResult:\n        \"\"\"\n        Handle json messages received from the given cargo process `proc`.\n\n        This method extracts build processes main library's artifact path (the python extension), if possible.\n\n        @return: A `Cargo.BuildResult`. Note that artifact_path might be `None` if extraction\n                 fails (mostly in case of compilation errors).\n        \"\"\"\n\n        abs_crate_path = os.path.realpath(crate_path).rstrip(\"/\")\n\n        artifact_path = None\n        messages = []\n        error_output = []\n\n        while (exit_code := proc.poll()) is None:\n            line = proc.stdout.readline()\n\n            if line.strip():\n                messages.append(message := json.loads(line))\n\n                if message.get('reason') == 'compiler-artifact':\n                    manifest_path = os.path.realpath(message.get('manifest_path'))\n                    if os.path.dirname(manifest_path) == abs_crate_path:\n                        artifact_path = message['filenames'][0]\n                elif message.get('reason') == 'compiler-message':\n                    if not proc.stderr:\n                        sys.stderr.write(message['message']['rendered'])\n                    else:\n                        error_output.append(message['message']['rendered'])\n\n        return cls.BuildResult(\n            success=exit_code == 0,\n            exit_code=exit_code,\n            compiler_messages=messages,\n            error_output=error_output,\n            artifact_path=artifact_path,\n        )\n\n\ndef require(executable_name: str):\n    path = shutil.which(executable_name)\n\n    if path:\n        return path\n    else:\n        sys.stderr.write(\n            \"Could not find the rust toolchain installation. Make sure it is installed and \"\n            \"the `PATH` environment variable is set correctly.\\n\\n\"\n        )\n        if os.name != 'nt':\n            sys.stderr.write(\"You can install the toolchain like this:\\n$ curl https://sh.rustup.rs | sh\\n\\n\")\n        else:\n            sys.stderr.write(\n                \"To install the toolchain, visit https://forge.rust-lang.org/infra/other-installation-methods.html\"\n                \"#other-ways-to-install-rustup\\n\\n\"\n            )\n\n        raise FileNotFoundError(f'Could not find {executable_name} binary.')\n",
+        "rustimport/error_handling.py": "from typing import List\n\n\nclass BuildError(Exception):\n    \"\"\"Raised if building a native rust extension fails for any reason.\"\"\"\n\n\n_potential_reasons = []\n\n\ndef notify_potential_failure_reason(reason: str):\n    \"\"\"\n    Notify the error handling system about a potential reason for a failed import, e.g.\n    that a file does not contain the \"// rustimport\" marker, but would be a valid\n    candidate otherwise.\n    \"\"\"\n\n    _potential_reasons.append(reason)\n\n\ndef get_potential_failure_reasons() -> List[str]:\n    \"\"\"\n    Retrieve a list of all collected potential failure reasons.\n    \"\"\"\n\n    return list(_potential_reasons)\n",
+        "rustimport/find.py": "import os\nimport sys\n\nfrom rustimport.error_handling import get_potential_failure_reasons\nfrom rustimport.importable import all_importables, Importable\n\n\ndef find_module_importable(modulename: str, opt_in: bool = False) -> Importable:\n    importable = _find_importable(modulename, opt_in)\n    if importable is None:\n        reasons_list = \"\\n\".join([\n            \"  - \" + \"\\n    \".join(r.splitlines())\n            for r in get_potential_failure_reasons()\n        ])\n        raise ImportError(\n            f\"Couldn't find a valid import target matching the module name: {modulename} (opt_in: {opt_in}).\" +\n            (f\" This could be potential reasons: \\n{reasons_list}\" if reasons_list else \"\")\n        )\n    return importable\n\n\ndef _find_importable(modulename, opt_in=False):\n    modulepath = modulename.replace(\".\", os.sep)\n\n    for pth in sys.path:\n        for importable in all_importables:\n            if i := importable.try_create(os.path.join(pth, modulepath), fullname=modulename, opt_in=opt_in):\n                return i\n\n",
+        "rustimport/import_hook.py": "import importlib.abc\nimport logging\nimport sys\nimport types\nfrom importlib.machinery import ModuleSpec\nfrom typing import Sequence, Optional\n\nfrom rustimport import settings\nfrom rustimport.find import find_module_importable\nfrom rustimport.importable import Importable, should_rebuild\n\n_logger = logging.getLogger(__name__)\n\n\nclass Finder(importlib.abc.MetaPathFinder):\n    def __init__(self):\n        self.__running = False\n\n    def find_spec(\n        self, fullname: str, path: Optional[Sequence], target: Optional[types.ModuleType] = ...\n    ) -> Optional[ModuleSpec]:\n        # Prevent re-entry by the underlying importer\n        if self.__running:\n            return\n\n        try:\n            self.__running = True\n\n            importable = find_module_importable(fullname, opt_in=True)\n\n            if importable is not None:\n                return ModuleSpec(\n                    name=fullname,\n                    loader=Loader(importable),\n                )\n        except ImportError as e:\n            # ImportError should be quashed because that simply means rustimport\n            # didn't find anything, and probably shouldn't have found anything!\n            _logger.debug(e.msg)\n        finally:\n            self.__running = False\n\n\nclass Loader(importlib.abc.Loader):\n    def __init__(self, importable: Importable):\n        self.__importable = importable\n\n    def create_module(self, spec: ModuleSpec) -> Optional[types.ModuleType]:\n        if should_rebuild(self.__importable):\n            self.__importable.build(release=settings.compile_release_binaries)\n        return self.__importable.load()\n\n    def exec_module(self, module: types.ModuleType) -> None:\n        pass\n\n    # Deprecated; provided for older python versions:\n    def load_module(self, fullname: str) -> types.ModuleType:\n        if should_rebuild(self.__importable):\n            self.__importable.build(release=settings.compile_release_binaries)\n        return self.__importable.load()\n\n\nif settings.rtld_flags or not settings.release_mode:\n    # Add the hook to the list of import handlers for Python.\n    sys.meta_path.insert(0, Finder())\n",
+        "rustimport/importable.py": "import abc\nimport hashlib\nimport logging\nimport os.path\nimport shutil\nimport sysconfig\nimport types\nfrom functools import cached_property\nfrom typing import Optional, List, Type, Set\n\nfrom rustimport import load, BuildError, settings\nfrom rustimport.checksum import is_checksum_valid, save_checksum\nfrom rustimport.compiler import Cargo\nfrom rustimport.error_handling import notify_potential_failure_reason\nfrom rustimport.pre_processing import Preprocessor\n\n_logger = logging.getLogger(__name__)\n\n\nclass Importable(abc.ABC):\n    \"\"\"Abstract interface for importable rust entities\"\"\"\n\n    def __init__(self, path: str, fullname: Optional[str] = None):\n        self.path = os.path.realpath(path)\n        self.fullname = fullname or os.path.splitext(os.path.basename(path))[0]\n\n    @property\n    def extension_path(self) -> str:\n        return os.path.join(os.path.dirname(self.path), self.name) + get_extension_suffix()\n\n    @property\n    def build_tempdir(self) -> str:\n        return os.path.join(settings.cache_dir, f'{self.fullname}-{hashlib.md5(self.path.encode()).hexdigest()}')\n\n    @property\n    def name(self) -> str:\n        return self.fullname.split('.')[-1]\n\n    @property\n    def dependencies(self) -> List[str]:\n        return [self.path]\n\n    @classmethod\n    @abc.abstractmethod\n    def try_create(cls, path: str, fullname: Optional[str] = None, opt_in: bool = True) -> Optional['Importable']:\n        \"\"\"\n        Try to create an importable for the given file system path or return `None` if\n        this is not possible.\n\n        @param opt_in: If true, indicates the user's preference to require manual opt-in. This may\n                       be ignored by some implementations, if it is not applicable.\n        @return: Either an `Importable` instance or `None`\n        \"\"\"\n        raise NotImplemented\n\n    def needs_rebuild(self, release: bool = False) -> bool:\n        if not os.path.isfile(self.extension_path):\n            return True\n        if not is_checksum_valid(self.extension_path, self.dependencies, release=release):\n            return True\n        return False\n\n    @abc.abstractmethod\n    def build(self, release: bool = False):\n        \"\"\"\n        Build the native extension for this `Importable`.\n\n        @raises: `BuildError` if compilation fails.\n        \"\"\"\n        raise NotImplemented\n\n    def load(self) -> types.ModuleType:\n        \"\"\"Load the native extension for this `Importable`, if it exists.\"\"\"\n        return load.load_module(self.extension_path, self.fullname)\n\n\nclass SingleFileImportable(Importable):\n    \"\"\"Importable for single-file rust libraries (a single .rs file)\"\"\"\n\n    @property\n    def dependencies(self):\n        directory = os.path.dirname(self.path)\n        p = Preprocessor(self.path, lib_name=self.name).process()\n        return [\n            self.path,\n            *[os.path.join(directory, d) for d in p.dependency_file_patterns]\n        ]\n\n    @property\n    def __crate_name(self):\n        return os.path.splitext(os.path.basename(self.path))[0]\n\n    @classmethod\n    def try_create(cls, path: str, fullname: Optional[str] = None, opt_in: bool = True) -> Optional['SingleFileImportable']:\n        if not path.endswith('.rs'):\n            path += '.rs'\n\n        if os.path.isfile(path):\n            if opt_in and not _check_first_line_contains_rustimport(path):\n                if fullname:\n                    notify_potential_failure_reason(\n                        f\"An importable candidate for the module `{fullname}` was found at {path}, but does \"\n                        f\"not contain the rustimport opt-in comment. If this is the intended importable, \"\n                        f\"either add \\\"// rustimport\\\" to it's first line or use \"\n                        f\"`{fullname.split('.')[-1]} = rustimport.imp(\\\"{fullname}\\\")` to import the module.\"\n                    )\n                return None\n\n            _logger.debug(f\"[try_import]: Successfully created SingleFileImportable to import from {path}.\")\n            return SingleFileImportable(path, fullname=fullname)\n        _logger.debug(f\"[try_import]: Failed to create a SingleFileImportable to import from {path}.\")\n\n    def build(self, release: bool = False):\n        path = os.path.join(self.build_tempdir, self.__crate_name)\n\n        _logger.debug(f\"Building in temporary directory {path}\")\n        src_path = os.path.join(path, 'src')\n\n        os.makedirs(src_path, exist_ok=True)\n\n        preprocessed = Preprocessor(self.path, lib_name=self.name).process()\n\n        if preprocessed.updated_source is not None:\n            with open(os.path.join(src_path, 'lib.rs'), 'wb+') as f:\n                f.write(preprocessed.updated_source)\n        else:\n            shutil.copy2(self.path, os.path.join(src_path, 'lib.rs'))\n\n        with open(os.path.join(path, 'Cargo.toml'), 'wb+') as f:\n            f.write(preprocessed.cargo_manifest)\n\n        build_result = Cargo().build(\n            path,\n            destination_path=self.extension_path,\n            release=release,\n            additional_args=preprocessed.additional_cargo_args,\n        )\n\n        if not build_result.success:\n            raise BuildError(f\"Failed to build {self.path}\")\n\n        save_checksum(self.extension_path, self.dependencies, release=release)\n\n\nclass CrateImportable(Importable):\n    \"\"\"\n    Importable allowing to import a whole rust crate directory.\n\n    This importable also allows to import crates within a cargo\n    workspace – i.e. it handles the according dependencies.\n    \"\"\"\n\n    @property\n    def __crate_path(self) -> str:\n        return os.path.dirname(self.__manifest_path)\n\n    @property\n    def __manifest_path(self) -> str:\n        return self.path if self.path.lower().endswith(\"/cargo.toml\") else os.path.join(self.path, 'Cargo.toml')\n\n    @cached_property\n    def __workspace_path(self) -> Optional[str]:\n        \"\"\"Returns the path of the cargo workspace this crate belongs to, if there is any.\"\"\"\n        root_dir = os.path.realpath(\".\").split(os.path.sep)[0] + os.path.sep\n        p = self.__crate_path\n        while os.path.dirname(p) != root_dir:  # loop through all parent directories...\n            p = os.path.dirname(p)\n\n            if os.path.isfile(os.path.join(p, \"Cargo.toml\")):  # ... and check for a \"Cargo.toml\" file in each of them.\n                return p\n\n        return None\n\n    @property\n    def build_tempdir(self) -> str:\n        # We overwrite this property in order to return a temporary directory that\n        # is specific to the workspace (if any), not to the crate being built. This\n        # allows reusing the cache of multiple crates within one workspace.\n        # If the crate is not within a workspace, we fall back to the default behaviour.\n\n        if not self.__workspace_path:\n            return super().build_tempdir\n\n        return os.path.join(\n            settings.cache_dir,\n            '{name}-{hash}'.format(\n                name=os.path.basename(self.__workspace_path),\n                hash=hashlib.md5(self.__workspace_path.encode()).hexdigest(),\n            )\n        )\n\n    @cached_property\n    def dependencies(self) -> List[str]:\n        root_path = self.__workspace_path or self.__crate_path\n        src_path = os.path.join(self.__crate_path, 'src')\n\n        p = Preprocessor(os.path.join(src_path, 'lib.rs'), lib_name=self.name).process()\n\n        return [\n            os.path.join(root_path, '**/*.rs'),\n            os.path.join(root_path, '**/Cargo.*'),\n            *[os.path.join(src_path, d) for d in p.dependency_file_patterns],\n        ]\n\n    @classmethod\n    def try_create(cls, path: str, fullname: Optional[str] = None, opt_in: bool = True) -> Optional['Importable']:\n        manifest_path = path if path.lower().endswith(\"/cargo.toml\") else os.path.join(path, 'Cargo.toml')\n        directory = os.path.dirname(manifest_path)\n\n        if os.path.isfile(manifest_path):\n            if opt_in \\\n                    and not os.path.isfile(os.path.join(directory, '.rustimport')) \\\n                    and not _check_first_line_contains_rustimport(manifest_path):\n                if fullname:\n                    notify_potential_failure_reason(\n                        f\"A crate importable candidate for the module `{fullname}` was found at {path}, but \"\n                        f\"it does not contain the rustimport opt-in marker. If this is the intended importable, \"\n                        f\"either add a \\\".rustimport\\\" file in the crate's root directory or use \"\n                        f\"`{fullname.split('.')[-1]} = rustimport.imp(\\\"{fullname}\\\")` to import it.\"\n                    )\n                return None\n            return CrateImportable(path=directory, fullname=fullname)\n\n    def build(self, release: bool = False):\n        if self.__workspace_path is not None:\n            _logger.debug(f\"The crate belongs to workspace {self.__workspace_path}\")\n\n        root_output_path = self._copy_source_to_build_dir()\n\n        # The full path to the crate, regardless of whether it is within a workspace or not:\n        crate_output_subdirectory = os.path.normpath(os.path.join(  # e.g. `/output/path/myworkspace/mycrate` or `/output/path/mycrate`\n            root_output_path,\n            os.path.relpath(self.__crate_path, self.__workspace_path or self.__crate_path)\n        ))\n\n        _logger.debug(f\"Building in temporary directory {crate_output_subdirectory}\")\n\n        preprocessor_result = self._preprocess(crate_output_subdirectory)\n\n        build_result = Cargo().build(\n            crate_output_subdirectory,\n            destination_path=self.extension_path,\n            release=release,\n            additional_args=preprocessor_result.additional_cargo_args,\n        )\n\n        if not build_result.success:\n            raise BuildError(f\"Failed to build {self.path}\")\n\n        save_checksum(self.extension_path, self.dependencies, release=release)\n\n    def _copy_source_to_build_dir(self) -> str:\n        \"\"\"\n        Copies the source crate or workspace into the temporary build directory\n        and return the root path (i.e. to the workspace directory if we're in a\n        workspace, to the crate otherwise).\n\n        Note: This method also deletes entities contained in the target directory\n              should they appear to no longer be in the source directory.\n        \"\"\"\n\n        src_path = self.__workspace_path or self.__crate_path\n        output_path = os.path.join(  # e.g. `/output/path/myworkspace` or `/output/path/mycrate` respectively\n            self.build_tempdir,\n            os.path.basename(self.__workspace_path or self.__crate_path)\n        )\n\n        os.makedirs(output_path, exist_ok=True)\n\n        def ignore(directory: str, names: List[str]) -> Set[str]:\n            # Do not copy the root \"target\" folder as it may be huge and slow:\n            return {'target'} if directory in (src_path, output_path) else set()\n\n        # Track the copied files, so we can delete files that are no longer in the source directory:\n        copied_files = set()\n\n        def copy_function(src, dst):\n            shutil.copy2(src, dst)\n            copied_files.add(dst)\n\n        shutil.copytree(src_path, output_path, ignore=ignore, copy_function=copy_function, dirs_exist_ok=True)\n\n        # Delete files that are no longer in the source directory:\n        for root, dirs, files in os.walk(output_path, topdown=True):\n            dirs[:] = set(dirs) - ignore(root, dirs)  # remove ignored directories from the walk\n\n            for file in files:\n                if (abs_path := os.path.join(root, file)) not in copied_files:\n                    os.remove(abs_path)\n\n        return output_path\n\n    def _preprocess(self, crate_output_subdirectory: str) -> Preprocessor.PreprocessorResult:\n        \"\"\"\n        Calls [Preprocessor.process()] on the crate, updates the source files\n        with the result and returns the result for further usage.\n        \"\"\"\n        preprocessed = Preprocessor(\n            os.path.join(self.__crate_path, 'src/lib.rs'),\n            lib_name=self.name,\n            cargo_manifest_path=os.path.join(self.__crate_path, 'Cargo.toml'),\n        ).process()\n\n        if preprocessed.updated_source is not None:\n            with open(os.path.join(crate_output_subdirectory, 'src/lib.rs'), 'wb') as f:\n                f.write(preprocessed.updated_source)\n\n        with open(os.path.join(crate_output_subdirectory, 'Cargo.toml'), 'wb') as f:\n            f.write(preprocessed.cargo_manifest)\n\n        return preprocessed\n\n\nall_importables: List[Type[Importable]] = [\n    SingleFileImportable,\n    CrateImportable\n]\n\n\ndef _check_first_line_contains_rustimport(filepath: str) -> bool:\n    with open(filepath, \"r\") as f:\n        while not (line := f.readline().strip()):  # skip empty lines\n            pass\n        return \"rustimport\" in line\n\n\ndef get_extension_suffix():\n    sysvar = sysconfig.get_config_var  # just an abbreviation for below\n    return sysvar(\"EXT_SUFFIX\") or sysvar(\"SO\") or '.so'\n\n\ndef should_rebuild(imp: Importable, force_rebuild: bool = False, force_release: bool = False):\n    \"\"\"\n    Utility to check whether the given `Importable` should be re-built, based on the given\n    `force_rebuild` and `force_release` preferences as well as the global settings.\n    \"\"\"\n\n    if settings.release_mode:\n        return False\n    if settings.force_rebuild or force_rebuild:\n        return True\n    return imp.needs_rebuild(release=settings.compile_release_binaries or force_release)\n",
+        "rustimport/ipython_magic.py": "import hashlib\nimport importlib.util\nimport sys\nimport subprocess\nimport time\nfrom importlib.machinery import ExtensionFileLoader\nfrom pathlib import Path\nfrom shutil import which\n\nfrom IPython.core import magic_arguments\nfrom IPython.core.magic import Magics, cell_magic, magics_class\nfrom importlib.metadata import version\n\ntry:\n    from IPython.paths import get_ipython_cache_dir\nexcept ImportError:\n    # older IPython version\n    from IPython.utils.path import get_ipython_cache_dir\n\n\n@magics_class\nclass RustImportIPython(Magics):\n    def __init__(self, *args, **kwargs):\n        super().__init__(*args, **kwargs)\n        self._loaded_module = set()\n        rustc = which(\"rustc\")\n        self._rust_version = subprocess.check_output([rustc, \"--version\"]).decode(\n            \"utf8\"\n        )\n        self._python_version = sys.version_info\n        self._rustimport_version = version(\"rustimport\")\n\n    def _find_compiled_file(self, module_name, lib_path):\n        # Find compiled file\n        module_path = None\n        for path in lib_path.iterdir():\n            if path.name.startswith(module_name) and path.suffix != \".rs\":\n                module_path = path\n                break\n        return module_path\n\n    @cell_magic\n    @magic_arguments.magic_arguments()\n    @magic_arguments.argument(\n        \"-r\",\n        \"--release\",\n        action=\"store_true\",\n        default=False,\n        help=\"Build release-optimized binaries (toggle's cargo's --release flag).\",\n    )\n    @magic_arguments.argument(\n        \"-f\",\n        \"--force\",\n        action=\"store_true\",\n        default=False,\n        help=\"Force rebuild.\",\n    )\n    @magic_arguments.argument(\n        \"--module-path-variable\",\n        type=str,\n        default=\"\",\n        help=\"Variable to store path of module\",\n    )\n    def rustimport(self, line: str, cell: str):\n        args = magic_arguments.parse_argstring(self.rustimport, line)\n\n        lib_path = Path(get_ipython_cache_dir()) / \"rustimport\"\n        lib_path.mkdir(exist_ok=True)\n\n        key = [\n            cell,\n            sys.version_info,\n            sys.executable,\n            args.release,\n            args.module_path_variable,\n            self._rust_version,\n            self._python_version,\n            self._rustimport_version,\n        ]\n        if args.force:\n            # Add time to key to force the rebuild\n            key.append(time.time())\n\n        # Use a smaller hash to prevent Windows issue with long file paths\n        hashed_key = hashlib.shake_256(str(key).encode(\"utf-8\")).hexdigest(8)\n        module_name = f\"_magic_{hashed_key}\"\n\n        # PyO3 only allows modules to be loaded once. If module name is already in\n        # `_loaded_module`, then the code is already loaded and compilation can be\n        # skipped.\n        if module_name in self._loaded_module:\n            module_path = str(self._find_compiled_file(module_name, lib_path))\n            if args.module_path_variable:\n                self.shell.push({args.module_path_variable: module_path})\n            return\n\n        module_file = lib_path / f\"{module_name}.rs\"\n\n        cell = f\"\"\"// rustimport:pyo3\\n{cell}\"\"\"\n        module_file.write_text(cell)\n\n        # Lazy load here because of circular imports\n        from rustimport import build_filepath\n\n        build_filepath(str(module_file), release=args.release)\n        module_path = str(self._find_compiled_file(module_name, lib_path))\n\n        # Load module dynamically\n        spec = importlib.util.spec_from_file_location(\n            module_name, loader=ExtensionFileLoader(str(module_name), module_path)\n        )\n        module = importlib.util.module_from_spec(spec)\n        spec.loader.exec_module(module)\n        self._loaded_module.add(module_name)\n\n        # import all\n        module_dict = module.__dict__\n        if \"__all__\" in module_dict:\n            keys = module_dict[\"__all__\"]\n        else:\n            keys = [k for k in module_dict if not k.startswith(\"_\")]\n\n        for k in keys:\n            self.shell.push({k: module_dict[k]})\n\n        if args.module_path_variable:\n            self.shell.push({args.module_path_variable: module_path})\n",
+        "rustimport/load.py": "import logging\nimport sys\nfrom contextlib import contextmanager\n\nfrom rustimport import settings\n\nlogger = logging.getLogger(__name__)\n\n\ndef _actually_load_module(extension_path: str, fullname: str):\n    import importlib.util\n\n    spec = importlib.util.spec_from_file_location(fullname, extension_path)\n    module = importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(module)\n\n    return module\n\n\ndef load_module(extension_path: str, fullname: str):\n    with dlopen_flags():\n        return _actually_load_module(extension_path, fullname)\n\n\n@contextmanager\ndef dlopen_flags():\n    # See `rustimport.settings.rtld_flags` for an explanation\n\n    if hasattr(sys, \"getdlopenflags\"):\n        old_flags = sys.getdlopenflags()\n        new_flags = old_flags | settings.rtld_flags\n\n        try:\n            sys.setdlopenflags(new_flags)\n            yield\n        finally:\n            sys.setdlopenflags(old_flags)\n    else:\n        yield\n",
+        "rustimport/pre_processing/__init__.py": "import re\nfrom dataclasses import dataclass\nfrom typing import List, Tuple, Optional, Dict, Type\n\nfrom rustimport.pre_processing.base import merge_cargo_manifests, Template\nfrom rustimport.pre_processing.pyo3_template import PyO3Template\n\n\nclass Preprocessor:\n    @dataclass\n    class PreprocessorResult:\n        cargo_manifest: bytes\n        dependency_file_patterns: List[str]\n        updated_source: Optional[bytes]\n        additional_cargo_args: List[str]\n\n    def __init__(self, path: str, lib_name: str, cargo_manifest_path: Optional[str] = None):\n        self.path = path\n        self.lib_name = lib_name\n        self.cargo_manifest_path = cargo_manifest_path\n\n    def process(self) -> PreprocessorResult:\n        with open(self.path, 'rb') as f:\n            contents = f.read()\n\n        manifest, template_name, deps = self.__parse_header(contents)\n\n        if self.cargo_manifest_path is not None:\n            with open(self.cargo_manifest_path, 'rb') as f:\n                if manifest.strip():\n                    manifest = merge_cargo_manifests(f.read(), manifest)\n                else:\n                    manifest = f.read()\n\n        if template_name:\n            template = all_templates[template_name.lower()](self.path, self.lib_name, contents, manifest)\n            templating_result = template.process()\n        else:\n            templating_result = None\n\n        return self.PreprocessorResult(\n            cargo_manifest=templating_result.cargo_manifest if templating_result else manifest,\n            dependency_file_patterns=deps,\n            updated_source=templating_result.contents if templating_result else None,\n            additional_cargo_args=templating_result.additional_cargo_args if templating_result else [],\n        )\n\n    @staticmethod\n    def __parse_header(contents: bytes) -> Tuple[bytes, Optional[str], List[str]]:\n        manifest = b''\n        template_name = None\n        dependency_file_patterns = []\n\n        if m := re.match(rb'//\\s*rustimport(?:\\s*:\\s*([\\w-]+))?$', contents.lstrip().split(b'\\n', 1)[0].strip()):\n            template_name = m.group(1).decode() if m.group(1) else None\n\n        for line in map(bytes.strip, contents.splitlines()):\n            # Break on first non-comment, non-empty line since the header must come before all code:\n            if line and not line.strip().startswith(b\"//\"):\n                break\n            if line.startswith(b'//:'):\n                manifest += line[3:].lstrip() + b'\\n'\n            elif line.startswith(b'//d:'):\n                dependency_file_patterns.append(line[4:].lstrip().decode())\n        return manifest + b'\\n', template_name, dependency_file_patterns\n\n\nall_templates: Dict[str, Type[Template]] = {\n    'pyo3': PyO3Template\n}\n",
+        "rustimport/pre_processing/base.py": "import abc\nimport typing\nfrom dataclasses import dataclass\n\nimport toml\n\n\nclass Template(abc.ABC):\n    @dataclass\n    class TemplatingResult:\n        cargo_manifest: bytes\n        contents: bytes\n        additional_cargo_args: typing.List[str]\n\n    def __init__(self, path: str, lib_name: str, contents: bytes, cargo_manifest: bytes):\n        self.path = path\n        self.lib_name = lib_name\n        self.contents = contents\n        self.cargo_manifest = cargo_manifest\n\n    @abc.abstractmethod\n    def process(self) -> TemplatingResult:\n        raise NotImplemented\n\n    def _copy_manifest_with_defaults(self, defaults: typing.MutableMapping) -> bytes:\n        return merge_cargo_manifests(defaults, self.cargo_manifest)\n\n\ndef merge_cargo_manifests(a: typing.Union[bytes, typing.Mapping], b: typing.Union[bytes, typing.Mapping]) -> bytes:\n    return toml.dumps(_recursive_setdefault(\n        toml.loads(b.decode()) if isinstance(b, bytes) else b,\n        toml.loads(a.decode()) if isinstance(a, bytes) else a,\n    )).encode()\n\n\ndef _recursive_setdefault(original: typing.MutableMapping, defaults: typing.MutableMapping):\n    for k, v in defaults.items():\n        if k in original and not isinstance(original[k], typing.MutableMapping):\n            continue\n        elif isinstance(v, typing.MutableMapping):\n            original[k] = _recursive_setdefault(original.get(k, {}), v)\n        else:\n            original[k] = v\n    return original\n",
+        "rustimport/pre_processing/pyo3_template.py": "import re\nimport sys\nfrom typing import List\n\nfrom rustimport.pre_processing.base import Template\n\n\nclass PyO3Template(Template):\n    PYO3_VERSION = \"0.21.2\"\n\n    def process(self) -> Template.TemplatingResult:\n        return Template.TemplatingResult(\n            cargo_manifest=self.__generate_manifest(),\n            contents=self.__process_content(),\n            additional_cargo_args=self.__get_cargo_args(),\n        )\n\n    def __generate_manifest(self) -> bytes:\n        return self._copy_manifest_with_defaults({\n            'package': {\n                'name': self.lib_name,\n                'version': '0.1.0',\n                'edition': '2021',\n            },\n            'lib': {\n                'name': self.lib_name,\n                'crate-type': ['cdylib'],\n            },\n            'dependencies': {\n                'pyo3': {'version': PyO3Template.PYO3_VERSION, 'features': ['extension-module']}\n            }\n        })\n\n    def __process_content(self) -> bytes:\n        if not re.search(rb'#\\[pymodule]\\s*(?:\\w\\s+)*?fn\\s+([\\w0-9]+)', self.contents):\n            # If the file doesn't contain the \"pymodule\" macro, we generate it automatically\n            return self.contents + b\"\\n\\n\" + self.__generate_pymodule()\n\n    def __generate_pymodule(self) -> bytes:\n        # A rather rudimentary implementation of generating PyO3 the \"pymodule\" macro's contents\n        functions = re.finditer(\n            rb'#\\[pyfunction.*\\s*(?:\\w+\\s+)*?(?:#\\[pyo3.*)?\\s*(?:\\w+\\s+)*?fn\\s+([\\w0-9]+)', self.contents, re.MULTILINE\n        )\n        structs = re.finditer(rb'#\\[pyclass]\\s*(?:\\w+\\s+)*?(?:struct|enum)\\s+([\\w0-9]+)', self.contents, re.MULTILINE)\n\n        res = [\n            b'#[pymodule]',\n            b'fn ' + self.lib_name.encode() + b\"(_py: Python, m: &Bound<'_, PyModule>) -> PyResult<()> {\",\n            *[\n                b'  m.add_function(wrap_pyfunction!(' + func.group(1) + b', m)?)?;'\n                for func in functions\n            ],\n            *[\n                b'  m.add_class::<' + struct.group(1) + b'>()?;'\n                for struct in structs\n            ],\n            b'  Ok(())',\n            b'}'\n        ]\n\n        return b'\\n'.join(res)\n\n    def __get_cargo_args(self) -> List[str]:\n        args = []\n        if sys.platform == \"darwin\":\n            # On macOS, because the extension-module feature disables linking to\n            # libpython, some additional linker arguments need to be set.\n            # See more: https://pyo3.rs/master/building_and_distribution.html#macos\n            args.extend([\n                \"--\",\n                \"-C\", \"link-arg=-undefined\",\n                \"-C\", \"link-arg=dynamic_lookup\",\n            ])\n        return args\n",
+        "rustimport/settings.py": "import hashlib\nimport os\nimport tempfile\nfrom typing import Optional\n\nforce_rebuild: bool = os.getenv(\"RUSTIMPORT_FORCE_REBUILD\", \"0\").lower() in (\"true\", \"yes\", \"1\")\n\"\"\"\nWhether to force rebuild on each import and build, even if the checksum matches, or not.\n\n**Note:** This setting has no effect if `release_mode` is toggled on.\n\nEnv var: `RUSTIMPORT_FORCE_REBUILD=true`\n\"\"\"\n\nrelease_mode: bool = os.getenv(\"RUSTIMPORT_RELEASE_MODE\", \"0\").lower() in (\"true\", \"yes\", \"1\")\n\"\"\"\nSet this to `True` in production environments to disable checksum-checks and file-existence checks.\n\n**Warning:** Make sure to have all binaries pre-compiled (with the \"--release\" flag) as trying to\nimport uncompiled extensions in release mode will cause `ImportError`s\n\nEnv var: `RUSTIMPORT_RELEASE_MODE=true`\n\"\"\"\n\ncompile_release_binaries: bool = os.getenv(\"RUSTIMPORT_RELEASE_BINARIES\", \"0\").lower() in (\"true\", \"yes\", \"1\")\n\"\"\"\nWhether to compile optimized release binaries or not (toggles cargo's \"--release\" flag). This setting might\nbe useful for debugging or benchmarking during development.\n\nEnv var: `RUSTIMPORT_RELEASE_BINARIES=true`\n\"\"\"\n\ncargo_executable: Optional[str] = os.getenv(\"RUSTIMPORT_CARGO_EXECUTABLE\")\n\"\"\"\nThe cargo executable path to use.\n\nEnv var: `RUSTIMPORT_CARGO_EXECUTABLE=<cargo path>`\n\"\"\"\n\nrtld_flags: int = 0\n\"\"\"\nIt can be useful to set rtld_flags to RTLD_GLOBAL. This allows extensions that are\nloaded later to share the symbols from this extension. This is primarily useful\nin a project where several interdependent extensions are loaded but it's \nundesirable to combine the multiple extensions into a single extension.\n\"\"\"\n\ncache_dir: str = os.getenv('RUSTIMPORT_CACHE_DIR') or os.path.join(tempfile.gettempdir(), 'rustimport')\n\"\"\"\nA directory to store temporary files. By default this directory will be created\nwithin the operating system's temporary directory, and thus will be cleared after\neach reboot.\n\nFor faster compile times (incremental compilation) it might make sense\nfor a project to supply a permanent caching directory instead. If the specified\ndirectory does not exist, it'll be created automatically.\n\nEnv var: `RUSTIMPORT_CACHE_DIR=<directory path>`\n\"\"\"\n\nchecksum_hasher = hashlib.sha1\n\"\"\"\nSpecify the hash function to use for hashing. This function should be compatible with all the named\nconstructors from `hashlib` (e.g. `hashlib.md5(...)`  or `hashlib.sha256(...)`).\n\nBy default, sha1 is used as it has the [best performance](https://github.com/SharkyRawr/python-hashlib-benchmark)\nand is [reasonably collision-proof](https://crypto.stackexchange.com/a/2584).\n\"\"\"\n",
+        "setup.py": "from setuptools import setup\n\nversion = open(\"VERSION\").read()\ndescription = open(\"README.md\").read()\n\nsetup(\n    packages=[\"rustimport\", \"rustimport.pre_processing\"],\n    install_requires=[\"toml>=0.10.2\"],\n    zip_safe=False,\n    name=\"rustimport\",\n    version=version,\n    description=\"Import Rust files directly from Python!\",\n    long_description=description,\n    long_description_content_type=\"text/markdown\",\n    url=\"https://github.com/mityax/rustimport\",\n    author=\"mityax\",\n    license=\"MIT\",\n    platforms=[\"any\"],\n    classifiers=[\n        \"Development Status :: 5 - Production/Stable\",\n        \"Intended Audience :: Developers\",\n        \"Operating System :: OS Independent\",\n        \"Operating System :: POSIX\",\n        \"Topic :: Software Development\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Programming Language :: Python :: 3\",\n        \"Programming Language :: Rust\",\n    ],\n)\n",
+        "tests/run_all.py": "import unittest  # noqa\n\nfrom test_examples import *  # noqa\nfrom test_cli import *  # noqa\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+        "tests/test_cli.py": "import os\nimport sys\nimport tempfile\nimport unittest\nfrom subprocess import Popen\nfrom typing import Optional\n\nfrom rustimport.importable import SingleFileImportable, CrateImportable\n\n\nclass CLITestCase(unittest.TestCase):\n    \"\"\"\n    This test case tests basic aspects of the two major cli\n    functionalities – `new` and `build`\n    \"\"\"\n\n    ROOT_DIR = os.path.dirname(os.path.dirname(__file__))\n    POPEN_BASE = [sys.executable, os.path.join(ROOT_DIR, 'rustimport/__main__.py')]\n\n    def test_singlefile(self):\n        with tempfile.TemporaryDirectory(suffix='-rustimport-test-singlefile') as directory:\n            filename = 'singlefile.rs'\n\n            # Create a new extension and check exit code & output file:\n            new = self.__run(\"new\", filename, cwd=directory)\n            self.assertEqual(new.wait(), 0)\n            self.assertTrue(os.path.isfile(os.path.join(directory, filename)))\n\n            # Build and check exit code:\n            build = self.__run(\"build\", filename, cwd=directory)\n            self.assertEqual(build.wait(), 0)\n\n            # Check whether compiled extension exists:\n            importable = SingleFileImportable(os.path.join(directory, filename), filename[:-3])\n            self.assertTrue(os.path.isfile(importable.extension_path))\n\n    def test_crate(self):\n        with tempfile.TemporaryDirectory(suffix='-rustimport-test-crate') as directory:\n            crate_name = 'crate_a'\n\n            # Create a new extension and check exit code & output file:\n            new = self.__run(\"new\", crate_name, cwd=directory)\n            self.assertEqual(new.wait(), 0)\n            self.assertTrue(os.path.isfile(os.path.join(directory, crate_name, \".rustimport\")))\n            self.assertTrue(os.path.isfile(os.path.join(directory, crate_name, \"Cargo.toml\")))\n            self.assertTrue(os.path.isfile(os.path.join(directory, crate_name, \"src/lib.rs\")))\n\n            # Build and check exit code:\n            build = self.__run(\"build\", crate_name, cwd=directory)\n            self.assertEqual(build.wait(), 0)\n\n            # Check whether compiled extension exists:\n            importable = CrateImportable(os.path.join(directory, crate_name), crate_name)\n            self.assertTrue(os.path.isfile(importable.extension_path))\n\n    def test_build_all(self):\n        # The directory tree should look roughly like this after the test is complete:\n        #\n        # ├── invalid_crate\n        # │   ├── Cargo.toml\n        # │   └── src\n        # │       └── lib.rs\n        # ├── invalid_importable.rs\n        # ├── other\n        # │   └── path\n        # │       └── to\n        # │           ├── crate_b\n        # │           │   ├── Cargo.toml\n        # │           │   └── src\n        # │           │       └── lib.rs\n        # │           └── crate_b.cpython-311-x86_64-linux-gnu.so\n        # ├── path\n        # │   └── to\n        # │       ├── crate_a\n        # │       │   ├── Cargo.toml\n        # │       │   └── src\n        # │       │       └── lib.rs\n        # │       └── crate_a.cpython-311-x86_64-linux-gnu.so\n        # ├── singlefile_a.cpython-311-x86_64-linux-gnu.so\n        # └── singlefile_a.rs\n        \n        with tempfile.TemporaryDirectory(suffix='-rustimport-test-build-all') as tempdir:\n            importables_to_create = [\n                \"singlefile_a.rs\",\n                \"path/to/crate_a\",\n                \"other/path/to/crate_b\",\n            ]\n\n            # create all the importables using the cli\n            for pth in importables_to_create:\n                directory, importable_name = os.path.split(pth)\n                os.makedirs(os.path.join(tempdir, directory), exist_ok=True)\n                new = self.__run(\"new\", importable_name, cwd=os.path.join(tempdir, directory))\n                self.assertEqual(new.wait(), 0)\n\n            # Create two mock importables (singlefile and crate), that'll fail if they're tried to be built, to assess\n            # whether rustimport correctly ignores importables not containing the marker.\n            with open(os.path.join(tempdir, 'invalid_importable.rs'), \"w+\") as f:\n                f.write(\"Not marked as an importable! If anyone tries to compile this, it'll fail dramatically!\")\n            os.makedirs(os.path.join(tempdir, \"invalid_crate/src\"))\n            with open(os.path.join(tempdir, \"invalid_crate/Cargo.toml\"), \"w+\") as f:\n                f.write(\"Not marked as an importable! If anyone tries to compile this, it'll fail dramatically!\")\n            with open(os.path.join(tempdir, \"invalid_crate/src/lib.rs\"), \"w+\") as f:\n                f.write(\"Not marked as an importable! If anyone tries to compile this, it'll fail dramatically!\")\n\n            # Build all and check exit code:\n            build = self.__run(\"build\", \".\", cwd=tempdir)\n            self.assertEqual(build.wait(), 0)\n\n            # Check whether compiled extensions exists:\n            for pth in importables_to_create:\n                if pth.endswith(\".rs\"):\n                    importable = SingleFileImportable(os.path.join(tempdir, pth), os.path.basename(pth)[:-3])\n                else:\n                    importable = CrateImportable(os.path.join(tempdir, pth), os.path.basename(pth))\n                self.assertTrue(os.path.isfile(importable.extension_path))\n\n    def test_debug_and_release_builds(self):\n        with tempfile.TemporaryDirectory(suffix='-rustimport-test-debug-and-release-builds') as directory:\n            filename = 'singlefile.rs'\n\n            # Create a new extension and check exit code & output file:\n            new = self.__run(\"new\", filename, cwd=directory)\n            self.assertEqual(new.wait(), 0)\n            self.assertTrue(os.path.isfile(os.path.join(directory, filename)))\n\n            # Build in debug mode and check exit code:\n            build = self.__run(\"build\", filename, cwd=directory)\n            self.assertEqual(build.wait(), 0)\n\n            # Check whether compiled extension exists and is valid:\n            importable = SingleFileImportable(os.path.join(directory, filename), filename[:-3])\n            self.assertTrue(os.path.isfile(importable.extension_path))\n            self.assertFalse(importable.needs_rebuild(release=False))\n            self.assertTrue(importable.needs_rebuild(release=True))\n\n            # Build in release mode and check exit code:\n            build = self.__run(\"build\", \"--release\", filename, cwd=directory)\n            self.assertEqual(build.wait(), 0)\n            self.assertTrue(importable.needs_rebuild(release=False))\n            self.assertFalse(importable.needs_rebuild(release=True))\n\n    @staticmethod\n    def __run(*args, cwd: Optional[str] = None) -> Popen:\n        proc = Popen(\n            CLITestCase.POPEN_BASE + list(args),\n            cwd=cwd,\n        )\n        return proc\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+        "tests/test_examples.py": "import os.path\nimport shutil\nimport sys\nimport tempfile\nimport unittest\n\nfrom rustimport import import_hook  # noqa\n\n\nclass TestExamples(unittest.TestCase):\n    \"\"\"\n    This test case just tests importing each of the examples and running\n    a simple function from them.\n    \"\"\"\n\n    @classmethod\n    def setUpClass(cls) -> None:\n        cls.examples_modules_tempdir = tempfile.TemporaryDirectory(suffix='-rustimport-tests-examples')\n        shutil.copytree(\n            os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), 'examples'),\n            os.path.join(cls.examples_modules_tempdir.name, \"rustimport_examples\"),\n            ignore=shutil.ignore_patterns(\"*.so\", \"*.dll\", \"target\"),\n        )\n        sys.path.append(cls.examples_modules_tempdir.name)  # noqa\n\n    @classmethod\n    def tearDownClass(cls) -> None:\n        sys.path.remove(cls.examples_modules_tempdir.name)  # noqa\n        cls.examples_modules_tempdir.cleanup()  # noqa\n\n    def test_string_sum(self):\n        from rustimport_examples import string_sum  # noqa\n\n        self.assertEqual(string_sum.sum_as_string(1, 2), \"3\")\n\n    def test_crate(self):\n        from rustimport_examples import test_crate  # noqa\n\n        self.assertEqual(test_crate.say_hello(), \"Hello from test_crate, implemented in Rust!\")\n\n    def test_workspace(self):\n        from rustimport_examples.test_workspace import crate_a  # noqa\n        from rustimport_examples.test_workspace import crate_c  # noqa\n\n        self.assertEqual(crate_a.double(2), 4)\n        self.assertEqual(crate_c.fibanocci(10), [1, 1, 2, 3, 5, 8, 13, 21, 34, 55])\n\n    def test_doublecount(self):\n        from rustimport_examples import doublecount  # noqa\n\n        self.assertEqual(doublecount.count_doubles(\"May the good lord make this assertion succeed. Amen!\"), 4)\n\n    def test_minimal(self):\n        from rustimport_examples import minimal  # noqa\n\n        self.assertEqual(minimal.say_hello(), \"Hello from Rust!\")\n\n    def test_singlefile(self):\n        from rustimport_examples import singlefile  # noqa\n\n        self.assertEqual(singlefile.sum_as_string(3, 4), \"7\")\n\n    def test_singlefile_manifest_only_templating(self):\n        from rustimport_examples import singlefile_manifest_only_templating as s  # noqa\n\n        self.assertEqual(s.try_divide(10, 2), 5)\n\n        with self.assertRaises(ValueError):\n            s.try_divide(2, 0)\n\n    def test_singlefile_templating(self):\n        from rustimport_examples import singlefile_templating as s  # noqa\n\n        res = s.random_number_from_rust(5, 200)\n\n        self.assertGreaterEqual(res, 5)\n        self.assertLess(res, 200)  # rust's `Rng::gen_range(a...b)` excludes the upper limit, but includes the lower\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+        "tests/test_ipython_magic.py": "import unittest\nfrom unittest.mock import patch\nfrom textwrap import dedent\n\nfrom IPython.testing.globalipapp import get_ipython\nfrom rustimport.error_handling import BuildError\nfrom rustimport import load_ipython_extension\n\n\nclass TestIPythonMagic(unittest.TestCase):\n    @classmethod\n    def setUp(cls) -> None:\n        if not hasattr(cls, \"ip\"):\n            cls.ip = get_ipython()\n            cls.ip.run_cell(r\"%load_ext rustimport\")\n\n        cls.square_cell = dedent(\n            \"\"\"use pyo3::prelude::*;\n\n            #[pyfunction]\n            fn square(x: i32) -> i32 {\n                x * x\n            }\n            \"\"\"\n        )\n\n    def test_helloworld_error(self):\n        with self.assertRaises(BuildError):\n            self.ip.run_cell_magic(\"rustimport\", \"\", \"hello world\")\n\n    def test_square(self):\n        self.ip.run_cell_magic(\"rustimport\", \"\", self.square_cell)\n\n        self.assertIn(\"square\", self.ip.user_ns)\n        self.assertEqual(self.ip.user_ns[\"square\"](12), 144)\n\n    def test_square_twice(self):\n        self.ip.run_cell_magic(\"rustimport\", \"\", self.square_cell)\n        self.ip.run_cell_magic(\"rustimport\", \"\", self.square_cell)\n\n        self.assertIn(\"square\", self.ip.user_ns)\n        self.assertEqual(self.ip.user_ns[\"square\"](12), 144)\n\n    def test_square_release(self):\n        self.ip.run_cell_magic(\"rustimport\", \"-r -f\", self.square_cell)\n\n        self.assertIn(\"square\", self.ip.user_ns)\n        self.assertEqual(self.ip.user_ns[\"square\"](9), 81)\n\n    def test_module_path_variable(self):\n        self.ip.run_cell_magic(\n            \"rustimport\", \"--module-path-variable=my_module\", self.square_cell\n        )\n\n        self.assertIn(\"my_module\", self.ip.user_ns)\n\n\nclass TestLoadIPythonExtension(unittest.TestCase):\n    @patch(\"rustimport.which\")\n    def test_import_error(self, which_mock):\n        which_mock.return_value = None\n\n        with self.assertRaises(OSError):\n            load_ipython_extension(None)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+      }
+    },
+    "head": {
+      "files": {
+        "examples/__init__.py": "",
+        "rustimport/__init__.py": "# See CONTRIBUTING.md for a description of the project structure and the internal logic.\n\n\"\"\"\nrustimport - Import Rust source files directly from Python!\n\nExample:\nSave the Rust code below as somecode.rs.\n\n```rust\n// rustimport:pyo3\n\nuse pyo3::prelude::*;\n\n#[pyfunction]\nfn square(x: i32) -> i32 {\n    x * x\n}\n```\n\nThen open a Python interpreter and import the Rust extension:\n\n```python\n>>> import rustimport.import_hook\n>>> import somecode  # This will pause for a moment to compile the module\n>>> somecode.square(9)\n81\n```\n\nHurray, you've called some Rust code from Python using a combination of rustimport and pyo3!\n\nFor more information check the Readme on GitHub: https://github.com/mityax/rustimport\n\"\"\"\n\nfrom shutil import which\nimport logging as _logging\nfrom types import ModuleType\n\nfrom rustimport import settings\nfrom rustimport.error_handling import BuildError\n\n_logger = _logging.getLogger(\"rustimport\")\n\n\ndef imp(fullname, opt_in: bool = False, force_rebuild: bool = settings.force_rebuild) -> ModuleType:\n    \"\"\"\n    `imp` is the explicit alternative to using rustimport.import_hook.\n\n    Parameters\n    ----------\n    fullname : the name of the module to import.\n    opt_in : should we require rust files to opt in via adding \"rustimport\" to\n             the first line of the file? This is on by default for the\n             import hook, but is off by default for this function since the\n             intent to import a rust module is clearly specified.\n\n    Returns\n    -------\n    module : the compiled and loaded Python extension module\n    \"\"\"\n    from rustimport.load import dlopen_flags\n\n    if settings.release_mode:\n        import importlib\n        with dlopen_flags():\n            return importlib.import_module(fullname)\n\n    from rustimport.find import find_module_importable\n    from rustimport.importable import should_rebuild\n\n    importable = find_module_importable(fullname, opt_in)\n\n    if should_rebuild(importable, force_rebuild=force_rebuild):\n        importable.build(release=settings.compile_release_binaries)\n\n    return importable.load()\n\n\ndef imp_from_path(path, fullname=None, opt_in: bool = False, force_rebuild: bool = settings.force_rebuild) -> ModuleType:\n    \"\"\"\n    `imp_from_path` serves the same purpose as `imp` except allows\n    specifying the exact path of the rust file or crate.\n\n    Parameters\n    ----------\n    filepath : the filepath to the C++ file to build and import.\n    fullname : the name of the module to import. This can be different from the\n               module name inferred from the filepath if desired.\n\n    Returns\n    -------\n    module : the compiled and loaded Python extension module\n    \"\"\"\n    from rustimport.load import dlopen_flags\n\n    if settings.release_mode:\n        import importlib\n        with dlopen_flags():\n            return importlib.import_module(fullname)\n\n    from rustimport.importable import all_importables\n    from rustimport.importable import should_rebuild\n\n    for importable in all_importables:\n        if i := importable.try_create(path, fullname=fullname, opt_in=opt_in):\n            if should_rebuild(i, force_rebuild=force_rebuild):\n                i.build(release=settings.compile_release_binaries)\n            return i.load()\n\n\ndef build(fullname, opt_in: bool = False, force_rebuild: bool = settings.force_rebuild,\n          release: bool = settings.compile_release_binaries):\n    \"\"\"\n    `build` builds a extension module like `imp` but does not import the\n    extension.\n\n    Parameters\n    ----------\n    fullname : the name of the module to import.\n\n    Returns\n    -------\n    ext_path : the path to the compiled extension.\n    \"\"\"\n    from rustimport.find import find_module_importable\n    from rustimport.importable import should_rebuild\n\n    importable = find_module_importable(fullname, opt_in=opt_in)\n    if should_rebuild(importable, force_rebuild=force_rebuild, force_release=release):\n        importable.build(release=release)\n    return importable\n\n\ndef build_filepath(path, opt_in: bool = False, force_rebuild: bool = settings.force_rebuild,\n                   release: bool = settings.compile_release_binaries):\n    \"\"\"\n    `build_filepath` builds a extension module like `build` but allows\n    to directly specify a file path.\n\n    Parameters\n    ----------\n    filepath : the filepath to the C++ file to build.\n    fullname : the name of the module to build.\n\n    Returns\n    -------\n    ext_path : the path to the compiled extension.\n    \"\"\"\n\n    from rustimport.importable import all_importables\n    from rustimport.importable import should_rebuild\n\n    for importable in all_importables:\n        if i := importable.try_create(path, opt_in=opt_in):\n            if should_rebuild(i, force_rebuild=force_rebuild, force_release=release):\n                i.build(release=release)\n                return importable\n\n\ndef build_all(root_directory, opt_in: bool = True, force_rebuild: bool = settings.force_rebuild,\n              release: bool = settings.compile_release_binaries):\n    \"\"\"\n    `build_all` builds a extension module like `build` for each eligible (that is,\n    containing the \"rustimport\" header) source file within the given `root_directory`.\n\n    Parameters\n    ----------\n    root_directory : the root directory to search for cpp source files in.\n    \"\"\"\n    import os\n    from rustimport.importable import (\n        SingleFileImportable,\n        CrateImportable,\n        should_rebuild,\n    )\n\n    importables = []\n\n    _logger.info(f\"Collecting rust extensions in {root_directory}…\")\n    for directory, subdirs, files in os.walk(root_directory, topdown=True):\n        if any(f.lower() == 'cargo.toml' for f in files):\n            if i := CrateImportable.try_create(directory, opt_in=opt_in):\n                importables.append(i)\n            # We never recurse into subdirectories of crates:\n            del subdirs[:]\n        else:\n            for file in files:\n                if os.path.splitext(file)[1] == '.rs':\n                    i = SingleFileImportable.try_create(os.path.join(directory, file), opt_in=opt_in)\n                    if i is not None:\n                        importables.append(i)\n\n    _logger.info(f\"Found {len(importables)} {'extension' if len(importables) == 1 else 'extensions'}.\")\n    not_built = []\n    for index, i in enumerate(importables):\n        if should_rebuild(i, force_rebuild=force_rebuild, force_release=release):\n            _logger.info(f\"Building {i.path} ({index + 1}/{len(importables)})…\")\n            i.build(release=release)\n        else:\n            not_built.append(i)\n\n    if not_built:\n        _logger.info(f\"Skipped building {len(not_built)} {'extension' if len(not_built) == 1 else 'extensions'} due\"\n                     f\" to unchanged source files. Re-run with `--force` to rebuild everything.\")\n    _logger.info(\"Completed successfully.\")\n\n\ndef load_ipython_extension(ipython):\n    rustc_is_installed = which(\"rustc\") is not None\n    if not rustc_is_installed:\n        msg = \"rustc must be installed to ust rustimport\"\n        raise OSError(msg)\n\n    # Delay import RustImportIPython so that IPython is a soft dependency\n    from rustimport.ipython_magic import RustImportIPython\n\n    ipython.register_magics(RustImportIPython)\n\n\n__all__ = [\n    'settings', 'imp', 'imp_from_path', 'build',\n    'build_filepath', 'build_all', 'BuildError',\n]\n",
+        "rustimport/__main__.py": "import argparse\nimport logging\nimport os\nimport re\nimport sys\nfrom typing import List\n\nfrom rustimport import build_all, build_filepath, settings\nfrom rustimport.pre_processing import PyO3Template\n\nrust_lib_template = \"\"\"// rustimport:pyo3\n\nuse pyo3::prelude::*;\n\n#[pyfunction]\nfn say_hello() {\n    println!(\"Hello from {{EXTENSION_NAME}}, implemented in Rust!\")\n}\n\n// Uncomment the below to implement custom pyo3 binding code. Otherwise, \n// rustimport will generate it for you for all functions annotated with\n// #[pyfunction] and all structs annotated with #[pyclass].\n//\n//#[pymodule]\n//fn {{EXTENSION_NAME}}(_py: Python, m: &Bound<'_, PyModule>) -> PyResult<()> {\n//    m.add_function(wrap_pyfunction!(say_hello, m)?)?;\n//    Ok(())\n//}\n\"\"\"\n\ncargo_toml_template = \"\"\"[package]\nname = \"{{EXTENSION_NAME}}\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n\n# ======================\n#  pyo3 configuration: \n# ======================\n\n# You can safely remove the code below to let rustimport define your \n# pyo3-configuration automatically. It's still possible to add other \n# configuration or dependencies, or overwrite specific parts here.\n# rustimport will merge your Cargo.toml file into it's generated \n# default configuration.\n[lib]\n# The name of the native library. This is the name which will be used in Python to import the\n# library (i.e. `import {{EXTENSION_NAME}}`).\nname = \"{{EXTENSION_NAME}}\"\n#\n# \"cdylib\" is necessary to produce a shared library for Python to import from.\n# Downstream Rust code (including code in `bin/`, `examples/`, and `examples/`) will not be able\n# to `use {{EXTENSION_NAME}};` unless the \"rlib\" or \"lib\" crate type is also included, e.g.:\n# crate-type = [\"cdylib\", \"rlib\"]\ncrate-type = [\"cdylib\"]\n\n[dependencies]\npyo3 = { version = \"{{PYO3_VERSION}}\", features = [\"extension-module\"] }\n\"\"\"\n\n\ndef create_extension(name: str, cwd: str = '.'):\n    if not re.match(r'^[a-zA-Z]\\w*(\\.rs)?$', name):\n        raise ValueError(f\"Invalid extension name: {name}. The name may only contain letters (preferably lowercase), \"\n                         f\"numbers and underscores and should start with a letter.\")\n\n    path = os.path.realpath(os.path.join(cwd, name))\n    name = os.path.splitext(os.path.basename(name))[0]\n\n    if path.endswith(\".rs\"):\n        with open(path, 'w+') as f:\n            f.write(rust_lib_template.replace('{{EXTENSION_NAME}}', name))\n    else:\n        src_dir = os.path.join(path, 'src')\n        os.makedirs(src_dir)\n        with open(os.path.join(src_dir, 'lib.rs'), 'w+') as f:\n            f.write(rust_lib_template.replace('{{EXTENSION_NAME}}', name))\n        with open(os.path.join(path, 'Cargo.toml'), 'w+') as f:\n            f.write(cargo_toml_template\n                    .replace('{{EXTENSION_NAME}}', name)\n                    .replace('{{PYO3_VERSION}}', PyO3Template.PYO3_VERSION))\n        with open(os.path.join(path, '.rustimport'), 'w+') as f:\n            f.write(\"This is a marker-file to make this crate importable by rustimport.\")\n\n\ndef _run_from_commandline(raw_args: List[str]):\n    parser = argparse.ArgumentParser(\"rustimport\")\n\n    parser.add_argument(\n        \"--verbose\", \"-v\", action=\"store_true\", help=\"Increase log verbosity.\"\n    )\n    parser.add_argument(\n        \"--quiet\", \"-q\", action=\"store_true\", help=\"Only print critical log messages.\"\n    )\n\n    subparsers = parser.add_subparsers(dest=\"action\", required=True)\n\n    build_parser = subparsers.add_parser(\n        \"build\",\n        help=\"Build one or more rust source files or crates.\",\n    )\n    build_parser.add_argument(\n        \"root\",\n        help=\"The file or directory to build. If a directory is given, \"\n        \"rustimport walks it recursively to build all eligible source \"\n        \"files.\",\n        nargs=\"*\",\n    )\n    build_parser.add_argument(\n        \"--force\", \"-f\", action=\"store_true\", help=\"Force rebuild.\"\n    )\n    build_parser.add_argument(\n        \"--release\", \"-r\", action=\"store_true\", help=\"Build release-optimized binaries (toggle's cargo's --release flag).\"\n    )\n\n    new_parser = subparsers.add_parser(\n        \"new\",\n        help=\"Create a new crate or single-file extension ready to be imported with rustimport. If the specified \"\n             \"name ends with \\\".rs\\\", a single-file extension is created, otherwise, a crate will be set up.\",\n    )\n    new_parser.add_argument(\"path\")\n\n    args = parser.parse_args(raw_args[1:])\n\n    ch = logging.StreamHandler()\n    ch.setFormatter(CLILoggingFormatter())\n\n    if args.quiet:\n        logging.basicConfig(level=logging.CRITICAL, handlers=[ch])\n    elif args.verbose:\n        logging.basicConfig(level=logging.DEBUG, handlers=[ch])\n    else:\n        logging.basicConfig(level=logging.INFO, handlers=[ch])\n\n    if args.action == \"build\":\n        release = args.release or settings.compile_release_binaries\n        force = args.force or settings.force_rebuild\n\n        for path in args.root or [\".\"]:\n            path = os.path.abspath(os.path.expandvars(path))\n            if os.path.isfile(path):\n                build_filepath(path, release=release, force_rebuild=force)\n            elif os.path.isdir(path):\n                build_all(path, release=release, force_rebuild=force)\n            else:\n                raise FileNotFoundError(f'The given root path \"{path}\" could not be found.')\n    elif args.action == \"new\":\n        create_extension(args.path)\n    else:\n        parser.print_usage()\n\n\nclass CLILoggingFormatter(logging.Formatter):\n    grey = \"\\33[90m\"\n    blue = \"\\033[94m\"\n    yellow = \"\\033[93m\"\n    red = \"\\033[91m\"\n    bold = \"\\033[1m\"\n    reset = \"\\033[1;0m\"\n\n    format_tag = \"[%(levelname)s]\"  # \"%(asctime)s - %(name)s - %(levelname)s - %(message)s (%(filename)s:%(lineno)d)\"\n    format_message = \" %(message)s\"\n\n    FORMATS = {\n        logging.DEBUG: grey + format_tag + reset + format_message,\n        logging.INFO: blue + format_tag + reset + format_message,\n        logging.WARNING: yellow + format_tag + reset + format_message,\n        logging.ERROR: red + format_tag + reset + format_message,\n        logging.CRITICAL: bold + red + format_tag + reset + format_message\n    }\n    COLORLESS_FORMAT = format_tag + format_message\n\n    def format(self, record):\n        if self.supports_color():\n            log_fmt = self.FORMATS.get(record.levelno)\n        else:\n            log_fmt = self.COLORLESS_FORMAT\n        formatter = logging.Formatter(log_fmt)\n        return formatter.format(record)\n\n    @staticmethod\n    def supports_color():\n        \"\"\"\n        Returns True if the running system's terminal supports color, and False\n        otherwise.\n        \"\"\"\n        # Taken from django: https://stackoverflow.com/questions/7445658/how-to-detect-if-the-console-does-support-ansi-escape-codes-in-python/22254892#22254892\n        plat = sys.platform\n        supported_platform = plat != 'Pocket PC' and (plat != 'win32' or\n                                                      'ANSICON' in os.environ)\n        # isatty is not always implemented, #6223.\n        is_a_tty = hasattr(sys.stdout, 'isatty') and sys.stdout.isatty()\n        return supported_platform and is_a_tty\n\n\nif __name__ == \"__main__\":\n    _run_from_commandline(sys.argv)\n",
+        "rustimport/checksum.py": "import glob\nimport logging\nimport os\nimport struct\nfrom typing import List, Tuple, Optional\n\nfrom rustimport import settings\n\n_TAG = b\"rustimport\"\n_FMT = struct.Struct(\"q\" + str(len(_TAG)) + \"s\")\n\nlogger = logging.getLogger(__name__)\n\n\ndef is_checksum_valid(extension_path: str, file_patterns: List[str], release: bool = False) -> bool:\n    \"\"\"\n    Load the saved checksum from the extension file check if it matches the\n    checksum computed from current source files.\n    \"\"\"\n    old_checksum = _load_checksum_trailer(extension_path)\n    if old_checksum is None:\n        return False  # Already logged error in load_checksum_trailer.\n    try:\n        return old_checksum == _calc_cur_checksum(file_patterns, release=release)\n    except OSError as e:\n        logger.info(\n            \"Checksummed file not found while checking rustimport checksum \"\n            \"(%s); rebuilding.\" % e\n        )\n        return False\n\n\ndef save_checksum(extension_path: str, file_patterns: List[str], release: bool = False):\n    \"\"\"\n    Calculate the module checksum and then write it to the end of the shared\n    object.\n    \"\"\"\n    _save_checksum_trailer(extension_path, _calc_cur_checksum(file_patterns, release=release))\n\n\ndef _load_checksum_trailer(extension_path: str) -> Optional[bytes]:\n    try:\n        with open(extension_path, \"rb\") as f:\n            f.seek(-_FMT.size, 2)\n            length, tag = _FMT.unpack(f.read(_FMT.size))\n            if tag != _TAG:\n                logger.info(\n                    \"The extension is missing the trailer tag and thus is missing\"\n                    \" its checksum; rebuilding.\"\n                )\n                return None\n            f.seek(-(_FMT.size + length), 2)\n            return f.read(length)\n    except FileNotFoundError:\n        logger.info(\"Failed to find compiled extension; rebuilding.\")\n        return None\n\n\ndef _save_checksum_trailer(extension_path: str, cur_checksum: bytes):\n    # We can just append the checksum to the shared object; this is effectively\n    # legal (see e.g. https://stackoverflow.com/questions/10106447).\n    with open(extension_path, \"ab\") as file:\n        file.write(cur_checksum + _FMT.pack(len(cur_checksum), _TAG))\n\n\ndef _calc_cur_checksum(file_patterns: List[str], hasher=settings.checksum_hasher, release: bool = False) -> bytes:\n    \"\"\"\n    Calculate the checksum for the given list of file patterns.\n\n    By default, sha1 is used as it has the [best performance](https://github.com/SharkyRawr/python-hashlib-benchmark)\n    and is [reasonably collision-proof](https://crypto.stackexchange.com/a/2584).\n    \"\"\"\n    checksums: List[Tuple[str, str]] = []\n\n    all_files: List[str] = []\n\n    for entity in file_patterns:\n        if glob.has_magic(entity):\n            for file in glob.iglob(entity, recursive=True):\n                all_files.append(file)\n        elif os.path.isdir(entity):\n            for file in glob.iglob(os.path.join(entity, '**'), recursive=True):\n                all_files.append(file)\n        else:\n            all_files.append(entity)\n\n    for filepath in sorted(all_files):\n        with open(filepath, \"rb\") as f:\n            if not any(c[0] == filepath for c in checksums):\n                checksums.append((filepath, hasher(f.read()).hexdigest()))\n\n    payload = '\\n'.join(\n        f'{p}:{c}' for p, c in checksums\n    ).encode()\n\n    if release:\n        payload = b\"r\\n\" + payload\n\n    return hasher(payload).hexdigest().encode()\n",
+        "rustimport/compiler.py": "import json\nimport logging\nimport os\nimport shutil\nimport subprocess\nimport sys\nfrom dataclasses import dataclass\nfrom typing import Optional, List, Dict, Any\n\nfrom rustimport import settings\n\n_logger = logging.getLogger(__name__)\n\n\nclass Cargo:\n    def __init__(self, executable_path: Optional[str] = None):\n        self.executable_path = executable_path or settings.cargo_executable or require('cargo')\n\n    @dataclass\n    class BuildResult:\n        artifact_path: Optional[str]\n        exit_code: int\n        success: bool\n        error_output: List[str]\n        compiler_messages: List[Dict[str, Any]]\n\n    def build(self, crate_path: str,\n              destination_path: Optional[str] = None,\n              release: bool = False,\n              suppress_output: bool = False,\n              additional_args: Optional[List[str]] = None) -> BuildResult:\n        \"\"\"\n        Runs `cargo build --lib` for the given `crate_path`.\n\n        @param crate_path: The path of the crate's root directory (the directory containing Cargo.toml).\n        @param destination_path: Copy the built library artifact to this folder or file path.\n        @param release: Whether to build a release binary (toggles Cargo's \"--release\" flag)\n        @param suppress_output: If true, no process output will be printed to stdout. In case of build failure,\n                                the output will be collected and logged using `logging.error()` for debugging.\n        @param additional_args: Additional command line arguments to supply to the cargo executable.\n        \"\"\"\n\n        cmd = [\n            self.executable_path, 'rustc',\n            '--lib',\n            '--message-format', 'json'\n        ]\n\n        if suppress_output:\n            cmd.append(\"--quiet\")\n        if release:\n            cmd.append('--release')\n        if additional_args:\n            cmd.extend(additional_args)\n\n        _logger.debug(f'Building {crate_path}: {\" \".join(cmd)}')\n\n        proc = subprocess.Popen(\n            cmd,\n            cwd=crate_path,\n            stdout=subprocess.PIPE,\n            stderr=subprocess.PIPE if suppress_output else None,\n        )\n\n        with proc:\n            result = self.__handle_build_process(crate_path, proc)\n\n        if not result.success and suppress_output:\n            _logger.error(f\"Compilation failed. Cargo build output:\\n\\n\"\n                          + '\\n'.join(result.error_output) +\n                          f\"{proc.stderr.read().decode()}\")\n\n        _logger.info(f'Cargo exited with code {result.exit_code}.')\n\n        if result.success and result.artifact_path and destination_path:\n            _logger.info(f\"Copying artifact {result.artifact_path} to {destination_path}\")\n            shutil.copy2(result.artifact_path, destination_path)\n\n        return result\n\n    @classmethod\n    def __handle_build_process(cls, crate_path: str, proc: subprocess.Popen) -> BuildResult:\n        \"\"\"\n        Handle json messages received from the given cargo process `proc`.\n\n        This method extracts build processes main library's artifact path (the python extension), if possible.\n\n        @return: A `Cargo.BuildResult`. Note that artifact_path might be `None` if extraction\n                 fails (mostly in case of compilation errors).\n        \"\"\"\n\n        abs_crate_path = os.path.realpath(crate_path).rstrip(\"/\")\n\n        artifact_path = None\n        messages = []\n        error_output = []\n\n        while (exit_code := proc.poll()) is None:\n            line = proc.stdout.readline()\n\n            if line.strip():\n                messages.append(message := json.loads(line))\n\n                if message.get('reason') == 'compiler-artifact':\n                    manifest_path = os.path.realpath(message.get('manifest_path'))\n                    if os.path.dirname(manifest_path) == abs_crate_path:\n                        artifact_path = message['filenames'][0]\n                elif message.get('reason') == 'compiler-message':\n                    if not proc.stderr:\n                        sys.stderr.write(message['message']['rendered'])\n                    else:\n                        error_output.append(message['message']['rendered'])\n\n        return cls.BuildResult(\n            success=exit_code == 0,\n            exit_code=exit_code,\n            compiler_messages=messages,\n            error_output=error_output,\n            artifact_path=artifact_path,\n        )\n\n\ndef require(executable_name: str):\n    path = shutil.which(executable_name)\n\n    if path:\n        return path\n    else:\n        sys.stderr.write(\n            \"Could not find the rust toolchain installation. Make sure it is installed and \"\n            \"the `PATH` environment variable is set correctly.\\n\\n\"\n        )\n        if os.name != 'nt':\n            sys.stderr.write(\"You can install the toolchain like this:\\n$ curl https://sh.rustup.rs | sh\\n\\n\")\n        else:\n            sys.stderr.write(\n                \"To install the toolchain, visit https://forge.rust-lang.org/infra/other-installation-methods.html\"\n                \"#other-ways-to-install-rustup\\n\\n\"\n            )\n\n        raise FileNotFoundError(f'Could not find {executable_name} binary.')\n",
+        "rustimport/error_handling.py": "from typing import List\n\n\nclass BuildError(Exception):\n    \"\"\"Raised if building a native rust extension fails for any reason.\"\"\"\n\n\n_potential_reasons = []\n\n\ndef notify_potential_failure_reason(reason: str):\n    \"\"\"\n    Notify the error handling system about a potential reason for a failed import, e.g.\n    that a file does not contain the \"// rustimport\" marker, but would be a valid\n    candidate otherwise.\n    \"\"\"\n\n    _potential_reasons.append(reason)\n\n\ndef get_potential_failure_reasons() -> List[str]:\n    \"\"\"\n    Retrieve a list of all collected potential failure reasons.\n    \"\"\"\n\n    return list(_potential_reasons)\n",
+        "rustimport/find.py": "import os\nimport sys\n\nfrom rustimport.error_handling import get_potential_failure_reasons\nfrom rustimport.importable import all_importables, Importable\n\n\ndef find_module_importable(modulename: str, opt_in: bool = False) -> Importable:\n    importable = _find_importable(modulename, opt_in)\n    if importable is None:\n        reasons_list = \"\\n\".join([\n            \"  - \" + \"\\n    \".join(r.splitlines())\n            for r in get_potential_failure_reasons()\n        ])\n        raise ImportError(\n            f\"Couldn't find a valid import target matching the module name: {modulename} (opt_in: {opt_in}).\" +\n            (f\" This could be potential reasons: \\n{reasons_list}\" if reasons_list else \"\")\n        )\n    return importable\n\n\ndef _find_importable(modulename, opt_in=False):\n    modulepath = modulename.replace(\".\", os.sep)\n\n    for pth in sys.path:\n        for importable in all_importables:\n            if i := importable.try_create(os.path.join(pth, modulepath), fullname=modulename, opt_in=opt_in):\n                return i\n\n",
+        "rustimport/import_hook.py": "import importlib.abc\nimport logging\nimport sys\nimport types\nfrom importlib.machinery import ModuleSpec\nfrom typing import Sequence, Optional\n\nfrom rustimport import settings\nfrom rustimport.find import find_module_importable\nfrom rustimport.importable import Importable, should_rebuild\n\n_logger = logging.getLogger(__name__)\n\n\nclass Finder(importlib.abc.MetaPathFinder):\n    def __init__(self):\n        self.__running = False\n\n    def find_spec(\n        self, fullname: str, path: Optional[Sequence], target: Optional[types.ModuleType] = ...\n    ) -> Optional[ModuleSpec]:\n        # Prevent re-entry by the underlying importer\n        if self.__running:\n            return\n\n        try:\n            self.__running = True\n\n            importable = find_module_importable(fullname, opt_in=True)\n\n            if importable is not None:\n                return ModuleSpec(\n                    name=fullname,\n                    loader=Loader(importable),\n                )\n        except ImportError as e:\n            # ImportError should be quashed because that simply means rustimport\n            # didn't find anything, and probably shouldn't have found anything!\n            _logger.debug(e.msg)\n        finally:\n            self.__running = False\n\n\nclass Loader(importlib.abc.Loader):\n    def __init__(self, importable: Importable):\n        self.__importable = importable\n\n    def create_module(self, spec: ModuleSpec) -> Optional[types.ModuleType]:\n        if should_rebuild(self.__importable):\n            self.__importable.build(release=settings.compile_release_binaries)\n        return self.__importable.load()\n\n    def exec_module(self, module: types.ModuleType) -> None:\n        pass\n\n    # Deprecated; provided for older python versions:\n    def load_module(self, fullname: str) -> types.ModuleType:\n        if should_rebuild(self.__importable):\n            self.__importable.build(release=settings.compile_release_binaries)\n        return self.__importable.load()\n\n\nif settings.rtld_flags or not settings.release_mode:\n    # Add the hook to the list of import handlers for Python.\n    sys.meta_path.insert(0, Finder())\n",
+        "rustimport/importable.py": "import abc\nimport hashlib\nimport logging\nimport os.path\nimport shutil\nimport sysconfig\nimport types\nfrom functools import cached_property\nfrom typing import Optional, List, Type, Set\n\nfrom rustimport import load, BuildError, settings\nfrom rustimport.checksum import is_checksum_valid, save_checksum\nfrom rustimport.compiler import Cargo\nfrom rustimport.error_handling import notify_potential_failure_reason\nfrom rustimport.pre_processing import Preprocessor\n\n_logger = logging.getLogger(__name__)\n\n\nclass Importable(abc.ABC):\n    \"\"\"Abstract interface for importable rust entities\"\"\"\n\n    def __init__(self, path: str, fullname: Optional[str] = None):\n        self.path = os.path.realpath(path)\n        self.fullname = fullname or os.path.splitext(os.path.basename(path))[0]\n\n    @property\n    def extension_path(self) -> str:\n        return os.path.join(os.path.dirname(self.path), self.name) + get_extension_suffix()\n\n    @property\n    def build_tempdir(self) -> str:\n        return os.path.join(settings.cache_dir, f'{self.fullname}-{hashlib.md5(self.path.encode()).hexdigest()}')\n\n    @property\n    def name(self) -> str:\n        return self.fullname.split('.')[-1]\n\n    @property\n    def dependencies(self) -> List[str]:\n        return [self.path]\n\n    @classmethod\n    @abc.abstractmethod\n    def try_create(cls, path: str, fullname: Optional[str] = None, opt_in: bool = True) -> Optional['Importable']:\n        \"\"\"\n        Try to create an importable for the given file system path or return `None` if\n        this is not possible.\n\n        @param opt_in: If true, indicates the user's preference to require manual opt-in. This may\n                       be ignored by some implementations, if it is not applicable.\n        @return: Either an `Importable` instance or `None`\n        \"\"\"\n        raise NotImplemented\n\n    def needs_rebuild(self, release: bool = False) -> bool:\n        if not os.path.isfile(self.extension_path):\n            return True\n        if not is_checksum_valid(self.extension_path, self.dependencies, release=release):\n            return True\n        return False\n\n    @abc.abstractmethod\n    def build(self, release: bool = False):\n        \"\"\"\n        Build the native extension for this `Importable`.\n\n        @raises: `BuildError` if compilation fails.\n        \"\"\"\n        raise NotImplemented\n\n    def load(self) -> types.ModuleType:\n        \"\"\"Load the native extension for this `Importable`, if it exists.\"\"\"\n        return load.load_module(self.extension_path, self.fullname)\n\n\nclass SingleFileImportable(Importable):\n    \"\"\"Importable for single-file rust libraries (a single .rs file)\"\"\"\n\n    @property\n    def dependencies(self):\n        directory = os.path.dirname(self.path)\n        p = Preprocessor(self.path, lib_name=self.name).process()\n        return [\n            self.path,\n            *[os.path.join(directory, d) for d in p.dependency_file_patterns]\n        ]\n\n    @property\n    def __crate_name(self):\n        return os.path.splitext(os.path.basename(self.path))[0]\n\n    @classmethod\n    def try_create(cls, path: str, fullname: Optional[str] = None, opt_in: bool = True) -> Optional['SingleFileImportable']:\n        if not path.endswith('.rs'):\n            path += '.rs'\n\n        if os.path.isfile(path):\n            if opt_in and not _check_first_line_contains_rustimport(path):\n                if fullname:\n                    notify_potential_failure_reason(\n                        f\"An importable candidate for the module `{fullname}` was found at {path}, but does \"\n                        f\"not contain the rustimport opt-in comment. If this is the intended importable, \"\n                        f\"either add \\\"// rustimport\\\" to it's first line or use \"\n                        f\"`{fullname.split('.')[-1]} = rustimport.imp(\\\"{fullname}\\\")` to import the module.\"\n                    )\n                return None\n\n            _logger.debug(f\"[try_import]: Successfully created SingleFileImportable to import from {path}.\")\n            return SingleFileImportable(path, fullname=fullname)\n        _logger.debug(f\"[try_import]: Failed to create a SingleFileImportable to import from {path}.\")\n\n    def build(self, release: bool = False):\n        path = os.path.join(self.build_tempdir, self.__crate_name)\n\n        _logger.debug(f\"Building in temporary directory {path}\")\n        src_path = os.path.join(path, 'src')\n\n        os.makedirs(src_path, exist_ok=True)\n\n        preprocessed = Preprocessor(self.path, lib_name=self.name).process()\n\n        if preprocessed.updated_source is not None:\n            with open(os.path.join(src_path, 'lib.rs'), 'wb+') as f:\n                f.write(preprocessed.updated_source)\n        else:\n            shutil.copy2(self.path, os.path.join(src_path, 'lib.rs'))\n\n        with open(os.path.join(path, 'Cargo.toml'), 'wb+') as f:\n            f.write(preprocessed.cargo_manifest)\n\n        build_result = Cargo().build(\n            path,\n            destination_path=self.extension_path,\n            release=release,\n            additional_args=preprocessed.additional_cargo_args,\n        )\n\n        if not build_result.success:\n            raise BuildError(f\"Failed to build {self.path}\")\n\n        save_checksum(self.extension_path, self.dependencies, release=release)\n\n\nclass CrateImportable(Importable):\n    \"\"\"\n    Importable allowing to import a whole rust crate directory.\n\n    This importable also allows to import crates within a cargo\n    workspace – i.e. it handles the according dependencies.\n    \"\"\"\n\n    @property\n    def __crate_path(self) -> str:\n        return os.path.dirname(self.__manifest_path)\n\n    @property\n    def __manifest_path(self) -> str:\n        return self.path if self.path.lower().endswith(\"/cargo.toml\") else os.path.join(self.path, 'Cargo.toml')\n\n    @cached_property\n    def __workspace_path(self) -> Optional[str]:\n        \"\"\"Returns the path of the cargo workspace this crate belongs to, if there is any.\"\"\"\n        root_dir = os.path.realpath(\".\").split(os.path.sep)[0] + os.path.sep\n        p = self.__crate_path\n        while os.path.dirname(p) != root_dir:  # loop through all parent directories...\n            p = os.path.dirname(p)\n\n            if os.path.isfile(os.path.join(p, \"Cargo.toml\")):  # ... and check for a \"Cargo.toml\" file in each of them.\n                return p\n\n        return None\n\n    @property\n    def build_tempdir(self) -> str:\n        # We overwrite this property in order to return a temporary directory that\n        # is specific to the workspace (if any), not to the crate being built. This\n        # allows reusing the cache of multiple crates within one workspace.\n        # If the crate is not within a workspace, we fall back to the default behaviour.\n\n        if not self.__workspace_path:\n            return super().build_tempdir\n\n        return os.path.join(\n            settings.cache_dir,\n            '{name}-{hash}'.format(\n                name=os.path.basename(self.__workspace_path),\n                hash=hashlib.md5(self.__workspace_path.encode()).hexdigest(),\n            )\n        )\n\n    @cached_property\n    def dependencies(self) -> List[str]:\n        root_path = self.__workspace_path or self.__crate_path\n        src_path = os.path.join(self.__crate_path, 'src')\n\n        p = Preprocessor(os.path.join(src_path, 'lib.rs'), lib_name=self.name).process()\n\n        return [\n            os.path.join(root_path, '**/*.rs'),\n            os.path.join(root_path, '**/Cargo.*'),\n            *[os.path.join(src_path, d) for d in p.dependency_file_patterns],\n        ]\n\n    @classmethod\n    def try_create(cls, path: str, fullname: Optional[str] = None, opt_in: bool = True) -> Optional['Importable']:\n        manifest_path = path if path.lower().endswith(\"/cargo.toml\") else os.path.join(path, 'Cargo.toml')\n        directory = os.path.dirname(manifest_path)\n\n        if os.path.isfile(manifest_path):\n            if opt_in \\\n                    and not os.path.isfile(os.path.join(directory, '.rustimport')) \\\n                    and not _check_first_line_contains_rustimport(manifest_path):\n                if fullname:\n                    notify_potential_failure_reason(\n                        f\"A crate importable candidate for the module `{fullname}` was found at {path}, but \"\n                        f\"it does not contain the rustimport opt-in marker. If this is the intended importable, \"\n                        f\"either add a \\\".rustimport\\\" file in the crate's root directory or use \"\n                        f\"`{fullname.split('.')[-1]} = rustimport.imp(\\\"{fullname}\\\")` to import it.\"\n                    )\n                return None\n            return CrateImportable(path=directory, fullname=fullname)\n\n    def build(self, release: bool = False):\n        if self.__workspace_path is not None:\n            _logger.debug(f\"The crate belongs to workspace {self.__workspace_path}\")\n\n        root_output_path = self._copy_source_to_build_dir()\n\n        # The full path to the crate, regardless of whether it is within a workspace or not:\n        crate_output_subdirectory = os.path.normpath(os.path.join(  # e.g. `/output/path/myworkspace/mycrate` or `/output/path/mycrate`\n            root_output_path,\n            os.path.relpath(self.__crate_path, self.__workspace_path or self.__crate_path)\n        ))\n\n        _logger.debug(f\"Building in temporary directory {crate_output_subdirectory}\")\n\n        preprocessor_result = self._preprocess(crate_output_subdirectory)\n\n        build_result = Cargo().build(\n            crate_output_subdirectory,\n            destination_path=self.extension_path,\n            release=release,\n            additional_args=preprocessor_result.additional_cargo_args,\n        )\n\n        if not build_result.success:\n            raise BuildError(f\"Failed to build {self.path}\")\n\n        save_checksum(self.extension_path, self.dependencies, release=release)\n\n    def _copy_source_to_build_dir(self) -> str:\n        \"\"\"\n        Copies the source crate or workspace into the temporary build directory\n        and return the root path (i.e. to the workspace directory if we're in a\n        workspace, to the crate otherwise).\n\n        Note: This method also deletes entities contained in the target directory\n              should they appear to no longer be in the source directory.\n        \"\"\"\n\n        src_path = self.__workspace_path or self.__crate_path\n        output_path = os.path.join(  # e.g. `/output/path/myworkspace` or `/output/path/mycrate` respectively\n            self.build_tempdir,\n            os.path.basename(self.__workspace_path or self.__crate_path)\n        )\n\n        os.makedirs(output_path, exist_ok=True)\n\n        def ignore(directory: str, names: List[str]) -> Set[str]:\n            # Do not copy the root \"target\" folder as it may be huge and slow:\n            return {'target'} if directory in (src_path, output_path) else set()\n\n        # Track the copied files, so we can delete files that are no longer in the source directory:\n        copied_files = set()\n\n        def copy_function(src, dst):\n            shutil.copy2(src, dst)\n            copied_files.add(dst)\n\n        shutil.copytree(src_path, output_path, ignore=ignore, copy_function=copy_function, dirs_exist_ok=True)\n\n        # Delete files that are no longer in the source directory:\n        for root, dirs, files in os.walk(output_path, topdown=True):\n            dirs[:] = set(dirs) - ignore(root, dirs)  # remove ignored directories from the walk\n\n            for file in files:\n                if (abs_path := os.path.join(root, file)) not in copied_files:\n                    os.remove(abs_path)\n\n        return output_path\n\n    def _preprocess(self, crate_output_subdirectory: str) -> Preprocessor.PreprocessorResult:\n        \"\"\"\n        Calls [Preprocessor.process()] on the crate, updates the source files\n        with the result and returns the result for further usage.\n        \"\"\"\n        preprocessed = Preprocessor(\n            os.path.join(self.__crate_path, 'src/lib.rs'),\n            lib_name=self.name,\n            cargo_manifest_path=os.path.join(self.__crate_path, 'Cargo.toml'),\n        ).process()\n\n        if preprocessed.updated_source is not None:\n            with open(os.path.join(crate_output_subdirectory, 'src/lib.rs'), 'wb') as f:\n                f.write(preprocessed.updated_source)\n\n        with open(os.path.join(crate_output_subdirectory, 'Cargo.toml'), 'wb') as f:\n            f.write(preprocessed.cargo_manifest)\n\n        return preprocessed\n\n\nall_importables: List[Type[Importable]] = [\n    SingleFileImportable,\n    CrateImportable\n]\n\n\ndef _check_first_line_contains_rustimport(filepath: str) -> bool:\n    with open(filepath, \"r\") as f:\n        while not (line := f.readline().strip()):  # skip empty lines\n            pass\n        return \"rustimport\" in line\n\n\ndef get_extension_suffix():\n    sysvar = sysconfig.get_config_var  # just an abbreviation for below\n    return sysvar(\"EXT_SUFFIX\") or sysvar(\"SO\") or '.so'\n\n\ndef should_rebuild(imp: Importable, force_rebuild: bool = False, force_release: bool = False):\n    \"\"\"\n    Utility to check whether the given `Importable` should be re-built, based on the given\n    `force_rebuild` and `force_release` preferences as well as the global settings.\n    \"\"\"\n\n    if settings.release_mode:\n        return False\n    if settings.force_rebuild or force_rebuild:\n        return True\n    return imp.needs_rebuild(release=settings.compile_release_binaries or force_release)\n",
+        "rustimport/ipython_magic.py": "import hashlib\nimport importlib.util\nimport sys\nimport subprocess\nimport time\nfrom importlib.machinery import ExtensionFileLoader\nfrom pathlib import Path\nfrom shutil import which\n\nfrom IPython.core import magic_arguments\nfrom IPython.core.magic import Magics, cell_magic, magics_class\nfrom importlib.metadata import version\n\ntry:\n    from IPython.paths import get_ipython_cache_dir\nexcept ImportError:\n    # older IPython version\n    from IPython.utils.path import get_ipython_cache_dir\n\n\n@magics_class\nclass RustImportIPython(Magics):\n    def __init__(self, *args, **kwargs):\n        super().__init__(*args, **kwargs)\n        self._loaded_module = set()\n        rustc = which(\"rustc\")\n        self._rust_version = subprocess.check_output([rustc, \"--version\"]).decode(\n            \"utf8\"\n        )\n        self._python_version = sys.version_info\n        self._rustimport_version = version(\"rustimport\")\n\n    def _find_compiled_file(self, module_name, lib_path):\n        # Find compiled file\n        module_path = None\n        for path in lib_path.iterdir():\n            if path.name.startswith(module_name) and path.suffix != \".rs\":\n                module_path = path\n                break\n        return module_path\n\n    @cell_magic\n    @magic_arguments.magic_arguments()\n    @magic_arguments.argument(\n        \"-r\",\n        \"--release\",\n        action=\"store_true\",\n        default=False,\n        help=\"Build release-optimized binaries (toggle's cargo's --release flag).\",\n    )\n    @magic_arguments.argument(\n        \"-f\",\n        \"--force\",\n        action=\"store_true\",\n        default=False,\n        help=\"Force rebuild.\",\n    )\n    @magic_arguments.argument(\n        \"--module-path-variable\",\n        type=str,\n        default=\"\",\n        help=\"Variable to store path of module\",\n    )\n    def rustimport(self, line: str, cell: str):\n        args = magic_arguments.parse_argstring(self.rustimport, line)\n\n        lib_path = Path(get_ipython_cache_dir()) / \"rustimport\"\n        lib_path.mkdir(exist_ok=True)\n\n        key = [\n            cell,\n            sys.version_info,\n            sys.executable,\n            args.release,\n            args.module_path_variable,\n            self._rust_version,\n            self._python_version,\n            self._rustimport_version,\n        ]\n        if args.force:\n            # Add time to key to force the rebuild\n            key.append(time.time())\n\n        # Use a smaller hash to prevent Windows issue with long file paths\n        hashed_key = hashlib.shake_256(str(key).encode(\"utf-8\")).hexdigest(8)\n        module_name = f\"_magic_{hashed_key}\"\n\n        # PyO3 only allows modules to be loaded once. If module name is already in\n        # `_loaded_module`, then the code is already loaded and compilation can be\n        # skipped.\n        if module_name in self._loaded_module:\n            module_path = str(self._find_compiled_file(module_name, lib_path))\n            if args.module_path_variable:\n                self.shell.push({args.module_path_variable: module_path})\n            return\n\n        module_file = lib_path / f\"{module_name}.rs\"\n\n        cell = f\"\"\"// rustimport:pyo3\\n{cell}\"\"\"\n        module_file.write_text(cell)\n\n        # Lazy load here because of circular imports\n        from rustimport import build_filepath\n\n        build_filepath(str(module_file), release=args.release)\n        module_path = str(self._find_compiled_file(module_name, lib_path))\n\n        # Load module dynamically\n        spec = importlib.util.spec_from_file_location(\n            module_name, loader=ExtensionFileLoader(str(module_name), module_path)\n        )\n        module = importlib.util.module_from_spec(spec)\n        spec.loader.exec_module(module)\n        self._loaded_module.add(module_name)\n\n        # import all\n        module_dict = module.__dict__\n        if \"__all__\" in module_dict:\n            keys = module_dict[\"__all__\"]\n        else:\n            keys = [k for k in module_dict if not k.startswith(\"_\")]\n\n        for k in keys:\n            self.shell.push({k: module_dict[k]})\n\n        if args.module_path_variable:\n            self.shell.push({args.module_path_variable: module_path})\n",
+        "rustimport/load.py": "import logging\nimport sys\nfrom contextlib import contextmanager\n\nfrom rustimport import settings\n\nlogger = logging.getLogger(__name__)\n\n\ndef _actually_load_module(extension_path: str, fullname: str):\n    import importlib.util\n\n    spec = importlib.util.spec_from_file_location(fullname, extension_path)\n    module = importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(module)\n\n    return module\n\n\ndef load_module(extension_path: str, fullname: str):\n    with dlopen_flags():\n        return _actually_load_module(extension_path, fullname)\n\n\n@contextmanager\ndef dlopen_flags():\n    # See `rustimport.settings.rtld_flags` for an explanation\n\n    if hasattr(sys, \"getdlopenflags\"):\n        old_flags = sys.getdlopenflags()\n        new_flags = old_flags | settings.rtld_flags\n\n        try:\n            sys.setdlopenflags(new_flags)\n            yield\n        finally:\n            sys.setdlopenflags(old_flags)\n    else:\n        yield\n",
+        "rustimport/pre_processing/__init__.py": "import re\nfrom dataclasses import dataclass\nfrom typing import List, Tuple, Optional, Dict, Type\n\nfrom rustimport.pre_processing.base import merge_cargo_manifests, Template\nfrom rustimport.pre_processing.pyo3_template import PyO3Template\n\n\nclass Preprocessor:\n    @dataclass\n    class PreprocessorResult:\n        cargo_manifest: bytes\n        dependency_file_patterns: List[str]\n        updated_source: Optional[bytes]\n        additional_cargo_args: List[str]\n\n    def __init__(self, path: str, lib_name: str, cargo_manifest_path: Optional[str] = None):\n        self.path = path\n        self.lib_name = lib_name\n        self.cargo_manifest_path = cargo_manifest_path\n\n    def process(self) -> PreprocessorResult:\n        with open(self.path, 'rb') as f:\n            contents = f.read()\n\n        manifest, template_name, deps = self.__parse_header(contents)\n\n        if self.cargo_manifest_path is not None:\n            with open(self.cargo_manifest_path, 'rb') as f:\n                if manifest.strip():\n                    manifest = merge_cargo_manifests(f.read(), manifest)\n                else:\n                    manifest = f.read()\n\n        if template_name:\n            template = all_templates[template_name.lower()](self.path, self.lib_name, contents, manifest)\n            templating_result = template.process()\n        else:\n            templating_result = None\n\n        return self.PreprocessorResult(\n            cargo_manifest=templating_result.cargo_manifest if templating_result else manifest,\n            dependency_file_patterns=deps,\n            updated_source=templating_result.contents if templating_result else None,\n            additional_cargo_args=templating_result.additional_cargo_args if templating_result else [],\n        )\n\n    @staticmethod\n    def __parse_header(contents: bytes) -> Tuple[bytes, Optional[str], List[str]]:\n        manifest = b''\n        template_name = None\n        dependency_file_patterns = []\n\n        if m := re.match(rb'//\\s*rustimport(?:\\s*:\\s*([\\w-]+))?$', contents.lstrip().split(b'\\n', 1)[0].strip()):\n            template_name = m.group(1).decode() if m.group(1) else None\n\n        for line in map(bytes.strip, contents.splitlines()):\n            # Break on first non-comment, non-empty line since the header must come before all code:\n            if line and not line.strip().startswith(b\"//\"):\n                break\n            if line.startswith(b'//:'):\n                manifest += line[3:].lstrip() + b'\\n'\n            elif line.startswith(b'//d:'):\n                dependency_file_patterns.append(line[4:].lstrip().decode())\n        return manifest + b'\\n', template_name, dependency_file_patterns\n\n\nall_templates: Dict[str, Type[Template]] = {\n    'pyo3': PyO3Template\n}\n",
+        "rustimport/pre_processing/base.py": "import abc\nimport typing\nfrom dataclasses import dataclass\n\nimport toml\n\n\nclass Template(abc.ABC):\n    @dataclass\n    class TemplatingResult:\n        cargo_manifest: bytes\n        contents: bytes\n        additional_cargo_args: typing.List[str]\n\n    def __init__(self, path: str, lib_name: str, contents: bytes, cargo_manifest: bytes):\n        self.path = path\n        self.lib_name = lib_name\n        self.contents = contents\n        self.cargo_manifest = cargo_manifest\n\n    @abc.abstractmethod\n    def process(self) -> TemplatingResult:\n        raise NotImplemented\n\n    def _copy_manifest_with_defaults(self, defaults: typing.MutableMapping) -> bytes:\n        return merge_cargo_manifests(defaults, self.cargo_manifest)\n\n\ndef merge_cargo_manifests(a: typing.Union[bytes, typing.Mapping], b: typing.Union[bytes, typing.Mapping]) -> bytes:\n    return toml.dumps(_recursive_setdefault(\n        toml.loads(b.decode()) if isinstance(b, bytes) else b,\n        toml.loads(a.decode()) if isinstance(a, bytes) else a,\n    )).encode()\n\n\ndef _recursive_setdefault(original: typing.MutableMapping, defaults: typing.MutableMapping):\n    for k, v in defaults.items():\n        if k in original and not isinstance(original[k], typing.MutableMapping):\n            continue\n        elif isinstance(v, typing.MutableMapping):\n            original[k] = _recursive_setdefault(original.get(k, {}), v)\n        else:\n            original[k] = v\n    return original\n",
+        "rustimport/pre_processing/pyo3_template.py": "import re\nimport sys\nfrom typing import List\n\nfrom rustimport.pre_processing.base import Template\n\n\nclass PyO3Template(Template):\n    PYO3_VERSION = \"0.21.2\"\n\n    def process(self) -> Template.TemplatingResult:\n        return Template.TemplatingResult(\n            cargo_manifest=self.__generate_manifest(),\n            contents=self.__process_content(),\n            additional_cargo_args=self.__get_cargo_args(),\n        )\n\n    def __generate_manifest(self) -> bytes:\n        return self._copy_manifest_with_defaults({\n            'package': {\n                'name': self.lib_name,\n                'version': '0.1.0',\n                'edition': '2021',\n            },\n            'lib': {\n                'name': self.lib_name,\n                'crate-type': ['cdylib'],\n            },\n            'dependencies': {\n                'pyo3': {'version': PyO3Template.PYO3_VERSION, 'features': ['extension-module']}\n            }\n        })\n\n    def __process_content(self) -> bytes:\n        if not re.search(rb'#\\[pymodule]\\s*(?:\\w\\s+)*?fn\\s+([\\w0-9]+)', self.contents):\n            # If the file doesn't contain the \"pymodule\" macro, we generate it automatically\n            return self.contents + b\"\\n\\n\" + self.__generate_pymodule()\n\n    def __generate_pymodule(self) -> bytes:\n        # A rather rudimentary implementation of generating PyO3 the \"pymodule\" macro's contents\n        functions = re.finditer(\n            rb'#\\[pyfunction.*\\s*(?:\\w+\\s+)*?(?:#\\[pyo3.*)?\\s*(?:\\w+\\s+)*?fn\\s+([\\w0-9]+)', self.contents, re.MULTILINE\n        )\n        structs = re.finditer(rb'#\\[pyclass]\\s*(?:\\w+\\s+)*?(?:struct|enum)\\s+([\\w0-9]+)', self.contents, re.MULTILINE)\n\n        res = [\n            b'#[pymodule]',\n            b'fn ' + self.lib_name.encode() + b\"(_py: Python, m: &Bound<'_, PyModule>) -> PyResult<()> {\",\n            *[\n                b'  m.add_function(wrap_pyfunction!(' + func.group(1) + b', m)?)?;'\n                for func in functions\n            ],\n            *[\n                b'  m.add_class::<' + struct.group(1) + b'>()?;'\n                for struct in structs\n            ],\n            b'  Ok(())',\n            b'}'\n        ]\n\n        return b'\\n'.join(res)\n\n    def __get_cargo_args(self) -> List[str]:\n        args = []\n        if sys.platform == \"darwin\":\n            # On macOS, because the extension-module feature disables linking to\n            # libpython, some additional linker arguments need to be set.\n            # See more: https://pyo3.rs/master/building_and_distribution.html#macos\n            args.extend([\n                \"--\",\n                \"-C\", \"link-arg=-undefined\",\n                \"-C\", \"link-arg=dynamic_lookup\",\n            ])\n        return args\n",
+        "rustimport/settings.py": "import hashlib\nimport os\nimport tempfile\nfrom typing import Optional\n\nforce_rebuild: bool = os.getenv(\"RUSTIMPORT_FORCE_REBUILD\", \"0\").lower() in (\"true\", \"yes\", \"1\")\n\"\"\"\nWhether to force rebuild on each import and build, even if the checksum matches, or not.\n\n**Note:** This setting has no effect if `release_mode` is toggled on.\n\nEnv var: `RUSTIMPORT_FORCE_REBUILD=true`\n\"\"\"\n\nrelease_mode: bool = os.getenv(\"RUSTIMPORT_RELEASE_MODE\", \"0\").lower() in (\"true\", \"yes\", \"1\")\n\"\"\"\nSet this to `True` in production environments to disable checksum-checks and file-existence checks.\n\n**Warning:** Make sure to have all binaries pre-compiled (with the \"--release\" flag) as trying to\nimport uncompiled extensions in release mode will cause `ImportError`s\n\nEnv var: `RUSTIMPORT_RELEASE_MODE=true`\n\"\"\"\n\ncompile_release_binaries: bool = os.getenv(\"RUSTIMPORT_RELEASE_BINARIES\", \"0\").lower() in (\"true\", \"yes\", \"1\")\n\"\"\"\nWhether to compile optimized release binaries or not (toggles cargo's \"--release\" flag). This setting might\nbe useful for debugging or benchmarking during development.\n\nEnv var: `RUSTIMPORT_RELEASE_BINARIES=true`\n\"\"\"\n\ncargo_executable: Optional[str] = os.getenv(\"RUSTIMPORT_CARGO_EXECUTABLE\")\n\"\"\"\nThe cargo executable path to use.\n\nEnv var: `RUSTIMPORT_CARGO_EXECUTABLE=<cargo path>`\n\"\"\"\n\nrtld_flags: int = 0\n\"\"\"\nIt can be useful to set rtld_flags to RTLD_GLOBAL. This allows extensions that are\nloaded later to share the symbols from this extension. This is primarily useful\nin a project where several interdependent extensions are loaded but it's \nundesirable to combine the multiple extensions into a single extension.\n\"\"\"\n\ncache_dir: str = os.getenv('RUSTIMPORT_CACHE_DIR') or os.path.join(tempfile.gettempdir(), 'rustimport')\n\"\"\"\nA directory to store temporary files. By default this directory will be created\nwithin the operating system's temporary directory, and thus will be cleared after\neach reboot.\n\nFor faster compile times (incremental compilation) it might make sense\nfor a project to supply a permanent caching directory instead. If the specified\ndirectory does not exist, it'll be created automatically.\n\nEnv var: `RUSTIMPORT_CACHE_DIR=<directory path>`\n\"\"\"\n\nchecksum_hasher = hashlib.sha1\n\"\"\"\nSpecify the hash function to use for hashing. This function should be compatible with all the named\nconstructors from `hashlib` (e.g. `hashlib.md5(...)`  or `hashlib.sha256(...)`).\n\nBy default, sha1 is used as it has the [best performance](https://github.com/SharkyRawr/python-hashlib-benchmark)\nand is [reasonably collision-proof](https://crypto.stackexchange.com/a/2584).\n\"\"\"\n",
+        "setup.py": "from setuptools import setup\n\nversion = open(\"VERSION\").read()\ndescription = open(\"README.md\").read()\n\nsetup(\n    packages=[\"rustimport\", \"rustimport.pre_processing\"],\n    install_requires=[\"toml>=0.10.2\"],\n    zip_safe=False,\n    name=\"rustimport\",\n    version=version,\n    description=\"Import Rust files directly from Python!\",\n    long_description=description,\n    long_description_content_type=\"text/markdown\",\n    url=\"https://github.com/mityax/rustimport\",\n    author=\"mityax\",\n    license=\"MIT\",\n    platforms=[\"any\"],\n    classifiers=[\n        \"Development Status :: 5 - Production/Stable\",\n        \"Intended Audience :: Developers\",\n        \"Operating System :: OS Independent\",\n        \"Operating System :: POSIX\",\n        \"Topic :: Software Development\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Programming Language :: Python :: 3\",\n        \"Programming Language :: Rust\",\n    ],\n)\n",
+        "tests/run_all.py": "import unittest  # noqa\n\nfrom test_examples import *  # noqa\nfrom test_cli import *  # noqa\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+        "tests/test_cli.py": "import os\nimport sys\nimport tempfile\nimport unittest\nfrom subprocess import Popen\nfrom typing import Optional\n\nfrom rustimport.importable import SingleFileImportable, CrateImportable\n\n\nclass CLITestCase(unittest.TestCase):\n    \"\"\"\n    This test case tests basic aspects of the two major cli\n    functionalities – `new` and `build`\n    \"\"\"\n\n    ROOT_DIR = os.path.dirname(os.path.dirname(__file__))\n    POPEN_BASE = [sys.executable, os.path.join(ROOT_DIR, 'rustimport/__main__.py')]\n\n    def test_singlefile(self):\n        with tempfile.TemporaryDirectory(suffix='-rustimport-test-singlefile') as directory:\n            filename = 'singlefile.rs'\n\n            # Create a new extension and check exit code & output file:\n            new = self.__run(\"new\", filename, cwd=directory)\n            self.assertEqual(new.wait(), 0)\n            self.assertTrue(os.path.isfile(os.path.join(directory, filename)))\n\n            # Build and check exit code:\n            build = self.__run(\"build\", filename, cwd=directory)\n            self.assertEqual(build.wait(), 0)\n\n            # Check whether compiled extension exists:\n            importable = SingleFileImportable(os.path.join(directory, filename), filename[:-3])\n            self.assertTrue(os.path.isfile(importable.extension_path))\n\n    def test_crate(self):\n        with tempfile.TemporaryDirectory(suffix='-rustimport-test-crate') as directory:\n            crate_name = 'crate_a'\n\n            # Create a new extension and check exit code & output file:\n            new = self.__run(\"new\", crate_name, cwd=directory)\n            self.assertEqual(new.wait(), 0)\n            self.assertTrue(os.path.isfile(os.path.join(directory, crate_name, \".rustimport\")))\n            self.assertTrue(os.path.isfile(os.path.join(directory, crate_name, \"Cargo.toml\")))\n            self.assertTrue(os.path.isfile(os.path.join(directory, crate_name, \"src/lib.rs\")))\n\n            # Build and check exit code:\n            build = self.__run(\"build\", crate_name, cwd=directory)\n            self.assertEqual(build.wait(), 0)\n\n            # Check whether compiled extension exists:\n            importable = CrateImportable(os.path.join(directory, crate_name), crate_name)\n            self.assertTrue(os.path.isfile(importable.extension_path))\n\n    def test_build_all(self):\n        # The directory tree should look roughly like this after the test is complete:\n        #\n        # ├── invalid_crate\n        # │   ├── Cargo.toml\n        # │   └── src\n        # │       └── lib.rs\n        # ├── invalid_importable.rs\n        # ├── other\n        # │   └── path\n        # │       └── to\n        # │           ├── crate_b\n        # │           │   ├── Cargo.toml\n        # │           │   └── src\n        # │           │       └── lib.rs\n        # │           └── crate_b.cpython-311-x86_64-linux-gnu.so\n        # ├── path\n        # │   └── to\n        # │       ├── crate_a\n        # │       │   ├── Cargo.toml\n        # │       │   └── src\n        # │       │       └── lib.rs\n        # │       └── crate_a.cpython-311-x86_64-linux-gnu.so\n        # ├── singlefile_a.cpython-311-x86_64-linux-gnu.so\n        # └── singlefile_a.rs\n        \n        with tempfile.TemporaryDirectory(suffix='-rustimport-test-build-all') as tempdir:\n            importables_to_create = [\n                \"singlefile_a.rs\",\n                \"path/to/crate_a\",\n                \"other/path/to/crate_b\",\n            ]\n\n            # create all the importables using the cli\n            for pth in importables_to_create:\n                directory, importable_name = os.path.split(pth)\n                os.makedirs(os.path.join(tempdir, directory), exist_ok=True)\n                new = self.__run(\"new\", importable_name, cwd=os.path.join(tempdir, directory))\n                self.assertEqual(new.wait(), 0)\n\n            # Create two mock importables (singlefile and crate), that'll fail if they're tried to be built, to assess\n            # whether rustimport correctly ignores importables not containing the marker.\n            with open(os.path.join(tempdir, 'invalid_importable.rs'), \"w+\") as f:\n                f.write(\"Not marked as an importable! If anyone tries to compile this, it'll fail dramatically!\")\n            os.makedirs(os.path.join(tempdir, \"invalid_crate/src\"))\n            with open(os.path.join(tempdir, \"invalid_crate/Cargo.toml\"), \"w+\") as f:\n                f.write(\"Not marked as an importable! If anyone tries to compile this, it'll fail dramatically!\")\n            with open(os.path.join(tempdir, \"invalid_crate/src/lib.rs\"), \"w+\") as f:\n                f.write(\"Not marked as an importable! If anyone tries to compile this, it'll fail dramatically!\")\n\n            # Build all and check exit code:\n            build = self.__run(\"build\", \".\", cwd=tempdir)\n            self.assertEqual(build.wait(), 0)\n\n            # Check whether compiled extensions exists:\n            for pth in importables_to_create:\n                if pth.endswith(\".rs\"):\n                    importable = SingleFileImportable(os.path.join(tempdir, pth), os.path.basename(pth)[:-3])\n                else:\n                    importable = CrateImportable(os.path.join(tempdir, pth), os.path.basename(pth))\n                self.assertTrue(os.path.isfile(importable.extension_path))\n\n    def test_debug_and_release_builds(self):\n        with tempfile.TemporaryDirectory(suffix='-rustimport-test-debug-and-release-builds') as directory:\n            filename = 'singlefile.rs'\n\n            # Create a new extension and check exit code & output file:\n            new = self.__run(\"new\", filename, cwd=directory)\n            self.assertEqual(new.wait(), 0)\n            self.assertTrue(os.path.isfile(os.path.join(directory, filename)))\n\n            # Build in debug mode and check exit code:\n            build = self.__run(\"build\", filename, cwd=directory)\n            self.assertEqual(build.wait(), 0)\n\n            # Check whether compiled extension exists and is valid:\n            importable = SingleFileImportable(os.path.join(directory, filename), filename[:-3])\n            self.assertTrue(os.path.isfile(importable.extension_path))\n            self.assertFalse(importable.needs_rebuild(release=False))\n            self.assertTrue(importable.needs_rebuild(release=True))\n\n            # Build in release mode and check exit code:\n            build = self.__run(\"build\", \"--release\", filename, cwd=directory)\n            self.assertEqual(build.wait(), 0)\n            self.assertTrue(importable.needs_rebuild(release=False))\n            self.assertFalse(importable.needs_rebuild(release=True))\n\n    @staticmethod\n    def __run(*args, cwd: Optional[str] = None) -> Popen:\n        proc = Popen(\n            CLITestCase.POPEN_BASE + list(args),\n            cwd=cwd,\n        )\n        return proc\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+        "tests/test_examples.py": "import os.path\nimport shutil\nimport sys\nimport tempfile\nimport unittest\n\nfrom rustimport import import_hook  # noqa\n\n\nclass TestExamples(unittest.TestCase):\n    \"\"\"\n    This test case just tests importing each of the examples and running\n    a simple function from them.\n    \"\"\"\n\n    @classmethod\n    def setUpClass(cls) -> None:\n        cls.examples_modules_tempdir = tempfile.TemporaryDirectory(suffix='-rustimport-tests-examples')\n        shutil.copytree(\n            os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), 'examples'),\n            os.path.join(cls.examples_modules_tempdir.name, \"rustimport_examples\"),\n            ignore=shutil.ignore_patterns(\"*.so\", \"*.dll\", \"target\"),\n        )\n        sys.path.append(cls.examples_modules_tempdir.name)  # noqa\n\n    @classmethod\n    def tearDownClass(cls) -> None:\n        sys.path.remove(cls.examples_modules_tempdir.name)  # noqa\n        cls.examples_modules_tempdir.cleanup()  # noqa\n\n    def test_string_sum(self):\n        from rustimport_examples import string_sum  # noqa\n\n        self.assertEqual(string_sum.sum_as_string(1, 2), \"3\")\n\n    def test_crate(self):\n        from rustimport_examples import test_crate  # noqa\n\n        self.assertEqual(test_crate.say_hello(), \"Hello from test_crate, implemented in Rust!\")\n\n    def test_workspace(self):\n        from rustimport_examples.test_workspace import crate_a  # noqa\n        from rustimport_examples.test_workspace import crate_c  # noqa\n\n        self.assertEqual(crate_a.double(2), 4)\n        self.assertEqual(crate_c.fibanocci(10), [1, 1, 2, 3, 5, 8, 13, 21, 34, 55])\n\n    def test_doublecount(self):\n        from rustimport_examples import doublecount  # noqa\n\n        self.assertEqual(doublecount.count_doubles(\"May the good lord make this assertion succeed. Amen!\"), 4)\n\n    def test_minimal(self):\n        from rustimport_examples import minimal  # noqa\n\n        self.assertEqual(minimal.say_hello(), \"Hello from Rust!\")\n\n    def test_singlefile(self):\n        from rustimport_examples import singlefile  # noqa\n\n        self.assertEqual(singlefile.sum_as_string(3, 4), \"7\")\n\n    def test_singlefile_manifest_only_templating(self):\n        from rustimport_examples import singlefile_manifest_only_templating as s  # noqa\n\n        self.assertEqual(s.try_divide(10, 2), 5)\n\n        with self.assertRaises(ValueError):\n            s.try_divide(2, 0)\n\n    def test_singlefile_templating(self):\n        from rustimport_examples import singlefile_templating as s  # noqa\n\n        res = s.random_number_from_rust(5, 200)\n\n        self.assertGreaterEqual(res, 5)\n        self.assertLess(res, 200)  # rust's `Rng::gen_range(a...b)` excludes the upper limit, but includes the lower\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+        "tests/test_ipython_magic.py": "import unittest\nfrom unittest.mock import patch\nfrom textwrap import dedent\n\nfrom IPython.testing.globalipapp import get_ipython\nfrom rustimport.error_handling import BuildError\nfrom rustimport import load_ipython_extension\n\n\nclass TestIPythonMagic(unittest.TestCase):\n    @classmethod\n    def setUp(cls) -> None:\n        if not hasattr(cls, \"ip\"):\n            cls.ip = get_ipython()\n            cls.ip.run_cell(r\"%load_ext rustimport\")\n\n        cls.square_cell = dedent(\n            \"\"\"use pyo3::prelude::*;\n\n            #[pyfunction]\n            fn square(x: i32) -> i32 {\n                x * x\n            }\n            \"\"\"\n        )\n\n    def test_helloworld_error(self):\n        with self.assertRaises(BuildError):\n            self.ip.run_cell_magic(\"rustimport\", \"\", \"hello world\")\n\n    def test_square(self):\n        self.ip.run_cell_magic(\"rustimport\", \"\", self.square_cell)\n\n        self.assertIn(\"square\", self.ip.user_ns)\n        self.assertEqual(self.ip.user_ns[\"square\"](12), 144)\n\n    def test_square_twice(self):\n        self.ip.run_cell_magic(\"rustimport\", \"\", self.square_cell)\n        self.ip.run_cell_magic(\"rustimport\", \"\", self.square_cell)\n\n        self.assertIn(\"square\", self.ip.user_ns)\n        self.assertEqual(self.ip.user_ns[\"square\"](12), 144)\n\n    def test_square_release(self):\n        self.ip.run_cell_magic(\"rustimport\", \"-r -f\", self.square_cell)\n\n        self.assertIn(\"square\", self.ip.user_ns)\n        self.assertEqual(self.ip.user_ns[\"square\"](9), 81)\n\n    def test_module_path_variable(self):\n        self.ip.run_cell_magic(\n            \"rustimport\", \"--module-path-variable=my_module\", self.square_cell\n        )\n\n        self.assertIn(\"my_module\", self.ip.user_ns)\n\n\nclass TestLoadIPythonExtension(unittest.TestCase):\n    @patch(\"rustimport.which\")\n    def test_import_error(self, which_mock):\n        which_mock.return_value = None\n\n        with self.assertRaises(OSError):\n            load_ipython_extension(None)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "mityax/rustimport",
+  "repository_url": "https://github.com/mityax/rustimport",
+  "review_data": {
+    "base": {
+      "requirements.txt": "toml>=0.10.2\n"
+    },
+    "head": {
+      "requirements.txt": "toml>=0.10.2\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA3ZGU4OTNlN2M0N2RkNWYxNTEzMDNkZjdmYzg3NmY5YWNiYTMwNjkyCnBhcmVudCBlZGEzZWUzNGY1YTg2ZTJjNzkyZTNkOTQzYmVmYjBkN2I2ZmVjMDg5CmF1dGhvciBtaXR5YXggPDE4MTcyOTkzK21pdHlheEB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3MzMyNDIwMDkgKzAxMDAKY29tbWl0dGVyIEdpdEh1YiA8bm9yZXBseUBnaXRodWIuY29tPiAxNzMzMjQyMDA5ICswMTAwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiB3c0ZjQkFBQkNBQVFCUUpuVHl5WkNSQzFhUTd1dTVVaGxBQUFKZGNRQUl6TGRiZ2RLSXRDRm9CWWNnbk85ODRnCiBQaUVuVklBTEY0cGZ6a0ZTQVFjQ2pLd1J3K2ZrY3BlT1VJWEIyWmNBOHl6QUJQbjdmSHVuMDhjbEUvMTRJK0l4CiBrakF6TkJWbGsyQnE2dG1Od0xFSXdmY1dyeVVRQ1lxWVIrS3p2SC91NHBYZ1hnVWRwVW9ITjRMRHJhVy9lTEpOCiBSSFB4QU51VzR1VnBTVmtVMHExY0NKMzNtUDJsMWVaNDRsU25aVWhrbFo2Tlo4SmZncmhiQzJFWWZsanQvWlVCCiBZYllkRXEyNFBuTjhZUHFDc096bVZkSzg1Y21xZk1TR3UzWEpSdi9hOEtsZENRRzQ0dUtJamlZYXRkcFBjaWI5CiAyVlV1MEN5TTZuTWlDRzNTZUxQM1JXYm9VczEwaVdKRXVRcEhUdWROK0l0c090cWtnOWliK21WS2JURjVPOExUCiA3d3J1TEd3c2c3QXFsNm9FZkg1MkFwVVNMMjZIblFCOTRvYUZMVFM4L2ErNFpOQ09PZGd4VU9JT0c4SWZ1OGUwCiB0eUducTVQaVBIM2pEV1ArRmdDQnJuTGtJWXBHTWdBYzVJRkhKaXRUUHRXZFBuWXVkRHBlT25HSy9EanhqYUFCCiBLUHNNY0tPTE8xWEg2aENyWEdFUndPUXhpTnNXM1Frc2JHcnZSckV6UDVpTTVCMU1JSE40Wlp0UHlrQWxhdENZCiArQ2NBci9jTTg1Q0ZKTTdYNHA1RWJBczVFZjdNZUVVRWlZUkg1VTdhWlNaUWI5UU9GRFBib3cyVU16M3IyTmdkCiA2bCtibWYrL2h1QjhPT1V5TVkyRkpnR1NOeCtEeTRHMGR5NjFCYUxSZ0QzVXlXcWhQQTM1NkVIR2ZiUzVDZEJWCiBDNFFpdmNaNkJEZ1F0SnoxUE0wUwogPVhzV3oKIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQogCgpkb2NzOiBVcGRhdGUgUmVhZG1lLm1k",
+      "receipt": {
+        "commit": {
+          "message": "docs: Update Readme.md",
+          "parents": [
+            {
+              "sha": "eda3ee34f5a86e2c792e3d943befb0d7b6fec089"
+            }
+          ],
+          "sha": "2066158a9678554b9f08e4f3fed96028d69a88b2",
+          "tree": {
+            "sha": "7de893e7c47dd5f151303df7fc876f9acba30692"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "69c6a868e3db8aa9307add89f69695f8af2954a7273a14fab52dc98eae45ef2f",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright (c) 2021 T. Ben Thompson\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "examples/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "rustimport/__init__.py": "3c547a9e53db699c292edb5bb15597557f326cf1fa560eb934ffba67703ce174",
+          "rustimport/__main__.py": "295357dc7aae8813597f0334185fded5e3e52d0ae148dfc878de51307afb221f",
+          "rustimport/checksum.py": "0d9f1bf171126429f33a5870433174eb2d756562216b6fad561f90e48589ecbd",
+          "rustimport/compiler.py": "19ef803efac7c2d68b5c59f027b8ee61168a724154e875c0503e5ba069e87d19",
+          "rustimport/error_handling.py": "0d6b664dd449c728774cef5309fa115a27004c8a113dcb861fe111020f1a4a2b",
+          "rustimport/find.py": "a944232d6ab33758bd6ac1a8caba820b76608b753d3f43f5e76ddff8a39e41b9",
+          "rustimport/import_hook.py": "e95f611f23e7ec28819a3bbbafdb41a1442f720402c05a3d3c702b1a72b7c04c",
+          "rustimport/importable.py": "8b86ba66becd43463d91868befe235b252b0074d359a5675d7c536dd222bc258",
+          "rustimport/ipython_magic.py": "66fc2e2a445e2516ca145420dc8e0e52681d6e4adf7767ee4447b133307b9948",
+          "rustimport/load.py": "78f28142f4f4d6bde3c6972a501e70f09340893747cee667d8b47a14ec478b1c",
+          "rustimport/pre_processing/__init__.py": "6cc2dbae0bcd6fd6d9ec606b03bf08737eb38c9437a689e384d625d77c2b6d36",
+          "rustimport/pre_processing/base.py": "a47059d0815b1a786d9b669a5e66871052beb0c8f241da6a9deb2f8b98c211f4",
+          "rustimport/pre_processing/pyo3_template.py": "9ed220c1b788d46395ea854911d941e902fe4c1babb809c66589947259873bb4",
+          "rustimport/settings.py": "615ed90794e4708a2a2249667803c8b81933d5fda4f9929b30874aefb079658f",
+          "setup.py": "92901804ee291e71e6d155004810ce5bb7db959fe2eea9c881b2a1b2318049c3",
+          "tests/run_all.py": "1f559a8d4a373f8c504bbdacf8fa7d3af37a670ffa3ecd1e17242b65ce190c7a",
+          "tests/test_cli.py": "74cb044fc7491cbb9f3376e92a431710bf36b46201b8942bb3141fed6768e981",
+          "tests/test_examples.py": "c638af83b77b68f57cc0ca4f8f706144aa219494d4e76ff8b74cc1c19ba6fba5",
+          "tests/test_ipython_magic.py": "0691265f5102dd8afcc04654117b0a6f7ab87a7fb6d8fd5fa48fc1ab9043b649"
+        },
+        "tree": {
+          "sha": "7de893e7c47dd5f151303df7fc876f9acba30692",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "c183dfc8ceb6c231af6bdb61e6f54edc71ffe296",
+              "size": 24,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "9c1970106770489e39609b5b9832ba16fd129d68",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "c8c440dd6e33cd0dc7cdc2f10fad9b1e8f31e029",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-publish.yml",
+              "sha": "2d202614900d9a894a48e84ecb45b0f48ac6dd73",
+              "size": 1057,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "79158fac81cf511ca2d46727e2345812c5190234",
+              "size": 77,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "14024e5e80bc2d854960132f22d9e6f21e294303",
+              "size": 326,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CONTRIBUTING.md",
+              "sha": "834da4045cfaa0e1954527a0c68cc361cad95742",
+              "size": 4331,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "45761c864e7e6de27ef25e0ec45b4ed7674bef83",
+              "size": 1082,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "1c9583749603c86277a4c58befa745016dcd23c6",
+              "size": 60,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "358b1b51418aacb33689c7a9ee23a413e700bfb4",
+              "size": 14219,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "VERSION",
+              "sha": "26ca594609a93d60b6543102d639fa76b50a6925",
+              "size": 6,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples",
+              "sha": "4ae13f11f22e35a819108de9faed3100170e75c8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/doublecount.rs",
+              "sha": "748bda4b72a40f74023e348b1a351362e00f5751",
+              "size": 862,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/minimal.rs",
+              "sha": "9fce9868d1e062c84ca1e82f2db4f2b6cd216105",
+              "size": 120,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/singlefile.rs",
+              "sha": "a15a67730e5e3a3d67ea02fafbb064a892d4e243",
+              "size": 1584,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/singlefile_manifest_only_templating.rs",
+              "sha": "79266952dd340d7851c4659573913a66ea9b1d6f",
+              "size": 751,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/singlefile_templating.rs",
+              "sha": "07b1434a53f4696aaaa84f9cec542b835222faa3",
+              "size": 805,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples/string_sum",
+              "sha": "faa88fb82d70a18428ff446691316dadef72f001",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/string_sum/.rustimport",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/string_sum/Cargo.lock",
+              "sha": "eec7b8fc50bf6a8250281342962c63d1a7e65331",
+              "size": 5922,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/string_sum/Cargo.toml",
+              "sha": "2f37e09fc1e02b3eb8a72312bff64f8e744852ca",
+              "size": 714,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples/string_sum/src",
+              "sha": "4f9a49ae07f93c59a752bd4006e3be4fc8e5e7b1",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/string_sum/src/lib.rs",
+              "sha": "9617e13e1b25d0cc927c974e98e2ce122f0a5a5b",
+              "size": 506,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples/test_crate",
+              "sha": "d43ec902348040c66028cf7be4b1cef7867fc1a4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_crate/.rustimport",
+              "sha": "abd076359efb2548bbba2b0bcbcc6c8d2e425d07",
+              "size": 66,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_crate/Cargo.toml",
+              "sha": "888a112984c578cc77fd2edaf46fefd50430e3a0",
+              "size": 998,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples/test_crate/src",
+              "sha": "ff3b8c5daedcd82a437dacb3aab23f02d81a84df",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_crate/src/lib.rs",
+              "sha": "705a417ccf8dcd230a13657fc59f08434bc831de",
+              "size": 517,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples/test_workspace",
+              "sha": "0e76c2b0eeedd877d692e2ada2eee9785c36fbcb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_workspace/Cargo.toml",
+              "sha": "a2c4646aaf95d70140a905282e605a1e67adb82b",
+              "size": 71,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples/test_workspace/crate_a",
+              "sha": "7ce80206a09d4aba0e345998ed48f0afff952183",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_workspace/crate_a/.rustimport",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_workspace/crate_a/Cargo.toml",
+              "sha": "f4e65a0e5a6bd0b78cdb6f7fde08531c2caab485",
+              "size": 210,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples/test_workspace/crate_a/src",
+              "sha": "57c6efe2f829ae721f3664cc08263fb7ea147c7d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_workspace/crate_a/src/lib.rs",
+              "sha": "99dbe1f597279984984356db7eb368dcefe91f1b",
+              "size": 118,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples/test_workspace/crate_b",
+              "sha": "57b627d1c74ba824b382db19dc39b029bfc4628c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_workspace/crate_b/Cargo.toml",
+              "sha": "51325678b3936a68572c9439e16dad241c1bea3a",
+              "size": 176,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples/test_workspace/crate_b/src",
+              "sha": "2d84f3102d5a2d8246544e22e30add2af50a29ef",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_workspace/crate_b/src/lib.rs",
+              "sha": "9bad19d6287c394a945765df81d8198317abf6be",
+              "size": 153,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples/test_workspace/crate_c",
+              "sha": "27ff39f5b4cfdd48b09683a2eefca5b2a1a9e3f9",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_workspace/crate_c/.rustimport",
+              "sha": "abd076359efb2548bbba2b0bcbcc6c8d2e425d07",
+              "size": 66,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_workspace/crate_c/Cargo.toml",
+              "sha": "cffa9f2c918cd99c50ce89d01c9a009bef25c1a1",
+              "size": 1019,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples/test_workspace/crate_c/src",
+              "sha": "ba5ea4b4dd0a59c73dd2f71306a180166c35a406",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_workspace/crate_c/src/lib.rs",
+              "sha": "b807c37db23a2a780e513dceb5c878e56eb3346b",
+              "size": 325,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-development.txt",
+              "sha": "7f93958ecf2bee84563385d6758101f6f59942da",
+              "size": 116,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "24b7e9286e01af1bb02e75275466242e9a2dec5f",
+              "size": 13,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "rustimport",
+              "sha": "d924238615d0155c8474680e7abfc6b3324a59e5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/__init__.py",
+              "sha": "1185be04ffd1a3ecd18fa9f40d9a1ff5c166db17",
+              "size": 7354,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/__main__.py",
+              "sha": "64a28c46ed601a104f3acebbb62fee09b72a0798",
+              "size": 7155,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/checksum.py",
+              "sha": "4044ab144fb95ebf05e5d8e76cde238d7b2b9fa9",
+              "size": 3438,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/compiler.py",
+              "sha": "7ce30393a8afc2457eb6024566d91c33bfe29431",
+              "size": 5155,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/error_handling.py",
+              "sha": "1f9acf6358176b80eae3ae2303e6d33f264192a5",
+              "size": 627,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/find.py",
+              "sha": "8943725cae34b0fd1bec48580528d9314d1c9555",
+              "size": 1033,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/import_hook.py",
+              "sha": "05efe4ce331894d80e873eb1f367b209bfd972e3",
+              "size": 2127,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/importable.py",
+              "sha": "ec946f6b52f22b1b1a1fadf1b269c890a212c6b6",
+              "size": 13460,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/ipython_magic.py",
+              "sha": "eb1f74d208438169a1589728cf797519bb90453e",
+              "size": 4149,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/load.py",
+              "sha": "8ea33c0151b0723941e3a692623eb0e9c56388f9",
+              "size": 942,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "rustimport/pre_processing",
+              "sha": "1477ddd4dc033863dae2ebd62d9fce13fa761059",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/pre_processing/__init__.py",
+              "sha": "ab1d47292692dd05174c9e7e9fe9941a71478c6e",
+              "size": 2738,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/pre_processing/base.py",
+              "sha": "4e49f3a32b691aa24e0bcff1a11a6628545cb218",
+              "size": 1444,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/pre_processing/pyo3_template.py",
+              "sha": "83cae84d1c64578355c1efc544add5557fc998de",
+              "size": 2697,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/py.typed",
+              "sha": "8b137891791fe96927ad78e64b0aad7bded08bdc",
+              "size": 1,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/settings.py",
+              "sha": "5e840f1505cb28bfca436665f07845bf60bfe8ad",
+              "size": 2596,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "85d74db7b66b3eb94e110563648d461ff9572a94",
+              "size": 912,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "c48af154465db21306a42edd4f26069d1ba3281b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/run_all.py",
+              "sha": "72569987476a4edf309c66822e3be0ef48e42113",
+              "size": 141,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_cli.py",
+              "sha": "e34f577474bb124a55422df1663a434b514138c7",
+              "size": 7004,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_examples.py",
+              "sha": "6e374681af024aec2ddf7cd0020c8f5dc8d2451a",
+              "size": 2765,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_ipython_magic.py",
+              "sha": "41029411fcd6118ec7be201c18daf2cc78c5471b",
+              "size": 2005,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA0NmMwMmQxOWQ2NzRlNjRjZDlmMGJjYjA3Yzg1ZDM1YjJlZTliNjI0CnBhcmVudCAyMDY2MTU4YTk2Nzg1NTRiOWYwOGU0ZjNmZWQ5NjAyOGQ2OWE4OGIyCmF1dGhvciBtaXR5YXggPDE4MTcyOTkzK21pdHlheEB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3MzMyNDI1MDIgKzAxMDAKY29tbWl0dGVyIEdpdEh1YiA8bm9yZXBseUBnaXRodWIuY29tPiAxNzMzMjQyNTAyICswMTAwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiB3c0ZjQkFBQkNBQVFCUUpuVHk2R0NSQzFhUTd1dTVVaGxBQUFLS0FRQUZqMWhTZ08wZXI1VTFuNDVUMmNYZW9oCiA1dzB3NDB4RWlZeTMvL1Q4TS9zc2t4MFZJakpVa25OdkxBS09USXdjb05iaFdkUlhpM085bmZtbnQ5ZWpZbE5BCiBOUnJkczJkVXl5cmRVd1hMazNmN0xJbGZlVlAwemVNdERONVQ0SUJEOXN2T1FmNkdvNzRneDlFcXVycHQxWU5ICiA4SzhydTRBbkZOM1N1SjQwTjI4dXFRRU5OZkVRNWFtNmF1Zkp6K2treDBaTVVkek0vaXNWblFZOEw0SVVaeHRrCiBqUUNJOStuV0lQeFNJWkpsZTZvamRXUm51eW1OWjFEU2NsRVZ0R0xoSDdtdTR1dmpqNzJwU2k0MTRPakorNjRhCiAza3V6Nmw5Y0V1SDdvS0wrdmxjSTBpenUyendOeXAvQzY5VXJ3RWQ5UVJuSkJkNlAzbmZiQytLTitWelNmdGRwCiBiaU4vYjV4cjJuaTZlbVhvZ2xUWXRVd0FCRWRIa0xWaW9SU3pnL2xMcElrLzExcFJHUG5LVzQrditFUlA3NlBECiArcjBWWDRBcWs4cXZneFlKR1JoRkVjMGI5OC9scWZEVmhsbjloQ3RGaWYyeG9XTEhhMVVXMWoxaTg2UktKNytmCiBQQ0YvaGUrTDNWNjN6aEd1VExoM1QwazFSb2lWL0grOHRyT2ZUdEplSzFjUmQxQ3hSZnl4VFU5Z2srUTNFWEhJCiBhK2J4MnNDZ1FWckY4NlNEWUNGMmVlYzRuSGc1aGpId29PVTdOZ2pKZ1ZxcUpEeVdERHIrK294R296OGV3U1hhCiBMNjZuTFlkbkU2Q1IyVWhuU3Z4WGx6TmV6R2ZFMHU1WDl2dE8rVFhaREs1SVVTbm51dEtVZ1JYVjJhdDdldzZqCiBLSGUrcHRWN0luTlRrd1lkZjVKYgogPVlmaXAKIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQogCgpmaXgoY2xpKTogY29ycmVjdCB0eXBvIGluIENMSSB1c2FnZS9oZWxw",
+      "receipt": {
+        "commit": {
+          "message": "fix(cli): correct typo in CLI usage/help",
+          "parents": [
+            {
+              "sha": "2066158a9678554b9f08e4f3fed96028d69a88b2"
+            }
+          ],
+          "sha": "d7bb8430b9c165605618691a9e14c23885ad3d4c",
+          "tree": {
+            "sha": "46c02d19d674e64cd9f0bcb07c85d35b2ee9b624"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "69c6a868e3db8aa9307add89f69695f8af2954a7273a14fab52dc98eae45ef2f",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright (c) 2021 T. Ben Thompson\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "examples/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "rustimport/__init__.py": "3c547a9e53db699c292edb5bb15597557f326cf1fa560eb934ffba67703ce174",
+          "rustimport/__main__.py": "d3ddb3a51ce4bfd92488021fdfc1ebb22a9ca3e5cac0ac189fce5a58c8f15d12",
+          "rustimport/checksum.py": "0d9f1bf171126429f33a5870433174eb2d756562216b6fad561f90e48589ecbd",
+          "rustimport/compiler.py": "19ef803efac7c2d68b5c59f027b8ee61168a724154e875c0503e5ba069e87d19",
+          "rustimport/error_handling.py": "0d6b664dd449c728774cef5309fa115a27004c8a113dcb861fe111020f1a4a2b",
+          "rustimport/find.py": "a944232d6ab33758bd6ac1a8caba820b76608b753d3f43f5e76ddff8a39e41b9",
+          "rustimport/import_hook.py": "e95f611f23e7ec28819a3bbbafdb41a1442f720402c05a3d3c702b1a72b7c04c",
+          "rustimport/importable.py": "8b86ba66becd43463d91868befe235b252b0074d359a5675d7c536dd222bc258",
+          "rustimport/ipython_magic.py": "66fc2e2a445e2516ca145420dc8e0e52681d6e4adf7767ee4447b133307b9948",
+          "rustimport/load.py": "78f28142f4f4d6bde3c6972a501e70f09340893747cee667d8b47a14ec478b1c",
+          "rustimport/pre_processing/__init__.py": "6cc2dbae0bcd6fd6d9ec606b03bf08737eb38c9437a689e384d625d77c2b6d36",
+          "rustimport/pre_processing/base.py": "a47059d0815b1a786d9b669a5e66871052beb0c8f241da6a9deb2f8b98c211f4",
+          "rustimport/pre_processing/pyo3_template.py": "9ed220c1b788d46395ea854911d941e902fe4c1babb809c66589947259873bb4",
+          "rustimport/settings.py": "615ed90794e4708a2a2249667803c8b81933d5fda4f9929b30874aefb079658f",
+          "setup.py": "92901804ee291e71e6d155004810ce5bb7db959fe2eea9c881b2a1b2318049c3",
+          "tests/run_all.py": "1f559a8d4a373f8c504bbdacf8fa7d3af37a670ffa3ecd1e17242b65ce190c7a",
+          "tests/test_cli.py": "74cb044fc7491cbb9f3376e92a431710bf36b46201b8942bb3141fed6768e981",
+          "tests/test_examples.py": "c638af83b77b68f57cc0ca4f8f706144aa219494d4e76ff8b74cc1c19ba6fba5",
+          "tests/test_ipython_magic.py": "0691265f5102dd8afcc04654117b0a6f7ab87a7fb6d8fd5fa48fc1ab9043b649"
+        },
+        "tree": {
+          "sha": "46c02d19d674e64cd9f0bcb07c85d35b2ee9b624",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".coveragerc",
+              "sha": "c183dfc8ceb6c231af6bdb61e6f54edc71ffe296",
+              "size": 24,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "9c1970106770489e39609b5b9832ba16fd129d68",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "c8c440dd6e33cd0dc7cdc2f10fad9b1e8f31e029",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-publish.yml",
+              "sha": "2d202614900d9a894a48e84ecb45b0f48ac6dd73",
+              "size": 1057,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "79158fac81cf511ca2d46727e2345812c5190234",
+              "size": 77,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "14024e5e80bc2d854960132f22d9e6f21e294303",
+              "size": 326,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CONTRIBUTING.md",
+              "sha": "834da4045cfaa0e1954527a0c68cc361cad95742",
+              "size": 4331,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "45761c864e7e6de27ef25e0ec45b4ed7674bef83",
+              "size": 1082,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "1c9583749603c86277a4c58befa745016dcd23c6",
+              "size": 60,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "358b1b51418aacb33689c7a9ee23a413e700bfb4",
+              "size": 14219,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "VERSION",
+              "sha": "26ca594609a93d60b6543102d639fa76b50a6925",
+              "size": 6,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples",
+              "sha": "4ae13f11f22e35a819108de9faed3100170e75c8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/doublecount.rs",
+              "sha": "748bda4b72a40f74023e348b1a351362e00f5751",
+              "size": 862,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/minimal.rs",
+              "sha": "9fce9868d1e062c84ca1e82f2db4f2b6cd216105",
+              "size": 120,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/singlefile.rs",
+              "sha": "a15a67730e5e3a3d67ea02fafbb064a892d4e243",
+              "size": 1584,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/singlefile_manifest_only_templating.rs",
+              "sha": "79266952dd340d7851c4659573913a66ea9b1d6f",
+              "size": 751,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/singlefile_templating.rs",
+              "sha": "07b1434a53f4696aaaa84f9cec542b835222faa3",
+              "size": 805,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples/string_sum",
+              "sha": "faa88fb82d70a18428ff446691316dadef72f001",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/string_sum/.rustimport",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/string_sum/Cargo.lock",
+              "sha": "eec7b8fc50bf6a8250281342962c63d1a7e65331",
+              "size": 5922,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/string_sum/Cargo.toml",
+              "sha": "2f37e09fc1e02b3eb8a72312bff64f8e744852ca",
+              "size": 714,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples/string_sum/src",
+              "sha": "4f9a49ae07f93c59a752bd4006e3be4fc8e5e7b1",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/string_sum/src/lib.rs",
+              "sha": "9617e13e1b25d0cc927c974e98e2ce122f0a5a5b",
+              "size": 506,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples/test_crate",
+              "sha": "d43ec902348040c66028cf7be4b1cef7867fc1a4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_crate/.rustimport",
+              "sha": "abd076359efb2548bbba2b0bcbcc6c8d2e425d07",
+              "size": 66,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_crate/Cargo.toml",
+              "sha": "888a112984c578cc77fd2edaf46fefd50430e3a0",
+              "size": 998,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples/test_crate/src",
+              "sha": "ff3b8c5daedcd82a437dacb3aab23f02d81a84df",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_crate/src/lib.rs",
+              "sha": "705a417ccf8dcd230a13657fc59f08434bc831de",
+              "size": 517,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples/test_workspace",
+              "sha": "0e76c2b0eeedd877d692e2ada2eee9785c36fbcb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_workspace/Cargo.toml",
+              "sha": "a2c4646aaf95d70140a905282e605a1e67adb82b",
+              "size": 71,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples/test_workspace/crate_a",
+              "sha": "7ce80206a09d4aba0e345998ed48f0afff952183",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_workspace/crate_a/.rustimport",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_workspace/crate_a/Cargo.toml",
+              "sha": "f4e65a0e5a6bd0b78cdb6f7fde08531c2caab485",
+              "size": 210,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples/test_workspace/crate_a/src",
+              "sha": "57c6efe2f829ae721f3664cc08263fb7ea147c7d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_workspace/crate_a/src/lib.rs",
+              "sha": "99dbe1f597279984984356db7eb368dcefe91f1b",
+              "size": 118,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples/test_workspace/crate_b",
+              "sha": "57b627d1c74ba824b382db19dc39b029bfc4628c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_workspace/crate_b/Cargo.toml",
+              "sha": "51325678b3936a68572c9439e16dad241c1bea3a",
+              "size": 176,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples/test_workspace/crate_b/src",
+              "sha": "2d84f3102d5a2d8246544e22e30add2af50a29ef",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_workspace/crate_b/src/lib.rs",
+              "sha": "9bad19d6287c394a945765df81d8198317abf6be",
+              "size": 153,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples/test_workspace/crate_c",
+              "sha": "27ff39f5b4cfdd48b09683a2eefca5b2a1a9e3f9",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_workspace/crate_c/.rustimport",
+              "sha": "abd076359efb2548bbba2b0bcbcc6c8d2e425d07",
+              "size": 66,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_workspace/crate_c/Cargo.toml",
+              "sha": "cffa9f2c918cd99c50ce89d01c9a009bef25c1a1",
+              "size": 1019,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples/test_workspace/crate_c/src",
+              "sha": "ba5ea4b4dd0a59c73dd2f71306a180166c35a406",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_workspace/crate_c/src/lib.rs",
+              "sha": "b807c37db23a2a780e513dceb5c878e56eb3346b",
+              "size": 325,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-development.txt",
+              "sha": "7f93958ecf2bee84563385d6758101f6f59942da",
+              "size": 116,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "24b7e9286e01af1bb02e75275466242e9a2dec5f",
+              "size": 13,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "rustimport",
+              "sha": "62a72c9a723adf69785f5d8d3b44fd1c9bce51c7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/__init__.py",
+              "sha": "1185be04ffd1a3ecd18fa9f40d9a1ff5c166db17",
+              "size": 7354,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/__main__.py",
+              "sha": "5a9e6a63d5408524651e626a0f4134b71252ac42",
+              "size": 7166,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/checksum.py",
+              "sha": "4044ab144fb95ebf05e5d8e76cde238d7b2b9fa9",
+              "size": 3438,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/compiler.py",
+              "sha": "7ce30393a8afc2457eb6024566d91c33bfe29431",
+              "size": 5155,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/error_handling.py",
+              "sha": "1f9acf6358176b80eae3ae2303e6d33f264192a5",
+              "size": 627,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/find.py",
+              "sha": "8943725cae34b0fd1bec48580528d9314d1c9555",
+              "size": 1033,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/import_hook.py",
+              "sha": "05efe4ce331894d80e873eb1f367b209bfd972e3",
+              "size": 2127,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/importable.py",
+              "sha": "ec946f6b52f22b1b1a1fadf1b269c890a212c6b6",
+              "size": 13460,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/ipython_magic.py",
+              "sha": "eb1f74d208438169a1589728cf797519bb90453e",
+              "size": 4149,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/load.py",
+              "sha": "8ea33c0151b0723941e3a692623eb0e9c56388f9",
+              "size": 942,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "rustimport/pre_processing",
+              "sha": "1477ddd4dc033863dae2ebd62d9fce13fa761059",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/pre_processing/__init__.py",
+              "sha": "ab1d47292692dd05174c9e7e9fe9941a71478c6e",
+              "size": 2738,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/pre_processing/base.py",
+              "sha": "4e49f3a32b691aa24e0bcff1a11a6628545cb218",
+              "size": 1444,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/pre_processing/pyo3_template.py",
+              "sha": "83cae84d1c64578355c1efc544add5557fc998de",
+              "size": 2697,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/py.typed",
+              "sha": "8b137891791fe96927ad78e64b0aad7bded08bdc",
+              "size": 1,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "rustimport/settings.py",
+              "sha": "5e840f1505cb28bfca436665f07845bf60bfe8ad",
+              "size": 2596,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "85d74db7b66b3eb94e110563648d461ff9572a94",
+              "size": 912,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "c48af154465db21306a42edd4f26069d1ba3281b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/run_all.py",
+              "sha": "72569987476a4edf309c66822e3be0ef48e42113",
+              "size": 141,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_cli.py",
+              "sha": "e34f577474bb124a55422df1663a434b514138c7",
+              "size": 7004,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_examples.py",
+              "sha": "6e374681af024aec2ddf7cd0020c8f5dc8d2451a",
+              "size": 2765,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_ipython_magic.py",
+              "sha": "41029411fcd6118ec7be201c18daf2cc78c5471b",
+              "size": 2005,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

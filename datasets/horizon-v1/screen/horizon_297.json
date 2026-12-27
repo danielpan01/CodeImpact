@@ -1,0 +1,509 @@
+{
+  "change_url": "https://github.com/maciej-gol/pytest-bisect-tests/commit/d79e95df0b9870e4c522b7f184d5a89882546bfa",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "integration_data/faulty_test.py::test_failing",
+        "integration_data/faulty_test.py::test_faulty",
+        "integration_data/test_groups_test.py::test_failing_group1",
+        "integration_data/test_groups_test.py::test_failing_group2",
+        "integration_data/test_groups_test.py::test_faulty_group1",
+        "integration_data/test_groups_test.py::test_faulty_group2",
+        "tests/bisect_test.py::test_should_find_faulty_test",
+        "tests/bisect_test.py::test_should_raise_already_failing_test_exception_when_failing_test_doesnt_work_in_isolation",
+        "tests/bisect_test.py::test_should_raise_no_result_found_exception_when_no_faulty_test_found",
+        "tests/integration_test.py::test_should_detect_faulty_test",
+        "tests/integration_test.py::test_should_work_with_items_modifying_plugins"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 11,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "integration_data/faulty_test.py::test_failing",
+        "integration_data/faulty_test.py::test_faulty",
+        "integration_data/test_groups_test.py::test_failing_group1",
+        "integration_data/test_groups_test.py::test_failing_group2",
+        "integration_data/test_groups_test.py::test_faulty_group1",
+        "integration_data/test_groups_test.py::test_faulty_group2",
+        "tests/bisect_test.py::test_should_find_faulty_test",
+        "tests/bisect_test.py::test_should_raise_already_failing_test_exception_when_failing_test_doesnt_work_in_isolation",
+        "tests/bisect_test.py::test_should_raise_no_result_found_exception_when_no_faulty_test_found",
+        "tests/integration_test.py::test_should_detect_faulty_test",
+        "tests/integration_test.py::test_should_work_with_items_modifying_plugins"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 11,
+      "unparseable_files": []
+    }
+  },
+  "id": "horizon_297",
+  "inputs": {
+    "base": {
+      "files": {
+        "integration_data/faulty_test.py": "a = 1\n\ndef test_faulty() -> None:\n    global a\n    a = 2\n\ndef test_failing() -> None:\n    assert a == 1\n",
+        "integration_data/test_groups_test.py": "# Tests if grouping plugins work. In this case, `_group1` tests will run in one group, and `_group2` in another.\na = 0\n\n\ndef test_faulty_group1() -> None:\n    global a\n    a = 1\n\n\ndef test_failing_group1() -> None:\n    assert a != 1\n\n\ndef test_faulty_group2() -> None:\n    global a\n    a = 2\n\n\ndef test_failing_group2() -> None:\n    assert a != 2\n",
+        "pytest_bisect_tests/__init__.py": "",
+        "pytest_bisect_tests/bisect.py": "from typing import Callable, List\n\n\nclass NoResultFound(Exception): ...\n\n\nclass AlreadyFailingTest(Exception): ...\n\n\ndef run_bisect(\n    test_names: List[str], failing_test: str, test_runner: Callable[[List[str]], bool]\n) -> str:\n    if not test_names:\n        raise NoResultFound\n\n    print(\"Checking if the test fails on its own.\")\n    if not test_runner([failing_test]):\n        raise AlreadyFailingTest\n\n    print(\"Trying to find the faulty test.\")\n    try:\n        test_names.remove(failing_test)\n    except ValueError:\n        pass\n\n    i, j = 0, len(test_names) - 1\n\n    while i < j:\n        pivot = (i + j + 1) // 2\n        if test_runner([*test_names[pivot : j + 1], failing_test]):\n            j = pivot - 1\n        else:\n            i = pivot\n\n    if test_runner([test_names[i], failing_test]):\n        raise NoResultFound\n\n    return test_names[i]\n",
+        "pytest_bisect_tests/cli.py": "import argparse\nfrom pytest_bisect_tests.bisect import run_bisect\n\nfrom pytest_bisect_tests.pytest_runner import (\n    PytestRunner,\n)\n\n\ndef main() -> None:\n    parser = argparse.ArgumentParser(formatter_class=argparse.RawTextHelpFormatter)\n    parser.add_argument(\n        \"--failing-test\",\n        required=True,\n        help=\"REQUIRED. The identifier of the test, as shown by pytest -v.\",\n    )\n    parser.add_argument(\n        \"--run-options\",\n        help=\"Arguments that will be passed directly to pytest. A single string.\",\n    )\n    parser.add_argument(\n        \"--collect-options\",\n        help=(\n            \"Arguments that will be passed to pytest during tests collection. A single string.\\n\"\n            \"This is useful when, for example, you have a test grouping plugin that affects the tests run.\"\n        ),\n    )\n    parser.add_argument(\n        \"--stdout\", action=\"store_true\", help=\"If passed, pytest output will be shown.\"\n    )\n    args = parser.parse_args()\n\n    pytest_runner = PytestRunner(\n        run_options=args.run_options,\n        collect_options=args.collect_options,\n        stdout=args.stdout,\n    )\n    result = run_bisect(\n        test_names=pytest_runner.collect_tests(),\n        failing_test=args.failing_test,\n        test_runner=pytest_runner.run,\n    )\n    print(\"Faulty test:\", result)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "pytest_bisect_tests/pytest_plugin.py": "import os\nimport subprocess\nimport sys\nfrom typing import Generator, List, Optional, Union, cast\nfrom pluggy import Result\n\nimport pytest\n\nfrom pytest_bisect_tests.bisect import NoResultFound, run_bisect\nfrom pytest_bisect_tests.pytest_runner import run_pytest_with_test_names\n\n\ndef pytest_addoption(parser: pytest.Parser) -> None:\n    parser.addoption(\"--bisect-tests-ids-from-fd\", default=-1, type=int)\n    parser.addoption(\"--bisect-tests-ids-to-fd\", default=-1, type=int)\n    parser.addoption(\"--bisect-first-failure\", action=\"store_true\")\n\n\n@pytest.hookimpl(hookwrapper=True)\ndef pytest_collection_modifyitems(\n    config: pytest.Config,\n    items: List[pytest.Item],\n) -> Generator[None, Result[List[None]], None]:\n    result = yield\n\n    read_fd = cast(int, config.getoption(\"--bisect-tests-ids-from-fd\"))\n    if read_fd >= 0:\n        items_by_id = {item.nodeid: item for item in items}\n        with os.fdopen(read_fd, mode=\"r\") as f:\n            tests = [l.strip() for l in f.readlines()]\n            items[:] = [\n                items_by_id[test_id] for test_id in tests if test_id in items_by_id\n            ]\n\n    write_fd = cast(int, config.getoption(\"--bisect-tests-ids-to-fd\"))\n    if write_fd >= 0:\n        os.write(write_fd, \"\\n\".join([item.nodeid for item in items]).encode())\n        os.close(write_fd)\n\n\ndef pytest_cmdline_main(\n    config: pytest.Config,\n) -> Optional[Union[pytest.ExitCode, int]]:\n    if config.option.bisect_first_failure:\n        from _pytest.main import wrap_session\n\n        def doit(\n            config: pytest.Config, session: pytest.Session\n        ) -> Union[pytest.ExitCode, int]:\n            pytest_args = sys.argv[:]\n            pytest_args.remove(\"--bisect-first-failure\")\n\n            print(\"Running all tests until first failure...\")\n            try:\n                subprocess.check_call(\n                    [*pytest_args, \"--cache-clear\", \"-x\"],\n                    stderr=subprocess.DEVNULL,\n                    stdout=subprocess.DEVNULL,\n                )\n            except subprocess.CalledProcessError:\n                pass\n\n            failed_tests = list(config.cache.get(\"cache/lastfailed\", default={}))\n            if not failed_tests:\n                print(\"Error: No test failed.\")\n                return 1\n\n            if len(failed_tests) > 1:\n                print(\"Error: Multiple tests failed:\")\n                for test in failed_tests:\n                    print(\"-\", test)\n                return 1\n\n            all_tests = list(config.cache.get(\"cache/nodeids\", default=[]))\n            print(\"Collected\", len(all_tests), \"tests.\")\n            print(f\"Failing test: {failed_tests[0]!r}.\")\n            try:\n                faulty_test = run_bisect(\n                    test_names=all_tests,\n                    failing_test=failed_tests[0],\n                    test_runner=lambda names: run_pytest_with_test_names(\n                        names,\n                        args=pytest_args,\n                        stdout=subprocess.DEVNULL,\n                    ),\n                )\n                print(\"Faulty test:\", faulty_test)\n                return 0\n            except NoResultFound:\n                print(\"Error: No faulty test found.\")\n                return 1\n\n        return wrap_session(config, doit)\n\n    return None\n",
+        "pytest_bisect_tests/pytest_runner.py": "from io import BytesIO\nimport os\nimport shlex\nimport subprocess\nfrom typing import List, Optional\n\n\nclass PytestRunner:\n    def __init__(\n        self,\n        run_options: str = \"\",\n        collect_options: str = \"\",\n        stdout: bool = False,\n    ) -> None:\n        self.__run_options = shlex.split(run_options) if run_options else []\n        self.__collect_options = shlex.split(collect_options) if collect_options else []\n        self.__stdout = None if stdout else subprocess.DEVNULL\n\n    def run(self, test_names: List[str]) -> bool:\n        return run_pytest_with_test_names(\n            test_names=test_names, args=[\"pytest\", \"--quiet\"], stdout=self.__stdout\n        )\n\n    def collect_tests(self) -> List[str]:\n        r, w = os.pipe()\n        os.set_inheritable(w, True)\n        try:\n            subprocess.check_call(\n                [\n                    \"pytest\",\n                    \"--collect-only\",\n                    \"--bisect-tests-ids-to-fd\",\n                    str(w),\n                    *self.__run_options,\n                    *self.__collect_options,\n                ],\n                close_fds=False,\n                stdout=self.__stdout,\n                stderr=subprocess.DEVNULL,\n            )\n            os.close(w)\n            with os.fdopen(r, closefd=False) as f:\n                return [l.strip() for l in f.readlines()]\n        finally:\n            os.closerange(r, w)\n\n\ndef run_pytest_with_test_names(\n    test_names: List[str], args: List[str], stdout: Optional[int]\n) -> bool:\n    print(\"Running\", len(test_names), \"tests.\")\n    r, w = os.pipe()\n    os.set_inheritable(r, True)\n    try:\n        p = subprocess.Popen(\n            [\n                *args,\n                \"--bisect-tests-ids-from-fd\",\n                str(r),\n            ],\n            close_fds=False,\n            stdout=stdout,\n            stderr=subprocess.DEVNULL,\n        )\n        os.write(w, \"\\n\".join(test_names).encode())\n        os.close(w)\n        return p.wait() == 0\n    finally:\n        os.closerange(r, w)\n",
+        "setup.py": "from setuptools import setup\n\nsetup()\n",
+        "tests/bisect_test.py": "from typing import List\nimport pytest\n\nfrom pytest_bisect_tests.bisect import AlreadyFailingTest, NoResultFound, run_bisect\n\n\n@pytest.mark.parametrize(\n    \"test_names\",\n    [\n        [\"faulty\"],\n        [\"x\", \"faulty\"],\n        [\"faulty\", \"x\"],\n        [\"faulty\", \"x\", \"x\"],\n        [\"x\", \"faulty\", \"x\"],\n        [\"x\", \"x\", \"faulty\"],\n    ],\n)\ndef test_should_find_faulty_test(test_names: List[str]) -> None:\n    assert run_bisect(\n        test_names,\n        failing_test=\"whatever\",\n        test_runner=lambda suite: \"faulty\" not in suite,\n    )\n\n\n@pytest.mark.parametrize(\n    \"test_names\",\n    [\n        [],\n        [\"x\"],\n        [\"x\", \"x\"],\n        [\"x\", \"x\", \"x\"],\n    ],\n)\ndef test_should_raise_no_result_found_exception_when_no_faulty_test_found(\n    test_names: List[str],\n) -> None:\n    with pytest.raises(NoResultFound):\n        run_bisect(\n            test_names,\n            failing_test=\"whatever\",\n            test_runner=lambda suite: \"faulty\" not in suite,\n        )\n\n\ndef test_should_raise_already_failing_test_exception_when_failing_test_doesnt_work_in_isolation() -> (\n    None\n):\n    with pytest.raises(AlreadyFailingTest):\n        run_bisect([\"a\", \"b\"], failing_test=\"whatever\", test_runner=lambda _: False)\n",
+        "tests/integration_test.py": "from pathlib import Path\nimport shlex\nimport subprocess\nfrom typing import Tuple\nimport typing\n\nimport pytest\nfrom _pytest.fixtures import SubRequest\n\nHERE = Path(__file__).parent\n\n\ndef _standalone_caller(\n    failing_test: str, collect_options: str, run_options: str\n) -> Tuple[str, int]:\n    args = [\"pytest-bisect-tests\", \"--failing-test\", failing_test]\n    if collect_options:\n        args.extend([\"--collect-options\", collect_options])\n    if run_options:\n        args.extend([\"--run-options\", run_options])\n\n    p = subprocess.Popen(\n        args,\n        cwd=HERE.parent / \"integration_data\",\n        stdout=subprocess.PIPE,\n        stderr=subprocess.STDOUT,\n    )\n    try:\n        retcode = p.wait(30)\n        out, _ = p.communicate(timeout=30)\n        return out.decode(), retcode\n    except subprocess.TimeoutExpired:\n        p.kill()\n        pytest.fail(\"process timedout\")\n\n\ndef _inpytest_caller(\n    failing_test: str, collect_options: str, run_options: str\n) -> Tuple[str, int]:\n    args = [\"pytest\", \"--bisect-first-failure\"]\n    if collect_options:\n        args.extend(shlex.split(collect_options))\n    if run_options:\n        args.extend(shlex.split(run_options))\n\n    p = subprocess.Popen(\n        args,\n        cwd=HERE.parent / \"integration_data\",\n        stdout=subprocess.PIPE,\n        stderr=subprocess.STDOUT,\n    )\n    try:\n        retcode = p.wait(30)\n        out, _ = p.communicate(timeout=30)\n        return out.decode(), retcode\n    except subprocess.TimeoutExpired:\n        p.kill()\n        pytest.fail(\"process timedout\")\n\n\nclass PluginCaller(typing.Protocol):\n    def __call__(\n        self, failing_test: str, collect_options: str, run_options: str\n    ) -> Tuple[str, int]: ...\n\n\n@pytest.fixture(\n    params=[_standalone_caller, _inpytest_caller], ids=[\"standalone\", \"inpytest\"]\n)\ndef plugin_caller(request: SubRequest) -> PluginCaller:\n    return request.param\n\n\ndef test_should_detect_faulty_test(plugin_caller: PluginCaller) -> None:\n    out, code = plugin_caller(\n        failing_test=\"integration_data/faulty_test.py::test_failing\",\n        collect_options=\"\",\n        run_options=\"faulty_test.py\",\n    )\n\n    assert \"Faulty test: integration_data/faulty_test.py::test_faulty\" in out\n    assert code == 0\n\n\ndef test_should_work_with_items_modifying_plugins(plugin_caller: PluginCaller) -> None:\n    out, code = plugin_caller(\n        failing_test=\"integration_data/test_groups_test.py::test_failing_group2\",\n        collect_options=\"--test-group-count 2 --test-group 2\",\n        run_options=\"test_groups_test.py\",\n    )\n\n    assert \"Faulty test: integration_data/test_groups_test.py::test_faulty\" in out\n    assert code == 0\n"
+      }
+    },
+    "head": {
+      "files": {
+        "integration_data/faulty_test.py": "a = 1\n\ndef test_faulty() -> None:\n    global a\n    a = 2\n\ndef test_failing() -> None:\n    assert a == 1\n",
+        "integration_data/test_groups_test.py": "# Tests if grouping plugins work. In this case, `_group1` tests will run in one group, and `_group2` in another.\na = 0\n\n\ndef test_faulty_group1() -> None:\n    global a\n    a = 1\n\n\ndef test_failing_group1() -> None:\n    assert a != 1\n\n\ndef test_faulty_group2() -> None:\n    global a\n    a = 2\n\n\ndef test_failing_group2() -> None:\n    assert a != 2\n",
+        "pytest_bisect_tests/__init__.py": "",
+        "pytest_bisect_tests/bisect.py": "from typing import Callable, List\n\n\nclass NoResultFound(Exception): ...\n\n\nclass AlreadyFailingTest(Exception): ...\n\n\ndef run_bisect(\n    test_names: List[str], failing_test: str, test_runner: Callable[[List[str]], bool]\n) -> str:\n    if not test_names:\n        raise NoResultFound\n\n    print(\"Checking if the test fails on its own.\")\n    if not test_runner([failing_test]):\n        raise AlreadyFailingTest\n\n    print(\"Trying to find the faulty test.\")\n    try:\n        test_names.remove(failing_test)\n    except ValueError:\n        pass\n\n    i, j = 0, len(test_names) - 1\n\n    while i < j:\n        pivot = (i + j + 1) // 2\n        if test_runner([*test_names[pivot : j + 1], failing_test]):\n            j = pivot - 1\n        else:\n            i = pivot\n\n    if test_runner([test_names[i], failing_test]):\n        raise NoResultFound\n\n    return test_names[i]\n",
+        "pytest_bisect_tests/cli.py": "import argparse\nfrom pytest_bisect_tests.bisect import run_bisect\n\nfrom pytest_bisect_tests.pytest_runner import (\n    PytestRunner,\n)\n\n\ndef main() -> None:\n    parser = argparse.ArgumentParser(formatter_class=argparse.RawTextHelpFormatter)\n    parser.add_argument(\n        \"--failing-test\",\n        required=True,\n        help=\"REQUIRED. The identifier of the test, as shown by pytest -v.\",\n    )\n    parser.add_argument(\n        \"--run-options\",\n        help=\"Arguments that will be passed directly to pytest. A single string.\",\n    )\n    parser.add_argument(\n        \"--collect-options\",\n        help=(\n            \"Arguments that will be passed to pytest during tests collection. A single string.\\n\"\n            \"This is useful when, for example, you have a test grouping plugin that affects the tests run.\"\n        ),\n    )\n    parser.add_argument(\n        \"--stdout\", action=\"store_true\", help=\"If passed, pytest output will be shown.\"\n    )\n    args = parser.parse_args()\n\n    pytest_runner = PytestRunner(\n        run_options=args.run_options,\n        collect_options=args.collect_options,\n        stdout=args.stdout,\n    )\n    result = run_bisect(\n        test_names=pytest_runner.collect_tests(),\n        failing_test=args.failing_test,\n        test_runner=pytest_runner.run,\n    )\n    print(\"Faulty test:\", result)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "pytest_bisect_tests/pytest_plugin.py": "import os\nimport subprocess\nimport sys\nfrom typing import Generator, List, Optional, Union, cast\nfrom pluggy import Result\n\nimport pytest\n\nfrom pytest_bisect_tests.bisect import NoResultFound, run_bisect\nfrom pytest_bisect_tests.pytest_runner import run_pytest_with_test_names\n\n\ndef pytest_addoption(parser: pytest.Parser) -> None:\n    parser.addoption(\"--bisect-tests-ids-from-fd\", default=-1, type=int)\n    parser.addoption(\"--bisect-tests-ids-to-fd\", default=-1, type=int)\n    parser.addoption(\"--bisect-first-failure\", action=\"store_true\")\n\n\n@pytest.hookimpl(hookwrapper=True)\ndef pytest_collection_modifyitems(\n    config: pytest.Config,\n    items: List[pytest.Item],\n) -> Generator[None, Result[List[None]], None]:\n    result = yield\n\n    read_fd = cast(int, config.getoption(\"--bisect-tests-ids-from-fd\"))\n    if read_fd >= 0:\n        items_by_id = {item.nodeid: item for item in items}\n        with os.fdopen(read_fd, mode=\"r\") as f:\n            tests = [l.strip() for l in f.readlines()]\n            items[:] = [\n                items_by_id[test_id] for test_id in tests if test_id in items_by_id\n            ]\n\n    write_fd = cast(int, config.getoption(\"--bisect-tests-ids-to-fd\"))\n    if write_fd >= 0:\n        os.write(write_fd, \"\\n\".join([item.nodeid for item in items]).encode())\n        os.close(write_fd)\n\n\ndef pytest_cmdline_main(\n    config: pytest.Config,\n) -> Optional[Union[pytest.ExitCode, int]]:\n    if config.option.bisect_first_failure:\n        from _pytest.main import wrap_session\n\n        def doit(\n            config: pytest.Config, session: pytest.Session\n        ) -> Union[pytest.ExitCode, int]:\n            pytest_args = sys.argv[:]\n            pytest_args.remove(\"--bisect-first-failure\")\n\n            print(\"Running all tests until first failure...\")\n            try:\n                subprocess.check_call(\n                    [*pytest_args, \"--cache-clear\", \"-x\"],\n                    stderr=subprocess.DEVNULL,\n                    stdout=subprocess.DEVNULL,\n                )\n            except subprocess.CalledProcessError:\n                pass\n\n            failed_tests = list(config.cache.get(\"cache/lastfailed\", default={}))\n            if not failed_tests:\n                print(\"Error: No test failed.\")\n                return 1\n\n            if len(failed_tests) > 1:\n                print(\"Error: Multiple tests failed:\")\n                for test in failed_tests:\n                    print(\"-\", test)\n                return 1\n\n            all_tests = list(config.cache.get(\"cache/nodeids\", default=[]))\n            print(\"Collected\", len(all_tests), \"tests.\")\n            print(f\"Failing test: {failed_tests[0]!r}.\")\n            try:\n                faulty_test = run_bisect(\n                    test_names=all_tests,\n                    failing_test=failed_tests[0],\n                    test_runner=lambda names: run_pytest_with_test_names(\n                        names,\n                        args=pytest_args,\n                        stdout=subprocess.DEVNULL,\n                    ),\n                )\n                print(\"Faulty test:\", faulty_test)\n                return 0\n            except NoResultFound:\n                print(\"Error: No faulty test found.\")\n                return 1\n\n        return wrap_session(config, doit)\n\n    return None\n",
+        "pytest_bisect_tests/pytest_runner.py": "from io import BytesIO\nimport os\nimport shlex\nimport subprocess\nfrom typing import List, Optional\n\n\nclass PytestRunner:\n    def __init__(\n        self,\n        run_options: str = \"\",\n        collect_options: str = \"\",\n        stdout: bool = False,\n    ) -> None:\n        self.__run_options = shlex.split(run_options) if run_options else []\n        self.__collect_options = shlex.split(collect_options) if collect_options else []\n        self.__stdout = None if stdout else subprocess.DEVNULL\n\n    def run(self, test_names: List[str]) -> bool:\n        return run_pytest_with_test_names(\n            test_names=test_names, args=[\"pytest\", \"--quiet\"], stdout=self.__stdout\n        )\n\n    def collect_tests(self) -> List[str]:\n        r, w = os.pipe()\n        os.set_inheritable(w, True)\n        try:\n            process = subprocess.Popen(\n                [\n                    \"pytest\",\n                    \"--collect-only\",\n                    \"--bisect-tests-ids-to-fd\",\n                    str(w),\n                    *self.__run_options,\n                    *self.__collect_options,\n                ],\n                close_fds=False,\n                stdout=self.__stdout,\n                stderr=subprocess.DEVNULL,\n            )\n            os.close(w)\n            with os.fdopen(r, closefd=False) as f:\n                tests = [l.strip() for l in f.readlines()]\n            if process.wait() != 0:\n                raise RuntimeError(\"Failed to collect tests.\")\n            return tests\n        finally:\n            os.closerange(r, w)\n\n\ndef run_pytest_with_test_names(\n    test_names: List[str], args: List[str], stdout: Optional[int]\n) -> bool:\n    print(\"Running\", len(test_names), \"tests.\")\n    r, w = os.pipe()\n    os.set_inheritable(r, True)\n    try:\n        p = subprocess.Popen(\n            [\n                *args,\n                \"--bisect-tests-ids-from-fd\",\n                str(r),\n            ],\n            close_fds=False,\n            stdout=stdout,\n            stderr=subprocess.DEVNULL,\n        )\n        os.write(w, \"\\n\".join(test_names).encode())\n        os.close(w)\n        return p.wait() == 0\n    finally:\n        os.closerange(r, w)\n",
+        "setup.py": "from setuptools import setup\n\nsetup()\n",
+        "tests/bisect_test.py": "from typing import List\nimport pytest\n\nfrom pytest_bisect_tests.bisect import AlreadyFailingTest, NoResultFound, run_bisect\n\n\n@pytest.mark.parametrize(\n    \"test_names\",\n    [\n        [\"faulty\"],\n        [\"x\", \"faulty\"],\n        [\"faulty\", \"x\"],\n        [\"faulty\", \"x\", \"x\"],\n        [\"x\", \"faulty\", \"x\"],\n        [\"x\", \"x\", \"faulty\"],\n    ],\n)\ndef test_should_find_faulty_test(test_names: List[str]) -> None:\n    assert run_bisect(\n        test_names,\n        failing_test=\"whatever\",\n        test_runner=lambda suite: \"faulty\" not in suite,\n    )\n\n\n@pytest.mark.parametrize(\n    \"test_names\",\n    [\n        [],\n        [\"x\"],\n        [\"x\", \"x\"],\n        [\"x\", \"x\", \"x\"],\n    ],\n)\ndef test_should_raise_no_result_found_exception_when_no_faulty_test_found(\n    test_names: List[str],\n) -> None:\n    with pytest.raises(NoResultFound):\n        run_bisect(\n            test_names,\n            failing_test=\"whatever\",\n            test_runner=lambda suite: \"faulty\" not in suite,\n        )\n\n\ndef test_should_raise_already_failing_test_exception_when_failing_test_doesnt_work_in_isolation() -> (\n    None\n):\n    with pytest.raises(AlreadyFailingTest):\n        run_bisect([\"a\", \"b\"], failing_test=\"whatever\", test_runner=lambda _: False)\n",
+        "tests/integration_test.py": "from pathlib import Path\nimport shlex\nimport subprocess\nfrom typing import Tuple\nimport typing\n\nimport pytest\nfrom _pytest.fixtures import SubRequest\n\nHERE = Path(__file__).parent\n\n\ndef _standalone_caller(\n    failing_test: str, collect_options: str, run_options: str\n) -> Tuple[str, int]:\n    args = [\"pytest-bisect-tests\", \"--failing-test\", failing_test]\n    if collect_options:\n        args.extend([\"--collect-options\", collect_options])\n    if run_options:\n        args.extend([\"--run-options\", run_options])\n\n    p = subprocess.Popen(\n        args,\n        cwd=HERE.parent / \"integration_data\",\n        stdout=subprocess.PIPE,\n        stderr=subprocess.STDOUT,\n    )\n    try:\n        retcode = p.wait(30)\n        out, _ = p.communicate(timeout=30)\n        return out.decode(), retcode\n    except subprocess.TimeoutExpired:\n        p.kill()\n        pytest.fail(\"process timedout\")\n\n\ndef _inpytest_caller(\n    failing_test: str, collect_options: str, run_options: str\n) -> Tuple[str, int]:\n    args = [\"pytest\", \"--bisect-first-failure\"]\n    if collect_options:\n        args.extend(shlex.split(collect_options))\n    if run_options:\n        args.extend(shlex.split(run_options))\n\n    p = subprocess.Popen(\n        args,\n        cwd=HERE.parent / \"integration_data\",\n        stdout=subprocess.PIPE,\n        stderr=subprocess.STDOUT,\n    )\n    try:\n        retcode = p.wait(30)\n        out, _ = p.communicate(timeout=30)\n        return out.decode(), retcode\n    except subprocess.TimeoutExpired:\n        p.kill()\n        pytest.fail(\"process timedout\")\n\n\nclass PluginCaller(typing.Protocol):\n    def __call__(\n        self, failing_test: str, collect_options: str, run_options: str\n    ) -> Tuple[str, int]: ...\n\n\n@pytest.fixture(\n    params=[_standalone_caller, _inpytest_caller], ids=[\"standalone\", \"inpytest\"]\n)\ndef plugin_caller(request: SubRequest) -> PluginCaller:\n    return request.param\n\n\ndef test_should_detect_faulty_test(plugin_caller: PluginCaller) -> None:\n    out, code = plugin_caller(\n        failing_test=\"integration_data/faulty_test.py::test_failing\",\n        collect_options=\"\",\n        run_options=\"faulty_test.py\",\n    )\n\n    assert \"Faulty test: integration_data/faulty_test.py::test_faulty\" in out\n    assert code == 0\n\n\ndef test_should_work_with_items_modifying_plugins(plugin_caller: PluginCaller) -> None:\n    out, code = plugin_caller(\n        failing_test=\"integration_data/test_groups_test.py::test_failing_group2\",\n        collect_options=\"--test-group-count 2 --test-group 2\",\n        run_options=\"test_groups_test.py\",\n    )\n\n    assert \"Faulty test: integration_data/test_groups_test.py::test_faulty\" in out\n    assert code == 0\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "maciej-gol/pytest-bisect-tests",
+  "repository_url": "https://github.com/maciej-gol/pytest-bisect-tests",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires = [\"setuptools >= 61.0\"]\nbuild-backend = \"setuptools.build_meta\"\n\n[tool.setuptools]\npackages = [\"pytest_bisect_tests\"]\n\n[project]\nname = \"pytest-bisect-tests\"\nversion = \"0.1.0\"\nauthors = [{ name = \"Maciej Gol\", email = \"suchar.kroolik1@gmail.com\" }]\ndescription = \"Find tests leaking state and affecting other\"\nreadme = \"README.md\"\nrequires-python = \">=3.8\"\nclassifiers = [\n    \"Framework :: Pytest\",\n    \"Programming Language :: Python :: 3\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Operating System :: OS Independent\",\n]\n\n[project.urls]\nHomepage = \"https://github.com/maciej-gol/pytest-bisect-tests\"\nIssues = \"https://github.com/maciej-gol/pytest-bisect-tests/issues\"\n\n[project.scripts]\npytest-bisect-tests = \"pytest_bisect_tests.cli:main\"\n\n[project.entry-points.pytest11]\npytest-bisect-tests = \"pytest_bisect_tests.pytest_plugin\"\n\n[tool.pytest.ini_options]\ntestpaths = [\n    \"tests\",\n]\n",
+      "requirements.txt": "#\n# This file is autogenerated by pip-compile with Python 3.10\n# by the following command:\n#\n#    pip-compile requirements.in\n#\nbuild==1.0.3\n    # via\n    #   -r requirements.in\n    #   pip-tools\ncertifi==2024.2.2\n    # via requests\ncffi==1.16.0\n    # via cryptography\ncharset-normalizer==3.3.2\n    # via requests\nclick==8.1.7\n    # via pip-tools\ncryptography==42.0.2\n    # via secretstorage\ndocutils==0.20.1\n    # via readme-renderer\nexceptiongroup==1.2.0\n    # via pytest\nidna==3.6\n    # via requests\nimportlib-metadata==7.0.1\n    # via\n    #   keyring\n    #   twine\niniconfig==2.0.0\n    # via pytest\njaraco-classes==3.3.1\n    # via keyring\njeepney==0.8.0\n    # via\n    #   keyring\n    #   secretstorage\nkeyring==24.3.0\n    # via twine\nmarkdown-it-py==3.0.0\n    # via rich\nmdurl==0.1.2\n    # via markdown-it-py\nmore-itertools==10.2.0\n    # via jaraco-classes\nnh3==0.2.15\n    # via readme-renderer\npackaging==23.2\n    # via\n    #   build\n    #   pytest\npip-tools==7.3.0\n    # via -r requirements.in\npkginfo==1.9.6\n    # via twine\npluggy==1.4.0\n    # via pytest\npycparser==2.21\n    # via cffi\npygments==2.17.2\n    # via\n    #   readme-renderer\n    #   rich\npyproject-hooks==1.0.0\n    # via build\npytest==8.0.0\n    # via\n    #   -r requirements.in\n    #   pytest-test-groups\npytest-test-groups==1.0.3\n    # via -r requirements.in\nreadme-renderer==42.0\n    # via twine\nrequests==2.31.0\n    # via\n    #   requests-toolbelt\n    #   twine\nrequests-toolbelt==1.0.0\n    # via twine\nrfc3986==2.0.0\n    # via twine\nrich==13.7.0\n    # via twine\nsecretstorage==3.3.3\n    # via keyring\ntomli==2.0.1\n    # via\n    #   build\n    #   pip-tools\n    #   pyproject-hooks\n    #   pytest\ntwine==5.0.0\n    # via -r requirements.in\nurllib3==2.2.0\n    # via\n    #   requests\n    #   twine\nwheel==0.42.0\n    # via pip-tools\nzipp==3.17.0\n    # via importlib-metadata\n\n# The following packages are considered to be unsafe in a requirements file:\n# pip\n# setuptools\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires = [\"setuptools >= 61.0\"]\nbuild-backend = \"setuptools.build_meta\"\n\n[tool.setuptools]\npackages = [\"pytest_bisect_tests\"]\n\n[project]\nname = \"pytest-bisect-tests\"\nversion = \"0.1.0\"\nauthors = [{ name = \"Maciej Gol\", email = \"suchar.kroolik1@gmail.com\" }]\ndescription = \"Find tests leaking state and affecting other\"\nreadme = \"README.md\"\nrequires-python = \">=3.8\"\nclassifiers = [\n    \"Framework :: Pytest\",\n    \"Programming Language :: Python :: 3\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Operating System :: OS Independent\",\n]\n\n[project.urls]\nHomepage = \"https://github.com/maciej-gol/pytest-bisect-tests\"\nIssues = \"https://github.com/maciej-gol/pytest-bisect-tests/issues\"\n\n[project.scripts]\npytest-bisect-tests = \"pytest_bisect_tests.cli:main\"\n\n[project.entry-points.pytest11]\npytest-bisect-tests = \"pytest_bisect_tests.pytest_plugin\"\n\n[tool.pytest.ini_options]\ntestpaths = [\n    \"tests\",\n]\n",
+      "requirements.txt": "#\n# This file is autogenerated by pip-compile with Python 3.10\n# by the following command:\n#\n#    pip-compile requirements.in\n#\nbuild==1.0.3\n    # via\n    #   -r requirements.in\n    #   pip-tools\ncertifi==2024.2.2\n    # via requests\ncffi==1.16.0\n    # via cryptography\ncharset-normalizer==3.3.2\n    # via requests\nclick==8.1.7\n    # via pip-tools\ncryptography==42.0.2\n    # via secretstorage\ndocutils==0.20.1\n    # via readme-renderer\nexceptiongroup==1.2.0\n    # via pytest\nidna==3.6\n    # via requests\nimportlib-metadata==7.0.1\n    # via\n    #   keyring\n    #   twine\niniconfig==2.0.0\n    # via pytest\njaraco-classes==3.3.1\n    # via keyring\njeepney==0.8.0\n    # via\n    #   keyring\n    #   secretstorage\nkeyring==24.3.0\n    # via twine\nmarkdown-it-py==3.0.0\n    # via rich\nmdurl==0.1.2\n    # via markdown-it-py\nmore-itertools==10.2.0\n    # via jaraco-classes\nnh3==0.2.15\n    # via readme-renderer\npackaging==23.2\n    # via\n    #   build\n    #   pytest\npip-tools==7.3.0\n    # via -r requirements.in\npkginfo==1.9.6\n    # via twine\npluggy==1.4.0\n    # via pytest\npycparser==2.21\n    # via cffi\npygments==2.17.2\n    # via\n    #   readme-renderer\n    #   rich\npyproject-hooks==1.0.0\n    # via build\npytest==8.0.0\n    # via\n    #   -r requirements.in\n    #   pytest-test-groups\npytest-test-groups==1.0.3\n    # via -r requirements.in\nreadme-renderer==42.0\n    # via twine\nrequests==2.31.0\n    # via\n    #   requests-toolbelt\n    #   twine\nrequests-toolbelt==1.0.0\n    # via twine\nrfc3986==2.0.0\n    # via twine\nrich==13.7.0\n    # via twine\nsecretstorage==3.3.3\n    # via keyring\ntomli==2.0.1\n    # via\n    #   build\n    #   pip-tools\n    #   pyproject-hooks\n    #   pytest\ntwine==5.0.0\n    # via -r requirements.in\nurllib3==2.2.0\n    # via\n    #   requests\n    #   twine\nwheel==0.42.0\n    # via pip-tools\nzipp==3.17.0\n    # via importlib-metadata\n\n# The following packages are considered to be unsafe in a requirements file:\n# pip\n# setuptools\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSAyOGNlZTQ5OTA2NmVkYzRhYzM1NmE1NWE1NDNjY2NlOWFjNTA2ODE1CnBhcmVudCAyNzFmMTM1MzNjMzU4ZDFiYjdkNDI0YWE0NWQwZGE2ZWY3NzYxZjQ5CmF1dGhvciBNYWNpZWogR29sIDwxODYxNzA5K21hY2llai1nb2xAdXNlcnMubm9yZXBseS5naXRodWIuY29tPiAxNzA5ODQ5NTc0ICswMTAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTcwOTg0OTU3NCArMDEwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogd3NGY0JBQUJDQUFRQlFKbDZqdm1DUkMxYVE3dXU1VWhsQUFBNzhzUUFIdHkwdEREdUxXT0Eya1Nodi81NEMyeAogSDY1aTRwMEtUMnExRk5TUnNFc21lTFRvNWkzRWNpQ0hnRVZLcGhzN1lKMGJVQ2pHYmdaeFppdEt4WGh3U09LdQogczZCYmVBSnJhUWxaNVhsbWpSZXRFYWxWeldlR3p0dndnSC9qRDRoaUU1MW5jTXN6ajJHdFhXRVhOSzlIRi90UwogbFJ1T2ViSTRVN3U0RlprRlRIWTFaekQ0ais5UDMvQktCaXNnK0p4dUpiQU9UM0hqaXlJNDZ6b2ROdW4ybmNaZwogQ1F5TXJwNDNubkdzS1hzL3Q2QjU5TE13aURLam13VnFaR05mR09NbHcrbFB3YjRZT2I5TGN6azVIT3oxdXFsUwogUHNjSXRtUFVzSEl4R3BHVmZMWW5DaVFiLzdsb2dCME1BQUQrbktndzJ1NDNQNnZFY2lrTnNuOG9zbTdlSlM0MgogZmF2ZE52VFhpeEtqV0ZSTnpiRWJsVy9FcytBbjF1c0lZME1zUVpGNHJ3R1p2elRUZ0ZkUEFQR1g3OGRvY3AwSwogVzZmREVTM2E0bzNmMHRNYzJEUHZaMyt6emZWZWc2Ynk0ZTFmUU5MRlNXT28rQnU0Y0FXWHROR2JZOGVvSUJibAogZEZ5WVFBOXYvaHhUYzA2eUdrWWs2dThueHJ5cUxaYjRUV3dwRmlYZzNuRzlOZ0pIRUVJbVBwN2hPUlV5ZUJRMwogVlppMnEwczhYK0FIOThaZU9wNUJpeXJFUHhHaUI5dk8wd050Q3daRUZ2WUNTSDZMMmlWSWRBN1RNSnFMNUZXRwogUXZabE1wc01qOFNBYmliRUVtKytPc2tnR2JMR0tWbFB4dzJHM0pFcWYzaWtJR3BpdDJQU2FqcTc4czdkQmZCaAogd3dHaTFYTjd3Y1RQV0lVWVZtUmwKID1XUFlxCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKVXBkYXRlIFJFQURNRS5tZCAoIzMpCgoqIFVwZGF0ZSBSRUFETUUubWQNCg0KKiBVcGRhdGUgUkVBRE1FLm1kDQoNCiogVXBkYXRlIFJFQURNRS5tZA==",
+      "receipt": {
+        "commit": {
+          "message": "Update README.md (#3)\n\n* Update README.md\r\n\r\n* Update README.md\r\n\r\n* Update README.md",
+          "parents": [
+            {
+              "sha": "271f13533c358d1bb7d424aa45d0da6ef7761f49"
+            }
+          ],
+          "sha": "4a0170d696952849491e2ac1fda05f83d415349e",
+          "tree": {
+            "sha": "28cee499066edc4ac356a55a543ccce9ac506815"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "79ab4788c3605bac9b949ca1f8d84fe05bd09ddf3b36827c9ee9518de484ee6a",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2024 Maciej Gol\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "integration_data/faulty_test.py": "39a2fd218ea7670c585078fc3102be16208948fb8e64cad9ef8105e8e6c95171",
+          "integration_data/test_groups_test.py": "4f82ad7434976718ea873a91ee44cd5584646254400e7361b43b995faae27283",
+          "pytest_bisect_tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "pytest_bisect_tests/bisect.py": "9bc61cf039eabb9db06aadbb3f2460a660d38cffa7006a43f3348820857a31e6",
+          "pytest_bisect_tests/cli.py": "ce678f5dd538e70fc428bf1f26ccfcc4229758222ae6a4d53e5405052232132e",
+          "pytest_bisect_tests/pytest_plugin.py": "2987e4a8158f67d93147307d4eadc44a23ef631bdee3395e337f85eb1e70174f",
+          "pytest_bisect_tests/pytest_runner.py": "85b679cfa0873d33fc3d68a233baf563fc297db84aeccb4549b9afc92380d173",
+          "setup.py": "843ac26c38a41abae578250bc0f9419194b320a0f67327d941037a4268f6cfe7",
+          "tests/bisect_test.py": "f922d9019570cdfa53672278e5b8c0af1965012be489dda20ae717595b46d60f",
+          "tests/integration_test.py": "8c0c4918a87e8d45f4081e61f9b2639d0a9321a8e7dae93e951ab57de2d8d0c1"
+        },
+        "tree": {
+          "sha": "28cee499066edc4ac356a55a543ccce9ac506815",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "0cd0ced5d041df1f35a2d61aa39e3fffe6b38c4f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "7e6fb4875d6bc097ac9a714e1d12db5124f9a2f4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/pytest.yaml",
+              "sha": "8c3b68e8e4c8b127ff11855b894f6c3976718e18",
+              "size": 645,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "68bc17f9ff2104a9d7b6777058bb4c343ca72609",
+              "size": 3078,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".vscode",
+              "sha": "6acd11860f945cc362e4931b144b8c5d20b8d28b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".vscode/settings.json",
+              "sha": "17ab73ff79046f52aea8b3ba2df86c359bd01d28",
+              "size": 363,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "f196dc955526f253efc56161c5c1b49bdc0a4263",
+              "size": 1067,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "aa174b116d5aa47d72d1d1a335c2e258a2081722",
+              "size": 2450,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "integration_data",
+              "sha": "505c1147d8c6268905816d0b605c55a687ef5408",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "integration_data/faulty_test.py",
+              "sha": "091e663fe49f95341ab2026d90f0bbf25739bbdf",
+              "size": 104,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "integration_data/test_groups_test.py",
+              "sha": "423b85d3715b6aefe64ffe8e5eff512c5a81633f",
+              "size": 347,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "8ff8ab9b0d3288153917b5c8f37ecb021bb59aa6",
+              "size": 924,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "pytest_bisect_tests",
+              "sha": "652cfa8115696c284aee51e52b21b5542e0edd9a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_bisect_tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_bisect_tests/bisect.py",
+              "sha": "367749388db9260f1c9668f868600438759ea108",
+              "size": 860,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_bisect_tests/cli.py",
+              "sha": "7e2edcfed5fb9994f0dd77d02ff6119e36f89936",
+              "size": 1366,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_bisect_tests/pytest_plugin.py",
+              "sha": "a8e570e297773dc4eea5f5d1e2942ff5a0555a82",
+              "size": 3301,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_bisect_tests/pytest_runner.py",
+              "sha": "37ad2a1bb2fc2d2df9d64f98bbb3e11abb8f6f65",
+              "size": 2029,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.in",
+              "sha": "dba9e28efdb05346b1a7e3ca3dcce08f0d192edb",
+              "size": 48,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "1a38fdeccec6f439ccb7e5ead1445d1e09e4b4b5",
+              "size": 1939,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "606849326a4002007fd42060b51e69a19c18675c",
+              "size": 38,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "b7c721e55c6de5c48c3490eb61330bf0e140fcc6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/bisect_test.py",
+              "sha": "462d2bcec15405fc8d92fa619c81970fb7fcd99c",
+              "size": 1232,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/integration_test.py",
+              "sha": "3ce68e8fdde6ffd779ce06c1f57ca38b7ccd79c5",
+              "size": 2664,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA0YTlhNzcyOTIzZWMzOWQ4NWU2ZDRiOGZkYTY1NmFlYTY4ZGJmZjI0CnBhcmVudCA0YTAxNzBkNjk2OTUyODQ5NDkxZTJhYzFmZGEwNWY4M2Q0MTUzNDllCmF1dGhvciBKYW1lcyBGYWxjb24gPHRoZXJlYWxmYWxjb25AZ21haWwuY29tPiAxNzExMzc0ODA5IC0wNTAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTcxMTM3NDgwOSArMDEwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogd3NGY0JBQUJDQUFRQlFKbUFZSFpDUkMxYVE3dXU1VWhsQUFBblp3UUFESTl0ajlZUzJLVkEwNzhOZTJITjhSUAogZ1BxVFMxR1dVL2FMVUFSc3Y2UXY0ODlHZnc3bUhuOEtWd0RLVnZSSDlDTEc3bE05UVRjOGN2Z0MrR0plOSs5YwogWHBibFRUN3pTS3lnMmZPUzBEMS9jYnIyYWE1T1A5Z1NJdWFBUnliTVIyOWN1a2pzakpMaElSeEZQeE00dFc4awogc2pWZEdhd2wrMWtINFcrSHU0NmNvcDJGV1ZSR3hEbmVraDBUSnZWN2tLNFg1QnlNM0M0Qm82bHlNdVJCMnBHUgogTHhGK1UvS1p2Y2oxeDdyZXk0SjhrYUZjQWd2N2hkTEdLNEZIVE15N0MyQVgvL0RZc2lNYXpQS3I1KzlwNm54SwogWWZjRlgxb3pIMndGcmwzbGIycHc5Y21nVXV3VWtJMUp0TVg2ODNKdUk2djhOaU9IbWI3U0g3NExCRjYvRnM3RwogTDBmNEpIVExMTkl3TFd4WkxlMXhoNU1KV3lpWi9zWGo2dndsWDRxVHk0QXBjSGE0T0FZdnErVHc4TmRXSEYxVAogTUxTMG5RZk9nS25BbTlWNXdBNnpDdzkwczZiZWpERFBIYnF1ZHpyeG5pa2JCclZKdEV2UC9Td3VHZ21TVHREdQogY1lFYlMzWmE3YWRVV21IODBPelRlTGRHbDFvVkFubVE0d2hVYk10WGpKSjhUTzZXa3lsQ2NHamVJTlVNREVqQgogRER2cEhtYmNoRC9IOE1QRjE3bzk1cG0wcUR4Zm8zaWZuZmdmWXhlNW1WS1hCNjArY0xYdG9CSWl4Q0tiZGUvVQogMzRKSGhZdTlQYXpLSCtYbmYxUW5DVFFZV2tCTldhODBtcVdsUmhUN0NQZ2dveXJoeHNqdnNNbTJqNUxndHFTbwogcEJOU2VGM2NUL0RQR08yVXJ5SVQKID05MnNLCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKVGVzdHMgY29sbGVjdGlvbiBubyBsb25nZXIgaGFuZ3Mgb24gbG9uZyB0ZXN0cyBsaXN0ICgjNCkKCmBjaGVja19jYWxsYCBpcyBibG9ja2luZywgYW5kIGlmIHRoZSBsaXN0IG9mIGNvbGxlY3RlZCB0ZXN0cyBleGNlZWRzDQp0aGUgc3lzdGVtJ3MgcGlwZS1tYXgtc2l6ZSwgcHVzaGluZyB0byB0aGUgcGlwZSB3aWxsIGFsc28gYmxvY2sgdW50aWwNCmRhdGEgaXMgcHVsbGVkIG9mZiBvZiBpdC4gVGhpcyBtZWFucyB0aGF0IHRoZSBgY2hlY2tfY2FsbGAgY2FsbA0Kd2lsbCBuZXZlciByZXR1cm4gYW5kIGhhbmcgZm9yZXZlci4NCg0KVXNpbmcgYFBvcGVuYCBpbnN0ZWFkIGFsbG93cyB0aGUgY29kZSBhZnRlciB0aGUgc3VicHJvY2VzcyBjYWxsIHRvDQpleGVjdXRlIGltbWVkaWF0ZWx5LCBhbmQgaXQgd2lsbCBibG9jayByZWFkaW5nIHVudGlsIHRoZSBwaXBlDQpnZXRzIGNsb3NlZCBmcm9tIHRoZSBvdGhlciBlbmQu",
+      "receipt": {
+        "commit": {
+          "message": "Tests collection no longer hangs on long tests list (#4)\n\n`check_call` is blocking, and if the list of collected tests exceeds\r\nthe system's pipe-max-size, pushing to the pipe will also block until\r\ndata is pulled off of it. This means that the `check_call` call\r\nwill never return and hang forever.\r\n\r\nUsing `Popen` instead allows the code after the subprocess call to\r\nexecute immediately, and it will block reading until the pipe\r\ngets closed from the other end.",
+          "parents": [
+            {
+              "sha": "4a0170d696952849491e2ac1fda05f83d415349e"
+            }
+          ],
+          "sha": "d79e95df0b9870e4c522b7f184d5a89882546bfa",
+          "tree": {
+            "sha": "4a9a772923ec39d85e6d4b8fda656aea68dbff24"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "79ab4788c3605bac9b949ca1f8d84fe05bd09ddf3b36827c9ee9518de484ee6a",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2024 Maciej Gol\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "integration_data/faulty_test.py": "39a2fd218ea7670c585078fc3102be16208948fb8e64cad9ef8105e8e6c95171",
+          "integration_data/test_groups_test.py": "4f82ad7434976718ea873a91ee44cd5584646254400e7361b43b995faae27283",
+          "pytest_bisect_tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "pytest_bisect_tests/bisect.py": "9bc61cf039eabb9db06aadbb3f2460a660d38cffa7006a43f3348820857a31e6",
+          "pytest_bisect_tests/cli.py": "ce678f5dd538e70fc428bf1f26ccfcc4229758222ae6a4d53e5405052232132e",
+          "pytest_bisect_tests/pytest_plugin.py": "2987e4a8158f67d93147307d4eadc44a23ef631bdee3395e337f85eb1e70174f",
+          "pytest_bisect_tests/pytest_runner.py": "cb1c84997e5f25b8f612279b82061e1a140cbdc77832dbca401e738d668a51ff",
+          "setup.py": "843ac26c38a41abae578250bc0f9419194b320a0f67327d941037a4268f6cfe7",
+          "tests/bisect_test.py": "f922d9019570cdfa53672278e5b8c0af1965012be489dda20ae717595b46d60f",
+          "tests/integration_test.py": "8c0c4918a87e8d45f4081e61f9b2639d0a9321a8e7dae93e951ab57de2d8d0c1"
+        },
+        "tree": {
+          "sha": "4a9a772923ec39d85e6d4b8fda656aea68dbff24",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "0cd0ced5d041df1f35a2d61aa39e3fffe6b38c4f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "7e6fb4875d6bc097ac9a714e1d12db5124f9a2f4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/pytest.yaml",
+              "sha": "8c3b68e8e4c8b127ff11855b894f6c3976718e18",
+              "size": 645,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "68bc17f9ff2104a9d7b6777058bb4c343ca72609",
+              "size": 3078,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".vscode",
+              "sha": "6acd11860f945cc362e4931b144b8c5d20b8d28b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".vscode/settings.json",
+              "sha": "17ab73ff79046f52aea8b3ba2df86c359bd01d28",
+              "size": 363,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "f196dc955526f253efc56161c5c1b49bdc0a4263",
+              "size": 1067,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "aa174b116d5aa47d72d1d1a335c2e258a2081722",
+              "size": 2450,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "integration_data",
+              "sha": "505c1147d8c6268905816d0b605c55a687ef5408",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "integration_data/faulty_test.py",
+              "sha": "091e663fe49f95341ab2026d90f0bbf25739bbdf",
+              "size": 104,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "integration_data/test_groups_test.py",
+              "sha": "423b85d3715b6aefe64ffe8e5eff512c5a81633f",
+              "size": 347,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "8ff8ab9b0d3288153917b5c8f37ecb021bb59aa6",
+              "size": 924,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "pytest_bisect_tests",
+              "sha": "012c333720adfb49020120d1766e7b3f1aa07f21",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_bisect_tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_bisect_tests/bisect.py",
+              "sha": "367749388db9260f1c9668f868600438759ea108",
+              "size": 860,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_bisect_tests/cli.py",
+              "sha": "7e2edcfed5fb9994f0dd77d02ff6119e36f89936",
+              "size": 1366,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_bisect_tests/pytest_plugin.py",
+              "sha": "a8e570e297773dc4eea5f5d1e2942ff5a0555a82",
+              "size": 3301,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_bisect_tests/pytest_runner.py",
+              "sha": "2424f1b52ff2e54a91f5e36fca9abc9a3c0c4dd9",
+              "size": 2159,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.in",
+              "sha": "dba9e28efdb05346b1a7e3ca3dcce08f0d192edb",
+              "size": 48,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "1a38fdeccec6f439ccb7e5ead1445d1e09e4b4b5",
+              "size": 1939,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "606849326a4002007fd42060b51e69a19c18675c",
+              "size": 38,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "b7c721e55c6de5c48c3490eb61330bf0e140fcc6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/bisect_test.py",
+              "sha": "462d2bcec15405fc8d92fa619c81970fb7fcd99c",
+              "size": 1232,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/integration_test.py",
+              "sha": "3ce68e8fdde6ffd779ce06c1f57ca38b7ccd79c5",
+              "size": 2664,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

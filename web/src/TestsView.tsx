@@ -1,4 +1,10 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { RefineTests, refineActive, CoverageGaps } from "./ReviewTools";
+import {
+  decisionAt,
+  reviewStatuses,
+  type ReviewDecisions,
+} from "./review-plan";
+import { Fragment, useMemo, useLayoutEffect, useRef, useState } from "react";
 import type { Report } from "./types";
 import { Icon } from "./Icon";
 import { DiscoveryScope } from "./DiscoveryScope";
@@ -9,6 +15,7 @@ import {
   rankedPool,
   reviewLimits,
   reviewTests,
+  groupName,
   targetName,
   type TestControls,
 } from "./test-review";
@@ -23,6 +30,7 @@ const reasonIcons = {
 
 export function TestsView({
   report,
+  decisions,
   selected,
   onSelect,
   onChanges,
@@ -30,20 +38,26 @@ export function TestsView({
   setControls,
 }: {
   report: Report;
+  decisions: ReviewDecisions | null;
   selected: string | null;
   onSelect: (id: string, trigger: HTMLButtonElement) => void;
   onChanges: () => void;
   controls: TestControls;
   setControls: (controls: TestControls) => void;
 }) {
-  const visible = reviewTests(report.recommendations, controls);
+  const visible = useMemo(
+    () => reviewTests(report.recommendations, controls, decisions ?? {}),
+    [report, controls, decisions],
+  );
   const total = report.recommendations.length;
   const limits = reviewLimits.filter((limit) => Number(limit) < total);
   const hasTests = report.nodes.some(
     (node) => node.kind === "test" && !report.removed.includes(node.id),
   );
-  const ranks = new Map(
-    report.recommendations.map((r, index) => [r.symbol, index + 1]),
+  const ranks = useMemo(
+    () =>
+      new Map(report.recommendations.map((r, index) => [r.symbol, index + 1])),
+    [report],
   );
   const counts = new Map<string, number>();
   for (const r of rankedPool(report.recommendations, controls.limit)) {
@@ -56,7 +70,8 @@ export function TestsView({
     controls.limit !== "all" ||
     controls.query !== "" ||
     controls.category !== "all" ||
-    controls.sort !== "analysis";
+    controls.sort !== "analysis" ||
+    refineActive(controls);
   const selectedRow = useRef<HTMLButtonElement>(null);
   const [reveal, setReveal] = useState(0);
   useLayoutEffect(() => {
@@ -77,6 +92,7 @@ export function TestsView({
           <button className="primary" onClick={onChanges}>
             Review changed code <Icon name="arrow" />
           </button>
+          <CoverageGaps report={report} />
           <DiscoveryScope report={report} />
         </div>
       </div>
@@ -171,6 +187,12 @@ export function TestsView({
           </span>
           <span id="hidden-tests"> · {total - visible.length} hidden</span>
         </span>
+        <RefineTests
+          report={report}
+          decisions={decisions}
+          controls={controls}
+          onApply={setControls}
+        />
         <button
           className="text-button"
           disabled={!active}
@@ -247,81 +269,124 @@ export function TestsView({
             </button>
           </div>
         )}
-        {visible.map((r) => (
-          <button
-            key={r.symbol}
-            ref={selected === r.symbol ? selectedRow : undefined}
-            data-symbol={r.symbol}
-            className={`test-row ${selected === r.symbol ? "selected" : ""}`}
-            aria-pressed={selected === r.symbol}
-            onClick={(event) => onSelect(r.symbol, event.currentTarget)}
-          >
-            <span className="test-order">
-              <span className="visually-hidden">Analysis rank </span>
-              {String(ranks.get(r.symbol)).padStart(2, "0")}
-            </span>
-            <span className="test-identity">
-              <strong>{r.symbol.split("::")[1]}</strong>
-              <code>{r.symbol.split("::")[0]}</code>
-              <span className={`reason-label ${explanationCategory(r.reason)}`}>
-                <Icon name={reasonIcons[explanationCategory(r.reason)]} />
-                <span>
-                  {r.reason}
-                  {r.distance > 0 && (
-                    <>
-                      {" "}
-                      <span aria-hidden="true">→</span>{" "}
-                      <span className="visually-hidden">
-                        Changed dependency{" "}
-                      </span>
-                      <code>{targetName(r)}</code>
-                    </>
-                  )}
-                  {r.path_revision === "mixed" && (
-                    <span className="revision-badge mixed">
-                      Mixed revisions
+        {visible.map((r, index) => (
+          <Fragment key={r.symbol}>
+            {controls.group &&
+              (!index ||
+                groupName(r, controls.group) !==
+                  groupName(visible[index - 1], controls.group)) && (
+                <h3 className="test-group">{groupName(r, controls.group)}</h3>
+              )}
+            <button
+              onKeyDown={(event) => {
+                if (
+                  event.altKey ||
+                  event.ctrlKey ||
+                  event.metaKey ||
+                  event.shiftKey
+                )
+                  return;
+                const i = {
+                  ArrowDown: index + 1,
+                  ArrowUp: index - 1,
+                  Home: 0,
+                  End: visible.length - 1,
+                }[event.key];
+                if (i !== undefined && i >= 0 && i < visible.length) {
+                  event.preventDefault();
+                  event.currentTarget
+                    .closest(".test-list")
+                    ?.querySelectorAll<HTMLButtonElement>(".test-row")
+                    [i]?.focus();
+                }
+              }}
+              ref={selected === r.symbol ? selectedRow : undefined}
+              data-symbol={r.symbol}
+              className={`test-row ${selected === r.symbol ? "selected" : ""}`}
+              aria-pressed={selected === r.symbol}
+              onClick={(event) => onSelect(r.symbol, event.currentTarget)}
+            >
+              <span className="test-order">
+                <span className="visually-hidden">Analysis rank </span>
+                {String(ranks.get(r.symbol)).padStart(2, "0")}
+              </span>
+              <span className="test-identity">
+                <strong>{r.symbol.split("::")[1]}</strong>
+                <code>{r.symbol.split("::")[0]}</code>
+                {decisions &&
+                  decisionAt(decisions, ranks.get(r.symbol)! - 1) !==
+                    "pending" && (
+                    <span className="plan-status">
+                      {
+                        reviewStatuses[
+                          decisionAt(decisions, ranks.get(r.symbol)! - 1)
+                        ]
+                      }
                     </span>
                   )}
-                </span>
-              </span>
-              {controls.trails && (
-                <span className="inline-trail">
+                <span
+                  className={`reason-label ${explanationCategory(r.reason)}`}
+                >
+                  <Icon name={reasonIcons[explanationCategory(r.reason)]} />
                   <span>
-                    {r.path_revision === "mixed"
-                      ? "Incomplete across revisions"
-                      : {
-                          resolved:
-                            "A call chain connects this test to the edit.",
-                          fixture: "The requested fixture depends on the edit.",
-                          conservative:
-                            "An import connects the files. Execution remains unproven.",
-                          changed: "The test definition changed.",
-                          other:
-                            "Check the source before relying on this path.",
-                        }[explanationCategory(r.reason)]}
+                    {r.reason}
+                    {r.distance > 0 && (
+                      <>
+                        {" "}
+                        <span aria-hidden="true">→</span>{" "}
+                        <span className="visually-hidden">
+                          Changed dependency{" "}
+                        </span>
+                        <code>{targetName(r)}</code>
+                      </>
+                    )}
+                    {r.path_revision === "mixed" && (
+                      <span className="revision-badge mixed">
+                        Mixed revisions
+                      </span>
+                    )}
                   </span>
-                  {r.evidence_path.length > 1 && (
-                    <code>
-                      {r.evidence_path
-                        .map((id) => {
-                          const [path, name] = id.split("::");
-                          return name === "<module>" ? path : name;
-                        })
-                        .join(" → ")}
-                    </code>
-                  )}
                 </span>
-              )}
-            </span>
-            <span className="test-priority">
-              <b>{r.score}</b>
-              <small>Heuristic</small>
-              <Icon name="arrow" />
-            </span>
-          </button>
+                {controls.trails && (
+                  <span className="inline-trail">
+                    <span>
+                      {r.path_revision === "mixed"
+                        ? "Incomplete across revisions"
+                        : {
+                            resolved:
+                              "A call chain connects this test to the edit.",
+                            fixture:
+                              "The requested fixture depends on the edit.",
+                            conservative:
+                              "An import connects the files. Execution remains unproven.",
+                            changed: "The test definition changed.",
+                            other:
+                              "Check the source before relying on this path.",
+                          }[explanationCategory(r.reason)]}
+                    </span>
+                    {r.evidence_path.length > 1 && (
+                      <code>
+                        {r.evidence_path
+                          .map((id) => {
+                            const [path, name] = id.split("::");
+                            return name === "<module>" ? path : name;
+                          })
+                          .join(" → ")}
+                      </code>
+                    )}
+                  </span>
+                )}
+              </span>
+              <span className="test-priority">
+                <b>{r.score}</b>
+                <small>Heuristic</small>
+                <Icon name="arrow" />
+              </span>
+            </button>
+          </Fragment>
         ))}
         <p className="list-note">
-          Export always includes all {report.recommendations.length}{" "}
+          Export report includes all {report.recommendations.length}{" "}
           recommendations in analysis order.
         </p>
         <DiscoveryScope report={report} />

@@ -42,6 +42,7 @@ export type ComparisonDetail = {
   edges: DependencyEdge[];
   operations: Record<"base" | "head", Record<string, Location>>;
   atlas?: import("./atlas-comparison").AtlasProof;
+  routes?: import("./horizon-comparison").Routes;
   scenario?: import("./atlas-comparison").InheritedScenario;
   lifecycle?: import("./lifecycle-comparison").Trace;
   unavailable?: boolean;
@@ -74,6 +75,9 @@ export type Comparison = Record<Side, string> & {
     population: string;
     lifecycle?: boolean;
     atlas?: boolean;
+    horizon?: boolean;
+    questions?: import("./atlas-comparison").Step[];
+    coverage?: string | null;
     inputs_sha256: string;
     base: string;
     head: string;

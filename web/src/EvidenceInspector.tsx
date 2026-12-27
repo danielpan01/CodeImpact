@@ -7,6 +7,7 @@ import type {
 } from "./types";
 import { explanationCategory } from "./test-review";
 import { EdgeEvidence, PathRevision } from "./Evidence";
+import { References } from "./ReviewTools";
 import { Icon } from "./Icon";
 
 function lines(range: SourceRange | null) {
@@ -178,6 +179,7 @@ export function EvidenceInspector({
                 >
                   <Icon name="map" /> Focus path in Map
                 </button>
+                <References report={report} test={recommendation} />
                 <h4 className="trail-heading">
                   Dependency trail{" "}
                   <small>

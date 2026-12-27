@@ -67,6 +67,12 @@ export const historical = {
 };
 export type InheritedScenario = keyof typeof historical;
 export const scenarios = {
+  "pytest-installed-v1":
+    "CPython 3.11.9, pytest 7.4.4 and pluggy 1.3.0. The only pytest11 entry in the captured metadata must be installed from that revision and active in both isolated sessions. No competing plugins or configuration.",
+  "pytest-nested-v1":
+    "CPython 3.11.9, pytest 7.4.4 and pluggy 1.3.0. Select one synchronous test. Load the named module once, with autoload disabled. Assume isolated in-process pytester sessions and successful temporary file operations.",
+  "pydantic-v2-construction-v1":
+    "Conditional on ordinary Pydantic 2 model construction and availability of the recorded dependencies in both revisions.",
   "flask-registration-v1":
     "Flask 2.2.5 and pytest 7.4.4, no autoload or coverage options. Earlier siblings are already loaded. A local template requires PyYAML 6.0.2. Registration does not establish a request.",
   "drf-fields-v1":
@@ -110,7 +116,11 @@ const col = (x: unknown): x is number =>
   typeof x === "number" && Number.isSafeInteger(x) && x >= 0 && x <= 200000;
 const encoder = new TextEncoder();
 
-function parseStep(raw: unknown, previous: boolean, exact: boolean): Step {
+export function parseStep(
+  raw: unknown,
+  previous: boolean,
+  exact: boolean,
+): Step {
   check(
     fields(raw, ["phase", "symbol", "site", "snippet", "detail"]) &&
       symbol(raw.symbol) &&
@@ -149,7 +159,7 @@ function parseStep(raw: unknown, previous: boolean, exact: boolean): Step {
   };
 }
 
-function parseSites(
+export function parseSites(
   study: Record<string, unknown>,
   locate: ReturnType<typeof locations>,
 ) {
@@ -264,7 +274,7 @@ function parseSites(
   return { proof, inside, complete, targets, used };
 }
 
-function detail(
+export function detail(
   reference: ComparisonDetail,
   rank: number | null,
   proof: AtlasProof | null,
@@ -296,7 +306,7 @@ function detail(
   };
 }
 
-function project(
+export function project(
   rows: ComparisonRow[],
   pool: Comparison["pool"],
   budget: Comparison["budget"],

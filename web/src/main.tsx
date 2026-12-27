@@ -10,6 +10,7 @@ import {
 import { createRoot } from "react-dom/client";
 import "@xyflow/react/dist/style.css";
 import "./style.css";
+import "./review-tools.css";
 import type { Report } from "./types";
 import { AnalysisError, getReport } from "./api";
 import { Icon } from "./Icon";
@@ -22,7 +23,7 @@ import { ChangesView } from "./ChangesView";
 import { EvidenceInspector } from "./EvidenceInspector";
 import { AnalysisDiagnostics } from "./AnalysisDiagnostics";
 import { ReviewPlan } from "./ReviewPlan";
-import { downloadFile } from "./review-plan";
+import { downloadFile, type ReviewDecisions } from "./review-plan";
 import { defaultTestControls } from "./test-review";
 import type { Viewport } from "@xyflow/react";
 import { useTheme } from "./theme";
@@ -124,6 +125,7 @@ function App() {
     return () => controller.abort();
   }, []);
   const [origin, setOrigin] = useState<ReportOrigin>({ kind: "demo" });
+  const [decisions, setDecisions] = useState<ReviewDecisions | null>(null);
   const [reportSession, setReportSession] = useState(0);
   const [fileError, setFileError] = useState("");
   const [openingFile, setOpeningFile] = useState(false);
@@ -140,6 +142,7 @@ function App() {
   const [errorKind, setErrorKind] = useState<AnalysisError["kind"]>("response");
   const [retrySnapshot, setRetrySnapshot] = useState<unknown>(undefined);
   const [snapshotError, setSnapshotError] = useState(false);
+  const [syntaxError, setSyntaxError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<View>("tests");
   const [inputOpen, setInputOpen] = useState(true);
@@ -257,6 +260,7 @@ function App() {
   }, []);
 
   function activateReport(next: Report, origin: ReportOrigin) {
+    setDecisions(null);
     setReport(next);
     setOrigin(origin);
     setReportSession((session) => session + 1);
@@ -310,11 +314,10 @@ function App() {
     setFileError("");
     setErrorKind("response");
     setSnapshotError(body !== undefined);
+    setSyntaxError(false);
     setRetrySnapshot(body);
-    setReport(null);
-    setSelected(null);
-    setSelectedChange(null);
-    setEvidenceOpen(false);
+    // Keep the current report, selection and any in-memory plan until the
+    // replacement succeeds. Activation is the sole reset point.
     setInputOpen(true);
     setRetryPR(githubUrl ?? null);
     try {
@@ -351,24 +354,32 @@ function App() {
     setInputOpen(true);
     setRetrySnapshot(undefined);
     setSnapshotError(true);
+    setSyntaxError(false);
     try {
       if (file.size > 6_000_000) throw new Error("Snapshot file exceeds 6 MB.");
       let body: unknown;
       try {
-        body = JSON.parse(await file.text());
-      } catch {
+        body = JSON.parse(
+          new TextDecoder("utf-8", { fatal: true }).decode(
+            await file.arrayBuffer(),
+          ),
+        );
+      } catch (error) {
+        if (error instanceof SyntaxError) {
+          if (version === requestVersion.current) setSyntaxError(true);
+          throw new Error(
+            "This file is not valid JSON. Choose a pair with base.files and head.files objects, or use Retry demo for a working example.",
+          );
+        }
         throw new Error(
-          "This file is not valid JSON. Choose a snapshot pair with base.files and head.files objects.",
+          "This file is not valid JSON. Use UTF-8 encoding. Choose a snapshot pair with base.files and head.files objects.",
         );
       }
       if (version === requestVersion.current) await load(body);
     } catch (e) {
       if (version !== requestVersion.current) return;
-      setReport(null);
-      setSelected(null);
-      setSelectedChange(null);
+      // Reading failed locally, so the existing report and review are still valid.
       setRetryPR(null);
-      setEvidenceOpen(false);
       setError(e instanceof Error ? e.message : "Invalid JSON");
       setErrorKind("input");
       setFocusRequest({ target: "error" });
@@ -434,6 +445,14 @@ function App() {
       "application/json",
     );
   }
+  function closeInput() {
+    setInputOpen(false);
+    setFileError("");
+    setError("");
+    setRetrySnapshot(undefined);
+    setRetryPR(null);
+    newAnalysis.current?.focus();
+  }
   return (
     <div className="app-shell">
       <a className="skip-link" href="#review-workspace">
@@ -445,48 +464,52 @@ function App() {
         accessRequired={accessRequired}
       />
       <main>
-        <div className="workspace-bar">
-          <span>
-            Workspace <span className="separator">/</span>{" "}
-            <strong>Change analysis</strong>
-          </span>
-          <div className="actions">
-            <button
-              className="secondary"
-              ref={newAnalysis}
-              disabled={busy || !report}
-              aria-expanded={inputOpen}
-              aria-controls="analysis-entry"
-              onClick={() => {
-                setInputOpen(true);
-                setFocusRequest({ target: "input" });
-              }}
-            >
-              <Icon name="plus" /> New analysis
-            </button>
-            {report && (
-              <ReviewPlan
-                key={reportSession}
-                report={report}
-                onInspect={(id) => {
-                  changeView("tests");
-                  showEvidence(id, true);
-                }}
-              />
-            )}
-            <div className="export-action">
+        {(report || busy || error) && (
+          <div className="workspace-bar">
+            <span>
+              Workspace <span className="separator">/</span>{" "}
+              <strong>Change analysis</strong>
+            </span>
+            <div className="actions">
               <button
                 className="secondary"
-                onClick={download}
-                disabled={!report || busy}
-                aria-describedby="export-notice"
+                ref={newAnalysis}
+                disabled={busy || !report}
+                aria-expanded={inputOpen}
+                aria-controls="analysis-entry"
+                onClick={() => {
+                  setInputOpen(true);
+                  setFocusRequest({ target: "input" });
+                }}
               >
-                <Icon name="download" /> Export report
+                <Icon name="plus" /> New analysis
               </button>
-              <small id="export-notice">Export includes source code</small>
+              {report && (
+                <ReviewPlan
+                  disabled={busy}
+                  onProgress={setDecisions}
+                  key={reportSession}
+                  report={report}
+                  onInspect={(id) => {
+                    changeView("tests");
+                    showEvidence(id, true);
+                  }}
+                />
+              )}
+              <div className="export-action">
+                <button
+                  className="secondary"
+                  onClick={download}
+                  disabled={!report || busy || !!error}
+                  aria-describedby="export-notice"
+                >
+                  <Icon name="download" /> Export report
+                </button>
+                <small id="export-notice">Export includes source code</small>
+              </div>
             </div>
           </div>
-        </div>
+        )}
         {busy && !openingFile && (
           <div
             role="status"
@@ -523,6 +546,12 @@ function App() {
                 }
               </strong>
               <p>{error}</p>
+              {report && (
+                <p>
+                  Your previous report is still open. Close the analysis input
+                  to resume exporting it.
+                </p>
+              )}
             </div>
             <div className="recovery-actions">
               <button
@@ -536,17 +565,21 @@ function App() {
               >
                 {snapshotError ? "Choose a snapshot" : "Edit PR URL"}
               </button>
-              <button
-                className="secondary"
-                disabled={busy}
-                onClick={() => void load(retrySnapshot, retryPR ?? undefined)}
-              >
-                {retryPR
-                  ? "Retry GitHub PR"
-                  : retrySnapshot !== undefined
-                    ? "Retry snapshots"
-                    : "Retry demo"}
-              </button>
+              {(!snapshotError ||
+                syntaxError ||
+                retrySnapshot !== undefined) && (
+                <button
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() => void load(retrySnapshot, retryPR ?? undefined)}
+                >
+                  {retryPR
+                    ? "Retry GitHub PR"
+                    : retrySnapshot !== undefined
+                      ? "Retry snapshots"
+                      : "Retry demo"}
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -555,11 +588,7 @@ function App() {
           hidden={!inputOpen}
           aria-busy={busy}
           onKeyDown={(event) => {
-            if (event.key === "Escape" && report && !busy) {
-              setInputOpen(false);
-              setFileError("");
-              newAnalysis.current?.focus();
-            }
+            if (event.key === "Escape" && report && !busy) closeInput();
           }}
         >
           <AnalysisInput
@@ -578,20 +607,21 @@ function App() {
             accessRequired={accessRequired}
             accessKey={accessKey}
             setAccessKey={setAccessKey}
-            onClose={
-              report
-                ? () => {
-                    setInputOpen(false);
-                    setFileError("");
-                    newAnalysis.current?.focus();
-                  }
-                : undefined
-            }
+            onClose={report ? closeInput : undefined}
           />
         </div>
         {report ? (
-          <div>
-            <ReportContext report={report} origin={origin} />
+          <div hidden={busy && !openingFile}>
+            <ReportContext
+              report={report}
+              origin={origin}
+              decisions={decisions}
+              onFilter={(category) => {
+                setTestControls({ ...testControls, category });
+                changeView("tests");
+                setFocusRequest({ target: "explorer" });
+              }}
+            />
             <div className="workspace-nav" id="review-workspace">
               <nav className="view-toggle" aria-label="Explorer view">
                 {(
@@ -698,6 +728,7 @@ function App() {
                 </div>
                 {view === "tests" ? (
                   <TestsView
+                    decisions={decisions}
                     controls={testControls}
                     setControls={setTestControls}
                     report={report}

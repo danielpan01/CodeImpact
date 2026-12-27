@@ -1,0 +1,590 @@
+{
+  "change_url": "https://github.com/vdmit11/sentinel-value/commit/686b263287e2be6e13dc3f25b2a0f3fba232cab4",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_sentinel_value.py::test__SentinelValueSubclass_is_pickleable",
+        "tests/test_sentinel_value.py::test__SentinelValue__is_falsy",
+        "tests/test_sentinel_value.py::test__SentinelValue__remains_singleton__when_copied",
+        "tests/test_sentinel_value.py::test__SentinelValue__str_and_repr",
+        "tests/test_sentinel_value.py::test__SentinelValue_can_change_class_on_the_fly",
+        "tests/test_sentinel_value.py::test__SentinelValue_creates_new_instance_only_once_per_name",
+        "tests/test_sentinel_value.py::test__SentinelValue_is_pickleable",
+        "tests/test_sentinel_value.py::test__instance_produced_by_sentinel_function__is_picklable",
+        "tests/test_sentinel_value.py::test__sentinel__can_be_called_multiple_times",
+        "tests/test_sentinel_value.py::test__sentinel__creates_subclass_of_SentinelValue",
+        "tests/test_sentinel_value.py::test__sentinel__custom_repr",
+        "tests/test_sentinel_value.py::test__sentinel__throws_error_if_call_stack_not_available"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 12,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_sentinel_value.py::test__SentinelValueSubclass_is_pickleable",
+        "tests/test_sentinel_value.py::test__SentinelValue__is_falsy",
+        "tests/test_sentinel_value.py::test__SentinelValue__remains_singleton__when_copied",
+        "tests/test_sentinel_value.py::test__SentinelValue__str_and_repr",
+        "tests/test_sentinel_value.py::test__SentinelValue_can_change_class_on_the_fly",
+        "tests/test_sentinel_value.py::test__SentinelValue_creates_new_instance_only_once_per_name",
+        "tests/test_sentinel_value.py::test__SentinelValue_is_pickleable",
+        "tests/test_sentinel_value.py::test__instance_produced_by_sentinel_function__is_picklable",
+        "tests/test_sentinel_value.py::test__sentinel__can_be_called_multiple_times",
+        "tests/test_sentinel_value.py::test__sentinel__creates_subclass_of_SentinelValue",
+        "tests/test_sentinel_value.py::test__sentinel__custom_repr",
+        "tests/test_sentinel_value.py::test__sentinel__throws_error_if_call_stack_not_available"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 12,
+      "unparseable_files": []
+    }
+  },
+  "id": "horizon_037",
+  "inputs": {
+    "base": {
+      "files": {
+        "docs/conf.py": "# Configuration file for the Sphinx documentation builder.\n#\n# This file only contains a selection of the most common options. For a full\n# list see the documentation:\n# https://www.sphinx-doc.org/en/master/usage/configuration.html\n\n# -- Path setup --------------------------------------------------------------\n\n# If extensions (or modules to document with autodoc) are in another directory,\n# add these directories to sys.path here. If the directory is relative to the\n# documentation root, use os.path.abspath to make it absolute, like shown here.\n#\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(\"../\"))\n\n\n# -- Project information -----------------------------------------------------\n\nproject = \"sentinel-value\"\ncopyright = \"2021, Dmitry Vasilyanov\"  # pylint: disable=redefined-builtin\nauthor = \"Dmitry Vasilyanov\"\n\n\n# -- General configuration ---------------------------------------------------\n\n# Add any paths that contain templates here, relative to this directory.\ntemplates_path = [\"_templates\"]\n\n# List of patterns, relative to source directory, that match files and\n# directories to ignore when looking for source files.\n# This pattern also affects html_static_path and html_extra_path.\nexclude_patterns = [\"_build\", \"Thumbs.db\", \".DS_Store\"]\n\n# Don't add module names to functions/classes.\nadd_module_names = False\npython_use_unqualified_type_names = True\n\n# Add any Sphinx extension module names here, as strings. They can be\n# extensions coming with Sphinx (named 'sphinx.ext.*') or your custom\n# ones.\nextensions = [\n    \"sphinx_copybutton\",\n    \"sphinx_toggleprompt\",\n    \"sphinx.ext.autodoc\",\n    \"sphinx.ext.autosummary\",\n    \"sphinx.ext.viewcode\",\n    \"sphinx.ext.intersphinx\",\n]\n\nautodoc_default_options = {\n    \"members\": True,\n    \"member-order\": \"bysource\",\n    \"special-members\": \"__bool__,__call__,__init__,__new__,__repr__\",\n}\n\n# Remove type hints from function signatures (and instead put them to function description).\nautodoc_typehints = \"description\"\n\n# Don't evaluate default values for function parameters.\n# This way they usually look nicer in the docs.\nautodoc_preserve_defaults = True\n\n# Don't generate files when using sphinx.ext.autosummary\n# I just don't use this feature (that enabled by default).\nautosummary_generate = False\n\n\n# Configure sphinx_copybutton extensions to work with Python doctest code snippets\ncopybutton_prompt_text = r\">>> |\\.\\.\\. | $\"\ncopybutton_prompt_is_regexp = True\ncopybutton_remove_prompts = True\ncopybutton_only_copy_prompt_lines = False\n\n# Shift '>>>' button away from corner, otherwise it conflicts with sphinx_copybutton\ntoggleprompt_offset_right = 40\n\n# Allow links to standard Python docs and other documentation sites.\nintersphinx_mapping = {\"python\": (\"https://docs.python.org/3\", None)}\n\n\n# -- Options for HTML output -------------------------------------------------\n\n# The theme to use for HTML and HTML Help pages.  See the documentation for\n# a list of builtin themes.\n#\nhtml_theme = \"sphinx_rtd_theme\"\n\n# Add any paths that contain custom static files (such as style sheets) here,\n# relative to this directory. They are copied after the builtin static files,\n# so a file named \"default.css\" will overwrite the builtin \"default.css\".\nhtml_static_path = [\"_static\"]\n",
+        "sentinel_value/__init__.py": "from .sentinel_value import SentinelValue, sentinel, sentinel_value_instances\n\n__all__ = (\n    \"SentinelValue\",\n    \"sentinel\",\n    \"sentinel_value_instances\",\n)\n",
+        "sentinel_value/sentinel_value.py": "import inspect\nimport sys\nimport threading\nfrom typing import Dict, Optional, Type\n\n\nclass SentinelValue:\n    \"\"\"Class for special unique placeholder objects, akin to :data:`None` and :data:`Ellipsis`.\n\n    Useful for distinguishing \"value is not set\" and \"value is set to None\" cases\n    as shown in this example::\n\n        >>> NOT_SET = SentinelValue(\"NOT_SET\", __name__)\n\n        >>> value = getattr(object, \"some_attribute\", NOT_SET)\n        >>> if value is NOT_SET:\n        ...    print('attribute is not set')\n        attribute is not set\n\n    If you need a separate type (for use with :mod:`typing` or :func:`functools.singledispatch`),\n    then you can create a subclass::\n\n        >>> from typing import Union\n\n        >>> class Missing(SentinelValue):\n        ...     pass\n\n        >>> MISSING = Missing(\"Missing\", __name__)\n\n        # Here is how the Missing class can be used for type hinting.\n        >>> value: Union[str, None, Missing] = getattr(object, \"some_attribute\", MISSING)\n        >>> if value is MISSING:\n        ...    print(\"value is missing\")\n        value is missing\n    \"\"\"\n\n    def __init__(self, instance_name: str, module_name: str) -> None:\n        \"\"\"Initialize :class:`SentinelValue` object.\n\n        :param instance_name: name of Python variable that points to the sentinel value.\n        :param module_name: name of Python module that hosts the sentinel value.\n                            In the majority of cases you should pass ``__name__`` here.\n        \"\"\"\n        self.instance_name = instance_name\n        self.module_name = module_name\n        self.qualified_name = self._compose_qualified_name(instance_name, module_name)\n\n        super().__init__()\n\n    def __new__(cls, instance_name, module_name):\n        \"\"\"Create 1 instance of SentinelValue per name.\n\n        Usually, when you call a class, you expect to get a new instance on each call.\n\n        This is not true for the :class:`SentinelValue` class, that overrides :meth:`object.__new__`\n        method to alter the way new instances are created.\n\n        The overriden :meth:`SentinelValue.__new__` method constructs 1 unique instance per name,\n        then saves it in the global registry called :data:`sentinel_value_instances`,\n        and then next time it returns an already existing object.\n\n        That is, if you call :class:`SentinelValue` multiple times with the same arguments,\n        you get the *exactly same* instance, check this out::\n\n          >>> MISSING1 = SentinelValue(\"MISSING\", __name__)\n          >>> MISSING2 = SentinelValue(\"MISSING\", __name__)\n\n          >>> MISSING1 is MISSING2\n          True\n\n        That guarantees that for each name, there is only 1 unique sentinel object.\n\n        This is needed for 2 things:\n\n        1. :mod:`pickle` - when a sentinel value is pickled/un-pickled,\n           you get the same instance (not a copy).\n\n        2. Hot code reloading\n\n           Many IDEs can re-load individual modules on the fly, without re-starting\n           the whole Python process. So this uniqueness trick allows to avoid duplicate instances\n           that would  appear if the module (containing sentinel value definition) is re-loaded.\n\n           This is also nice when working with a Python shell.\n           You can re-send ``SentinelValue()`` calls over and over again to the shell,\n           and that wouldn't break your code (that already references the instance).\n\n        \"\"\"\n        qualified_name = cls._compose_qualified_name(instance_name, module_name)\n\n        # The create-if-not-exists kind operation has to be protected with a lock.\n        #\n        # Otherwise, two (or more) concurrent threads will both see that a sentinel value\n        # doensn't exist yet, both will create a new instance, and thus you get a duplicate.\n        #\n        # Well, of course, there is GIL (Global Interpreted Lock), that, in theory,\n        # should protect us as long as we're not doing any I/O, but, there are no guarantees\n        # about the GIL, and who knows what would # happen in the future.\n        #\n        # So let's just not rely on GIL, and just use 1 custom lock here,\n        # that guarantees that a new object is really created only once.\n        with sentinel_create_lock:\n            # Check if the instance already exists in the global registry.\n            existing_instance = sentinel_value_instances.get(qualified_name)\n            if existing_instance is not None:\n                # Change class on the fly. This is needed hot live code reloading features.\n                # That is, if a subclass of SentinelValue was re-defined,\n                # then we want to switch to the new class (but still use the old instance).\n                # A bit hacky, but works.\n                if existing_instance.__class__ is not cls:\n                    existing_instance.__class__ = cls\n                return existing_instance\n\n            # Ok, no existing instance.\n            # Then create a new one, and put it to the global registry.\n            new_instance = super().__new__(cls)\n            sentinel_value_instances[qualified_name] = new_instance\n            return new_instance\n\n    def __getnewargs__(self):\n        # Get arguments for the __new__ method.\n        # This is needed for pickle serialization.\n        # In combination with magic in the overriden __new__() method above,\n        # that allows to avoid constructing duplicates when un-pickling the object.\n        return (self.instance_name, self.module_name)\n\n    @staticmethod\n    def _compose_qualified_name(instance_name: str, module_name: str) -> str:\n        return module_name + \".\" + instance_name\n\n    def __repr__(self):\n        \"\"\"Provide :func:`repr` for :class:`SentinelValue`.\n\n        By default, looks like this::\n\n            <MISSING>\n\n        You're free to override it in a subclass if you want to customize it.\n        \"\"\"\n        return \"<\" + self.instance_name + \">\"\n\n    @staticmethod\n    def __bool__():\n        \"\"\"Return False when :class:`SentinelValue` is treated as :func:`bool`.\n\n        Sentinel values are always falsy.\n\n        This is done because most sentinel objects are \"no value\" kind of objects\n        (they're like ``None``, but just not the ``None`` object).\n\n        So it is often handy to do ``if not value`` to check if there is no value\n        (like if an attribute is set to ``None``, or not set at all)::\n\n           >>> NOT_SET = SentinelValue(\"NOT_SET\", __name__)\n\n           >>> value = getattr(object, \"foobar\", NOT_SET)\n\n           # Is the value None, or empty, or not set at all?\n           >>> if not value:\n           ...    print(\"no value\")\n           no value\n\n        If this doesn't fit your case, you can override this method in a subclass.\n        \"\"\"\n        return False\n\n\nsentinel_value_instances: Dict[str, SentinelValue] = {}\n\"\"\"Dictionary that contains all instances of SentinelValue (and its subclasses).\n\nThis dictionary looks like this::\n\n  {\n      \"package1.module1.MISSING\": SentinelValue(\"MISSING\", module_name=\"package1.module1.MISSING\"),\n      \"package2.module2.MISSING\": SentinelValue(\"MISSING\", module_name=\"package2.module2.MISSING\"),\n      \"package2.module2.ABSENT\": SentinelValue(\"ABSENT\", module_name=\"package2.module2.ABSENT\"),\n  }\n\nWhen a :class:`SentinelValue` object is instanciated, it registers itself in this dictionary\n(and throws an error if already registered). This is needed to ensure that, for each name,\nthere exists only 1 unique :class:`SentinelValue` object.\n\"\"\"\n\n\nsentinel_create_lock = threading.Lock()\n\"\"\"A lock that prevents race conditions when creating new :class:`SentinelValue` objects.\n\nProblem: when you start multiple threads, they may try to create sentinel objects concurrently.\nIf you're lucky enough, you get duplicate :class:`SentinelValue` instances,\nwhich is highly undesirable.\n\nThis :data:`sentinel_create_lock` helps to protect against such race conditions.\n\nThe lock is acquired whenever a new :class:`SentienlValue` object is created.\nSo, when multiple threads try to create sentinel objects, then they're executed in sequence,\nand the 1st thread really creates a new instance, and other threads will get the already\nexisting instance.\n\"\"\"\n\n\ndef sentinel(\n    instance_name: str,\n    repr: Optional[str] = None,\n) -> SentinelValue:\n    \"\"\"Create an unique sentinel object.\n\n    Implementation of PEP 661\n    https://www.python.org/dev/peps/pep-0661/\n\n        >>> MISSING = sentinel(\"MISSING\")\n\n        >>> value = getattr(object, \"value\", MISSING)\n\n        >>> if value is MISSING:\n        ...     print(\"value is not set\")\n        value is not set\n\n    :param instance_name: Name of Python variable that points to the sentinel object.\n                          Needed for serialization (like :mod:`pickle`) and also nice :func:`repr`.\n\n    :param repr: Any custom string that will be returned by func:`repr`.\n                 By default, composed as ``{module_name}.{instance_name}``.\n    \"\"\"\n    # pylint: disable=redefined-builtin\n\n    module_name = _get_caller_module_name()\n    assert module_name\n\n    SentinelValueSubclass = _create_sentinel_value_subclass(instance_name, module_name)\n\n    if repr:\n        SentinelValueSubclass.__repr__ = lambda self: repr  # type: ignore\n\n    return SentinelValueSubclass(instance_name, module_name)\n\n\ndef _get_caller_module_name() -> Optional[str]:\n    # Walk over the call stack, and stop as soon as we leave this (sentinel_value) module.\n    frame = inspect.currentframe()\n    while frame:\n        module_name: str = frame.f_globals[\"__name__\"]\n\n        if module_name != __name__:\n            return module_name\n\n        frame = frame.f_back\n\n    # Normally the code should never reach this point.\n    # It may be only the case when stack inspectio is not available\n    # (on some alternative Python implementation, like maybe Jython)\n    return None\n\n\ndef _create_sentinel_value_subclass(instance_name: str, module_name: str) -> Type[SentinelValue]:\n    module = sys.modules[module_name]\n\n    # Genarate class name from variable name.\n    # E.g.: MISSING -> _sentinel_type_MISSING\n    class_name = \"_sentinel_type_\" + instance_name.replace(\".\", \"_\")\n\n    # Class should be created only once, so first check if it was already created.\n    if hasattr(module, class_name):\n        existing_class: Type[SentinelValue] = getattr(module, class_name)\n        assert issubclass(existing_class, SentinelValue)\n        return existing_class\n\n    # Create a new subclass of SentinelValue.\n    SentinelValueSubclass = type(class_name, (SentinelValue,), {})\n\n    # Bind class with the module.\n    # That modifies module's globals, so the class really becomes a member of the module,\n    # indistinguishable from classes that you define in the code.\n    setattr(module, class_name, SentinelValueSubclass)\n    SentinelValueSubclass.__module__ = module_name\n\n    return SentinelValueSubclass\n",
+        "tests/test_sentinel_value.py": "import pickle\nfrom copy import copy, deepcopy\nfrom unittest import mock\n\nimport pytest\n\nfrom sentinel_value import SentinelValue, sentinel, sentinel_value_instances\n\n\n@pytest.fixture(autouse=True)\ndef cleanup_sentinel_value_instances_after_each_test():\n    yield\n    sentinel_value_instances.clear()\n\n\ndef test__SentinelValue__str_and_repr():\n    MISSING = SentinelValue(\"MISSING\", \"some.module2\")\n    assert str(MISSING) == \"<MISSING>\"\n    assert repr(MISSING) == \"<MISSING>\"\n\n\ndef test__SentinelValue__is_falsy():\n    MISSING = SentinelValue(\"MISSING\", \"some.module3\")\n    assert not bool(MISSING)\n\n\ndef test__SentinelValue_creates_new_instance_only_once_per_name():\n    MISSING = SentinelValue(\"MISSING\", \"some.module\")\n\n    MISSING_duplicate = SentinelValue(\"MISSING\", \"some.module\")\n    assert MISSING is MISSING_duplicate\n\n    MISSING2 = SentinelValue(\"MISSING2\", \"some.module\")\n    assert MISSING is not MISSING2\n\n    MISSING_in_other_module = SentinelValue(\"MISSING\", \"some.module2\")\n    assert MISSING is not MISSING_in_other_module\n\n\ndef test__SentinelValue_can_change_class_on_the_fly():\n    MISSING = SentinelValue(\"MISSING\", __name__)\n    assert MISSING.__class__ is SentinelValue\n\n    class Missing(SentinelValue):\n        pass\n\n    MISSING_redefined = Missing(\"MISSING\", __name__)\n\n    assert MISSING_redefined is MISSING\n    assert MISSING_redefined.__class__ is Missing\n\n\ndef test__SentinelValue_is_pickleable():\n    MISSING = SentinelValue(\"MISSING\", __name__)\n    MISSING_unpickled = pickle.loads(pickle.dumps(MISSING))\n    assert MISSING_unpickled is MISSING\n\n\nclass NoValue(SentinelValue):\n    pass\n\n\ndef test__SentinelValueSubclass_is_pickleable():\n    NO_VALUE = NoValue(\"NO_VALUE\", __name__)\n    NO_VALUE_unpickled = pickle.loads(pickle.dumps(NO_VALUE))\n    assert NO_VALUE_unpickled is NO_VALUE\n\n\ndef test__SentinelValue__remains_singleton__when_copied():\n    class Missing(SentinelValue):\n        pass\n\n    DELETED = Missing(\"DELETED\", __name__)\n    NEVER_SET = Missing(\"NEVER_SET\", __name__)\n\n    DELETED_copy = copy(DELETED)\n    assert DELETED_copy is DELETED\n\n    dct = {\"value1\": DELETED, \"value2\": NEVER_SET}\n    dct_copy = deepcopy(dct)\n\n    assert dct_copy[\"value1\"] is DELETED\n    assert dct_copy[\"value2\"] is NEVER_SET\n\n\ndef test__instance_produced_by_sentinel_function__is_picklable():\n    NOT_GIVEN = sentinel(\"NOT_GIVEN\")\n    NOT_GIVEN_unpickled = pickle.loads(pickle.dumps(NOT_GIVEN))\n    assert NOT_GIVEN_unpickled is NOT_GIVEN\n\n\ndef test__sentinel__custom_repr():\n    MISSING1 = sentinel(\"MISSING1\")\n    assert repr(MISSING1) == \"<MISSING1>\"\n\n    MISSING2 = sentinel(\"MISSING2\", repr=\"my.module.MISSING2\")\n    assert repr(MISSING2) == \"my.module.MISSING2\"\n\n\ndef test__sentinel__can_be_called_multiple_times():\n    MISSING = sentinel(\"MISSING\")\n    MISSING_duplicate = sentinel(\"MISSING\")\n\n    assert MISSING_duplicate is MISSING\n\n\n@mock.patch(\"inspect.currentframe\")\ndef test__sentinel__throws_error_if_call_stack_not_available(currentframe_mock):\n    currentframe_mock.return_value = None\n\n    with pytest.raises(AssertionError):\n        sentinel(\"MISSING\")\n\n\ndef test__sentinel__creates_subclass_of_SentinelValue():\n    MISSING = sentinel(\"MISSING\")\n    Missing = MISSING.__class__\n\n    assert Missing is not SentinelValue\n    assert issubclass(Missing, SentinelValue)\n\n    MISSING2 = sentinel(\"MISSING\")\n    Missing2 = MISSING2.__class__\n\n    assert Missing2 is Missing\n"
+      }
+    },
+    "head": {
+      "files": {
+        "docs/conf.py": "# Configuration file for the Sphinx documentation builder.\n#\n# This file only contains a selection of the most common options. For a full\n# list see the documentation:\n# https://www.sphinx-doc.org/en/master/usage/configuration.html\n\n# -- Path setup --------------------------------------------------------------\n\n# If extensions (or modules to document with autodoc) are in another directory,\n# add these directories to sys.path here. If the directory is relative to the\n# documentation root, use os.path.abspath to make it absolute, like shown here.\n#\nimport os\nimport sys\n\nsys.path.insert(0, os.path.abspath(\"../\"))\n\n\n# -- Project information -----------------------------------------------------\n\nproject = \"sentinel-value\"\ncopyright = \"2021, Dmitry Vasilyanov\"  # pylint: disable=redefined-builtin\nauthor = \"Dmitry Vasilyanov\"\n\n\n# -- General configuration ---------------------------------------------------\n\n# Add any paths that contain templates here, relative to this directory.\ntemplates_path = [\"_templates\"]\n\n# List of patterns, relative to source directory, that match files and\n# directories to ignore when looking for source files.\n# This pattern also affects html_static_path and html_extra_path.\nexclude_patterns = [\"_build\", \"Thumbs.db\", \".DS_Store\"]\n\n# Don't add module names to functions/classes.\nadd_module_names = False\npython_use_unqualified_type_names = True\n\n# Add any Sphinx extension module names here, as strings. They can be\n# extensions coming with Sphinx (named 'sphinx.ext.*') or your custom\n# ones.\nextensions = [\n    \"sphinx_copybutton\",\n    \"sphinx_toggleprompt\",\n    \"sphinx.ext.autodoc\",\n    \"sphinx.ext.autosummary\",\n    \"sphinx.ext.viewcode\",\n    \"sphinx.ext.intersphinx\",\n]\n\nautodoc_default_options = {\n    \"members\": True,\n    \"member-order\": \"bysource\",\n    \"special-members\": \"__bool__,__call__,__init__,__new__,__repr__\",\n}\n\n# Remove type hints from function signatures (and instead put them to function description).\nautodoc_typehints = \"description\"\n\n# Don't evaluate default values for function parameters.\n# This way they usually look nicer in the docs.\nautodoc_preserve_defaults = True\n\n# Don't generate files when using sphinx.ext.autosummary\n# I just don't use this feature (that enabled by default).\nautosummary_generate = False\n\n\n# Configure sphinx_copybutton extensions to work with Python doctest code snippets\ncopybutton_prompt_text = r\">>> |\\.\\.\\. | $\"\ncopybutton_prompt_is_regexp = True\ncopybutton_remove_prompts = True\ncopybutton_only_copy_prompt_lines = False\n\n# Shift '>>>' button away from corner, otherwise it conflicts with sphinx_copybutton\ntoggleprompt_offset_right = 40\n\n# Allow links to standard Python docs and other documentation sites.\nintersphinx_mapping = {\"python\": (\"https://docs.python.org/3\", None)}\n\n\n# -- Options for HTML output -------------------------------------------------\n\n# The theme to use for HTML and HTML Help pages.  See the documentation for\n# a list of builtin themes.\n#\nhtml_theme = \"sphinx_rtd_theme\"\n\n# Add any paths that contain custom static files (such as style sheets) here,\n# relative to this directory. They are copied after the builtin static files,\n# so a file named \"default.css\" will overwrite the builtin \"default.css\".\nhtml_static_path = [\"_static\"]\n",
+        "sentinel_value/__init__.py": "from .sentinel_value import SentinelValue, sentinel, sentinel_value_instances\n\n__all__ = (\n    \"SentinelValue\",\n    \"sentinel\",\n    \"sentinel_value_instances\",\n)\n",
+        "sentinel_value/sentinel_value.py": "import inspect\nimport sys\nimport threading\nfrom typing import Dict, Optional, Type\n\n\nclass SentinelValue:\n    \"\"\"Class for special unique placeholder objects, akin to :data:`None` and :data:`Ellipsis`.\n\n    Useful for distinguishing \"value is not set\" and \"value is set to None\" cases\n    as shown in this example::\n\n        >>> NOT_SET = SentinelValue(\"NOT_SET\", __name__)\n\n        >>> value = getattr(object, \"some_attribute\", NOT_SET)\n        >>> if value is NOT_SET:\n        ...    print('attribute is not set')\n        attribute is not set\n\n    If you need a separate type (for use with :mod:`typing` or :func:`functools.singledispatch`),\n    then you can create a subclass::\n\n        >>> from typing import Union\n\n        >>> class Missing(SentinelValue):\n        ...     pass\n\n        >>> MISSING = Missing(\"Missing\", __name__)\n\n        # Here is how the Missing class can be used for type hinting.\n        >>> value: Union[str, None, Missing] = getattr(object, \"some_attribute\", MISSING)\n        >>> if value is MISSING:\n        ...    print(\"value is missing\")\n        value is missing\n    \"\"\"\n\n    def __init__(self, instance_name: str, module_name: str) -> None:\n        \"\"\"Initialize :class:`SentinelValue` object.\n\n        :param instance_name: name of Python variable that points to the sentinel value.\n        :param module_name: name of Python module that hosts the sentinel value.\n                            In the majority of cases you should pass ``__name__`` here.\n        \"\"\"\n        self.instance_name = instance_name\n        self.module_name = module_name\n        self.qualified_name = self._compose_qualified_name(instance_name, module_name)\n\n        super().__init__()\n\n    def __new__(cls, instance_name, module_name):\n        \"\"\"Create 1 instance of SentinelValue per name.\n\n        Usually, when you call a class, you expect to get a new instance on each call.\n\n        This is not true for the :class:`SentinelValue` class, that overrides :meth:`object.__new__`\n        method to alter the way new instances are created.\n\n        The overriden :meth:`SentinelValue.__new__` method constructs 1 unique instance per name,\n        then saves it in the global registry called :data:`sentinel_value_instances`,\n        and then next time it returns an already existing object.\n\n        That is, if you call :class:`SentinelValue` multiple times with the same arguments,\n        you get the *exactly same* instance, check this out::\n\n          >>> MISSING1 = SentinelValue(\"MISSING\", __name__)\n          >>> MISSING2 = SentinelValue(\"MISSING\", __name__)\n\n          >>> MISSING1 is MISSING2\n          True\n\n        That guarantees that for each name, there is only 1 unique sentinel object.\n\n        This is needed for 2 things:\n\n        1. :mod:`pickle` - when a sentinel value is pickled/un-pickled,\n           you get the same instance (not a copy).\n\n        2. Hot code reloading\n\n           Many IDEs can re-load individual modules on the fly, without re-starting\n           the whole Python process. So this uniqueness trick allows to avoid duplicate instances\n           that would  appear if the module (containing sentinel value definition) is re-loaded.\n\n           This is also nice when working with a Python shell.\n           You can re-send ``SentinelValue()`` calls over and over again to the shell,\n           and that wouldn't break your code (that already references the instance).\n\n        \"\"\"\n        qualified_name = cls._compose_qualified_name(instance_name, module_name)\n\n        # The create-if-not-exists kind operation has to be protected with a lock.\n        #\n        # Otherwise, two (or more) concurrent threads will both see that a sentinel value\n        # doensn't exist yet, both will create a new instance, and thus you get a duplicate.\n        #\n        # Well, of course, there is GIL (Global Interpreted Lock), that, in theory,\n        # should protect us as long as we're not doing any I/O, but, there are no guarantees\n        # about the GIL, and who knows what would # happen in the future.\n        #\n        # So let's just not rely on GIL, and just use 1 custom lock here,\n        # that guarantees that a new object is really created only once.\n        with sentinel_create_lock:\n            # Check if the instance already exists in the global registry.\n            existing_instance = sentinel_value_instances.get(qualified_name)\n            if existing_instance is not None:\n                # Change class on the fly. This is needed hot live code reloading features.\n                # That is, if a subclass of SentinelValue was re-defined,\n                # then we want to switch to the new class (but still use the old instance).\n                # A bit hacky, but works.\n                if existing_instance.__class__ is not cls:\n                    existing_instance.__class__ = cls\n                return existing_instance\n\n            # Ok, no existing instance.\n            # Then create a new one, and put it to the global registry.\n            new_instance = super().__new__(cls)\n            sentinel_value_instances[qualified_name] = new_instance\n            return new_instance\n\n    def __getnewargs__(self):\n        # Get arguments for the __new__ method.\n        # This is needed for pickle serialization.\n        # In combination with magic in the overriden __new__() method above,\n        # that allows to avoid constructing duplicates when un-pickling the object.\n        return (self.instance_name, self.module_name)\n\n    @staticmethod\n    def _compose_qualified_name(instance_name: str, module_name: str) -> str:\n        return module_name + \".\" + instance_name\n\n    def __repr__(self):\n        \"\"\"Provide :func:`repr` for :class:`SentinelValue`.\n\n        By default, looks like this::\n\n            <MISSING>\n\n        You're free to override it in a subclass if you want to customize it.\n        \"\"\"\n        return \"<\" + self.instance_name + \">\"\n\n    @staticmethod\n    def __bool__():\n        \"\"\"Return False when :class:`SentinelValue` is treated as :func:`bool`.\n\n        Sentinel values are always falsy.\n\n        This is done because most sentinel objects are \"no value\" kind of objects\n        (they're like ``None``, but just not the ``None`` object).\n\n        So it is often handy to do ``if not value`` to check if there is no value\n        (like if an attribute is set to ``None``, or not set at all)::\n\n           >>> NOT_SET = SentinelValue(\"NOT_SET\", __name__)\n\n           >>> value = getattr(object, \"foobar\", NOT_SET)\n\n           # Is the value None, or empty, or not set at all?\n           >>> if not value:\n           ...    print(\"no value\")\n           no value\n\n        If this doesn't fit your case, you can override this method in a subclass.\n        \"\"\"\n        return False\n\n\nsentinel_value_instances: Dict[str, SentinelValue] = {}\n\"\"\"Dictionary that contains all instances of SentinelValue (and its subclasses).\n\nThis dictionary looks like this::\n\n  {\n      \"package1.module1.MISSING\": SentinelValue(\"MISSING\", module_name=\"package1.module1.MISSING\"),\n      \"package2.module2.MISSING\": SentinelValue(\"MISSING\", module_name=\"package2.module2.MISSING\"),\n      \"package2.module2.ABSENT\": SentinelValue(\"ABSENT\", module_name=\"package2.module2.ABSENT\"),\n  }\n\nWhen a :class:`SentinelValue` object is instanciated, it registers itself in this dictionary\n(and throws an error if already registered). This is needed to ensure that, for each name,\nthere exists only 1 unique :class:`SentinelValue` object.\n\"\"\"\n\n\nsentinel_create_lock = threading.Lock()\n\"\"\"A lock that prevents race conditions when creating new :class:`SentinelValue` objects.\n\nProblem: when you start multiple threads, they may try to create sentinel objects concurrently.\nIf you're lucky enough, you get duplicate :class:`SentinelValue` instances,\nwhich is highly undesirable.\n\nThis :data:`sentinel_create_lock` helps to protect against such race conditions.\n\nThe lock is acquired whenever a new :class:`SentienlValue` object is created.\nSo, when multiple threads try to create sentinel objects, then they're executed in sequence,\nand the 1st thread really creates a new instance, and other threads will get the already\nexisting instance.\n\"\"\"\n\n\ndef sentinel(\n    instance_name: str,\n    repr: Optional[str] = None,\n) -> SentinelValue:\n    \"\"\"Create an unique sentinel object.\n\n    Implementation of PEP 661\n    https://www.python.org/dev/peps/pep-0661/\n\n        >>> MISSING = sentinel(\"MISSING\")\n\n        >>> value = getattr(object, \"value\", MISSING)\n\n        >>> if value is MISSING:\n        ...     print(\"value is not set\")\n        value is not set\n\n    :param instance_name: Name of Python variable that points to the sentinel object.\n                          Needed for serialization (like :mod:`pickle`) and also nice :func:`repr`.\n\n    :param repr: Any custom string that will be returned by func:`repr`.\n                 By default, composed as ``{module_name}.{instance_name}``.\n    \"\"\"\n    # pylint: disable=redefined-builtin\n\n    module_name = _get_caller_module_name()\n    assert module_name\n\n    SentinelValueSubclass = _create_sentinel_value_subclass(instance_name, module_name)\n\n    if repr:\n        SentinelValueSubclass.__repr__ = lambda self: repr  # type: ignore\n\n    return SentinelValueSubclass(instance_name, module_name)\n\n\ndef _get_caller_module_name() -> Optional[str]:\n    # Walk over the call stack, and stop as soon as we leave this (sentinel_value) module.\n    frame = inspect.currentframe()\n    while frame:\n        module_name: str = frame.f_globals[\"__name__\"]\n\n        if module_name != __name__:\n            return module_name\n\n        frame = frame.f_back\n\n    # Normally the code should never reach this point.\n    # It may be only the case when stack inspectio is not available\n    # (on some alternative Python implementation, like maybe Jython)\n    return None\n\n\ndef _create_sentinel_value_subclass(instance_name: str, module_name: str) -> Type[SentinelValue]:\n    module = sys.modules[module_name]\n\n    # Genarate class name from variable name.\n    # E.g.: MISSING -> _sentinel_MISSING\n    class_name = \"_sentinel_\" + instance_name.replace(\".\", \"_\")\n\n    # Class should be created only once, so first check if it was already created.\n    if hasattr(module, class_name):\n        existing_class: Type[SentinelValue] = getattr(module, class_name)\n        assert issubclass(existing_class, SentinelValue)\n        return existing_class\n\n    # Create a new subclass of SentinelValue.\n    SentinelValueSubclass = type(class_name, (SentinelValue,), {})\n\n    # Bind class with the module.\n    # That modifies module's globals, so the class really becomes a member of the module,\n    # indistinguishable from classes that you define in the code.\n    setattr(module, class_name, SentinelValueSubclass)\n    SentinelValueSubclass.__module__ = module_name\n\n    return SentinelValueSubclass\n",
+        "tests/test_sentinel_value.py": "import pickle\nfrom copy import copy, deepcopy\nfrom unittest import mock\n\nimport pytest\n\nfrom sentinel_value import SentinelValue, sentinel, sentinel_value_instances\n\n\n@pytest.fixture(autouse=True)\ndef cleanup_sentinel_value_instances_after_each_test():\n    yield\n    sentinel_value_instances.clear()\n\n\ndef test__SentinelValue__str_and_repr():\n    MISSING = SentinelValue(\"MISSING\", \"some.module2\")\n    assert str(MISSING) == \"<MISSING>\"\n    assert repr(MISSING) == \"<MISSING>\"\n\n\ndef test__SentinelValue__is_falsy():\n    MISSING = SentinelValue(\"MISSING\", \"some.module3\")\n    assert not bool(MISSING)\n\n\ndef test__SentinelValue_creates_new_instance_only_once_per_name():\n    MISSING = SentinelValue(\"MISSING\", \"some.module\")\n\n    MISSING_duplicate = SentinelValue(\"MISSING\", \"some.module\")\n    assert MISSING is MISSING_duplicate\n\n    MISSING2 = SentinelValue(\"MISSING2\", \"some.module\")\n    assert MISSING is not MISSING2\n\n    MISSING_in_other_module = SentinelValue(\"MISSING\", \"some.module2\")\n    assert MISSING is not MISSING_in_other_module\n\n\ndef test__SentinelValue_can_change_class_on_the_fly():\n    MISSING = SentinelValue(\"MISSING\", __name__)\n    assert MISSING.__class__ is SentinelValue\n\n    class Missing(SentinelValue):\n        pass\n\n    MISSING_redefined = Missing(\"MISSING\", __name__)\n\n    assert MISSING_redefined is MISSING\n    assert MISSING_redefined.__class__ is Missing\n\n\ndef test__SentinelValue_is_pickleable():\n    MISSING = SentinelValue(\"MISSING\", __name__)\n    MISSING_unpickled = pickle.loads(pickle.dumps(MISSING))\n    assert MISSING_unpickled is MISSING\n\n\nclass NoValue(SentinelValue):\n    pass\n\n\ndef test__SentinelValueSubclass_is_pickleable():\n    NO_VALUE = NoValue(\"NO_VALUE\", __name__)\n    NO_VALUE_unpickled = pickle.loads(pickle.dumps(NO_VALUE))\n    assert NO_VALUE_unpickled is NO_VALUE\n\n\ndef test__SentinelValue__remains_singleton__when_copied():\n    class Missing(SentinelValue):\n        pass\n\n    DELETED = Missing(\"DELETED\", __name__)\n    NEVER_SET = Missing(\"NEVER_SET\", __name__)\n\n    DELETED_copy = copy(DELETED)\n    assert DELETED_copy is DELETED\n\n    dct = {\"value1\": DELETED, \"value2\": NEVER_SET}\n    dct_copy = deepcopy(dct)\n\n    assert dct_copy[\"value1\"] is DELETED\n    assert dct_copy[\"value2\"] is NEVER_SET\n\n\ndef test__instance_produced_by_sentinel_function__is_picklable():\n    NOT_GIVEN = sentinel(\"NOT_GIVEN\")\n    NOT_GIVEN_unpickled = pickle.loads(pickle.dumps(NOT_GIVEN))\n    assert NOT_GIVEN_unpickled is NOT_GIVEN\n\n\ndef test__sentinel__custom_repr():\n    MISSING1 = sentinel(\"MISSING1\")\n    assert repr(MISSING1) == \"<MISSING1>\"\n\n    MISSING2 = sentinel(\"MISSING2\", repr=\"my.module.MISSING2\")\n    assert repr(MISSING2) == \"my.module.MISSING2\"\n\n\ndef test__sentinel__can_be_called_multiple_times():\n    MISSING = sentinel(\"MISSING\")\n    MISSING_duplicate = sentinel(\"MISSING\")\n\n    assert MISSING_duplicate is MISSING\n\n\n@mock.patch(\"inspect.currentframe\")\ndef test__sentinel__throws_error_if_call_stack_not_available(currentframe_mock):\n    currentframe_mock.return_value = None\n\n    with pytest.raises(AssertionError):\n        sentinel(\"MISSING\")\n\n\ndef test__sentinel__creates_subclass_of_SentinelValue():\n    MISSING = sentinel(\"MISSING\")\n    Missing = MISSING.__class__\n\n    assert Missing is not SentinelValue\n    assert issubclass(Missing, SentinelValue)\n\n    MISSING2 = sentinel(\"MISSING\")\n    Missing2 = MISSING2.__class__\n\n    assert Missing2 is Missing\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "vdmit11/sentinel-value",
+  "repository_url": "https://github.com/vdmit11/sentinel-value",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[tool.poetry]\nname = \"sentinel-value\"\nversion = \"0.3.2\"\ndescription = \"Sentinel Values - unique objects akin to None, True, False\"\nlicense = \"MIT\"\nauthors = [\"Dmitry Vasilyanov <vdmit11@gmail.com>\"]\nreadme = \"README.rst\"\nrepository = \"https://github.com/vdmit11/sentinel-value\"\ndocumentation = \"https://sentinel-value.readthedocs.io\"\nkeywords = [\"sentinel\", \"pep661\", \"singleton\", \"missing\", \"util\", \"typing\"]\nexclude = []\nclassifiers = [\n  \"Development Status :: 4 - Beta\",\n  \"Intended Audience :: Developers\",\n  \"License :: OSI Approved :: MIT License\",\n  \"Programming Language :: Python\",\n  \"Programming Language :: Python :: 3\",\n  \"Programming Language :: Python :: 3.6\",\n  \"Programming Language :: Python :: 3.7\",\n  \"Programming Language :: Python :: 3.8\",\n  \"Programming Language :: Python :: 3.9\",\n  \"Programming Language :: Python :: 3.10\",\n  \"Topic :: Software Development :: Libraries\",\n  \"Topic :: Software Development :: Libraries :: Python Modules\",\n]\n\n\n[tool.poetry.dependencies]\npython = \"^3.6.0\"\n\n[tool.poetry.dev-dependencies]\nSphinx = \"^4.2.0\"\nblack = \"^20.8b1\"\nipython = \"^7.15.0\"\nisort = \"^5.7.0\"\nmypy = \"^0.910\"\npylava = \"^0.3.0\"\npylava-pylint = \"^0.0.3\"\npytest = \"^6.2.5\"\npytest-black = \"^0.3.12\"\npytest-cov = \"^3.0.0\"\npytest-isort = \"^2.0.0\"\npytest-mypy = \"^0.8.1\"\npython-semantic-release = \"^7.19.2\"\nradon = \"^5.1.0\"\nrpdb = \"^0.1.6\"\nsphinx-autobuild = \"^2021.3.14\"\nsphinx-copybutton = \"^0.4.0\"\nsphinx-rtd-theme = \"^1.0.0\"\nsphinx-toggleprompt = \"^0.0.5\"\ntox = \"^3.24.4\"\n\n[build-system]\nrequires = [\"poetry-core>=1.0.0\"]\nbuild-backend = \"poetry.core.masonry.api\"\n\n[tool.black]\nline-length = 100\n\n[tool.isort]\nprofile = \"black\"\nmulti_line_output = 3\nline_length = 100\n\n[tool.semantic_release]\nversion_toml = \"pyproject.toml:tool.poetry.version\"\nupload_to_pypi = true\nupload_to_release = true\nbuild_command = \"poetry build\"\nmajor_on_zero = false\n\n[tool.pytest.ini_options]\nnorecursedirs = \"build dist .tox\"\naddopts = \"\"\"\n    --maxfail=2\n    --doctest-modules\n    --doctest-glob='*.rst'\n    --pylava\n    --mypy\n    --black\n    --isort\n    --cov-report=term:skip-covered\n    --ignore='./playground.py'\n    --ignore-glob='**/.*.py'\n    --ignore-glob='.*.py'\n    -W ignore::DeprecationWarning\n\"\"\"\n\n[tool.coverage.report]\nexclude_lines = [\n    \"pragma: no cover\",\n    \"if 0:\",\n    \"raise AssertionError\",\n    \"raise NotImplementedError\",\n    \"@(abc\\\\.)?abstractmethod\",\n    \"@overload\",\n]\n\n[tool.mypy]\npython_version = 3.6\nshow_error_codes = true\nwarn_unreachable = true\n# Almost all flags from mypy --strict\ncheck_untyped_defs = true\ndisallow_any_generics = true\ndisallow_incomplete_defs = true\ndisallow_untyped_calls = true\ndisallow_subclassing_any = true\ndisallow_untyped_decorators = true\nno_implicit_optional = true\nno_implicit_reexport = true\nstrict_equality = true\nwarn_redundant_casts = true\nwarn_return_any = true\nwarn_unused_configs = true\nwarn_unused_ignores = true\n",
+      "setup.cfg": "[pycodestyle]\nmax-line-length = 100\n\n[pylava]\nlinters = pydocstyle,pycodestyle,pylint,radon\nskip = build,dist,docs,.*,.*/*,**/.*  # all files and directories starting with a dot: .tox, .env, etc\n\n# Ignores are mostly \"missing docstring\" reports.\n#\n# Because I believe that docstrings are only needed for public functions/methods.\n# In other places they're harmful:\n# - for private functions/methods it is much better to have verbose function names\n# - for whole modules and packages, it is much better to put docs in separate .rst files\n# So, in most cases I don't have docstrings, and so I'm suppressing these warnings below.\nignore=D100,D101,D103,D104,D105,D107,D203,D213,C0114,C0115,C0116\n\n[pylava:pycodestyle]\nmax_line_length = 100\n\n[pylava:pylint]\nmax_line_length = 100\n",
+      "tox.ini": "[tox]\nenvlist = python3.6, python3.10\nisolated_build = True\nskip_missing_interpreters=false\n\n[testenv:python3.6]\nbasepython = python3.6\n\n[testenv:python3.10]\nbasepython = python3.10\n\n[testenv]\ndeps =\n    poetry\ncommands =\n    poetry install --no-root\n    pytest\n"
+    },
+    "head": {
+      "pyproject.toml": "[tool.poetry]\nname = \"sentinel-value\"\nversion = \"0.3.2\"\ndescription = \"Sentinel Values - unique objects akin to None, True, False\"\nlicense = \"MIT\"\nauthors = [\"Dmitry Vasilyanov <vdmit11@gmail.com>\"]\nreadme = \"README.rst\"\nrepository = \"https://github.com/vdmit11/sentinel-value\"\ndocumentation = \"https://sentinel-value.readthedocs.io\"\nkeywords = [\"sentinel\", \"pep661\", \"singleton\", \"missing\", \"util\", \"typing\"]\nexclude = []\nclassifiers = [\n  \"Development Status :: 4 - Beta\",\n  \"Intended Audience :: Developers\",\n  \"License :: OSI Approved :: MIT License\",\n  \"Programming Language :: Python\",\n  \"Programming Language :: Python :: 3\",\n  \"Programming Language :: Python :: 3.6\",\n  \"Programming Language :: Python :: 3.7\",\n  \"Programming Language :: Python :: 3.8\",\n  \"Programming Language :: Python :: 3.9\",\n  \"Programming Language :: Python :: 3.10\",\n  \"Topic :: Software Development :: Libraries\",\n  \"Topic :: Software Development :: Libraries :: Python Modules\",\n]\n\n\n[tool.poetry.dependencies]\npython = \"^3.6.0\"\n\n[tool.poetry.dev-dependencies]\nSphinx = \"^4.2.0\"\nblack = \"^20.8b1\"\nipython = \"^7.15.0\"\nisort = \"^5.7.0\"\nmypy = \"^0.910\"\npylava = \"^0.3.0\"\npylava-pylint = \"^0.0.3\"\npytest = \"^6.2.5\"\npytest-black = \"^0.3.12\"\npytest-cov = \"^3.0.0\"\npytest-isort = \"^2.0.0\"\npytest-mypy = \"^0.8.1\"\npython-semantic-release = \"^7.19.2\"\nradon = \"^5.1.0\"\nrpdb = \"^0.1.6\"\nsphinx-autobuild = \"^2021.3.14\"\nsphinx-copybutton = \"^0.4.0\"\nsphinx-rtd-theme = \"^1.0.0\"\nsphinx-toggleprompt = \"^0.0.5\"\ntox = \"^3.24.4\"\n\n[build-system]\nrequires = [\"poetry-core>=1.0.0\"]\nbuild-backend = \"poetry.core.masonry.api\"\n\n[tool.black]\nline-length = 100\n\n[tool.isort]\nprofile = \"black\"\nmulti_line_output = 3\nline_length = 100\n\n[tool.semantic_release]\nversion_toml = \"pyproject.toml:tool.poetry.version\"\nupload_to_pypi = true\nupload_to_release = true\nbuild_command = \"poetry build\"\nmajor_on_zero = false\n\n[tool.pytest.ini_options]\nnorecursedirs = \"build dist .tox\"\naddopts = \"\"\"\n    --maxfail=2\n    --doctest-modules\n    --doctest-glob='*.rst'\n    --pylava\n    --mypy\n    --black\n    --isort\n    --cov-report=term:skip-covered\n    --ignore='./playground.py'\n    --ignore-glob='**/.*.py'\n    --ignore-glob='.*.py'\n    -W ignore::DeprecationWarning\n\"\"\"\n\n[tool.coverage.report]\nexclude_lines = [\n    \"pragma: no cover\",\n    \"if 0:\",\n    \"raise AssertionError\",\n    \"raise NotImplementedError\",\n    \"@(abc\\\\.)?abstractmethod\",\n    \"@overload\",\n]\n\n[tool.mypy]\npython_version = 3.6\nshow_error_codes = true\nwarn_unreachable = true\n# Almost all flags from mypy --strict\ncheck_untyped_defs = true\ndisallow_any_generics = true\ndisallow_incomplete_defs = true\ndisallow_untyped_calls = true\ndisallow_subclassing_any = true\ndisallow_untyped_decorators = true\nno_implicit_optional = true\nno_implicit_reexport = true\nstrict_equality = true\nwarn_redundant_casts = true\nwarn_return_any = true\nwarn_unused_configs = true\nwarn_unused_ignores = true\n",
+      "setup.cfg": "[pycodestyle]\nmax-line-length = 100\n\n[pylava]\nlinters = pydocstyle,pycodestyle,pylint,radon\nskip = build,dist,docs,.*,.*/*,**/.*  # all files and directories starting with a dot: .tox, .env, etc\n\n# Ignores are mostly \"missing docstring\" reports.\n#\n# Because I believe that docstrings are only needed for public functions/methods.\n# In other places they're harmful:\n# - for private functions/methods it is much better to have verbose function names\n# - for whole modules and packages, it is much better to put docs in separate .rst files\n# So, in most cases I don't have docstrings, and so I'm suppressing these warnings below.\nignore=D100,D101,D103,D104,D105,D107,D203,D213,C0114,C0115,C0116\n\n[pylava:pycodestyle]\nmax_line_length = 100\n\n[pylava:pylint]\nmax_line_length = 100\n",
+      "tox.ini": "[tox]\nenvlist = python3.6, python3.10\nisolated_build = True\nskip_missing_interpreters=false\n\n[testenv:python3.6]\nbasepython = python3.6\n\n[testenv:python3.10]\nbasepython = python3.10\n\n[testenv]\ndeps =\n    poetry\ncommands =\n    poetry install --no-root\n    pytest\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA2M2RlYjFjMGIyN2ExZjllOTk2MzUwYjJlODg2YmY1MGY5NTJlZDZiCnBhcmVudCA3OWU4ZDE2MmE4YjQ5NzI4MTYwYmNiZjg3YWE3ZGQ5ZGEwZGJiM2U5CnBhcmVudCA4M2Y0MzEwMTI3NmIzOThlYWQyMzZiMDU4NTYwOTUzN2VlOGYzMzNlCmF1dGhvciBEbWl0cnkgVmFzaWx5YW5vdiA8dmRtaXQxMUBnbWFpbC5jb20+IDE2MzYwNjEyMDUgKzAzMDAKY29tbWl0dGVyIERtaXRyeSBWYXNpbHlhbm92IDx2ZG1pdDExQGdtYWlsLmNvbT4gMTYzNjA2MTIwNSArMDMwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogaVFJekJBQUJDZ0FkRmlFRWdpYVlWL040L2txOU1ncWMxWUlpeUUreE1KOEZBbUdFVUJZQUNna1ExWUlpeUUreAogTUorRWJoQUFySGV6NGJUV2ZOb0FQYXNIREVEd2JWcWVjdXdlLzFyUXpZSGxWRFE4eWlmNjdEUExXL01ydHVNSgogUU9kdkQ3N2daeWlkbDRxeklmZWRCWHJ2QStWQmpyVzlwVFlBM3hxUGxCK3FZeWhRYXh6NkhhbDZPQWhQTmZkdgogUENFTHIzbkxieEt5VTZ0TWtLblNucXM3RGlPeHUyYkNPZTc2am5kL1M2TGgxTStzblE4alhCSjdIZG5vc3lvbAogRVZNb2hZSjdnb0kwWGNYb0t2NVl5eTNmQWo1Y0drK1dJUzdLS0syZytyakp1UGZyVzZnWFQzZHJCWHd3dWJYQgogOEh6RitDWmxnSHAxU1lrRnQzc0NFUUNFeWkyaWt5VnVlZEE5TFlGUWkrcW1PWU9OTnhqNHlaUjFTbUFZanU3QwogL1o0V2FBOUROLzdsek1sZzJGUmpuS0dVRzBPOUZzSHJQdTNSajFvRnpLUWF3TkVFTmhkaXFVaWNRcWYrVHBybAogSlBMQzVsZUZzTDE2Vi9NTHRRZ0dLQUlKVU1jUURCVmpTZGFXNk9wd0JPV1IvWFVMTnpqS1kyZzZDb0VFSHF5WAogRENNUWZoU1QrZFRPalNPcW9RZytVeUExek50TU43b2FDQXljdzhKejZUTUY0OTY3aHB6czdzL0Q2ZUN4bHh2UwogcUJjQ2IvSnhhbjhuUFc1bHlSNTJ0OVJ4dWlGZnlRelVhSjZVWkc1T3pOdWlQRTJXV0huZDB0eTJtc0ZWRTljZwogQlI4TEpvZFZUVEk0TUNXSi91TGdFZXlZeXE2ZStlRlpTY3kwNmR6WmxyTEw2UURyd3djQVhnd3pwUGxhY2lQagogcTNmOC84WFJvNU1zelpxZ3dtTFNnY245MWJWZitia0pnRm9jT3N0azBzRkI5T0pURzBFPQogPWpIM1MKIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQoKTWVyZ2UgYnJhbmNoICdtYXN0ZXInIG9mIGdpdGh1Yi5jb206dmRtaXQxMS9zZW50aW5lbC12YWx1ZQo=",
+      "receipt": {
+        "commit": {
+          "message": "Merge branch 'master' of github.com:vdmit11/sentinel-value\n",
+          "parents": [
+            {
+              "sha": "79e8d162a8b49728160bcbf87aa7dd9da0dbb3e9"
+            },
+            {
+              "sha": "83f43101276b398ead236b0585609537ee8f333e"
+            }
+          ],
+          "sha": "dfc7e49e9239be91e80f6a43d066c8d8e6f1168d",
+          "tree": {
+            "sha": "63deb1c0b27a1f9e996350b2e886bf50f952ed6b"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "6ce6288102047eb3b0c5b9d6702d6860ebeb426a2b3b42e5cbc2381b8e8c335c",
+          "spdx": "MIT",
+          "text": "Copyright (c) 2021 Dmitry Vasilyanov <vdmit11@gmail.com>\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n\"Software\"), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE\nLIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION\nWITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "docs/conf.py": "114892c4ff8a9784e123e2bfc54f3d3d2e7849ab937805d02be6f26f95354f1e",
+          "sentinel_value/__init__.py": "d93d7e1d1017f5d84c9941816ffa4482a6e4202a2d3d4d9e32130f835cc543db",
+          "sentinel_value/sentinel_value.py": "1dc15a37c9a15b43b46be4a17f5cb1f5fb4c095590f202d2a1f0452d51d51cc5",
+          "tests/test_sentinel_value.py": "2dcc424062bc37256baf5d9b10256bdccb3e65e66c6ab39c60a9e6437d3b0147"
+        },
+        "tree": {
+          "sha": "63deb1c0b27a1f9e996350b2e886bf50f952ed6b",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".envrc",
+              "sha": "b6c4a9cb0a4ec21ce83cd1864803d33a93266689",
+              "size": 152,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "f15c03c2070f028518126fce2df31d39d7f486b0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "920b494da8593ffa5d4c93bf829dcd1c20311d62",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/build.yml",
+              "sha": "617f997375e31ea508eaa6a7dea66ca64f7a34cb",
+              "size": 1521,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/codeql-analysis.yml",
+              "sha": "47df43b525ce83ba4a54572784339115d2973d15",
+              "size": 2448,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "2fdc1df7b59cdb2d5753a571fecf1c8ea573e425",
+              "size": 2097,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pycheckers",
+              "sha": "ed9ed4401fd7f7dcbb946445606469749674e98d",
+              "size": 66,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".readthedocs.yaml",
+              "sha": "93cfc8c1b04f828f5b99f39144aaa963b8bb8eeb",
+              "size": 491,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "7de3166d52a6e5f82c42876ab7eb8c03ec8b8c87",
+              "size": 615,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "2496270bf97d20cf787a35708f9a250dafd44cb1",
+              "size": 1081,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "fcce721fb9d74626a62cf1bbb896b5943ebec203",
+              "size": 1953,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "ae77f94a82e98511273573c00876d053015e87d8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/Makefile",
+              "sha": "102e84d9a4cef8b8ebd6ce9145e14c0e4d00baca",
+              "size": 706,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/conf.py",
+              "sha": "77b9dfa622d8cfb25c9caa1810f811fb327a832e",
+              "size": 3257,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/index.rst",
+              "sha": "707afbab16a6355ac0535e9d58b14a7fae1a2eff",
+              "size": 5067,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/requirements.txt",
+              "sha": "f95019f228158b14cf147556ec27cf077fd8c784",
+              "size": 90,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "c6c319480e27b41cead57710fbbad8e5b9a1016f",
+              "size": 124360,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "c2d85cc550c2d0d95b686a0645330c651303d538",
+              "size": 2892,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "run_docs_build_loop.sh",
+              "sha": "b130585db3af0ff18fbbbb647d74dadff1013804",
+              "size": 121,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "run_formatters.sh",
+              "sha": "3d6fa0481dfa6bd720885f412f68da08fb0d5d7a",
+              "size": 50,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "run_tdd_loop.sh",
+              "sha": "0822a32ff26505a51c23b24c5a9b34c06c71c618",
+              "size": 158,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "run_tests.sh",
+              "sha": "0cb4e382a423d5f7cb5db7e8399d4290e7b50f35",
+              "size": 111,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "run_tests_extended.sh",
+              "sha": "d9f5358173d20979e1f3729608650ca983ec40d6",
+              "size": 49,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "sentinel_value",
+              "sha": "fd92b6efd99df6f32ce0da02b31ad1fa5b07cbe7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "sentinel_value/__init__.py",
+              "sha": "e8a0258c3b146bbd03b75b1b61a14d0af0bb28bf",
+              "size": 162,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "sentinel_value/py.typed",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "sentinel_value/sentinel_value.py",
+              "sha": "75758b4c30b450eaf39c89f6f07d4df15ca1001f",
+              "size": 10895,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "ff3b673a4b47e16276cf0b8c33f20c2050977ba6",
+              "size": 775,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "1b05a6c107d9be6e2aaeb4ff5e85a64be7d25668",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_sentinel_value.py",
+              "sha": "32028614eff83ffc7def7204ae27cef33d178334",
+              "size": 3414,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "3f33592d511f891e93233c9f8ee725f363af9ce4",
+              "size": 262,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAxMmQ5NTE0ZmIwY2RhYTA2ZTVkMjlkNzk5OWZmMjliMWFkMGVkZmY5CnBhcmVudCBkZmM3ZTQ5ZTkyMzliZTkxZTgwZjZhNDNkMDY2YzhkOGU2ZjExNjhkCmF1dGhvciBEbWl0cnkgVmFzaWx5YW5vdiA8dmRtaXQxMUBnbWFpbC5jb20+IDE2MzYxMDc5NDEgKzAzMDAKY29tbWl0dGVyIERtaXRyeSBWYXNpbHlhbm92IDx2ZG1pdDExQGdtYWlsLmNvbT4gMTYzNjEwNzk0MSArMDMwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogaVFJekJBQUJDZ0FkRmlFRWdpYVlWL040L2txOU1ncWMxWUlpeUUreE1KOEZBbUdGQ0RrQUNna1ExWUlpeUUreAogTUo5VHV3Ly9mNW9kQ09WVXRJd1hOaGpqREZ6V1V2RlF1aEFzR1JzQzZSd05IUHJuQVJGcHNYY1A2ZkNuQXFDNQogTkNudkVPV3cxYVpkb00xVmRGSVkyMk42b25VY2NhRStETTdvS2pwMDl6aHFmaHFQRnhvSk1YaEIrdWpDSnNWcgogTG5RTUlKT25GdTI1b0FjQ3BFaGV3b3hCbTUwNGFrSGtxRDlqVzk0S3VnSFZXYnpNZUwrM2swNnArU25vNWs4SgogN2Jwd2UrYWF0Q2ZqeWF4NE5ZclNLNnFoak5FbGxWK2pWZlNSZ21qT2Z5dGI4L1o0VkVMME5VdWdqc3YxR2I4KwogcnhIdlJMVnUvVlVDL1ZlcW1xS3RFbEEyK3RVUjhQd0owSEFkL09yQ3hTd0duT1NMbTJweUVXYWJWVi9JdWRXeAogMGlEbUVGK2pUWUpNZ0szYkdEZWxKZjlZdERFMDlOeFh3NFNTdFZsNkhKMWc0MHM1YVZmdGl3RU0zeXhXMFhCYgogcE8vMEN2eUZ4MmpCUmlaVVBTY1BiL1J4UEFwU21wR2JpTnpuUHFENmtaK2NBYUY2aEg2UVlqM20xbDh5MmhCawogc3g4Q2dsNVQ0ZGovSjJjaFI2N2hsaTUvSjlaZjJpcG9XSDNTanlQMWFGR0phbXFSaWtvczRxdXcvbFFzSnROSwogY3BKdENmRFp2WDU0VmNsa01zK0JQaHhIUlFMNkViOHhnQTZYUHRpcGxndUFjb2RzWFhJUDV4TnpjS0FESmxpRwogeHhuODdDekxnYnlFR3lNMExMQ0pINFl3ZDdJb2ZNRzEvVDd0STdyc0p3SnA0UjN1OEVEb2ZlTGxiZjVaMk1PSQogckhJV2ZLcFJSYkdCYVIrNEFIemwyTXY0MUo1RHFsSXdIRnY4Zi93OEQ3aWlBRVlEVFZVPQogPUk0dWcKIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQoKcmUtbmFtZTogYF9zZW50aW5lbF90eXBlX3tOQU1FfWAgLT4gYF9zZW50aW5lbF97TkFNRX1gCgpTaG9ydGVuIG5hbWUgb2YgY2xhc3MgcHJvZHVjZWQgYnkgdGhlIGBzZW50aW5lbCgpYCBmdW5jdGlvbi4KVGhhdCBqdXN0IHByb2R1Y2VzIG5pY2VyIGVycm9yIG1lc3NhZ2VzLgpGb3IgZXhhbXBsZSB0aGlzOgoKICAgIEF0dHJpYnV0ZUVycm9yOiAnX3NlbnRpbmVsX3R5cGVfTUlTU0lORycgb2JqZWN0IGhhcyBubyBhdHRyaWJ1dGUKCmJlY29tZXMgdGhpczoKCiAgIEF0dHJpYnV0ZUVycm9yOiAnX3NlbnRpbmVsX01JU1NJTkcnIG9iamVjdCBoYXMgbm8gYXR0cmlidXRlCgpUaGF0IGp1c3QgbG9va3MgYSBsaXR0bGUgYml0IGJldHRlciB0byBteSBleWUuCg==",
+      "receipt": {
+        "commit": {
+          "message": "re-name: `_sentinel_type_{NAME}` -> `_sentinel_{NAME}`\n\nShorten name of class produced by the `sentinel()` function.\nThat just produces nicer error messages.\nFor example this:\n\n    AttributeError: '_sentinel_type_MISSING' object has no attribute\n\nbecomes this:\n\n   AttributeError: '_sentinel_MISSING' object has no attribute\n\nThat just looks a little bit better to my eye.\n",
+          "parents": [
+            {
+              "sha": "dfc7e49e9239be91e80f6a43d066c8d8e6f1168d"
+            }
+          ],
+          "sha": "686b263287e2be6e13dc3f25b2a0f3fba232cab4",
+          "tree": {
+            "sha": "12d9514fb0cdaa06e5d29d7999ff29b1ad0edff9"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "6ce6288102047eb3b0c5b9d6702d6860ebeb426a2b3b42e5cbc2381b8e8c335c",
+          "spdx": "MIT",
+          "text": "Copyright (c) 2021 Dmitry Vasilyanov <vdmit11@gmail.com>\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n\"Software\"), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE\nLIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION\nWITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "docs/conf.py": "114892c4ff8a9784e123e2bfc54f3d3d2e7849ab937805d02be6f26f95354f1e",
+          "sentinel_value/__init__.py": "d93d7e1d1017f5d84c9941816ffa4482a6e4202a2d3d4d9e32130f835cc543db",
+          "sentinel_value/sentinel_value.py": "71143fc45e2d1fd5c824b46e982ca039a5deeeb7ffc11fc7ddf26cdb1dcd9136",
+          "tests/test_sentinel_value.py": "2dcc424062bc37256baf5d9b10256bdccb3e65e66c6ab39c60a9e6437d3b0147"
+        },
+        "tree": {
+          "sha": "12d9514fb0cdaa06e5d29d7999ff29b1ad0edff9",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".envrc",
+              "sha": "b6c4a9cb0a4ec21ce83cd1864803d33a93266689",
+              "size": 152,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "f15c03c2070f028518126fce2df31d39d7f486b0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "920b494da8593ffa5d4c93bf829dcd1c20311d62",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/build.yml",
+              "sha": "617f997375e31ea508eaa6a7dea66ca64f7a34cb",
+              "size": 1521,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/codeql-analysis.yml",
+              "sha": "47df43b525ce83ba4a54572784339115d2973d15",
+              "size": 2448,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "2fdc1df7b59cdb2d5753a571fecf1c8ea573e425",
+              "size": 2097,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pycheckers",
+              "sha": "ed9ed4401fd7f7dcbb946445606469749674e98d",
+              "size": 66,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".readthedocs.yaml",
+              "sha": "93cfc8c1b04f828f5b99f39144aaa963b8bb8eeb",
+              "size": 491,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "7de3166d52a6e5f82c42876ab7eb8c03ec8b8c87",
+              "size": 615,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "2496270bf97d20cf787a35708f9a250dafd44cb1",
+              "size": 1081,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "fcce721fb9d74626a62cf1bbb896b5943ebec203",
+              "size": 1953,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "ae77f94a82e98511273573c00876d053015e87d8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/Makefile",
+              "sha": "102e84d9a4cef8b8ebd6ce9145e14c0e4d00baca",
+              "size": 706,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/conf.py",
+              "sha": "77b9dfa622d8cfb25c9caa1810f811fb327a832e",
+              "size": 3257,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/index.rst",
+              "sha": "707afbab16a6355ac0535e9d58b14a7fae1a2eff",
+              "size": 5067,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/requirements.txt",
+              "sha": "f95019f228158b14cf147556ec27cf077fd8c784",
+              "size": 90,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "c6c319480e27b41cead57710fbbad8e5b9a1016f",
+              "size": 124360,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "c2d85cc550c2d0d95b686a0645330c651303d538",
+              "size": 2892,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "run_docs_build_loop.sh",
+              "sha": "b130585db3af0ff18fbbbb647d74dadff1013804",
+              "size": 121,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "run_formatters.sh",
+              "sha": "3d6fa0481dfa6bd720885f412f68da08fb0d5d7a",
+              "size": 50,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "run_tdd_loop.sh",
+              "sha": "0822a32ff26505a51c23b24c5a9b34c06c71c618",
+              "size": 158,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "run_tests.sh",
+              "sha": "0cb4e382a423d5f7cb5db7e8399d4290e7b50f35",
+              "size": 111,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": "run_tests_extended.sh",
+              "sha": "d9f5358173d20979e1f3729608650ca983ec40d6",
+              "size": 49,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "sentinel_value",
+              "sha": "f1d3a130a1fbad2a4d9bd4025a8ab7e39ec7ce89",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "sentinel_value/__init__.py",
+              "sha": "e8a0258c3b146bbd03b75b1b61a14d0af0bb28bf",
+              "size": 162,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "sentinel_value/py.typed",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "sentinel_value/sentinel_value.py",
+              "sha": "918e0a1e3f565f0a0736be236f1d41e9f99652e1",
+              "size": 10885,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "ff3b673a4b47e16276cf0b8c33f20c2050977ba6",
+              "size": 775,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "1b05a6c107d9be6e2aaeb4ff5e85a64be7d25668",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_sentinel_value.py",
+              "sha": "32028614eff83ffc7def7204ae27cef33d178334",
+              "size": 3414,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "3f33592d511f891e93233c9f8ee725f363af9ce4",
+              "size": 262,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

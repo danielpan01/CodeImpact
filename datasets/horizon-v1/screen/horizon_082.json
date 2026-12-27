@@ -1,0 +1,357 @@
+{
+  "change_url": "https://github.com/woo200/sockslib/commit/b616e430d6869e95c0adaee704238431fc99885a",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_socks.py::TestSocks.test_socks4_direct",
+        "tests/test_socks.py::TestSocks.test_socks4_general_error",
+        "tests/test_socks.py::TestSocks.test_socks4_ipv6_deny",
+        "tests/test_socks.py::TestSocks.test_socks5_direct",
+        "tests/test_socks.py::TestSocks.test_socks5_domain",
+        "tests/test_socks.py::TestSocks.test_socks5_general_error",
+        "tests/test_socks.py::TestSocks.test_socks5_invalid_ip",
+        "tests/test_socks.py::TestSocks.test_socks5_noauth",
+        "tests/test_socks.py::TestSocks.test_socks5_udp",
+        "tests/test_socks.py::TestSocks.test_socks_udp_fail",
+        "tests/test_socks_ipv6.py::TestSocksV6.test_socks4_ipv6_deny",
+        "tests/test_socks_ipv6.py::TestSocksV6.test_socks5_direct"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 12,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_socks.py::TestSocks.test_socks4_direct",
+        "tests/test_socks.py::TestSocks.test_socks4_general_error",
+        "tests/test_socks.py::TestSocks.test_socks4_ipv6_deny",
+        "tests/test_socks.py::TestSocks.test_socks5_direct",
+        "tests/test_socks.py::TestSocks.test_socks5_domain",
+        "tests/test_socks.py::TestSocks.test_socks5_general_error",
+        "tests/test_socks.py::TestSocks.test_socks5_invalid_ip",
+        "tests/test_socks.py::TestSocks.test_socks5_noauth",
+        "tests/test_socks.py::TestSocks.test_socks5_udp",
+        "tests/test_socks.py::TestSocks.test_socks_udp_fail",
+        "tests/test_socks_ipv6.py::TestSocksV6.test_socks4_ipv6_deny",
+        "tests/test_socks_ipv6.py::TestSocksV6.test_socks5_direct"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 12,
+      "unparseable_files": []
+    }
+  },
+  "id": "horizon_082",
+  "inputs": {
+    "base": {
+      "files": {
+        "setup.py": "import pathlib\nfrom setuptools import setup\n\n# The directory containing this file\nHERE = pathlib.Path(__file__).parent\n\n# The text of the README file\nREADME = (HERE / \"README.md\").read_text()\n\n# This call to setup() does all the work\nsetup(\n    name=\"sockslib\",\n    version=\"1.7.3\",\n    description=\"Simple Socks proxy library\",\n    long_description=README,\n    long_description_content_type=\"text/markdown\",\n    url=\"https://github.com/woo200/sockslib\",\n    author=\"Jack Woo\",\n    author_email=\"woo.jack.06@gmail.com\",\n    license=\"MIT\",\n    classifiers=[\n        \"License :: OSI Approved :: MIT License\",\n        \"Programming Language :: Python :: 3\",\n        \"Programming Language :: Python :: 3.9\",\n    ],\n    packages=[\"sockslib\"],\n    include_package_data=True,\n    install_requires=[],\n    entry_points={},\n)\n",
+        "sockslib.py": "import socket\nimport struct\nimport regex\nimport ipaddress\n\nclass SocksException(Exception):\n    pass\n\nclass AddrTypes():\n    IPv4 = b'\\x01'\n    IPv6 = b'\\x04'\n    Domain = b'\\x03'\n\nclass Socks5Address():\n    def __init__(self, ip, type=AddrTypes.IPv4):\n        self.ip = ip\n        self.type = type\n\n    def getByteIp(self):\n        if self.type == AddrTypes.IPv4:\n            return AddrTypes.IPv4 + ipaddress.IPv4Address(self.ip).packed\n        elif self.type == AddrTypes.IPv6:\n            return AddrTypes.IPv6 + ipaddress.IPv6Address(self.ip).packed\n        elif self.type == AddrTypes.Domain:\n            return AddrTypes.Domain + bytes([len(self.ip)]) + self.ip.encode()\n        else:\n            raise TypeError(f\"Unknown Address Type: {self.type}\")\n\n    def getIp(self):\n        return self.ip\n\n    def getType(self):\n        return self.type\n\n    @staticmethod\n    def readAddr(sock):\n        type = sock.recv(1)\n        if type == AddrTypes.IPv4:\n            return Socks5Address(ipaddress.IPv4Address(sock.recv(4)).exploded, AddrTypes.IPv4)\n        elif type == AddrTypes.IPv6:\n            return Socks5Address(ipaddress.IPv6Address(sock.recv(16)).compressed, AddrTypes.IPv6)\n        elif type == AddrTypes.Domain:\n            drlen, = sock.recv(1)\n            return Socks5Address(sock.recv(drlen).decode(), AddrTypes.Domain)\n        else:\n            raise SocksException(f\"Unknown address type: {type}\")\n\n    def __repr__(self):\n        return self.getIp()\n\nclass IpIdentify():\n    @staticmethod\n    def identify(ip):\n        try:\n            addr = ipaddress.ip_address(ip)\n            if isinstance(addr, ipaddress.IPv4Address):\n                return AddrTypes.IPv4\n            else:\n                return AddrTypes.IPv6\n        except:\n            rident = r\"^(?=.{1,255}$)(?!-)[A-Za-z0-9\\-]{1,63}(\\.[A-Za-z0-9\\-]{1,63})*\\.?(?<!-)$\"\n            match = regex.match(rident, ip)\n\n            if match:\n                return AddrTypes.Domain\n            return None\n\nclass SocksErrors():\n    rqden = {\n        0x00: \"Granted\",\n        0x01: \"General Faliure\",\n        0x02: \"Connection not allowed by ruleset\",\n        0x03: \"Network unreachable\",\n        0x04: \"Host unreachable\",\n        0x05: \"Connection refused by destination host\",\n        0x06: \"TTL expired\",\n        0x07: \"Command not supported / protocol error\",\n        0x08: \"Address type not supported\"\n    }\n\n    @staticmethod\n    def request_denied(err):\n        if err in SocksErrors.rqden:\n            return f\"({'0x%02x'%err}) {SocksErrors.rqden[err]}\"\n        else:\n            return \"Unknown Error\"\n\nclass AuthenticationMethod():\n    def getId(self) -> int:\n        pass\n\n    def authenticate(self, socket) -> bool:\n        pass\n\nclass NoAuth(AuthenticationMethod):\n    def getId(self):\n        return 0x00\n\n    def authenticate(self, socket):\n        return True\n\nclass UserPassAuth(AuthenticationMethod):\n    def __init__(self, username, password):\n        self.username = username\n        self.password = password\n\n    def getId(self):\n        return 0x02\n\n    def authenticate(self, socket):\n        socket.sendall(b\"\\x01\" + struct.pack(\"B\", len(self.username)) + self.username.encode() + struct.pack(\"B\", len(self.password)) + self.password.encode())\n        ver, status = socket.recv(2)\n\n        return status == 0x00\n\nclass SocksSocket(socket.socket):\n    def __init__(self):\n        super().__init__(socket.AF_INET, socket.SOCK_STREAM)\n        self.proxy = None\n        self.auth = [NoAuth()]\n\n    def set_proxy(self, proxy, auth=[NoAuth()]):\n        self.proxy = proxy\n        self.auth = auth\n\n    def __handshake(self, hp, auth=[NoAuth()]):\n        if len(auth) < 1:\n            raise SocksException(\"Must provide at least 1 authentication method. Leave the auth field blank for the default (No authentication)\")\n\n        self.sendall(b\"\\x05\" + struct.pack(\"B\", len(auth)) + bytes([method.getId() for method in auth]))\n        ver, authc = self.recv(2)\n\n        ip, port = hp\n\n        # Check if authentication method is correct\n        if authc == 0xFF:\n            self.close()\n            raise SocksException(\"No usable authentication methods available\")\n\n        for method in auth:\n            if method.getId() == authc:\n                if not method.authenticate(self):\n                    self.close()\n                    raise SocksException(\"Authentication Failed!\")\n                break\n\n        # Send connect request packet\n        addr_type = IpIdentify.identify(ip)\n        if addr_type == None:\n            raise SocksException(f\"Invalid IP address or domain name: {ip}\")\n\n        self.sendall(b'\\x05\\x01\\x00' + Socks5Address(ip, addr_type).getByteIp() + struct.pack(\"!H\", port))\n\n        ver, status, _ = self.recv(3)\n\n        if status != 0x00:\n            self.close()\n            raise SocksException(f\"Server denied connection request with response: {SocksErrors.request_denied(status)}\")\n\n        bndaddr = Socks5Address.readAddr(self)\n        bndport, = struct.unpack(\"!H\", self.recv(2))\n\n        return bndaddr, bndport\n\n    def connect(self, hp):\n        if self.proxy == None:\n            raise SocksException(\"No proxy selected\")\n\n        super().connect(self.proxy)\n        self.__handshake(hp, self.auth)\n",
+        "sockslib/__init__.py": "__version__ = \"1.7.3\"\n\nfrom sockslib.socks import *\nfrom sockslib.socksauth import *\n",
+        "sockslib/socks.py": "import socket\nimport struct\nimport re\nimport ipaddress\n\n\nclass SocksException(Exception):\n    pass\n\n\nclass AddrTypes():\n    IPv4 = b'\\x01'\n    IPv6 = b'\\x04'\n    Domain = b'\\x03'\n\n\nclass Socks5Address():\n    def __init__(self, ip, type=AddrTypes.IPv4):\n        self.ip = ip\n        self.type = type\n\n    def getByteIp(self):\n        if self.type == AddrTypes.IPv4:\n            return AddrTypes.IPv4 + ipaddress.IPv4Address(self.ip).packed\n        elif self.type == AddrTypes.IPv6:\n            return AddrTypes.IPv6 + ipaddress.IPv6Address(self.ip).packed\n        elif self.type == AddrTypes.Domain:\n            return AddrTypes.Domain + bytes([len(self.ip)]) + self.ip.encode()\n        else:\n            raise TypeError(f\"Unknown Address Type: {self.type}\")\n\n    def getIp(self):\n        return self.ip\n\n    def getType(self):\n        return self.type\n\n    @staticmethod\n    def readAddr(sock):\n        type = sock.recv(1)\n        if type == AddrTypes.IPv4:\n            return Socks5Address(ipaddress.IPv4Address(sock.recv(4)).exploded,\n                                 AddrTypes.IPv4)\n        elif type == AddrTypes.IPv6:\n            return Socks5Address(ipaddress.IPv6Address(sock.recv(16)).compressed,\n                                 AddrTypes.IPv6)\n        elif type == AddrTypes.Domain:\n            drlen, = sock.recv(1)\n            return Socks5Address(sock.recv(drlen).decode(), AddrTypes.Domain)\n        else:\n            raise SocksException(f\"Unknown address type: {type}\")\n\n    def __repr__(self):\n        return self.getIp()\n\n\nclass IpIdentify():\n    @staticmethod\n    def identify(ip):\n        try:\n            addr = ipaddress.ip_address(ip)\n            if isinstance(addr, ipaddress.IPv4Address):\n                return AddrTypes.IPv4\n            else:\n                return AddrTypes.IPv6\n        except Exception:\n            rident = r\"^(?=.{1,255}$)(?!-)[A-Za-z0-9\\-]{1,63}(\\.[A-Za-z0-9\\-]{1,63})*\\.?(?<!-)$\"\n            match = re.match(rident, ip)\n\n            if match:\n                return AddrTypes.Domain\n            return None\n\n\nclass SocksErrors():\n    rqden = {\n        0x00: \"Granted\",\n        0x01: \"General Faliure\",\n        0x02: \"Connection not allowed by ruleset\",\n        0x03: \"Network unreachable\",\n        0x04: \"Host unreachable\",\n        0x05: \"Connection refused by destination host\",\n        0x06: \"TTL expired\",\n        0x07: \"Command not supported / protocol error\",\n        0x08: \"Address type not supported\",\n        0x5A: \"Granted\",\n        0x5B: \"Request rejected or failed\",\n        0x5C: \"Request failed because client is not running identd (or not reachable from server)\",\n        0x5D: \"Request failed because client's identd could not confirm the user ID in the request\"\n    }\n\n    @staticmethod\n    def request_denied(err):\n        if err in SocksErrors.rqden:\n            return f\"({'0x%02x'%err}) {SocksErrors.rqden[err]}\"\n        else:\n            return \"Unknown Error\"\n\n\nclass AuthenticationMethod():\n    def getId(self) -> int:\n        pass\n\n    def forP(self) -> int:\n        pass\n\n    def authenticate(self, socket) -> bool:\n        pass\n\n\nclass NoAuth(AuthenticationMethod):\n    def getId(self):\n        return 0x00\n\n    def forP(self):\n        return Socks.SOCKS5\n\n    def authenticate(self, socket):\n        return True\n\n\nclass Socks4Ident(AuthenticationMethod):\n    def __init__(self, *args):\n        if len(args) == 0:\n            self.ident = ''\n        else:\n            self.ident = args[0]\n\n    def forP(self):\n        return Socks.SOCKS4\n\n    def getId(self):\n        return 0x00\n\n    def authenticate(self, socket):\n        return True\n\n\nclass Socks:\n    SOCKS5 = 5\n    SOCKS4 = 4\n\n\nclass ProxyHopper:\n    def __init__(self, proxies, debug=False, stype=Socks.SOCKS5):\n        self.proxies = proxies\n        self.debug = debug\n        self.stype = stype\n\n    def connect(self, addr):\n        self.hopper = None\n        for proxy in self.proxies:\n            self.hopper = SocksSocket(self.hopper, self.debug)\n            self.hopper.set_proxy(proxy, self.stype)\n        self.hopper.connect(addr)\n\n    def sendall(self, data):\n        self.hopper.sendall(data)\n\n    def recv(self, numbytes=1):\n        return self.hopper.recv(numbytes)\n\n    def close(self):\n        self.hopper.close()\n\n\nclass SocksSocket(socket.socket):\n    def __init__(self, *args, **kwargs):\n        global default_proxy, default_proxy_auth, default_proxy_type\n        defaults = {\n            \"udp\": False,\n            \"socketobject\": None,\n            \"debug\": False,\n            \"ip_version\": socket.AF_INET\n        }\n        kwargs = {**defaults, **kwargs}\n\n        self.ip_version = kwargs[\"ip_version\"]\n        # validate ip version\n        if self.ip_version not in [socket.AF_INET, socket.AF_INET6]:\n            raise ValueError(\"Invalid IP Version provided (AF_INET or AF_INET6 required)\")\n\n        super().__init__(self.ip_version, socket.SOCK_STREAM)\n\n        self.proxy = default_proxy\n        self.udp = kwargs[\"udp\"]\n        self.auth = default_proxy_auth\n        self.socktype = default_proxy_type\n        self.socketobject = kwargs[\"socketobject\"]\n        self.debug = kwargs[\"debug\"]\n        self.udpbind = None\n        self.udpsocket = None\n\n    def set_proxy(self, proxy, socktype=Socks.SOCKS5, auth=[NoAuth()]):\n        \"\"\"\n         Set the proxy to use\n        \"\"\"\n        self.proxy = proxy\n        self.auth = auth\n        self.socktype = socktype\n\n    def sendall(self, data):\n        \"\"\"\n        -- TCP ONLY --\n         Send data over TCP socket via proxy.\n        \"\"\"\n        if self.udp and self.udpbind is not None:\n            raise SocksException(\"Cannot use SENDALL on UDP type socket\")\n\n        if self.socketobject is not None:\n            self.socketobject.sendall(data)\n        else:\n            super().sendall(data)\n\n    def recv(self, numbytes=1):\n        \"\"\"\n        -- TCP ONLY --\n         Recieve data over TCP socket\n        \"\"\"\n        if self.udp and self.udpbind is not None:\n            raise SocksException(\"Cannot use RECV on UDP type socket\")\n\n        if self.socketobject is not None:\n            return self.socketobject.recv(numbytes)\n        else:\n            return super().recv(numbytes)\n\n    def sendto(self, data, address):\n        \"\"\"\n        -- UDP ONLY --\n         Send data over UDP socket via proxy.\n        \"\"\"\n        if not self.udp:\n            raise SocksException(\"Cannot use SENDTO on TCP type socket\")\n        if self.udpbind is None or self.udpsocket is None:\n            raise SocksException(\"Proxy connection not initialized\")\n\n        ip, port = address\n\n        addr_type = IpIdentify.identify(ip)\n        if addr_type is None:\n            raise SocksException(f\"Invalid IP address or domain name: {ip}\")\n\n        # No Fragmentation\n        packet = b\"\\x00\\x00\\x00\"\n        packet += Socks5Address(ip, addr_type).getByteIp()\n        packet += struct.pack(\"!H\", port)\n        packet += data\n\n        self.udpbind = (self.udpbind[0].getIp(), self.udpbind[1])\n\n        if self.udpbind[0] == \"0.0.0.0\":\n            self.udpbind = (self.proxy[0], self.udpbind[1])\n\n        self.udpsocket.sendto(packet, self.udpbind)\n\n    def recvfrom(self, bytes):\n        \"\"\"\n        -- UDP ONLY --\n         Recieve Data from UDP sock.\n        \"\"\"\n        if not self.udp:\n            raise SocksException(\"Cannot use SENDTO on TCP type socket\")\n        if self.udpbind is None or self.udpsocket is None:\n            raise SocksException(\"Proxy connection not initialized\")\n\n        return self.udpsocket.recvfrom(bytes)\n\n    def close(self):\n        if self.socketobject is not None:\n            return self.socketobject.close()\n        else:\n            return super().close()\n\n    def __handshake_5(self, hp, auth=[NoAuth()]):\n        if len(auth) < 1:\n            self.close()\n            raise SocksException(\"Must provide at least 1 authentication method. Leave the auth field blank for the default (No authentication)\")\n\n        if self.debug:\n            print(\"[DEBUG/INFO] (SOCKS5) Sending authentication request...\")\n\n        authrequestpacket = b\"\\x05\"\n        authrequestpacket += struct.pack(\"B\", len(auth))\n        authrequestpacket += bytes([method.getId() for method in auth])\n        self.sendall(authrequestpacket)\n        ver, authc = self.recv(2)\n\n        if hp is not None:\n            ip, port = hp\n        else:\n            ip, port = ('0.0.0.0', 0)\n\n        # Check if authentication method is correct\n        if authc == 0xFF:\n            self.close()\n            raise SocksException(\"No usable authentication methods available\")\n\n        if self.debug:\n            print(f\"[DEBUG/INFO] (SOCKS5) Server chose authentication method: [{authc}]\")\n\n        for method in auth:\n            if method.forP() != Socks.SOCKS5:\n                pass\n            if method.getId() == authc:\n                if not method.authenticate(self):\n                    self.close()\n                    raise SocksException(\"Authentication Failed!\")\n                break\n\n        # Send connect request packet\n        addr_type = IpIdentify.identify(ip)\n        if addr_type is None:\n            self.close()\n            raise SocksException(f\"Invalid IP address or domain name: {ip}\")\n\n        if self.debug:\n            print(\"[DEBUG/INFO] (SOCKS5) Sending connection request...\")\n\n        if self.udp:\n            self.sendall(b'\\x05\\x03\\x00\\x01\\x00\\x00\\x00\\x00\\x00\\x00')\n        else:\n            self.sendall(b'\\x05\\x01\\x00' + Socks5Address(ip, addr_type).getByteIp() + struct.pack(\"!H\", port))\n\n        ver, status, _ = self.recv(3)\n\n        if status != 0x00:\n            self.close()\n            raise SocksException(f\"Server denied connection request with response: {SocksErrors.request_denied(status)}\")\n\n        bndaddr = Socks5Address.readAddr(self)\n        bndport, = struct.unpack(\"!H\", self.recv(2))\n\n        self.udpbind = (bndaddr, bndport)\n\n        if self.udp:\n            self.close()\n\n        if self.debug:\n            print(f\"[DEBUG/INFO] (SOCKS5) [{'UDP' if self.udp else 'TCP'}] Server accepted connection. (*{bndaddr}:{bndport})\")\n\n    def __handshake_4(self, hp, auth=[Socks4Ident(\"\")]):\n        if self.udp:\n            raise SocksException(\"Cannot use UDP port over SOCKS4\")\n\n        ip, port = hp\n        ident = IpIdentify.identify(ip)\n\n        if ident == AddrTypes.Domain:\n            ip = socket.gethostbyname_ex(ip)[2][0]\n        elif ident == AddrTypes.IPv6:\n            self.close()\n            raise SocksException(\"IPv6 is not supported for Socks4\")\n        elif ident == AddrTypes.IPv4:\n            pass\n        else:\n            self.close()\n            raise SocksException(f\"Unknown IP type ({ip})\")\n\n        id = \"\"\n        for method in auth:\n            if isinstance(method, Socks4Ident):\n                id = method.ident\n                break\n\n        if self.debug:\n            print(\"[DEBUG/INFO] (SOCKS4) Sending authentication request...\")\n\n        authrequestpacket = b\"\\x04\\x01\"\n        authrequestpacket += struct.pack(\"!H\", port)\n        authrequestpacket += ipaddress.IPv4Address(ip).packed\n        authrequestpacket += id.encode() + b\"\\x00\"\n        self.sendall(authrequestpacket)\n\n        _, rep = self.recv(2)\n\n        if rep != 0x5A:\n            self.close()\n            raise SocksException(f\"Server denied connection request with response: {SocksErrors.request_denied(rep)}\")\n\n        dstport, = struct.unpack(\"!H\", self.recv(2))\n        dstip = ipaddress.IPv4Address(self.recv(4)).exploded\n        if self.debug:\n            print(f\"[DEBUG/INFO] (SOCKS4) Server accepted connection. (*{dstip}:{dstport})\")\n\n        self.udpbind = (dstip, dstport)\n\n    def initudp(self):\n        if not self.udp:\n            raise SocksException(\"Cannot initialize UDP proxy connection on TCP socket. Please see docs for proper UDP socket use.\")\n\n        self.udpsocket = socket.socket(self.ip_version, socket.SOCK_DGRAM)\n        # self.udpsocket.bind(('', ))\n        self.connect(None)\n\n    def connect(self, hp):\n        if self.udp and hp is not None:\n            raise SocksException(\"Cannot initialize TCP proxy connection on UDP socket. Please see docs for proper TCP socket use.\")\n\n        if self.proxy is None:\n            raise SocksException(\"No proxy selected\")\n\n        if self.debug:\n            print(f\"[DEBUG/INFO] Connecting to proxy: {self.proxy}\")\n\n        if self.socketobject is not None:\n            self.socketobject.connect(self.proxy)\n        else:\n            super().connect(self.proxy)\n\n        if self.debug:\n            print(\"[DEBUG/INFO] Connected, Handshaking...\")\n\n        if self.socktype == Socks.SOCKS5:\n            self.__handshake_5(hp, self.auth)\n        elif self.socktype == Socks.SOCKS4:\n            self.__handshake_4(hp, self.auth)\n        else:\n            raise SocksException(f\"Unknown proxy type {self.socktype}\")\n\n\ndefault_proxy = None\ndefault_proxy_auth = [NoAuth()]\ndefault_proxy_type = Socks.SOCKS5\n\n\ndef set_default_proxy(proxy, socktype=Socks.SOCKS5, auth=[NoAuth()]):\n    \"\"\"\n    Set the proxy for all sockssockets to use by default\n    \"\"\"\n    global default_proxy, default_proxy_auth, default_proxy_type\n    default_proxy = proxy\n    default_proxy_type = socktype\n    default_proxy_auth = auth\n",
+        "sockslib/socksauth.py": "from sockslib.socks import AuthenticationMethod\nfrom sockslib.socks import Socks\nimport struct\n\n\nclass UserPassAuth(AuthenticationMethod):\n    def __init__(self, username, password):\n        self.username = username\n        self.password = password\n\n    def getId(self):\n        return 0x02  # 0x02 means password authentication, see https://en.wikipedia.org/wiki/SOCKS#SOCKS5 for more\n\n    def forP(self):\n        return Socks.SOCKS5  # For SOCKS5\n\n    def authenticate(self, socket):\n        authenticationpacket = b\"\\x01\"\n        authenticationpacket += struct.pack(\"B\", len(self.username))\n        authenticationpacket += self.username.encode()\n        authenticationpacket += struct.pack(\"B\", len(self.password))\n        authenticationpacket += self.password.encode()\n\n        socket.sendall(authenticationpacket)  # Send authentication packet\n        ver, status = socket.recv(2)  # Get authentication response\n\n        return status == 0x00\n",
+        "tests/__init__.py": "from tests.test_socks import *\nfrom tests.test_socks_ipv6 import *",
+        "tests/test_socks.py": "\"\"\"\nUnit tests for Sockslib\n\n!!!! READ THIS !!!!\n\nReccomended to start a local TOR service when testing OR\na proxy that runs on port 9050.\n\"\"\"\n\nimport sockslib\nimport unittest\nimport sys\nimport os\n\ncurrentdir = os.path.dirname(os.path.realpath(__file__))\nparentdir = os.path.dirname(currentdir)\n\nsys.path.append(parentdir)\n\n\nclass TestSocks(unittest.TestCase):\n\n    def setUp(self):\n        self.socket = sockslib.SocksSocket()\n        self.socket.set_proxy(('127.0.0.1', 9050),\n                              sockslib.Socks.SOCKS5)\n        self.socket.settimeout(10)\n\n    def tearDown(self):\n        self.socket.close()\n\n    def test_socks5_direct(self):\n\n        self.socket.connect(('1.1.1.1', 80))\n        self.socket.sendall(b\"GET / HTTP/1.1\\r\\nHost: 1.1.1.1\\r\\n\\r\\n\")\n\n        self.socket.settimeout(10)  # Timeout so recv don't go on forevcer\n        response = self.socket.recv(1024)\n\n        self.assertNotEqual(response, b'')\n\n    def test_socks5_domain(self):\n        self.socket.connect(('myexternalip.com', 80))\n        self.socket.sendall(b\"GET /raw HTTP/1.1\\r\\nHost: 1.1.1.1\\r\\n\\r\\n\")\n\n        self.socket.settimeout(10)  # Timeout so recv don't go on forevcer\n        response = self.socket.recv(1024)\n\n        self.assertNotEqual(response, b'')\n\n    def test_socks5_udp(self):  # UDP is extremely hard to test because hardly any proxies support it\n        pass\n\n    def test_socks5_noauth(self):\n        self.socket.auth = []\n        with self.assertRaises(sockslib.SocksException):\n            self.socket.connect(('1.1.1.1', 80))\n\n    def test_socks5_invalid_ip(self):\n        with self.assertRaises(sockslib.SocksException):\n            self.socket.connect(('lol', 80))\n\n    def test_socks5_general_error(self):\n        with self.assertRaises(sockslib.SocksException):\n            self.socket.connect(('0.0.0.0', 80))  # Should not be able to connect\n\n    def test_socks4_direct(self):\n        self.socket.set_proxy(('127.0.0.1', 9050),\n                              sockslib.Socks.SOCKS4)\n\n        self.socket.connect(('1.1.1.1', 80))\n        self.socket.sendall(b\"GET / HTTP/1.1\\r\\nHost: 1.1.1.1\\r\\n\\r\\n\")\n\n        self.socket.settimeout(10)  # Timeout so recv don't go on forevcer\n        response = self.socket.recv(1024)\n\n        self.assertNotEqual(response, b'')\n\n    def test_socks4_general_error(self):\n        self.socket.set_proxy(('127.0.0.1', 9050),\n                              sockslib.Socks.SOCKS4)\n\n        with self.assertRaises(sockslib.SocksException):\n            self.socket.connect(('0.0.0.0', 80))  # Should not be able to connect\n\n    def test_socks4_ipv6_deny(self):\n        self.socket.set_proxy(('127.0.0.1', 9050),\n                              sockslib.Socks.SOCKS4)\n\n        with self.assertRaises(sockslib.SocksException):\n            self.socket.connect(('fdf7::', 80))\n\n    def test_socks_udp_fail(self):\n        with self.assertRaises(sockslib.SocksException):\n            self.socket.initudp()\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+        "tests/test_socks_ipv6.py": "\"\"\"\nUnit tests for Sockslib IPv6\n\n!!!! READ THIS !!!!\n\nReccomended to start a local TOR service when testing OR\na proxy that runs on port 9050.\n\"\"\"\n\nimport sockslib\nimport unittest\nimport socket\nimport sys\nimport os\n\ncurrentdir = os.path.dirname(os.path.realpath(__file__))\nparentdir = os.path.dirname(currentdir)\n\nsys.path.append(parentdir)\n\n\nclass TestSocksV6(unittest.TestCase):\n\n    def setUp(self):\n        self.socket = sockslib.SocksSocket(ip_version=socket.AF_INET6)\n        self.socket.set_proxy(('::1', 9050),\n                              sockslib.Socks.SOCKS5)\n        self.socket.settimeout(10)\n\n    def tearDown(self):\n        self.socket.close()\n\n    def test_socks5_direct(self):\n\n        self.socket.connect(('2001:0db8:85a3:0000:0000:8a2e:0370:7334', 80))\n        self.socket.sendall(b\"GET / HTTP/1.1\\r\\nHost: example.com\\r\\n\\r\\n\")\n\n        self.socket.settimeout(10)  # Timeout so recv don't go on forevcer\n        response = self.socket.recv(1024)\n\n        self.assertNotEqual(response, b'')\n\n    def test_socks4_ipv6_deny(self):\n        self.socket.set_proxy(('127.0.0.1', 9050),\n                              sockslib.Socks.SOCKS4)\n\n        with self.assertRaises(sockslib.SocksException):\n            self.socket.connect(('fdf7::', 80))\n\n\nif __name__ == '__main__':\n    unittest.main()\n"
+      }
+    },
+    "head": {
+      "files": {
+        "setup.py": "import pathlib\nfrom setuptools import setup\n\n# The directory containing this file\nHERE = pathlib.Path(__file__).parent\n\n# The text of the README file\nREADME = (HERE / \"README.md\").read_text()\n\n# This call to setup() does all the work\nsetup(\n    name=\"sockslib\",\n    version=\"1.7.3\",\n    description=\"Simple Socks proxy library\",\n    long_description=README,\n    long_description_content_type=\"text/markdown\",\n    url=\"https://github.com/woo200/sockslib\",\n    author=\"Jack Woo\",\n    author_email=\"woo.jack.06@gmail.com\",\n    license=\"MIT\",\n    classifiers=[\n        \"License :: OSI Approved :: MIT License\",\n        \"Programming Language :: Python :: 3\",\n        \"Programming Language :: Python :: 3.9\",\n    ],\n    packages=[\"sockslib\"],\n    include_package_data=True,\n    install_requires=[],\n    entry_points={},\n)\n",
+        "sockslib.py": "import socket\nimport struct\nimport regex\nimport ipaddress\n\nclass SocksException(Exception):\n    pass\n\nclass AddrTypes():\n    IPv4 = b'\\x01'\n    IPv6 = b'\\x04'\n    Domain = b'\\x03'\n\nclass Socks5Address():\n    def __init__(self, ip, type=AddrTypes.IPv4):\n        self.ip = ip\n        self.type = type\n\n    def getByteIp(self):\n        if self.type == AddrTypes.IPv4:\n            return AddrTypes.IPv4 + ipaddress.IPv4Address(self.ip).packed\n        elif self.type == AddrTypes.IPv6:\n            return AddrTypes.IPv6 + ipaddress.IPv6Address(self.ip).packed\n        elif self.type == AddrTypes.Domain:\n            return AddrTypes.Domain + bytes([len(self.ip)]) + self.ip.encode()\n        else:\n            raise TypeError(f\"Unknown Address Type: {self.type}\")\n\n    def getIp(self):\n        return self.ip\n\n    def getType(self):\n        return self.type\n\n    @staticmethod\n    def readAddr(sock):\n        type = sock.recv(1)\n        if type == AddrTypes.IPv4:\n            return Socks5Address(ipaddress.IPv4Address(sock.recv(4)).exploded, AddrTypes.IPv4)\n        elif type == AddrTypes.IPv6:\n            return Socks5Address(ipaddress.IPv6Address(sock.recv(16)).compressed, AddrTypes.IPv6)\n        elif type == AddrTypes.Domain:\n            drlen, = sock.recv(1)\n            return Socks5Address(sock.recv(drlen).decode(), AddrTypes.Domain)\n        else:\n            raise SocksException(f\"Unknown address type: {type}\")\n\n    def __repr__(self):\n        return self.getIp()\n\nclass IpIdentify():\n    @staticmethod\n    def identify(ip):\n        try:\n            addr = ipaddress.ip_address(ip)\n            if isinstance(addr, ipaddress.IPv4Address):\n                return AddrTypes.IPv4\n            else:\n                return AddrTypes.IPv6\n        except:\n            rident = r\"^(?=.{1,255}$)(?!-)[A-Za-z0-9\\-]{1,63}(\\.[A-Za-z0-9\\-]{1,63})*\\.?(?<!-)$\"\n            match = regex.match(rident, ip)\n\n            if match:\n                return AddrTypes.Domain\n            return None\n\nclass SocksErrors():\n    rqden = {\n        0x00: \"Granted\",\n        0x01: \"General Faliure\",\n        0x02: \"Connection not allowed by ruleset\",\n        0x03: \"Network unreachable\",\n        0x04: \"Host unreachable\",\n        0x05: \"Connection refused by destination host\",\n        0x06: \"TTL expired\",\n        0x07: \"Command not supported / protocol error\",\n        0x08: \"Address type not supported\"\n    }\n\n    @staticmethod\n    def request_denied(err):\n        if err in SocksErrors.rqden:\n            return f\"({'0x%02x'%err}) {SocksErrors.rqden[err]}\"\n        else:\n            return \"Unknown Error\"\n\nclass AuthenticationMethod():\n    def getId(self) -> int:\n        pass\n\n    def authenticate(self, socket) -> bool:\n        pass\n\nclass NoAuth(AuthenticationMethod):\n    def getId(self):\n        return 0x00\n\n    def authenticate(self, socket):\n        return True\n\nclass UserPassAuth(AuthenticationMethod):\n    def __init__(self, username, password):\n        self.username = username\n        self.password = password\n\n    def getId(self):\n        return 0x02\n\n    def authenticate(self, socket):\n        socket.sendall(b\"\\x01\" + struct.pack(\"B\", len(self.username)) + self.username.encode() + struct.pack(\"B\", len(self.password)) + self.password.encode())\n        ver, status = socket.recv(2)\n\n        return status == 0x00\n\nclass SocksSocket(socket.socket):\n    def __init__(self):\n        super().__init__(socket.AF_INET, socket.SOCK_STREAM)\n        self.proxy = None\n        self.auth = [NoAuth()]\n\n    def set_proxy(self, proxy, auth=[NoAuth()]):\n        self.proxy = proxy\n        self.auth = auth\n\n    def __handshake(self, hp, auth=[NoAuth()]):\n        if len(auth) < 1:\n            raise SocksException(\"Must provide at least 1 authentication method. Leave the auth field blank for the default (No authentication)\")\n\n        self.sendall(b\"\\x05\" + struct.pack(\"B\", len(auth)) + bytes([method.getId() for method in auth]))\n        ver, authc = self.recv(2)\n\n        ip, port = hp\n\n        # Check if authentication method is correct\n        if authc == 0xFF:\n            self.close()\n            raise SocksException(\"No usable authentication methods available\")\n\n        for method in auth:\n            if method.getId() == authc:\n                if not method.authenticate(self):\n                    self.close()\n                    raise SocksException(\"Authentication Failed!\")\n                break\n\n        # Send connect request packet\n        addr_type = IpIdentify.identify(ip)\n        if addr_type == None:\n            raise SocksException(f\"Invalid IP address or domain name: {ip}\")\n\n        self.sendall(b'\\x05\\x01\\x00' + Socks5Address(ip, addr_type).getByteIp() + struct.pack(\"!H\", port))\n\n        ver, status, _ = self.recv(3)\n\n        if status != 0x00:\n            self.close()\n            raise SocksException(f\"Server denied connection request with response: {SocksErrors.request_denied(status)}\")\n\n        bndaddr = Socks5Address.readAddr(self)\n        bndport, = struct.unpack(\"!H\", self.recv(2))\n\n        return bndaddr, bndport\n\n    def connect(self, hp):\n        if self.proxy == None:\n            raise SocksException(\"No proxy selected\")\n\n        super().connect(self.proxy)\n        self.__handshake(hp, self.auth)\n",
+        "sockslib/__init__.py": "__version__ = \"1.7.3\"\n\nfrom sockslib.socks import *\nfrom sockslib.socksauth import *\n",
+        "sockslib/socks.py": "import socket\nimport struct\nimport re\nimport ipaddress\n\n\nclass SocksException(Exception):\n    pass\n\n\nclass AddrTypes():\n    IPv4 = b'\\x01'\n    IPv6 = b'\\x04'\n    Domain = b'\\x03'\n\n\nclass Socks5Address():\n    def __init__(self, ip, type=AddrTypes.IPv4):\n        self.ip = ip\n        self.type = type\n\n    def getByteIp(self):\n        if self.type == AddrTypes.IPv4:\n            return AddrTypes.IPv4 + ipaddress.IPv4Address(self.ip).packed\n        elif self.type == AddrTypes.IPv6:\n            return AddrTypes.IPv6 + ipaddress.IPv6Address(self.ip).packed\n        elif self.type == AddrTypes.Domain:\n            return AddrTypes.Domain + bytes([len(self.ip)]) + self.ip.encode()\n        else:\n            raise TypeError(f\"Unknown Address Type: {self.type}\")\n\n    def getIp(self):\n        return self.ip\n\n    def getType(self):\n        return self.type\n\n    @staticmethod\n    def readAddr(sock):\n        type = sock.recv(1)\n        if type == AddrTypes.IPv4:\n            return Socks5Address(ipaddress.IPv4Address(sock.recv(4)).exploded,\n                                 AddrTypes.IPv4)\n        elif type == AddrTypes.IPv6:\n            return Socks5Address(ipaddress.IPv6Address(sock.recv(16)).compressed,\n                                 AddrTypes.IPv6)\n        elif type == AddrTypes.Domain:\n            drlen, = sock.recv(1)\n            return Socks5Address(sock.recv(drlen).decode(), AddrTypes.Domain)\n        else:\n            raise SocksException(f\"Unknown address type: {type}\")\n\n    def __repr__(self):\n        return self.getIp()\n\n\nclass IpIdentify():\n    @staticmethod\n    def identify(ip):\n        try:\n            addr = ipaddress.ip_address(ip)\n            if isinstance(addr, ipaddress.IPv4Address):\n                return AddrTypes.IPv4\n            else:\n                return AddrTypes.IPv6\n        except Exception:\n            rident = r\"^(?=.{1,255}$)(?!-)[A-Za-z0-9\\-]{1,63}(\\.[A-Za-z0-9\\-]{1,63})*\\.?(?<!-)$\"\n            match = re.match(rident, ip)\n\n            if match:\n                return AddrTypes.Domain\n            return None\n\n\nclass SocksErrors():\n    rqden = {\n        0x00: \"Granted\",\n        0x01: \"General Faliure\",\n        0x02: \"Connection not allowed by ruleset\",\n        0x03: \"Network unreachable\",\n        0x04: \"Host unreachable\",\n        0x05: \"Connection refused by destination host\",\n        0x06: \"TTL expired\",\n        0x07: \"Command not supported / protocol error\",\n        0x08: \"Address type not supported\",\n        0x5A: \"Granted\",\n        0x5B: \"Request rejected or failed\",\n        0x5C: \"Request failed because client is not running identd (or not reachable from server)\",\n        0x5D: \"Request failed because client's identd could not confirm the user ID in the request\"\n    }\n\n    @staticmethod\n    def request_denied(err):\n        if err in SocksErrors.rqden:\n            return f\"({'0x%02x'%err}) {SocksErrors.rqden[err]}\"\n        else:\n            return \"Unknown Error\"\n\n\nclass AuthenticationMethod():\n    def getId(self) -> int:\n        pass\n\n    def forP(self) -> int:\n        pass\n\n    def authenticate(self, socket) -> bool:\n        pass\n\n\nclass NoAuth(AuthenticationMethod):\n    def getId(self):\n        return 0x00\n\n    def forP(self):\n        return Socks.SOCKS5\n\n    def authenticate(self, socket):\n        return True\n\n\nclass Socks4Ident(AuthenticationMethod):\n    def __init__(self, *args):\n        if len(args) == 0:\n            self.ident = ''\n        else:\n            self.ident = args[0]\n\n    def forP(self):\n        return Socks.SOCKS4\n\n    def getId(self):\n        return 0x00\n\n    def authenticate(self, socket):\n        return True\n\n\nclass Socks:\n    SOCKS5 = 5\n    SOCKS4 = 4\n\n\nclass ProxyHopper:\n    def __init__(self, proxies, debug=False, stype=Socks.SOCKS5):\n        self.proxies = proxies\n        self.debug = debug\n        self.stype = stype\n\n    def connect(self, addr):\n        self.hopper = None\n        for proxy in self.proxies:\n            self.hopper = SocksSocket(self.hopper, self.debug)\n            self.hopper.set_proxy(proxy, self.stype)\n        self.hopper.connect(addr)\n\n    def sendall(self, data):\n        self.hopper.sendall(data)\n\n    def recv(self, numbytes=1):\n        return self.hopper.recv(numbytes)\n\n    def close(self):\n        self.hopper.close()\n\n\nclass SocksSocket(socket.socket):\n    def __init__(self, *args, **kwargs):\n        global default_proxy, default_proxy_auth, default_proxy_type\n        defaults = {\n            \"udp\": False,\n            \"socketobject\": None,\n            \"debug\": False,\n            \"ip_version\": socket.AF_INET\n        }\n        kwargs = {**defaults, **kwargs}\n\n        self.ip_version = kwargs[\"ip_version\"]\n        # validate ip version\n        if self.ip_version not in [socket.AF_INET, socket.AF_INET6]:\n            raise ValueError(\"Invalid IP Version provided (AF_INET or AF_INET6 required)\")\n\n        super().__init__(self.ip_version, socket.SOCK_STREAM)\n\n        self.proxy = default_proxy\n        self.udp = kwargs[\"udp\"]\n        self.auth = default_proxy_auth\n        self.socktype = default_proxy_type\n        self.socketobject = kwargs[\"socketobject\"]\n        self.debug = kwargs[\"debug\"]\n        self.udpbind = None\n        self.udpsocket = None\n\n    def set_proxy(self, proxy, socktype=Socks.SOCKS5, auth=[NoAuth()]):\n        \"\"\"\n         Set the proxy to use\n        \"\"\"\n        self.proxy = proxy\n        self.auth = auth\n        self.socktype = socktype\n\n    def sendall(self, data):\n        \"\"\"\n        -- TCP ONLY --\n         Send data over TCP socket via proxy.\n        \"\"\"\n        if self.udp and self.udpbind is not None:\n            raise SocksException(\"Cannot use SENDALL on UDP type socket\")\n\n        if self.socketobject is not None:\n            self.socketobject.sendall(data)\n        else:\n            super().sendall(data)\n\n    def recv(self, numbytes=1):\n        \"\"\"\n        -- TCP ONLY --\n         Recieve data over TCP socket\n        \"\"\"\n        if self.udp and self.udpbind is not None:\n            raise SocksException(\"Cannot use RECV on UDP type socket\")\n\n        if self.socketobject is not None:\n            return self.socketobject.recv(numbytes)\n        else:\n            return super().recv(numbytes)\n\n    def sendto(self, data, address):\n        \"\"\"\n        -- UDP ONLY --\n         Send data over UDP socket via proxy.\n        \"\"\"\n        if not self.udp:\n            raise SocksException(\"Cannot use SENDTO on TCP type socket\")\n        if self.udpbind is None or self.udpsocket is None:\n            raise SocksException(\"Proxy connection not initialized\")\n\n        ip, port = address\n\n        addr_type = IpIdentify.identify(ip)\n        if addr_type is None:\n            raise SocksException(f\"Invalid IP address or domain name: {ip}\")\n\n        # No Fragmentation\n        packet = b\"\\x00\\x00\\x00\"\n        packet += Socks5Address(ip, addr_type).getByteIp()\n        packet += struct.pack(\"!H\", port)\n        packet += data\n\n        self.udpbind = (self.udpbind[0].getIp(), self.udpbind[1])\n\n        if self.udpbind[0] == \"0.0.0.0\":\n            self.udpbind = (self.proxy[0], self.udpbind[1])\n\n        self.udpsocket.sendto(packet, self.udpbind)\n\n    def recvfrom(self, bytes):\n        \"\"\"\n        -- UDP ONLY --\n         Recieve Data from UDP sock.\n        \"\"\"\n        if not self.udp:\n            raise SocksException(\"Cannot use SENDTO on TCP type socket\")\n        if self.udpbind is None or self.udpsocket is None:\n            raise SocksException(\"Proxy connection not initialized\")\n\n        return self.udpsocket.recvfrom(bytes)\n\n    def close(self):\n        if self.socketobject is not None:\n            return self.socketobject.close()\n        else:\n            return super().close()\n\n    def __handshake_5(self, hp, auth=[NoAuth()]):\n        if len(auth) < 1:\n            self.close()\n            raise SocksException(\"Must provide at least 1 authentication method. Leave the auth field blank for the default (No authentication)\")\n\n        if self.debug:\n            print(\"[DEBUG/INFO] (SOCKS5) Sending authentication request...\")\n\n        authrequestpacket = b\"\\x05\"\n        authrequestpacket += struct.pack(\"B\", len(auth))\n        authrequestpacket += bytes([method.getId() for method in auth])\n        self.sendall(authrequestpacket)\n        ver, authc = self.recv(2)\n\n        if hp is not None:\n            ip, port = hp\n        else:\n            ip, port = ('0.0.0.0', 0)\n\n        # Check if authentication method is correct\n        if authc == 0xFF:\n            self.close()\n            raise SocksException(\"No usable authentication methods available\")\n\n        if self.debug:\n            print(f\"[DEBUG/INFO] (SOCKS5) Server chose authentication method: [{authc}]\")\n\n        for method in auth:\n            if method.forP() != Socks.SOCKS5:\n                pass\n            if method.getId() == authc:\n                if not method.authenticate(self):\n                    self.close()\n                    raise SocksException(\"Authentication Failed!\")\n                break\n\n        # Send connect request packet\n        addr_type = IpIdentify.identify(ip)\n        if addr_type is None:\n            self.close()\n            raise SocksException(f\"Invalid IP address or domain name: {ip}\")\n\n        if self.debug:\n            print(\"[DEBUG/INFO] (SOCKS5) Sending connection request...\")\n\n        if self.udp:\n            self.sendall(b'\\x05\\x03\\x00\\x01\\x00\\x00\\x00\\x00\\x00\\x00')\n        else:\n            self.sendall(b'\\x05\\x01\\x00' + Socks5Address(ip, addr_type).getByteIp() + struct.pack(\"!H\", port))\n\n        ver, status, _ = self.recv(3)\n\n        if status != 0x00:\n            self.close()\n            raise SocksException(f\"Server denied connection request with response: {SocksErrors.request_denied(status)}\")\n\n        bndaddr = Socks5Address.readAddr(self)\n        bndport, = struct.unpack(\"!H\", self.recv(2))\n\n        self.udpbind = (bndaddr, bndport)\n\n        if self.udp:\n            self.close()\n\n        if self.debug:\n            print(f\"[DEBUG/INFO] (SOCKS5) [{'UDP' if self.udp else 'TCP'}] Server accepted connection. (*{bndaddr}:{bndport})\")\n\n    def __handshake_4(self, hp, auth=[Socks4Ident(\"\")]):\n        if self.udp:\n            raise SocksException(\"Cannot use UDP port over SOCKS4\")\n\n        ip, port = hp\n        ident = IpIdentify.identify(ip)\n\n        if ident == AddrTypes.Domain:\n            ip = socket.gethostbyname_ex(ip)[2][0]\n        elif ident == AddrTypes.IPv6:\n            self.close()\n            raise SocksException(\"IPv6 is not supported for Socks4\")\n        elif ident == AddrTypes.IPv4:\n            pass\n        else:\n            self.close()\n            raise SocksException(f\"Unknown IP type ({ip})\")\n\n        id = \"\"\n        for method in auth:\n            if isinstance(method, Socks4Ident):\n                id = method.ident\n                break\n\n        if self.debug:\n            print(\"[DEBUG/INFO] (SOCKS4) Sending authentication request...\")\n\n        authrequestpacket = b\"\\x04\\x01\"\n        authrequestpacket += struct.pack(\"!H\", port)\n        authrequestpacket += ipaddress.IPv4Address(ip).packed\n        authrequestpacket += id.encode() + b\"\\x00\"\n        self.sendall(authrequestpacket)\n\n        _, rep = self.recv(2)\n\n        if rep != 0x5A:\n            self.close()\n            raise SocksException(f\"Server denied connection request with response: {SocksErrors.request_denied(rep)}\")\n\n        dstport, = struct.unpack(\"!H\", self.recv(2))\n        dstip = ipaddress.IPv4Address(self.recv(4)).exploded\n        if self.debug:\n            print(f\"[DEBUG/INFO] (SOCKS4) Server accepted connection. (*{dstip}:{dstport})\")\n\n        self.udpbind = (dstip, dstport)\n\n    def initudp(self):\n        if not self.udp:\n            raise SocksException(\"Cannot initialize UDP proxy connection on TCP socket. Please see docs for proper UDP socket use.\")\n\n        self.udpsocket = socket.socket(self.ip_version, socket.SOCK_DGRAM)\n        # self.udpsocket.bind(('', ))\n        self.connect(None)\n\n    def connect(self, hp):\n        if self.udp and hp is not None:\n            raise SocksException(\"Cannot initialize TCP proxy connection on UDP socket. Please see docs for proper TCP socket use.\")\n\n        if self.proxy is None:\n            raise SocksException(\"No proxy selected\")\n\n        if self.debug:\n            print(f\"[DEBUG/INFO] Connecting to proxy: {self.proxy}\")\n\n        try:\n            if self.socketobject is not None:\n                self.socketobject.connect(self.proxy)\n            else:\n                super().connect(self.proxy)\n        except Exception as e:\n            raise SocksException(f\"Failed to connect to proxy: {e}\")\n\n        if self.debug:\n            print(\"[DEBUG/INFO] Connected, Handshaking...\")\n\n        if self.socktype == Socks.SOCKS5:\n            self.__handshake_5(hp, self.auth)\n        elif self.socktype == Socks.SOCKS4:\n            self.__handshake_4(hp, self.auth)\n        else:\n            raise SocksException(f\"Unknown proxy type {self.socktype}\")\n\n\ndefault_proxy = None\ndefault_proxy_auth = [NoAuth()]\ndefault_proxy_type = Socks.SOCKS5\n\n\ndef set_default_proxy(proxy, socktype=Socks.SOCKS5, auth=[NoAuth()]):\n    \"\"\"\n    Set the proxy for all sockssockets to use by default\n    \"\"\"\n    global default_proxy, default_proxy_auth, default_proxy_type\n    default_proxy = proxy\n    default_proxy_type = socktype\n    default_proxy_auth = auth\n",
+        "sockslib/socksauth.py": "from sockslib.socks import AuthenticationMethod\nfrom sockslib.socks import Socks\nimport struct\n\n\nclass UserPassAuth(AuthenticationMethod):\n    def __init__(self, username, password):\n        self.username = username\n        self.password = password\n\n    def getId(self):\n        return 0x02  # 0x02 means password authentication, see https://en.wikipedia.org/wiki/SOCKS#SOCKS5 for more\n\n    def forP(self):\n        return Socks.SOCKS5  # For SOCKS5\n\n    def authenticate(self, socket):\n        authenticationpacket = b\"\\x01\"\n        authenticationpacket += struct.pack(\"B\", len(self.username))\n        authenticationpacket += self.username.encode()\n        authenticationpacket += struct.pack(\"B\", len(self.password))\n        authenticationpacket += self.password.encode()\n\n        socket.sendall(authenticationpacket)  # Send authentication packet\n        ver, status = socket.recv(2)  # Get authentication response\n\n        return status == 0x00\n",
+        "tests/__init__.py": "from tests.test_socks import *\nfrom tests.test_socks_ipv6 import *",
+        "tests/test_socks.py": "\"\"\"\nUnit tests for Sockslib\n\n!!!! READ THIS !!!!\n\nReccomended to start a local TOR service when testing OR\na proxy that runs on port 9050.\n\"\"\"\n\nimport sockslib\nimport unittest\nimport sys\nimport os\n\ncurrentdir = os.path.dirname(os.path.realpath(__file__))\nparentdir = os.path.dirname(currentdir)\n\nsys.path.append(parentdir)\n\n\nclass TestSocks(unittest.TestCase):\n\n    def setUp(self):\n        self.socket = sockslib.SocksSocket()\n        self.socket.set_proxy(('127.0.0.1', 9050),\n                              sockslib.Socks.SOCKS5)\n        self.socket.settimeout(10)\n\n    def tearDown(self):\n        self.socket.close()\n\n    def test_socks5_direct(self):\n\n        self.socket.connect(('1.1.1.1', 80))\n        self.socket.sendall(b\"GET / HTTP/1.1\\r\\nHost: 1.1.1.1\\r\\n\\r\\n\")\n\n        self.socket.settimeout(10)  # Timeout so recv don't go on forevcer\n        response = self.socket.recv(1024)\n\n        self.assertNotEqual(response, b'')\n\n    def test_socks5_domain(self):\n        self.socket.connect(('myexternalip.com', 80))\n        self.socket.sendall(b\"GET /raw HTTP/1.1\\r\\nHost: 1.1.1.1\\r\\n\\r\\n\")\n\n        self.socket.settimeout(10)  # Timeout so recv don't go on forevcer\n        response = self.socket.recv(1024)\n\n        self.assertNotEqual(response, b'')\n\n    def test_socks5_udp(self):  # UDP is extremely hard to test because hardly any proxies support it\n        pass\n\n    def test_socks5_noauth(self):\n        self.socket.auth = []\n        with self.assertRaises(sockslib.SocksException):\n            self.socket.connect(('1.1.1.1', 80))\n\n    def test_socks5_invalid_ip(self):\n        with self.assertRaises(sockslib.SocksException):\n            self.socket.connect(('lol', 80))\n\n    def test_socks5_general_error(self):\n        with self.assertRaises(sockslib.SocksException):\n            self.socket.connect(('0.0.0.0', 80))  # Should not be able to connect\n\n    def test_socks4_direct(self):\n        self.socket.set_proxy(('127.0.0.1', 9050),\n                              sockslib.Socks.SOCKS4)\n\n        self.socket.connect(('1.1.1.1', 80))\n        self.socket.sendall(b\"GET / HTTP/1.1\\r\\nHost: 1.1.1.1\\r\\n\\r\\n\")\n\n        self.socket.settimeout(10)  # Timeout so recv don't go on forevcer\n        response = self.socket.recv(1024)\n\n        self.assertNotEqual(response, b'')\n\n    def test_socks4_general_error(self):\n        self.socket.set_proxy(('127.0.0.1', 9050),\n                              sockslib.Socks.SOCKS4)\n\n        with self.assertRaises(sockslib.SocksException):\n            self.socket.connect(('0.0.0.0', 80))  # Should not be able to connect\n\n    def test_socks4_ipv6_deny(self):\n        self.socket.set_proxy(('127.0.0.1', 9050),\n                              sockslib.Socks.SOCKS4)\n\n        with self.assertRaises(sockslib.SocksException):\n            self.socket.connect(('fdf7::', 80))\n\n    def test_socks_udp_fail(self):\n        with self.assertRaises(sockslib.SocksException):\n            self.socket.initudp()\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+        "tests/test_socks_ipv6.py": "\"\"\"\nUnit tests for Sockslib IPv6\n\n!!!! READ THIS !!!!\n\nReccomended to start a local TOR service when testing OR\na proxy that runs on port 9050.\n\"\"\"\n\nimport sockslib\nimport unittest\nimport socket\nimport sys\nimport os\n\ncurrentdir = os.path.dirname(os.path.realpath(__file__))\nparentdir = os.path.dirname(currentdir)\n\nsys.path.append(parentdir)\n\n\nclass TestSocksV6(unittest.TestCase):\n\n    def setUp(self):\n        self.socket = sockslib.SocksSocket(ip_version=socket.AF_INET6)\n        self.socket.set_proxy(('::1', 9050),\n                              sockslib.Socks.SOCKS5)\n        self.socket.settimeout(10)\n\n    def tearDown(self):\n        self.socket.close()\n\n    def test_socks5_direct(self):\n\n        self.socket.connect(('2607:f8b0:4005:810::200e', 80)) # Googles IP addr, may be outdated soon\n        self.socket.sendall(b\"GET / HTTP/1.1\\r\\nHost: www.google.com\\r\\n\\r\\n\")\n\n        self.socket.settimeout(10)  # Timeout so recv don't go on forevcer\n        response = self.socket.recv(1024)\n\n        self.assertNotEqual(response, b'')\n\n    def test_socks4_ipv6_deny(self):\n        self.socket.set_proxy(('127.0.0.1', 9050),\n                              sockslib.Socks.SOCKS4)\n\n        with self.assertRaises(sockslib.SocksException):\n            self.socket.connect(('fdf7::', 80))\n\n\nif __name__ == '__main__':\n    unittest.main()\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "woo200/sockslib",
+  "repository_url": "https://github.com/woo200/sockslib",
+  "review_data": {
+    "base": {},
+    "head": {}
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA3Yjg2YWYwYzk0ZGUzNGNlNzBkOTM4ZmI3M2MyMzlhODdlZTNjODk5CnBhcmVudCBiYTI3MzA1ZjY5YzU3M2M0MjA4N2FiY2Y1MGQ1OGU2ZTdjY2RiZDJmCmF1dGhvciBKYWNrIFdvbyA8Y295b3RlQEphY2tzLU1hY0Jvb2stUHJvLmxvY2FsPiAxNjg5MjU5NTMzICswMDAwCmNvbW1pdHRlciBKYWNrIFdvbyA8Y295b3RlQEphY2tzLU1hY0Jvb2stUHJvLmxvY2FsPiAxNjg5MjU5NTMzICswMDAwCgpTZXBhcmF0ZWQgVW5pdCBUZXN0cywgdW5pZmllZCBpbnRvIGEgbW9kdWxlLCBwcm9ncmVzcyBvbiBpcHY2IHByb3h5IHN1cHBvcnQK",
+      "receipt": {
+        "commit": {
+          "message": "Separated Unit Tests, unified into a module, progress on ipv6 proxy support\n",
+          "parents": [
+            {
+              "sha": "ba27305f69c573c42087abcf50d58e6e7ccdbd2f"
+            }
+          ],
+          "sha": "edc7baa6d807eb49c92629fdb25b7363b1dab233",
+          "tree": {
+            "sha": "7b86af0c94de34ce70d938fb73c239a87ee3c899"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "b9b0432c55599232f633d366df85ef7912a589798089c19f567580f094e9f7a5",
+          "spdx": "MIT",
+          "text": "MIT License\n-----------\n\nCopyright (c) 2021 Jack Woo\nPermission is hereby granted, free of charge, to any person\nobtaining a copy of this software and associated documentation\nfiles (the \"Software\"), to deal in the Software without\nrestriction, including without limitation the rights to use,\ncopy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the\nSoftware is furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES\nOF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT\nHOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nWHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR\nOTHER DEALINGS IN THE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "setup.py": "a00686396aaa18fd4da01b57a8a441c5d6adc509760ba587f8d90be479a18447",
+          "sockslib.py": "573999b1704097df6c941203f69247a8d66d037e9688536fbc37d207b6f3ab48",
+          "sockslib/__init__.py": "9b3309fa44498078871db26908c5646e0a5c7549fc68d2a3fbc61f8f20bb68a7",
+          "sockslib/socks.py": "120b6c022c07cac83295eaa2e03317c0418dcd0f58cad1d3b1b91d238b00c8fb",
+          "sockslib/socksauth.py": "8ec0b70eaeecdbcdd0b0428d42d9f226fc81a721eeb6aa682259cf316c3d8b98",
+          "tests/__init__.py": "dc45e239c768596e273001bc8e73bfbcb0e99310938a1d7874f4bc3e1bf63b55",
+          "tests/test_socks.py": "940ed7bbf9d8579f5b647debe547a3aa73df14d60f5d8ed1626088dbe4f6802e",
+          "tests/test_socks_ipv6.py": "8c2a46adb01d89499c4eef8f0303c61dfc713546ca165c5f34ae88e49b97d391"
+        },
+        "tree": {
+          "sha": "7b86af0c94de34ce70d938fb73c239a87ee3c899",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "39440eea36fbb04aa8b563e8ab2801b5334916e1",
+              "size": 25,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "b8b85537747c029c7e26493f24cc9cd0f82ce082",
+              "size": 1076,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "ca862582ac6793dd2386f1617fdb97e7d4a913b8",
+              "size": 19,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "98585eeb792ba21207d5764c1e7bfc017f90593e",
+              "size": 6388,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "70559361d257d80fcf9a52770245fee341f9f57d",
+              "size": 816,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "sockslib.py",
+              "sha": "56de5cf6d0c215b5b7648f9a9e223872ebc7c3fe",
+              "size": 5236,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "sockslib",
+              "sha": "f0f49c58663f899c5d295ba546c692198e418186",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "sockslib/__init__.py",
+              "sha": "f691df5ae4e98dc8d5bd93f925c7be1732cada55",
+              "size": 85,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "sockslib/socks.py",
+              "sha": "7331529ab601f3cd2f42d172591c2278d362cc14",
+              "size": 13210,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "sockslib/socksauth.py",
+              "sha": "ed9d44d0eb37d969259773e9c7134b734ed5ab33",
+              "size": 948,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "aef40ec5ec33a3de8ee935c27ab36a5e666e6384",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "f0f1cb36f31b1ef5d47ee9d927d9b4bdcd873529",
+              "size": 66,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_socks.py",
+              "sha": "206f036921792e2e9a6ead0f2e3454b5e7da6598",
+              "size": 2999,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_socks_ipv6.py",
+              "sha": "85191aebcb6cea885cc5fd125c4de315a3cbc7ba",
+              "size": 1309,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAwNmI0YzVmMTczZTEzMGEzZWE4ZmJhZmZjYWM3YTZjYzJlNGYyYWUzCnBhcmVudCBlZGM3YmFhNmQ4MDdlYjQ5YzkyNjI5ZmRiMjViNzM2M2IxZGFiMjMzCmF1dGhvciBKYWNrIFdvbyA8Y295b3RlQGFjZXR5bGVuZS5kZT4gMTY4OTI2MTA4OCArMDAwMApjb21taXR0ZXIgSmFjayBXb28gPGNveW90ZUBhY2V0eWxlbmUuZGU+IDE2ODkyNjEwODggKzAwMDAKCkFkZGVkIElQdjYgcHJveHkgc3VwcG9ydAo=",
+      "receipt": {
+        "commit": {
+          "message": "Added IPv6 proxy support\n",
+          "parents": [
+            {
+              "sha": "edc7baa6d807eb49c92629fdb25b7363b1dab233"
+            }
+          ],
+          "sha": "b616e430d6869e95c0adaee704238431fc99885a",
+          "tree": {
+            "sha": "06b4c5f173e130a3ea8fbaffcac7a6cc2e4f2ae3"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "b9b0432c55599232f633d366df85ef7912a589798089c19f567580f094e9f7a5",
+          "spdx": "MIT",
+          "text": "MIT License\n-----------\n\nCopyright (c) 2021 Jack Woo\nPermission is hereby granted, free of charge, to any person\nobtaining a copy of this software and associated documentation\nfiles (the \"Software\"), to deal in the Software without\nrestriction, including without limitation the rights to use,\ncopy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the\nSoftware is furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES\nOF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT\nHOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nWHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR\nOTHER DEALINGS IN THE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "setup.py": "a00686396aaa18fd4da01b57a8a441c5d6adc509760ba587f8d90be479a18447",
+          "sockslib.py": "573999b1704097df6c941203f69247a8d66d037e9688536fbc37d207b6f3ab48",
+          "sockslib/__init__.py": "9b3309fa44498078871db26908c5646e0a5c7549fc68d2a3fbc61f8f20bb68a7",
+          "sockslib/socks.py": "08684296780d164ffbf58dc4e9a3babbfd5680f5876cee4609c99f632f41ff2e",
+          "sockslib/socksauth.py": "8ec0b70eaeecdbcdd0b0428d42d9f226fc81a721eeb6aa682259cf316c3d8b98",
+          "tests/__init__.py": "dc45e239c768596e273001bc8e73bfbcb0e99310938a1d7874f4bc3e1bf63b55",
+          "tests/test_socks.py": "940ed7bbf9d8579f5b647debe547a3aa73df14d60f5d8ed1626088dbe4f6802e",
+          "tests/test_socks_ipv6.py": "943b1d2b924440b3964f330f65c2a97d0e64c18ec6f9b5b95585ff9f2d8d9c1f"
+        },
+        "tree": {
+          "sha": "06b4c5f173e130a3ea8fbaffcac7a6cc2e4f2ae3",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "39440eea36fbb04aa8b563e8ab2801b5334916e1",
+              "size": 25,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "b8b85537747c029c7e26493f24cc9cd0f82ce082",
+              "size": 1076,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "ca862582ac6793dd2386f1617fdb97e7d4a913b8",
+              "size": 19,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "98585eeb792ba21207d5764c1e7bfc017f90593e",
+              "size": 6388,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "70559361d257d80fcf9a52770245fee341f9f57d",
+              "size": 816,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "sockslib.py",
+              "sha": "56de5cf6d0c215b5b7648f9a9e223872ebc7c3fe",
+              "size": 5236,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "sockslib",
+              "sha": "489860831dedd8298ac84e31979301b5cdd23260",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "sockslib/__init__.py",
+              "sha": "f691df5ae4e98dc8d5bd93f925c7be1732cada55",
+              "size": 85,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "sockslib/socks.py",
+              "sha": "aaecfeb0749ee64cdb26a664ab2d8a7986f3585f",
+              "size": 13339,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "sockslib/socksauth.py",
+              "sha": "ed9d44d0eb37d969259773e9c7134b734ed5ab33",
+              "size": 948,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "41be56faf448b78e705972caaaea8b25e99d6b34",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "f0f1cb36f31b1ef5d47ee9d927d9b4bdcd873529",
+              "size": 66,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_socks.py",
+              "sha": "206f036921792e2e9a6ead0f2e3454b5e7da6598",
+              "size": 2999,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_socks_ipv6.py",
+              "sha": "0b580673768ca2c9b05f7ecbe0904c06d2d450d5",
+              "size": 1337,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

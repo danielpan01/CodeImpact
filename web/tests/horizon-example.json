@@ -1,0 +1,1118 @@
+{
+  "budget": "all",
+  "checksum": "9d81d213adcd71b63cda1eb88a12cc93fd411e28059f2e595f19f30a99f7c5db",
+  "pool": "whole_head",
+  "study": {
+    "atlas": {
+      "candidate": "combined",
+      "case": "parcel_rates",
+      "counts": [7, 4, 3],
+      "definitions": {
+        "courier/rates.py::<module>": {
+          "base": [1, 8],
+          "head": [1, 8]
+        },
+        "courier/rates.py::quote": {
+          "base": [1, 4],
+          "head": [1, 4]
+        },
+        "tests/test_rates.py::<module>": {
+          "base": [1, 20],
+          "head": [1, 20]
+        },
+        "tests/test_rates.py::test_configured_service": {
+          "base": [19, 20],
+          "head": [19, 20]
+        },
+        "tests/test_rates.py::test_express_invoice": {
+          "base": [14, 16],
+          "head": [14, 16]
+        },
+        "tests/test_rates.py::test_quote_is_callable": {
+          "base": [4, 6],
+          "head": [4, 6]
+        },
+        "tests/test_rates.py::test_standard_rate": {
+          "base": [9, 11],
+          "head": [9, 11]
+        },
+        "tests/test_requests.py::test_dynamic_rate": {
+          "head": [5, 7]
+        },
+        "tests/test_requests.py::test_express_rate": {
+          "head": [1, 2]
+        },
+        "tests/test_requests.py::test_scheduled_rate": {
+          "head": [10, 11]
+        }
+      },
+      "graph": {
+        "edges": {
+          "727a50e6c39ae9bed69e68ecdddea5e89d670a318a2fc371e8b6828361547f8b": [
+            "tests/test_rates.py::test_express_invoice",
+            "module",
+            "tests/test_rates.py::<module>",
+            [[14, 16, 1, 20]],
+            [[14, 16, 1, 20]]
+          ],
+          "8ae610709a7e1336af6e724bb9b22193d536d893d280da9aeea7d1d2e55db567": [
+            "tests/test_rates.py::test_quote_is_callable",
+            "module",
+            "tests/test_rates.py::<module>",
+            [[4, 6, 1, 20]],
+            [[4, 6, 1, 20]]
+          ],
+          "eac21e2274c5fe734f1a567629536cc6d37c035e253c1c6aabdb266136533c0b": [
+            "tests/test_rates.py::test_configured_service",
+            "call",
+            "courier/rates.py::quote",
+            [[20, 20, 1, 4]],
+            [[20, 20, 1, 4]]
+          ],
+          "ed78614c58e42fa3425d7e70df0d66f421e7be32c56732f8faeda012a6b7b85c": [
+            "tests/test_rates.py::<module>",
+            "import",
+            "courier/rates.py::<module>",
+            [[1, 1, 1, 8]],
+            [[1, 1, 1, 8]]
+          ],
+          "f7d6506bc4d75113585e2a27e42be341eb0411063146c7567aa6cbfc3203ff39": [
+            "tests/test_rates.py::test_standard_rate",
+            "module",
+            "tests/test_rates.py::<module>",
+            [[9, 11, 1, 20]],
+            [[9, 11, 1, 20]]
+          ]
+        },
+        "source": "safe-runner-v1"
+      },
+      "population": "illustration",
+      "provenance": {
+        "base": "56678b20c3f1a6ec993c2da9893ca6fe1c3a40a5fed1e2b896ddb339dca66d9c",
+        "files": {
+          "courier/plugin.py": {
+            "base": 8,
+            "head": 8
+          },
+          "courier/rates.py": {
+            "base": 8,
+            "head": 8
+          },
+          "tests/test_rates.py": {
+            "base": 20,
+            "head": 20
+          },
+          "tests/test_requests.py": {
+            "base": 11,
+            "head": 11
+          }
+        },
+        "head": "474daa4b8e5855680d3a9597892da73ee11f6a04dbf1fdf9ea070044685cf21a",
+        "inputs_sha256": "380c4004ea1a90563f6878b0128a44d27ce7aad73ea0988f6ea7971f73c01a5f"
+      },
+      "reference": "safe_runner",
+      "repository": "example/courier",
+      "review": "draft",
+      "rows": [
+        {
+          "direct": false,
+          "inherited": null,
+          "label": "uncertain",
+          "previous": null,
+          "proof": {
+            "action": "retain",
+            "assumptions": [],
+            "kind": "prerequisite",
+            "reason": "The fixture value is unavailable."
+          },
+          "rank": 1,
+          "rationale": "The service option can select either branch.",
+          "reference": {
+            "decision": null,
+            "rank": 1,
+            "withheld": null,
+            "witness": {
+              "distance": 1,
+              "evidence_edges": [
+                "eac21e2274c5fe734f1a567629536cc6d37c035e253c1c6aabdb266136533c0b"
+              ],
+              "evidence_path": [
+                "tests/test_rates.py::test_configured_service",
+                "courier/rates.py::quote"
+              ],
+              "kind": "resolved",
+              "path_revision": "both",
+              "reason": "Resolved call path",
+              "score": 82,
+              "symbol": "tests/test_rates.py::test_configured_service"
+            }
+          },
+          "test": "tests/test_rates.py::test_configured_service"
+        },
+        {
+          "direct": false,
+          "inherited": null,
+          "label": "affected",
+          "previous": null,
+          "proof": {
+            "action": "upgrade",
+            "assumptions": [],
+            "base": [
+              {
+                "detail": "The test checks the invoice.",
+                "phase": "test",
+                "site": [14, 0, 14, 27],
+                "snippet": "def test_express_invoice():",
+                "symbol": "tests/test_rates.py::test_express_invoice"
+              },
+              {
+                "detail": "Bind price to the imported quote function.",
+                "phase": "binding",
+                "site": [15, 4, 15, 23],
+                "snippet": "    price = rates.quote",
+                "symbol": "tests/test_rates.py::test_express_invoice"
+              },
+              {
+                "detail": "Request express delivery.",
+                "phase": "invocation",
+                "site": [16, 4, 16, 32],
+                "snippet": "    assert price(\"express\") < 25",
+                "symbol": "tests/test_rates.py::test_express_invoice"
+              },
+              {
+                "detail": "The service matches the guard.",
+                "phase": "guard",
+                "site": [2, 4, 2, 28],
+                "snippet": "    if service == \"express\":",
+                "symbol": "courier/rates.py::quote"
+              },
+              {
+                "detail": "Evaluate the express price before returning.",
+                "phase": "operation",
+                "site": [3, 15, 3, 17],
+                "snippet": "        return 12",
+                "symbol": "courier/rates.py::quote"
+              }
+            ],
+            "head": [
+              {
+                "detail": "The test checks the invoice.",
+                "phase": "test",
+                "site": [14, 0, 14, 27],
+                "snippet": "def test_express_invoice():",
+                "symbol": "tests/test_rates.py::test_express_invoice"
+              },
+              {
+                "detail": "Bind price to the imported quote function.",
+                "phase": "binding",
+                "site": [15, 4, 15, 23],
+                "snippet": "    price = rates.quote",
+                "symbol": "tests/test_rates.py::test_express_invoice"
+              },
+              {
+                "detail": "Request express delivery.",
+                "phase": "invocation",
+                "site": [16, 4, 16, 32],
+                "snippet": "    assert price(\"express\") < 25",
+                "symbol": "tests/test_rates.py::test_express_invoice"
+              },
+              {
+                "detail": "The service matches the guard.",
+                "phase": "guard",
+                "site": [2, 4, 2, 28],
+                "snippet": "    if service == \"express\":",
+                "symbol": "courier/rates.py::quote"
+              },
+              {
+                "detail": "Evaluate the express price before returning.",
+                "phase": "operation",
+                "site": [3, 15, 3, 17],
+                "snippet": "        return 18",
+                "symbol": "courier/rates.py::quote"
+              }
+            ],
+            "kind": "guard",
+            "reason": "The local price alias reaches the changed express branch."
+          },
+          "rank": 2,
+          "rationale": "The local price alias reaches the changed express branch.",
+          "reference": {
+            "decision": null,
+            "rank": 2,
+            "withheld": null,
+            "witness": {
+              "distance": 2,
+              "evidence_edges": [
+                "727a50e6c39ae9bed69e68ecdddea5e89d670a318a2fc371e8b6828361547f8b",
+                "ed78614c58e42fa3425d7e70df0d66f421e7be32c56732f8faeda012a6b7b85c"
+              ],
+              "evidence_path": [
+                "tests/test_rates.py::test_express_invoice",
+                "tests/test_rates.py::<module>",
+                "courier/rates.py::<module>"
+              ],
+              "kind": "conservative",
+              "path_revision": "both",
+              "reason": "Conservative module/import dependency",
+              "score": 34,
+              "symbol": "tests/test_rates.py::test_express_invoice"
+            }
+          },
+          "test": "tests/test_rates.py::test_express_invoice"
+        },
+        {
+          "direct": false,
+          "inherited": null,
+          "label": "unaffected",
+          "previous": null,
+          "proof": {
+            "action": "retain",
+            "assumptions": [],
+            "kind": "prerequisite",
+            "reason": "The module import remains a possible dependency."
+          },
+          "rank": 3,
+          "rationale": "The test checks that the stored function is callable without invoking it.",
+          "reference": {
+            "decision": null,
+            "rank": 3,
+            "withheld": null,
+            "witness": {
+              "distance": 2,
+              "evidence_edges": [
+                "8ae610709a7e1336af6e724bb9b22193d536d893d280da9aeea7d1d2e55db567",
+                "ed78614c58e42fa3425d7e70df0d66f421e7be32c56732f8faeda012a6b7b85c"
+              ],
+              "evidence_path": [
+                "tests/test_rates.py::test_quote_is_callable",
+                "tests/test_rates.py::<module>",
+                "courier/rates.py::<module>"
+              ],
+              "kind": "conservative",
+              "path_revision": "both",
+              "reason": "Conservative module/import dependency",
+              "score": 34,
+              "symbol": "tests/test_rates.py::test_quote_is_callable"
+            }
+          },
+          "test": "tests/test_rates.py::test_quote_is_callable"
+        },
+        {
+          "direct": false,
+          "inherited": null,
+          "label": "unaffected",
+          "previous": null,
+          "proof": {
+            "action": "exclude",
+            "assumptions": [],
+            "base": [
+              {
+                "detail": "The test checks standard delivery.",
+                "phase": "test",
+                "site": [9, 0, 9, 25],
+                "snippet": "def test_standard_rate():",
+                "symbol": "tests/test_rates.py::test_standard_rate"
+              },
+              {
+                "detail": "Bind fetch to quote.",
+                "phase": "binding",
+                "site": [10, 4, 10, 23],
+                "snippet": "    fetch = rates.quote",
+                "symbol": "tests/test_rates.py::test_standard_rate"
+              },
+              {
+                "detail": "Pass standard service.",
+                "phase": "invocation",
+                "site": [11, 4, 11, 33],
+                "snippet": "    assert fetch(\"standard\") == 4",
+                "symbol": "tests/test_rates.py::test_standard_rate"
+              },
+              {
+                "detail": "The express guard is false. No fixture or import invokes this branch.",
+                "phase": "bypass",
+                "site": [2, 4, 2, 28],
+                "snippet": "    if service == \"express\":",
+                "symbol": "courier/rates.py::quote"
+              },
+              {
+                "detail": "The edited express price.",
+                "phase": "operation",
+                "site": [3, 15, 3, 17],
+                "snippet": "        return 12",
+                "symbol": "courier/rates.py::quote"
+              }
+            ],
+            "head": [
+              {
+                "detail": "The test checks standard delivery.",
+                "phase": "test",
+                "site": [9, 0, 9, 25],
+                "snippet": "def test_standard_rate():",
+                "symbol": "tests/test_rates.py::test_standard_rate"
+              },
+              {
+                "detail": "Bind fetch to quote.",
+                "phase": "binding",
+                "site": [10, 4, 10, 23],
+                "snippet": "    fetch = rates.quote",
+                "symbol": "tests/test_rates.py::test_standard_rate"
+              },
+              {
+                "detail": "Pass standard service.",
+                "phase": "invocation",
+                "site": [11, 4, 11, 33],
+                "snippet": "    assert fetch(\"standard\") == 4",
+                "symbol": "tests/test_rates.py::test_standard_rate"
+              },
+              {
+                "detail": "The express guard is false. No fixture or import invokes this branch.",
+                "phase": "bypass",
+                "site": [2, 4, 2, 28],
+                "snippet": "    if service == \"express\":",
+                "symbol": "courier/rates.py::quote"
+              },
+              {
+                "detail": "The edited express price.",
+                "phase": "operation",
+                "site": [3, 15, 3, 17],
+                "snippet": "        return 18",
+                "symbol": "courier/rates.py::quote"
+              }
+            ],
+            "kind": "guard",
+            "reason": "Standard service skips the changed rate. The module only declares functions."
+          },
+          "rank": null,
+          "rationale": "Standard service skips the changed rate. The module only declares functions.",
+          "reference": {
+            "decision": null,
+            "rank": 4,
+            "withheld": null,
+            "witness": {
+              "distance": 2,
+              "evidence_edges": [
+                "f7d6506bc4d75113585e2a27e42be341eb0411063146c7567aa6cbfc3203ff39",
+                "ed78614c58e42fa3425d7e70df0d66f421e7be32c56732f8faeda012a6b7b85c"
+              ],
+              "evidence_path": [
+                "tests/test_rates.py::test_standard_rate",
+                "tests/test_rates.py::<module>",
+                "courier/rates.py::<module>"
+              ],
+              "kind": "conservative",
+              "path_revision": "both",
+              "reason": "Conservative module/import dependency",
+              "score": 34,
+              "symbol": "tests/test_rates.py::test_standard_rate"
+            }
+          },
+          "test": "tests/test_rates.py::test_standard_rate"
+        },
+        {
+          "direct": false,
+          "inherited": null,
+          "label": "affected",
+          "previous": null,
+          "proof": {
+            "action": "retain",
+            "assumptions": [],
+            "kind": "prerequisite",
+            "reason": "Dynamic fixture lookup has no delivery proof."
+          },
+          "rank": null,
+          "rationale": "The dynamic request names the pricing fixture and calls its returned function with express service.",
+          "reference": {
+            "decision": null,
+            "rank": null,
+            "withheld": null,
+            "witness": null
+          },
+          "test": "tests/test_requests.py::test_dynamic_rate"
+        },
+        {
+          "direct": false,
+          "inherited": null,
+          "label": "affected",
+          "previous": {
+            "action": "retain",
+            "assumptions": [],
+            "kind": "fixture",
+            "reason": "The fixture provider has no verified activation."
+          },
+          "proof": {
+            "action": "retain",
+            "assumptions": [],
+            "kind": "scenario",
+            "reason": "This arm omits pytest-explicit-v1. Open the conditional arm to inspect its prerequisites."
+          },
+          "rank": null,
+          "rationale": "The test calls the fixture\u2019s returned function with express service.",
+          "reference": {
+            "decision": null,
+            "rank": null,
+            "withheld": null,
+            "witness": null
+          },
+          "test": "tests/test_requests.py::test_express_rate"
+        },
+        {
+          "direct": false,
+          "inherited": null,
+          "label": "uncertain",
+          "previous": null,
+          "proof": {
+            "action": "retain",
+            "assumptions": [],
+            "kind": "prerequisite",
+            "reason": "No callback delivery is recorded."
+          },
+          "rank": null,
+          "rationale": "Queue scheduling depends on the runner environment.",
+          "reference": {
+            "decision": null,
+            "rank": null,
+            "withheld": null,
+            "witness": null
+          },
+          "test": "tests/test_requests.py::test_scheduled_rate"
+        }
+      ],
+      "targets": {
+        "courier/rates.py::<module>": {
+          "base": [1, 8],
+          "head": [1, 8]
+        },
+        "courier/rates.py::quote": {
+          "base": [1, 4],
+          "head": [1, 4]
+        }
+      }
+    },
+    "candidate": "combined",
+    "coverage": null,
+    "definitions": {},
+    "diagnostics": {
+      "tests/test_requests.py::test_express_rate": "The declared fixture has no verified delivery."
+    },
+    "order": [
+      "tests/test_requests.py::test_express_rate",
+      "tests/test_rates.py::test_express_invoice",
+      "tests/test_rates.py::test_configured_service",
+      "tests/test_rates.py::test_quote_is_callable"
+    ],
+    "proofs": {},
+    "questions": [],
+    "scenario": {
+      "candidate": "conditional",
+      "case": "parcel_rates",
+      "counts": [7, 4, 4],
+      "definitions": {
+        "courier/plugin.py::rate_for": {
+          "base": [4, 8],
+          "head": [4, 8]
+        },
+        "courier/plugin.py::rate_for.price": {
+          "base": [6, 7],
+          "head": [6, 7]
+        },
+        "courier/rates.py::<module>": {
+          "base": [1, 8],
+          "head": [1, 8]
+        },
+        "courier/rates.py::quote": {
+          "base": [1, 4],
+          "head": [1, 4]
+        },
+        "tests/test_rates.py::<module>": {
+          "base": [1, 20],
+          "head": [1, 20]
+        },
+        "tests/test_rates.py::test_configured_service": {
+          "base": [19, 20],
+          "head": [19, 20]
+        },
+        "tests/test_rates.py::test_express_invoice": {
+          "base": [14, 16],
+          "head": [14, 16]
+        },
+        "tests/test_rates.py::test_quote_is_callable": {
+          "base": [4, 6],
+          "head": [4, 6]
+        },
+        "tests/test_rates.py::test_standard_rate": {
+          "base": [9, 11],
+          "head": [9, 11]
+        },
+        "tests/test_requests.py::test_dynamic_rate": {
+          "head": [5, 7]
+        },
+        "tests/test_requests.py::test_express_rate": {
+          "base": [1, 2],
+          "head": [1, 2]
+        },
+        "tests/test_requests.py::test_scheduled_rate": {
+          "head": [10, 11]
+        }
+      },
+      "graph": {
+        "edges": {
+          "727a50e6c39ae9bed69e68ecdddea5e89d670a318a2fc371e8b6828361547f8b": [
+            "tests/test_rates.py::test_express_invoice",
+            "module",
+            "tests/test_rates.py::<module>",
+            [[14, 16, 1, 20]],
+            [[14, 16, 1, 20]]
+          ],
+          "8ae610709a7e1336af6e724bb9b22193d536d893d280da9aeea7d1d2e55db567": [
+            "tests/test_rates.py::test_quote_is_callable",
+            "module",
+            "tests/test_rates.py::<module>",
+            [[4, 6, 1, 20]],
+            [[4, 6, 1, 20]]
+          ],
+          "eac21e2274c5fe734f1a567629536cc6d37c035e253c1c6aabdb266136533c0b": [
+            "tests/test_rates.py::test_configured_service",
+            "call",
+            "courier/rates.py::quote",
+            [[20, 20, 1, 4]],
+            [[20, 20, 1, 4]]
+          ],
+          "ed78614c58e42fa3425d7e70df0d66f421e7be32c56732f8faeda012a6b7b85c": [
+            "tests/test_rates.py::<module>",
+            "import",
+            "courier/rates.py::<module>",
+            [[1, 1, 1, 8]],
+            [[1, 1, 1, 8]]
+          ],
+          "f7d6506bc4d75113585e2a27e42be341eb0411063146c7567aa6cbfc3203ff39": [
+            "tests/test_rates.py::test_standard_rate",
+            "module",
+            "tests/test_rates.py::<module>",
+            [[9, 11, 1, 20]],
+            [[9, 11, 1, 20]]
+          ]
+        },
+        "source": "safe-runner-v1"
+      },
+      "population": "illustration",
+      "provenance": {
+        "base": "56678b20c3f1a6ec993c2da9893ca6fe1c3a40a5fed1e2b896ddb339dca66d9c",
+        "files": {
+          "courier/plugin.py": {
+            "base": 8,
+            "head": 8
+          },
+          "courier/rates.py": {
+            "base": 8,
+            "head": 8
+          },
+          "tests/test_rates.py": {
+            "base": 20,
+            "head": 20
+          },
+          "tests/test_requests.py": {
+            "base": 11,
+            "head": 11
+          }
+        },
+        "head": "474daa4b8e5855680d3a9597892da73ee11f6a04dbf1fdf9ea070044685cf21a",
+        "inputs_sha256": "380c4004ea1a90563f6878b0128a44d27ce7aad73ea0988f6ea7971f73c01a5f"
+      },
+      "reference": "safe_runner",
+      "repository": "example/courier",
+      "review": "draft",
+      "rows": [
+        {
+          "direct": false,
+          "inherited": null,
+          "label": "uncertain",
+          "previous": null,
+          "proof": {
+            "action": "retain",
+            "assumptions": [],
+            "kind": "prerequisite",
+            "reason": "The fixture value is unavailable."
+          },
+          "rank": 3,
+          "rationale": "The service option can select either branch.",
+          "reference": {
+            "decision": null,
+            "rank": 1,
+            "withheld": null,
+            "witness": {
+              "distance": 1,
+              "evidence_edges": [
+                "eac21e2274c5fe734f1a567629536cc6d37c035e253c1c6aabdb266136533c0b"
+              ],
+              "evidence_path": [
+                "tests/test_rates.py::test_configured_service",
+                "courier/rates.py::quote"
+              ],
+              "kind": "resolved",
+              "path_revision": "both",
+              "reason": "Resolved call path",
+              "score": 82,
+              "symbol": "tests/test_rates.py::test_configured_service"
+            }
+          },
+          "test": "tests/test_rates.py::test_configured_service"
+        },
+        {
+          "direct": false,
+          "inherited": null,
+          "label": "affected",
+          "previous": null,
+          "proof": {
+            "action": "upgrade",
+            "assumptions": [],
+            "base": [
+              {
+                "detail": "The test checks the invoice.",
+                "phase": "test",
+                "site": [14, 0, 14, 27],
+                "snippet": "def test_express_invoice():",
+                "symbol": "tests/test_rates.py::test_express_invoice"
+              },
+              {
+                "detail": "Bind price to the imported quote function.",
+                "phase": "binding",
+                "site": [15, 4, 15, 23],
+                "snippet": "    price = rates.quote",
+                "symbol": "tests/test_rates.py::test_express_invoice"
+              },
+              {
+                "detail": "Request express delivery.",
+                "phase": "invocation",
+                "site": [16, 4, 16, 32],
+                "snippet": "    assert price(\"express\") < 25",
+                "symbol": "tests/test_rates.py::test_express_invoice"
+              },
+              {
+                "detail": "The service matches the guard.",
+                "phase": "guard",
+                "site": [2, 4, 2, 28],
+                "snippet": "    if service == \"express\":",
+                "symbol": "courier/rates.py::quote"
+              },
+              {
+                "detail": "Evaluate the express price before returning.",
+                "phase": "operation",
+                "site": [3, 15, 3, 17],
+                "snippet": "        return 12",
+                "symbol": "courier/rates.py::quote"
+              }
+            ],
+            "head": [
+              {
+                "detail": "The test checks the invoice.",
+                "phase": "test",
+                "site": [14, 0, 14, 27],
+                "snippet": "def test_express_invoice():",
+                "symbol": "tests/test_rates.py::test_express_invoice"
+              },
+              {
+                "detail": "Bind price to the imported quote function.",
+                "phase": "binding",
+                "site": [15, 4, 15, 23],
+                "snippet": "    price = rates.quote",
+                "symbol": "tests/test_rates.py::test_express_invoice"
+              },
+              {
+                "detail": "Request express delivery.",
+                "phase": "invocation",
+                "site": [16, 4, 16, 32],
+                "snippet": "    assert price(\"express\") < 25",
+                "symbol": "tests/test_rates.py::test_express_invoice"
+              },
+              {
+                "detail": "The service matches the guard.",
+                "phase": "guard",
+                "site": [2, 4, 2, 28],
+                "snippet": "    if service == \"express\":",
+                "symbol": "courier/rates.py::quote"
+              },
+              {
+                "detail": "Evaluate the express price before returning.",
+                "phase": "operation",
+                "site": [3, 15, 3, 17],
+                "snippet": "        return 18",
+                "symbol": "courier/rates.py::quote"
+              }
+            ],
+            "kind": "guard",
+            "reason": "The local price alias reaches the changed express branch."
+          },
+          "rank": 2,
+          "rationale": "The local price alias reaches the changed express branch.",
+          "reference": {
+            "decision": null,
+            "rank": 2,
+            "withheld": null,
+            "witness": {
+              "distance": 2,
+              "evidence_edges": [
+                "727a50e6c39ae9bed69e68ecdddea5e89d670a318a2fc371e8b6828361547f8b",
+                "ed78614c58e42fa3425d7e70df0d66f421e7be32c56732f8faeda012a6b7b85c"
+              ],
+              "evidence_path": [
+                "tests/test_rates.py::test_express_invoice",
+                "tests/test_rates.py::<module>",
+                "courier/rates.py::<module>"
+              ],
+              "kind": "conservative",
+              "path_revision": "both",
+              "reason": "Conservative module/import dependency",
+              "score": 34,
+              "symbol": "tests/test_rates.py::test_express_invoice"
+            }
+          },
+          "test": "tests/test_rates.py::test_express_invoice"
+        },
+        {
+          "direct": false,
+          "inherited": null,
+          "label": "unaffected",
+          "previous": null,
+          "proof": {
+            "action": "retain",
+            "assumptions": [],
+            "kind": "prerequisite",
+            "reason": "The module import remains a possible dependency."
+          },
+          "rank": 4,
+          "rationale": "The test checks that the stored function is callable without invoking it.",
+          "reference": {
+            "decision": null,
+            "rank": 3,
+            "withheld": null,
+            "witness": {
+              "distance": 2,
+              "evidence_edges": [
+                "8ae610709a7e1336af6e724bb9b22193d536d893d280da9aeea7d1d2e55db567",
+                "ed78614c58e42fa3425d7e70df0d66f421e7be32c56732f8faeda012a6b7b85c"
+              ],
+              "evidence_path": [
+                "tests/test_rates.py::test_quote_is_callable",
+                "tests/test_rates.py::<module>",
+                "courier/rates.py::<module>"
+              ],
+              "kind": "conservative",
+              "path_revision": "both",
+              "reason": "Conservative module/import dependency",
+              "score": 34,
+              "symbol": "tests/test_rates.py::test_quote_is_callable"
+            }
+          },
+          "test": "tests/test_rates.py::test_quote_is_callable"
+        },
+        {
+          "direct": false,
+          "inherited": null,
+          "label": "unaffected",
+          "previous": null,
+          "proof": {
+            "action": "exclude",
+            "assumptions": [],
+            "base": [
+              {
+                "detail": "The test checks standard delivery.",
+                "phase": "test",
+                "site": [9, 0, 9, 25],
+                "snippet": "def test_standard_rate():",
+                "symbol": "tests/test_rates.py::test_standard_rate"
+              },
+              {
+                "detail": "Bind fetch to quote.",
+                "phase": "binding",
+                "site": [10, 4, 10, 23],
+                "snippet": "    fetch = rates.quote",
+                "symbol": "tests/test_rates.py::test_standard_rate"
+              },
+              {
+                "detail": "Pass standard service.",
+                "phase": "invocation",
+                "site": [11, 4, 11, 33],
+                "snippet": "    assert fetch(\"standard\") == 4",
+                "symbol": "tests/test_rates.py::test_standard_rate"
+              },
+              {
+                "detail": "The express guard is false. No fixture or import invokes this branch.",
+                "phase": "bypass",
+                "site": [2, 4, 2, 28],
+                "snippet": "    if service == \"express\":",
+                "symbol": "courier/rates.py::quote"
+              },
+              {
+                "detail": "The edited express price.",
+                "phase": "operation",
+                "site": [3, 15, 3, 17],
+                "snippet": "        return 12",
+                "symbol": "courier/rates.py::quote"
+              }
+            ],
+            "head": [
+              {
+                "detail": "The test checks standard delivery.",
+                "phase": "test",
+                "site": [9, 0, 9, 25],
+                "snippet": "def test_standard_rate():",
+                "symbol": "tests/test_rates.py::test_standard_rate"
+              },
+              {
+                "detail": "Bind fetch to quote.",
+                "phase": "binding",
+                "site": [10, 4, 10, 23],
+                "snippet": "    fetch = rates.quote",
+                "symbol": "tests/test_rates.py::test_standard_rate"
+              },
+              {
+                "detail": "Pass standard service.",
+                "phase": "invocation",
+                "site": [11, 4, 11, 33],
+                "snippet": "    assert fetch(\"standard\") == 4",
+                "symbol": "tests/test_rates.py::test_standard_rate"
+              },
+              {
+                "detail": "The express guard is false. No fixture or import invokes this branch.",
+                "phase": "bypass",
+                "site": [2, 4, 2, 28],
+                "snippet": "    if service == \"express\":",
+                "symbol": "courier/rates.py::quote"
+              },
+              {
+                "detail": "The edited express price.",
+                "phase": "operation",
+                "site": [3, 15, 3, 17],
+                "snippet": "        return 18",
+                "symbol": "courier/rates.py::quote"
+              }
+            ],
+            "kind": "guard",
+            "reason": "Standard service skips the changed rate. The module only declares functions."
+          },
+          "rank": null,
+          "rationale": "Standard service skips the changed rate. The module only declares functions.",
+          "reference": {
+            "decision": null,
+            "rank": 4,
+            "withheld": null,
+            "witness": {
+              "distance": 2,
+              "evidence_edges": [
+                "f7d6506bc4d75113585e2a27e42be341eb0411063146c7567aa6cbfc3203ff39",
+                "ed78614c58e42fa3425d7e70df0d66f421e7be32c56732f8faeda012a6b7b85c"
+              ],
+              "evidence_path": [
+                "tests/test_rates.py::test_standard_rate",
+                "tests/test_rates.py::<module>",
+                "courier/rates.py::<module>"
+              ],
+              "kind": "conservative",
+              "path_revision": "both",
+              "reason": "Conservative module/import dependency",
+              "score": 34,
+              "symbol": "tests/test_rates.py::test_standard_rate"
+            }
+          },
+          "test": "tests/test_rates.py::test_standard_rate"
+        },
+        {
+          "direct": false,
+          "inherited": null,
+          "label": "affected",
+          "previous": null,
+          "proof": {
+            "action": "retain",
+            "assumptions": [],
+            "kind": "prerequisite",
+            "reason": "Dynamic fixture lookup has no delivery proof."
+          },
+          "rank": null,
+          "rationale": "The dynamic request names the pricing fixture and calls its returned function with express service.",
+          "reference": {
+            "decision": null,
+            "rank": null,
+            "withheld": null,
+            "witness": null
+          },
+          "test": "tests/test_requests.py::test_dynamic_rate"
+        },
+        {
+          "direct": false,
+          "inherited": null,
+          "label": "affected",
+          "previous": {
+            "action": "retain",
+            "assumptions": [],
+            "kind": "fixture",
+            "reason": "The fixture provider has no verified activation."
+          },
+          "proof": {
+            "action": "add",
+            "assumptions": ["pytest-explicit-v1"],
+            "base": [
+              {
+                "detail": "The test requests a pricing function.",
+                "phase": "test",
+                "site": [1, 0, 1, 32],
+                "snippet": "def test_express_rate(rate_for):",
+                "symbol": "tests/test_requests.py::test_express_rate"
+              },
+              {
+                "detail": "The scenario loads courier.plugin explicitly.",
+                "phase": "plugin",
+                "site": [4, 0, 4, 15],
+                "snippet": "@pytest.fixture",
+                "symbol": "courier/plugin.py::rate_for"
+              },
+              {
+                "detail": "Bind the requested rate_for fixture.",
+                "phase": "fixture",
+                "site": [5, 0, 5, 15],
+                "snippet": "def rate_for():",
+                "symbol": "courier/plugin.py::rate_for"
+              },
+              {
+                "detail": "Return the pricing closure without calling it.",
+                "phase": "return",
+                "site": [8, 4, 8, 16],
+                "snippet": "    return price",
+                "symbol": "courier/plugin.py::rate_for"
+              },
+              {
+                "detail": "Pass express to the returned function.",
+                "phase": "invocation",
+                "site": [2, 4, 2, 34],
+                "snippet": "    assert rate_for(\"express\") > 0",
+                "symbol": "tests/test_requests.py::test_express_rate"
+              },
+              {
+                "detail": "Forward service to the imported quote function.",
+                "phase": "invocation",
+                "site": [7, 8, 7, 29],
+                "snippet": "        return quote(service)",
+                "symbol": "courier/plugin.py::rate_for.price"
+              },
+              {
+                "detail": "The express branch is taken.",
+                "phase": "guard",
+                "site": [2, 4, 2, 28],
+                "snippet": "    if service == \"express\":",
+                "symbol": "courier/rates.py::quote"
+              },
+              {
+                "detail": "Evaluate the express price before returning.",
+                "phase": "operation",
+                "site": [3, 15, 3, 17],
+                "snippet": "        return 12",
+                "symbol": "courier/rates.py::quote"
+              }
+            ],
+            "head": [
+              {
+                "detail": "The test requests a pricing function.",
+                "phase": "test",
+                "site": [1, 0, 1, 32],
+                "snippet": "def test_express_rate(rate_for):",
+                "symbol": "tests/test_requests.py::test_express_rate"
+              },
+              {
+                "detail": "The scenario loads courier.plugin explicitly.",
+                "phase": "plugin",
+                "site": [4, 0, 4, 15],
+                "snippet": "@pytest.fixture",
+                "symbol": "courier/plugin.py::rate_for"
+              },
+              {
+                "detail": "Bind the requested rate_for fixture.",
+                "phase": "fixture",
+                "site": [5, 0, 5, 15],
+                "snippet": "def rate_for():",
+                "symbol": "courier/plugin.py::rate_for"
+              },
+              {
+                "detail": "Return the pricing closure without calling it.",
+                "phase": "return",
+                "site": [8, 4, 8, 16],
+                "snippet": "    return price",
+                "symbol": "courier/plugin.py::rate_for"
+              },
+              {
+                "detail": "Pass express to the returned function.",
+                "phase": "invocation",
+                "site": [2, 4, 2, 34],
+                "snippet": "    assert rate_for(\"express\") > 0",
+                "symbol": "tests/test_requests.py::test_express_rate"
+              },
+              {
+                "detail": "Forward service to the imported quote function.",
+                "phase": "invocation",
+                "site": [7, 8, 7, 29],
+                "snippet": "        return quote(service)",
+                "symbol": "courier/plugin.py::rate_for.price"
+              },
+              {
+                "detail": "The express branch is taken.",
+                "phase": "guard",
+                "site": [2, 4, 2, 28],
+                "snippet": "    if service == \"express\":",
+                "symbol": "courier/rates.py::quote"
+              },
+              {
+                "detail": "Evaluate the express price before returning.",
+                "phase": "operation",
+                "site": [3, 15, 3, 17],
+                "snippet": "        return 18",
+                "symbol": "courier/rates.py::quote"
+              }
+            ],
+            "kind": "fixture",
+            "reason": "The test calls the fixture\u2019s returned function with express service."
+          },
+          "rank": 1,
+          "rationale": "The test calls the fixture\u2019s returned function with express service.",
+          "reference": {
+            "decision": null,
+            "rank": null,
+            "withheld": null,
+            "witness": null
+          },
+          "test": "tests/test_requests.py::test_express_rate"
+        },
+        {
+          "direct": false,
+          "inherited": null,
+          "label": "uncertain",
+          "previous": null,
+          "proof": {
+            "action": "retain",
+            "assumptions": [],
+            "kind": "prerequisite",
+            "reason": "No callback delivery is recorded."
+          },
+          "rank": null,
+          "rationale": "Queue scheduling depends on the runner environment.",
+          "reference": {
+            "decision": null,
+            "rank": null,
+            "withheld": null,
+            "witness": null
+          },
+          "test": "tests/test_requests.py::test_scheduled_rate"
+        }
+      ],
+      "targets": {
+        "courier/rates.py::<module>": {
+          "base": [1, 8],
+          "head": [1, 8]
+        },
+        "courier/rates.py::quote": {
+          "base": [1, 4],
+          "head": [1, 4]
+        }
+      }
+    },
+    "targets": {}
+  },
+  "version": "horizon-comparison-v1"
+}

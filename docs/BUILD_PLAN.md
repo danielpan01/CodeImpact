@@ -7,7 +7,7 @@ implemented technical scope, including local deployment preparation. Live hostin
 and the developer usability pilot remain owner-deferred. The v4 source-label pilot
 self-review is complete. The owner chose to skip the independent human-review pilot.
 
-Start with [the Atlas decision and next three milestones](#next-decisions-after-atlas).
+Start with [the Horizon decision and next three milestones](#next-decisions-after-horizon).
 Historical priorities below are preserved to explain the order of experiments.
 
 ### Accuracy milestones in order
@@ -607,7 +607,78 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     keep all candidate behavior offline. The new [review UI](DASHBOARD_REVIEW.md)
     can be used independently of experimental inference.
 
+### Next decisions after Horizon
+
+**82 · Package binding and verification.** The
+[Horizon study](../datasets/horizon-v1/README.md) reproduces the unsafe
+Atlas child-module decision and vetoes it independently at the flat
+exclusion boundary. It verifies the nine earlier package exclusions.
+The [post-freeze review](../datasets/horizon-v1/REVIEW.md) found further
+gaps in transitive parent writes, from-list order, private names, source
+observation and receipt handling. Safety acceptance remains open.
+
+**83 · Activation and callable delivery.** On 483 development changes
+the source projection recovered seven affected definitions and withdrew
+16 draft false positives. A further 21 recoveries require new assumptions.
+Installed plugin activation has support on three projects. Decorator
+delivery has support on two, one requiring a model construction assumption.
+Neither a single argument-guard project nor two related Tomli cases
+establish transfer. Keep the ranking alternative experimental.
+
+**84 · Transfer and review.** Two blind agent reviews covered 26 new
+projects. One failed input indexing. Across 25 supported projects all
+34 alternatives tied. They selected 87 of 119 affected unchanged tests
+and 45 unaffected tests. Precision was 65.91% and recall 73.11%.
+At the observed TP count, reaching 80% precision requires removing
+24 of the 45 extras. At the observed affected population, 80% recall
+requires nine more hits. Four empty queues together account for 25
+of 32 misses. A better ranker cannot recover these. The
+[review workspace](DASHBOARD_REVIEW.md#horizon-review-guide) and
+[CLI](USAGE.md) can be assessed separately from selection.
+
+**Decision.** Keep production stable. A series of highly specific proof
+grammars has improved previously examined cases without moving orders
+on either of the last two panels. Prefer a common representation for
+name publication, activation and observable effects. Spend the existing
+resource budget on missing dependencies before increasing ranking cost.
+Riprova passed at +19.853% with just 0.256 ms of median headroom.
+The separate active Tomli proof spends more CPU on verification than
+on inference even after prepared syntax reuse.
+Consult the [profile and first trial](../datasets/horizon-v1/PERFORMANCE.md).
+Keep CPU, RSS and cold validation thresholds intact.
+
+1. **85 · Independent resolution and source coverage.** Build a small
+   revision-local event stream with an independent verifier that reads
+   source. Model complete import requests, implicit writes to parents,
+   class-private names, field owners and first rejected arguments.
+   Require bilateral runner receipts and classify incompatible layouts
+   at eligibility. Accept only after the Atlas collision and all six
+   Horizon probes fail safely, all accepted earlier cuts have supported
+   evidence or explicit restorations, and controls survive renaming
+   and input reversal. Preserve every original receipt.
+2. **86 · Coverage before ranking.** Use the four empty prospective
+   queues as development cases. Separate fixture requests, bound
+   methods, forwarding and first delivery from opaque runtime state.
+   Model source consumption explicitly. Require affected recovery on
+   at least two unrelated projects per claimed family, two formerly
+   empty queues with useful coverage and a precision gain on two
+   independent projects. Reject protected losses, unsupported removals,
+   shared decision caches and any resource violation. Measure both
+   cold discovery and verification on all references.
+3. **87 · Independent transfer and workflow validation.** Freeze a new
+   general and enriched frame with at least 24 previously unused supported
+   projects. Require separate human review or retain draft status.
+   Preserve the strict common-point gain, two-project breadth, all
+   protection, browser, integrity and cost gates. Report analyst time
+   to inspect a path if a consented usability pilot is available.
+   For inherently missing facts such as installed plugins and callback
+   scheduling, consider a separately approved owner-supplied observation
+   format with bounded provenance and privacy review. Do not execute
+   analyzed projects. Require separate owner approval for any rollout.
+
 ### Next decisions after Atlas
+
+The following priorities describe the plan before Horizon.
 
 The next step is **better static binding and delivery evidence**, with a
 separate gate for withdrawing existing recommendations. Keep the current

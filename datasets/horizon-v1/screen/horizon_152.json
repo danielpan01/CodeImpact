@@ -1,0 +1,475 @@
+{
+  "change_url": "https://github.com/rsanchezgarc/argParseFromDoc/commit/a69297970c64f64136ad528dc2ece59341121a09",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_argParseFromDoc.py::Test.test_argumentNoneAndOptional",
+        "tests/test_argParseFromDoc.py::Test.test_boolean_defaultFalse",
+        "tests/test_argParseFromDoc.py::Test.test_boolean_defaultTrue",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_class",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_duplicated_arg",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_file",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_kwargs",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_mismatch_docu_typing",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_mismatch_typing_docu",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_mismatch_typing_docu_2",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_mismatch_typing_docu_3",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_nonSupportedType_1",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_nonSupportedType_2",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_nonSupportedType_3",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_str",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_tuple",
+        "tests/test_argParseFromDoc.py::Test.test_ignoreArgs"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 17,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_argParseFromDoc.py::Test.test_argumentNoneAndOptional",
+        "tests/test_argParseFromDoc.py::Test.test_boolean_defaultFalse",
+        "tests/test_argParseFromDoc.py::Test.test_boolean_defaultTrue",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_class",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_duplicated_arg",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_file",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_kwargs",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_mismatch_docu_typing",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_mismatch_typing_docu",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_mismatch_typing_docu_2",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_mismatch_typing_docu_3",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_nonSupportedType_1",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_nonSupportedType_2",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_nonSupportedType_3",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_str",
+        "tests/test_argParseFromDoc.py::Test.test_get_parser_tuple",
+        "tests/test_argParseFromDoc.py::Test.test_ignoreArgs"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 17,
+      "unparseable_files": []
+    }
+  },
+  "id": "horizon_152",
+  "inputs": {
+    "base": {
+      "files": {
+        "argParseFromDoc/__init__.py": "from argParseFromDoc.argParseFromDoc import get_parser_from_function\n",
+        "argParseFromDoc/argParseFromDoc.py": "import abc\nimport argparse\nimport inspect\nfrom argparse import ArgumentParser, _ArgumentGroup\nfrom collections import OrderedDict\nfrom typing import Callable, List, _GenericAlias, Union\n\nfrom docstring_parser import parse\n\n\n# TODO: document all functions\n\ndef _get_type_nargs_default_dict(callable: Callable, args_to_ignore: List[str], args_to_include: List[str] = None):\n    signature = inspect.signature(callable)\n    name_to_type_nargs_default = OrderedDict()\n    n_args = len(signature.parameters.items())\n    items = signature.parameters.items()\n\n    for i, (argname, v) in enumerate(items):\n\n        if i == 0 and str(v) == \"self\":\n            continue\n        elif i == n_args-2 and str(v).replace(\" \", \"\") == \"*args\":\n            continue\n        elif i == n_args-1 and str(v).replace(\" \", \"\") == \"**kwargs\":\n            continue\n\n        if argname in args_to_ignore or (args_to_include is not None and argname not in args_to_include):\n            name_to_type_nargs_default[argname] = None\n            continue\n\n        default = None if v.default is inspect.Parameter.empty else v.default\n        _type, narg = fromTypeToTypeFun(v)\n        assert argname not in name_to_type_nargs_default, \"argParseFromDoc: Error, duplicated argument %s\" % argname\n        name_to_type_nargs_default[argname] = (_type, narg, default)\n\n    return name_to_type_nargs_default\n\n\ndef fromTypeToTypeFun(docStringElem):\n    docuType = docStringElem.annotation\n    if isinstance(docuType, _GenericAlias):\n        complex_type = docuType._name\n        assert complex_type in [\"Tuple\",\n                                \"List\"], \"argParseFromDoc: Error, only Tuple or List are supported, you used %s\" % complex_type\n        nargs = \"+\"\n        inner_args = docuType.__args__\n        assert len(inner_args) == 1, \"argParseFromDoc: Error, only simple aggregated types supported\"\n        docuType = inner_args[0]\n        assert not isinstance(docuType, _GenericAlias), \"argParseFromDoc: Error, nested types are not supported\"\n\n        # TODO: Implement Litaral for python 3.8+\n    else:\n        nargs = None\n\n    strType = docuType.__name__\n    _type = None\n    if strType == \"str\":\n        _type = str\n    elif strType == \"float\":\n        _type = float\n    elif strType == \"int\":\n        _type = int\n    elif strType == \"bool\":\n        _type = bool\n    elif strType == \"TextIO\":\n        _type = argparse.FileType('r')\n    elif strType == \"BinaryIO\":\n        _type = argparse.FileType('rb')\n    else:\n        raise ValueError(\"argParseFromDoc: Not supported type: %s (%s)\"%( str(strType), docStringElem))\n    return _type, nargs\n\n\ndef get_parser_from_function(callable: Callable, args_to_ignore: List[str] = None, args_to_include: List[str] = None,\n                             args_optional: List[str] = None,\n                             parser: Union[ArgumentParser, _ArgumentGroup] = None, *args, **kwargs):\n    if parser is None:\n        parser = ArgumentParser(*args, **kwargs)\n\n    assert hasattr(callable, \"__doc__\"), \"argParseFromDoc: Error, __doc__ missing in callable %s\" % callable\n\n\n    docstring = callable.__doc__\n    docstring = parse(docstring)\n\n    if args_to_ignore is None:\n        args_to_ignore = set([])\n\n    if args_to_include is None:\n        args_to_include = set([(elem.arg_name) for elem in docstring.params])\n\n    name_to_type_nargs_default_dict = _get_type_nargs_default_dict(callable, args_to_ignore, args_to_include)\n\n\n    if args_optional is None:\n        args_optional = set([])\n\n    params = []\n\n    names_in_doc = [(elem.arg_name) for elem in docstring.params]\n\n    error_msg_for_mismatch = \"argParseFromDoc: Error, mismatch between type hints and\" \\\n                             \" documentation params.\\ndocumentation: %s\\ntype hits: %s\" % (\n                             str(names_in_doc), tuple(name_to_type_nargs_default_dict.items()))\n\n    assert names_in_doc == list(name_to_type_nargs_default_dict.keys()), error_msg_for_mismatch\n\n    seen_doc_params = set([])\n    for elem in docstring.params:\n        assert elem.arg_name not in seen_doc_params, \"argParseFromDoc: Error, duplicated argument %s\" % elem.arg_name\n        seen_doc_params.add(elem.arg_name)\n        if elem.arg_name not in args_to_ignore and elem.arg_name in args_to_include:\n            info_from_signature = name_to_type_nargs_default_dict[elem.arg_name]\n            if info_from_signature is None:\n                continue\n            typeFun, nargs, default = info_from_signature\n            params.append((elem.arg_name, typeFun, nargs, default, elem.description))\n\n    for paramTuple in params:\n        name, typeFun, nargs, default, help = paramTuple\n        if typeFun == bool:\n            assert default is not None, \"Error, bool arguments need to have associated default value. %s does not\" % name\n            if default is True:\n                action = \"store_false\"\n                varname = \"NOT_\" + name\n            else:\n                action = \"store_true\"\n                varname = name\n            help += \" Action: \" + action + \" for variable %s\" % name\n            parser.add_argument(\"--\" + varname, help=help, action=action, dest= name)\n        else:\n            parser.add_argument(\"--\" + name, type=typeFun, nargs=nargs, help=help + \" Default=%(default)s\",\n                                default=default,\n                                required= name not in args_optional and default is None)\n\n    return parser\n",
+        "examples/__init__.py": "",
+        "examples/exampleAdd.py": "def add(a: int, b: int):\n    '''\n    @param a: first number\n    @param b: second number\n    '''\n    return a + b\n\nif __name__ == \"__main__\":\n    from argParseFromDoc import get_parser_from_function\n    parser = get_parser_from_function(add)\n    args = parser.parse_args()\n    print(add(**vars(args)))",
+        "examples/exampleAdd_previousParser.py": "def add(a: int, b: int):\n    '''\n    @param a: first number\n    @param b: second number\n    '''\n    return a + b\n\nif __name__ == \"__main__\":\n    from argParseFromDoc import get_parser_from_function\n    from argparse import ArgumentParser\n    parser = ArgumentParser(prog=\"Add_example\")\n    parser.add_argument(\"--other_type_of_argument\", type=str, default=\"Not provided\")\n    ### If you prefer a group instead of a whole parser\n    # group = parser.add_argument_group()\n    # get_parser_from_function(add, parser=group)\n    get_parser_from_function(add, parser=parser)\n    args = parser.parse_args()\n    print(add(**vars(args)))",
+        "examples/exampleBool.py": "def add(a: bool=True, b: bool=False):\n    '''\n    @param a: first bool\n    @param b: second bool\n    '''\n    print(a, b)\n    return a or b\n\nif __name__ == \"__main__\":\n    from argParseFromDoc import get_parser_from_function\n    parser = get_parser_from_function(add)\n    args = parser.parse_args()\n    print(add(**vars(args)))",
+        "examples/exampleClass.py": "\nclass Adder():\n    def __init__(self, to_add: int, **kwargs):\n        '''\n        :param to_add: the parameter to add\n        '''\n\n        self.to_add = to_add\n\n    def add( self, b: int, **kwargs):\n        '''\n        :param b: number to be added\n        '''\n        return self.to_add + b\n\nif __name__ == \"__main__\":\n    from argParseFromDoc import get_parser_from_function\n\n    parser = get_parser_from_function(Adder.__init__)\n    get_parser_from_function(Adder.add, parser= parser)\n    args = vars(parser.parse_args())\n    adder = Adder(**args)\n    print( adder.add(**args))\n",
+        "examples/exampleFromFile.py": "from typing import BinaryIO, TextIO\n\n\n# TextIO/BinaryIO default shuldn't be a string if the function is going to be called within the program, but can be done\n# for automatic parsing.\ndef count_nlines(a: TextIO, b: BinaryIO):\n    '''\n    @param a: text file\n    @param b: binary file\n    '''\n    print(a.name, b.name)\n    return len(a.readlines())\n\n\nif __name__ == \"__main__\":\n    from argParseFromDoc import get_parser_from_function\n\n    parser = get_parser_from_function(count_nlines)\n    args = parser.parse_args()\n    print(count_nlines(**vars(args)))\n\n    '''\npython -m examples.exampleFromFile --a examples/exampleFromFile.py  --b examples/__pycache__/exampleFromFile.cpython-37.pyc\ncat examples/exampleFromFile.py | python -m examples.exampleFromFile --a -  --b examples/__pycache__/exampleFromFile.cpython-37.pyc\n    '''\n",
+        "examples/exampleIgnore.py": "def manyArgsFun(a: int, b: int, c: int = 1, d: int = 2, e: str = \"oneStr\"):\n    '''\n\n    :param a: a\n    :param b: b\n    :param c: c\n    :param d: d\n    :param e: e\n    :return:\n    '''\n    print(e)\n    return sum([a, b, c, d])\n\n\nif __name__ == \"__main__\":\n    from argParseFromDoc import get_parser_from_function\n    # parser = get_parser_from_function(manyArgsFun, args_to_ignore=[\"c\", \"d\", \"e\"])\n    parser = get_parser_from_function(manyArgsFun, args_to_include=[\"a\", \"b\"])\n    args = parser.parse_args()\n    print(manyArgsFun(**vars(args)))\n",
+        "examples/exampleListArg.py": "from typing import List\n\ndef addList(several_nums: List[int], b: int=1):\n    '''\n    @param several_nums: first number\n    @param b: second number\n    '''\n    return [a + b for a in several_nums]\n\nif __name__ == \"__main__\":\n    from argParseFromDoc import get_parser_from_function\n    parser = get_parser_from_function(addList)\n    args = parser.parse_args()\n    print(addList(**vars(args)))",
+        "examples/exampleOptionalArgDefaultNone.py": "def fun(a: int, b: int = None):\n    '''\n    @param a: first number\n    @param b: optional argument\n    '''\n    return a if b is None  else a+b\n\nif __name__ == \"__main__\":\n    from argParseFromDoc import get_parser_from_function\n\n    parser = get_parser_from_function(fun, args_optional=[\"b\"])\n    args = parser.parse_args()\n    print(fun(**vars(args)))",
+        "setup.py": "import os\n\nimport setuptools\nfrom setuptools import setup\n\nVERSION=\"0.01\"\n\ndef readme():\n  readmePath = os.path.abspath(os.path.join(__file__, \"..\", \"README.md\"))\n  try:\n    with open(readmePath) as f:\n      return f.read()\n  except UnicodeDecodeError:\n    try:\n      with open(readmePath, 'r', encoding='utf-8') as f:\n        return f.read()\n    except Exception as e:\n      return \"Description not available due to unexpected error: \"+str(e)\n\n\ninstall_requires = [\n  'docstring-parser==0.12'\n]\n\nsetup(name='argParseFromDoc',\n      version=VERSION,\n      description='Simple argument parser for documented functions',\n      long_description=readme(),\n      long_description_content_type=\"text/markdown\",\n      keywords='argument parser ArgParser docstring argparse',\n      url='https://github.com/rsanchezgarc/argParseFromDoc',\n      author='Ruben Sanchez-Garcia',\n      author_email='ruben.sanchez-garcia@stats.ox.ac.uk',\n      license='Apache 2.0',\n      packages=setuptools.find_packages(),\n      install_requires=install_requires,\n      dependency_links=[],\n      include_package_data=True,\n      zip_safe=False\n)\n\n",
+        "tests/__init__.py": "",
+        "tests/test_argParseFromDoc.py": "import tempfile\nfrom io import StringIO\nfrom typing import Tuple, List, Dict, TextIO\nfrom unittest import TestCase\n\nfrom argParseFromDoc.argParseFromDoc import get_parser_from_function\n\n\nclass Test(TestCase):\n\n    def _check_help(self, help_str, to_check_list):\n        for substr in to_check_list:\n            assert substr in help_str, \"Error, '%s' not in '%s'\"%(substr, help_str)\n\n    def test_get_parser_tuple(self):\n        def fun1(a: int, ns: Tuple[int] = (1,2))-> List[int]:\n            '''\n            :param a: input to add\n            :param ns: input param iterable\n            :return: an int\n            '''\n            return [a +elem for elem in ns ]\n\n        parser = get_parser_from_function(fun1)\n\n        with StringIO() as strFile:\n            parser.print_help(strFile)\n            strFile.seek(0)\n            self._check_help( strFile.read(), [\"  --a A             input to add Default=None\",\n                                               \"  --ns NS [NS ...]  input param iterable Default=(1, 2)\"])\n\n        args = parser.parse_args([\"--a\", \"1\", \"--ns\", \"0\", \"-1\" ])\n        result = fun1( ** vars(args))\n        self.assertTrue( result == [1,0] )\n\n    def test_get_parser_str(self):\n        def fun1(a: str, ns: Tuple[str] = (\"1\", \"2\"))-> List[str]:\n            '''\n            :param a: input to add\n            :param ns: input param iterable\n            :return: an int\n            '''\n            return [a +elem for elem in ns ]\n\n        parser = get_parser_from_function(fun1)\n\n        with StringIO() as strFile:\n            parser.print_help(strFile)\n            strFile.seek(0)\n            self._check_help( strFile.read(), [\"  --a A             input to add Default=None\",\n                                               \"  --ns NS [NS ...]  input param iterable Default=('1', '2')\"])\n\n        args = parser.parse_args([\"--a\", \"1\", \"--ns\", \"0\", \"-1\" ])\n        result = fun1( ** vars(args))\n        self.assertTrue( result == [\"10\", \"1-1\"] )\n\n    def test_get_parser_file(self):\n        def fun1(a: TextIO)-> int:\n            '''\n            :param a: a text file\n            :return: number of lines\n            '''\n            return len( a.readlines())\n\n        parser = get_parser_from_function(fun1)\n\n        with tempfile.NamedTemporaryFile(mode=\"w\", delete=True) as inputFile:\n            inputFile.write((\"Hola\\n\"*4))\n            inputFile.seek(0)\n            args = parser.parse_args([\"--a\", inputFile.name ])\n            result = fun1( ** vars(args))\n\n        self.assertTrue( result == 4 )\n\n    def test_boolean_defaultTrue(self):\n        def fun1(a: int, b: bool = True)-> bool:\n            '''\n            :param a: input 1\n            :param b: input bool\n            :return: an int\n            '''\n            return bool(a) & b\n\n        parser = get_parser_from_function(fun1)\n        with StringIO() as strFile:\n            parser.print_help(strFile)\n            strFile.seek(0)\n            # print(strFile.read()); strFile.seek(0)\n            self._check_help( strFile.read(), [\"  --a A       input 1 Default=None\",\n                                               \"  --NOT_b     input bool Action: store_false for variable b\"])\n\n        args = parser.parse_args([\"--a\", \"1\", \"--NOT_b\" ])\n        result = fun1( ** vars(args))\n        self.assertTrue( result == False)\n\n        args = parser.parse_args([\"--a\", \"1\" ])\n        result = fun1( ** vars(args))\n        self.assertTrue( result == True)\n\n    def test_boolean_defaultFalse(self):\n        def fun1(a: int, b: bool = False)-> bool:\n            '''\n            :param a: input 1\n            :param b: input bool\n            :return: an int\n            '''\n            return bool(a) & b\n\n        parser = get_parser_from_function(fun1)\n        with StringIO() as strFile:\n            parser.print_help(strFile)\n            strFile.seek(0)\n            self._check_help( strFile.read(), [\"  --a A       input 1 Default=None\",\n                                               \"  --b         input bool Action: store_true for variable b\"])\n\n        args = parser.parse_args([\"--a\", \"1\", \"--b\" ])\n        result = fun1( ** vars(args))\n        self.assertTrue( result == True)\n\n        args = parser.parse_args([\"--a\", \"0\", \"--b\" ])\n        result = fun1( ** vars(args))\n        self.assertTrue( result == False)\n\n        args = parser.parse_args([\"--a\", \"1\" ])\n        result = fun1( ** vars(args))\n        self.assertTrue( result == False)\n\n\n    def test_get_parser_kwargs(self):\n        def fun1(a: int, b: bool = False, *args, **kwargs)-> bool:\n            '''\n            :param a: input 1\n            :param b: input bool\n            :return: an int\n            '''\n            return bool(a) & b\n\n        parser = get_parser_from_function(fun1)\n\n        parser = get_parser_from_function(fun1)\n        with StringIO() as strFile:\n            parser.print_help(strFile)\n            strFile.seek(0)\n            self._check_help( strFile.read(), [\"  --a A       input 1 Default=None\",\n                                               \"  --b         input bool Action: store_true for variable b\"])\n\n        args = parser.parse_args([\"--a\", \"1\", \"--b\" ])\n        result = fun1( ** vars(args))\n        self.assertTrue( result == True)\n\n        args = parser.parse_args([\"--a\", \"0\", \"--b\" ])\n        result = fun1( ** vars(args))\n        self.assertTrue( result == False)\n\n        args = parser.parse_args([\"--a\", \"1\" ])\n        result = fun1( ** vars(args))\n        self.assertTrue( result == False)\n\n\n    def test_get_parser_class(self):\n        class Adder():\n            def __init__(self, to_add: int, **kwargs):\n                '''\n                :param to_add: the parameter to add\n                '''\n\n                self.to_add = to_add\n\n            def add(self, b: int, **kwargs):\n                '''\n                :param b: number to be added\n                '''\n                return self.to_add + b\n\n        parser = get_parser_from_function(Adder.__init__)\n        get_parser_from_function(Adder.add, parser=parser)\n        args = vars(parser.parse_args([\"--b\", \"2\", \"--to_add\", \"1\" ]))\n        adder = Adder(**args)\n        result = adder.add(**args)\n\n        self.assertTrue( result == 3 )\n\n\n    def test_get_parser_duplicated_arg(self):\n        def fun1(a: str, ns: int, x: int)-> int:\n            '''\n            :param a: input to add\n            :param ns: input param iterable\n            :param ns: duplicated\n            :return: an int\n            '''\n            return 1\n\n        self.assertRaises(AssertionError, get_parser_from_function, fun1)\n\n    def test_get_parser_mismatch_docu_typing(self):\n        def fun1(a: str, ns: int, x: int)-> int:\n            '''\n            :param a: input to add\n            :param ns: input param iterable\n            :return: an int\n            '''\n            return 1\n\n        self.assertRaises(AssertionError, get_parser_from_function, fun1)\n\n    def test_get_parser_mismatch_typing_docu(self):\n        def fun1(a: str, ns: int)-> int:\n            '''\n            :param a: input to add\n            :param ns: input param iterable\n            :param ns: MISMATCHED\n            :return: an int\n            '''\n            return 1\n\n        self.assertRaises(AssertionError, get_parser_from_function, fun1)\n\n    def test_get_parser_mismatch_typing_docu_2(self):\n        def fun1(a: int, b: bool = True)-> int:\n            '''\n            :param a: input to add\n            :param ns: input  bool\n            :return: an int\n            '''\n            return bool(a) & b\n\n        self.assertRaises(AssertionError, get_parser_from_function, fun1)\n\n    def test_get_parser_mismatch_typing_docu_3(self):\n        def fun1(a: int, b: bool = True)-> int:\n            '''\n            :param b: input 1\n            :param a: input  2\n            :return: an int\n            '''\n            return bool(a) & b\n\n        self.assertRaises(AssertionError, get_parser_from_function, fun1)\n\n    def test_get_parser_nonSupportedType_1(self):\n        def fun1(a: str, ns: Dict[str, str] = None)-> List[str]:\n            '''\n            :param a: input to add\n            :param ns: input param iterable\n            :return: an int\n            '''\n            return [a +elem for elem in ns.keys() ]\n\n        self.assertRaises(AssertionError, get_parser_from_function, fun1)\n\n    def test_get_parser_nonSupportedType_2(self):\n        def fun1(a: str, ns: List[List[str]] = None)-> List[str]:\n            '''\n            :param a: input to add\n            :param ns: input param iterable\n            :return: an int\n            '''\n            return [[a] +elem for elem in ns ]\n\n        self.assertRaises(AssertionError, get_parser_from_function, fun1)\n\n    def test_get_parser_nonSupportedType_3(self):\n        def fun1(a: str, ns: StringIO = None)-> str:\n            '''\n            :param a: input to add\n            :param ns: input param iterable\n            :return: an int\n            '''\n            return a\n\n        self.assertRaises(ValueError, get_parser_from_function, fun1)\n\n    def test_argumentNoneAndOptional(self):\n        def fun(a: int, b: int = None):\n            '''\n            @param a: first number\n            @param b: optional argument\n            '''\n            return a if b is None else a + b\n\n        parser = get_parser_from_function(fun, args_optional=[\"b\"])\n        args = vars(parser.parse_args([\"--a\", \"1\" ]))\n        result = fun(**args)\n        self.assertEqual(result, 1)\n\n        args = vars(parser.parse_args([\"--a\", \"1\", \"--b\", \"2\" ]))\n        result = fun(**args)\n        self.assertEqual(result, 3)\n\n    # def test_Literal_as_Choice(self): #TODO: Implement litaral for python 3.8+\n    #     def fun( msg : Literal[\"hola\", \"adios\"]):\n    #         '''\n    #         @param a: a predefined option message\n    #         @param b: optional argument\n    #         '''\n    #         return msg\n    #\n    #     parser = get_parser_from_function(fun)\n    #     args = vars(parser.parse_args([\"--a\", \"1\" ]))\n    #     result = fun(**args)\n    #     self.assertEqual(result, 1)\n    #\n    #     args = vars(parser.parse_args([\"--a\", \"1\", \"--b\", \"2\" ]))\n    #     result = fun(**args)\n    #     self.assertEqual(result, 3)\n\n    def test_ignoreArgs(self):\n        def fun(a: int, b: int = 1, c:Exception =None):\n            '''\n            @param a: first number\n            @param b: second number\n            @param c: c is an optional argument to be ignored. Exception is not supported by argParseFromDocs\n            '''\n            return a if b is None else a + b\n\n        parser = get_parser_from_function(fun, args_to_ignore=[\"c\"])\n        # parser.print_help()\n        args = vars(parser.parse_args([\"--a\", \"1\" ]))\n        result = fun(**args)\n        self.assertEqual(result, 2)\n\n        args = vars(parser.parse_args([\"--a\", \"1\", \"--b\", \"2\" ]))\n        result = fun(**args)\n        self.assertEqual(result, 3)"
+      }
+    },
+    "head": {
+      "files": {
+        "argParseFromDoc/__init__.py": "from argParseFromDoc.argParseFromDoc import get_parser_from_function\n",
+        "argParseFromDoc/argParseFromDoc.py": "import abc\nimport argparse\nimport inspect\nfrom argparse import ArgumentParser, _ArgumentGroup\nfrom collections import OrderedDict\nfrom typing import Callable, List, _GenericAlias, Union\n\nfrom docstring_parser import parse\n\n\n# TODO: document all functions\n\ndef _get_type_nargs_default_dict(callable: Callable, args_to_ignore: List[str], args_to_include: List[str] = None):\n    signature = inspect.signature(callable)\n    name_to_type_nargs_default = OrderedDict()\n    n_args = len(signature.parameters.items())\n    items = signature.parameters.items()\n\n    for i, (argname, v) in enumerate(items):\n\n        if i == 0 and str(v) == \"self\":\n            continue\n        elif i == n_args-2 and str(v).replace(\" \", \"\") == \"*args\":\n            continue\n        elif i == n_args-1 and str(v).replace(\" \", \"\") == \"**kwargs\":\n            continue\n\n        if argname in args_to_ignore or (args_to_include is not None and argname not in args_to_include):\n            name_to_type_nargs_default[argname] = None\n            continue\n\n        default = None if v.default is inspect.Parameter.empty else v.default\n        _type, narg = fromTypeToTypeFun(v)\n        assert argname not in name_to_type_nargs_default, \"argParseFromDoc: Error, duplicated argument %s\" % argname\n        name_to_type_nargs_default[argname] = (_type, narg, default)\n\n    return name_to_type_nargs_default\n\n\ndef fromTypeToTypeFun(docStringElem):\n    docuType = docStringElem.annotation\n    if isinstance(docuType, _GenericAlias):\n        complex_type = docuType._name\n        assert complex_type in [\"Tuple\",\n                                \"List\"], \"argParseFromDoc: Error, only Tuple or List are supported, you used %s\" % complex_type\n        nargs = \"+\"\n        inner_args = docuType.__args__\n        assert len(inner_args) == 1, \"argParseFromDoc: Error, only simple aggregated types supported\"\n        docuType = inner_args[0]\n        assert not isinstance(docuType, _GenericAlias), \"argParseFromDoc: Error, nested types are not supported\"\n\n        # TODO: Implement Litaral for python 3.8+\n    else:\n        nargs = None\n\n    strType = docuType.__name__\n    _type = None\n    if strType == \"str\":\n        _type = str\n    elif strType == \"float\":\n        _type = float\n    elif strType == \"int\":\n        _type = int\n    elif strType == \"bool\":\n        _type = bool\n    elif strType == \"TextIO\":\n        _type = argparse.FileType('r')\n    elif strType == \"BinaryIO\":\n        _type = argparse.FileType('rb')\n    else:\n        raise ValueError(\"argParseFromDoc: Not supported type: %s (%s)\"%( str(strType), docStringElem))\n    return _type, nargs\n\n\ndef get_parser_from_function(callable: Callable, args_to_ignore: List[str] = None, args_to_include: List[str] = None,\n                             args_optional: List[str] = None,\n                             parser: Union[ArgumentParser, _ArgumentGroup] = None, *args, **kwargs):\n    if parser is None:\n        parser = ArgumentParser(*args, **kwargs)\n\n    assert hasattr(callable, \"__doc__\"), \"argParseFromDoc: Error, __doc__ missing in callable %s\" % callable\n\n\n    docstring = callable.__doc__\n    docstring = parse(docstring)\n\n    if args_to_ignore is None:\n        args_to_ignore = set([])\n\n    if args_to_include is None:\n        args_to_include = set([(elem.arg_name) for elem in docstring.params])\n\n    name_to_type_nargs_default_dict = _get_type_nargs_default_dict(callable, args_to_ignore, args_to_include)\n\n\n    if args_optional is None:\n        args_optional = set([])\n\n    params = []\n\n    names_in_doc = [(elem.arg_name) for elem in docstring.params]\n    keys_list = list(name_to_type_nargs_default_dict.keys())\n    msg = \"\"\n    for i in range(max(len(names_in_doc ), len(name_to_type_nargs_default_dict))):\n        try:\n            docname = names_in_doc[i]\n        except IndexError:\n            docname = \"----\"\n        try:\n            sig_name = keys_list[i]\n            sig_values = name_to_type_nargs_default_dict.get(sig_name, \"****\")\n        except IndexError:\n            sig_name = \"****\"\n            sig_values = None\n        msg += \"%20s\\t%10s %20s\\n\"%(docname, sig_name, sig_values)\n\n\n    error_msg_for_mismatch = \"argParseFromDoc: Error, mismatch between type hints and\" \\\n                             \" documentation params.\\ndocumentation\\ttype_hints_name\\ttype_hints_info:\\n%s\" % (msg)\n\n    assert names_in_doc == list(name_to_type_nargs_default_dict.keys()), error_msg_for_mismatch\n\n    seen_doc_params = set([])\n    for elem in docstring.params:\n        assert elem.arg_name not in seen_doc_params, \"argParseFromDoc: Error, duplicated argument %s\" % elem.arg_name\n        seen_doc_params.add(elem.arg_name)\n        if elem.arg_name not in args_to_ignore and elem.arg_name in args_to_include:\n            info_from_signature = name_to_type_nargs_default_dict[elem.arg_name]\n            if info_from_signature is None:\n                continue\n            typeFun, nargs, default = info_from_signature\n            params.append((elem.arg_name, typeFun, nargs, default, elem.description))\n\n    for paramTuple in params:\n        name, typeFun, nargs, default, help = paramTuple\n        if typeFun == bool:\n            assert default is not None, \"Error, bool arguments need to have associated default value. %s does not\" % name\n            if default is True:\n                action = \"store_false\"\n                varname = \"NOT_\" + name\n            else:\n                action = \"store_true\"\n                varname = name\n            help += \" Action: \" + action + \" for variable %s\" % name\n            parser.add_argument(\"--\" + varname, help=help, action=action, dest= name)\n        else:\n            parser.add_argument(\"--\" + name, type=typeFun, nargs=nargs, help=help + \" Default=%(default)s\",\n                                default=default,\n                                required= name not in args_optional and default is None)\n\n    return parser\n",
+        "examples/__init__.py": "",
+        "examples/exampleAdd.py": "def add(a: int, b: int):\n    '''\n    @param a: first number\n    @param b: second number\n    '''\n    return a + b\n\nif __name__ == \"__main__\":\n    from argParseFromDoc import get_parser_from_function\n    parser = get_parser_from_function(add)\n    args = parser.parse_args()\n    print(add(**vars(args)))",
+        "examples/exampleAdd_previousParser.py": "def add(a: int, b: int):\n    '''\n    @param a: first number\n    @param b: second number\n    '''\n    return a + b\n\nif __name__ == \"__main__\":\n    from argParseFromDoc import get_parser_from_function\n    from argparse import ArgumentParser\n    parser = ArgumentParser(prog=\"Add_example\")\n    parser.add_argument(\"--other_type_of_argument\", type=str, default=\"Not provided\")\n    ### If you prefer a group instead of a whole parser\n    # group = parser.add_argument_group()\n    # get_parser_from_function(add, parser=group)\n    get_parser_from_function(add, parser=parser)\n    args = parser.parse_args()\n    print(add(**vars(args)))",
+        "examples/exampleBool.py": "def add(a: bool=True, b: bool=False):\n    '''\n    @param a: first bool\n    @param b: second bool\n    '''\n    print(a, b)\n    return a or b\n\nif __name__ == \"__main__\":\n    from argParseFromDoc import get_parser_from_function\n    parser = get_parser_from_function(add)\n    args = parser.parse_args()\n    print(add(**vars(args)))",
+        "examples/exampleClass.py": "\nclass Adder():\n    def __init__(self, to_add: int, **kwargs):\n        '''\n        :param to_add: the parameter to add\n        '''\n\n        self.to_add = to_add\n\n    def add( self, b: int, **kwargs):\n        '''\n        :param b: number to be added\n        '''\n        return self.to_add + b\n\nif __name__ == \"__main__\":\n    from argParseFromDoc import get_parser_from_function\n\n    parser = get_parser_from_function(Adder.__init__)\n    get_parser_from_function(Adder.add, parser= parser)\n    args = vars(parser.parse_args())\n    adder = Adder(**args)\n    print( adder.add(**args))\n",
+        "examples/exampleFromFile.py": "from typing import BinaryIO, TextIO\n\n\n# TextIO/BinaryIO default shuldn't be a string if the function is going to be called within the program, but can be done\n# for automatic parsing.\ndef count_nlines(a: TextIO, b: BinaryIO):\n    '''\n    @param a: text file\n    @param b: binary file\n    '''\n    print(a.name, b.name)\n    return len(a.readlines())\n\n\nif __name__ == \"__main__\":\n    from argParseFromDoc import get_parser_from_function\n\n    parser = get_parser_from_function(count_nlines)\n    args = parser.parse_args()\n    print(count_nlines(**vars(args)))\n\n    '''\npython -m examples.exampleFromFile --a examples/exampleFromFile.py  --b examples/__pycache__/exampleFromFile.cpython-37.pyc\ncat examples/exampleFromFile.py | python -m examples.exampleFromFile --a -  --b examples/__pycache__/exampleFromFile.cpython-37.pyc\n    '''\n",
+        "examples/exampleIgnore.py": "def manyArgsFun(a: int, b: int, c: int = 1, d: int = 2, e: str = \"oneStr\"):\n    '''\n\n    :param a: a\n    :param b: b\n    :param c: c\n    :param d: d\n    :param e: e\n    :return:\n    '''\n    print(e)\n    return sum([a, b, c, d])\n\n\nif __name__ == \"__main__\":\n    from argParseFromDoc import get_parser_from_function\n    # parser = get_parser_from_function(manyArgsFun, args_to_ignore=[\"c\", \"d\", \"e\"])\n    parser = get_parser_from_function(manyArgsFun, args_to_include=[\"a\", \"b\"])\n    args = parser.parse_args()\n    print(manyArgsFun(**vars(args)))\n",
+        "examples/exampleListArg.py": "from typing import List\n\ndef addList(several_nums: List[int], b: int=1):\n    '''\n    @param several_nums: first number\n    @param b: second number\n    '''\n    return [a + b for a in several_nums]\n\nif __name__ == \"__main__\":\n    from argParseFromDoc import get_parser_from_function\n    parser = get_parser_from_function(addList)\n    args = parser.parse_args()\n    print(addList(**vars(args)))",
+        "examples/exampleOptionalArgDefaultNone.py": "def fun(a: int, b: int = None):\n    '''\n    @param a: first number\n    @param b: optional argument\n    '''\n    return a if b is None  else a+b\n\nif __name__ == \"__main__\":\n    from argParseFromDoc import get_parser_from_function\n\n    parser = get_parser_from_function(fun, args_optional=[\"b\"])\n    args = parser.parse_args()\n    print(fun(**vars(args)))",
+        "setup.py": "import os\n\nimport setuptools\nfrom setuptools import setup\n\nVERSION=\"0.01\"\n\ndef readme():\n  readmePath = os.path.abspath(os.path.join(__file__, \"..\", \"README.md\"))\n  try:\n    with open(readmePath) as f:\n      return f.read()\n  except UnicodeDecodeError:\n    try:\n      with open(readmePath, 'r', encoding='utf-8') as f:\n        return f.read()\n    except Exception as e:\n      return \"Description not available due to unexpected error: \"+str(e)\n\n\ninstall_requires = [\n  'docstring-parser==0.12'\n]\n\nsetup(name='argParseFromDoc',\n      version=VERSION,\n      description='Simple argument parser for documented functions',\n      long_description=readme(),\n      long_description_content_type=\"text/markdown\",\n      keywords='argument parser ArgParser docstring argparse',\n      url='https://github.com/rsanchezgarc/argParseFromDoc',\n      author='Ruben Sanchez-Garcia',\n      author_email='ruben.sanchez-garcia@stats.ox.ac.uk',\n      license='Apache 2.0',\n      packages=setuptools.find_packages(),\n      install_requires=install_requires,\n      dependency_links=[],\n      include_package_data=True,\n      zip_safe=False\n)\n\n",
+        "tests/__init__.py": "",
+        "tests/test_argParseFromDoc.py": "import tempfile\nfrom io import StringIO\nfrom typing import Tuple, List, Dict, TextIO\nfrom unittest import TestCase\n\nfrom argParseFromDoc.argParseFromDoc import get_parser_from_function\n\n\nclass Test(TestCase):\n\n    def _check_help(self, help_str, to_check_list):\n        for substr in to_check_list:\n            assert substr in help_str, \"Error, '%s' not in '%s'\"%(substr, help_str)\n\n    def test_get_parser_tuple(self):\n        def fun1(a: int, ns: Tuple[int] = (1,2))-> List[int]:\n            '''\n            :param a: input to add\n            :param ns: input param iterable\n            :return: an int\n            '''\n            return [a +elem for elem in ns ]\n\n        parser = get_parser_from_function(fun1)\n\n        with StringIO() as strFile:\n            parser.print_help(strFile)\n            strFile.seek(0)\n            self._check_help( strFile.read(), [\"  --a A             input to add Default=None\",\n                                               \"  --ns NS [NS ...]  input param iterable Default=(1, 2)\"])\n\n        args = parser.parse_args([\"--a\", \"1\", \"--ns\", \"0\", \"-1\" ])\n        result = fun1( ** vars(args))\n        self.assertTrue( result == [1,0] )\n\n    def test_get_parser_str(self):\n        def fun1(a: str, ns: Tuple[str] = (\"1\", \"2\"))-> List[str]:\n            '''\n            :param a: input to add\n            :param ns: input param iterable\n            :return: an int\n            '''\n            return [a +elem for elem in ns ]\n\n        parser = get_parser_from_function(fun1)\n\n        with StringIO() as strFile:\n            parser.print_help(strFile)\n            strFile.seek(0)\n            self._check_help( strFile.read(), [\"  --a A             input to add Default=None\",\n                                               \"  --ns NS [NS ...]  input param iterable Default=('1', '2')\"])\n\n        args = parser.parse_args([\"--a\", \"1\", \"--ns\", \"0\", \"-1\" ])\n        result = fun1( ** vars(args))\n        self.assertTrue( result == [\"10\", \"1-1\"] )\n\n    def test_get_parser_file(self):\n        def fun1(a: TextIO)-> int:\n            '''\n            :param a: a text file\n            :return: number of lines\n            '''\n            return len( a.readlines())\n\n        parser = get_parser_from_function(fun1)\n\n        with tempfile.NamedTemporaryFile(mode=\"w\", delete=True) as inputFile:\n            inputFile.write((\"Hola\\n\"*4))\n            inputFile.seek(0)\n            args = parser.parse_args([\"--a\", inputFile.name ])\n            result = fun1( ** vars(args))\n\n        self.assertTrue( result == 4 )\n\n    def test_boolean_defaultTrue(self):\n        def fun1(a: int, b: bool = True)-> bool:\n            '''\n            :param a: input 1\n            :param b: input bool\n            :return: an int\n            '''\n            return bool(a) & b\n\n        parser = get_parser_from_function(fun1)\n        with StringIO() as strFile:\n            parser.print_help(strFile)\n            strFile.seek(0)\n            # print(strFile.read()); strFile.seek(0)\n            self._check_help( strFile.read(), [\"  --a A       input 1 Default=None\",\n                                               \"  --NOT_b     input bool Action: store_false for variable b\"])\n\n        args = parser.parse_args([\"--a\", \"1\", \"--NOT_b\" ])\n        result = fun1( ** vars(args))\n        self.assertTrue( result == False)\n\n        args = parser.parse_args([\"--a\", \"1\" ])\n        result = fun1( ** vars(args))\n        self.assertTrue( result == True)\n\n    def test_boolean_defaultFalse(self):\n        def fun1(a: int, b: bool = False)-> bool:\n            '''\n            :param a: input 1\n            :param b: input bool\n            :return: an int\n            '''\n            return bool(a) & b\n\n        parser = get_parser_from_function(fun1)\n        with StringIO() as strFile:\n            parser.print_help(strFile)\n            strFile.seek(0)\n            self._check_help( strFile.read(), [\"  --a A       input 1 Default=None\",\n                                               \"  --b         input bool Action: store_true for variable b\"])\n\n        args = parser.parse_args([\"--a\", \"1\", \"--b\" ])\n        result = fun1( ** vars(args))\n        self.assertTrue( result == True)\n\n        args = parser.parse_args([\"--a\", \"0\", \"--b\" ])\n        result = fun1( ** vars(args))\n        self.assertTrue( result == False)\n\n        args = parser.parse_args([\"--a\", \"1\" ])\n        result = fun1( ** vars(args))\n        self.assertTrue( result == False)\n\n\n    def test_get_parser_kwargs(self):\n        def fun1(a: int, b: bool = False, *args, **kwargs)-> bool:\n            '''\n            :param a: input 1\n            :param b: input bool\n            :return: an int\n            '''\n            return bool(a) & b\n\n        parser = get_parser_from_function(fun1)\n\n        parser = get_parser_from_function(fun1)\n        with StringIO() as strFile:\n            parser.print_help(strFile)\n            strFile.seek(0)\n            self._check_help( strFile.read(), [\"  --a A       input 1 Default=None\",\n                                               \"  --b         input bool Action: store_true for variable b\"])\n\n        args = parser.parse_args([\"--a\", \"1\", \"--b\" ])\n        result = fun1( ** vars(args))\n        self.assertTrue( result == True)\n\n        args = parser.parse_args([\"--a\", \"0\", \"--b\" ])\n        result = fun1( ** vars(args))\n        self.assertTrue( result == False)\n\n        args = parser.parse_args([\"--a\", \"1\" ])\n        result = fun1( ** vars(args))\n        self.assertTrue( result == False)\n\n\n    def test_get_parser_class(self):\n        class Adder():\n            def __init__(self, to_add: int, **kwargs):\n                '''\n                :param to_add: the parameter to add\n                '''\n\n                self.to_add = to_add\n\n            def add(self, b: int, **kwargs):\n                '''\n                :param b: number to be added\n                '''\n                return self.to_add + b\n\n        parser = get_parser_from_function(Adder.__init__)\n        get_parser_from_function(Adder.add, parser=parser)\n        args = vars(parser.parse_args([\"--b\", \"2\", \"--to_add\", \"1\" ]))\n        adder = Adder(**args)\n        result = adder.add(**args)\n\n        self.assertTrue( result == 3 )\n\n\n    def test_get_parser_duplicated_arg(self):\n        def fun1(a: str, ns: int, x: int)-> int:\n            '''\n            :param a: input to add\n            :param ns: input param iterable\n            :param ns: duplicated\n            :return: an int\n            '''\n            return 1\n\n        self.assertRaises(AssertionError, get_parser_from_function, fun1)\n\n    def test_get_parser_mismatch_docu_typing(self):\n        def fun1(a: str, ns: int, x: int)-> int:\n            '''\n            :param a: input to add\n            :param ns: input param iterable\n            :return: an int\n            '''\n            return 1\n\n        self.assertRaises(AssertionError, get_parser_from_function, fun1)\n\n    def test_get_parser_mismatch_typing_docu(self):\n        def fun1(a: str, ns: int)-> int:\n            '''\n            :param a: input to add\n            :param ns: input param iterable\n            :param ns: MISMATCHED\n            :return: an int\n            '''\n            return 1\n\n        self.assertRaises(AssertionError, get_parser_from_function, fun1)\n\n    def test_get_parser_mismatch_typing_docu_2(self):\n        def fun1(a: int, b: bool = True)-> int:\n            '''\n            :param a: input to add\n            :param ns: input  bool\n            :return: an int\n            '''\n            return bool(a) & b\n\n        self.assertRaises(AssertionError, get_parser_from_function, fun1)\n\n    def test_get_parser_mismatch_typing_docu_3(self):\n        def fun1(a: int, b: bool = True)-> int:\n            '''\n            :param b: input 1\n            :param a: input  2\n            :return: an int\n            '''\n            return bool(a) & b\n\n        self.assertRaises(AssertionError, get_parser_from_function, fun1)\n\n    def test_get_parser_nonSupportedType_1(self):\n        def fun1(a: str, ns: Dict[str, str] = None)-> List[str]:\n            '''\n            :param a: input to add\n            :param ns: input param iterable\n            :return: an int\n            '''\n            return [a +elem for elem in ns.keys() ]\n\n        self.assertRaises(AssertionError, get_parser_from_function, fun1)\n\n    def test_get_parser_nonSupportedType_2(self):\n        def fun1(a: str, ns: List[List[str]] = None)-> List[str]:\n            '''\n            :param a: input to add\n            :param ns: input param iterable\n            :return: an int\n            '''\n            return [[a] +elem for elem in ns ]\n\n        self.assertRaises(AssertionError, get_parser_from_function, fun1)\n\n    def test_get_parser_nonSupportedType_3(self):\n        def fun1(a: str, ns: StringIO = None)-> str:\n            '''\n            :param a: input to add\n            :param ns: input param iterable\n            :return: an int\n            '''\n            return a\n\n        self.assertRaises(ValueError, get_parser_from_function, fun1)\n\n    def test_argumentNoneAndOptional(self):\n        def fun(a: int, b: int = None):\n            '''\n            @param a: first number\n            @param b: optional argument\n            '''\n            return a if b is None else a + b\n\n        parser = get_parser_from_function(fun, args_optional=[\"b\"])\n        args = vars(parser.parse_args([\"--a\", \"1\" ]))\n        result = fun(**args)\n        self.assertEqual(result, 1)\n\n        args = vars(parser.parse_args([\"--a\", \"1\", \"--b\", \"2\" ]))\n        result = fun(**args)\n        self.assertEqual(result, 3)\n\n    # def test_Literal_as_Choice(self): #TODO: Implement litaral for python 3.8+\n    #     def fun( msg : Literal[\"hola\", \"adios\"]):\n    #         '''\n    #         @param a: a predefined option message\n    #         @param b: optional argument\n    #         '''\n    #         return msg\n    #\n    #     parser = get_parser_from_function(fun)\n    #     args = vars(parser.parse_args([\"--a\", \"1\" ]))\n    #     result = fun(**args)\n    #     self.assertEqual(result, 1)\n    #\n    #     args = vars(parser.parse_args([\"--a\", \"1\", \"--b\", \"2\" ]))\n    #     result = fun(**args)\n    #     self.assertEqual(result, 3)\n\n    def test_ignoreArgs(self):\n        def fun(a: int, b: int = 1, c:Exception =None):\n            '''\n            @param a: first number\n            @param b: second number\n            @param c: c is an optional argument to be ignored. Exception is not supported by argParseFromDocs\n            '''\n            return a if b is None else a + b\n\n        parser = get_parser_from_function(fun, args_to_ignore=[\"c\"])\n        # parser.print_help()\n        args = vars(parser.parse_args([\"--a\", \"1\" ]))\n        result = fun(**args)\n        self.assertEqual(result, 2)\n\n        args = vars(parser.parse_args([\"--a\", \"1\", \"--b\", \"2\" ]))\n        result = fun(**args)\n        self.assertEqual(result, 3)"
+      }
+    }
+  },
+  "license": "Apache-2.0",
+  "repository": "rsanchezgarc/argParseFromDoc",
+  "repository_url": "https://github.com/rsanchezgarc/argParseFromDoc",
+  "review_data": {
+    "base": {},
+    "head": {}
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSAyYzIzZjFhNWM1MGIzOGUwOGJiYzM0YTRlZDE2ZWNmMTljMGE5NTAxCnBhcmVudCA5ZmQzOTU3ODNmMGRkYjY3N2MzMTA2NzM1NmQ3YjA3M2Y4MDIxYjQxCmF1dGhvciByc2FuY2hlemdhcmNpYSA8cnViZW5zYW5jaGV6Z2FyY0BnbWFpbC5jb20+IDE2NDYzMDY3NzkgKzAwMDAKY29tbWl0dGVyIHJzYW5jaGV6Z2FyY2lhIDxydWJlbnNhbmNoZXpnYXJjQGdtYWlsLmNvbT4gMTY0NjMwNjc3OSArMDAwMAoKYmV0dGVyIGlnbm9yZV9hcmdzCg==",
+      "receipt": {
+        "commit": {
+          "message": "better ignore_args\n",
+          "parents": [
+            {
+              "sha": "9fd395783f0ddb677c31067356d7b073f8021b41"
+            }
+          ],
+          "sha": "fb16c24873c98525452f55880053a0e57c8f9836",
+          "tree": {
+            "sha": "2c23f1a5c50b38e08bbc34a4ed16ecf19c0a9501"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "spdx": "Apache-2.0",
+          "text": "                                 Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets \"[]\"\n      replaced with your own identifying information. (Don't include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same \"printed page\" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright [yyyy] [name of copyright owner]\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n"
+        },
+        "source_sha256": {
+          "argParseFromDoc/__init__.py": "d5dccf35f70400d6243389ea0885798b949da289171864647d42e0993adae787",
+          "argParseFromDoc/argParseFromDoc.py": "319a3d596a4f0c29c8a8d509c4424f59908783aceca4d8ba0ab6f8897a124434",
+          "examples/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "examples/exampleAdd.py": "d4a2467f9fcdf58203a245bb05127b2ccbe48744f34e47eb9d50e8103fdca217",
+          "examples/exampleAdd_previousParser.py": "e2326634deba7c73603f403197437eb790a9c59777517fab226e8f2d494e60a2",
+          "examples/exampleBool.py": "0020a2a0b34152d7262c953b3405396ab1744f6b0d3725c495ff9954a6087055",
+          "examples/exampleClass.py": "7c833b7c96598f0a12b4b8cdb7bd177694539abeeb996adeeb9cf186ba17841c",
+          "examples/exampleFromFile.py": "47a60d8f7aefb30d4974267d94318ef4a8450db0d6bb51edf09fcefd95641aea",
+          "examples/exampleIgnore.py": "4580ced52e8dd75c984449a68f9c9477af00df89b4328d1c712d96451a31657b",
+          "examples/exampleListArg.py": "0e217c98e9e001c81f72e6cccec5a1bc43806f7e6b95bc1c523407aa9736bb0a",
+          "examples/exampleOptionalArgDefaultNone.py": "b6b9925d2967a8b88a097d026bf193f46797f7c1a3344ba417fc4aa311d294fc",
+          "setup.py": "8c86d7c12139de575c3a24cc56b9beff901a724c3544170aaee5b2d55877ea49",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_argParseFromDoc.py": "6442bb48cd0e41f58d21cbf71d473c2d2c7bdb073a64e10f6488abc44ff66ea3"
+        },
+        "tree": {
+          "sha": "2c23f1a5c50b38e08bbc34a4ed16ecf19c0a9501",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "33e4eebcde37383e583e6dcb472da890adc02eac",
+              "size": 1816,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+              "size": 11357,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "b13cd83cff36a9a30a1ce89362401ce183fce791",
+              "size": 5922,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "argParseFromDoc",
+              "sha": "3bca8ef23e95a0c074bbe90fe96ed6170bfed365",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "argParseFromDoc/__init__.py",
+              "sha": "0c4722332d69b5c946b30cf5199830306bf8b704",
+              "size": 69,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "argParseFromDoc/argParseFromDoc.py",
+              "sha": "9de732b2d61bd2f4d181eb2714ef74bde2e93ec3",
+              "size": 5427,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples",
+              "sha": "6dcbe2be0198ed0eb0a42090b6a0c8ddc4c29095",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/exampleAdd.py",
+              "sha": "a58653386af4ccbf6601aaa6496d761b4e70350b",
+              "size": 300,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/exampleAdd_previousParser.py",
+              "sha": "9fe29723c4877fad03350e5f7e1573c92aaea645",
+              "size": 628,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/exampleBool.py",
+              "sha": "28dc4dc171401148e41d6f3e9bdd89b4df0d4609",
+              "size": 326,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/exampleClass.py",
+              "sha": "8f4e1ad5234cd047f8491325b568ddb6b62dc351",
+              "size": 581,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/exampleFromFile.py",
+              "sha": "3ff5c7d001cd79c465c37a3a00281456eb502397",
+              "size": 829,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/exampleIgnore.py",
+              "sha": "649476faad4e730a12fad7dcaa77d6e4356f86c4",
+              "size": 546,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/exampleListArg.py",
+              "sha": "f428f1f95aa86ab6dee6b64da40ed06f2ba0d4aa",
+              "size": 391,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/exampleOptionalArgDefaultNone.py",
+              "sha": "3ef8cd7e8983bad6ce1618db4d8695a3a8696c46",
+              "size": 352,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "80c87cd2400a122edd2708ad3529b951ed26bcac",
+              "size": 1120,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "893465479468cbe41f3bcf3c05f66c5fb2f402f8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_argParseFromDoc.py",
+              "sha": "e5adfae2c90099dde8afef3e649f00e493a5b940",
+              "size": 10904,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA3NDFlZDcwMTQxNjBmNTdiZjEzYzY4YzZkOGU3ZThjNzEzOWNlMTE2CnBhcmVudCBmYjE2YzI0ODczYzk4NTI1NDUyZjU1ODgwMDUzYTBlNTdjOGY5ODM2CmF1dGhvciByc2FuY2hlemdhcmNpYSA8cnViZW5zYW5jaGV6Z2FyY0BnbWFpbC5jb20+IDE2NDYzMDgzMDMgKzAwMDAKY29tbWl0dGVyIHJzYW5jaGV6Z2FyY2lhIDxydWJlbnNhbmNoZXpnYXJjQGdtYWlsLmNvbT4gMTY0NjMwODMwMyArMDAwMAoKYmV0dGVyIGVycm9yIG1zZwo=",
+      "receipt": {
+        "commit": {
+          "message": "better error msg\n",
+          "parents": [
+            {
+              "sha": "fb16c24873c98525452f55880053a0e57c8f9836"
+            }
+          ],
+          "sha": "a69297970c64f64136ad528dc2ece59341121a09",
+          "tree": {
+            "sha": "741ed7014160f57bf13c68c6d8e7e8c7139ce116"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "spdx": "Apache-2.0",
+          "text": "                                 Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets \"[]\"\n      replaced with your own identifying information. (Don't include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same \"printed page\" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright [yyyy] [name of copyright owner]\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n"
+        },
+        "source_sha256": {
+          "argParseFromDoc/__init__.py": "d5dccf35f70400d6243389ea0885798b949da289171864647d42e0993adae787",
+          "argParseFromDoc/argParseFromDoc.py": "513e23b16e36b9b6d8b59a1c7615753ffc36574504dc5a4c2c8cbfddbd4de21f",
+          "examples/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "examples/exampleAdd.py": "d4a2467f9fcdf58203a245bb05127b2ccbe48744f34e47eb9d50e8103fdca217",
+          "examples/exampleAdd_previousParser.py": "e2326634deba7c73603f403197437eb790a9c59777517fab226e8f2d494e60a2",
+          "examples/exampleBool.py": "0020a2a0b34152d7262c953b3405396ab1744f6b0d3725c495ff9954a6087055",
+          "examples/exampleClass.py": "7c833b7c96598f0a12b4b8cdb7bd177694539abeeb996adeeb9cf186ba17841c",
+          "examples/exampleFromFile.py": "47a60d8f7aefb30d4974267d94318ef4a8450db0d6bb51edf09fcefd95641aea",
+          "examples/exampleIgnore.py": "4580ced52e8dd75c984449a68f9c9477af00df89b4328d1c712d96451a31657b",
+          "examples/exampleListArg.py": "0e217c98e9e001c81f72e6cccec5a1bc43806f7e6b95bc1c523407aa9736bb0a",
+          "examples/exampleOptionalArgDefaultNone.py": "b6b9925d2967a8b88a097d026bf193f46797f7c1a3344ba417fc4aa311d294fc",
+          "setup.py": "8c86d7c12139de575c3a24cc56b9beff901a724c3544170aaee5b2d55877ea49",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_argParseFromDoc.py": "6442bb48cd0e41f58d21cbf71d473c2d2c7bdb073a64e10f6488abc44ff66ea3"
+        },
+        "tree": {
+          "sha": "741ed7014160f57bf13c68c6d8e7e8c7139ce116",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "33e4eebcde37383e583e6dcb472da890adc02eac",
+              "size": 1816,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+              "size": 11357,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "b13cd83cff36a9a30a1ce89362401ce183fce791",
+              "size": 5922,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "argParseFromDoc",
+              "sha": "9ff4880b3af57465d56a59297446cae5b1a3771e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "argParseFromDoc/__init__.py",
+              "sha": "0c4722332d69b5c946b30cf5199830306bf8b704",
+              "size": 69,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "argParseFromDoc/argParseFromDoc.py",
+              "sha": "07a92afca8f06a57869593eef973138d302a6797",
+              "size": 5902,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples",
+              "sha": "6dcbe2be0198ed0eb0a42090b6a0c8ddc4c29095",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/exampleAdd.py",
+              "sha": "a58653386af4ccbf6601aaa6496d761b4e70350b",
+              "size": 300,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/exampleAdd_previousParser.py",
+              "sha": "9fe29723c4877fad03350e5f7e1573c92aaea645",
+              "size": 628,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/exampleBool.py",
+              "sha": "28dc4dc171401148e41d6f3e9bdd89b4df0d4609",
+              "size": 326,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/exampleClass.py",
+              "sha": "8f4e1ad5234cd047f8491325b568ddb6b62dc351",
+              "size": 581,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/exampleFromFile.py",
+              "sha": "3ff5c7d001cd79c465c37a3a00281456eb502397",
+              "size": 829,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/exampleIgnore.py",
+              "sha": "649476faad4e730a12fad7dcaa77d6e4356f86c4",
+              "size": 546,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/exampleListArg.py",
+              "sha": "f428f1f95aa86ab6dee6b64da40ed06f2ba0d4aa",
+              "size": 391,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/exampleOptionalArgDefaultNone.py",
+              "sha": "3ef8cd7e8983bad6ce1618db4d8695a3a8696c46",
+              "size": 352,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "80c87cd2400a122edd2708ad3529b951ed26bcac",
+              "size": 1120,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "893465479468cbe41f3bcf3c05f66c5fb2f402f8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_argParseFromDoc.py",
+              "sha": "e5adfae2c90099dde8afef3e649f00e493a5b940",
+              "size": 10904,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

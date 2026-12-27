@@ -1,6 +1,23 @@
 # CodeImpact project context
 
-## Current state after PR #178
+## Current state after PR #179
+
+[Horizon v1](../datasets/horizon-v1/README.md) builds on the Atlas
+implementation inventoried when it was still local. The same files
+subsequently appeared in the owner's commit `b95e8bc` and the identical
+merged tree on main at `0a2680b` (PR #179). Keep every Atlas
+artifact and its [negative review](../datasets/atlas-v1/REVIEW.md).
+
+Horizon adds revision-specific import checks, evidence for runner
+activation and callable delivery, and two kinds of bypass analysis.
+The [independent safety review](../datasets/horizon-v1/REVIEW.md)
+blocks selection changes. It found shared assumptions in both proof
+passes. The review CLI, browser filters and local review exports can
+be evaluated separately. Production selection remains unchanged.
+See [the walkthrough](HORIZON_PORTFOLIO.md), [measured study](HORIZON_CASE_STUDY.md)
+and [next priorities](BUILD_PLAN.md#next-decisions-after-horizon).
+
+## Historical state after PR #178
 
 The starting tree included pending Safe Runner work. During the Atlas
 study the owner committed and merged it. The resulting main revision is
@@ -14,8 +31,8 @@ the exclusion rule. Preserve the sealed implementation and observations.
 Production graph, thresholds, stable IDs, ranking and public schemas are
 unchanged. The [comparison workspace](DASHBOARD_REVIEW.md) can inspect
 offline exports and authored examples. The [five-minute demo](ATLAS_PORTFOLIO.md)
-and [engineering case study](ATLAS_CASE_STUDY.md) cover the current
-local product. See [the next three milestones](BUILD_PLAN.md#next-decisions-after-atlas).
+and [engineering case study](ATLAS_CASE_STUDY.md) cover the Atlas
+product. See [the original priorities](BUILD_PLAN.md#next-decisions-after-atlas).
 
 ## Historical state after PR #176
 

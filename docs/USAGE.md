@@ -316,3 +316,109 @@ Snapshot input:
 }
 ```
 
+
+## Verify a saved local report
+
+A report contains the changed files. It can omit unchanged source needed to
+reconstruct a call. Save the corresponding inputs too if you expect to
+verify the entire queue later. These commands use the production engine.
+Use new paths for shell redirection to avoid replacing earlier reviews.
+
+```sh
+mkdir -p reports
+.venv/bin/codeimpact --demo --snapshots > reports/checkout-pair.json
+.venv/bin/codeimpact --demo > reports/checkout-report.json
+.venv/bin/python -m scripts.review_report --snapshots reports/checkout-pair.json \
+  --report reports/checkout-report.json --test tests/test_api.py::test_create_order
+.venv/bin/python -m scripts.review_report --demo --json
+make review-demo
+```
+
+For local history replace `--demo` in the first two commands with
+`--repo /path/to/project --base MAIN_SHA --head FEATURE_SHA`. Keep both
+commit identities stable. With just `--snapshots`, review the supplied pair.
+With `--report`, verify that the saved local CLI result matches a fresh
+bounded worker reconstruction. A report alone only suffices when every
+file is present. The comparison ignores elapsed time after checking
+that it is finite and nonnegative. No other difference is accepted.
+A snapshot pair cannot establish repository identity or Git tree-specific
+vendor evidence. A PR envelope or a mismatch requires returning to the
+original source and analysis settings.
+
+Markdown shows original ranks, reasons, paths and diagnostics. JSON
+`codeimpact-review-v1` also includes each selected edge's full evidence.
+The browser's [selection export](DASHBOARD_REVIEW.md#horizon-review-guide)
+captures a separate filtered review task. Neither command runs tests.
+
+The local file reader accepts regular UTF-8 JSON files up to 8 MiB,
+32 levels and 250,000 container starts and separators. It refuses duplicate
+keys and final symlinks. Snapshot, worker, CPU and memory limits still
+apply. Exit status 0 denotes success, 2 invalid or unsupported inputs
+or an unknown recommendation, 3 an unavailable file, worker or exhausted
+worker budget, and 4 a completed replay that differs from the report.
+Keep files containing source private.
+
+## Investigate a Horizon decision
+
+Use the [read-only guide](DASHBOARD_REVIEW.md#horizon-review-guide) for the
+bundled demonstrations. These need neither new measurements nor GitHub
+access. For a local study replay and detailed inspection run
+
+```sh
+make evaluate-horizon
+make explain-horizon CASE=atlas_inject TEST=tests/test_injector.py::test_context
+make compare-horizon CASE=atlas_freezer REFERENCE=atlas CANDIDATE=combined BUDGET=3
+make withdrawals-horizon > reports/withdrawals.json
+make inventory-horizon > reports/review-inventory.json
+make export-horizon-comparison CASE=atlas_keys OUTPUT=reports/keys-comparison.json
+```
+
+The first reconstruction can be long on a clean checkout. Open the
+comparison file at [Compare experiments](http://127.0.0.1:5173/?compare).
+Select **Removed** and inspect **All bypassed operations**. The JSON
+inventory retains every test, all original ranks, labels, earlier
+witnesses where available, Horizon claims and bounded alternatives.
+Each decision layer is named independently of which two orders you
+choose to compare. The previous witness belongs to Safe Runner.
+The labels are source drafts. Set `POOL=whole_head` to include direct
+edits, or use the default `unchanged`. Cutoffs are 1, 3, 5, 10 or
+`all`. An ID removed by a cutoff still has a full rank.
+
+## Review a sample without predictions
+
+The Horizon source pack can be read independently of the analyzer.
+The first command shows the operation, source ranges and draft judgments.
+Use the blind pack when you want to make your own assessment before
+reading the existing labels.
+
+```sh
+.venv/bin/python -m scripts.horizon_screen --read horizon_005
+.venv/bin/python -m scripts.horizon_screen --blind horizon_005 > reports/blind.json
+.venv/bin/python -m scripts.horizon_screen --human-worksheet > reports/worksheet.json
+```
+
+Keep completed notes separate from the original records. No human
+adjudication is recorded in this sample. To view the experimental
+rejection separately from the successful analytical replay, run
+`make review-horizon`. The stricter
+`.venv/bin/python -m scripts.review_horizon --require-safe` exits
+1 because the authored examples contradict the frozen claims.
+
+### Optional CI step
+
+In an existing trusted CodeImpact checkout with its pinned tooling
+already set up, this job step checks a pair of explicitly supplied local
+snapshots. `inputs/change.json` must already exist in that checkout.
+Use the example only with the trusted analysis tool and workflow. Never
+run a pull request's setup scripts to obtain the inputs.
+
+```yaml
+- name: Build a local review for the supplied snapshots
+  run: |
+    mkdir -p reports
+    .venv/bin/python -m scripts.review_report --snapshots inputs/change.json > reports/review.md
+```
+
+This writes only to the runner filesystem. Preserve the ordinary test
+steps and review sensitive material before sharing any report.
+

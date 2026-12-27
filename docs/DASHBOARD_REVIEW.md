@@ -1151,3 +1151,311 @@ with this default passed 333/333 tests in 382.03 s, exit 0.
 `npm run format:check` passed in 2.169 s and `npm run build` passed in
 4.590 s, both exit 0. The separate canonical configuration, UI sources
 and screenshots did not change in this follow-up.
+
+## Horizon review guide
+
+Run `make dev` in the repository root. The [analysis workspace](http://127.0.0.1:5173/)
+uses the ordinary analyzer. [Compare experiments](http://127.0.0.1:5173/?compare)
+is a separate, read-only browser view. Neither a research label nor a review
+checkbox changes an analyzer recommendation.
+
+### From a change to a review plan
+
+1. Choose **Load demo**. The checkout service changes a discount from 10% to
+   15%. The analyzer finds four test definitions and recommends three. The
+   fourth test can still fail. **Analysis details** shows discovery and parsing
+   limits and links the recorded explanations to the test list.
+2. Choose **Refine**, search the dependency path for `checkout`, then group by
+   **Changed symbol**. The two visible rows keep their original ranks 2 and 3.
+   A limit of 1 now returns no rows because the cutoff applies before filters.
+   **Show selected test** restores the current selection without guessing a
+   new one. Review status, changed file, mixed paths and import fallbacks are
+   additional ways to narrow the queue.
+3. Choose `test_create_order`. Use **Copy references** for the stable test ID,
+   the directed path or its locations. **Open changed code** compares the
+   analyzed snapshots. **Focus path in Map** follows the caller to the
+   dependency. **Path details** lists the same edges and revision support
+   without requiring the graph. Inspect a symbol or return with **Inspect test**.
+4. Open **Review plan**. Flag a follow-up or mark evidence reviewed. The
+   optional checklist describes the current recommendation and resets when
+   its selection changes. Checking items does not change review status.
+   **Open full evidence** returns to the inspector. Copy Markdown or download
+   it for the complete plan. On a narrow screen, scroll inside the plan to
+   reach the evidence and decision controls.
+5. In **Refine**, **Download manifest** saves exactly the previewed rows,
+   including unapplied refinements. The JSON schema `codeimpact-review-selection-v1`
+   records the report total, PR merge base and head when available, original
+   one-based ranks, stable symbols and review states. `full_suite_required`
+   is true. These symbols identify CodeImpact definitions. No runner command
+   is generated. **Export report** still contains the whole report, including
+   source. Treat every export as potentially sensitive.
+
+Search uses the stable ID, including the test file. Use the arrow keys, Home
+and End in the list. Escape dismisses a dialog and returns focus to its
+launcher. The selected test remains available when filters hide its row.
+On phones, **Back to results** returns to the queue. The browser retains
+only the existing bounded review decisions and display preferences. A digest
+of the stable report identifies each plan. A duplicate matching record, an
+unexpected state or an out-of-range rank cannot mark a test reviewed.
+If clipboard access fails, the requested text opens in a selected,
+read-only field. Copy it with the system shortcut or touch menu. After
+changing a decision, copy the plan again to include the latest status.
+
+**Open saved report** and the drop target under **Resume a review** keep the
+report local. Snapshot pairs are sent to the configured analysis service.
+Both file readers reject malformed UTF-8. Reopening a saved report does
+not resend it. An invalid replacement or rejected snapshot leaves the
+earlier review available. Close the analysis input to resume exporting the
+old report. An empty list distinguishes discovery, missing
+edits and a missing supported path. Check generated tests, framework setup
+and diagnostics before drawing conclusions.
+
+### What Horizon changed
+
+In **Compare experiments**, start with **Inspect collision**. The authored
+`market` package gives the name `apps` to a function. Loading `market.apps`
+can replace that package attribute with the child module. Compare the two
+providers in **Base** and **Head**. Atlas excluded the test. Horizon keeps
+the original conservative path. The authored example explains a safety
+regression and contributes no accuracy measurement.
+
+The next four examples use captured development changes and draft source
+judgments. They do not report observed test failures or holdout accuracy.
+
+| Action | What to check in the unchanged pool, all ranks |
+| --- | --- |
+| **Trace callable** | In `xlevus/python-diana`, choose **Recovered**. Six tests gain a path. For `test_context`, distinguish the fixture returning a receiver, the stored callable, explicit invocation and entry into the edited loop. |
+| **Check withdrawals** | In `rafa-acioly/animal_case`, choose **Removed**. A rejected keyword and an early guard explain two distinct bypasses. **All bypassed operations** shows the dispatcher and each edited operation on either side. **Compare engine records** preserves the original path. |
+| **Inspect plugin** | In `pytest-dev/pytest-freezer`, choose **Conditional**. Four selections depend on the recorded pytest installation scenario. The assumption must hold in each session. Registration alone does not establish fixture execution. |
+| **Investigate misses** | In `CakeCrusher/mimicbot`, expand **Unresolved questions outside the queue**. Each test calls the CLI. The report cannot prove activation of the edited helper. **Open test** links each head-only clue to the unresolved test without awarding it a rank. |
+
+Choose **All examples** to return. The Atlas and Lifecycle illustrations and
+all prior file formats remain available. A selected timeline step opens its
+source excerpt. Escape, **Back to evidence** or browser Back returns to its
+position. Highlighting uses zero-based UTF-8 byte offsets with an exclusive
+end. Multiline steps show the first recorded line. Some excerpts are omitted
+because a line is long or contains unsuitable display characters.
+
+For an independent comparison, export to a new filename, then use **Open
+comparison**. The source arm omits the new conditional paths. The combined
+arm includes supported scenarios and the ranking arm changes the experimental
+order. Inherited assumptions are shown separately. Whole-head and unchanged
+pools are separate exports. Review limits can be changed locally.
+
+```sh
+make export-horizon-comparison CASE=atlas_freezer CANDIDATE=source POOL=unchanged BUDGET=all OUTPUT=freezer-source.json
+make export-horizon-comparison CASE=atlas_freezer CANDIDATE=combined POOL=unchanged BUDGET=all OUTPUT=freezer-combined.json
+make verify-horizon-comparisons
+```
+
+The web view focuses on the chosen explanation and the operation sites in
+each revision. Use the inventory command to review competing paths. Compare
+`graph` and `graph_edges` to the original witness, then compare
+`checker_obligations` to `horizon_decision`. This reports the recorded
+analysis. It cannot guarantee that all runtime paths were modeled.
+
+```sh
+.venv/bin/python -m scripts.compare_horizon --case atlas_keys --test tests/test_convert_keys.py::ConvertKeysTest.test_invalid_option_parse_keys
+.venv/bin/python -m scripts.compare_horizon --withdrawals
+```
+
+Horizon v1 remains offline. All 34 orders tied on the 25 supported
+prospective projects. Authored counterexamples exposed two invalid exclusions
+and one invalid addition. A matched projection preserves the research
+observation, including its limitations. It is not approval to use the
+candidate for ordinary analysis.
+
+### Horizon comparison contract
+
+`horizon-comparison-v1` contains `version`, `study`, `pool`, `budget` and
+`checksum`. One immutable study carries the complete Atlas combined projection,
+any applicable Atlas conditional projection, the successor arm, original
+ordered IDs, decision records, diagnostics, coverage, review questions,
+definition ranges and terminal ranges. No synthetic graph edge connects
+a framework assumption to a call. A new positive path must name its scenario
+where required. A withdrawal must retain the old bilateral witness and its
+separate two-sided bypass. A veto restores the predecessor evidence.
+Unranked questions are head-only investigation sites on an empty unchanged
+queue. They cannot change the selected set or fill an unused slot.
+
+The Python exporter joins the authenticated report to both archived sources,
+checks operation coordinates and regenerates mechanism-specific evidence
+checks. The TypeScript reader checks inventories, ranks, decisions, phase
+order, conditions, owners and revision ranges before computing metrics.
+It also compares the canonical SHA-256 projection with the local release
+index. A self-reported checksum alone cannot establish source authenticity.
+The reader cannot verify which dependencies are installed or predict runtime
+results. Use the offline replay to verify the underlying study.
+
+The 8 MiB file bound, strict UTF-8 decoding, 10,000-row cap and historical
+location and graph limits apply. A new path has at most 32 steps per
+revision. A bypass carries at most 64 named operations per side. At most
+five questions can be attached to a queue. A newer import supersedes an
+unfinished one. An invalid replacement leaves the last valid comparison
+available. The stream check reads the inventory once, constructs distinct
+base and head indexes per change, and sends both whole-head uncapped and
+unchanged top-five files for each arm to the actual TypeScript reader.
+
+On this Mac, generating the 1,524 release pins took 91.63 seconds. The
+separate `make verify-horizon-comparisons` check took 100.76 seconds. Across
+the 508 supported cases it verified 3,048 files, 22,458 rows and 658 traces
+with zero missing records. The largest file was 154,169 bytes. The reader
+accounted for 7.65 seconds. These concurrent-host diagnostics describe the
+release projection workflow, separately from analyzer resource limits.
+
+### Horizon gallery
+
+These are local browser captures of the updated workspace. The checkout
+service and empty queue are authored source inputs. The comparison examples
+use the original project names and draft source judgments. The example PR
+field was filled without submission. The plan statuses illustrate reviewer
+actions and make no claim about test execution. Select any link for its
+full-size image.
+
+| Starting a review | Investigating the report |
+| --- | --- |
+| [Entry with the checkout dependency path](screenshots/horizon/01-entry.png) | [Refine by dependency and group by changed symbol](screenshots/horizon/05-investigation.png) |
+| [Example public GitHub URL](screenshots/horizon/02-public-pr.png) | [Selected evidence, stable ID and copy actions](screenshots/horizon/06-evidence.png) |
+| [Demo with three recommendations](screenshots/horizon/03-demo.png) | [Before and after source](screenshots/horizon/07-source.png) |
+| [Discovery and analysis details](screenshots/horizon/04-overview.png) | [Focused dependency map in dark mode](screenshots/horizon/08-impact-map.png) |
+| [No supported path from a discovered test](screenshots/horizon/11-empty.png) | [Review plan with follow-up and temporary checks](screenshots/horizon/10-review-plan.png) |
+
+| Comparing offline experiments | Reading evidence |
+| --- | --- |
+| [Local comparison selector](screenshots/horizon/12-comparison.png) | [Receiver construction and wrapper registration](screenshots/horizon/09-trace.png) |
+| [Rejected Atlas package-binding exclusion](screenshots/horizon/13-collision.png) | [Conditional pytest installation scenario](screenshots/horizon/14-conditional.png) |
+| [Recovered Diana tests](screenshots/horizon/17-recovered.png) | [Exact source expression and UTF-8 offsets](screenshots/horizon/18-expression.png) |
+| [Two Animal Case withdrawals](screenshots/horizon/19-withdrawals.png) | [Phone evidence and return action](screenshots/horizon/16-mobile-investigation.png) |
+| [Compact entry and input choices](screenshots/horizon/20-mobile-entry.png) | [Phone queue with review progress](screenshots/horizon/15-mobile-queue.png) |
+| [No unchanged recommendations](screenshots/horizon/21-assistance.png) | Both CLI clues are research diagnostics. Neither is a new selection. |
+
+With a local development server running and the project browsers installed,
+run these commands in `web`. The screenshot script requires a new output
+directory. It uses the built-in demo and one small authored upload. It
+refuses requests to other origins and does not submit the example PR.
+The profile reads the existing Cachetools saved report and the Atlas
+illustration. It records a warm-up and five observations in one Chromium
+process.
+
+```sh
+PLAYWRIGHT_BROWSERS_PATH=0 node scripts/capture-horizon.mjs /tmp/codeimpact-gallery
+PLAYWRIGHT_BROWSERS_PATH=0 node scripts/profile-review.mjs
+```
+
+### Horizon browser verification
+
+Native tests used macOS 26.6.2 on ARM64, Node 24.2.0, npm 11.3.0 and
+Playwright 1.65.0. The local browser revisions target Chromium
+158.0.8127.18, Firefox 159.0 and WebKit 27.2. The desktop and phone Chromium
+profiles use GPU-disabled headless Chrome. Desktop Firefox and WebKit and
+the iPhone 13 WebKit profile run the cross-browser subset. The new review
+tests visit 320, 360, 375, 390, 430, 768, 1024, 1280, 1440 and 1920 CSS
+pixels. Enlarged text is a CSS stress test. Phone profiles are emulations.
+
+The canonical checks used the existing [pinned image](../web/quality-environment.json)
+on Ubuntu 24.04 Linux ARM64, Node 26.13.0, Playwright 1.65.0 and Chromium 158.0.8127.18
+revision 1254. Colima 0.10.3 ran Docker Engine 29.5.2. Visual and axe
+tests each use one worker and no retries. Run from `web` with a separate
+output directory and exclusive use of the local browser test ports.
+
+```sh
+npm run format:check
+npm run build
+out=$(mktemp -d)
+npm run test:e2e -- --workers=2 --output="$out/e2e"
+npm run quality:container -- visual --grep review-plan-phone-dark --repeat-each=3
+npm run quality:container -- visual
+npm run quality:container -- a11y
+```
+
+The local quality commands set `CODEIMPACT_DOCKER_CONTEXT=colima-codeimpact`.
+Use your own ARM64 Docker context. Keep previous quality results separately
+before repeating a suite because the canonical output directory is fixed.
+
+**Development findings**
+
+- The first startup found port 8002 occupied by an earlier local test run.
+  That run recorded three missing trace or network files during browser
+  cleanup. Sharing Playwright's default output directory may have caused
+  interference even though the second server failed to start. The remaining
+  earlier output was copied and preserved. Later runs used isolated output
+  paths. A focused two-worker diagnostic passed 47 of 49 checks and exposed
+  two phone WebKit focus failures. The filter dialog now returns focus to
+  its launcher explicitly.
+- The first two-worker suite was stopped after 57 passes and two failures.
+  Two tests were interrupted and 436 did not run. The failures caught a
+  missing demo retry after a syntax error and a missing disabled export
+  action after a rejected response. Both controls were restored.
+- The first complete suite used the default three workers. It passed 496
+  of 497 in 14.6 minutes. The desktop sort selector timed out at 30 seconds
+  under heavy host load. A separate one-worker desktop check including
+  this case passed all 11 in 41.8 seconds. No timeout was increased.
+- Review found silent substitution of damaged UTF-8 in saved reports, loss
+  of the earlier plan after a rejected snapshot and a stale copy confirmation.
+  New red tests reproduced these issues. The replacement is now activated
+  only on success. Clipboard feedback is reset after changing a decision.
+- Six of 28 original visual expectations still matched. After inspecting
+  the differences, 22 redesigned states and four new states received
+  separate Horizon baselines. All old images remain intact. A later
+  28-of-32 development replay caught changes to recovery, the two new
+  comparison views and discovery. Reviewing these also exposed a clipped
+  discovery icon. Layout and deterministic readiness were corrected before
+  updating the four affected Horizon images. A clean run passed 32 of 32
+  in 2.6 minutes. The phone dark review plan matched three consecutive times
+  in 16.1 seconds. Readiness waits for the selected row and storage state,
+  fonts and measured layout including scroll offsets. The pixel threshold
+  remains 0.1 with zero differing pixels allowed.
+- The first partial accessibility run stopped at 56 successful checks to
+  avoid contention. The first complete axe run passed 134 of 136 in
+  12.3 minutes. Both phone themes reported a serious WCAG 2.2 AA target
+  size issue. When discovery details were expanded, sticky navigation
+  could leave only 13.3 pixels of the review action visible. Navigation
+  now scrolls normally for an empty phone queue. All 25 focused checks
+  covering this fix, the three review findings and the release disclosure
+  passed across five profiles with two workers in 46.7 seconds.
+
+**Final checks**
+
+The full native rerun with two workers and the complete browser index
+passed 538 of 538 in 12.9 minutes with zero skips. Chromium ran 155
+checks per profile, Firefox 76, and WebKit 76 per profile. The log recorded
+one Starlette warning about the deprecated httpx TestClient interface and
+12 Node warnings about `FORCE_COLOR` overriding `NO_COLOR`.
+
+The final Linux ARM64 visual run matched all 32 images in 62.98 seconds.
+All 136 accessibility scans passed in 904.17 seconds. Neither run skipped
+tests or retried failures. The formatter passed in 3.37 seconds and the
+TypeScript and Vite build passed in 6.26 seconds. The 21 final browser
+captures were compared with the inspected gallery. The two differing
+captures, overview and refinements, were inspected again before inclusion.
+
+#### Horizon contrast review
+
+The 136 saved `axe-results` attachments reported zero violations. Contrast
+remains incomplete in **50 states**, with 400 repeated node observations.
+Of these, 320 are the same decorative `<span aria-hidden="true">→</span>`
+as in the [Atlas checks](#atlas-contrast-follow-up). Confirm that the
+adjacent evidence label and target remain clear with the arrow removed.
+The other 80 observations are text across 34 states. Axe reported
+36 overlaps, 28 partial overlaps and 16 partially obscured backgrounds.
+The table groups these text observations by rendered target.
+
+| Text requiring manual review | Observations | Where to look |
+| --- | ---: | --- |
+| Focused Map labels | 36 | Existing class. Check `.symbol-label` names, paths and roles on impacted and changed nodes, particularly `create_order` and `checkout`, at different zoom levels in both layouts. |
+| Dependency trail heading | 16 | Existing class. Check `.trail-heading` and its symbol count against the desktop inspector when scrolled. |
+| Atlas and Lifecycle source dialogs | 12 | Existing class. Check `dialog > span` revision captions in both layouts, plus the highlighted expression and byte range in the desktop Atlas dialog. |
+| Review plan footer | 2 | Existing class. Check the full-suite warning inside `.review-plan-footer` on phones. |
+| Package collision explanation and source | 8 | New desktop targets. Inspect `.collision-delta` paragraphs and the two lower `.collision-source pre` excerpts in both themes. |
+| Refine tests instructions | 6 | New targets. Check the export and full-suite notice in both layouts and the filter-scope introduction on phones. |
+
+Using the same sRGB arithmetic as the Atlas review, the [declared text
+colors](../web/src/style.css) give 4.94 and 7.22 to one on the first
+[collision](../web/src/horizon.css) background, and 4.97 and 6.81 on the
+second, in light and dark themes respectively. The paragraphs use
+`--muted`. The code excerpts use `--ink` on `--source-bg`, giving 13.99
+and 13.69. The [refine instructions](../web/src/review-tools.css) use
+`--muted` on `--panel`, giving 5.50 and 8.17. The intended pairs exceed
+4.5 to one. Actual backgrounds where elements overlap still need human
+inspection, including at increased zoom, with keyboard focus and in both
+themes. These automated checks cannot establish full WCAG conformance.

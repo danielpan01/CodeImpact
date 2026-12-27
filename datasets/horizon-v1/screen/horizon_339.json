@@ -1,0 +1,329 @@
+{
+  "change_url": "https://github.com/alpsakaci/dino/commit/cf0b3af47e2a6af91c09f27853592f236d5d8025",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_dino.py::test_context_manager",
+        "tests/test_dino.py::test_duck_typing_default_value",
+        "tests/test_dino.py::test_file_watcher_updates_config",
+        "tests/test_dino.py::test_get_config_value",
+        "tests/test_dino.py::test_getattr_duck_typing",
+        "tests/test_dino.py::test_missing_config_raises_keyerror",
+        "tests/test_dino.py::test_missing_file_raises_error",
+        "tests/test_dino.py::test_observer_attach_and_notify",
+        "tests/test_dino.py::test_observer_base_update_config",
+        "tests/test_dino.py::test_register_config",
+        "tests/test_dino.py::test_register_duplicate_config_raises",
+        "tests/test_dino.py::test_stop_method",
+        "tests/test_dino.py::test_watch_file_oserror"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 13,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_dino.py::test_context_manager",
+        "tests/test_dino.py::test_duck_typing_default_value",
+        "tests/test_dino.py::test_file_watcher_updates_config",
+        "tests/test_dino.py::test_get_config_value",
+        "tests/test_dino.py::test_getattr_duck_typing",
+        "tests/test_dino.py::test_missing_config_raises_keyerror",
+        "tests/test_dino.py::test_missing_file_raises_error",
+        "tests/test_dino.py::test_observer_attach_and_notify",
+        "tests/test_dino.py::test_observer_base_update_config",
+        "tests/test_dino.py::test_register_config",
+        "tests/test_dino.py::test_register_duplicate_config_raises",
+        "tests/test_dino.py::test_stop_method",
+        "tests/test_dino.py::test_watch_file_oserror"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 13,
+      "unparseable_files": []
+    }
+  },
+  "id": "horizon_339",
+  "inputs": {
+    "base": {
+      "files": {
+        "src/dino/__init__.py": "from .dino import Dino\nfrom .dino import DinoObserver\n\n__all__ = [\n    \"Dino\",\n    \"DinoObserver\",\n]\n",
+        "src/dino/dino.py": "import os\nimport sys\nimport logging\nimport yaml  # type: ignore\nfrom typing import Dict, List, Any, Optional\nimport threading\nimport time\nfrom abc import ABC, abstractmethod\n\nlogger = logging.getLogger(__name__)\n\n\nclass DinoObserver(ABC):\n    \"\"\"Abstract base class for Dino Observers.\"\"\"\n\n    @abstractmethod\n    def update_config(self, config_name: str) -> None:\n        \"\"\"Called when a configuration changes.\"\"\"\n        pass\n\n\nclass Dino:\n    \"\"\"Class managing YAML configurations and watching them for changes.\"\"\"\n\n    def __init__(self) -> None:\n        \"\"\"Initializes the Dino instance.\"\"\"\n        self._configs: Dict[str, Any] = {}\n        self._stop_event = threading.Event()\n        self._watch_registry: Dict[str, Dict[str, Any]] = {}\n        self._watcher_thread: Optional[threading.Thread] = None\n        self._observers: List[DinoObserver] = []\n        self._lock = threading.Lock()\n\n    def __enter__(self) -> \"Dino\":\n        return self\n\n    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:\n        self.stop()\n\n    def _is_key_exists_in_configs(self, key: str) -> bool:\n        \"\"\"Check if a key exists in configs.\"\"\"\n        with self._lock:\n            return key in self._configs\n\n    def _validate_config_name(self, name: str) -> None:\n        \"\"\"Validates if a configuration name is unique.\"\"\"\n        if self._is_key_exists_in_configs(name):\n            logger.error(f\"Dino: `{name}` is already registered.\")\n            raise ValueError(f\"Dino: `{name}` is already registered.\")\n        logger.info(f\"Dino: `{name}` validated.\")\n\n    def _read_yaml(self, file_path: str) -> Dict[str, Any]:\n        \"\"\"Reads and parses a YAML file.\"\"\"\n        try:\n            with open(file_path, \"r\") as file:\n                return yaml.safe_load(file) or {}\n        except Exception as e:\n            logger.error(f\"Dino: File could not read. {e}\")\n            raise FileNotFoundError(f\"Dino: File could not read. {e}\")\n\n    def _get_config(self, name: str) -> Dict[str, Any]:\n        \"\"\"Returns the configuration map by name.\"\"\"\n        with self._lock:\n            try:\n                return self._configs[name]\n            except KeyError:\n                logger.error(f\"Dino: Config `{name}` not found in registry.\")\n                raise KeyError(f\"Dino: Config `{name}` not found in registry.\")\n\n    def _set_config(self, name: str, file_path: str, hash_check: bool = False) -> bool:\n        \"\"\"Sets configuration values and checks for changes if required.\"\"\"\n        changed = False\n        config_read = self._read_yaml(file_path)\n\n        with self._lock:\n            if not hash_check:\n                self._configs[name] = config_read\n                changed = True\n            else:\n                if config_read != self._configs.get(name):\n                    logger.info(f\"Dino: Config `{name}` changed.\")\n                    self._configs[name] = config_read\n                    changed = True\n\n        return changed\n\n    def _watcher_loop(self) -> None:\n        \"\"\"A single thread that watches all registered files.\"\"\"\n        logger.info(\"Dino: Central file watcher started.\")\n        while not self._stop_event.is_set():\n            time.sleep(1)\n            \n            current_time = time.time()\n            with self._lock:\n                registry_items = list(self._watch_registry.items())\n                \n            for name, data in registry_items:\n                if current_time - data[\"last_check\"] >= data[\"interval\"]:\n                    data[\"last_check\"] = current_time\n                    file_path = data[\"file_path\"]\n                    \n                    try:\n                        current_mtime = os.path.getmtime(file_path)\n                    except OSError:\n                        continue\n                        \n                    if current_mtime != data[\"last_mtime\"]:\n                        data[\"last_mtime\"] = current_mtime\n                        changed = self._set_config(name, file_path, True)\n                        if changed:\n                            logger.info(f\"Dino: Config update successful for `{name}`\")\n                            self.notify(name)\n\n    def stop(self) -> None:\n        \"\"\"Stops the background file watcher.\"\"\"\n        logger.info(\"Dino: Stop invoked.\")\n        self._stop_event.set()\n        if getattr(self, \"_watcher_thread\", None) is not None and getattr(self._watcher_thread, \"is_alive\", lambda: False)():\n            self._watcher_thread.join()\n\n    def register_config(\n        self, name: str, file_path: str, file_watch_interval_seconds: int = 0\n    ) -> None:\n        \"\"\"Registers a new configuration to be managed.\"\"\"\n        self._validate_config_name(name)\n        self._set_config(name, file_path)\n        logger.info(f\"Dino: `{name}` registered.\")\n        if file_watch_interval_seconds > 0:\n            self._configs[name] = self._read_yaml(file_path)\n            last_mtime = os.path.getmtime(file_path) if os.path.exists(file_path) else 0.0\n            \n            with self._lock:\n                self._watch_registry[name] = {\n                    \"file_path\": file_path,\n                    \"interval\": file_watch_interval_seconds,\n                    \"last_check\": time.time(),\n                    \"last_mtime\": last_mtime\n                }\n                \n                if getattr(self, \"_watcher_thread\", None) is None or not self._watcher_thread.is_alive():\n                    self._watcher_thread = threading.Thread(target=self._watcher_loop)\n                    self._watcher_thread.daemon = True\n                    self._watcher_thread.start()\n\n    def get_config_value(\n        self, config_name: str, key_path: str, default: Any = None\n    ) -> Any:\n        \"\"\"Gets a configuration value using dot-notation (e.g. 'db.host').\"\"\"\n        keys_list = key_path.split(\".\")\n        value: Any = self._get_config(config_name)\n        for key in keys_list:\n            try:\n                if isinstance(value, dict):\n                    value = value.get(key)\n                elif isinstance(value, (list, tuple)) and key.isdigit():\n                    value = value[int(key)]\n                else:\n                    value = getattr(value, key)\n            except Exception:\n                return default\n\n            if value is None:\n                return default\n        return value\n\n    def attach(self, *observers: DinoObserver) -> None:\n        \"\"\"Attaches observers to be notified upon configuration changes.\"\"\"\n        for observer in observers:\n            if observer not in self._observers:\n                self._observers.append(observer)\n\n    def notify(self, config_name: str) -> None:\n        \"\"\"Notifies all attached observers.\"\"\"\n        for observer in self._observers:\n            observer.update_config(config_name)\n\n\n# Global module-level instance\ndino = Dino()\n",
+        "tests/test_dino.py": "import pytest\nimport yaml\nimport json\nimport threading\nfrom dino import Dino, DinoObserver\n\n\n\nclass MockObserver(DinoObserver):\n    def __init__(self):\n        self.notified = False\n        self.last_config = None\n\n    def update_config(self, config_name: str):\n        self.notified = True\n        self.last_config = config_name\n\ndef test_observer_attach_and_notify():\n    dino = Dino()\n    obs1 = MockObserver()\n    obs2 = MockObserver()\n    \n    dino.attach(obs1, obs2)\n    \n    # Check if they are added\n    assert obs1 in dino._observers\n    assert obs2 in dino._observers\n    \n    # Test notification\n    dino.notify(\"test_config\")\n    assert obs1.notified is True\n    assert obs1.last_config == \"test_config\"\n    assert obs2.notified is True\n    assert obs2.last_config == \"test_config\"\n\ndef test_register_config(tmp_path):\n    # Create a temporary yaml config file\n    config_file = tmp_path / \"config.yaml\"\n    config_data = {\"database\": {\"host\": \"localhost\", \"port\": 5432}}\n    with open(config_file, \"w\") as f:\n        yaml.dump(config_data, f)\n        \n    dino = Dino()\n    dino.register_config(\"main\", str(config_file))\n    \n    assert dino._configs[\"main\"] == config_data\n\ndef test_register_duplicate_config_raises(tmp_path):\n    config_file = tmp_path / \"config.yaml\"\n    with open(config_file, \"w\") as f:\n        yaml.dump({\"key\": \"value\"}, f)\n        \n    dino = Dino()\n    dino.register_config(\"main\", str(config_file))\n    \n    # Second time should raise ValueError\n    with pytest.raises(ValueError) as excinfo:\n        dino.register_config(\"main\", str(config_file))\n    \n    assert \"already registered\" in str(excinfo.value)\n\ndef test_get_config_value(tmp_path):\n    config_file = tmp_path / \"config.yaml\"\n    config_data = {\"db\": {\"host\": \"127.0.0.1\", \"credentials\": {\"user\": \"admin\", \"pass\": \"secret\"}}}\n    with open(config_file, \"w\") as f:\n        yaml.dump(config_data, f)\n        \n    dino = Dino()\n    dino.register_config(\"app\", str(config_file))\n    \n    # Test valid keys\n    assert dino.get_config_value(\"app\", \"db.host\") == \"127.0.0.1\"\n    assert dino.get_config_value(\"app\", \"db.credentials.user\") == \"admin\"\n    \n    # Test non-existent keys\n    assert dino.get_config_value(\"app\", \"db.nonexistent\") is None\n    assert dino.get_config_value(\"app\", \"invalid.path\") is None\n\ndef test_stop_method():\n    from unittest.mock import Mock\n    dino = Dino()\n    mock_watcher = Mock()\n    mock_watcher.is_alive.return_value = True\n    dino._watcher_thread = mock_watcher\n    \n    dino.stop()\n    \n    assert dino._stop_event.is_set()\n    mock_watcher.join.assert_called_once()\n\ndef test_missing_file_raises_error(tmp_path):\n    dino = Dino()\n    bad_path = str(tmp_path / \"nonexistent.yaml\")\n    with pytest.raises(FileNotFoundError):\n        dino.register_config(\"app\", bad_path)\n\ndef test_duck_typing_default_value(tmp_path):\n    config_file = tmp_path / \"config.yaml\"\n    config_data = {\n        \"app\": {\n            \"port\": 8080,\n            \"features\": [\"a\", \"b\"]\n        }\n    }\n    with open(config_file, \"w\") as f:\n        yaml.dump(config_data, f)\n        \n    dino = Dino()\n    dino.register_config(\"main\", str(config_file))\n    \n    # 1. Normal list access\n    assert dino.get_config_value(\"main\", \"app.features.0\") == \"a\"\n    assert dino.get_config_value(\"main\", \"app.features.1\") == \"b\"\n    \n    # 2. Out of bounds fallback\n    assert dino.get_config_value(\"main\", \"app.features.99\", default=\"NOT_FOUND\") == \"NOT_FOUND\"\n    \n    # 3. Missing key completely fallback\n    assert dino.get_config_value(\"main\", \"app.host\", default=\"localhost\") == \"localhost\"\n\ndef test_file_watcher_updates_config(tmp_path):\n    import time\n    config_file = tmp_path / \"watch.yaml\"\n    with open(config_file, \"w\") as f:\n        f.write(\"port: 80\\n\")\n        \n    dino = Dino()\n    # Watch every 1 second\n    dino.register_config(\"web\", str(config_file), file_watch_interval_seconds=1)\n    \n    assert dino.get_config_value(\"web\", \"port\") == 80\n    \n    time.sleep(1.1)\n    with open(config_file, \"w\") as f:\n        f.write(\"port: 90\\n\")\n        \n    time.sleep(2)\n    assert dino.get_config_value(\"web\", \"port\") == 90\n    dino.stop()\n\ndef test_context_manager():\n    from dino.dino import Dino\n    with Dino() as dino:\n        pass\n    assert dino._stop_event.is_set()\n\ndef test_missing_config_raises_keyerror():\n    from dino.dino import Dino\n    import pytest\n    dino = Dino()\n    with pytest.raises(KeyError):\n        dino.get_config_value(\"nonexistent_config\", \"key\")\n\ndef test_observer_base_update_config():\n    from dino.dino import DinoObserver\n    class SuperCallingObserver(DinoObserver):\n        def update_config(self, config_name: str) -> None:\n            super().update_config(config_name)\n    obs = SuperCallingObserver()\n    obs.update_config(\"test\")\n\ndef test_watch_file_oserror(tmp_path):\n    from unittest.mock import patch\n    import time\n    from dino.dino import Dino\n    config_file = tmp_path / \"watch_oserror.yaml\"\n    config_file.write_text(\"port: 80\\n\")\n        \n    dino = Dino()\n    dino.register_config(\"web\", str(config_file), file_watch_interval_seconds=0.2)\n    \n    with patch(\"os.path.getmtime\", side_effect=OSError(\"Mocked error\")):\n        time.sleep(0.5)\n        \n    dino.stop()\n    \ndef test_getattr_duck_typing():\n    from dino.dino import Dino\n    dino = Dino()\n    class Dummy:\n        feature = \"on\"\n    dino._configs[\"test\"] = {\"obj\": Dummy()}\n    assert dino.get_config_value(\"test\", \"obj.feature\") == \"on\"\n"
+      }
+    },
+    "head": {
+      "files": {
+        "src/dino/__init__.py": "from .dino import Dino\nfrom .dino import DinoObserver\n\n__all__ = [\n    \"Dino\",\n    \"DinoObserver\",\n]\n",
+        "src/dino/dino.py": "import os\nimport sys\nimport logging\nimport yaml  # type: ignore\nfrom typing import Dict, List, Any, Optional\nimport threading\nimport time\nfrom abc import ABC, abstractmethod\n\nlogger = logging.getLogger(__name__)\n\n\nclass DinoObserver(ABC):\n    \"\"\"Abstract base class for Dino Observers.\"\"\"\n\n    @abstractmethod\n    def update_config(self, config_name: str) -> None:\n        \"\"\"Called when a configuration changes.\"\"\"\n        pass\n\n\nclass Dino:\n    \"\"\"Class managing YAML configurations and watching them for changes.\"\"\"\n\n    def __init__(self) -> None:\n        \"\"\"Initializes the Dino instance.\"\"\"\n        self._configs: Dict[str, Any] = {}\n        self._stop_event = threading.Event()\n        self._watch_registry: Dict[str, Dict[str, Any]] = {}\n        self._watcher_thread: Optional[threading.Thread] = None\n        self._observers: List[DinoObserver] = []\n        self._lock = threading.Lock()\n\n    def __enter__(self) -> \"Dino\":\n        return self\n\n    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:\n        self.stop()\n\n    def _is_key_exists_in_configs(self, key: str) -> bool:\n        \"\"\"Check if a key exists in configs.\"\"\"\n        with self._lock:\n            return key in self._configs\n\n    def _validate_config_name(self, name: str) -> None:\n        \"\"\"Validates if a configuration name is unique.\"\"\"\n        if self._is_key_exists_in_configs(name):\n            logger.error(f\"Dino: `{name}` is already registered.\")\n            raise ValueError(f\"Dino: `{name}` is already registered.\")\n        logger.info(f\"Dino: `{name}` validated.\")\n\n    def _read_yaml(self, file_path: str) -> Dict[str, Any]:\n        \"\"\"Reads and parses a YAML file.\"\"\"\n        try:\n            with open(file_path, \"r\") as file:\n                return yaml.safe_load(file) or {}\n        except Exception as e:\n            logger.error(f\"Dino: File could not read. {e}\")\n            raise FileNotFoundError(f\"Dino: File could not read. {e}\")\n\n    def _get_config(self, name: str) -> Dict[str, Any]:\n        \"\"\"Returns the configuration map by name.\"\"\"\n        with self._lock:\n            try:\n                return self._configs[name]\n            except KeyError:\n                logger.error(f\"Dino: Config `{name}` not found in registry.\")\n                raise KeyError(f\"Dino: Config `{name}` not found in registry.\")\n\n    def _set_config(self, name: str, file_path: str, hash_check: bool = False) -> bool:\n        \"\"\"Sets configuration values and checks for changes if required.\"\"\"\n        changed = False\n        config_read = self._read_yaml(file_path)\n\n        with self._lock:\n            if not hash_check:\n                self._configs[name] = config_read\n                changed = True\n            else:\n                if config_read != self._configs.get(name):\n                    logger.info(f\"Dino: Config `{name}` changed.\")\n                    self._configs[name] = config_read\n                    changed = True\n\n        return changed\n\n    def _watcher_loop(self) -> None:\n        \"\"\"A single thread that watches all registered files.\"\"\"\n        logger.info(\"Dino: Central file watcher started.\")\n        while not self._stop_event.is_set():\n            time.sleep(1)\n\n            current_time = time.time()\n            with self._lock:\n                registry_items = list(self._watch_registry.items())\n\n            for name, data in registry_items:\n                if current_time - data[\"last_check\"] >= data[\"interval\"]:\n                    data[\"last_check\"] = current_time\n                    file_path = data[\"file_path\"]\n\n                    try:\n                        current_mtime = os.path.getmtime(file_path)\n                    except OSError:\n                        continue\n\n                    if current_mtime != data[\"last_mtime\"]:\n                        data[\"last_mtime\"] = current_mtime\n                        changed = self._set_config(name, file_path, True)\n                        if changed:\n                            logger.info(f\"Dino: Config update successful for `{name}`\")\n                            self.notify(name)\n\n    def stop(self) -> None:\n        \"\"\"Stops the background file watcher.\"\"\"\n        logger.info(\"Dino: Stop invoked.\")\n        self._stop_event.set()\n        t = self._watcher_thread\n        if t is not None and t.is_alive():\n            t.join()\n\n    def register_config(\n        self, name: str, file_path: str, file_watch_interval_seconds: int = 0\n    ) -> None:\n        \"\"\"Registers a new configuration to be managed.\"\"\"\n        self._validate_config_name(name)\n        self._set_config(name, file_path)\n        logger.info(f\"Dino: `{name}` registered.\")\n        if file_watch_interval_seconds > 0:\n            self._configs[name] = self._read_yaml(file_path)\n            last_mtime = (\n                os.path.getmtime(file_path) if os.path.exists(file_path) else 0.0\n            )\n\n            with self._lock:\n                self._watch_registry[name] = {\n                    \"file_path\": file_path,\n                    \"interval\": file_watch_interval_seconds,\n                    \"last_check\": time.time(),\n                    \"last_mtime\": last_mtime,\n                }\n\n                t = self._watcher_thread\n                if t is None or not t.is_alive():\n                    self._watcher_thread = threading.Thread(target=self._watcher_loop)\n                    self._watcher_thread.daemon = True\n                    self._watcher_thread.start()\n\n    def get_config_value(\n        self, config_name: str, key_path: str, default: Any = None\n    ) -> Any:\n        \"\"\"Gets a configuration value using dot-notation (e.g. 'db.host').\"\"\"\n        keys_list = key_path.split(\".\")\n        value: Any = self._get_config(config_name)\n        for key in keys_list:\n            try:\n                if isinstance(value, dict):\n                    value = value.get(key)\n                elif isinstance(value, (list, tuple)) and key.isdigit():\n                    value = value[int(key)]\n                else:\n                    value = getattr(value, key)\n            except Exception:\n                return default\n\n            if value is None:\n                return default\n        return value\n\n    def attach(self, *observers: DinoObserver) -> None:\n        \"\"\"Attaches observers to be notified upon configuration changes.\"\"\"\n        for observer in observers:\n            if observer not in self._observers:\n                self._observers.append(observer)\n\n    def notify(self, config_name: str) -> None:\n        \"\"\"Notifies all attached observers.\"\"\"\n        for observer in self._observers:\n            observer.update_config(config_name)\n\n\n# Global module-level instance\ndino = Dino()\n",
+        "tests/test_dino.py": "import pytest\nimport yaml\nimport json\nimport threading\nfrom dino import Dino, DinoObserver\n\n\n\nclass MockObserver(DinoObserver):\n    def __init__(self):\n        self.notified = False\n        self.last_config = None\n\n    def update_config(self, config_name: str):\n        self.notified = True\n        self.last_config = config_name\n\ndef test_observer_attach_and_notify():\n    dino = Dino()\n    obs1 = MockObserver()\n    obs2 = MockObserver()\n    \n    dino.attach(obs1, obs2)\n    \n    # Check if they are added\n    assert obs1 in dino._observers\n    assert obs2 in dino._observers\n    \n    # Test notification\n    dino.notify(\"test_config\")\n    assert obs1.notified is True\n    assert obs1.last_config == \"test_config\"\n    assert obs2.notified is True\n    assert obs2.last_config == \"test_config\"\n\ndef test_register_config(tmp_path):\n    # Create a temporary yaml config file\n    config_file = tmp_path / \"config.yaml\"\n    config_data = {\"database\": {\"host\": \"localhost\", \"port\": 5432}}\n    with open(config_file, \"w\") as f:\n        yaml.dump(config_data, f)\n        \n    dino = Dino()\n    dino.register_config(\"main\", str(config_file))\n    \n    assert dino._configs[\"main\"] == config_data\n\ndef test_register_duplicate_config_raises(tmp_path):\n    config_file = tmp_path / \"config.yaml\"\n    with open(config_file, \"w\") as f:\n        yaml.dump({\"key\": \"value\"}, f)\n        \n    dino = Dino()\n    dino.register_config(\"main\", str(config_file))\n    \n    # Second time should raise ValueError\n    with pytest.raises(ValueError) as excinfo:\n        dino.register_config(\"main\", str(config_file))\n    \n    assert \"already registered\" in str(excinfo.value)\n\ndef test_get_config_value(tmp_path):\n    config_file = tmp_path / \"config.yaml\"\n    config_data = {\"db\": {\"host\": \"127.0.0.1\", \"credentials\": {\"user\": \"admin\", \"pass\": \"secret\"}}}\n    with open(config_file, \"w\") as f:\n        yaml.dump(config_data, f)\n        \n    dino = Dino()\n    dino.register_config(\"app\", str(config_file))\n    \n    # Test valid keys\n    assert dino.get_config_value(\"app\", \"db.host\") == \"127.0.0.1\"\n    assert dino.get_config_value(\"app\", \"db.credentials.user\") == \"admin\"\n    \n    # Test non-existent keys\n    assert dino.get_config_value(\"app\", \"db.nonexistent\") is None\n    assert dino.get_config_value(\"app\", \"invalid.path\") is None\n\ndef test_stop_method():\n    from unittest.mock import Mock\n    dino = Dino()\n    mock_watcher = Mock()\n    mock_watcher.is_alive.return_value = True\n    dino._watcher_thread = mock_watcher\n    \n    dino.stop()\n    \n    assert dino._stop_event.is_set()\n    mock_watcher.join.assert_called_once()\n\ndef test_missing_file_raises_error(tmp_path):\n    dino = Dino()\n    bad_path = str(tmp_path / \"nonexistent.yaml\")\n    with pytest.raises(FileNotFoundError):\n        dino.register_config(\"app\", bad_path)\n\ndef test_duck_typing_default_value(tmp_path):\n    config_file = tmp_path / \"config.yaml\"\n    config_data = {\n        \"app\": {\n            \"port\": 8080,\n            \"features\": [\"a\", \"b\"]\n        }\n    }\n    with open(config_file, \"w\") as f:\n        yaml.dump(config_data, f)\n        \n    dino = Dino()\n    dino.register_config(\"main\", str(config_file))\n    \n    # 1. Normal list access\n    assert dino.get_config_value(\"main\", \"app.features.0\") == \"a\"\n    assert dino.get_config_value(\"main\", \"app.features.1\") == \"b\"\n    \n    # 2. Out of bounds fallback\n    assert dino.get_config_value(\"main\", \"app.features.99\", default=\"NOT_FOUND\") == \"NOT_FOUND\"\n    \n    # 3. Missing key completely fallback\n    assert dino.get_config_value(\"main\", \"app.host\", default=\"localhost\") == \"localhost\"\n\ndef test_file_watcher_updates_config(tmp_path):\n    import time\n    config_file = tmp_path / \"watch.yaml\"\n    with open(config_file, \"w\") as f:\n        f.write(\"port: 80\\n\")\n        \n    dino = Dino()\n    # Watch every 1 second\n    dino.register_config(\"web\", str(config_file), file_watch_interval_seconds=1)\n    \n    assert dino.get_config_value(\"web\", \"port\") == 80\n    \n    time.sleep(1.1)\n    with open(config_file, \"w\") as f:\n        f.write(\"port: 90\\n\")\n        \n    time.sleep(2)\n    assert dino.get_config_value(\"web\", \"port\") == 90\n    dino.stop()\n\ndef test_context_manager():\n    from dino.dino import Dino\n    with Dino() as dino:\n        pass\n    assert dino._stop_event.is_set()\n\ndef test_missing_config_raises_keyerror():\n    from dino.dino import Dino\n    import pytest\n    dino = Dino()\n    with pytest.raises(KeyError):\n        dino.get_config_value(\"nonexistent_config\", \"key\")\n\ndef test_observer_base_update_config():\n    from dino.dino import DinoObserver\n    class SuperCallingObserver(DinoObserver):\n        def update_config(self, config_name: str) -> None:\n            super().update_config(config_name)\n    obs = SuperCallingObserver()\n    obs.update_config(\"test\")\n\ndef test_watch_file_oserror(tmp_path):\n    from unittest.mock import patch\n    import time\n    from dino.dino import Dino\n    config_file = tmp_path / \"watch_oserror.yaml\"\n    config_file.write_text(\"port: 80\\n\")\n        \n    dino = Dino()\n    dino.register_config(\"web\", str(config_file), file_watch_interval_seconds=0.2)\n    \n    with patch(\"os.path.getmtime\", side_effect=OSError(\"Mocked error\")):\n        time.sleep(0.5)\n        \n    dino.stop()\n    \ndef test_getattr_duck_typing():\n    from dino.dino import Dino\n    dino = Dino()\n    class Dummy:\n        feature = \"on\"\n    dino._configs[\"test\"] = {\"obj\": Dummy()}\n    assert dino.get_config_value(\"test\", \"obj.feature\") == \"on\"\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "alpsakaci/dino",
+  "repository_url": "https://github.com/alpsakaci/dino",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires = [\"setuptools>=61.0\"]\nbuild-backend = \"setuptools.build_meta\"\n\n[project]\nname = \"dinocore\"\nversion = \"1.1.0\"\nauthors = [\n  { name=\"Alp Sakaci\", email=\"erenalpsakaci@gmail.com\" },\n]\ndescription = \"dynamic config management tool\"\nreadme = \"README.md\"\nrequires-python = \">=3.6\"\nclassifiers = []\ndependencies = [\n    \"PyYAML==6.0.2\",\n]\n\n[project.optional-dependencies]\ndev = [\n    \"pytest>=7.0\",\n    \"pytest-cov>=4.0\",\n    \"mypy>=1.0\",\n    \"black>=23.0\",\n    \"flake8>=6.0\",\n]\n\n[tool.setuptools.packages.find]\nwhere = [\"src\"]\n\n[tool.pytest.ini_options]\npythonpath = [\n  \"src\"\n]\naddopts = \"--cov=src --cov-report=html\"\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires = [\"setuptools>=61.0\"]\nbuild-backend = \"setuptools.build_meta\"\n\n[project]\nname = \"dinocore\"\nversion = \"1.1.0\"\nauthors = [\n  { name=\"Alp Sakaci\", email=\"erenalpsakaci@gmail.com\" },\n]\ndescription = \"dynamic config management tool\"\nreadme = \"README.md\"\nrequires-python = \">=3.6\"\nclassifiers = []\ndependencies = [\n    \"PyYAML==6.0.2\",\n]\n\n[project.optional-dependencies]\ndev = [\n    \"pytest>=7.0\",\n    \"pytest-cov>=4.0\",\n    \"mypy>=1.0\",\n    \"black>=23.0\",\n    \"flake8>=6.0\",\n]\n\n[tool.setuptools.packages.find]\nwhere = [\"src\"]\n\n[tool.pytest.ini_options]\npythonpath = [\n  \"src\"\n]\naddopts = \"--cov=src --cov-report=html\"\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBiOWYzOWRmNDRmNDk4OWFjMDM4N2UyNDY2MGFhNzE3ZDFlZGJhODg5CnBhcmVudCA2MTQ1M2YxNTU5YWVlMTFlNWI2NjZkYjI4NWU2MDJlZTFkNGM4MWE1CmF1dGhvciBhbHBzYWthY2kgPGFscEBhbHBzYWthY2kuY29tPiAxNzc0NTQ0MzU3ICswMzAwCmNvbW1pdHRlciBhbHBzYWthY2kgPGFscEBhbHBzYWthY2kuY29tPiAxNzc0NTQ0MzU3ICswMzAwCgpyZWZhY3RvcjogY2VudHJhbGl6ZSBmaWxlIHdhdGNoaW5nIGludG8gYSBzaW5nbGUgYmFja2dyb3VuZCB0aHJlYWQgYW5kIHNpbXBsaWZ5IGtleSBleGlzdGVuY2UgY2hlY2suCg==",
+      "receipt": {
+        "commit": {
+          "message": "refactor: centralize file watching into a single background thread and simplify key existence check.\n",
+          "parents": [
+            {
+              "sha": "61453f1559aee11e5b666db285e602ee1d4c81a5"
+            }
+          ],
+          "sha": "c427229261eee7974fe201cf088e658eaec7605e",
+          "tree": {
+            "sha": "b9f39df44f4989ac0387e24660aa717d1edba889"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "4f7c62bb95e8e141d99a5d31c2edecba927f87c47524d4275b884960b99d49d6",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2024 Alp Sakaci\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/dino/__init__.py": "8a4c4c3fb658654088559557226b6e3d4ca9332564ca14c8be2c757c0d2be8ca",
+          "src/dino/dino.py": "dcb614b3d99989fa3be8dd4b40804cb06f99a916a7fa991d84f760086b5e56ab",
+          "tests/test_dino.py": "d29bf993f7193f4872ba8c6698b9ae177de558c8bbc76b4c6e3aced59b0945c7"
+        },
+        "tree": {
+          "sha": "b9f39df44f4989ac0387e24660aa717d1edba889",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "1d66ca39ed2e3fc8b6e06f4245f7e028cc34d2a5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "9b2466a1eda2471c0941c4b70d9fc6b39b5063b9",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/ci.yml",
+              "sha": "d25ea3b02495680a4a87fb55dc37770c400ee7af",
+              "size": 539,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "e633cf7da10e7053f26f228e63887a284a5ee76e",
+              "size": 1110,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "516f1ee779fe6a17de88081d5a919d6fdbdb0e3f",
+              "size": 1067,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "852fe2e10309556615933f17f407200813410553",
+              "size": 3375,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "eeb593b2389bd6a65885e7be0d4a45faf30a9b90",
+              "size": 638,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "c9fc06cd1616df7db2d6f324d987bd2d3731e663",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/dino",
+              "sha": "d6c6b6bbb97a8dc399bbb4ecff6890eb8730b8c5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/dino/__init__.py",
+              "sha": "9184d68d41303d5494daf3d35c9a5b8974742ce9",
+              "size": 101,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/dino/dino.py",
+              "sha": "d95f278e865a2aa08dee30b331ddcc4551d05f1d",
+              "size": 6843,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "0156ac73f78a3879cdc21f2967ca7abcfc4adfcf",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_dino.py",
+              "sha": "547db4709f07ec4c0bd76e73857e809a5ca60693",
+              "size": 5474,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA5NDMwMTUxMmI5MjE3NGViNWE3MmViMDhjZjgwYTczODdiZGIyNGY5CnBhcmVudCBjNDI3MjI5MjYxZWVlNzk3NGZlMjAxY2YwODhlNjU4ZWFlYzc2MDVlCmF1dGhvciBhbHBzYWthY2kgPGFscEBhbHBzYWthY2kuY29tPiAxNzc0NTQ0NjAwICswMzAwCmNvbW1pdHRlciBhbHBzYWthY2kgPGFscEBhbHBzYWthY2kuY29tPiAxNzc0NTQ0NjAwICswMzAwCgpyZWZhY3Rvcjogc2ltcGxpZnkgd2F0Y2hlciB0aHJlYWQgZXhpc3RlbmNlIGNoZWNrcyBhbmQgYWRqdXN0IG1pbm9yIGZvcm1hdHRpbmcuCg==",
+      "receipt": {
+        "commit": {
+          "message": "refactor: simplify watcher thread existence checks and adjust minor formatting.\n",
+          "parents": [
+            {
+              "sha": "c427229261eee7974fe201cf088e658eaec7605e"
+            }
+          ],
+          "sha": "cf0b3af47e2a6af91c09f27853592f236d5d8025",
+          "tree": {
+            "sha": "94301512b92174eb5a72eb08cf80a7387bdb24f9"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "4f7c62bb95e8e141d99a5d31c2edecba927f87c47524d4275b884960b99d49d6",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2024 Alp Sakaci\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/dino/__init__.py": "8a4c4c3fb658654088559557226b6e3d4ca9332564ca14c8be2c757c0d2be8ca",
+          "src/dino/dino.py": "3b609fc605e57ce01cb507dd8c401b93624ad34141d34d901e459e9fd7b0591c",
+          "tests/test_dino.py": "d29bf993f7193f4872ba8c6698b9ae177de558c8bbc76b4c6e3aced59b0945c7"
+        },
+        "tree": {
+          "sha": "94301512b92174eb5a72eb08cf80a7387bdb24f9",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "1d66ca39ed2e3fc8b6e06f4245f7e028cc34d2a5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "9b2466a1eda2471c0941c4b70d9fc6b39b5063b9",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/ci.yml",
+              "sha": "d25ea3b02495680a4a87fb55dc37770c400ee7af",
+              "size": 539,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "e633cf7da10e7053f26f228e63887a284a5ee76e",
+              "size": 1110,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "516f1ee779fe6a17de88081d5a919d6fdbdb0e3f",
+              "size": 1067,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "852fe2e10309556615933f17f407200813410553",
+              "size": 3375,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "eeb593b2389bd6a65885e7be0d4a45faf30a9b90",
+              "size": 638,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "b2f0f8c1c5d3f73fab7afc456902de57e00e9bfc",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/dino",
+              "sha": "e136da7710e8dc828f47b8053cf11b112946828c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/dino/__init__.py",
+              "sha": "9184d68d41303d5494daf3d35c9a5b8974742ce9",
+              "size": 101,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/dino/dino.py",
+              "sha": "361eb0ae7bee378387ca207f6ac194db9884c113",
+              "size": 6692,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "0156ac73f78a3879cdc21f2967ca7abcfc4adfcf",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_dino.py",
+              "sha": "547db4709f07ec4c0bd76e73857e809a5ca60693",
+              "size": 5474,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

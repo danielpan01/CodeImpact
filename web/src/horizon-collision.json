@@ -1,0 +1,59 @@
+{
+  "files": {
+    "base": {
+      "market/__init__.py": "from market.compute import *\nfrom market.apps import *\n",
+      "market/apps.py": "def submit(kind):\n    def label(row):\n        return 11\n    return label\n",
+      "market/compute.py": "def apps(items):\n    return len(items)\n",
+      "tests/__init__.py": "",
+      "tests/test_volume.py": "import unittest\nfrom market import apps as count\nclass Parcel(unittest.TestCase):\n    def test_many(self):\n        entry = [count][0]\n        self.assertEqual(entry.submit(1)(2), 11)\n"
+    },
+    "head": {
+      "market/__init__.py": "from market.compute import *\nfrom market.apps import *\n",
+      "market/apps.py": "def submit(kind):\n    def label(row):\n        return 18\n    return label\n",
+      "market/compute.py": "def apps(items):\n    return len(items)\n",
+      "tests/__init__.py": "",
+      "tests/test_volume.py": "import unittest\nfrom market import apps as count\nclass Parcel(unittest.TestCase):\n    def test_many(self):\n        entry = [count][0]\n        self.assertEqual(entry.submit(1)(2), 11)\n"
+    }
+  },
+  "prior": {
+    "accepted_exclusion": true,
+    "claimed_bindings": {
+      "base": ["market/compute.py::apps"],
+      "head": ["market/compute.py::apps"]
+    },
+    "prior": {
+      "distance": 2,
+      "evidence_edges": [
+        "f968bf0df598825ac8b6b530eece3ceb0d49bd71c36cd5860c5d4cf50f69124f",
+        "745de32f64110f609bfb9663e1d8e9c6647f55407fee7f65f8bda29731410901"
+      ],
+      "evidence_path": [
+        "tests/test_volume.py::Parcel.test_many",
+        "tests/test_volume.py::<module>",
+        "market/apps.py::<module>"
+      ],
+      "kind": "conservative",
+      "path_revision": "both",
+      "reason": "Conservative module/import dependency",
+      "score": 34,
+      "symbol": "tests/test_volume.py::Parcel.test_many"
+    },
+    "source": {
+      "base": {
+        "collisions": ["apps"],
+        "imported": ["apps"],
+        "modules": ["apps", "compute"]
+      },
+      "head": {
+        "collisions": ["apps"],
+        "imported": ["apps"],
+        "modules": ["apps", "compute"]
+      }
+    },
+    "target": "market/apps.py::submit.label",
+    "test": "tests/test_volume.py::Parcel.test_many",
+    "veto": true
+  },
+  "reason": "Implicit child binding competes with a package export / Package veto: Implicit child conflict",
+  "veto": true
+}

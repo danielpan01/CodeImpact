@@ -1,0 +1,453 @@
+{
+  "change_url": "https://github.com/xga0/contraction_fix/commit/881fd2b219af442df38b81ec1273532eaae30832",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_fixer.py::TestContractionFixer.test_add_remove_contraction",
+        "tests/test_fixer.py::TestContractionFixer.test_alternate_apostrophes",
+        "tests/test_fixer.py::TestContractionFixer.test_batch_processing",
+        "tests/test_fixer.py::TestContractionFixer.test_batch_vs_individual_consistency",
+        "tests/test_fixer.py::TestContractionFixer.test_case_preservation",
+        "tests/test_fixer.py::TestContractionFixer.test_convenience_functions",
+        "tests/test_fixer.py::TestContractionFixer.test_informal_contractions",
+        "tests/test_fixer.py::TestContractionFixer.test_internet_slang",
+        "tests/test_fixer.py::TestContractionFixer.test_performance_optimizations",
+        "tests/test_fixer.py::TestContractionFixer.test_possessive_vs_contraction",
+        "tests/test_fixer.py::TestContractionFixer.test_preview",
+        "tests/test_fixer.py::TestContractionFixer.test_standard_contractions"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 12,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_fixer.py::TestContractionFixer.test_add_remove_contraction",
+        "tests/test_fixer.py::TestContractionFixer.test_alternate_apostrophes",
+        "tests/test_fixer.py::TestContractionFixer.test_batch_processing",
+        "tests/test_fixer.py::TestContractionFixer.test_batch_vs_individual_consistency",
+        "tests/test_fixer.py::TestContractionFixer.test_case_preservation",
+        "tests/test_fixer.py::TestContractionFixer.test_convenience_functions",
+        "tests/test_fixer.py::TestContractionFixer.test_informal_contractions",
+        "tests/test_fixer.py::TestContractionFixer.test_internet_slang",
+        "tests/test_fixer.py::TestContractionFixer.test_performance_optimizations",
+        "tests/test_fixer.py::TestContractionFixer.test_possessive_vs_contraction",
+        "tests/test_fixer.py::TestContractionFixer.test_preview",
+        "tests/test_fixer.py::TestContractionFixer.test_standard_contractions"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 12,
+      "unparseable_files": []
+    }
+  },
+  "id": "horizon_129",
+  "inputs": {
+    "base": {
+      "files": {
+        "contraction_fix/__init__.py": "from typing import List\nfrom .fixer import ContractionFixer\n\n# Create a default instance for convenience\n_default_fixer = ContractionFixer()\n\ndef fix(text: str, use_informal: bool = True, use_slang: bool = True) -> str:\n    \"\"\"Fix contractions in the given text using the default settings.\n    \n    Args:\n        text: The text to fix\n        use_informal: Whether to use the informal contractions dictionary\n        use_slang: Whether to use the internet slang dictionary\n        \n    Returns:\n        The text with contractions fixed\n    \"\"\"\n    # Use default instance if settings match, otherwise create new one\n    if use_informal and use_slang:\n        return _default_fixer.fix(text)\n    else:\n        fixer = ContractionFixer(use_informal=use_informal, use_slang=use_slang)\n        return fixer.fix(text)\n\ndef fix_batch(texts: List[str], use_informal: bool = True, use_slang: bool = True) -> List[str]:\n    \"\"\"Fix contractions in multiple texts efficiently.\n    \n    Args:\n        texts: List of texts to process\n        use_informal: Whether to use the informal contractions dictionary\n        use_slang: Whether to use the internet slang dictionary\n        \n    Returns:\n        List of texts with contractions fixed\n    \"\"\"\n    # Use default instance if settings match, otherwise create new one\n    if use_informal and use_slang:\n        return _default_fixer.fix_batch(texts)\n    else:\n        fixer = ContractionFixer(use_informal=use_informal, use_slang=use_slang)\n        return fixer.fix_batch(texts)\n\n__version__ = \"0.2.0\"\n__all__ = [\"fix\", \"fix_batch\", \"ContractionFixer\"] ",
+        "contraction_fix/fixer.py": "from typing import Dict, List, ClassVar, FrozenSet, Tuple, Pattern\nimport json\nimport pkgutil\nfrom functools import lru_cache, cached_property\nfrom dataclasses import dataclass\nimport re\nfrom threading import Lock\n\n@dataclass\nclass Match:\n    text: str\n    start: int\n    end: int\n    replacement: str\n    context: str\n\nclass ContractionFixer:\n    # Class constants for commonly used sets\n    CONTRACTION_BASES: ClassVar[FrozenSet[str]] = frozenset({\n        'he', 'she', 'it', 'what', 'who', 'that', 'there', 'here', 'where',\n        'when', 'why', 'how', 'this', 'everyone', 'somebody', 'someone',\n        'something', 'nobody', 'let'\n    })\n    \n    TIME_WORDS: ClassVar[FrozenSet[str]] = frozenset({\n        'today', 'tomorrow', 'tonight', 'morning', 'evening', 'afternoon',\n        'week', 'month', 'year', 'century', 'monday', 'tuesday', 'wednesday',\n        'thursday', 'friday', 'saturday', 'sunday'\n    })\n\n    MONTHS: ClassVar[Tuple[str, ...]] = (\n        \"january\", \"february\", \"march\", \"april\", \"june\", \"july\",\n        \"august\", \"september\", \"october\", \"november\", \"december\"\n    )\n\n    def __init__(self, use_informal: bool = True, use_slang: bool = True, cache_size: int = 1024):\n        \"\"\"Initialize the contraction fixer with optional dictionaries.\"\"\"\n        self._lock = Lock()\n        \n        try:\n            standard = self._load_dict(\"standard_contractions.json\")\n            informal = self._load_dict(\"informal_contractions.json\") if use_informal else {}\n            slang = self._load_dict(\"internet_slang.json\") if use_slang else {}\n            \n            for month in self.MONTHS:\n                standard[month[:3] + \".\"] = month\n            \n            self.combined_dict = {**standard}\n            if use_informal:\n                self.combined_dict.update(informal)\n            if use_slang:\n                self.combined_dict.update(slang)\n            \n            self._add_alt_apostrophes()\n            \n        except Exception as e:\n            raise RuntimeError(f\"Failed to initialize ContractionFixer: {str(e)}\")\n\n    def _load_dict(self, filename: str) -> Dict[str, str]:\n        \"\"\"Load a dictionary from a JSON file in the package data.\"\"\"\n        try:\n            data = pkgutil.get_data(\"contraction_fix\", f\"data/{filename}\")\n            if data is None:\n                raise FileNotFoundError(f\"Dictionary file {filename} not found\")\n            return json.loads(data.decode(\"utf-8\"))\n        except json.JSONDecodeError as e:\n            raise ValueError(f\"Invalid JSON in {filename}: {str(e)}\")\n        except Exception as e:\n            raise RuntimeError(f\"Failed to load dictionary {filename}: {str(e)}\")\n\n    def _add_alt_apostrophes(self) -> None:\n        \"\"\"Add alternative apostrophe versions to the combined dictionary.\"\"\"\n        alt_contractions = {k.replace(\"'\", \"'\"): v for k, v in self.combined_dict.items() if \"'\" in k}\n        self.combined_dict.update(alt_contractions)\n\n    @cached_property\n    def pattern(self) -> Pattern[str]:\n        \"\"\"Lazily compile and cache the regex pattern for matching contractions.\"\"\"\n        return re.compile(\n            r'\\b(' + '|'.join(re.escape(k) for k in self.combined_dict.keys()) + r')\\b',\n            re.IGNORECASE\n        )\n\n    def _is_contraction_s(self, word: str) -> bool:\n        \"\"\"Determine if a word ending in 's is a contraction or possessive.\"\"\"\n        base = word[:-2].lower()\n        \n        if base in self.CONTRACTION_BASES or base in self.TIME_WORDS:\n            return True\n            \n        if base.endswith(('s', 'x', 'z', 'ch', 'sh')) or word[0].isupper():\n            return False\n            \n        return False\n\n\n\n    @lru_cache(maxsize=1024)\n    def _fix_single(self, text: str) -> str:\n        \"\"\"Fix contractions in a single text with caching.\"\"\"\n        def replace_match(match):\n            matched_text = match.group(0)\n            \n            if matched_text.endswith((\"'s\", \"'s\")):\n                if not self._is_contraction_s(matched_text):\n                    return matched_text\n            \n            matched_lower = matched_text.lower()\n            if matched_lower in self.combined_dict:\n                replacement = self.combined_dict[matched_lower]\n            elif matched_text in self.combined_dict:\n                replacement = self.combined_dict[matched_text]\n            else:\n                alt_text = matched_text.replace(\"'\", \"'\")\n                alt_lower = alt_text.lower()\n                if alt_lower in self.combined_dict:\n                    replacement = self.combined_dict[alt_lower]\n                elif alt_text in self.combined_dict:\n                    replacement = self.combined_dict[alt_text]\n                else:\n                    return matched_text\n            \n            return replacement.upper() if matched_text.isupper() else replacement\n                \n        return self.pattern.sub(replace_match, text)\n\n    def fix(self, text: str) -> str:\n        \"\"\"Fix contractions in the given text.\"\"\"\n        return self._fix_single(text)\n\n    def fix_batch(self, texts: List[str]) -> List[str]:\n        \"\"\"Fix contractions in multiple texts efficiently.\"\"\"\n        return [self._fix_single(text) for text in texts]\n\n    def preview(self, text: str, context_size: int = 10) -> List[Match]:\n        \"\"\"Preview contractions in the text with context.\"\"\"\n        matches = []\n        for match in self.pattern.finditer(text):\n            start = max(0, match.start() - context_size)\n            end = min(len(text), match.end() + context_size)\n            context = text[start:end]\n            replacement = self.combined_dict.get(match.group(0).lower(), match.group(0))\n            \n            matches.append(Match(\n                text=match.group(0),\n                start=match.start(),\n                end=match.end(),\n                replacement=replacement,\n                context=context\n            ))\n        return matches\n\n    def add_contraction(self, contraction: str, expansion: str) -> None:\n        \"\"\"Add a new contraction to the dictionary.\"\"\"\n        with self._lock:\n            self.combined_dict[contraction] = expansion\n            self.combined_dict[contraction.replace(\"'\", \"'\")] = expansion\n            if hasattr(self, 'pattern'):\n                delattr(self, 'pattern')\n            self._fix_single.cache_clear()\n\n    def remove_contraction(self, contraction: str) -> None:\n        \"\"\"Remove a contraction from the dictionary.\"\"\"\n        with self._lock:\n            self.combined_dict.pop(contraction, None)\n            self.combined_dict.pop(contraction.replace(\"'\", \"'\"), None)\n            if hasattr(self, 'pattern'):\n                delattr(self, 'pattern')\n            self._fix_single.cache_clear() ",
+        "setup.py": "from setuptools import setup, find_packages\nfrom pathlib import Path\n\n# Read the contents of README.md\nthis_directory = Path(__file__).parent\nlong_description = (this_directory / \"README.md\").read_text()\n\nsetup(\n    name=\"contraction-fix\",\n    version=\"0.2.0\",\n    description=\"A fast and efficient library for fixing contractions in text with batch processing support\",\n    long_description=long_description,\n    long_description_content_type=\"text/markdown\",\n    author=\"Sean Gao\",\n    author_email=\"seangaoxy@gmail.com\",\n    packages=find_packages(),\n    package_data={\n        \"contraction_fix\": [\n            \"data/standard_contractions.json\",\n            \"data/informal_contractions.json\",\n            \"data/internet_slang.json\"\n        ],\n    },\n    install_requires=[],\n    python_requires=\">=3.8\",\n    license=\"MIT\",\n    project_urls={\n        \"Homepage\": \"https://github.com/xga0/contraction_fix\",\n    },\n    classifiers=[\n        \"Development Status :: 4 - Beta\",\n        \"Intended Audience :: Developers\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Programming Language :: Python :: 3\",\n        \"Programming Language :: Python :: 3.8\",\n        \"Programming Language :: Python :: 3.9\",\n        \"Programming Language :: Python :: 3.10\",\n        \"Programming Language :: Python :: 3.11\",\n        \"Programming Language :: Python :: 3.12\",\n        \"Topic :: Text Processing :: Linguistic\",\n    ],\n) ",
+        "tests/test_fixer.py": "import unittest\nfrom contraction_fix.fixer import ContractionFixer, Match\nfrom contraction_fix import fix, fix_batch\n\nclass TestContractionFixer(unittest.TestCase):\n    def setUp(self):\n        self.fixer = ContractionFixer()\n\n    def test_standard_contractions(self):\n        test_cases = [\n            (\"I can't do it\", \"I cannot do it\"),\n            (\"It's a test\", \"It is a test\"),\n            (\"They're coming\", \"They are coming\"),\n            (\"We'll see\", \"We will see\"),\n            (\"You'd better\", \"You would better\"),\n            (\"I'd like to see y'all\", \"I would like to see you all\")\n        ]\n        \n        for input_text, expected in test_cases:\n            with self.subTest(input_text=input_text):\n                self.assertEqual(self.fixer.fix(input_text), expected)\n\n    def test_informal_contractions(self):\n        test_cases = [\n            (\"goin' home\", \"going home\"),\n            (\"doin' well\", \"doing well\"),\n            (\"nothin' special\", \"nothing special\")\n        ]\n        \n        for input_text, expected in test_cases:\n            with self.subTest(input_text=input_text):\n                self.assertEqual(self.fixer.fix(input_text), expected)\n\n    def test_internet_slang(self):\n        test_cases = [\n            (\"btw it's cool\", \"by the way it is cool\"),\n            (\"idk what to do\", \"I do not know what to do\"),\n            (\"tbh it's fine\", \"to be honest it is fine\")\n        ]\n        \n        for input_text, expected in test_cases:\n            with self.subTest(input_text=input_text):\n                self.assertEqual(self.fixer.fix(input_text), expected)\n\n    def test_batch_processing(self):\n        \"\"\"Test the new batch processing functionality.\"\"\"\n        input_texts = [\n            \"I can't believe it's working\",\n            \"They're going to the store\",\n            \"We'll see what happens\",\n            \"You'd better hurry up\"\n        ]\n        \n        expected_outputs = [\n            \"I cannot believe it is working\",\n            \"They are going to the store\",\n            \"We will see what happens\",\n            \"You would better hurry up\"\n        ]\n        \n        # Test instance method\n        results = self.fixer.fix_batch(input_texts)\n        self.assertEqual(results, expected_outputs)\n        \n        # Test convenience function\n        results = fix_batch(input_texts)\n        self.assertEqual(results, expected_outputs)\n        \n        # Test with different settings\n        results = fix_batch(input_texts, use_informal=False, use_slang=False)\n        self.assertEqual(results, expected_outputs)\n        \n        # Test empty list\n        self.assertEqual(self.fixer.fix_batch([]), [])\n        \n        # Test single item\n        self.assertEqual(self.fixer.fix_batch([\"I can't\"]), [\"I cannot\"])\n\n    def test_batch_vs_individual_consistency(self):\n        \"\"\"Ensure batch processing produces same results as individual processing.\"\"\"\n        test_texts = [\n            \"I can't believe it's not butter!\",\n            \"They're going home and we'll see them tomorrow\",\n            \"You'd better not be late for the meeting\",\n            \"What's happening with the project?\"\n        ]\n        \n        # Process individually\n        individual_results = [self.fixer.fix(text) for text in test_texts]\n        \n        # Process as batch\n        batch_results = self.fixer.fix_batch(test_texts)\n        \n        # Should be identical\n        self.assertEqual(individual_results, batch_results)\n\n    def test_preview(self):\n        text = \"I can't believe it's not butter!\"\n        matches = self.fixer.preview(text)\n        \n        self.assertEqual(len(matches), 2)\n        self.assertIsInstance(matches[0], Match)\n        self.assertEqual(matches[0].text, \"can't\")\n        self.assertEqual(matches[0].replacement, \"cannot\")\n        self.assertEqual(matches[1].text, \"it's\")\n        self.assertEqual(matches[1].replacement, \"it is\")\n        \n        # Test context size\n        matches = self.fixer.preview(text, context_size=3)\n        for match in matches:\n            self.assertLessEqual(len(match.context), len(match.text) + 6)\n\n    def test_possessive_vs_contraction(self):\n        test_cases = [\n            # Contractions\n            (\"it's a nice day\", \"it is a nice day\"),\n            (\"that's interesting\", \"that is interesting\"),\n            (\"what's happening\", \"what is happening\"),\n            (\"there's a problem\", \"there is a problem\"),\n            \n            # Possessives (should remain unchanged)\n            (\"John's car\", \"John's car\"),\n            (\"the dog's bone\", \"the dog's bone\"),\n            (\"my mother's house\", \"my mother's house\"),\n            (\"the company's policy\", \"the company's policy\"),\n            (\"James's book\", \"James's book\"),\n            (\"the boss's office\", \"the boss's office\"),\n            (\"the class's schedule\", \"the class's schedule\"),\n            \n            # Mixed cases\n            (\"It's John's car and that's final\", \"It is John's car and that is final\"),\n            (\"The company's CEO says it's time\", \"The company's CEO says it is time\"),\n        ]\n        \n        for input_text, expected in test_cases:\n            with self.subTest(input_text=input_text):\n                self.assertEqual(self.fixer.fix(input_text), expected)\n\n    def test_case_preservation(self):\n        test_cases = [\n            (\"I'M GOING HOME\", \"I AM GOING HOME\"),\n            (\"They're RUNNING\", \"They are RUNNING\"),\n            (\"IT'S time\", \"IT IS time\"),\n            (\"DON'T STOP\", \"DO NOT STOP\")\n        ]\n        \n        for input_text, expected in test_cases:\n            with self.subTest(input_text=input_text):\n                self.assertEqual(self.fixer.fix(input_text), expected)\n\n    def test_alternate_apostrophes(self):\n        test_cases = [\n            (\"I'd like to\", \"I would like to\"),\n            (\"don't do it\", \"do not do it\")\n        ]\n        \n        for input_text, expected in test_cases:\n            with self.subTest(input_text=input_text):\n                # Test with standard apostrophe\n                self.assertEqual(self.fixer.fix(input_text), expected)\n                # Test with curly apostrophe\n                curly_input = input_text.replace(\"'\", \"'\")\n                self.assertEqual(self.fixer.fix(curly_input), expected)\n\n    def test_add_remove_contraction(self):\n        # Test adding new contraction\n        self.fixer.add_contraction(\"gonna\", \"going to\")\n        self.assertEqual(self.fixer.fix(\"I'm gonna do it\"), \"I am going to do it\")\n        \n        # Test removing contraction\n        self.fixer.remove_contraction(\"gonna\")\n        self.assertEqual(self.fixer.fix(\"I'm gonna do it\"), \"I am gonna do it\")\n        \n        # Test thread safety by adding and removing in sequence\n        self.fixer.add_contraction(\"wanna\", \"want to\")\n        self.fixer.remove_contraction(\"wanna\")\n        self.assertEqual(self.fixer.fix(\"I wanna go\"), \"I wanna go\")\n\n    def test_performance_optimizations(self):\n        \"\"\"Test that the optimizations don't break functionality.\"\"\"\n        # Test that frozenset constants work properly\n        self.assertIsInstance(ContractionFixer.CONTRACTION_BASES, frozenset)\n        self.assertIsInstance(ContractionFixer.TIME_WORDS, frozenset)\n        self.assertIsInstance(ContractionFixer.MONTHS, tuple)\n        \n        # Test caching works\n        text = \"I can't believe it's working\"\n        result1 = self.fixer.fix(text)\n        result2 = self.fixer.fix(text)  # Should use cache\n        self.assertEqual(result1, result2)\n        \n        # Test that cache is cleared when contractions are modified\n        self.fixer.add_contraction(\"testword\", \"test word\")\n        self.fixer.remove_contraction(\"testword\")\n\n    def test_convenience_functions(self):\n        \"\"\"Test the convenience functions work correctly.\"\"\"\n        text = \"I can't believe it's working\"\n        expected = \"I cannot believe it is working\"\n        \n        # Test single text\n        self.assertEqual(fix(text), expected)\n        \n        # Test batch\n        texts = [text, \"They're going home\"]\n        expected_batch = [expected, \"They are going home\"]\n        self.assertEqual(fix_batch(texts), expected_batch)\n        \n        # Test with different settings\n        self.assertEqual(fix(text, use_informal=False), expected)\n        self.assertEqual(fix_batch(texts, use_slang=False), expected_batch)\n\nif __name__ == '__main__':\n    unittest.main() "
+      }
+    },
+    "head": {
+      "files": {
+        "contraction_fix/__init__.py": "from typing import List\nfrom .fixer import ContractionFixer\n\n# Create a default instance for convenience\n_default_fixer = ContractionFixer()\n\ndef fix(text: str, use_informal: bool = True, use_slang: bool = True) -> str:\n    \"\"\"Fix contractions in the given text using the default settings.\n    \n    Args:\n        text: The text to fix\n        use_informal: Whether to use the informal contractions dictionary\n        use_slang: Whether to use the internet slang dictionary\n        \n    Returns:\n        The text with contractions fixed\n    \"\"\"\n    # Use default instance if settings match, otherwise create new one\n    if use_informal and use_slang:\n        return _default_fixer.fix(text)\n    else:\n        fixer = ContractionFixer(use_informal=use_informal, use_slang=use_slang)\n        return fixer.fix(text)\n\ndef fix_batch(texts: List[str], use_informal: bool = True, use_slang: bool = True) -> List[str]:\n    \"\"\"Fix contractions in multiple texts efficiently.\n    \n    Args:\n        texts: List of texts to process\n        use_informal: Whether to use the informal contractions dictionary\n        use_slang: Whether to use the internet slang dictionary\n        \n    Returns:\n        List of texts with contractions fixed\n    \"\"\"\n    # Use default instance if settings match, otherwise create new one\n    if use_informal and use_slang:\n        return _default_fixer.fix_batch(texts)\n    else:\n        fixer = ContractionFixer(use_informal=use_informal, use_slang=use_slang)\n        return fixer.fix_batch(texts)\n\n__version__ = \"0.2.0\"\n__all__ = [\"fix\", \"fix_batch\", \"ContractionFixer\"] ",
+        "contraction_fix/fixer.py": "from typing import Dict, List, ClassVar, FrozenSet, Tuple, Pattern\nimport json\nimport pkgutil\nfrom functools import lru_cache, cached_property\nfrom dataclasses import dataclass\nimport re\nfrom threading import Lock\n\n@dataclass\nclass Match:\n    text: str\n    start: int\n    end: int\n    replacement: str\n    context: str\n\nclass ContractionFixer:\n    # Class constants for commonly used sets\n    CONTRACTION_BASES: ClassVar[FrozenSet[str]] = frozenset({\n        'he', 'she', 'it', 'what', 'who', 'that', 'there', 'here', 'where',\n        'when', 'why', 'how', 'this', 'everyone', 'somebody', 'someone',\n        'something', 'nobody', 'let'\n    })\n    \n    TIME_WORDS: ClassVar[FrozenSet[str]] = frozenset({\n        'today', 'tomorrow', 'tonight', 'morning', 'evening', 'afternoon',\n        'week', 'month', 'year', 'century', 'monday', 'tuesday', 'wednesday',\n        'thursday', 'friday', 'saturday', 'sunday'\n    })\n\n    MONTHS: ClassVar[Tuple[str, ...]] = (\n        \"january\", \"february\", \"march\", \"april\", \"june\", \"july\",\n        \"august\", \"september\", \"october\", \"november\", \"december\"\n    )\n\n    def __init__(self, use_informal: bool = True, use_slang: bool = True, cache_size: int = 1024):\n        \"\"\"Initialize the contraction fixer with optional dictionaries.\"\"\"\n        self._lock = Lock()\n        \n        try:\n            standard = self._load_dict(\"standard_contractions.json\")\n            informal = self._load_dict(\"informal_contractions.json\") if use_informal else {}\n            slang = self._load_dict(\"internet_slang.json\") if use_slang else {}\n            \n            for month in self.MONTHS:\n                standard[month[:3] + \".\"] = month\n            \n            self.combined_dict = {**standard}\n            if use_informal:\n                self.combined_dict.update(informal)\n            if use_slang:\n                self.combined_dict.update(slang)\n            \n            self._add_alt_apostrophes()\n            \n        except Exception as e:\n            raise RuntimeError(f\"Failed to initialize ContractionFixer: {str(e)}\")\n\n    def _load_dict(self, filename: str) -> Dict[str, str]:\n        \"\"\"Load a dictionary from a JSON file in the package data.\"\"\"\n        try:\n            data = pkgutil.get_data(\"contraction_fix\", f\"data/{filename}\")\n            if data is None:\n                raise FileNotFoundError(f\"Dictionary file {filename} not found\")\n            return json.loads(data.decode(\"utf-8\"))\n        except json.JSONDecodeError as e:\n            raise ValueError(f\"Invalid JSON in {filename}: {str(e)}\")\n        except Exception as e:\n            raise RuntimeError(f\"Failed to load dictionary {filename}: {str(e)}\")\n\n    def _add_alt_apostrophes(self) -> None:\n        \"\"\"Add alternative apostrophe versions to the combined dictionary.\"\"\"\n        alt_contractions = {k.replace(\"'\", \"'\"): v for k, v in self.combined_dict.items() if \"'\" in k}\n        self.combined_dict.update(alt_contractions)\n\n    @cached_property\n    def pattern(self) -> Pattern[str]:\n        \"\"\"Lazily compile and cache the regex pattern for matching contractions.\"\"\"\n        return re.compile(\n            r'\\b(' + '|'.join(re.escape(k) for k in self.combined_dict.keys()) + r')\\b',\n            re.IGNORECASE\n        )\n\n    def _is_contraction_s(self, word: str) -> bool:\n        \"\"\"Determine if a word ending in 's is a contraction or possessive.\"\"\"\n        base = word[:-2].lower()\n        \n        if base in self.CONTRACTION_BASES or base in self.TIME_WORDS:\n            return True\n            \n        if base.endswith(('s', 'x', 'z', 'ch', 'sh')) or word[0].isupper():\n            return False\n            \n        return False\n\n\n\n    @lru_cache(maxsize=1024)\n    def _fix_single(self, text: str) -> str:\n        \"\"\"Fix contractions in a single text with caching.\"\"\"\n        def replace_match(match):\n            matched_text = match.group(0)\n            \n            if matched_text.endswith((\"'s\", \"'s\")):\n                if not self._is_contraction_s(matched_text):\n                    return matched_text\n            \n            # Find the replacement text\n            replacement = None\n            matched_lower = matched_text.lower()\n            \n            if matched_lower in self.combined_dict:\n                replacement = self.combined_dict[matched_lower]\n            elif matched_text in self.combined_dict:\n                replacement = self.combined_dict[matched_text]\n            else:\n                alt_text = matched_text.replace(\"'\", \"'\")\n                alt_lower = alt_text.lower()\n                if alt_lower in self.combined_dict:\n                    replacement = self.combined_dict[alt_lower]\n                elif alt_text in self.combined_dict:\n                    replacement = self.combined_dict[alt_text]\n                else:\n                    return matched_text\n            \n            # Preserve case pattern\n            if matched_text.isupper():\n                return replacement.upper()\n            elif matched_text[0].isupper():\n                return replacement.capitalize()\n            else:\n                return replacement\n                \n        return self.pattern.sub(replace_match, text)\n\n    def fix(self, text: str) -> str:\n        \"\"\"Fix contractions in the given text.\"\"\"\n        return self._fix_single(text)\n\n    def fix_batch(self, texts: List[str]) -> List[str]:\n        \"\"\"Fix contractions in multiple texts efficiently.\"\"\"\n        return [self._fix_single(text) for text in texts]\n\n    def preview(self, text: str, context_size: int = 10) -> List[Match]:\n        \"\"\"Preview contractions in the text with context.\"\"\"\n        matches = []\n        for match in self.pattern.finditer(text):\n            start = max(0, match.start() - context_size)\n            end = min(len(text), match.end() + context_size)\n            context = text[start:end]\n            replacement = self.combined_dict.get(match.group(0).lower(), match.group(0))\n            \n            matches.append(Match(\n                text=match.group(0),\n                start=match.start(),\n                end=match.end(),\n                replacement=replacement,\n                context=context\n            ))\n        return matches\n\n    def add_contraction(self, contraction: str, expansion: str) -> None:\n        \"\"\"Add a new contraction to the dictionary.\"\"\"\n        with self._lock:\n            self.combined_dict[contraction] = expansion\n            self.combined_dict[contraction.replace(\"'\", \"'\")] = expansion\n            if hasattr(self, 'pattern'):\n                delattr(self, 'pattern')\n            self._fix_single.cache_clear()\n\n    def remove_contraction(self, contraction: str) -> None:\n        \"\"\"Remove a contraction from the dictionary.\"\"\"\n        with self._lock:\n            self.combined_dict.pop(contraction, None)\n            self.combined_dict.pop(contraction.replace(\"'\", \"'\"), None)\n            if hasattr(self, 'pattern'):\n                delattr(self, 'pattern')\n            self._fix_single.cache_clear() ",
+        "setup.py": "from setuptools import setup, find_packages\nfrom pathlib import Path\n\n# Read the contents of README.md\nthis_directory = Path(__file__).parent\nlong_description = (this_directory / \"README.md\").read_text()\n\nsetup(\n    name=\"contraction-fix\",\n    version=\"0.2.0\",\n    description=\"A fast and efficient library for fixing contractions in text with batch processing support\",\n    long_description=long_description,\n    long_description_content_type=\"text/markdown\",\n    author=\"Sean Gao\",\n    author_email=\"seangaoxy@gmail.com\",\n    packages=find_packages(),\n    package_data={\n        \"contraction_fix\": [\n            \"data/standard_contractions.json\",\n            \"data/informal_contractions.json\",\n            \"data/internet_slang.json\"\n        ],\n    },\n    install_requires=[],\n    python_requires=\">=3.8\",\n    license=\"MIT\",\n    project_urls={\n        \"Homepage\": \"https://github.com/xga0/contraction_fix\",\n    },\n    classifiers=[\n        \"Development Status :: 4 - Beta\",\n        \"Intended Audience :: Developers\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Programming Language :: Python :: 3\",\n        \"Programming Language :: Python :: 3.8\",\n        \"Programming Language :: Python :: 3.9\",\n        \"Programming Language :: Python :: 3.10\",\n        \"Programming Language :: Python :: 3.11\",\n        \"Programming Language :: Python :: 3.12\",\n        \"Topic :: Text Processing :: Linguistic\",\n    ],\n) ",
+        "tests/test_fixer.py": "import unittest\nfrom contraction_fix.fixer import ContractionFixer, Match\nfrom contraction_fix import fix, fix_batch\n\nclass TestContractionFixer(unittest.TestCase):\n    def setUp(self):\n        self.fixer = ContractionFixer()\n\n    def test_standard_contractions(self):\n        test_cases = [\n            (\"I can't do it\", \"I cannot do it\"),\n            (\"It's a test\", \"It is a test\"),\n            (\"They're coming\", \"They are coming\"),\n            (\"We'll see\", \"We will see\"),\n            (\"You'd better\", \"You would better\"),\n            (\"I'd like to see y'all\", \"I would like to see you all\")\n        ]\n        \n        for input_text, expected in test_cases:\n            with self.subTest(input_text=input_text):\n                self.assertEqual(self.fixer.fix(input_text), expected)\n\n    def test_informal_contractions(self):\n        test_cases = [\n            (\"goin' home\", \"going home\"),\n            (\"doin' well\", \"doing well\"),\n            (\"nothin' special\", \"nothing special\")\n        ]\n        \n        for input_text, expected in test_cases:\n            with self.subTest(input_text=input_text):\n                self.assertEqual(self.fixer.fix(input_text), expected)\n\n    def test_internet_slang(self):\n        test_cases = [\n            (\"btw it's cool\", \"by the way it is cool\"),\n            (\"idk what to do\", \"I do not know what to do\"),\n            (\"tbh it's fine\", \"to be honest it is fine\")\n        ]\n        \n        for input_text, expected in test_cases:\n            with self.subTest(input_text=input_text):\n                self.assertEqual(self.fixer.fix(input_text), expected)\n\n    def test_batch_processing(self):\n        \"\"\"Test the new batch processing functionality.\"\"\"\n        input_texts = [\n            \"I can't believe it's working\",\n            \"They're going to the store\",\n            \"We'll see what happens\",\n            \"You'd better hurry up\"\n        ]\n        \n        expected_outputs = [\n            \"I cannot believe it is working\",\n            \"They are going to the store\",\n            \"We will see what happens\",\n            \"You would better hurry up\"\n        ]\n        \n        # Test instance method\n        results = self.fixer.fix_batch(input_texts)\n        self.assertEqual(results, expected_outputs)\n        \n        # Test convenience function\n        results = fix_batch(input_texts)\n        self.assertEqual(results, expected_outputs)\n        \n        # Test with different settings\n        results = fix_batch(input_texts, use_informal=False, use_slang=False)\n        self.assertEqual(results, expected_outputs)\n        \n        # Test empty list\n        self.assertEqual(self.fixer.fix_batch([]), [])\n        \n        # Test single item\n        self.assertEqual(self.fixer.fix_batch([\"I can't\"]), [\"I cannot\"])\n\n    def test_batch_vs_individual_consistency(self):\n        \"\"\"Ensure batch processing produces same results as individual processing.\"\"\"\n        test_texts = [\n            \"I can't believe it's not butter!\",\n            \"They're going home and we'll see them tomorrow\",\n            \"You'd better not be late for the meeting\",\n            \"What's happening with the project?\"\n        ]\n        \n        # Process individually\n        individual_results = [self.fixer.fix(text) for text in test_texts]\n        \n        # Process as batch\n        batch_results = self.fixer.fix_batch(test_texts)\n        \n        # Should be identical\n        self.assertEqual(individual_results, batch_results)\n\n    def test_preview(self):\n        text = \"I can't believe it's not butter!\"\n        matches = self.fixer.preview(text)\n        \n        self.assertEqual(len(matches), 2)\n        self.assertIsInstance(matches[0], Match)\n        self.assertEqual(matches[0].text, \"can't\")\n        self.assertEqual(matches[0].replacement, \"cannot\")\n        self.assertEqual(matches[1].text, \"it's\")\n        self.assertEqual(matches[1].replacement, \"it is\")\n        \n        # Test context size\n        matches = self.fixer.preview(text, context_size=3)\n        for match in matches:\n            self.assertLessEqual(len(match.context), len(match.text) + 6)\n\n    def test_possessive_vs_contraction(self):\n        test_cases = [\n            # Contractions\n            (\"it's a nice day\", \"it is a nice day\"),\n            (\"that's interesting\", \"that is interesting\"),\n            (\"what's happening\", \"what is happening\"),\n            (\"there's a problem\", \"there is a problem\"),\n            \n            # Possessives (should remain unchanged)\n            (\"John's car\", \"John's car\"),\n            (\"the dog's bone\", \"the dog's bone\"),\n            (\"my mother's house\", \"my mother's house\"),\n            (\"the company's policy\", \"the company's policy\"),\n            (\"James's book\", \"James's book\"),\n            (\"the boss's office\", \"the boss's office\"),\n            (\"the class's schedule\", \"the class's schedule\"),\n            \n            # Mixed cases\n            (\"It's John's car and that's final\", \"It is John's car and that is final\"),\n            (\"The company's CEO says it's time\", \"The company's CEO says it is time\"),\n        ]\n        \n        for input_text, expected in test_cases:\n            with self.subTest(input_text=input_text):\n                self.assertEqual(self.fixer.fix(input_text), expected)\n\n    def test_case_preservation(self):\n        test_cases = [\n            (\"I'M GOING HOME\", \"I AM GOING HOME\"),\n            (\"They're RUNNING\", \"They are RUNNING\"),\n            (\"IT'S time\", \"IT IS time\"),\n            (\"DON'T STOP\", \"DO NOT STOP\")\n        ]\n        \n        for input_text, expected in test_cases:\n            with self.subTest(input_text=input_text):\n                self.assertEqual(self.fixer.fix(input_text), expected)\n\n    def test_alternate_apostrophes(self):\n        test_cases = [\n            (\"I'd like to\", \"I would like to\"),\n            (\"don't do it\", \"do not do it\")\n        ]\n        \n        for input_text, expected in test_cases:\n            with self.subTest(input_text=input_text):\n                # Test with standard apostrophe\n                self.assertEqual(self.fixer.fix(input_text), expected)\n                # Test with curly apostrophe\n                curly_input = input_text.replace(\"'\", \"'\")\n                self.assertEqual(self.fixer.fix(curly_input), expected)\n\n    def test_add_remove_contraction(self):\n        # Test adding new contraction\n        self.fixer.add_contraction(\"gonna\", \"going to\")\n        self.assertEqual(self.fixer.fix(\"I'm gonna do it\"), \"I am going to do it\")\n        \n        # Test removing contraction\n        self.fixer.remove_contraction(\"gonna\")\n        self.assertEqual(self.fixer.fix(\"I'm gonna do it\"), \"I am gonna do it\")\n        \n        # Test thread safety by adding and removing in sequence\n        self.fixer.add_contraction(\"wanna\", \"want to\")\n        self.fixer.remove_contraction(\"wanna\")\n        self.assertEqual(self.fixer.fix(\"I wanna go\"), \"I wanna go\")\n\n    def test_performance_optimizations(self):\n        \"\"\"Test that the optimizations don't break functionality.\"\"\"\n        # Test that frozenset constants work properly\n        self.assertIsInstance(ContractionFixer.CONTRACTION_BASES, frozenset)\n        self.assertIsInstance(ContractionFixer.TIME_WORDS, frozenset)\n        self.assertIsInstance(ContractionFixer.MONTHS, tuple)\n        \n        # Test caching works\n        text = \"I can't believe it's working\"\n        result1 = self.fixer.fix(text)\n        result2 = self.fixer.fix(text)  # Should use cache\n        self.assertEqual(result1, result2)\n        \n        # Test that cache is cleared when contractions are modified\n        self.fixer.add_contraction(\"testword\", \"test word\")\n        self.fixer.remove_contraction(\"testword\")\n\n    def test_convenience_functions(self):\n        \"\"\"Test the convenience functions work correctly.\"\"\"\n        text = \"I can't believe it's working\"\n        expected = \"I cannot believe it is working\"\n        \n        # Test single text\n        self.assertEqual(fix(text), expected)\n        \n        # Test batch\n        texts = [text, \"They're going home\"]\n        expected_batch = [expected, \"They are going home\"]\n        self.assertEqual(fix_batch(texts), expected_batch)\n        \n        # Test with different settings\n        self.assertEqual(fix(text, use_informal=False), expected)\n        self.assertEqual(fix_batch(texts, use_slang=False), expected_batch)\n\nif __name__ == '__main__':\n    unittest.main() "
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "xga0/contraction_fix",
+  "repository_url": "https://github.com/xga0/contraction_fix",
+  "review_data": {
+    "base": {
+      "contraction_fix/data/informal_contractions.json": "{\n    \"'all\": \"all\",\n    \"'am\": \"am\",\n    \"'cause\": \"because\",\n    \"'d\": \"would\",\n    \"'ll\": \"will\",\n    \"'re\": \"are\",\n    \"'em\": \"them\",\n    \"doin'\": \"doing\",\n    \"goin'\": \"going\",\n    \"nothin'\": \"nothing\",\n    \"somethin'\": \"something\",\n    \"havin'\": \"having\",\n    \"lovin'\": \"loving\",\n    \"'coz\": \"because\",\n    \"thats\": \"that is\",\n    \"whats\": \"what is\",\n    \"wheres\": \"where is\",\n    \"whos\": \"who is\",\n    \"whys\": \"why is\",\n    \"hows\": \"how is\",\n    \"whens\": \"when is\",\n    \"whichs\": \"which is\",\n    \"theres\": \"there is\",\n    \"heres\": \"here is\",\n    \"shes\": \"she is\",\n    \"hes\": \"he is\",\n    \"its\": \"it is\"\n}\n",
+      "contraction_fix/data/internet_slang.json": "{\n    \"'aight\": \"alright\",\n    \"abt\": \"about\",\n    \"acct\": \"account\",\n    \"altho\": \"although\",\n    \"asap\": \"as soon as possible\",\n    \"avg\": \"average\",\n    \"b4\": \"before\",\n    \"bc\": \"because\",\n    \"bday\": \"birthday\",\n    \"btw\": \"by the way\",\n    \"convo\": \"conversation\",\n    \"cya\": \"see ya\",\n    \"diff\": \"different\",\n    \"dunno\": \"do not know\",\n    \"g'day\": \"good day\",\n    \"howdy\": \"how do you do\",\n    \"idk\": \"I do not know\",\n    \"ima\": \"I am going to\",\n    \"imma\": \"I am going to\",\n    \"innit\": \"is it not\",\n    \"iunno\": \"I do not know\",\n    \"kk\": \"okay\",\n    \"lemme\": \"let me\",\n    \"msg\": \"message\",\n    \"nvm\": \"nevermind\",\n    \"ofc\": \"of course\",\n    \"ppl\": \"people\",\n    \"prolly\": \"probably\",\n    \"pymnt\": \"payment\",\n    \"rlly\": \"really\",\n    \"rly\": \"really\",\n    \"rn\": \"right now\",\n    \"spk\": \"spoke\",\n    \"tbh\": \"to be honest\",\n    \"tho\": \"though\",\n    \"thx\": \"thanks\",\n    \"tlked\": \"talked\",\n    \"tmmw\": \"tomorrow\",\n    \"tmr\": \"tomorrow\",\n    \"tmrw\": \"tomorrow\",\n    \"u\": \"you\",\n    \"ur\": \"you are\",\n    \"woulda\": \"would have\",\n    \"gr8\": \"great\",\n    \"l8r\": \"later\",\n    \"m8\": \"mate\",\n    \"pls\": \"please\",\n    \"thru\": \"through\",\n    \"thx\": \"thanks\",\n    \"ty\": \"thank you\",\n    \"w/\": \"with\",\n    \"w/o\": \"without\",\n    \"y\": \"why\",\n    \"ya\": \"you\",\n    \"ye\": \"yes\",\n    \"yep\": \"yes\",\n    \"yup\": \"yes\",\n    \"2\": \"to\",\n    \"4\": \"for\",\n    \"b\": \"be\",\n    \"c\": \"see\",\n    \"r\": \"are\",\n    \"u\": \"you\",\n    \"y\": \"why\",\n    \"ur\": \"your\",\n    \"yr\": \"your\",\n    \"yrs\": \"yours\",\n    \"urs\": \"yours\",\n    \"2day\": \"today\",\n    \"2moro\": \"tomorrow\",\n    \"2nite\": \"tonight\",\n    \"4ever\": \"forever\",\n    \"b4\": \"before\",\n    \"cuz\": \"because\",\n    \"fyi\": \"for your information\",\n    \"imo\": \"in my opinion\",\n    \"imho\": \"in my humble opinion\",\n    \"irl\": \"in real life\",\n    \"jk\": \"just kidding\",\n    \"lol\": \"laugh out loud\",\n    \"lmao\": \"laughing my ass off\",\n    \"rofl\": \"rolling on floor laughing\",\n    \"omg\": \"oh my god\",\n    \"omfg\": \"oh my fucking god\",\n    \"wtf\": \"what the fuck\",\n    \"wth\": \"what the hell\",\n    \"smh\": \"shaking my head\",\n    \"tbf\": \"to be fair\",\n    \"ttyl\": \"talk to you later\",\n    \"tyt\": \"take your time\",\n    \"yw\": \"you're welcome\"\n}\n",
+      "contraction_fix/data/standard_contractions.json": "{\n    \"I'm\": \"I am\",\n    \"I'm'a\": \"I am about to\",\n    \"I'm'o\": \"I am going to\",\n    \"I've\": \"I have\",\n    \"I'll\": \"I will\",\n    \"I'll've\": \"I will have\",\n    \"I'd\": \"I would\",\n    \"I'd've\": \"I would have\",\n    \"amn't\": \"am not\",\n    \"ain't\": \"are not\",\n    \"aren't\": \"are not\",\n    \"aren't\": \"are not\",\n    \"'cause\": \"because\",\n    \"can't\": \"cannot\",\n    \"can't've\": \"cannot have\",\n    \"could've\": \"could have\",\n    \"couldn't\": \"could not\",\n    \"couldn't've\": \"could not have\",\n    \"daren't\": \"dare not\",\n    \"daresn't\": \"dare not\",\n    \"dasn't\": \"dare not\",\n    \"didn't\": \"did not\",\n    \"don't\": \"do not\",\n    \"doesn't\": \"does not\",\n    \"e'er\": \"ever\",\n    \"everyone's\": \"everyone is\",\n    \"hadn't\": \"had not\",\n    \"hadn't've\": \"had not have\",\n    \"hasn't\": \"has not\",\n    \"haven't\": \"have not\",\n    \"he's\": \"he is\",\n    \"he'll\": \"he will\",\n    \"he'll've\": \"he will have\",\n    \"he'd\": \"he would\",\n    \"he'd've\": \"he would have\",\n    \"here's\": \"here is\",\n    \"how're\": \"how are\",\n    \"how'd\": \"how did\",\n    \"how'd'y\": \"how do you\",\n    \"how's\": \"how is\",\n    \"how'll\": \"how will\",\n    \"isn't\": \"is not\",\n    \"it's\": \"it is\",\n    \"'tis\": \"it is\",\n    \"'twas\": \"it was\",\n    \"it'll\": \"it will\",\n    \"it'll've\": \"it will have\",\n    \"it'd\": \"it would\",\n    \"it'd've\": \"it would have\",\n    \"let's\": \"let us\",\n    \"ma'am\": \"madam\",\n    \"may've\": \"may have\",\n    \"mayn't\": \"may not\",\n    \"might've\": \"might have\",\n    \"mightn't\": \"might not\",\n    \"mightn't've\": \"might not have\",\n    \"must've\": \"must have\",\n    \"mustn't\": \"must not\",\n    \"mustn't've\": \"must not have\",\n    \"needn't\": \"need not\",\n    \"needn't've\": \"need not have\",\n    \"ne'er\": \"never\",\n    \"o'\": \"of\",\n    \"o'clock\": \"of the clock\",\n    \"ol'\": \"old\",\n    \"oughtn't\": \"ought not\",\n    \"oughtn't've\": \"ought not have\",\n    \"o'er\": \"over\",\n    \"shan't\": \"shall not\",\n    \"sha'n't\": \"shall not\",\n    \"shalln't\": \"shall not\",\n    \"shan't've\": \"shall not have\",\n    \"she's\": \"she is\",\n    \"she'll\": \"she will\",\n    \"she'd\": \"she would\",\n    \"she'd've\": \"she would have\",\n    \"should've\": \"should have\",\n    \"shouldn't\": \"should not\",\n    \"shouldn't've\": \"should not have\",\n    \"so've\": \"so have\",\n    \"so's\": \"so is\",\n    \"somebody's\": \"somebody is\",\n    \"someone's\": \"someone is\",\n    \"something's\": \"something is\",\n    \"that're\": \"that are\",\n    \"that's\": \"that is\",\n    \"that'll\": \"that will\",\n    \"that'd\": \"that would\",\n    \"that'd've\": \"that would have\",\n    \"'em\": \"them\",\n    \"there're\": \"there are\",\n    \"there's\": \"there is\",\n    \"there'll\": \"there will\",\n    \"there'd\": \"there would\",\n    \"there'd've\": \"there would have\",\n    \"these're\": \"these are\",\n    \"they're\": \"they are\",\n    \"they've\": \"they have\",\n    \"they'll\": \"they will\",\n    \"they'll've\": \"they will have\",\n    \"they'd\": \"they would\",\n    \"they'd've\": \"they would have\",\n    \"this's\": \"this is\",\n    \"this'll\": \"this will\",\n    \"this'd\": \"this would\",\n    \"those're\": \"those are\",\n    \"to've\": \"to have\",\n    \"wasn't\": \"was not\",\n    \"we're\": \"we are\",\n    \"we've\": \"we have\",\n    \"we'll\": \"we will\",\n    \"we'll've\": \"we will have\",\n    \"we'd\": \"we would\",\n    \"we'd've\": \"we would have\",\n    \"weren't\": \"were not\",\n    \"what're\": \"what are\",\n    \"what'd\": \"what did\",\n    \"what've\": \"what have\",\n    \"what's\": \"what is\",\n    \"what'll\": \"what will\",\n    \"what'll've\": \"what will have\",\n    \"when've\": \"when have\",\n    \"when's\": \"when is\",\n    \"where're\": \"where are\",\n    \"where'd\": \"where did\",\n    \"where've\": \"where have\",\n    \"where's\": \"where is\",\n    \"which's\": \"which is\",\n    \"who're\": \"who are\",\n    \"who've\": \"who have\",\n    \"who's\": \"who is\",\n    \"who'll\": \"who will\",\n    \"who'll've\": \"who will have\",\n    \"who'd\": \"who would\",\n    \"who'd've\": \"who would have\",\n    \"why're\": \"why are\",\n    \"why'd\": \"why did\",\n    \"why've\": \"why have\",\n    \"why's\": \"why is\",\n    \"will've\": \"will have\",\n    \"won't\": \"will not\",\n    \"won't've\": \"will not have\",\n    \"would've\": \"would have\",\n    \"wouldn't\": \"would not\",\n    \"wouldn't've\": \"would not have\",\n    \"y'all\": \"you all\",\n    \"y'all're\": \"you all are\",\n    \"y'all've\": \"you all have\",\n    \"y'all'd\": \"you all would\",\n    \"y'all'd've\": \"you all would have\",\n    \"you're\": \"you are\",\n    \"you've\": \"you have\",\n    \"you'll've\": \"you shall have\",\n    \"you'll\": \"you will\",\n    \"you'd\": \"you would\",\n    \"you'd've\": \"you would have\",\n    \"whatcha\": \"what are you\",\n    \"gimme\": \"give me\",\n    \"gonna\": \"going to\",\n    \"gotta\": \"got to\",\n    \"kinda\": \"kind of\",\n    \"wanna\": \"want to\",\n    \"luv\": \"love\",\n    \"sux\": \"sucks\",\n    \"finna\": \"fixing to\",\n    \"gon't\": \"go not\",\n    \"he've\": \"he have\"\n}\n",
+      "requirements-dev.txt": "pytest>=7.0.0\npytest-cov>=4.0.0\nblack>=22.0.0\nflake8>=5.0.0\nmypy>=1.0.0\nbuild>=0.8.0\ntwine>=4.0.0 "
+    },
+    "head": {
+      "contraction_fix/data/informal_contractions.json": "{\n    \"'all\": \"all\",\n    \"'am\": \"am\",\n    \"'cause\": \"because\",\n    \"'d\": \"would\",\n    \"'ll\": \"will\",\n    \"'re\": \"are\",\n    \"'em\": \"them\",\n    \"doin'\": \"doing\",\n    \"goin'\": \"going\",\n    \"nothin'\": \"nothing\",\n    \"somethin'\": \"something\",\n    \"havin'\": \"having\",\n    \"lovin'\": \"loving\",\n    \"'coz\": \"because\",\n    \"thats\": \"that is\",\n    \"whats\": \"what is\",\n    \"wheres\": \"where is\",\n    \"whos\": \"who is\",\n    \"whys\": \"why is\",\n    \"hows\": \"how is\",\n    \"whens\": \"when is\",\n    \"whichs\": \"which is\",\n    \"theres\": \"there is\",\n    \"heres\": \"here is\",\n    \"shes\": \"she is\",\n    \"hes\": \"he is\",\n    \"its\": \"it is\"\n}\n",
+      "contraction_fix/data/internet_slang.json": "{\n    \"'aight\": \"alright\",\n    \"abt\": \"about\",\n    \"acct\": \"account\",\n    \"altho\": \"although\",\n    \"asap\": \"as soon as possible\",\n    \"avg\": \"average\",\n    \"b4\": \"before\",\n    \"bc\": \"because\",\n    \"bday\": \"birthday\",\n    \"btw\": \"by the way\",\n    \"convo\": \"conversation\",\n    \"cya\": \"see ya\",\n    \"diff\": \"different\",\n    \"dunno\": \"do not know\",\n    \"g'day\": \"good day\",\n    \"howdy\": \"how do you do\",\n    \"idk\": \"I do not know\",\n    \"ima\": \"I am going to\",\n    \"imma\": \"I am going to\",\n    \"innit\": \"is it not\",\n    \"iunno\": \"I do not know\",\n    \"kk\": \"okay\",\n    \"lemme\": \"let me\",\n    \"msg\": \"message\",\n    \"nvm\": \"nevermind\",\n    \"ofc\": \"of course\",\n    \"ppl\": \"people\",\n    \"prolly\": \"probably\",\n    \"pymnt\": \"payment\",\n    \"rlly\": \"really\",\n    \"rly\": \"really\",\n    \"rn\": \"right now\",\n    \"spk\": \"spoke\",\n    \"tbh\": \"to be honest\",\n    \"tho\": \"though\",\n    \"thx\": \"thanks\",\n    \"tlked\": \"talked\",\n    \"tmmw\": \"tomorrow\",\n    \"tmr\": \"tomorrow\",\n    \"tmrw\": \"tomorrow\",\n    \"u\": \"you\",\n    \"ur\": \"you are\",\n    \"woulda\": \"would have\",\n    \"gr8\": \"great\",\n    \"l8r\": \"later\",\n    \"m8\": \"mate\",\n    \"pls\": \"please\",\n    \"thru\": \"through\",\n    \"thx\": \"thanks\",\n    \"ty\": \"thank you\",\n    \"w/\": \"with\",\n    \"w/o\": \"without\",\n    \"y\": \"why\",\n    \"ya\": \"you\",\n    \"ye\": \"yes\",\n    \"yep\": \"yes\",\n    \"yup\": \"yes\",\n    \"2\": \"to\",\n    \"4\": \"for\",\n    \"b\": \"be\",\n    \"c\": \"see\",\n    \"r\": \"are\",\n    \"u\": \"you\",\n    \"y\": \"why\",\n    \"ur\": \"your\",\n    \"yr\": \"your\",\n    \"yrs\": \"yours\",\n    \"urs\": \"yours\",\n    \"2day\": \"today\",\n    \"2moro\": \"tomorrow\",\n    \"2nite\": \"tonight\",\n    \"4ever\": \"forever\",\n    \"b4\": \"before\",\n    \"cuz\": \"because\",\n    \"fyi\": \"for your information\",\n    \"imo\": \"in my opinion\",\n    \"imho\": \"in my humble opinion\",\n    \"irl\": \"in real life\",\n    \"jk\": \"just kidding\",\n    \"lol\": \"laugh out loud\",\n    \"lmao\": \"laughing my ass off\",\n    \"rofl\": \"rolling on floor laughing\",\n    \"omg\": \"oh my god\",\n    \"omfg\": \"oh my fucking god\",\n    \"wtf\": \"what the fuck\",\n    \"wth\": \"what the hell\",\n    \"smh\": \"shaking my head\",\n    \"tbf\": \"to be fair\",\n    \"ttyl\": \"talk to you later\",\n    \"tyt\": \"take your time\",\n    \"yw\": \"you're welcome\"\n}\n",
+      "contraction_fix/data/standard_contractions.json": "{\n    \"I'm\": \"I am\",\n    \"I'm'a\": \"I am about to\",\n    \"I'm'o\": \"I am going to\",\n    \"I've\": \"I have\",\n    \"I'll\": \"I will\",\n    \"I'll've\": \"I will have\",\n    \"I'd\": \"I would\",\n    \"I'd've\": \"I would have\",\n    \"amn't\": \"am not\",\n    \"ain't\": \"are not\",\n    \"aren't\": \"are not\",\n    \"aren't\": \"are not\",\n    \"'cause\": \"because\",\n    \"can't\": \"cannot\",\n    \"can't've\": \"cannot have\",\n    \"could've\": \"could have\",\n    \"couldn't\": \"could not\",\n    \"couldn't've\": \"could not have\",\n    \"daren't\": \"dare not\",\n    \"daresn't\": \"dare not\",\n    \"dasn't\": \"dare not\",\n    \"didn't\": \"did not\",\n    \"don't\": \"do not\",\n    \"doesn't\": \"does not\",\n    \"e'er\": \"ever\",\n    \"everyone's\": \"everyone is\",\n    \"hadn't\": \"had not\",\n    \"hadn't've\": \"had not have\",\n    \"hasn't\": \"has not\",\n    \"haven't\": \"have not\",\n    \"he's\": \"he is\",\n    \"he'll\": \"he will\",\n    \"he'll've\": \"he will have\",\n    \"he'd\": \"he would\",\n    \"he'd've\": \"he would have\",\n    \"here's\": \"here is\",\n    \"how're\": \"how are\",\n    \"how'd\": \"how did\",\n    \"how'd'y\": \"how do you\",\n    \"how's\": \"how is\",\n    \"how'll\": \"how will\",\n    \"isn't\": \"is not\",\n    \"it's\": \"it is\",\n    \"'tis\": \"it is\",\n    \"'twas\": \"it was\",\n    \"it'll\": \"it will\",\n    \"it'll've\": \"it will have\",\n    \"it'd\": \"it would\",\n    \"it'd've\": \"it would have\",\n    \"let's\": \"let us\",\n    \"ma'am\": \"madam\",\n    \"may've\": \"may have\",\n    \"mayn't\": \"may not\",\n    \"might've\": \"might have\",\n    \"mightn't\": \"might not\",\n    \"mightn't've\": \"might not have\",\n    \"must've\": \"must have\",\n    \"mustn't\": \"must not\",\n    \"mustn't've\": \"must not have\",\n    \"needn't\": \"need not\",\n    \"needn't've\": \"need not have\",\n    \"ne'er\": \"never\",\n    \"o'\": \"of\",\n    \"o'clock\": \"of the clock\",\n    \"ol'\": \"old\",\n    \"oughtn't\": \"ought not\",\n    \"oughtn't've\": \"ought not have\",\n    \"o'er\": \"over\",\n    \"shan't\": \"shall not\",\n    \"sha'n't\": \"shall not\",\n    \"shalln't\": \"shall not\",\n    \"shan't've\": \"shall not have\",\n    \"she's\": \"she is\",\n    \"she'll\": \"she will\",\n    \"she'd\": \"she would\",\n    \"she'd've\": \"she would have\",\n    \"should've\": \"should have\",\n    \"shouldn't\": \"should not\",\n    \"shouldn't've\": \"should not have\",\n    \"so've\": \"so have\",\n    \"so's\": \"so is\",\n    \"somebody's\": \"somebody is\",\n    \"someone's\": \"someone is\",\n    \"something's\": \"something is\",\n    \"that're\": \"that are\",\n    \"that's\": \"that is\",\n    \"that'll\": \"that will\",\n    \"that'd\": \"that would\",\n    \"that'd've\": \"that would have\",\n    \"'em\": \"them\",\n    \"there're\": \"there are\",\n    \"there's\": \"there is\",\n    \"there'll\": \"there will\",\n    \"there'd\": \"there would\",\n    \"there'd've\": \"there would have\",\n    \"these're\": \"these are\",\n    \"they're\": \"they are\",\n    \"they've\": \"they have\",\n    \"they'll\": \"they will\",\n    \"they'll've\": \"they will have\",\n    \"they'd\": \"they would\",\n    \"they'd've\": \"they would have\",\n    \"this's\": \"this is\",\n    \"this'll\": \"this will\",\n    \"this'd\": \"this would\",\n    \"those're\": \"those are\",\n    \"to've\": \"to have\",\n    \"wasn't\": \"was not\",\n    \"we're\": \"we are\",\n    \"we've\": \"we have\",\n    \"we'll\": \"we will\",\n    \"we'll've\": \"we will have\",\n    \"we'd\": \"we would\",\n    \"we'd've\": \"we would have\",\n    \"weren't\": \"were not\",\n    \"what're\": \"what are\",\n    \"what'd\": \"what did\",\n    \"what've\": \"what have\",\n    \"what's\": \"what is\",\n    \"what'll\": \"what will\",\n    \"what'll've\": \"what will have\",\n    \"when've\": \"when have\",\n    \"when's\": \"when is\",\n    \"where're\": \"where are\",\n    \"where'd\": \"where did\",\n    \"where've\": \"where have\",\n    \"where's\": \"where is\",\n    \"which's\": \"which is\",\n    \"who're\": \"who are\",\n    \"who've\": \"who have\",\n    \"who's\": \"who is\",\n    \"who'll\": \"who will\",\n    \"who'll've\": \"who will have\",\n    \"who'd\": \"who would\",\n    \"who'd've\": \"who would have\",\n    \"why're\": \"why are\",\n    \"why'd\": \"why did\",\n    \"why've\": \"why have\",\n    \"why's\": \"why is\",\n    \"will've\": \"will have\",\n    \"won't\": \"will not\",\n    \"won't've\": \"will not have\",\n    \"would've\": \"would have\",\n    \"wouldn't\": \"would not\",\n    \"wouldn't've\": \"would not have\",\n    \"y'all\": \"you all\",\n    \"y'all're\": \"you all are\",\n    \"y'all've\": \"you all have\",\n    \"y'all'd\": \"you all would\",\n    \"y'all'd've\": \"you all would have\",\n    \"you're\": \"you are\",\n    \"you've\": \"you have\",\n    \"you'll've\": \"you shall have\",\n    \"you'll\": \"you will\",\n    \"you'd\": \"you would\",\n    \"you'd've\": \"you would have\",\n    \"whatcha\": \"what are you\",\n    \"gimme\": \"give me\",\n    \"gonna\": \"going to\",\n    \"gotta\": \"got to\",\n    \"kinda\": \"kind of\",\n    \"wanna\": \"want to\",\n    \"luv\": \"love\",\n    \"sux\": \"sucks\",\n    \"finna\": \"fixing to\",\n    \"gon't\": \"go not\",\n    \"he've\": \"he have\"\n}\n",
+      "requirements-dev.txt": "pytest>=7.0.0\npytest-cov>=4.0.0\nblack>=22.0.0\nflake8>=5.0.0\nmypy>=1.0.0\nbuild>=0.8.0\ntwine>=4.0.0 "
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBhYmZiYzI0YjQwMWE4NGE1MGNiM2ZjYTE1N2ZhZTI0NTA4YzcyNjZiCnBhcmVudCAxY2U3ZTkxMDg2N2Q4MzBiNDg5ODkwZjYyNzU3ZjRhMjdhNDc3OTk2CmF1dGhvciBYaWFuZ3l1IEdhbyA8c2Vhbmdhb3h5QGdtYWlsLmNvbT4gMTc1MjQyOTc2MCAtMDcwMApjb21taXR0ZXIgWGlhbmd5dSBHYW8gPHNlYW5nYW94eUBnbWFpbC5jb20+IDE3NTI0Mjk3NjAgLTA3MDAKCkZpeCBQeXRob24gMy44IGNvbXBhdGliaWxpdHkgLSB1cGRhdGUgdHlwZSBhbm5vdGF0aW9ucwo=",
+      "receipt": {
+        "commit": {
+          "message": "Fix Python 3.8 compatibility - update type annotations\n",
+          "parents": [
+            {
+              "sha": "1ce7e910867d830b489890f62757f4a27a477996"
+            }
+          ],
+          "sha": "4c227f91ba0a372ded55cc4dd069840250bbb8f8",
+          "tree": {
+            "sha": "abfbc24b401a84a50cb3fca157fae24508c7266b"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "f13bbb867ca3a91c8680f17c85ba8b68e8427489f0283314766df68f79e9a86e",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2025 Sean Gao\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE. "
+        },
+        "source_sha256": {
+          "contraction_fix/__init__.py": "51230500d9313e04e83c01bbc17913ce8c5e637728463263b801b938a707dea9",
+          "contraction_fix/fixer.py": "7abbc08a44c22d1532e6a60aaaad93df5b5a36c500187ca125c72c2927412a31",
+          "setup.py": "c8ae800b90f8aa17fff78e571619117f7a1c4f80f93a088671bd19cab53a4aec",
+          "tests/test_fixer.py": "8bb52c35a52390d146809003cfc84d9d3147357c2b8f02e3fbe709aa7dc42501"
+        },
+        "tree": {
+          "sha": "abfbc24b401a84a50cb3fca157fae24508c7266b",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "3f66457816dc718ec4d6b7700d3b95a58b1f506c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/DEPLOYMENT.md",
+              "sha": "b759de7b425adffe38493a770390385a64e0d010",
+              "size": 3631,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "d776596540cafdc8a9d2dbc54c74845b50d833e2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish-manual.yml",
+              "sha": "e5d6f1fa2daad3d07f1a8bf9adf1734fd853a8cd",
+              "size": 2696,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish.yml",
+              "sha": "d17ec4c181442eeb27ef239f518fe393e9f66417",
+              "size": 2202,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "6d619f55bff6fabd72c8c46d4b18853f25317b29",
+              "size": 323,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "a079ee4b8fabcdca381ac7357c6dead0f51318ac",
+              "size": 1065,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "343f9f61a98e22ff339e1da68cbbb5ee044d03af",
+              "size": 5982,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "contraction_fix",
+              "sha": "2933451f9ddd2b738dba19b93da4deaf703a6a30",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "contraction_fix/__init__.py",
+              "sha": "90ca374d72a6f262b31a5673d7fd11efa7b011e7",
+              "size": 1590,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "contraction_fix/data",
+              "sha": "1d30adf583f9de890537d222bc6c699672cd424a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "contraction_fix/data/informal_contractions.json",
+              "sha": "9e0316c685621a6540bd8cb4edaca3edb7d04e1f",
+              "size": 612,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "contraction_fix/data/internet_slang.json",
+              "sha": "45ce80f51b479c03ea43c432f02d292fd7a4b38a",
+              "size": 2147,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "contraction_fix/data/standard_contractions.json",
+              "sha": "1b0b287f51296137c9d88f649560a4689cc88b72",
+              "size": 4581,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "contraction_fix/fixer.py",
+              "sha": "dbe9805ffd42f654b71e3c035d96d2effcf13e0b",
+              "size": 6729,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-dev.txt",
+              "sha": "41d5edb53eca25dad2da682869321b6ff77d89eb",
+              "size": 98,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "a63f4c96a3c0209b33423c2a7b94cba55a754583",
+              "size": 1422,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "e9733d5e0d921faf4573396672cfe7da05cc802a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_fixer.py",
+              "sha": "066296cb92e0898c8e03c51c231516022362ddcc",
+              "size": 8433,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBhOGQwMjY4NzBhMzYyNDg4ZTE4OGM1N2U0MjY2ZDk0YWUyODljNjkyCnBhcmVudCA0YzIyN2Y5MWJhMGEzNzJkZWQ1NWNjNGRkMDY5ODQwMjUwYmJiOGY4CmF1dGhvciBYaWFuZ3l1IEdhbyA8c2Vhbmdhb3h5QGdtYWlsLmNvbT4gMTc1MjQyOTkzNiAtMDcwMApjb21taXR0ZXIgWGlhbmd5dSBHYW8gPHNlYW5nYW94eUBnbWFpbC5jb20+IDE3NTI0Mjk5MzYgLTA3MDAKCkZpeCBjYXNlIHByZXNlcnZhdGlvbiBsb2dpYyBpbiBjb250cmFjdGlvbiByZXBsYWNlbWVudAo=",
+      "receipt": {
+        "commit": {
+          "message": "Fix case preservation logic in contraction replacement\n",
+          "parents": [
+            {
+              "sha": "4c227f91ba0a372ded55cc4dd069840250bbb8f8"
+            }
+          ],
+          "sha": "881fd2b219af442df38b81ec1273532eaae30832",
+          "tree": {
+            "sha": "a8d026870a362488e188c57e4266d94ae289c692"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "f13bbb867ca3a91c8680f17c85ba8b68e8427489f0283314766df68f79e9a86e",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2025 Sean Gao\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE. "
+        },
+        "source_sha256": {
+          "contraction_fix/__init__.py": "51230500d9313e04e83c01bbc17913ce8c5e637728463263b801b938a707dea9",
+          "contraction_fix/fixer.py": "0e332f5791a15e4bcd4a883ac20819a47d5ba1dc9d8307da7100e22a76436cb6",
+          "setup.py": "c8ae800b90f8aa17fff78e571619117f7a1c4f80f93a088671bd19cab53a4aec",
+          "tests/test_fixer.py": "8bb52c35a52390d146809003cfc84d9d3147357c2b8f02e3fbe709aa7dc42501"
+        },
+        "tree": {
+          "sha": "a8d026870a362488e188c57e4266d94ae289c692",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "3f66457816dc718ec4d6b7700d3b95a58b1f506c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/DEPLOYMENT.md",
+              "sha": "b759de7b425adffe38493a770390385a64e0d010",
+              "size": 3631,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "d776596540cafdc8a9d2dbc54c74845b50d833e2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish-manual.yml",
+              "sha": "e5d6f1fa2daad3d07f1a8bf9adf1734fd853a8cd",
+              "size": 2696,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish.yml",
+              "sha": "d17ec4c181442eeb27ef239f518fe393e9f66417",
+              "size": 2202,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "6d619f55bff6fabd72c8c46d4b18853f25317b29",
+              "size": 323,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "a079ee4b8fabcdca381ac7357c6dead0f51318ac",
+              "size": 1065,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "343f9f61a98e22ff339e1da68cbbb5ee044d03af",
+              "size": 5982,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "contraction_fix",
+              "sha": "8232542e4780534b871f9a42c04f5e302f8cdb06",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "contraction_fix/__init__.py",
+              "sha": "90ca374d72a6f262b31a5673d7fd11efa7b011e7",
+              "size": 1590,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "contraction_fix/data",
+              "sha": "1d30adf583f9de890537d222bc6c699672cd424a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "contraction_fix/data/informal_contractions.json",
+              "sha": "9e0316c685621a6540bd8cb4edaca3edb7d04e1f",
+              "size": 612,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "contraction_fix/data/internet_slang.json",
+              "sha": "45ce80f51b479c03ea43c432f02d292fd7a4b38a",
+              "size": 2147,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "contraction_fix/data/standard_contractions.json",
+              "sha": "1b0b287f51296137c9d88f649560a4689cc88b72",
+              "size": 4581,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "contraction_fix/fixer.py",
+              "sha": "010851ac981c0e21e348ce02a30788a831bdf4bf",
+              "size": 6994,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-dev.txt",
+              "sha": "41d5edb53eca25dad2da682869321b6ff77d89eb",
+              "size": 98,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "a63f4c96a3c0209b33423c2a7b94cba55a754583",
+              "size": 1422,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "e9733d5e0d921faf4573396672cfe7da05cc802a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_fixer.py",
+              "sha": "066296cb92e0898c8e03c51c231516022362ddcc",
+              "size": 8433,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {
+      "contraction_fix/data/informal_contractions.json": {
+        "blob": "9e0316c685621a6540bd8cb4edaca3edb7d04e1f",
+        "bytes": 612,
+        "sha256": "b55284aa15cd47ff405f03685329fedeadbf64f268fad846912e52b68b2800e4"
+      },
+      "contraction_fix/data/internet_slang.json": {
+        "blob": "45ce80f51b479c03ea43c432f02d292fd7a4b38a",
+        "bytes": 2147,
+        "sha256": "e275849a73ee2f3ae650714725096ab8e9e1829403eb2546c052487cf795b8ab"
+      },
+      "contraction_fix/data/standard_contractions.json": {
+        "blob": "1b0b287f51296137c9d88f649560a4689cc88b72",
+        "bytes": 4581,
+        "sha256": "ad641978c6cd44d79426e524f039efa2493d702c1839f19167e629d854631327"
+      }
+    },
+    "head": {
+      "contraction_fix/data/informal_contractions.json": {
+        "blob": "9e0316c685621a6540bd8cb4edaca3edb7d04e1f",
+        "bytes": 612,
+        "sha256": "b55284aa15cd47ff405f03685329fedeadbf64f268fad846912e52b68b2800e4"
+      },
+      "contraction_fix/data/internet_slang.json": {
+        "blob": "45ce80f51b479c03ea43c432f02d292fd7a4b38a",
+        "bytes": 2147,
+        "sha256": "e275849a73ee2f3ae650714725096ab8e9e1829403eb2546c052487cf795b8ab"
+      },
+      "contraction_fix/data/standard_contractions.json": {
+        "blob": "1b0b287f51296137c9d88f649560a4689cc88b72",
+        "bytes": 4581,
+        "sha256": "ad641978c6cd44d79426e524f039efa2493d702c1839f19167e629d854631327"
+      }
+    }
+  }
+}

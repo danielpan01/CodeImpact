@@ -493,9 +493,19 @@ export async function readSavedReport(file: File): Promise<Report> {
     file.size <= maxReportMiB * 1024 * 1024,
     "Saved report exceeds the " + maxReportMiB + " MiB file limit.",
   );
-  const text = await file.text().catch(() => {
+  const bytes = await file.arrayBuffer().catch(() => {
     throw new Error("The file could not be read. Choose it again.");
   });
+  // File.text() silently replaces damaged bytes. Even a change confined to
+  // the report label would alter the fingerprint used by the review plan.
+  let text: string;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new Error(
+      "Invalid UTF-8 in the report. Choose the original CodeImpact export.",
+    );
+  }
   let value: unknown;
   try {
     value = JSON.parse(text);

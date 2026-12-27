@@ -1,0 +1,562 @@
+{
+  "change_url": "https://github.com/FriendlyCaptcha/friendly-captcha-python/commit/fe0f1b3f20b6c5a9b65092551419cb3c82721def",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "integration_tests/test_python_sdk.py::test_python_sdk",
+        "tests/test_friendly_client.py::test_shorthand_siteverify_endpoint",
+        "tests/test_friendly_client.py::test_unencodable_captcha_response",
+        "tests/test_friendly_client.py::test_verify_captcha_response_errors",
+        "tests/test_friendly_client.py::test_verify_captcha_response_errors_strict",
+        "tests/test_friendly_client.py::test_verify_captcha_response_failure_bad_response_with_200",
+        "tests/test_friendly_client.py::test_verify_captcha_response_failure_bad_response_with_non_200",
+        "tests/test_friendly_client.py::test_verify_captcha_response_failure_strict",
+        "tests/test_friendly_client.py::test_verify_captcha_response_failure_with_unknown_error",
+        "tests/test_friendly_client.py::test_verify_captcha_response_success"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 10,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "integration_tests/test_python_sdk.py::test_python_sdk",
+        "tests/test_friendly_client.py::test_shorthand_siteverify_endpoint",
+        "tests/test_friendly_client.py::test_unencodable_captcha_response",
+        "tests/test_friendly_client.py::test_verify_captcha_response_errors",
+        "tests/test_friendly_client.py::test_verify_captcha_response_errors_strict",
+        "tests/test_friendly_client.py::test_verify_captcha_response_failure_bad_response_with_200",
+        "tests/test_friendly_client.py::test_verify_captcha_response_failure_bad_response_with_non_200",
+        "tests/test_friendly_client.py::test_verify_captcha_response_failure_strict",
+        "tests/test_friendly_client.py::test_verify_captcha_response_failure_with_unknown_error",
+        "tests/test_friendly_client.py::test_verify_captcha_response_success"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 10,
+      "unparseable_files": []
+    }
+  },
+  "id": "horizon_048",
+  "inputs": {
+    "base": {
+      "files": {
+        "example/main.py": "import os\n\nfrom fastapi import FastAPI, Request, Form\nfrom fastapi.templating import Jinja2Templates\nfrom friendly_captcha_client.client import FriendlyCaptchaClient, FriendlyCaptchaResult\n\napp = FastAPI()\n\ntemplates = Jinja2Templates(directory=\"./templates/\")\n\nFRC_SITEKEY = os.getenv(\"FRC_SITEKEY\")\nFRC_APIKEY = os.getenv(\"FRC_APIKEY\")\n\n# Optionally we can pass in custom endpoints to be used, such as \"eu\".\nFRC_SITEVERIFY_ENDPOINT = os.getenv(\"FRC_SITEVERIFY_ENDPOINT\")\nFRC_WIDGET_ENDPOINT = os.getenv(\"FRC_WIDGET_ENDPOINT\")\n\nif not FRC_SITEKEY or not FRC_APIKEY:\n    print(\n        \"Please set the FRC_SITEKEY and FRC_APIKEY environment values before running this example to your Friendly Captcha sitekey and API key respectively.\"\n    )\n    exit(1)\n\nfrc_client = FriendlyCaptchaClient(\n    api_key=FRC_APIKEY,\n    sitekey=FRC_SITEKEY,\n    siteverify_endpoint=FRC_SITEVERIFY_ENDPOINT,  # Optional, defaults to \"global\"\n    strict=False,\n)\n\n\n@app.get(\"/\")\ndef read_root(request: Request):\n    return templates.TemplateResponse(\n        \"demo.html\",\n        {\n            \"request\": request,\n            \"message\": \"\",\n            \"sitekey\": FRC_SITEKEY,\n            \"widget_endpoint\": FRC_WIDGET_ENDPOINT,\n        },\n    )\n\n\n@app.post(\"/\")\ndef post_form(\n    request: Request,\n    subject: str = Form(None),\n    message: str = Form(None),\n    frc_captcha_response: str = Form(..., alias=\"frc-captcha-response\"),\n):\n    result: FriendlyCaptchaResult = frc_client.verify_captcha_response(\n        frc_captcha_response\n    )\n\n    if not result.was_able_to_verify:\n        # In this case we were not actually able to verify the response embedded in the form, but we may still want to accept it.\n        # It could mean there is a network issue or that the service is down. In those cases you generally want to accept submissions anyhow\n        # That's why we use `shouldAccept()` below to actually accept or reject the form submission. It will return true in these cases.\n\n        if result.is_client_error:\n            # Something is wrong with our configuration, check your API key!\n            # Send yourself an alert to fix this! Your site is unprotected until you fix this.\n            print(\"CAPTCHA CONFIG ERROR: \", result.error)\n        else:\n            print(\"Failed to verify captcha response: \", result.error)\n\n    if not result.should_accept:\n        return templates.TemplateResponse(\n            \"demo.html\",\n            {\n                \"request\": request,\n                \"message\": \"❌ Anti-robot check failed, please try again.\",\n                \"sitekey\": FRC_SITEKEY,\n                \"widget_endpoint\": FRC_WIDGET_ENDPOINT,\n            },\n        )\n\n    # The captcha was OK, process the form.\n    subject, message  # Normally we would use the form data here and submit it to our database.\n\n    return templates.TemplateResponse(\n        \"demo.html\",\n        {\n            \"request\": request,\n            \"message\": \"✅ Your message has been submitted successfully.\",\n            \"sitekey\": FRC_SITEKEY,\n            \"widget_endpoint\": FRC_WIDGET_ENDPOINT,\n        },\n    )\n",
+        "friendly_captcha_client/__init__.py": "",
+        "friendly_captcha_client/client.py": "from typing import Optional, Union\nfrom enum import Enum\nimport logging\n\nimport requests\nfrom pydantic import BaseModel, field_validator, model_validator, ValidationError\n\nGLOBAL_SITEVERIFY_ENDPOINT = \"https://global.frcapi.com/api/v2/captcha/siteverify\"\nEU_SITEVERIFY_ENDPOINT = \"https://eu.frcapi.com/api/v2/captcha/siteverify\"\n\nlogging.basicConfig(\n    level=logging.INFO, format=\"%(asctime)s - %(name)s - %(levelname)s - %(message)s\"\n)\n\nDECODE_RESPONSE_FAILED_INTERNAL_ERROR_CODE = \"decode_response_failed\"\nNON_STRICT_ERROR_CODES = [\n    \"auth_required\",\n    \"auth_invalid\",\n    \"sitekey_invalid\",\n    \"response_missing\",\n    \"bad_request\",\n    \"client_error\",\n]\n\n\nclass DefaultErrorCodes(str, Enum):\n    AUTH_REQUIRED = \"auth_required\"  # 401\n    AUTH_INVALID = \"auth_invalid\"  # 401\n    SITEKEY_INVALID = \"sitekey_invalid\"  # 400\n    RESPONSE_MISSING = \"response_missing\"  # 400\n    BAD_REQUEST = \"bad_request\"  # 400\n    RESPONSE_INVALID = \"response_invalid\"  # 200\n    RESPONSE_TIMEOUT = \"response_timeout\"  # 200\n    RESPONSE_DUPLICATE = \"response_duplicate\"  # 200\n    CLIENT_ERROR = \"request_failed_due_to_client_error\"\n\n    @staticmethod\n    def contains(value: str) -> bool:\n        return value in DefaultErrorCodes._value2member_map_\n\n\nclass Error(BaseModel):\n    error_code: str\n    detail: str\n\n    @field_validator(\"error_code\")\n    def error_code(cls, v: str):\n        \"\"\"Validate and convert the error code to its enum representation if it exists.\"\"\"\n        if DefaultErrorCodes.contains(v):\n            return DefaultErrorCodes(v)\n        return v or DECODE_RESPONSE_FAILED_INTERNAL_ERROR_CODE\n\n    @field_validator(\"detail\")\n    def detail(cls, v: str):\n        \"\"\"Return the error detail or a default message if not provided.\"\"\"\n        return v or \"Unknown error detail\"\n\n\nclass Challenge(BaseModel):\n    timestamp: str\n    origin: str\n\n\nclass Data(BaseModel):\n    challenge: Challenge\n\n\nclass FriendlyCaptchaResponse(BaseModel):\n    success: bool\n    data: Optional[Data] = None\n    error: Optional[Error] = None\n\n    @model_validator(mode=\"after\")\n    def check_data_or_error(cls, values):\n        if values.success and values.error:\n            raise ValueError(\"If success is True, error should not be set.\")\n        if not values.success and values.data:\n            raise ValueError(\"If success is False, data should not be set.\")\n        return values\n\n\nclass FriendlyCaptchaResult(BaseModel):\n    should_accept: bool\n    was_able_to_verify: bool\n    data: Optional[Data] = None\n    error: Optional[Error] = None\n    is_client_error: bool = False\n\n\nclass FriendlyCaptchaClient:\n    def __init__(\n        self,\n        api_key: str,\n        sitekey: str,\n        siteverify_endpoint: str = None,\n        strict=False,\n        verbose=False,\n    ):\n        self.api_key = api_key\n        self.sitekey = sitekey\n        self.strict = strict\n        self.logger = logging.getLogger(__name__)\n        self.verbose = verbose\n\n        if siteverify_endpoint is None or siteverify_endpoint == \"global\":\n            siteverify_endpoint = GLOBAL_SITEVERIFY_ENDPOINT\n        elif siteverify_endpoint == \"eu\":\n            siteverify_endpoint = EU_SITEVERIFY_ENDPOINT\n        self.siteverify_endpoint = siteverify_endpoint\n\n        self._non_strict_error_code = [\n            DefaultErrorCodes.AUTH_REQUIRED,\n            DefaultErrorCodes.AUTH_INVALID,\n            DefaultErrorCodes.SITEKEY_INVALID,\n            DefaultErrorCodes.RESPONSE_MISSING,\n            DefaultErrorCodes.BAD_REQUEST,\n            DefaultErrorCodes.CLIENT_ERROR,\n        ]\n\n        self._strict_error_code = [\n            DefaultErrorCodes.RESPONSE_INVALID,\n            DefaultErrorCodes.RESPONSE_TIMEOUT,\n            DefaultErrorCodes.RESPONSE_DUPLICATE,\n        ]\n\n    @staticmethod\n    def _create_friendly_response_with_error(raw_response, default_error_detail):\n        if not isinstance(raw_response, dict):\n            raw_response = {}\n            error_code = \"decode_response_failed\"\n        else:\n            error_code = raw_response.get(\"error\", {}).get(\"error_code\")\n\n        error_detail = raw_response.get(\"error\", {}).get(\n            \"details\", str(default_error_detail)\n        )\n        return FriendlyCaptchaResponse(\n            success=raw_response.get(\"success\", False),\n            error=Error(\n                error_code=error_code if error_code else \"\",\n                detail=error_detail if error_detail else str(default_error_detail),\n            ),\n        )\n\n    @staticmethod\n    def _is_client_error(error: Union[Error, None]):\n        return (\n            error is not None and error.error_code in NON_STRICT_ERROR_CODES\n        )  # TODO: this could be O(1)\n\n    @staticmethod\n    def _get_current_version():\n        my_version = \"0.0.0\"\n        try:\n            import pkg_resources\n\n            my_version = pkg_resources.get_distribution(\n                \"friendly-captcha-client\"\n            ).version\n        except Exception:\n            pass\n        return my_version\n\n    def _process_response(self, response) -> (FriendlyCaptchaResponse, int):\n        \"\"\"Process the API response and validate its structure.\n\n        Args:\n            response (requests.Response): The API response.\n\n        Returns:\n            tuple: A tuple containing the FriendlyResponse object and the status code.\n        \"\"\"\n        try:\n            friendly_response = FriendlyCaptchaResponse.model_validate(response.json())\n        except ValidationError as e:\n            if self.verbose:\n                self.logger.error(\"Error in validating friendly response: %s\", e)\n            friendly_response = self._create_friendly_response_with_error(\n                response.json(), e\n            )\n\n        except Exception as e:\n            if self.verbose:\n                self.logger.error(\"Error parsing friendly response: %s\", e)\n            friendly_response = self._create_friendly_response_with_error(\n                response.json(), e\n            )\n        return friendly_response, response.status_code\n\n    def _is_loose_verification_available(\n        self, status_code: int, error: Union[Error, None]\n    ):\n        \"\"\"Check if loose verification is available based on the status code.\n        If strict is false (= the default), and verification was not able to happen\n        (e.g. because your API key is incorrect, or the Friendly Captcha API is down)\n        then will return true regardless.\n\n        Args:\n            status_code (int): The HTTP status code.\n            error: error from the response if present\n        Returns:\n            bool: True if loose verification is available, False otherwise.\n        \"\"\"\n        return error is None or (\n            not self.strict and self._is_error_loose(error, status_code)\n        )\n\n    def _is_error_loose(self, error, status_code):\n        # known error where we allow loose verification\n        if (\n            any(\n                error.error_code == _error.value\n                for _error in self._non_strict_error_code\n            )\n            or all(  # unknown errors where we allow loose verification\n                error.error_code != _error.value for _error in DefaultErrorCodes\n            )\n            and status_code in [200, 500]\n        ):\n            return True\n        return False\n\n    def _handle_api_response(self, response: requests.request) -> FriendlyCaptchaResult:\n        \"\"\"Handle the API response and determine the success status.\n\n        Args:\n            response (requests.Response): The API response.\n\n        Returns:\n            FriendlyCaptchaResult: The processed result from the API response.\n        \"\"\"\n        friendly_response, status_code = self._process_response(response)\n\n        was_able_to_verify = status_code == 200\n\n        if was_able_to_verify and friendly_response.error is not None:\n            if (\n                friendly_response.error.error_code\n                == DECODE_RESPONSE_FAILED_INTERNAL_ERROR_CODE\n            ):\n                was_able_to_verify = False\n\n            # and not ((friendly_response.error is None) and friendly_response.error.error_code != \"unknown_error_code\")\n\n        friendly_result = FriendlyCaptchaResult(\n            should_accept=self._is_loose_verification_available(\n                status_code, friendly_response.error\n            ),\n            was_able_to_verify=was_able_to_verify,\n            is_client_error=self._is_client_error(friendly_response.error),\n            data=friendly_response.data,\n            error=friendly_response.error,\n        )\n\n        return friendly_result\n\n    def verify_captcha_response(\n        self, captcha_response: str, timeout: int = 10\n    ) -> FriendlyCaptchaResult:\n        \"\"\"Verify the captcha response using the FriendlyCaptcha API.\n\n        Refer to the official documentation for more details:\n        https://developer.friendlycaptcha.com/docs/api/endpoints/siteverify\n\n        Args:\n            captcha_response (str): The captcha response to verify.\n            timeout (int, optional): The request timeout in seconds. Defaults to 10.\n\n        Returns:\n             FriendlyCaptchaResult: The processed result from the API response.\n        \"\"\"\n        if not isinstance(captcha_response, str):\n            return FriendlyCaptchaResult(\n                should_accept=False,\n                was_able_to_verify=True,\n            )\n\n        response = requests.post(\n            url=self.siteverify_endpoint,\n            json={\"response\": captcha_response, \"sitekey\": self.sitekey},\n            headers={\n                \"Content-Type\": \"application/json\",\n                \"Accept\": \"application/json\",\n                \"X-Api-Key\": self.api_key,\n                \"X-Frc-Sdk\": f\"friendly-captcha-python-sdk@{self._get_current_version()}\",\n            },\n            timeout=timeout,\n        )\n        return self._handle_api_response(response)\n",
+        "integration_tests/__init__.py": "",
+        "integration_tests/test_python_sdk.py": "import requests\nimport pytest\n\nfrom friendly_captcha_client.client import FriendlyCaptchaClient\n\nMOCK_SERVER_URL = \"http://localhost:1090\"\nAPI_ENDPOINT = \"/api/v2/captcha/siteverify\"\nTEST_ENDPOINT = \"/api/v1/tests\"\nHEADERS = {\n    \"Content-Type\": \"application/json\",\n    \"Accept\": \"application/json\",\n    \"X-Frc-Sdk\": \"friendly-captcha-python-sdk@99.99.99\",\n}\n\n\ndef fetch_test_cases_from_server(endpoint: str):\n    \"\"\"Fetch test cases from the mock server.\"\"\"\n    response = requests.get(endpoint)\n\n    if response.status_code != 200:\n        raise Exception(\n            f\"Failed to fetch test cases. Server responded with: {response.status_code}: {response.text}\"\n        )\n\n    return response.json()\n\n\ndef is_mock_server_running(url):\n    \"\"\"Check if the mock server is running.\"\"\"\n    try:\n        response = requests.get(url, timeout=0.5)\n        return response.status_code == 200\n    except requests.ConnectionError:\n        return False\n\n\n@pytest.mark.skipif(\n    not is_mock_server_running(MOCK_SERVER_URL + TEST_ENDPOINT),\n    reason=\"Mock server is not running, skipping integration test.\",\n)\ndef test_python_sdk():\n    test_data = fetch_test_cases_from_server(MOCK_SERVER_URL + TEST_ENDPOINT)\n\n    for test in test_data[\"tests\"]:\n        frc_client = FriendlyCaptchaClient(\n            api_key=\"FRC_APIKEY\",\n            sitekey=\"FRC_SITEKEY\",\n            siteverify_endpoint=f\"{MOCK_SERVER_URL}{API_ENDPOINT}\",\n            strict=bool(test[\"strict\"]),\n        )\n\n        response = frc_client.verify_captcha_response(\n            captcha_response=test[\"response\"],\n            timeout=10,\n        )\n        assert (\n            response.should_accept == test[\"expectation\"][\"should_accept\"]\n        ), f\"Test {test['name']} failed [should accept]!\"\n        assert (\n            response.was_able_to_verify == test[\"expectation\"][\"was_able_to_verify\"]\n        ), f\"Test {test['name']} failed [was able to verify]!\"\n        assert (\n            response.is_client_error == test[\"expectation\"][\"is_client_error\"]\n        ), f\"Test {test['name']} failed [is client error]!\"\n        print(f\"Tests {test['name']} passed!\")\n\n    print(\"All tests passed!\")\n",
+        "tests/__init__.py": "",
+        "tests/conftest.py": "import pytest\n\nfrom friendly_captcha_client.client import FriendlyCaptchaClient\n\nAPI_KEY = \"test_api_key\"\nSITEKEY = \"test_sitekey\"\n\n\n@pytest.fixture\ndef client():\n    return FriendlyCaptchaClient(\n        api_key=API_KEY,\n        sitekey=SITEKEY,\n        siteverify_endpoint=\"http://localhost\",\n        strict=False,\n        verbose=True,\n    )\n\n\n@pytest.fixture\ndef strict_client():\n    return FriendlyCaptchaClient(\n        api_key=API_KEY,\n        sitekey=SITEKEY,\n        siteverify_endpoint=\"http://localhost\",\n        strict=True,\n        verbose=True,\n    )\n",
+        "tests/test_friendly_client.py": "from unittest.mock import Mock, patch\n\nimport pytest\nimport requests_mock\n\nfrom friendly_captcha_client.client import DefaultErrorCodes, FriendlyCaptchaResult\n\n# Mocked responses for different scenarios\nCAPTCHA_RESPONSE = \"test_captcha_response\"\nUNENCODABLE_CAPTCHA_RESPONSE = lambda x: x\nSIMPLY_UNKNOWN_ERROR = {\n    \"success\": False,\n    \"error\": {\n        \"error_code\": \"some unknown error\",\n        \"detail\": \"You forgot to set the X-API-Key header.\",\n    },\n}\n\nEMPTY_SIMPLY_BAD_RESPONSE = \"\"\n\n# Mocked API responses for each error code\nMOCK_RESPONSES = {\n    DefaultErrorCodes.AUTH_REQUIRED: (\n        {\"success\": False, \"error\": {\"error_code\": DefaultErrorCodes.AUTH_REQUIRED}},\n        401,\n    ),\n    DefaultErrorCodes.AUTH_INVALID: (\n        {\"success\": False, \"error\": {\"error_code\": DefaultErrorCodes.AUTH_INVALID}},\n        401,\n    ),\n    DefaultErrorCodes.SITEKEY_INVALID: (\n        {\"success\": False, \"error\": {\"error_code\": DefaultErrorCodes.SITEKEY_INVALID}},\n        400,\n    ),\n    DefaultErrorCodes.RESPONSE_MISSING: (\n        {\"success\": False, \"error\": {\"error_code\": DefaultErrorCodes.RESPONSE_MISSING}},\n        400,\n    ),\n    DefaultErrorCodes.BAD_REQUEST: (\n        {\"success\": False, \"error\": {\"error_code\": DefaultErrorCodes.BAD_REQUEST}},\n        400,\n    ),\n    DefaultErrorCodes.RESPONSE_INVALID: (\n        {\"success\": False, \"error\": {\"error_code\": DefaultErrorCodes.RESPONSE_INVALID}},\n        200,\n    ),\n    DefaultErrorCodes.RESPONSE_TIMEOUT: (\n        {\"success\": False, \"error\": {\"error_code\": DefaultErrorCodes.RESPONSE_TIMEOUT}},\n        200,\n    ),\n    DefaultErrorCodes.RESPONSE_DUPLICATE: (\n        {\n            \"success\": False,\n            \"error\": {\"error_code\": DefaultErrorCodes.RESPONSE_DUPLICATE},\n        },\n        200,\n    ),\n}\n\n\ndef test_shorthand_siteverify_endpoint():\n    from friendly_captcha_client.client import FriendlyCaptchaClient\n\n    # test default\n    client = FriendlyCaptchaClient(\n        api_key=\"FRC_APIKEY\",\n        sitekey=\"FRC_SITE_KEY\",\n    )\n\n    assert (\n        client.siteverify_endpoint\n        == \"https://global.frcapi.com/api/v2/captcha/siteverify\"\n    )\n\n    # test 'eu' shorthand\n    client = FriendlyCaptchaClient(\n        api_key=\"FRC_APIKEY\",\n        sitekey=\"FRC_SITE_KEY\",\n        siteverify_endpoint=\"eu\",\n    )\n\n    assert (\n        client.siteverify_endpoint == \"https://eu.frcapi.com/api/v2/captcha/siteverify\"\n    )\n\n\n# Mock the actual API post request to return the mock response\ndef mock_post_request(*args, **kwargs):\n    json_data = kwargs[\"json\"]\n    error_code = json_data.get(\"response\")\n    if error_code in MOCK_RESPONSES:\n        mock_response = Mock()\n        mock_response.json.return_value = MOCK_RESPONSES[error_code][0]\n        mock_response.status_code = MOCK_RESPONSES[error_code][1]\n        return mock_response\n    return Mock(status_code=200, json=lambda: {\"success\": True})\n\n\ndef test_verify_captcha_response_success(client):\n    with requests_mock.Mocker() as m:\n        m.post(client.siteverify_endpoint, json={\"success\": True})\n        assert client.verify_captcha_response(CAPTCHA_RESPONSE).should_accept is True\n        assert (\n            client.verify_captcha_response(CAPTCHA_RESPONSE).was_able_to_verify is True\n        )\n        assert client.verify_captcha_response(CAPTCHA_RESPONSE).is_client_error is False\n\n\ndef test_verify_captcha_response_failure_with_unknown_error(client):\n    with requests_mock.Mocker() as m:\n        m.post(client.siteverify_endpoint, json=SIMPLY_UNKNOWN_ERROR, status_code=400)\n        assert client.verify_captcha_response(CAPTCHA_RESPONSE).should_accept is False\n        assert (\n            client.verify_captcha_response(CAPTCHA_RESPONSE).was_able_to_verify is False\n        )\n        assert client.verify_captcha_response(CAPTCHA_RESPONSE).is_client_error is False\n\n\ndef test_verify_captcha_response_failure_bad_response_with_200(client):\n    with requests_mock.Mocker() as m:\n        m.post(\n            client.siteverify_endpoint,\n            json=EMPTY_SIMPLY_BAD_RESPONSE,\n            status_code=200,\n        )\n        assert client.verify_captcha_response(CAPTCHA_RESPONSE).should_accept is True\n        assert (\n            client.verify_captcha_response(CAPTCHA_RESPONSE).was_able_to_verify is False\n        )\n        assert client.verify_captcha_response(CAPTCHA_RESPONSE).is_client_error is False\n\n\ndef test_verify_captcha_response_failure_bad_response_with_non_200(client):\n    with requests_mock.Mocker() as m:\n        m.post(\n            client.siteverify_endpoint,\n            json=EMPTY_SIMPLY_BAD_RESPONSE,\n            status_code=400,\n        )\n        assert client.verify_captcha_response(CAPTCHA_RESPONSE).should_accept is False\n        assert (\n            client.verify_captcha_response(CAPTCHA_RESPONSE).was_able_to_verify is False\n        )\n        assert client.verify_captcha_response(CAPTCHA_RESPONSE).is_client_error is False\n\n\ndef test_verify_captcha_response_failure_strict(strict_client):\n    with requests_mock.Mocker() as m:\n        m.post(strict_client.siteverify_endpoint, json=SIMPLY_UNKNOWN_ERROR)\n        assert (\n            strict_client.verify_captcha_response(CAPTCHA_RESPONSE).should_accept\n            is False\n        )\n        assert (\n            strict_client.verify_captcha_response(CAPTCHA_RESPONSE).was_able_to_verify\n            is True\n        )\n        assert (\n            strict_client.verify_captcha_response(CAPTCHA_RESPONSE).is_client_error\n            is False\n        )\n\n\ndef test_unencodable_captcha_response(client):\n    assert (\n        client.verify_captcha_response(UNENCODABLE_CAPTCHA_RESPONSE).should_accept\n        is False\n    )\n    assert (\n        client.verify_captcha_response(UNENCODABLE_CAPTCHA_RESPONSE).was_able_to_verify\n        is True\n    )\n    assert (\n        client.verify_captcha_response(UNENCODABLE_CAPTCHA_RESPONSE).is_client_error\n        is False\n    )\n\n\n# Data-driven test using pytest's parametrize\n@pytest.mark.parametrize(\n    \"error_code,expected_should_accept,expected_was_able_to_verify\",\n    [\n        (DefaultErrorCodes.AUTH_REQUIRED, True, False),\n        (DefaultErrorCodes.AUTH_INVALID, True, False),\n        (DefaultErrorCodes.SITEKEY_INVALID, True, False),\n        (DefaultErrorCodes.RESPONSE_MISSING, True, False),\n        (DefaultErrorCodes.BAD_REQUEST, True, False),\n        (DefaultErrorCodes.RESPONSE_INVALID, False, True),\n        (DefaultErrorCodes.RESPONSE_TIMEOUT, False, True),\n        (DefaultErrorCodes.RESPONSE_DUPLICATE, False, True),\n    ],\n)\ndef test_verify_captcha_response_errors(\n    error_code, expected_should_accept, expected_was_able_to_verify, client\n):\n    with patch(\"requests.post\", side_effect=mock_post_request):\n        result: FriendlyCaptchaResult = client.verify_captcha_response(error_code)\n        assert result.should_accept == expected_should_accept\n        assert result.was_able_to_verify == expected_was_able_to_verify\n\n\n# Data-driven test using pytest's parametrize\n@pytest.mark.parametrize(\n    \"error_code,expected_should_accept,expected_was_able_to_verify\",\n    [\n        (DefaultErrorCodes.AUTH_REQUIRED, False, False),\n        (DefaultErrorCodes.AUTH_INVALID, False, False),\n        (DefaultErrorCodes.SITEKEY_INVALID, False, False),\n        (DefaultErrorCodes.RESPONSE_MISSING, False, False),\n        (DefaultErrorCodes.BAD_REQUEST, False, False),\n        (DefaultErrorCodes.RESPONSE_INVALID, False, True),\n        (DefaultErrorCodes.RESPONSE_TIMEOUT, False, True),\n        (DefaultErrorCodes.RESPONSE_DUPLICATE, False, True),\n    ],\n)\ndef test_verify_captcha_response_errors_strict(\n    error_code, expected_should_accept, expected_was_able_to_verify, strict_client\n):\n    with patch(\"requests.post\", side_effect=mock_post_request):\n        result: FriendlyCaptchaResult = strict_client.verify_captcha_response(\n            error_code\n        )\n        assert result.should_accept == expected_should_accept\n        assert result.was_able_to_verify == expected_was_able_to_verify\n"
+      }
+    },
+    "head": {
+      "files": {
+        "example/main.py": "import os\n\nfrom fastapi import FastAPI, Request, Form\nfrom fastapi.templating import Jinja2Templates\nfrom friendly_captcha_client.client import FriendlyCaptchaClient, FriendlyCaptchaResult\n\napp = FastAPI()\n\ntemplates = Jinja2Templates(directory=\"./templates/\")\n\nFRC_SITEKEY = os.getenv(\"FRC_SITEKEY\")\nFRC_APIKEY = os.getenv(\"FRC_APIKEY\")\n\n# Optionally we can pass in custom endpoints to be used, such as \"eu\".\nFRC_SITEVERIFY_ENDPOINT = os.getenv(\"FRC_SITEVERIFY_ENDPOINT\")\nFRC_WIDGET_ENDPOINT = os.getenv(\"FRC_WIDGET_ENDPOINT\")\n\nif not FRC_SITEKEY or not FRC_APIKEY:\n    print(\n        \"Please set the FRC_SITEKEY and FRC_APIKEY environment values before running this example to your Friendly Captcha sitekey and API key respectively.\"\n    )\n    exit(1)\n\nfrc_client = FriendlyCaptchaClient(\n    api_key=FRC_APIKEY,\n    sitekey=FRC_SITEKEY,\n    siteverify_endpoint=FRC_SITEVERIFY_ENDPOINT,  # Optional, defaults to \"global\"\n    strict=False,\n)\n\n\n@app.get(\"/\")\ndef read_root(request: Request):\n    return templates.TemplateResponse(\n        \"demo.html\",\n        {\n            \"request\": request,\n            \"message\": \"\",\n            \"sitekey\": FRC_SITEKEY,\n            \"widget_endpoint\": FRC_WIDGET_ENDPOINT,\n        },\n    )\n\n\n@app.post(\"/\")\ndef post_form(\n    request: Request,\n    subject: str = Form(None),\n    message: str = Form(None),\n    frc_captcha_response: str = Form(..., alias=\"frc-captcha-response\"),\n):\n    result: FriendlyCaptchaResult = frc_client.verify_captcha_response(\n        frc_captcha_response\n    )\n\n    if not result.was_able_to_verify:\n        # In this case we were not actually able to verify the response embedded in the form, but we may still want to accept it.\n        # It could mean there is a network issue or that the service is down. In those cases you generally want to accept submissions anyhow\n        # That's why we use `shouldAccept()` below to actually accept or reject the form submission. It will return true in these cases.\n\n        if result.is_client_error:\n            # Something is wrong with our configuration, check your API key!\n            # Send yourself an alert to fix this! Your site is unprotected until you fix this.\n            print(\"CAPTCHA CONFIG ERROR: \", result.error)\n        else:\n            print(\"Failed to verify captcha response: \", result.error)\n\n    if not result.should_accept:\n        return templates.TemplateResponse(\n            \"demo.html\",\n            {\n                \"request\": request,\n                \"message\": \"❌ Anti-robot check failed, please try again.\",\n                \"sitekey\": FRC_SITEKEY,\n                \"widget_endpoint\": FRC_WIDGET_ENDPOINT,\n            },\n        )\n\n    # The captcha was OK, process the form.\n    subject, message  # Normally we would use the form data here and submit it to our database.\n\n    return templates.TemplateResponse(\n        \"demo.html\",\n        {\n            \"request\": request,\n            \"message\": \"✅ Your message has been submitted successfully.\",\n            \"sitekey\": FRC_SITEKEY,\n            \"widget_endpoint\": FRC_WIDGET_ENDPOINT,\n        },\n    )\n",
+        "friendly_captcha_client/__init__.py": "",
+        "friendly_captcha_client/client.py": "from typing import Optional, Union\nfrom enum import Enum\nimport logging\n\nimport requests\nfrom pydantic import BaseModel, field_validator, model_validator, ValidationError\n\nGLOBAL_SITEVERIFY_ENDPOINT = \"https://global.frcapi.com/api/v2/captcha/siteverify\"\nEU_SITEVERIFY_ENDPOINT = \"https://eu.frcapi.com/api/v2/captcha/siteverify\"\n\nlogging.basicConfig(\n    level=logging.INFO, format=\"%(asctime)s - %(name)s - %(levelname)s - %(message)s\"\n)\n\nDECODE_RESPONSE_FAILED_INTERNAL_ERROR_CODE = \"decode_response_failed\"\nNON_STRICT_ERROR_CODES = [\n    \"auth_required\",\n    \"auth_invalid\",\n    \"sitekey_invalid\",\n    \"response_missing\",\n    \"bad_request\",\n    \"client_error\",\n]\n\n\nclass DefaultErrorCodes(str, Enum):\n    AUTH_REQUIRED = \"auth_required\"  # 401\n    AUTH_INVALID = \"auth_invalid\"  # 401\n    SITEKEY_INVALID = \"sitekey_invalid\"  # 400\n    RESPONSE_MISSING = \"response_missing\"  # 400\n    BAD_REQUEST = \"bad_request\"  # 400\n    RESPONSE_INVALID = \"response_invalid\"  # 200\n    RESPONSE_TIMEOUT = \"response_timeout\"  # 200\n    RESPONSE_DUPLICATE = \"response_duplicate\"  # 200\n    CLIENT_ERROR = \"request_failed_due_to_client_error\"\n\n    @staticmethod\n    def contains(value: str) -> bool:\n        return value in DefaultErrorCodes._value2member_map_\n\n\nclass Error(BaseModel):\n    error_code: str\n    detail: str\n\n    @field_validator(\"error_code\")\n    def error_code(cls, v: str):\n        \"\"\"Validate and convert the error code to its enum representation if it exists.\"\"\"\n        if DefaultErrorCodes.contains(v):\n            return DefaultErrorCodes(v)\n        return v or DECODE_RESPONSE_FAILED_INTERNAL_ERROR_CODE\n\n    @field_validator(\"detail\")\n    def detail(cls, v: str):\n        \"\"\"Return the error detail or a default message if not provided.\"\"\"\n        return v or \"Unknown error detail\"\n\n\nclass Challenge(BaseModel):\n    timestamp: str\n    origin: str\n\n\nclass Data(BaseModel):\n    challenge: Challenge\n\n\nclass FriendlyCaptchaResponse(BaseModel):\n    success: bool\n    data: Optional[Data] = None\n    error: Optional[Error] = None\n\n    @model_validator(mode=\"after\")\n    def check_data_or_error(cls, values):\n        if values.success and values.error:\n            raise ValueError(\"If success is True, error should not be set.\")\n        if not values.success and values.data:\n            raise ValueError(\"If success is False, data should not be set.\")\n        return values\n\n\nclass FriendlyCaptchaResult(BaseModel):\n    should_accept: bool\n    was_able_to_verify: bool\n    data: Optional[Data] = None\n    error: Optional[Error] = None\n    is_client_error: bool = False\n\n\nclass FriendlyCaptchaClient:\n    def __init__(\n        self,\n        api_key: str,\n        sitekey: str,\n        siteverify_endpoint: str = None,\n        strict=False,\n        verbose=False,\n    ):\n        self.api_key = api_key\n        self.sitekey = sitekey\n        self.strict = strict\n        self.logger = logging.getLogger(__name__)\n        self.verbose = verbose\n\n        if siteverify_endpoint is None or siteverify_endpoint == \"global\":\n            siteverify_endpoint = GLOBAL_SITEVERIFY_ENDPOINT\n        elif siteverify_endpoint == \"eu\":\n            siteverify_endpoint = EU_SITEVERIFY_ENDPOINT\n        self.siteverify_endpoint = siteverify_endpoint\n\n        self._non_strict_error_code = [\n            DefaultErrorCodes.AUTH_REQUIRED,\n            DefaultErrorCodes.AUTH_INVALID,\n            DefaultErrorCodes.SITEKEY_INVALID,\n            DefaultErrorCodes.RESPONSE_MISSING,\n            DefaultErrorCodes.BAD_REQUEST,\n            DefaultErrorCodes.CLIENT_ERROR,\n        ]\n\n        self._strict_error_code = [\n            DefaultErrorCodes.RESPONSE_INVALID,\n            DefaultErrorCodes.RESPONSE_TIMEOUT,\n            DefaultErrorCodes.RESPONSE_DUPLICATE,\n        ]\n\n    @staticmethod\n    def _create_friendly_response_with_error(raw_response, default_error_detail):\n        if not isinstance(raw_response, dict):\n            raw_response = {}\n            error_code = \"decode_response_failed\"\n        else:\n            error_code = raw_response.get(\"error\", {}).get(\"error_code\")\n\n        error_detail = raw_response.get(\"error\", {}).get(\n            \"details\", str(default_error_detail)\n        )\n        return FriendlyCaptchaResponse(\n            success=raw_response.get(\"success\", False),\n            error=Error(\n                error_code=error_code if error_code else \"\",\n                detail=error_detail if error_detail else str(default_error_detail),\n            ),\n        )\n\n    @staticmethod\n    def _is_client_error(error: Union[Error, None]):\n        return (\n            error is not None and error.error_code in NON_STRICT_ERROR_CODES\n        )  # TODO: this could be O(1)\n\n    @staticmethod\n    def _get_current_version():\n        my_version = \"0.0.0\"\n        try:\n            import pkg_resources\n\n            my_version = pkg_resources.get_distribution(\n                \"friendly-captcha-client\"\n            ).version\n        except Exception:\n            pass\n        return my_version\n\n    def _process_response(self, response) -> (FriendlyCaptchaResponse, int):\n        \"\"\"Process the API response and validate its structure.\n\n        Args:\n            response (requests.Response): The API response.\n\n        Returns:\n            tuple: A tuple containing the FriendlyResponse object and the status code.\n        \"\"\"\n        try:\n            friendly_response = FriendlyCaptchaResponse.model_validate(response.json())\n        except ValidationError as e:\n            if self.verbose:\n                self.logger.error(\"Error in validating friendly response: %s\", e)\n            friendly_response = self._create_friendly_response_with_error(\n                response.json(), e\n            )\n\n        except Exception as e:\n            if self.verbose:\n                self.logger.error(\"Error parsing friendly response: %s\", e)\n            friendly_response = self._create_friendly_response_with_error(\n                response.json(), e\n            )\n        return friendly_response, response.status_code\n\n    def _is_loose_verification_available(\n        self, status_code: int, error: Union[Error, None]\n    ):\n        \"\"\"Check if loose verification is available based on the status code.\n        If strict is false (= the default), and verification was not able to happen\n        (e.g. because your API key is incorrect, or the Friendly Captcha API is down)\n        then will return true regardless.\n\n        Args:\n            status_code (int): The HTTP status code.\n            error: error from the response if present\n        Returns:\n            bool: True if loose verification is available, False otherwise.\n        \"\"\"\n        return error is None or (\n            not self.strict and self._is_error_loose(error, status_code)\n        )\n\n    def _is_error_loose(self, error, status_code):\n        # known error where we allow loose verification\n        if (\n            any(\n                error.error_code == _error.value\n                for _error in self._non_strict_error_code\n            )\n            or all(  # unknown errors where we allow loose verification\n                error.error_code != _error.value for _error in DefaultErrorCodes\n            )\n            and status_code in [200, 500]\n        ):\n            return True\n        return False\n\n    def _handle_api_response(self, response: requests.request) -> FriendlyCaptchaResult:\n        \"\"\"Handle the API response and determine the success status.\n\n        Args:\n            response (requests.Response): The API response.\n\n        Returns:\n            FriendlyCaptchaResult: The processed result from the API response.\n        \"\"\"\n        friendly_response, status_code = self._process_response(response)\n\n        was_able_to_verify = status_code == 200\n\n        if was_able_to_verify and friendly_response.error is not None:\n            if (\n                friendly_response.error.error_code\n                == DECODE_RESPONSE_FAILED_INTERNAL_ERROR_CODE\n            ):\n                was_able_to_verify = False\n\n            # and not ((friendly_response.error is None) and friendly_response.error.error_code != \"unknown_error_code\")\n\n        friendly_result = FriendlyCaptchaResult(\n            should_accept=self._is_loose_verification_available(\n                status_code, friendly_response.error\n            ),\n            was_able_to_verify=was_able_to_verify,\n            is_client_error=self._is_client_error(friendly_response.error),\n            data=friendly_response.data,\n            error=friendly_response.error,\n        )\n\n        return friendly_result\n\n    def verify_captcha_response(\n        self, captcha_response: str, timeout: int = 10\n    ) -> FriendlyCaptchaResult:\n        \"\"\"Verify the captcha response using the FriendlyCaptcha API.\n\n        Refer to the official documentation for more details:\n        https://developer.friendlycaptcha.com/docs/api/endpoints/siteverify\n\n        Args:\n            captcha_response (str): The captcha response to verify.\n            timeout (int, optional): The request timeout in seconds. Defaults to 10.\n\n        Returns:\n             FriendlyCaptchaResult: The processed result from the API response.\n        \"\"\"\n        if not isinstance(captcha_response, str):\n            return FriendlyCaptchaResult(\n                should_accept=False,\n                was_able_to_verify=True,\n            )\n\n        response = requests.post(\n            url=self.siteverify_endpoint,\n            json={\"response\": captcha_response, \"sitekey\": self.sitekey},\n            headers={\n                \"Content-Type\": \"application/json\",\n                \"Accept\": \"application/json\",\n                \"X-Api-Key\": self.api_key,\n                \"Frc-Sdk\": f\"friendly-captcha-python@{self._get_current_version()}\",\n            },\n            timeout=timeout,\n        )\n        return self._handle_api_response(response)\n",
+        "integration_tests/__init__.py": "",
+        "integration_tests/test_python_sdk.py": "import requests\nimport pytest\n\nfrom friendly_captcha_client.client import FriendlyCaptchaClient\n\nMOCK_SERVER_URL = \"http://localhost:1090\"\nAPI_ENDPOINT = \"/api/v2/captcha/siteverify\"\nTEST_ENDPOINT = \"/api/v1/tests\"\nHEADERS = {\n    \"Content-Type\": \"application/json\",\n    \"Accept\": \"application/json\",\n    \"X-Frc-Sdk\": \"friendly-captcha-python-sdk@99.99.99\",\n}\n\n\ndef fetch_test_cases_from_server(endpoint: str):\n    \"\"\"Fetch test cases from the mock server.\"\"\"\n    response = requests.get(endpoint)\n\n    if response.status_code != 200:\n        raise Exception(\n            f\"Failed to fetch test cases. Server responded with: {response.status_code}: {response.text}\"\n        )\n\n    return response.json()\n\n\ndef is_mock_server_running(url):\n    \"\"\"Check if the mock server is running.\"\"\"\n    try:\n        response = requests.get(url, timeout=0.5)\n        return response.status_code == 200\n    except requests.ConnectionError:\n        return False\n\n\n@pytest.mark.skipif(\n    not is_mock_server_running(MOCK_SERVER_URL + TEST_ENDPOINT),\n    reason=\"Mock server is not running, skipping integration test.\",\n)\ndef test_python_sdk():\n    test_data = fetch_test_cases_from_server(MOCK_SERVER_URL + TEST_ENDPOINT)\n\n    for test in test_data[\"tests\"]:\n        frc_client = FriendlyCaptchaClient(\n            api_key=\"FRC_APIKEY\",\n            sitekey=\"FRC_SITEKEY\",\n            siteverify_endpoint=f\"{MOCK_SERVER_URL}{API_ENDPOINT}\",\n            strict=bool(test[\"strict\"]),\n        )\n\n        response = frc_client.verify_captcha_response(\n            captcha_response=test[\"response\"],\n            timeout=10,\n        )\n        assert (\n            response.should_accept == test[\"expectation\"][\"should_accept\"]\n        ), f\"Test {test['name']} failed [should accept]!\"\n        assert (\n            response.was_able_to_verify == test[\"expectation\"][\"was_able_to_verify\"]\n        ), f\"Test {test['name']} failed [was able to verify]!\"\n        assert (\n            response.is_client_error == test[\"expectation\"][\"is_client_error\"]\n        ), f\"Test {test['name']} failed [is client error]!\"\n        print(f\"Tests {test['name']} passed!\")\n\n    print(\"All tests passed!\")\n",
+        "tests/__init__.py": "",
+        "tests/conftest.py": "import pytest\n\nfrom friendly_captcha_client.client import FriendlyCaptchaClient\n\nAPI_KEY = \"test_api_key\"\nSITEKEY = \"test_sitekey\"\n\n\n@pytest.fixture\ndef client():\n    return FriendlyCaptchaClient(\n        api_key=API_KEY,\n        sitekey=SITEKEY,\n        siteverify_endpoint=\"http://localhost\",\n        strict=False,\n        verbose=True,\n    )\n\n\n@pytest.fixture\ndef strict_client():\n    return FriendlyCaptchaClient(\n        api_key=API_KEY,\n        sitekey=SITEKEY,\n        siteverify_endpoint=\"http://localhost\",\n        strict=True,\n        verbose=True,\n    )\n",
+        "tests/test_friendly_client.py": "from unittest.mock import Mock, patch\n\nimport pytest\nimport requests_mock\n\nfrom friendly_captcha_client.client import DefaultErrorCodes, FriendlyCaptchaResult\n\n# Mocked responses for different scenarios\nCAPTCHA_RESPONSE = \"test_captcha_response\"\nUNENCODABLE_CAPTCHA_RESPONSE = lambda x: x\nSIMPLY_UNKNOWN_ERROR = {\n    \"success\": False,\n    \"error\": {\n        \"error_code\": \"some unknown error\",\n        \"detail\": \"You forgot to set the X-API-Key header.\",\n    },\n}\n\nEMPTY_SIMPLY_BAD_RESPONSE = \"\"\n\n# Mocked API responses for each error code\nMOCK_RESPONSES = {\n    DefaultErrorCodes.AUTH_REQUIRED: (\n        {\"success\": False, \"error\": {\"error_code\": DefaultErrorCodes.AUTH_REQUIRED}},\n        401,\n    ),\n    DefaultErrorCodes.AUTH_INVALID: (\n        {\"success\": False, \"error\": {\"error_code\": DefaultErrorCodes.AUTH_INVALID}},\n        401,\n    ),\n    DefaultErrorCodes.SITEKEY_INVALID: (\n        {\"success\": False, \"error\": {\"error_code\": DefaultErrorCodes.SITEKEY_INVALID}},\n        400,\n    ),\n    DefaultErrorCodes.RESPONSE_MISSING: (\n        {\"success\": False, \"error\": {\"error_code\": DefaultErrorCodes.RESPONSE_MISSING}},\n        400,\n    ),\n    DefaultErrorCodes.BAD_REQUEST: (\n        {\"success\": False, \"error\": {\"error_code\": DefaultErrorCodes.BAD_REQUEST}},\n        400,\n    ),\n    DefaultErrorCodes.RESPONSE_INVALID: (\n        {\"success\": False, \"error\": {\"error_code\": DefaultErrorCodes.RESPONSE_INVALID}},\n        200,\n    ),\n    DefaultErrorCodes.RESPONSE_TIMEOUT: (\n        {\"success\": False, \"error\": {\"error_code\": DefaultErrorCodes.RESPONSE_TIMEOUT}},\n        200,\n    ),\n    DefaultErrorCodes.RESPONSE_DUPLICATE: (\n        {\n            \"success\": False,\n            \"error\": {\"error_code\": DefaultErrorCodes.RESPONSE_DUPLICATE},\n        },\n        200,\n    ),\n}\n\n\ndef test_shorthand_siteverify_endpoint():\n    from friendly_captcha_client.client import FriendlyCaptchaClient\n\n    # test default\n    client = FriendlyCaptchaClient(\n        api_key=\"FRC_APIKEY\",\n        sitekey=\"FRC_SITE_KEY\",\n    )\n\n    assert (\n        client.siteverify_endpoint\n        == \"https://global.frcapi.com/api/v2/captcha/siteverify\"\n    )\n\n    # test 'eu' shorthand\n    client = FriendlyCaptchaClient(\n        api_key=\"FRC_APIKEY\",\n        sitekey=\"FRC_SITE_KEY\",\n        siteverify_endpoint=\"eu\",\n    )\n\n    assert (\n        client.siteverify_endpoint == \"https://eu.frcapi.com/api/v2/captcha/siteverify\"\n    )\n\n\n# Mock the actual API post request to return the mock response\ndef mock_post_request(*args, **kwargs):\n    json_data = kwargs[\"json\"]\n    error_code = json_data.get(\"response\")\n    if error_code in MOCK_RESPONSES:\n        mock_response = Mock()\n        mock_response.json.return_value = MOCK_RESPONSES[error_code][0]\n        mock_response.status_code = MOCK_RESPONSES[error_code][1]\n        return mock_response\n    return Mock(status_code=200, json=lambda: {\"success\": True})\n\n\ndef test_verify_captcha_response_success(client):\n    with requests_mock.Mocker() as m:\n        m.post(client.siteverify_endpoint, json={\"success\": True})\n        assert client.verify_captcha_response(CAPTCHA_RESPONSE).should_accept is True\n        assert (\n            client.verify_captcha_response(CAPTCHA_RESPONSE).was_able_to_verify is True\n        )\n        assert client.verify_captcha_response(CAPTCHA_RESPONSE).is_client_error is False\n\n\ndef test_verify_captcha_response_failure_with_unknown_error(client):\n    with requests_mock.Mocker() as m:\n        m.post(client.siteverify_endpoint, json=SIMPLY_UNKNOWN_ERROR, status_code=400)\n        assert client.verify_captcha_response(CAPTCHA_RESPONSE).should_accept is False\n        assert (\n            client.verify_captcha_response(CAPTCHA_RESPONSE).was_able_to_verify is False\n        )\n        assert client.verify_captcha_response(CAPTCHA_RESPONSE).is_client_error is False\n\n\ndef test_verify_captcha_response_failure_bad_response_with_200(client):\n    with requests_mock.Mocker() as m:\n        m.post(\n            client.siteverify_endpoint,\n            json=EMPTY_SIMPLY_BAD_RESPONSE,\n            status_code=200,\n        )\n        assert client.verify_captcha_response(CAPTCHA_RESPONSE).should_accept is True\n        assert (\n            client.verify_captcha_response(CAPTCHA_RESPONSE).was_able_to_verify is False\n        )\n        assert client.verify_captcha_response(CAPTCHA_RESPONSE).is_client_error is False\n\n\ndef test_verify_captcha_response_failure_bad_response_with_non_200(client):\n    with requests_mock.Mocker() as m:\n        m.post(\n            client.siteverify_endpoint,\n            json=EMPTY_SIMPLY_BAD_RESPONSE,\n            status_code=400,\n        )\n        assert client.verify_captcha_response(CAPTCHA_RESPONSE).should_accept is False\n        assert (\n            client.verify_captcha_response(CAPTCHA_RESPONSE).was_able_to_verify is False\n        )\n        assert client.verify_captcha_response(CAPTCHA_RESPONSE).is_client_error is False\n\n\ndef test_verify_captcha_response_failure_strict(strict_client):\n    with requests_mock.Mocker() as m:\n        m.post(strict_client.siteverify_endpoint, json=SIMPLY_UNKNOWN_ERROR)\n        assert (\n            strict_client.verify_captcha_response(CAPTCHA_RESPONSE).should_accept\n            is False\n        )\n        assert (\n            strict_client.verify_captcha_response(CAPTCHA_RESPONSE).was_able_to_verify\n            is True\n        )\n        assert (\n            strict_client.verify_captcha_response(CAPTCHA_RESPONSE).is_client_error\n            is False\n        )\n\n\ndef test_unencodable_captcha_response(client):\n    assert (\n        client.verify_captcha_response(UNENCODABLE_CAPTCHA_RESPONSE).should_accept\n        is False\n    )\n    assert (\n        client.verify_captcha_response(UNENCODABLE_CAPTCHA_RESPONSE).was_able_to_verify\n        is True\n    )\n    assert (\n        client.verify_captcha_response(UNENCODABLE_CAPTCHA_RESPONSE).is_client_error\n        is False\n    )\n\n\n# Data-driven test using pytest's parametrize\n@pytest.mark.parametrize(\n    \"error_code,expected_should_accept,expected_was_able_to_verify\",\n    [\n        (DefaultErrorCodes.AUTH_REQUIRED, True, False),\n        (DefaultErrorCodes.AUTH_INVALID, True, False),\n        (DefaultErrorCodes.SITEKEY_INVALID, True, False),\n        (DefaultErrorCodes.RESPONSE_MISSING, True, False),\n        (DefaultErrorCodes.BAD_REQUEST, True, False),\n        (DefaultErrorCodes.RESPONSE_INVALID, False, True),\n        (DefaultErrorCodes.RESPONSE_TIMEOUT, False, True),\n        (DefaultErrorCodes.RESPONSE_DUPLICATE, False, True),\n    ],\n)\ndef test_verify_captcha_response_errors(\n    error_code, expected_should_accept, expected_was_able_to_verify, client\n):\n    with patch(\"requests.post\", side_effect=mock_post_request):\n        result: FriendlyCaptchaResult = client.verify_captcha_response(error_code)\n        assert result.should_accept == expected_should_accept\n        assert result.was_able_to_verify == expected_was_able_to_verify\n\n\n# Data-driven test using pytest's parametrize\n@pytest.mark.parametrize(\n    \"error_code,expected_should_accept,expected_was_able_to_verify\",\n    [\n        (DefaultErrorCodes.AUTH_REQUIRED, False, False),\n        (DefaultErrorCodes.AUTH_INVALID, False, False),\n        (DefaultErrorCodes.SITEKEY_INVALID, False, False),\n        (DefaultErrorCodes.RESPONSE_MISSING, False, False),\n        (DefaultErrorCodes.BAD_REQUEST, False, False),\n        (DefaultErrorCodes.RESPONSE_INVALID, False, True),\n        (DefaultErrorCodes.RESPONSE_TIMEOUT, False, True),\n        (DefaultErrorCodes.RESPONSE_DUPLICATE, False, True),\n    ],\n)\ndef test_verify_captcha_response_errors_strict(\n    error_code, expected_should_accept, expected_was_able_to_verify, strict_client\n):\n    with patch(\"requests.post\", side_effect=mock_post_request):\n        result: FriendlyCaptchaResult = strict_client.verify_captcha_response(\n            error_code\n        )\n        assert result.should_accept == expected_should_accept\n        assert result.was_able_to_verify == expected_was_able_to_verify\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "FriendlyCaptcha/friendly-captcha-python",
+  "repository_url": "https://github.com/FriendlyCaptcha/friendly-captcha-python",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires = [\"poetry-core>=1.0.0\"]\nbuild-backend = \"poetry.core.masonry.api\"\n\n[tool.poetry]\nname = \"friendly-captcha-client\"\nversion = \"0.0.3\"\ndescription = \"A client for Friendly Captcha.\"\nauthors = [\n    \"Antal Nagy <dev@friendlycaptcha.com>\",\n    \"Friendly Captcha GmbH <dev@friendlycaptcha.com>\"\n]\nreadme = \"README.md\"\nhomepage = \"https://developer.friendlycaptcha.com/\"\nrepository = \"https://github.com/FriendlyCaptcha/friendly-captcha-python\"\nkeywords = [\"Friendly Captcha Client\", \"Captcha\"]\n\n[tool.poetry.dependencies]\npython = \"^3.6\"\nrequests = \"2.31.0\"\npydantic = \"2.1.1\"\n\n[tool.poetry.dev-dependencies]\npytest = \"7.4.0\"\nrequests-mock = \"1.11.0\"\n",
+      "pytest.ini": "[pytest]\ntestpaths = tests",
+      "requirements-dev.txt": "requests-mock==1.11.0\npytest==7.4.2",
+      "requirements.txt": "requests==2.31.0\npydantic==2.1.1"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires = [\"poetry-core>=1.0.0\"]\nbuild-backend = \"poetry.core.masonry.api\"\n\n[tool.poetry]\nname = \"friendly-captcha-client\"\nversion = \"0.0.3\"\ndescription = \"A client for Friendly Captcha.\"\nauthors = [\n    \"Antal Nagy <dev@friendlycaptcha.com>\",\n    \"Friendly Captcha GmbH <dev@friendlycaptcha.com>\"\n]\nreadme = \"README.md\"\nhomepage = \"https://developer.friendlycaptcha.com/\"\nrepository = \"https://github.com/FriendlyCaptcha/friendly-captcha-python\"\nkeywords = [\"Friendly Captcha Client\", \"Captcha\"]\n\n[tool.poetry.dependencies]\npython = \"^3.6\"\nrequests = \"2.31.0\"\npydantic = \"2.1.1\"\n\n[tool.poetry.dev-dependencies]\npytest = \"7.4.0\"\nrequests-mock = \"1.11.0\"\n",
+      "pytest.ini": "[pytest]\ntestpaths = tests",
+      "requirements-dev.txt": "requests-mock==1.11.0\npytest==7.4.2",
+      "requirements.txt": "requests==2.31.0\npydantic==2.1.1"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA5MTI4ZjI5M2Q4ZmM1M2FjZDZhMjUzZTY1ZDAzZTdkZjY1NzM3MTA2CnBhcmVudCAxOWFkZGIwMWZhMjdlZjQ5OTI2MjBhYmY1YjJjZjI0YjU0NmM4ZWU5CmF1dGhvciBSb2sgU3XFoW5payA8cm9rQGZyaWVuZGx5Y2FwdGNoYS5jb20+IDE3MTU3MDE0MzAgKzAyMDAKY29tbWl0dGVyIEdpdEh1YiA8bm9yZXBseUBnaXRodWIuY29tPiAxNzE1NzAxNDMwICswMjAwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiB3c0ZjQkFBQkNBQVFCUUptUTRhMkNSQzFhUTd1dTVVaGxBQUF2T0VRQUtKUGRiYnAvNDk1cC8rUjllaFNPUURHCiBoRWFQYVpsRGNabVR1eFYvM2t5emhuYXF6T21ENkVucDRaVlNoNjFiRjI4b1ZRdTQ0SGozVFlVQjJnanpoSWt1CiBxV2cyclJZVVp5MG4yMW9YTUhVd1dPZ0tsUWZpU2oyNzR4cVpUQXBpcTBJTU5nNEYyblVoRlRjdkJhWUExbk9aCiBHS28wUzMvZTBXQ2wyTkM5R0Yya3BnR0tnbUVqMjFEOHE2eDFZeWthaFBpRUdleTlyVVREb0dlLzdRSHZ5R2cyCiBQRjhiK09GaFRzbmZJdm9pZG1jVmp5UHZxa2dNWnRieVI2dzdaQjhwbm5xby9oTkExcm91K0VhaTA1UC9LeEo4CiBPSWJPd29QMExwSjRpeDdrR0JOeldwUUFKSWwvY2t2Y05SZkNiN0hlUld3VEt5U0tZSzJwRGVxSlFwd3I0YWo1CiBKckFEQzRVOEdGcE11R2ErV0ZwSS9DTS9yc2RlY2hZNTNBNVl3bERSczdlcFhPVXU1VS9GTVFQc01LVmpwWENaCiBPWFpRd0FSaSt4WGNiNnJJMGVxTHJlV2dZNE56bWRoVDRnRmZ5QWRZOWNFbGp1REdnUG1yclhpUlFCUFRTekVLCiBqdEZWKy93TTVrQ2J6SjJGRDRPcWFKTEsrQW95Wk5GODlaWDJCdXpuTVl2NVJzdG1ET29reFdzN3dhaWRybVhrCiB2c3NjbjRHSmp6SFkzWko4WktjTmtDL2dUa2dLOVlnMDc4bnBhQ0ZwVm1MUi9BU1ErWDAzOU9qbnk3SlNKZWdCCiAyazZOc3B5b1JGbG1XVU1HTHdYdmVMWmNEZ1JLNWpLemgrK3pGYnBMWTlHQ0FDV1Boa1BSVWxhcHdmVHA0WlBCCiBYNENDQXc1akMwbHhCVUE3U2RZSAogPUxnRTcKIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQogCgpIYW5kbGUgZGVmYXVsdCBzaXRldmVyaWZ5X2VuZHBvaW50IGJldHRlciAoIzEyKQoKKiBoYW5kbGUgZGVmYXVsdCBzaXRldmVyaWZ5X2VuZHBvaW50IGJldHRlcg0KDQoqIFVwZGF0ZSBmcmllbmRseV9jYXB0Y2hhX2NsaWVudC9jbGllbnQucHkNCg0KQ28tYXV0aG9yZWQtYnk6IEd1aWRvIFp1aWRob2YgPG1lQGd1aWRvLmlvPg0KDQotLS0tLS0tLS0NCg0KQ28tYXV0aG9yZWQtYnk6IEd1aWRvIFp1aWRob2YgPG1lQGd1aWRvLmlvPg==",
+      "receipt": {
+        "commit": {
+          "message": "Handle default siteverify_endpoint better (#12)\n\n* handle default siteverify_endpoint better\r\n\r\n* Update friendly_captcha_client/client.py\r\n\r\nCo-authored-by: Guido Zuidhof <me@guido.io>\r\n\r\n---------\r\n\r\nCo-authored-by: Guido Zuidhof <me@guido.io>",
+          "parents": [
+            {
+              "sha": "19addb01fa27ef4992620abf5b2cf24b546c8ee9"
+            }
+          ],
+          "sha": "cb884557fc345b5f8c536f06c93340638491b694",
+          "tree": {
+            "sha": "9128f293d8fc53acd6a253e65d03e7df65737106"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "83ebc33738edf6676ae5e46a00aad21739afbe29717dbfdb257ff077c0560d80",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2023 Friendly Captcha\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "example/main.py": "7fac511cd14da2e94f51636ac03594dde4b4125e4b5f233089c9428a0ca3ade2",
+          "friendly_captcha_client/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "friendly_captcha_client/client.py": "a94fa2661c4c25ddbad64f1d07134ca04576818fe2fdf8a90d380a5b9753eab1",
+          "integration_tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "integration_tests/test_python_sdk.py": "1ca04a8a1c3f720f857d27d04f74c4fdad773006c7a1b1bf7d0c04a8adf72bae",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/conftest.py": "a0e773ed913fc44d7fbaeba6ba8c98383ec75e168be85b7aaad535a6a68c4dc5",
+          "tests/test_friendly_client.py": "73b8eacc4e5f01b44ed219d9a5073a6b75b621407d698197d580eb70849ded63"
+        },
+        "tree": {
+          "sha": "9128f293d8fc53acd6a253e65d03e7df65737106",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "8cfcc1765c69ab08eb61b6d0c971e8d24405870e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "bb7a536270cffee95c81d96e08726b87952f1e1b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/integration.yml",
+              "sha": "82e86749cba3abacfd1b72dc71399a20008afc05",
+              "size": 1116,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish.yml",
+              "sha": "3c8f485864e30d7324c04922a7fc764f5fbbd733",
+              "size": 1130,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/unit.yml",
+              "sha": "82771fd6784417a3626478ca7d548cff39125839",
+              "size": 646,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "68bc17f9ff2104a9d7b6777058bb4c343ca72609",
+              "size": 3078,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "5046031576216b195c0f53348a806fa71e9aa002",
+              "size": 1073,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "9a87cc9d78642b9ee837c1709d171c97cd43934a",
+              "size": 3861,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "example",
+              "sha": "38c960213f180365787a099cde7f637987acd8db",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "example/README.md",
+              "sha": "0057594fe1cffd4233a99e2eeedd2fc3f276a146",
+              "size": 1067,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "example/main.py",
+              "sha": "5d6968ad0a8d56529c9ddf308f7bab27afd8cef5",
+              "size": 3098,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "example/requirements.txt",
+              "sha": "c080d91edb560040390d6c8eaf8d5845c6b7d089",
+              "size": 102,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "example/templates",
+              "sha": "60a7deb2e24cfcc1d4eec4fc8722f64a239d6ab2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "example/templates/demo.html",
+              "sha": "00ca762bdedcda57bf1924a6e706437685e869bf",
+              "size": 2172,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "friendly_captcha_client",
+              "sha": "789f52e7226d31f06de3a856e0c05ab783cb53ec",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "friendly_captcha_client/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "friendly_captcha_client/client.py",
+              "sha": "d739e3bde87973b710c6dd4269f1fe085a016fd3",
+              "size": 9877,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "integration_tests",
+              "sha": "57fc3e59b87eef6bcf83ad728936e7d7a985a891",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "integration_tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "integration_tests/test_python_sdk.py",
+              "sha": "64f9d15b381a0c48647e5fb6950165dbcb797e32",
+              "size": 2162,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "74313022c7e68d2ace4a44fc022251a473cbe296",
+              "size": 670,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest.ini",
+              "sha": "de19c9f0b7133138e09e72785b1c56cefae528ee",
+              "size": 26,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-dev.txt",
+              "sha": "239a6a661a863dd18f2d7e9e79bd533f2d8f9226",
+              "size": 35,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "19a59001ae67217eccf3138a12f88d5168e16124",
+              "size": 32,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "4642c67377ee9f64af3372ab85d38352577f63a8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "4adb9460ba227f4ecf2eecb63ae3070c669a03c5",
+              "size": 565,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_friendly_client.py",
+              "sha": "c157f3c6b30933a9fdd5deb6543902c169a5208b",
+              "size": 7993,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBiZDY2OGQ3M2U3ZTUyM2YyY2ZkMGQ4YWNhMDJiMGY4MDQ4MGY0YmIxCnBhcmVudCBjYjg4NDU1N2ZjMzQ1YjVmOGM1MzZmMDZjOTMzNDA2Mzg0OTFiNjk0CnBhcmVudCBkODAyYjhjNzg4OTM2Mjc5MGJlOTBjOGQzYTE1YjYzYmNlZDk5YTBiCmF1dGhvciBHdWlkbyBadWlkaG9mIDxtZUBndWlkby5pbz4gMTcyOTUyMTI0MCArMDIwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE3Mjk1MjEyNDAgKzAyMDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzRmNCQUFCQ0FBUUJRSm5GbVpZQ1JDMWFRN3V1NVVobEFBQWkvRVFBSUs0ZFpWNG51V2QvREdFQTBPc1oxSkIKIEE1TDA3U1VScHR1NGNGVjJFWC9MT2UrWjRwenBIdFBYQXlnNFJOWWdKdkJFTnRJWWlnM1NRS1JrdTErL2htMzAKIEp0Z3dZcXlwbGhUZ0R3YmEwUldNWVJBNDhXRVFWTUZXOEZUbXdqd1p1VlE1K211N3E5MU9MdThHVHRsOUw3akwKIG8zNnNGczM3R1JMMS9ZbzQ1amk2ZVkwVWJHUlE2eDBUQkxLUXorNFFFR3lQTTI1VmRxRUxGTkVsMHJ1NlA5ZWYKIERWVFBxTHN6cmJDVEpZL3dWSzcvbWs0T0NaakRuMHo1UGFmSU9xMzFXaytQL1ZJVjFVbHVsN2xtelFSQTBiTTkKIHQ4YVlqa2trbkhqaGZNY2t6ZHF5SXZ6R1h0R1Q5T0xZbjBWcUFERmNtaGVKVXpyWlVFVDJFSWw2UW9lck9VZHkKIDBYYXFmUGFLSytKSy8wZi9iKzA0WEptR090NS84aDZFMWhxK0xFWFVVMk5NWXZTZEtJbHl5cFlMRGxWSnFQbmcKIDJwZFdaM2s3Z1RNaFNFT0RnOUFKMWYrMTM2dU1xOEIvNTgwVTJTUG91UkJIeXdDU1ZqaWZDRWJhWDUvVE56S0kKIEQ1RWhEZlk3TVdoYk5rdFZ5R3EzRDhkZzVFamgzSndENkxaR2hURCtRU1RIc09vK09tUU1WN2QvS2hEcGlGdjcKIEl4amxkbTBQbnFTSU9Ec1lST3dmMGFCL3VtTzhzazltQnh1LzFRdFphNjZGUmk3b2kzdEgwNVQxbk5qV0Jzcm4KIFQ4YUQzbGVMT0tzdy80Q0VNYUtYdW9SM3lacFZTYmhXV2JXMTFIeWVKenZOeVAwSHpMbElHbDdEd0NBcW5XT1oKIGZBNUZhc2pKZlp0TUJWNkVzQXh4CiA9YTlwRgogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCiAKCk1lcmdlIHB1bGwgcmVxdWVzdCAjMTMgZnJvbSBGcmllbmRseUNhcHRjaGEvdXBkYXRlLWZyYy1zZGstaGVhZGVyCgpVcGRhdGUgYGZyYy1zZGtgIGhlYWRlcg==",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #13 from FriendlyCaptcha/update-frc-sdk-header\n\nUpdate `frc-sdk` header",
+          "parents": [
+            {
+              "sha": "cb884557fc345b5f8c536f06c93340638491b694"
+            },
+            {
+              "sha": "d802b8c7889362790be90c8d3a15b63bced99a0b"
+            }
+          ],
+          "sha": "fe0f1b3f20b6c5a9b65092551419cb3c82721def",
+          "tree": {
+            "sha": "bd668d73e7e523f2cfd0d8aca02b0f80480f4bb1"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "83ebc33738edf6676ae5e46a00aad21739afbe29717dbfdb257ff077c0560d80",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2023 Friendly Captcha\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "example/main.py": "7fac511cd14da2e94f51636ac03594dde4b4125e4b5f233089c9428a0ca3ade2",
+          "friendly_captcha_client/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "friendly_captcha_client/client.py": "f1bbe0c6ad69ef33a7666d742005fdc227fa32a44b015d3c6b6a4aea2469c0f5",
+          "integration_tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "integration_tests/test_python_sdk.py": "1ca04a8a1c3f720f857d27d04f74c4fdad773006c7a1b1bf7d0c04a8adf72bae",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/conftest.py": "a0e773ed913fc44d7fbaeba6ba8c98383ec75e168be85b7aaad535a6a68c4dc5",
+          "tests/test_friendly_client.py": "73b8eacc4e5f01b44ed219d9a5073a6b75b621407d698197d580eb70849ded63"
+        },
+        "tree": {
+          "sha": "bd668d73e7e523f2cfd0d8aca02b0f80480f4bb1",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "8cfcc1765c69ab08eb61b6d0c971e8d24405870e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "bb7a536270cffee95c81d96e08726b87952f1e1b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/integration.yml",
+              "sha": "82e86749cba3abacfd1b72dc71399a20008afc05",
+              "size": 1116,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish.yml",
+              "sha": "3c8f485864e30d7324c04922a7fc764f5fbbd733",
+              "size": 1130,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/unit.yml",
+              "sha": "82771fd6784417a3626478ca7d548cff39125839",
+              "size": 646,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "68bc17f9ff2104a9d7b6777058bb4c343ca72609",
+              "size": 3078,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "5046031576216b195c0f53348a806fa71e9aa002",
+              "size": 1073,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "9a87cc9d78642b9ee837c1709d171c97cd43934a",
+              "size": 3861,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "example",
+              "sha": "b9419dd962c32206cf610333b8a409b1840036a9",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "example/README.md",
+              "sha": "0057594fe1cffd4233a99e2eeedd2fc3f276a146",
+              "size": 1067,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "example/main.py",
+              "sha": "5d6968ad0a8d56529c9ddf308f7bab27afd8cef5",
+              "size": 3098,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "example/requirements.txt",
+              "sha": "c080d91edb560040390d6c8eaf8d5845c6b7d089",
+              "size": 102,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "example/templates",
+              "sha": "a03cabe488e2feb3f968d20471c3911734c35200",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "example/templates/demo.html",
+              "sha": "8559e0a3e160221f1b1bd1f341370dd1cb778569",
+              "size": 2172,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "friendly_captcha_client",
+              "sha": "f32f96bc793bd24facccbaf0e9c88373eb44572a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "friendly_captcha_client/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "friendly_captcha_client/client.py",
+              "sha": "d5d0d3a9ff0457cff2514ef7795ffd931a255c24",
+              "size": 9871,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "integration_tests",
+              "sha": "57fc3e59b87eef6bcf83ad728936e7d7a985a891",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "integration_tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "integration_tests/test_python_sdk.py",
+              "sha": "64f9d15b381a0c48647e5fb6950165dbcb797e32",
+              "size": 2162,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "74313022c7e68d2ace4a44fc022251a473cbe296",
+              "size": 670,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest.ini",
+              "sha": "de19c9f0b7133138e09e72785b1c56cefae528ee",
+              "size": 26,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements-dev.txt",
+              "sha": "239a6a661a863dd18f2d7e9e79bd533f2d8f9226",
+              "size": 35,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "19a59001ae67217eccf3138a12f88d5168e16124",
+              "size": 32,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "4642c67377ee9f64af3372ab85d38352577f63a8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "4adb9460ba227f4ecf2eecb63ae3070c669a03c5",
+              "size": 565,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_friendly_client.py",
+              "sha": "c157f3c6b30933a9fdd5deb6543902c169a5208b",
+              "size": 7993,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

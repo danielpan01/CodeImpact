@@ -19,6 +19,13 @@ export const states = [
   "comparison-atlas-source",
   "comparison-atlas-miss",
   "comparison-atlas-start",
+  "comparison-horizon-recovered",
+  "comparison-horizon-bypass",
+  "comparison-horizon-plugin",
+  "comparison-horizon-empty",
+  "comparison-collision",
+  "refine",
+  "checklist",
   "comparison-source",
   "trace-review",
   "trace-assumptions",
@@ -84,6 +91,45 @@ export async function renderState(page: Page, state: State, theme: Theme) {
     });
     await page.goto("/?compare");
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    if (state === "comparison-collision") {
+      await page.getByRole("button", { name: "Inspect collision" }).click();
+      await expect(page.getByRole("dialog")).toContainText(
+        "Horizon keeps the fallback",
+      );
+      return { release: () => {} };
+    }
+    if (state === "comparison-horizon-empty") {
+      await page.getByRole("button", { name: "Investigate misses" }).click();
+      await page.locator(".horizon-questions summary").click();
+      await expect(page.locator(".horizon-questions li")).toHaveCount(2);
+      await expect(page.locator(".horizon-questions")).toContainText(
+        "mimicbot/cli.py",
+      );
+      return { release: () => {} };
+    }
+    if (
+      state === "comparison-horizon-recovered" ||
+      state === "comparison-horizon-bypass" ||
+      state === "comparison-horizon-plugin"
+    ) {
+      const [name, filter] =
+        state === "comparison-horizon-recovered"
+          ? ["Trace callable", "recovered"]
+          : state === "comparison-horizon-bypass"
+            ? ["Check withdrawals", "removed"]
+            : ["Inspect plugin", "conditional"];
+      await page.getByRole("button", { name, exact: true }).click();
+      await page.getByLabel("Show tests").selectOption(filter);
+      await page.locator(".atlas-row").first().click();
+      await expect(page.locator(".atlas-terminal")).toBeVisible();
+      if (filter === "removed")
+        await page.locator(".horizon-cut summary").click();
+      if (filter === "conditional")
+        await expect(page.locator(".atlas-detail")).toContainText(
+          "pytest-installed-v1",
+        );
+      return { release: () => {} };
+    }
     if (state === "comparison-atlas-start") {
       await expect(
         page.getByRole("button", { name: "Investigate rates" }),
@@ -288,7 +334,12 @@ export async function renderState(page: Page, state: State, theme: Theme) {
     await expect(page.locator(".test-row")).toHaveCount(1);
     await expect(page.locator(".results-bar")).toContainText("2 hidden");
   }
-  if (state === "review-plan") {
+  if (state === "refine") {
+    await page.getByRole("button", { name: "Refine tests" }).click();
+    await page.getByLabel("Group results").selectOption("target");
+    await expect(page.getByRole("dialog")).toContainText("Download manifest");
+  }
+  if (state === "review-plan" || state === "checklist") {
     await page
       .getByRole("button", { name: "Review plan", exact: true })
       .click();
@@ -298,6 +349,16 @@ export async function renderState(page: Page, state: State, theme: Theme) {
     await plan.getByRole("button", { name: "Flag follow-up" }).click();
     await plan.getByLabel("Review status").selectOption("all");
     await expect(plan.getByRole("status")).toHaveText("1 of 3 reviewed");
+    await expect(plan.locator(".review-plan-footer")).toContainText(
+      "Decisions are saved",
+    );
+    await expect(
+      plan.locator('.review-plan-list [aria-pressed="true"]'),
+    ).toContainText("test_checkout");
+    if (state === "checklist") {
+      await plan.getByText("Review checklist", { exact: true }).click();
+      await plan.getByRole("checkbox").first().check();
+    }
   }
   if (["tests", "evidence", "map", "changes"].includes(state)) {
     await page
@@ -384,11 +445,19 @@ export async function settle(page: Page) {
       const current = JSON.stringify(
         [
           ...document.querySelectorAll(
-            "main, .explorer-layout, .react-flow__viewport, .react-flow__node, .diagnostics, dialog[open], .review-plan-summary > *, .review-plan-progress p",
+            "main, .explorer-layout, .react-flow__viewport, .react-flow__node, .diagnostics, dialog[open], .review-plan-summary > *, .review-plan-progress p, .review-plan-footer, .review-plan-list, .review-plan-evidence",
           ),
         ].map((el) => {
           const r = el.getBoundingClientRect();
-          return [r.x, r.y, r.width, r.height, getComputedStyle(el).transform];
+          return [
+            r.x,
+            r.y,
+            r.width,
+            r.height,
+            el.scrollTop,
+            el.scrollHeight,
+            getComputedStyle(el).transform,
+          ];
         }),
       );
       equal = current === previous ? equal + 1 : 0;
