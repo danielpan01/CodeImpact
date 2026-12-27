@@ -1,5 +1,75 @@
 # Validation record
 
+## Horizon v1 · milestones 82–84
+
+**Selection remains offline.** The [Horizon study](../datasets/horizon-v1/README.md)
+addresses a child-package collision, fixture and decorator delivery,
+argument rejection and conditional pytest activation. It also adds a
+local review workflow. The production analyzer, public report format,
+stable IDs and ranking are unchanged.
+
+### Preservation and first prospective result
+
+The [starting inventory](../datasets/horizon-v1/baseline.json) records
+1,239 file hashes, main at `64f5d03` and 160 pending Atlas paths.
+During this work Atlas was committed as `b95e8bc` and merged through
+[PR #179](https://github.com/danielpan01/CodeImpact/pull/179)
+as `0a2680b`. Both commits have the same tree. The
+[PR checks](https://github.com/danielpan01/CodeImpact/actions/runs/52144235827)
+and [main run](https://github.com/danielpan01/CodeImpact/actions/runs/52153699337)
+passed for Atlas. The Horizon results below come from local runs.
+See [Quality checks](https://github.com/danielpan01/CodeImpact/actions/workflows/ci.yml)
+for hosted results by commit.
+
+* On all 483 earlier changes, unchanged TP/FP/FN were 1,141/665/85
+  for Atlas and 1,148/649/78 for Horizon source. The corresponding
+  conditional projections were 1,181/665/45 and 1,209/649/17. These are
+  development results. The [16 withdrawals](../datasets/horizon-v1/WITHDRAWALS.md)
+  and [28 additions](../datasets/horizon-v1/CHANGES.md) have bilateral
+  evidence under stated assumptions.
+* Of 26 independently drafted prospective source reviews, one project
+  had an [unsupported layout](../datasets/horizon-v1/INTERRUPTION.md).
+  Two agents reviewed every definition before prediction. Human review
+  is pending. All 34 orders tied on the 25 common projects, with 87 TP,
+  45 FP, 32 FN, 103 TN and three uncertain picks among 282 unchanged
+  definitions. The [first observation](../datasets/horizon-v1/fresh-first.json)
+  remains fixed. Review disagreements change absolute precision and recall.
+  They do not change the absence of prospective gain.
+* An [independent review](../datasets/horizon-v1/REVIEW.md) identified
+  two invalid withdrawals and an unsupported positive on authored inputs.
+  The separate release probe reproduces those false premises. The
+  [component decisions](../datasets/horizon-v1/DECISIONS.md) distinguish
+  this veto from reproducibility, historical protections and workflow readiness.
+
+### Local software checks
+
+`make check-fast` including Horizon passed 3,302 tests with six warnings,
+then the authored and fixed-budget evaluations. `make check` passed
+8,003 tests with one platform skip, 120 warnings and
+92% production-package statement coverage, then built the web bundle.
+The skipped address-space case passed on Linux ARM64. All 100 earlier
+evaluation and audit targets and all ten Atlas targets passed.
+`make verify-pilot` passed on the rebuilt application. Native browser
+checks passed 538 tests in five profiles. All 32 visual comparisons
+and 136 accessibility checks passed after fixing an obscured phone
+action. [Fifty incomplete contrast checks](DASHBOARD_REVIEW.md#horizon-contrast-review)
+remain for manual review. Python and TypeScript verified
+11,076 Semantic, 3,632 Lifecycle, 2,898 Atlas and 3,048 Horizon
+comparisons. See [the check ledger](../datasets/horizon-v1/CHECKS.md)
+for commands, historical hashes and exact limitations,
+[browser checks](DASHBOARD_REVIEW.md#horizon-review-guide) for the
+visual and accessibility results and [the performance study](../datasets/horizon-v1/PERFORMANCE.md)
+for cold analysis, validation costs and resource gates. Green software
+checks do not authorize a recommendation change.
+
+All eight Horizon reconstruction modes reproduced the seven analytical
+pins. The worst cold median increases against 15 reference engines
+were 22.257% for python-aioretry, 19.853% for Riprova and 1.153% for
+Traitlets, with at most 4.234 MiB extra maximum RSS. The first trial
+passed all resource checks. Riprova had only 0.256 ms of median headroom.
+The lack of a strict fresh gain, zero replicated benefits and the
+independent safety veto keep selection offline.
+
 ## Atlas v1 · local verification
 
 **Decision — offline only.** [Atlas](../datasets/atlas-v1/README.md)

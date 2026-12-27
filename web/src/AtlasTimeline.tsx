@@ -15,7 +15,7 @@ function location({ symbol, site: [line, , end] }: Step) {
 
 // Python AST offsets address UTF-8 bytes. Preserve indentation and display
 // only the first recorded line of a multiline site, never inferred source.
-function Excerpt({ step }: { step: Step }) {
+export function Excerpt({ step }: { step: Step }) {
   const {
     snippet,
     site: [line, start, end, stop],
@@ -24,8 +24,11 @@ function Excerpt({ step }: { step: Step }) {
   if (start === null || stop === null) return <>{snippet}</>;
   const bytes = new TextEncoder().encode(snippet);
   const edge = line === end ? stop : bytes.length;
+  // Each slice comes from the middle of source. A leading U+FEFF inside
+  // the slice is literal data rather than a file-level byte order mark.
+  const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
   const decode = (i: number, j?: number) =>
-    new TextDecoder().decode(bytes.subarray(i, j));
+    decoder.decode(bytes.subarray(i, j));
   return (
     <>
       {decode(0, start)}
@@ -100,7 +103,9 @@ export function AtlasTimeline({ proof }: { proof: AtlasProof }) {
   const title = (step: Step) =>
     step.phase === "operation" && bypass
       ? "Bypassed expression"
-      : phases[step.phase];
+      : step.phase === "storage" && proof.kind === "callable"
+        ? "Stored value"
+        : phases[step.phase];
   const name = useId();
   useLayoutEffect(() => {
     // Keep the file, identifiers and search terms out of URLs and history.

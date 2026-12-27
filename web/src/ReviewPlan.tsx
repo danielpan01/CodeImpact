@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { CopyButton, ReviewChecklist } from "./ReviewTools";
 import { Icon } from "./Icon";
 import {
   decisionAt,
@@ -22,9 +23,13 @@ type Filter = "all" | ReviewStatus;
 export function ReviewPlan({
   report,
   onInspect,
+  onProgress,
+  disabled,
 }: {
   report: Report;
   onInspect: (id: string) => void;
+  onProgress: (decisions: ReviewDecisions) => void;
+  disabled: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
@@ -54,7 +59,7 @@ export function ReviewPlan({
     };
     if (key && storage === "saved") {
       window.addEventListener("storage", handleStorage);
-    } else if (open && storage === "loading")
+    } else if (storage === "loading")
       reviewKey(report)
         .then((digest) => {
           if (!current) return;
@@ -69,7 +74,10 @@ export function ReviewPlan({
       current = false;
       window.removeEventListener("storage", handleStorage);
     };
-  }, [key, open, recommendations.length, report, storage]);
+  }, [key, recommendations.length, report, storage]);
+  useEffect(() => {
+    if (storage !== "loading") onProgress(decisions);
+  }, [decisions, storage, onProgress]);
 
   useEffect(() => {
     if (open && !dialog.current?.open) {
@@ -123,6 +131,7 @@ export function ReviewPlan({
         className="secondary review-plan-trigger"
         aria-haspopup="dialog"
         aria-label="Review plan"
+        disabled={disabled}
         ref={launcher}
         onClick={() => setOpen(true)}
       >
@@ -289,6 +298,11 @@ export function ReviewPlan({
                       </li>
                     ))}
                   </ol>
+                  <ReviewChecklist
+                    key={focused.index}
+                    report={report}
+                    test={focused.test}
+                  />
                   <div className="review-plan-decision">
                     <button
                       className="primary"
@@ -345,6 +359,12 @@ export function ReviewPlan({
                     : "Loading saved decisions…"}
                 <span> Keep the full suite as your merge gate.</span>
               </p>
+              <CopyButton
+                key={JSON.stringify(decisions)}
+                label="Copy Markdown"
+                disabled={storage === "loading"}
+                read={() => reviewMarkdown(report, decisions)}
+              />
               <button
                 className="secondary"
                 disabled={storage === "loading"}

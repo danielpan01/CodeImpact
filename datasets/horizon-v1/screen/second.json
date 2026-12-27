@@ -1,0 +1,1285 @@
+{
+  "author": "Codex, Horizon source reviewer B",
+  "blind_sha256": "7b8c584f20cd5222df22ce8a6dc6d308a5163502760d26a6294551f3dc226e32",
+  "cases": {
+    "horizon_001": {
+      "tests/test_calculator.py::test_calculate_mbti_type": {
+        "label": "unaffected",
+        "rationale": "Lines 4-34. Empty package initializer and no fixtures. Import at 2 and arithmetic on supplied answers in calculator.py bypass question loading."
+      },
+      "tests/test_calculator.py::test_calculate_mbti_type_mixed": {
+        "label": "unaffected",
+        "rationale": "Lines 36-66. Empty package initializer and no fixtures. Import at 2 and arithmetic on supplied answers in calculator.py bypass question loading."
+      },
+      "tests/test_questions.py::test_load_questions_quick_en": {
+        "label": "affected",
+        "rationale": "Lines 19-30. Empty package initializer and no fixtures. Import at 4 initializes Translator from the supplied zh.json (core.py 36-44). Quick selects questions.py 13 before file access at 18."
+      },
+      "tests/test_questions.py::test_load_questions_quick_zh": {
+        "label": "affected",
+        "rationale": "Lines 6-17. Empty package initializer and no fixtures. Import at 4 initializes Translator from the supplied zh.json (core.py 36-44). Quick selects questions.py 13 before file access at 18."
+      },
+      "tests/test_questions.py::test_load_questions_standard_en": {
+        "label": "affected",
+        "rationale": "Lines 45-56. Empty package initializer and no fixtures. Import at 4 initializes Translator from the supplied zh.json (core.py 36-44). Standard takes the other changed filename at questions.py 15 before file access."
+      },
+      "tests/test_questions.py::test_load_questions_standard_zh": {
+        "label": "affected",
+        "rationale": "Lines 32-43. Empty package initializer and no fixtures. Import at 4 initializes Translator from the supplied zh.json (core.py 36-44). Standard takes the other changed filename at questions.py 15 before file access."
+      },
+      "tests/test_results.py::test_display_results_en": {
+        "label": "unaffected",
+        "rationale": "Lines 43-76. Empty package initializer and no fixtures. Imports at 5-6 and output routines in results.py 5-89 use supplied results without load_questions."
+      },
+      "tests/test_results.py::test_display_results_zh": {
+        "label": "unaffected",
+        "rationale": "Lines 8-41. Empty package initializer and no fixtures. Imports at 5-6 and output routines in results.py 5-89 use supplied results without load_questions."
+      },
+      "tests/test_results.py::test_save_results": {
+        "label": "unaffected",
+        "rationale": "Lines 78-117. Empty package initializer and no fixtures. Imports at 5-6 and output routines in results.py 5-89 use supplied results without load_questions."
+      }
+    },
+    "horizon_005": {
+      "test/test_ops.py::test_fuzzy_join_datetime": {
+        "label": "affected",
+        "rationale": "Lines 51-85. Import at 11 uses the package re-export at 3. The theta_join baseline invokes the Cartesian memory check at pandance.py 485 and 521, evaluating the index cost at 816 before the memory limit."
+      },
+      "test/test_ops.py::test_fuzzy_join_range_overlap": {
+        "label": "affected",
+        "rationale": "Lines 88-121. Import at 11 uses the package re-export at 3. For accepted seeded Hypothesis examples the explicit theta_join comparison runs. The theta_join baseline invokes the Cartesian memory check at pandance.py 485 and 521, evaluating the index cost at 816 before the memory limit."
+      },
+      "test/test_ops.py::test_fuzzy_join_safe": {
+        "label": "affected",
+        "rationale": "Lines 124-164. Import at 11 uses the package re-export at 3. A finite generated array takes 147-157. The theta_join baseline invokes the Cartesian memory check at pandance.py 485 and 521, evaluating the index cost at 816 before the memory limit."
+      },
+      "test/test_ops.py::test_fuzzy_join_simple": {
+        "label": "affected",
+        "rationale": "Lines 14-48. Import at 11 uses the package re-export at 3. The theta_join baseline invokes the Cartesian memory check at pandance.py 485 and 521, evaluating the index cost at 816 before the memory limit."
+      },
+      "test/test_ops.py::test_fuzzy_join_type_combos": {
+        "label": "unaffected",
+        "rationale": "Lines 167-179. Import at 11 uses the package re-export at 3. The three invalid type combinations only exercise fuzzy_join validation at 265-300, bypassing theta_join and the estimator."
+      },
+      "test/test_ops.py::test_ineq_join": {
+        "label": "affected",
+        "rationale": "Lines 251-308. Import at 11 uses the package re-export at 3. The theta_join baseline invokes the Cartesian memory check at pandance.py 485 and 521, evaluating the index cost at 816 before the memory limit."
+      },
+      "test/test_ops.py::test_ineq_join_edges": {
+        "label": "unaffected",
+        "rationale": "Lines 345-383. Import at 11 uses the package re-export at 3. The boundary inputs invoke only ineq_join at 356-377. Its lookup path at 538-800 bypasses both theta_join edits and index cost."
+      },
+      "test/test_ops.py::test_ineq_join_overlap": {
+        "label": "affected",
+        "rationale": "Lines 386-409. Import at 11 uses the package re-export at 3. For accepted seeded Hypothesis examples the explicit theta_join comparison runs. The theta_join baseline invokes the Cartesian memory check at pandance.py 485 and 521, evaluating the index cost at 816 before the memory limit."
+      },
+      "test/test_ops.py::test_ineq_join_temporal": {
+        "label": "affected",
+        "rationale": "Lines 311-342. Import at 11 uses the package re-export at 3. The theta_join baseline invokes the Cartesian memory check at pandance.py 485 and 521, evaluating the index cost at 816 before the memory limit."
+      },
+      "test/test_ops.py::test_mem_usage": {
+        "label": "affected",
+        "rationale": "Base 445-475, head 445-480. Direct test edit. Import at 11 uses the package re-export at 3. DataFrame construction, expected sizes and the direct call to _estimate_mem_cost_cartesian all occur in this edited definition."
+      },
+      "test/test_ops.py::test_theta_join_circle": {
+        "label": "affected",
+        "rationale": "Lines 429-442. Import at 11 uses the package re-export at 3. For accepted seeded Hypothesis examples the explicit theta_join comparison runs. The theta_join baseline invokes the Cartesian memory check at pandance.py 485 and 521, evaluating the index cost at 816 before the memory limit."
+      },
+      "test/test_ops.py::test_theta_join_numeric": {
+        "label": "affected",
+        "rationale": "Lines 182-216. Import at 11 uses the package re-export at 3. The theta_join baseline invokes the Cartesian memory check at pandance.py 485 and 521, evaluating the index cost at 816 before the memory limit."
+      },
+      "test/test_ops.py::test_theta_join_relation": {
+        "label": "affected",
+        "rationale": "Lines 219-248. Import at 11 uses the package re-export at 3. The theta_join baseline invokes the Cartesian memory check at pandance.py 485 and 521, evaluating the index cost at 816 before the memory limit."
+      },
+      "test/test_ops.py::test_theta_join_strings": {
+        "label": "affected",
+        "rationale": "Lines 412-426. Import at 11 uses the package re-export at 3. The theta_join baseline invokes the Cartesian memory check at pandance.py 485 and 521, evaluating the index cost at 816 before the memory limit."
+      }
+    },
+    "horizon_007": {
+      "tests/test_dmr_methods.py::test_invalid_license_plate": {
+        "label": "affected",
+        "rationale": "Lines 14-16. DMR is exported at __init__.py 7. No setup requests. DMR.get_by_plate passes the plate regex at dmr.py 25 and calls scrape at 49. scraper.py 22 and 9 evaluate get_headers before the first GET, reaching headers.py 8-12 in base and 9 in head."
+      },
+      "tests/test_dmr_methods.py::test_invalid_license_plate_async": {
+        "label": "affected",
+        "rationale": "Lines 18-21. DMR is exported at __init__.py 7. No setup requests. The loop drives DMR.get_by_plate_async past validation to dmr.py 74. async_scraper.py 10 evaluates get_headers before the GET, reaching the changed condition at headers.py 8/9."
+      },
+      "tests/test_dmr_methods.py::test_validate_license_plate": {
+        "label": "unaffected",
+        "rationale": "Lines 5-11. DMR is exported at __init__.py 7. No setup requests. Import at 1 exposes the validator. The two regex checks at dmr.py 25-29 never start a scrape."
+      },
+      "tests/test_dmr_object.py::test_dmr_object_electric_car": {
+        "label": "affected",
+        "rationale": "Lines 9-11. DMR is exported at __init__.py 7. No setup requests. Helper imported at 1 selects the sync branch at helper_methods.py 12. DMR.get_by_plate passes the plate regex at dmr.py 25 and calls scrape at 49. scraper.py 22 and 9 evaluate get_headers before the first GET, reaching headers.py 8-12 in base and 9 in head."
+      },
+      "tests/test_dmr_object.py::test_dmr_object_hydrogen_car": {
+        "label": "affected",
+        "rationale": "Lines 19-21. DMR is exported at __init__.py 7. No setup requests. Helper imported at 1 selects the async branch at helper_methods.py 8-10. The loop drives DMR.get_by_plate_async past validation to dmr.py 74. async_scraper.py 10 evaluates get_headers before the GET, reaching the changed condition at headers.py 8/9."
+      },
+      "tests/test_dmr_object.py::test_dmr_object_motorcycle": {
+        "label": "affected",
+        "rationale": "Lines 29-31. DMR is exported at __init__.py 7. No setup requests. Helper imported at 1 selects the async branch at helper_methods.py 8-10. The loop drives DMR.get_by_plate_async past validation to dmr.py 74. async_scraper.py 10 evaluates get_headers before the GET, reaching the changed condition at headers.py 8/9."
+      },
+      "tests/test_dmr_object.py::test_dmr_object_normal_car": {
+        "label": "affected",
+        "rationale": "Lines 4-6. DMR is exported at __init__.py 7. No setup requests. Helper imported at 1 selects the sync branch at helper_methods.py 12. DMR.get_by_plate passes the plate regex at dmr.py 25 and calls scrape at 49. scraper.py 22 and 9 evaluate get_headers before the first GET, reaching headers.py 8-12 in base and 9 in head."
+      },
+      "tests/test_dmr_object.py::test_dmr_object_plugin_hybrid_car": {
+        "label": "affected",
+        "rationale": "Lines 14-16. DMR is exported at __init__.py 7. No setup requests. Helper imported at 1 selects the sync branch at helper_methods.py 12. DMR.get_by_plate passes the plate regex at dmr.py 25 and calls scrape at 49. scraper.py 22 and 9 evaluate get_headers before the first GET, reaching headers.py 8-12 in base and 9 in head."
+      },
+      "tests/test_dmr_object.py::test_dmr_object_van": {
+        "label": "affected",
+        "rationale": "Lines 24-26. DMR is exported at __init__.py 7. No setup requests. Helper imported at 1 selects the async branch at helper_methods.py 8-10. The loop drives DMR.get_by_plate_async past validation to dmr.py 74. async_scraper.py 10 evaluates get_headers before the GET, reaching the changed condition at headers.py 8/9."
+      }
+    },
+    "horizon_034": {
+      "tests/test_cli.py::CLITestCase.test_build_all": {
+        "label": "affected",
+        "rationale": "Lines 56-116. Assume an installed, importable rustimport. The first new command already uses Popen (test_cli.py 17-18,143-149) to launch __main__.py 196-197. Parser setup at 98-101 builds the edited help before dispatch or compilation."
+      },
+      "tests/test_cli.py::CLITestCase.test_crate": {
+        "label": "affected",
+        "rationale": "Lines 37-54. Assume an installed, importable rustimport. The first new command already uses Popen (test_cli.py 17-18,143-149) to launch __main__.py 196-197. Parser setup at 98-101 builds the edited help before dispatch or compilation."
+      },
+      "tests/test_cli.py::CLITestCase.test_debug_and_release_builds": {
+        "label": "affected",
+        "rationale": "Lines 118-141. Assume an installed, importable rustimport. The first new command already uses Popen (test_cli.py 17-18,143-149) to launch __main__.py 196-197. Parser setup at 98-101 builds the edited help before dispatch or compilation."
+      },
+      "tests/test_cli.py::CLITestCase.test_singlefile": {
+        "label": "affected",
+        "rationale": "Lines 20-35. Assume an installed, importable rustimport. The first new command already uses Popen (test_cli.py 17-18,143-149) to launch __main__.py 196-197. Parser setup at 98-101 builds the edited help before dispatch or compilation."
+      },
+      "tests/test_examples.py::TestExamples.test_crate": {
+        "label": "unaffected",
+        "rationale": "Lines 36-39. Assume an installed, importable rustimport. The import hook at test_examples.py 7 and temporary examples path in setUpClass 16-24 load modules without the CLI or its parser."
+      },
+      "tests/test_examples.py::TestExamples.test_doublecount": {
+        "label": "unaffected",
+        "rationale": "Lines 48-51. Assume an installed, importable rustimport. The import hook at test_examples.py 7 and temporary examples path in setUpClass 16-24 load modules without the CLI or its parser."
+      },
+      "tests/test_examples.py::TestExamples.test_minimal": {
+        "label": "unaffected",
+        "rationale": "Lines 53-56. Assume an installed, importable rustimport. The import hook at test_examples.py 7 and temporary examples path in setUpClass 16-24 load modules without the CLI or its parser."
+      },
+      "tests/test_examples.py::TestExamples.test_singlefile": {
+        "label": "unaffected",
+        "rationale": "Lines 58-61. Assume an installed, importable rustimport. The import hook at test_examples.py 7 and temporary examples path in setUpClass 16-24 load modules without the CLI or its parser."
+      },
+      "tests/test_examples.py::TestExamples.test_singlefile_manifest_only_templating": {
+        "label": "unaffected",
+        "rationale": "Lines 63-69. Assume an installed, importable rustimport. The import hook at test_examples.py 7 and temporary examples path in setUpClass 16-24 load modules without the CLI or its parser."
+      },
+      "tests/test_examples.py::TestExamples.test_singlefile_templating": {
+        "label": "unaffected",
+        "rationale": "Lines 71-77. Assume an installed, importable rustimport. The import hook at test_examples.py 7 and temporary examples path in setUpClass 16-24 load modules without the CLI or its parser."
+      },
+      "tests/test_examples.py::TestExamples.test_string_sum": {
+        "label": "unaffected",
+        "rationale": "Lines 31-34. Assume an installed, importable rustimport. The import hook at test_examples.py 7 and temporary examples path in setUpClass 16-24 load modules without the CLI or its parser."
+      },
+      "tests/test_examples.py::TestExamples.test_workspace": {
+        "label": "unaffected",
+        "rationale": "Lines 41-46. Assume an installed, importable rustimport. The import hook at test_examples.py 7 and temporary examples path in setUpClass 16-24 load modules without the CLI or its parser."
+      },
+      "tests/test_ipython_magic.py::TestIPythonMagic.test_helloworld_error": {
+        "label": "unaffected",
+        "rationale": "Lines 27-29. Assume an installed, importable rustimport. Imports at 5-7 and setUp at 12 prepare IPython. Cell magic dispatches to ipython_magic.py 64 without launching the CLI."
+      },
+      "tests/test_ipython_magic.py::TestIPythonMagic.test_module_path_variable": {
+        "label": "unaffected",
+        "rationale": "Lines 50-55. Assume an installed, importable rustimport. Imports at 5-7 and setUp at 12 prepare IPython. Cell magic dispatches to ipython_magic.py 64 without launching the CLI."
+      },
+      "tests/test_ipython_magic.py::TestIPythonMagic.test_square": {
+        "label": "unaffected",
+        "rationale": "Lines 31-35. Assume an installed, importable rustimport. Imports at 5-7 and setUp at 12 prepare IPython. Cell magic dispatches to ipython_magic.py 64 without launching the CLI."
+      },
+      "tests/test_ipython_magic.py::TestIPythonMagic.test_square_release": {
+        "label": "unaffected",
+        "rationale": "Lines 44-48. Assume an installed, importable rustimport. Imports at 5-7 and setUp at 12 prepare IPython. Cell magic dispatches to ipython_magic.py 64 without launching the CLI."
+      },
+      "tests/test_ipython_magic.py::TestIPythonMagic.test_square_twice": {
+        "label": "unaffected",
+        "rationale": "Lines 37-42. Assume an installed, importable rustimport. Imports at 5-7 and setUp at 12 prepare IPython. Cell magic dispatches to ipython_magic.py 64 without launching the CLI."
+      },
+      "tests/test_ipython_magic.py::TestLoadIPythonExtension.test_import_error": {
+        "label": "unaffected",
+        "rationale": "Lines 59-64. Assume an installed, importable rustimport. The patch at 59 makes load_ipython_extension (__init__.py 207) fail its prerequisite check, with no parser construction."
+      }
+    },
+    "horizon_037": {
+      "tests/test_sentinel_value.py::test__SentinelValueSubclass_is_pickleable": {
+        "label": "unaffected",
+        "rationale": "Lines 63-66. Import at 7 uses the package re-export. Autouse cleanup at 10-13 only clears instances. Direct SentinelValue or subclass construction uses __new__ 50-118, bypassing the dynamic subclass factory."
+      },
+      "tests/test_sentinel_value.py::test__SentinelValue__is_falsy": {
+        "label": "unaffected",
+        "rationale": "Lines 22-24. Import at 7 uses the package re-export. Autouse cleanup at 10-13 only clears instances. Direct SentinelValue or subclass construction uses __new__ 50-118, bypassing the dynamic subclass factory."
+      },
+      "tests/test_sentinel_value.py::test__SentinelValue__remains_singleton__when_copied": {
+        "label": "unaffected",
+        "rationale": "Lines 69-83. Import at 7 uses the package re-export. Autouse cleanup at 10-13 only clears instances. Direct SentinelValue or subclass construction uses __new__ 50-118, bypassing the dynamic subclass factory."
+      },
+      "tests/test_sentinel_value.py::test__SentinelValue__str_and_repr": {
+        "label": "unaffected",
+        "rationale": "Lines 16-19. Import at 7 uses the package re-export. Autouse cleanup at 10-13 only clears instances. Direct SentinelValue or subclass construction uses __new__ 50-118, bypassing the dynamic subclass factory."
+      },
+      "tests/test_sentinel_value.py::test__SentinelValue_can_change_class_on_the_fly": {
+        "label": "unaffected",
+        "rationale": "Lines 40-50. Import at 7 uses the package re-export. Autouse cleanup at 10-13 only clears instances. Direct SentinelValue or subclass construction uses __new__ 50-118, bypassing the dynamic subclass factory."
+      },
+      "tests/test_sentinel_value.py::test__SentinelValue_creates_new_instance_only_once_per_name": {
+        "label": "unaffected",
+        "rationale": "Lines 27-37. Import at 7 uses the package re-export. Autouse cleanup at 10-13 only clears instances. Direct SentinelValue or subclass construction uses __new__ 50-118, bypassing the dynamic subclass factory."
+      },
+      "tests/test_sentinel_value.py::test__SentinelValue_is_pickleable": {
+        "label": "unaffected",
+        "rationale": "Lines 53-56. Import at 7 uses the package re-export. Autouse cleanup at 10-13 only clears instances. Direct SentinelValue or subclass construction uses __new__ 50-118, bypassing the dynamic subclass factory."
+      },
+      "tests/test_sentinel_value.py::test__instance_produced_by_sentinel_function__is_picklable": {
+        "label": "affected",
+        "rationale": "Lines 86-89. Import at 7 uses the package re-export. Autouse cleanup at 10-13 only clears instances. With normal frame access, sentinel resolves the caller at 226-227 and invokes the subclass factory at 229, computing the class name at 259 before cache lookup."
+      },
+      "tests/test_sentinel_value.py::test__sentinel__can_be_called_multiple_times": {
+        "label": "affected",
+        "rationale": "Lines 100-104. Import at 7 uses the package re-export. Autouse cleanup at 10-13 only clears instances. With normal frame access, sentinel resolves the caller at 226-227 and invokes the subclass factory at 229, computing the class name at 259 before cache lookup."
+      },
+      "tests/test_sentinel_value.py::test__sentinel__creates_subclass_of_SentinelValue": {
+        "label": "affected",
+        "rationale": "Lines 115-125. Import at 7 uses the package re-export. Autouse cleanup at 10-13 only clears instances. With normal frame access, sentinel resolves the caller at 226-227 and invokes the subclass factory at 229, computing the class name at 259 before cache lookup."
+      },
+      "tests/test_sentinel_value.py::test__sentinel__custom_repr": {
+        "label": "affected",
+        "rationale": "Lines 92-97. Import at 7 uses the package re-export. Autouse cleanup at 10-13 only clears instances. With normal frame access, sentinel resolves the caller at 226-227 and invokes the subclass factory at 229, computing the class name at 259 before cache lookup."
+      },
+      "tests/test_sentinel_value.py::test__sentinel__throws_error_if_call_stack_not_available": {
+        "label": "unaffected",
+        "rationale": "Lines 107-112. Import at 7 uses the package re-export. Autouse cleanup at 10-13 only clears instances. Patching inspect.currentframe to return None leads to the failed assertion at 227 before factory call 229."
+      }
+    },
+    "horizon_048": {
+      "integration_tests/test_python_sdk.py::test_python_sdk": {
+        "label": "uncertain",
+        "rationale": "Lines 37-67. pytest.ini 2 defaults to tests. Explicit invocation still depends on the skip condition at 37 and rows fetched from the mock server. No guaranteed string verification input at 52."
+      },
+      "tests/test_friendly_client.py::test_shorthand_siteverify_endpoint": {
+        "label": "unaffected",
+        "rationale": "Lines 61-84. pytest.ini 2 defaults to tests. Local import at 62 constructs two clients. Endpoint selection at client.py 105-109 never verifies or builds headers."
+      },
+      "tests/test_friendly_client.py::test_unencodable_captcha_response": {
+        "label": "unaffected",
+        "rationale": "Lines 164-176. pytest.ini 2 defaults to tests. The client fixture at conftest.py 9-17 receives no request during setup. The lambda from line 10 triggers the non-string return at client.py 272-276."
+      },
+      "tests/test_friendly_client.py::test_verify_captcha_response_errors": {
+        "label": "affected",
+        "rationale": "Lines 180-199. pytest.ini 2 defaults to tests. The requested client or strict_client fixture (conftest.py 9-28) verifies str-enum rows (client.py 26). Headers at 285 are evaluated before the patch intercepts post."
+      },
+      "tests/test_friendly_client.py::test_verify_captcha_response_errors_strict": {
+        "label": "affected",
+        "rationale": "Lines 203-224. pytest.ini 2 defaults to tests. The requested client or strict_client fixture (conftest.py 9-28) verifies str-enum rows (client.py 26). Headers at 285 are evaluated before the patch intercepts post."
+      },
+      "tests/test_friendly_client.py::test_verify_captcha_response_failure_bad_response_with_200": {
+        "label": "affected",
+        "rationale": "Lines 119-130. pytest.ini 2 defaults to tests. The requested client or strict_client fixture (conftest.py 9-28) verifies the string at test line 9. Both modes construct the header at client.py 285 before the mocked POST."
+      },
+      "tests/test_friendly_client.py::test_verify_captcha_response_failure_bad_response_with_non_200": {
+        "label": "affected",
+        "rationale": "Lines 133-144. pytest.ini 2 defaults to tests. The requested client or strict_client fixture (conftest.py 9-28) verifies the string at test line 9. Both modes construct the header at client.py 285 before the mocked POST."
+      },
+      "tests/test_friendly_client.py::test_verify_captcha_response_failure_strict": {
+        "label": "affected",
+        "rationale": "Lines 147-161. pytest.ini 2 defaults to tests. The requested client or strict_client fixture (conftest.py 9-28) verifies the string at test line 9. Both modes construct the header at client.py 285 before the mocked POST."
+      },
+      "tests/test_friendly_client.py::test_verify_captcha_response_failure_with_unknown_error": {
+        "label": "affected",
+        "rationale": "Lines 109-116. pytest.ini 2 defaults to tests. The requested client or strict_client fixture (conftest.py 9-28) verifies the string at test line 9. Both modes construct the header at client.py 285 before the mocked POST."
+      },
+      "tests/test_friendly_client.py::test_verify_captcha_response_success": {
+        "label": "affected",
+        "rationale": "Lines 99-106. pytest.ini 2 defaults to tests. The requested client or strict_client fixture (conftest.py 9-28) verifies the string at test line 9. Both modes construct the header at client.py 285 before the mocked POST."
+      }
+    },
+    "horizon_082": {
+      "tests/test_socks.py::TestSocks.test_socks4_direct": {
+        "label": "affected",
+        "rationale": "Lines 67-77. sockslib exports SocksSocket at __init__.py 3. setUp assigns a proxy and creates a TCP socket. The connect call passes the two guards at socks.py 397-401. It reaches the changed proxy attempt at 406 before authentication, target handling or a response."
+      },
+      "tests/test_socks.py::TestSocks.test_socks4_general_error": {
+        "label": "affected",
+        "rationale": "Lines 79-84. sockslib exports SocksSocket at __init__.py 3. setUp assigns a proxy and creates a TCP socket. The connect call passes the two guards at socks.py 397-401. It reaches the changed proxy attempt at 406 before authentication, target handling or a response."
+      },
+      "tests/test_socks.py::TestSocks.test_socks4_ipv6_deny": {
+        "label": "affected",
+        "rationale": "Lines 86-91. sockslib exports SocksSocket at __init__.py 3. setUp assigns a proxy and creates a TCP socket. The connect call passes the two guards at socks.py 397-401. It reaches the changed proxy attempt at 406 before authentication, target handling or a response."
+      },
+      "tests/test_socks.py::TestSocks.test_socks5_direct": {
+        "label": "affected",
+        "rationale": "Lines 32-40. sockslib exports SocksSocket at __init__.py 3. setUp assigns a proxy and creates a TCP socket. The connect call passes the two guards at socks.py 397-401. It reaches the changed proxy attempt at 406 before authentication, target handling or a response."
+      },
+      "tests/test_socks.py::TestSocks.test_socks5_domain": {
+        "label": "affected",
+        "rationale": "Lines 42-49. sockslib exports SocksSocket at __init__.py 3. setUp assigns a proxy and creates a TCP socket. The connect call passes the two guards at socks.py 397-401. It reaches the changed proxy attempt at 406 before authentication, target handling or a response."
+      },
+      "tests/test_socks.py::TestSocks.test_socks5_general_error": {
+        "label": "affected",
+        "rationale": "Lines 63-65. sockslib exports SocksSocket at __init__.py 3. setUp assigns a proxy and creates a TCP socket. The connect call passes the two guards at socks.py 397-401. It reaches the changed proxy attempt at 406 before authentication, target handling or a response."
+      },
+      "tests/test_socks.py::TestSocks.test_socks5_invalid_ip": {
+        "label": "affected",
+        "rationale": "Lines 59-61. sockslib exports SocksSocket at __init__.py 3. setUp assigns a proxy and creates a TCP socket. The connect call passes the two guards at socks.py 397-401. It reaches the changed proxy attempt at 406 before authentication, target handling or a response."
+      },
+      "tests/test_socks.py::TestSocks.test_socks5_noauth": {
+        "label": "affected",
+        "rationale": "Lines 54-57. sockslib exports SocksSocket at __init__.py 3. setUp assigns a proxy and creates a TCP socket. The connect call passes the two guards at socks.py 397-401. It reaches the changed proxy attempt at 406 before authentication, target handling or a response."
+      },
+      "tests/test_socks.py::TestSocks.test_socks5_udp": {
+        "label": "unaffected",
+        "rationale": "Lines 51-52. sockslib exports SocksSocket at __init__.py 3. setUp assigns a proxy and creates a TCP socket. The body is pass. setUp and tearDown at 23-30 configure and close without connecting."
+      },
+      "tests/test_socks.py::TestSocks.test_socks_udp_fail": {
+        "label": "unaffected",
+        "rationale": "Lines 93-95. sockslib exports SocksSocket at __init__.py 3. setUp assigns a proxy and creates a TCP socket. The socket defaults to udp=False at socks.py 171, so initudp raises at 389-390 before the call at 394."
+      },
+      "tests/test_socks_ipv6.py::TestSocksV6.test_socks4_ipv6_deny": {
+        "label": "affected",
+        "rationale": "Lines 43-48. sockslib exports SocksSocket at __init__.py 3. setUp assigns a proxy and creates a TCP socket. With IPv6 socket support, setup at 24-28 succeeds. Changing the proxy then calling connect at 48 reaches socks.py 406 before address failure."
+      },
+      "tests/test_socks_ipv6.py::TestSocksV6.test_socks5_direct": {
+        "label": "affected",
+        "rationale": "Lines 33-41. Direct test edit. sockslib exports SocksSocket at __init__.py 3. setUp assigns a proxy and creates a TCP socket. Both the destination and the request changed at lines 35-36."
+      }
+    },
+    "horizon_088": {
+      "tests/test_srt_equalizer.py::test_load_srt": {
+        "label": "unaffected",
+        "rationale": "Lines 25-28. Star import at 7 loads the functions without calling them. File validation and SRT parsing at 10-32 never split by punctuation, regardless of file availability."
+      },
+      "tests/test_srt_equalizer.py::test_load_srt_file_not_found": {
+        "label": "unaffected",
+        "rationale": "Lines 31-34. Star import at 7 loads the functions without calling them. File validation and SRT parsing at 10-32 never split by punctuation, regardless of file availability."
+      },
+      "tests/test_srt_equalizer.py::test_path_validation_security": {
+        "label": "unaffected",
+        "rationale": "Lines 9-20. Star import at 7 loads the functions without calling them. File validation and SRT parsing at 10-32 never split by punctuation, regardless of file availability."
+      },
+      "tests/test_srt_equalizer.py::test_split_subtitle": {
+        "label": "unaffected",
+        "rationale": "Lines 37-57. Star import at 7 loads the functions without calling them. Default greedy or explicit halving selects 77-80 or returns early at 72-75, bypassing the punctuation branch."
+      },
+      "tests/test_srt_equalizer.py::test_split_subtitle_halving": {
+        "label": "unaffected",
+        "rationale": "Base 89-106, head 134-151. Star import at 7 loads the functions without calling them. Default greedy or explicit halving selects 77-80 or returns early at 72-75, bypassing the punctuation branch."
+      },
+      "tests/test_srt_equalizer.py::test_split_subtitle_punctuation": {
+        "label": "affected",
+        "rationale": "Base 126-144, head 171-189. Star import at 7 loads the functions without calling them. An over-limit string and explicit punctuation select split_subtitle 81-83 and the edited split expression at 187."
+      },
+      "tests/test_srt_equalizer.py::test_split_subtitle_punctuation_keeps_latin_quotes_with_punctuation": {
+        "label": "affected",
+        "rationale": "New head lines 89-131. Direct test edit. Star import at 7 loads the functions without calling them. Added quotation rows also request punctuation splitting at line 119."
+      },
+      "tests/test_srt_equalizer.py::test_split_subtitle_punctuation_keeps_quotes_with_punctuation": {
+        "label": "affected",
+        "rationale": "Lines 60-86. Star import at 7 loads the functions without calling them. An over-limit string and explicit punctuation select split_subtitle 81-83 and the edited split expression at 187."
+      },
+      "tests/test_srt_equalizer.py::test_whisper_result_to_srt": {
+        "label": "uncertain",
+        "rationale": "Base 109-123, head 154-168. Star import at 7 loads the functions without calling them. The ordinary conversion at 43-54 bypasses splitting, but line 161 first deserializes an opaque, unavailable pickle whose behavior cannot be established."
+      }
+    },
+    "horizon_096": {
+      "tests/test_flask_vite.py::test_cli": {
+        "label": "unaffected",
+        "rationale": "Lines 26-36. Imports at 13-16 register commands and expose Vite. conftest.py adds no setup. Default group and --help avoid npm subcommands in cli.py 46-81."
+      },
+      "tests/test_flask_vite.py::test_extension": {
+        "label": "unaffected",
+        "rationale": "Lines 19-23. Imports at 13-16 register commands and expose Vite. conftest.py adds no setup. Extension initialization creates NPM at extension.py 54 without calling run."
+      },
+      "tests/test_flask_vite.py::test_npm": {
+        "label": "affected",
+        "rationale": "Lines 39-48. Imports at 13-16 register commands and expose Vite. conftest.py adds no setup. Vite binds npm at extension.py 54. Calling npm.run in app context evaluates npm.py 26-27 even for an invalid executable."
+      },
+      "tests/test_flask_vite.py::test_npm_alt_path": {
+        "label": "affected",
+        "rationale": "Lines 51-62. Imports at 13-16 register commands and expose Vite. conftest.py adds no setup. Vite binds npm at extension.py 54. Calling npm.run in app context evaluates npm.py 26-27 even for an invalid executable."
+      },
+      "tests/test_flask_vite.py::test_vite_and_flask_host_mismatch": {
+        "label": "unaffected",
+        "rationale": "Lines 85-95. Imports at 13-16 register commands and expose Vite. conftest.py adds no setup. Host validation in extension.py 61-96 rejects configuration before any npm invocation."
+      },
+      "tests/test_flask_vite.py::test_vite_auto_inject": {
+        "label": "unaffected",
+        "rationale": "Lines 65-82. Imports at 13-16 register commands and expose Vite. conftest.py adds no setup. With mocker intercepting file lookup or delivery, route and tag handling (extension.py 98-125, tags.py 15-40) never run npm."
+      },
+      "tests/test_flask_vite.py::test_vite_auto_inject_explicit_host": {
+        "label": "unaffected",
+        "rationale": "Lines 126-149. Imports at 13-16 register commands and expose Vite. conftest.py adds no setup. With mocker intercepting file lookup or delivery, route and tag handling (extension.py 98-125, tags.py 15-40) never run npm."
+      },
+      "tests/test_flask_vite.py::test_vite_auto_inject_match_request_host": {
+        "label": "unaffected",
+        "rationale": "Lines 152-168. Imports at 13-16 register commands and expose Vite. conftest.py adds no setup. With mocker intercepting file lookup or delivery, route and tag handling (extension.py 98-125, tags.py 15-40) never run npm."
+      },
+      "tests/test_flask_vite.py::test_vite_builds_static_tags_correctly_with_custom_folder_path": {
+        "label": "unaffected",
+        "rationale": "Lines 201-223. Imports at 13-16 register commands and expose Vite. conftest.py adds no setup. With mocker intercepting file lookup or delivery, route and tag handling (extension.py 98-125, tags.py 15-40) never run npm."
+      },
+      "tests/test_flask_vite.py::test_vite_conflicting_vite_routes_host_configuration": {
+        "label": "unaffected",
+        "rationale": "Lines 98-109. Imports at 13-16 register commands and expose Vite. conftest.py adds no setup. Host validation in extension.py 61-96 rejects configuration before any npm invocation."
+      },
+      "tests/test_flask_vite.py::test_vite_host_variables_rejected": {
+        "label": "unaffected",
+        "rationale": "Lines 112-123. Imports at 13-16 register commands and expose Vite. conftest.py adds no setup. Host validation in extension.py 61-96 rejects configuration before any npm invocation."
+      },
+      "tests/test_flask_vite.py::test_vite_serves_assets_from_explicit_host": {
+        "label": "unaffected",
+        "rationale": "Lines 171-198. Imports at 13-16 register commands and expose Vite. conftest.py adds no setup. With mocker intercepting file lookup or delivery, route and tag handling (extension.py 98-125, tags.py 15-40) never run npm."
+      }
+    },
+    "horizon_129": {
+      "tests/test_fixer.py::TestContractionFixer.test_add_remove_contraction": {
+        "label": "affected",
+        "rationale": "Lines 165-177. Imports 2-3 and setUp 6-7 construct fixers with the supplied JSON tables. The newly registered gonna matches during fix at 168. The substitution callback at fixer.py 134 reaches the new initialization at 109 and case branch at 127 (base return at 123)."
+      },
+      "tests/test_fixer.py::TestContractionFixer.test_alternate_apostrophes": {
+        "label": "affected",
+        "rationale": "Lines 151-163. Imports 2-3 and setUp 6-7 construct fixers with the supplied JSON tables. The first input includes the exact standard key I'd (standard table 8). The substitution callback at fixer.py 134 reaches the new initialization at 109 and case branch at 127 (base return at 123)."
+      },
+      "tests/test_fixer.py::TestContractionFixer.test_batch_processing": {
+        "label": "affected",
+        "rationale": "Lines 45-77. Imports 2-3 and setUp 6-7 construct fixers with the supplied JSON tables. The first input includes can't (standard table 15), processed by _fix_single via 138 or 142. The substitution callback at fixer.py 134 reaches the new initialization at 109 and case branch at 127 (base return at 123)."
+      },
+      "tests/test_fixer.py::TestContractionFixer.test_batch_vs_individual_consistency": {
+        "label": "affected",
+        "rationale": "Lines 79-95. Imports 2-3 and setUp 6-7 construct fixers with the supplied JSON tables. The first input includes can't (standard table 15), processed by _fix_single via 138 or 142. The substitution callback at fixer.py 134 reaches the new initialization at 109 and case branch at 127 (base return at 123)."
+      },
+      "tests/test_fixer.py::TestContractionFixer.test_case_preservation": {
+        "label": "affected",
+        "rationale": "Lines 139-149. Imports 2-3 and setUp 6-7 construct fixers with the supplied JSON tables. I'M matches case-insensitively at 79-81. Even if lookup fails at 124 the changed replacement initialization at 109 already ran. The They're row also resolves via the standard table at 98."
+      },
+      "tests/test_fixer.py::TestContractionFixer.test_convenience_functions": {
+        "label": "affected",
+        "rationale": "Lines 196-211. Imports 2-3 and setUp 6-7 construct fixers with the supplied JSON tables. The package convenience function calls _default_fixer.fix at __init__.py 20 with can't. The substitution callback at fixer.py 134 reaches the new initialization at 109 and case branch at 127 (base return at 123)."
+      },
+      "tests/test_fixer.py::TestContractionFixer.test_informal_contractions": {
+        "label": "unaffected",
+        "rationale": "Lines 23-32. Imports 2-3 and setUp 6-7 construct fixers with the supplied JSON tables. The informal entries at JSON lines 9-11 end with apostrophes. Each is followed by a space, so the final word boundary at fixer.py 80 fails. No other key in these rows invokes replace_match."
+      },
+      "tests/test_fixer.py::TestContractionFixer.test_internet_slang": {
+        "label": "affected",
+        "rationale": "Lines 34-43. Imports 2-3 and setUp 6-7 construct fixers with the supplied JSON tables. The first row starts with btw (slang table 11). The substitution callback at fixer.py 134 reaches the new initialization at 109 and case branch at 127 (base return at 123)."
+      },
+      "tests/test_fixer.py::TestContractionFixer.test_performance_optimizations": {
+        "label": "affected",
+        "rationale": "Lines 179-194. Imports 2-3 and setUp 6-7 construct fixers with the supplied JSON tables. A fresh instance receives can't (standard table 15) before any repeated calls. The substitution callback at fixer.py 134 reaches the new initialization at 109 and case branch at 127 (base return at 123)."
+      },
+      "tests/test_fixer.py::TestContractionFixer.test_possessive_vs_contraction": {
+        "label": "affected",
+        "rationale": "Lines 113-137. Imports 2-3 and setUp 6-7 construct fixers with the supplied JSON tables. The initial it's matches standard key 44 and passes the contraction-base check at 88. The substitution callback at fixer.py 134 reaches the new initialization at 109 and case branch at 127 (base return at 123)."
+      },
+      "tests/test_fixer.py::TestContractionFixer.test_preview": {
+        "label": "unaffected",
+        "rationale": "Lines 97-111. Imports 2-3 and setUp 6-7 construct fixers with the supplied JSON tables. preview invokes finditer and its own lookup at 144-160 without _fix_single or the edited callback."
+      },
+      "tests/test_fixer.py::TestContractionFixer.test_standard_contractions": {
+        "label": "affected",
+        "rationale": "Lines 9-21. Imports 2-3 and setUp 6-7 construct fixers with the supplied JSON tables. A fresh instance receives can't (standard table 15) before any repeated calls. The substitution callback at fixer.py 134 reaches the new initialization at 109 and case branch at 127 (base return at 123)."
+      }
+    },
+    "horizon_130": {
+      "tests/test_analyse_module.py::test_basic": {
+        "label": "unaffected",
+        "rationale": "Lines 70-78. Package import merely defines the Sphinx setup hook at __init__.py 6-10. Analysis and resolution on tmp_path with data_regression do not load a Sphinx application or call extension.setup."
+      },
+      "tests/test_analyse_module.py::test_package": {
+        "label": "unaffected",
+        "rationale": "Lines 81-101. Package import merely defines the Sphinx setup hook at __init__.py 6-10. Analysis and resolution on tmp_path with data_regression do not load a Sphinx application or call extension.setup."
+      },
+      "tests/test_database.py::test_all_resolution": {
+        "label": "unaffected",
+        "rationale": "Lines 11-72. Package import merely defines the Sphinx setup hook at __init__.py 6-10. Analysis and resolution on tmp_path with data_regression do not load a Sphinx application or call extension.setup."
+      },
+      "tests/test_render.py::test_basic": {
+        "label": "unaffected",
+        "rationale": "Lines 19-35. Package import merely defines the Sphinx setup hook at __init__.py 6-10. Imports at 7-16 expose SphinxTestApp, but direct renderer construction at 34 or 56 with tmp_path and file_regression never loads the extension."
+      },
+      "tests/test_render.py::test_config_options": {
+        "label": "unaffected",
+        "rationale": "Lines 38-57. Package import merely defines the Sphinx setup hook at __init__.py 6-10. Imports at 7-16 expose SphinxTestApp, but direct renderer construction at 34 or 56 with tmp_path and file_regression never loads the extension."
+      },
+      "tests/test_render.py::test_sphinx_build": {
+        "label": "affected",
+        "rationale": "Lines 60-154. Package import merely defines the Sphinx setup hook at __init__.py 6-10. SphinxTestApp reads the generated tmp_path configuration listing autodoc2 (74 or 166). Package setup dispatches to extension.py 37-45, where Config metadata includes sphinx_type (config.py 242)."
+      },
+      "tests/test_render.py::test_sphinx_build_directives": {
+        "label": "affected",
+        "rationale": "Lines 157-227. Package import merely defines the Sphinx setup hook at __init__.py 6-10. SphinxTestApp reads the generated tmp_path configuration listing autodoc2 (74 or 166). Package setup dispatches to extension.py 37-45, where Config metadata includes sphinx_type (config.py 242)."
+      }
+    },
+    "horizon_133": {
+      "tests/test_models.py::ModelsTest.test_clear_cache_on_safe": {
+        "label": "unaffected",
+        "rationale": "Lines 8-21. Django TestCase uses tests.settings (pyproject.toml 74-76). The model import at 4 and create/save calls reach models.py 38-49, bypassing get_filtered_feed_body and its filter_feed call at 58."
+      },
+      "tests/test_utils.py::UtilsTest.test_entry_without_link": {
+        "label": "affected",
+        "rationale": "New head lines 103-122. Direct test edit. Django TestCase uses tests.settings (pyproject.toml 74-76). The new inline feed and invocation at 118 also exercise filter_feed."
+      },
+      "tests/test_utils.py::UtilsTest.test_filter_categories": {
+        "label": "affected",
+        "rationale": "Base 103-108, head 124-129. Django TestCase uses tests.settings (pyproject.toml 74-76). Import at 4 binds filter_feed. The inline feed includes a link at 12. The changed link handling at utils.py 58-59 precedes category and word filtering."
+      },
+      "tests/test_utils.py::UtilsTest.test_filter_words": {
+        "label": "affected",
+        "rationale": "Lines 50-55. Django TestCase uses tests.settings (pyproject.toml 74-76). Import at 4 binds filter_feed. The inline feed includes a link at 12. The changed link handling at utils.py 58-59 precedes category and word filtering."
+      },
+      "tests/test_utils.py::UtilsTest.test_filter_words_case_insenstive": {
+        "label": "affected",
+        "rationale": "Lines 57-62. Django TestCase uses tests.settings (pyproject.toml 74-76). Import at 4 binds filter_feed. The inline feed includes a link at 12. The changed link handling at utils.py 58-59 precedes category and word filtering."
+      },
+      "tests/test_utils.py::UtilsTest.test_filter_words_comma_seperated": {
+        "label": "affected",
+        "rationale": "Lines 82-87. Django TestCase uses tests.settings (pyproject.toml 74-76). Import at 4 binds filter_feed. The inline feed includes a link at 12. The changed link handling at utils.py 58-59 precedes category and word filtering."
+      },
+      "tests/test_utils.py::UtilsTest.test_filter_words_empty": {
+        "label": "affected",
+        "rationale": "Lines 64-68. Django TestCase uses tests.settings (pyproject.toml 74-76). Import at 4 binds filter_feed. The inline feed includes a link at 12. The changed link handling at utils.py 58-59 precedes category and word filtering."
+      },
+      "tests/test_utils.py::UtilsTest.test_filter_words_not_found": {
+        "label": "affected",
+        "rationale": "Lines 76-80. Django TestCase uses tests.settings (pyproject.toml 74-76). Import at 4 binds filter_feed. The inline feed includes a link at 12. The changed link handling at utils.py 58-59 precedes category and word filtering."
+      },
+      "tests/test_utils.py::UtilsTest.test_filter_words_with_double_quotes": {
+        "label": "affected",
+        "rationale": "Lines 96-101. Django TestCase uses tests.settings (pyproject.toml 74-76). Import at 4 binds filter_feed. The inline feed includes a link at 12. The changed link handling at utils.py 58-59 precedes category and word filtering."
+      },
+      "tests/test_utils.py::UtilsTest.test_filter_words_with_empty_quotes": {
+        "label": "affected",
+        "rationale": "Lines 70-74. Django TestCase uses tests.settings (pyproject.toml 74-76). Import at 4 binds filter_feed. The inline feed includes a link at 12. The changed link handling at utils.py 58-59 precedes category and word filtering."
+      },
+      "tests/test_utils.py::UtilsTest.test_filter_words_with_quotes": {
+        "label": "affected",
+        "rationale": "Lines 89-94. Django TestCase uses tests.settings (pyproject.toml 74-76). Import at 4 binds filter_feed. The inline feed includes a link at 12. The changed link handling at utils.py 58-59 precedes category and word filtering."
+      },
+      "tests/test_utils.py::UtilsTest.test_validate_feed_body_empty": {
+        "label": "unaffected",
+        "rationale": "Lines 46-48. Django TestCase uses tests.settings (pyproject.toml 74-76). Import at 4 exposes both utilities, but only validate_feed_body at utils.py 42-46 runs, with no filter_feed invocation."
+      },
+      "tests/test_utils.py::UtilsTest.test_validate_feed_body_invalid": {
+        "label": "unaffected",
+        "rationale": "Lines 42-44. Django TestCase uses tests.settings (pyproject.toml 74-76). Import at 4 exposes both utilities, but only validate_feed_body at utils.py 42-46 runs, with no filter_feed invocation."
+      },
+      "tests/test_utils.py::UtilsTest.test_validate_feed_body_vlaid": {
+        "label": "unaffected",
+        "rationale": "Lines 38-40. Django TestCase uses tests.settings (pyproject.toml 74-76). Import at 4 exposes both utilities, but only validate_feed_body at utils.py 42-46 runs, with no filter_feed invocation."
+      }
+    },
+    "horizon_137": {
+      "tests/test_dtw.py::test_dtw_degenerate": {
+        "label": "unaffected",
+        "rationale": "Lines 7-17. Package re-exports at 3-5 and the array fixtures at tests/conftest.py 10-29 do not compute integral paths. Import at 4 selects dtw. DTW calculations have no call to the integral Fr\u00e9chet path routine."
+      },
+      "tests/test_dtw.py::test_dtw_duplicate": {
+        "label": "unaffected",
+        "rationale": "Lines 20-24. Package re-exports at 3-5 and the array fixtures at tests/conftest.py 10-29 do not compute integral paths. Import at 4 selects dtw. DTW calculations have no call to the integral Fr\u00e9chet path routine."
+      },
+      "tests/test_fd.py::test_dfd_degenerate": {
+        "label": "unaffected",
+        "rationale": "Lines 41-51. Package re-exports at 3-5 and the array fixtures at tests/conftest.py 10-29 do not compute integral paths. Import at 4 selects frechet.py routines, separate from integfrechet.py and _cell_owp."
+      },
+      "tests/test_fd.py::test_dfd_duplicate": {
+        "label": "unaffected",
+        "rationale": "Lines 54-57. Package re-exports at 3-5 and the array fixtures at tests/conftest.py 10-29 do not compute integral paths. Import at 4 selects frechet.py routines, separate from integfrechet.py and _cell_owp."
+      },
+      "tests/test_fd.py::test_dfd_idxs": {
+        "label": "unaffected",
+        "rationale": "Lines 60-64. Package re-exports at 3-5 and the array fixtures at tests/conftest.py 10-29 do not compute integral paths. Import at 4 selects frechet.py routines, separate from integfrechet.py and _cell_owp."
+      },
+      "tests/test_fd.py::test_fd_decision_problem": {
+        "label": "unaffected",
+        "rationale": "Lines 25-28. Package re-exports at 3-5 and the array fixtures at tests/conftest.py 10-29 do not compute integral paths. Import at 4 selects frechet.py routines, separate from integfrechet.py and _cell_owp."
+      },
+      "tests/test_fd.py::test_fd_degenerate": {
+        "label": "unaffected",
+        "rationale": "Lines 7-16. Package re-exports at 3-5 and the array fixtures at tests/conftest.py 10-29 do not compute integral paths. Import at 4 selects frechet.py routines, separate from integfrechet.py and _cell_owp."
+      },
+      "tests/test_fd.py::test_fd_duplicate": {
+        "label": "unaffected",
+        "rationale": "Lines 19-22. Package re-exports at 3-5 and the array fixtures at tests/conftest.py 10-29 do not compute integral paths. Import at 4 selects frechet.py routines, separate from integfrechet.py and _cell_owp."
+      },
+      "tests/test_fd.py::test_fd_matching": {
+        "label": "unaffected",
+        "rationale": "Lines 31-38. Package re-exports at 3-5 and the array fixtures at tests/conftest.py 10-29 do not compute integral paths. Import at 4 selects frechet.py routines, separate from integfrechet.py and _cell_owp."
+      },
+      "tests/test_ifd.py::test_ifd": {
+        "label": "unaffected",
+        "rationale": "Lines 6-17. Package re-exports at 3-5 and the array fixtures at tests/conftest.py 10-29 do not compute integral paths. Import at 3 exposes both variants. Only ifd runs, using _ifd_acm_1d at integfrechet.py 96 without path reconstruction."
+      },
+      "tests/test_ifd.py::test_ifd_degenerate": {
+        "label": "unaffected",
+        "rationale": "Lines 20-21. Package re-exports at 3-5 and the array fixtures at tests/conftest.py 10-29 do not compute integral paths. Import at 3 exposes both variants. Only ifd runs, using _ifd_acm_1d at integfrechet.py 96 without path reconstruction."
+      },
+      "tests/test_ifd.py::test_ifd_owp": {
+        "label": "affected",
+        "rationale": "Lines 24-35. Package re-exports at 3-5 and the array fixtures at tests/conftest.py 10-29 do not compute integral paths. Import at 3 binds ifd_owp. Nonempty edge pairs enter reconstruction at integfrechet.py 149, then ifd.py 478 and 551 invoke _cell_owp, computing height at 350."
+      },
+      "tests/test_ifd.py::test_ifd_owp_failedcases": {
+        "label": "affected",
+        "rationale": "Lines 38-51. Package re-exports at 3-5 and the array fixtures at tests/conftest.py 10-29 do not compute integral paths. Import at 3 binds ifd_owp. Nonempty edge pairs enter reconstruction at integfrechet.py 149, then ifd.py 478 and 551 invoke _cell_owp, computing height at 350."
+      }
+    },
+    "horizon_152": {
+      "tests/test_argParseFromDoc.py::Test.test_argumentNoneAndOptional": {
+        "label": "affected",
+        "rationale": "Lines 274-289. The direct import at 6 binds get_parser_from_function. No fixture or TestCase setup. Supported annotations survive signature conversion at 93. The mismatch message at 118-119 is built even for matching parameters, before assertion 121."
+      },
+      "tests/test_argParseFromDoc.py::Test.test_boolean_defaultFalse": {
+        "label": "affected",
+        "rationale": "Lines 100-126. The direct import at 6 binds get_parser_from_function. No fixture or TestCase setup. Supported annotations survive signature conversion at 93. The mismatch message at 118-119 is built even for matching parameters, before assertion 121."
+      },
+      "tests/test_argParseFromDoc.py::Test.test_boolean_defaultTrue": {
+        "label": "affected",
+        "rationale": "Lines 75-98. The direct import at 6 binds get_parser_from_function. No fixture or TestCase setup. Supported annotations survive signature conversion at 93. The mismatch message at 118-119 is built even for matching parameters, before assertion 121."
+      },
+      "tests/test_argParseFromDoc.py::Test.test_get_parser_class": {
+        "label": "affected",
+        "rationale": "Lines 160-181. The direct import at 6 binds get_parser_from_function. No fixture or TestCase setup. Supported annotations survive signature conversion at 93. The mismatch message at 118-119 is built even for matching parameters, before assertion 121."
+      },
+      "tests/test_argParseFromDoc.py::Test.test_get_parser_duplicated_arg": {
+        "label": "affected",
+        "rationale": "Lines 184-194. The direct import at 6 binds get_parser_from_function. No fixture or TestCase setup. assertRaises invokes the parser on a supported signature. The mismatch message at 118-119 is evaluated before assertion 121."
+      },
+      "tests/test_argParseFromDoc.py::Test.test_get_parser_file": {
+        "label": "affected",
+        "rationale": "Lines 57-73. The direct import at 6 binds get_parser_from_function. No fixture or TestCase setup. Supported annotations survive signature conversion at 93. The mismatch message at 118-119 is built even for matching parameters, before assertion 121."
+      },
+      "tests/test_argParseFromDoc.py::Test.test_get_parser_kwargs": {
+        "label": "affected",
+        "rationale": "Lines 129-157. The direct import at 6 binds get_parser_from_function. No fixture or TestCase setup. Supported annotations survive signature conversion at 93. The mismatch message at 118-119 is built even for matching parameters, before assertion 121."
+      },
+      "tests/test_argParseFromDoc.py::Test.test_get_parser_mismatch_docu_typing": {
+        "label": "affected",
+        "rationale": "Lines 196-205. The direct import at 6 binds get_parser_from_function. No fixture or TestCase setup. assertRaises invokes the parser on a supported signature. The mismatch message at 118-119 is evaluated before assertion 121."
+      },
+      "tests/test_argParseFromDoc.py::Test.test_get_parser_mismatch_typing_docu": {
+        "label": "affected",
+        "rationale": "Lines 207-217. The direct import at 6 binds get_parser_from_function. No fixture or TestCase setup. assertRaises invokes the parser on a supported signature. The mismatch message at 118-119 is evaluated before assertion 121."
+      },
+      "tests/test_argParseFromDoc.py::Test.test_get_parser_mismatch_typing_docu_2": {
+        "label": "affected",
+        "rationale": "Lines 219-228. The direct import at 6 binds get_parser_from_function. No fixture or TestCase setup. assertRaises invokes the parser on a supported signature. The mismatch message at 118-119 is evaluated before assertion 121."
+      },
+      "tests/test_argParseFromDoc.py::Test.test_get_parser_mismatch_typing_docu_3": {
+        "label": "affected",
+        "rationale": "Lines 230-239. The direct import at 6 binds get_parser_from_function. No fixture or TestCase setup. assertRaises invokes the parser on a supported signature. The mismatch message at 118-119 is evaluated before assertion 121."
+      },
+      "tests/test_argParseFromDoc.py::Test.test_get_parser_nonSupportedType_1": {
+        "label": "unaffected",
+        "rationale": "Lines 241-250. The direct import at 6 binds get_parser_from_function. No fixture or TestCase setup. assertRaises invokes the parser, but Dict fails the type assertion at 44-45 via 93 and 33 before the message is built."
+      },
+      "tests/test_argParseFromDoc.py::Test.test_get_parser_nonSupportedType_2": {
+        "label": "unaffected",
+        "rationale": "Lines 252-261. The direct import at 6 binds get_parser_from_function. No fixture or TestCase setup. The documented nested List is rejected at 50 via 93 and 33 before the mismatch message."
+      },
+      "tests/test_argParseFromDoc.py::Test.test_get_parser_nonSupportedType_3": {
+        "label": "unaffected",
+        "rationale": "Lines 263-272. The direct import at 6 binds get_parser_from_function. No fixture or TestCase setup. The documented StringIO reaches the unsupported-type error at 71 via 93 and 33 before the mismatch message."
+      },
+      "tests/test_argParseFromDoc.py::Test.test_get_parser_str": {
+        "label": "affected",
+        "rationale": "Lines 36-55. The direct import at 6 binds get_parser_from_function. No fixture or TestCase setup. Supported annotations survive signature conversion at 93. The mismatch message at 118-119 is built even for matching parameters, before assertion 121."
+      },
+      "tests/test_argParseFromDoc.py::Test.test_get_parser_tuple": {
+        "label": "affected",
+        "rationale": "Lines 15-34. The direct import at 6 binds get_parser_from_function. No fixture or TestCase setup. Supported annotations survive signature conversion at 93. The mismatch message at 118-119 is built even for matching parameters, before assertion 121."
+      },
+      "tests/test_argParseFromDoc.py::Test.test_ignoreArgs": {
+        "label": "affected",
+        "rationale": "Lines 308-325. The direct import at 6 binds get_parser_from_function. No fixture or TestCase setup. Ignoring c bypasses unsupported type conversion at 28-30, so the call at 317 reaches message construction at 118-119."
+      }
+    },
+    "horizon_167": {
+      "tests/test_utils.py::TestUtils.test_get_config": {
+        "label": "unaffected",
+        "rationale": "Lines 12-31. Import at 7 resolves through __init__.py 2. No common test setup. The supplied YAML is read through get_config at utils.py 13-17. No logger is created."
+      },
+      "tests/test_utils.py::TestUtils.test_get_kwargs": {
+        "label": "unaffected",
+        "rationale": "Lines 52-64. Import at 7 resolves through __init__.py 2. No common test setup. get_kwargs at utils.py 73 builds an argument parser. Parsing logger_level never calls get_logger."
+      },
+      "tests/test_utils.py::TestUtils.test_get_logger": {
+        "label": "affected",
+        "rationale": "Lines 33-50. Import at 7 resolves through __init__.py 2. No common test setup. Call at 36 uses a writable temporary directory, reaching the former file handler creation and head guard at utils.py 54 regardless of installed handlers."
+      }
+    },
+    "horizon_174": {
+      "tests/test_pytest_ranking.py::test_001_028_weight": {
+        "label": "affected",
+        "rationale": "Lines 219-286. mytester uses pytester (conftest.py 1, test lines 79-88). Assume installed pytest11 entry point (setup.py 64-66) and default outer invocation. The generated suite runs with valid --rank after its baseline. The registered collection hook (plugin.py 295-298, 349-356) calls run_tcp, reaching the revised sorting at 261-283."
+      },
+      "tests/test_pytest_ranking.py::test_208_093_weight": {
+        "label": "affected",
+        "rationale": "Lines 289-357. mytester uses pytester (conftest.py 1, test lines 79-88). Assume installed pytest11 entry point (setup.py 64-66) and default outer invocation. The generated suite runs with valid --rank after its baseline. The registered collection hook (plugin.py 295-298, 349-356) calls run_tcp, reaching the revised sorting at 261-283."
+      },
+      "tests/test_pytest_ranking.py::test_550_weight": {
+        "label": "affected",
+        "rationale": "Lines 187-216. mytester uses pytester (conftest.py 1, test lines 79-88). Assume installed pytest11 entry point (setup.py 64-66) and default outer invocation. The generated suite runs with valid --rank after its baseline. The registered collection hook (plugin.py 295-298, 349-356) calls run_tcp, reaching the revised sorting at 261-283."
+      },
+      "tests/test_pytest_ranking.py::test_default": {
+        "label": "affected",
+        "rationale": "Lines 91-121. mytester uses pytester (conftest.py 1, test lines 79-88). Assume installed pytest11 entry point (setup.py 64-66) and default outer invocation. The generated suite runs with valid --rank after its baseline. The registered collection hook (plugin.py 295-298, 349-356) calls run_tcp, reaching the revised sorting at 261-283."
+      },
+      "tests/test_pytest_ranking.py::test_faster_test_first": {
+        "label": "affected",
+        "rationale": "Lines 124-153. mytester uses pytester (conftest.py 1, test lines 79-88). Assume installed pytest11 entry point (setup.py 64-66) and default outer invocation. The generated suite runs with valid --rank after its baseline. The registered collection hook (plugin.py 295-298, 349-356) calls run_tcp, reaching the revised sorting at 261-283."
+      },
+      "tests/test_pytest_ranking.py::test_file_level_ranking": {
+        "label": "affected",
+        "rationale": "Lines 645-679. mytester uses pytester (conftest.py 1, test lines 79-88). Assume installed pytest11 entry point (setup.py 64-66) and default outer invocation. The generated suite runs with valid --rank after its baseline. The registered collection hook (plugin.py 295-298, 349-356) calls run_tcp, reaching the revised sorting at 261-283."
+      },
+      "tests/test_pytest_ranking.py::test_folder_level_ranking": {
+        "label": "affected",
+        "rationale": "Lines 682-720. mytester uses pytester (conftest.py 1, test lines 79-88). Assume installed pytest11 entry point (setup.py 64-66) and default outer invocation. The generated suite runs with valid --rank after its baseline. The registered collection hook (plugin.py 295-298, 349-356) calls run_tcp, reaching the revised sorting at 261-283."
+      },
+      "tests/test_pytest_ranking.py::test_invalid_level": {
+        "label": "unaffected",
+        "rationale": "Lines 723-735. mytester uses pytester (conftest.py 1, test lines 79-88). Assume installed pytest11 entry point (setup.py 64-66) and default outer invocation. The nested --rank-level=class fails level_type 116-128 against const.py 25-27 before collection."
+      },
+      "tests/test_pytest_ranking.py::test_invalid_weight": {
+        "label": "unaffected",
+        "rationale": "Lines 396-410. mytester uses pytester (conftest.py 1, test lines 79-88). Assume installed pytest11 entry point (setup.py 64-66) and default outer invocation. Both malformed weights fail weight_type 100-113 before nested collection, so --rank cannot trigger reordering."
+      },
+      "tests/test_pytest_ranking.py::test_logging": {
+        "label": "affected",
+        "rationale": "Lines 360-393. mytester uses pytester (conftest.py 1, test lines 79-88). Assume installed pytest11 entry point (setup.py 64-66) and default outer invocation. The generated suite runs with valid --rank after its baseline. The registered collection hook (plugin.py 295-298, 349-356) calls run_tcp, reaching the revised sorting at 261-283."
+      },
+      "tests/test_pytest_ranking.py::test_method_level_ranking": {
+        "label": "affected",
+        "rationale": "Lines 608-642. mytester uses pytester (conftest.py 1, test lines 79-88). Assume installed pytest11 entry point (setup.py 64-66) and default outer invocation. The generated suite runs with valid --rank after its baseline. The registered collection hook (plugin.py 295-298, 349-356) calls run_tcp, reaching the revised sorting at 261-283."
+      },
+      "tests/test_pytest_ranking.py::test_method_level_ranking_with_duplicate_methods": {
+        "label": "affected",
+        "rationale": "Lines 760-801. mytester uses pytester (conftest.py 1, test lines 79-88). Assume installed pytest11 entry point (setup.py 64-66) and default outer invocation. The generated suite runs with valid --rank after its baseline. The registered collection hook (plugin.py 295-298, 349-356) calls run_tcp, reaching the revised sorting at 261-283."
+      },
+      "tests/test_pytest_ranking.py::test_order_dependency_marker": {
+        "label": "affected",
+        "rationale": "New head lines 852-888. Direct test edit. mytester uses pytester (conftest.py 1, test lines 79-88). Assume installed pytest11 entry point (setup.py 64-66) and default outer invocation. A new test generates marked tests and requests --rank at 865."
+      },
+      "tests/test_pytest_ranking.py::test_param_level_ranking": {
+        "label": "affected",
+        "rationale": "Lines 566-605. mytester uses pytester (conftest.py 1, test lines 79-88). Assume installed pytest11 entry point (setup.py 64-66) and default outer invocation. The generated suite runs with valid --rank after its baseline. The registered collection hook (plugin.py 295-298, 349-356) calls run_tcp, reaching the revised sorting at 261-283."
+      },
+      "tests/test_pytest_ranking.py::test_random_order": {
+        "label": "affected",
+        "rationale": "Lines 413-476. mytester uses pytester (conftest.py 1, test lines 79-88). Assume installed pytest11 entry point (setup.py 64-66) and default outer invocation. The generated suite runs with valid --rank after its baseline. The registered collection hook (plugin.py 295-298, 349-356) calls run_tcp, reaching the revised sorting at 261-283."
+      },
+      "tests/test_pytest_ranking.py::test_recent_fail_first": {
+        "label": "affected",
+        "rationale": "Lines 156-184. mytester uses pytester (conftest.py 1, test lines 79-88). Assume installed pytest11 entry point (setup.py 64-66) and default outer invocation. The generated suite runs with valid --rank after its baseline. The registered collection hook (plugin.py 295-298, 349-356) calls run_tcp, reaching the revised sorting at 261-283."
+      },
+      "tests/test_pytest_ranking.py::test_xdist": {
+        "label": "affected",
+        "rationale": "Lines 479-488. mytester uses pytester (conftest.py 1, test lines 79-88). Assume installed pytest11 entry point (setup.py 64-66) and default outer invocation. With xdist as specified by tox.ini 8, worker collection of the generated test uses --rank and zero weights (485). Hook 295-298 runs the random branch at 240 then the edited sort at 277."
+      }
+    },
+    "horizon_189": {
+      "tests/test_pexpect.py::test_does_not_make_pexpect_with_n_zero": {
+        "label": "unaffected",
+        "rationale": "Lines 45-47. Assume normal plugin loading from pyproject.toml 43-44. Configure 24-30 sets class state without constructing an object. make_pexpects yields a factory at 430. Passing zero at 46 leaves range(n) empty at 423, bypassing Pexpect.__init__."
+      },
+      "tests/test_pexpect.py::test_make_multiple_pexpects": {
+        "label": "affected",
+        "rationale": "Lines 50-55. Assume normal plugin loading from pyproject.toml 43-44. Configure 24-30 sets class state without constructing an object. The make_pexpects fixture yields a closure at 430. Positive n invokes Pexpect at 423 and the debug call at 160-163 even with debug logging disabled."
+      },
+      "tests/test_pexpect.py::test_make_pexpects": {
+        "label": "affected",
+        "rationale": "Lines 40-42. Assume normal plugin loading from pyproject.toml 43-44. Configure 24-30 sets class state without constructing an object. The make_pexpects fixture yields a closure at 430. Positive n invokes Pexpect at 423 and the debug call at 160-163 even with debug logging disabled."
+      },
+      "tests/test_pexpect.py::test_pexpect": {
+        "label": "affected",
+        "rationale": "Lines 10-12. Assume normal plugin loading from pyproject.toml 43-44. Configure 24-30 sets class state without constructing an object. The re-export imported at 4 is instantiated with request at 11, reaching the debug call at 160-163."
+      },
+      "tests/test_pexpect.py::test_pexpect_object": {
+        "label": "affected",
+        "rationale": "Lines 15-16. Assume normal plugin loading from pyproject.toml 43-44. Configure 24-30 sets class state without constructing an object. The requested pexpect_object fixture, directly or through pexpect_shell at 382, instantiates Pexpect at 373 and evaluates the debug call at 160-163 before shell use."
+      },
+      "tests/test_pexpect.py::test_shell_custom_parameters": {
+        "label": "affected",
+        "rationale": "Lines 28-37. Assume normal plugin loading from pyproject.toml 43-44. Configure 24-30 sets class state without constructing an object. The requested pexpect_object fixture, directly or through pexpect_shell at 382, instantiates Pexpect at 373 and evaluates the debug call at 160-163 before shell use."
+      },
+      "tests/test_pexpect.py::test_shell_default_parameters": {
+        "label": "affected",
+        "rationale": "Lines 19-25. Assume normal plugin loading from pyproject.toml 43-44. Configure 24-30 sets class state without constructing an object. The requested pexpect_object fixture, directly or through pexpect_shell at 382, instantiates Pexpect at 373 and evaluates the debug call at 160-163 before shell use."
+      },
+      "tests/test_plugin.py::test_pexpect_plugin": {
+        "label": "uncertain",
+        "rationale": "Lines 1-18. Assume normal plugin loading from pyproject.toml 43-44. Configure 24-30 sets class state without constructing an object. pytester (conftest.py 1) writes a direct constructor at 6, but copy_example at 9 requests a bare filename. The helper is under tests and no example directory is specified. Nested execution at 11 depends on path resolution."
+      }
+    },
+    "horizon_206": {
+      "tests/test_sphinx_pyproject.py::test_authors_commas": {
+        "label": "unaffected",
+        "rationale": "Base 124-130, head 126-132. Import at 12 binds SphinxConfig. conftest.py 1 loads coincidence fixtures. The tmp_pathplus input contains a comma in its author. Error 272 precedes empty-author handling at 279 and post-parse checks at 154-165."
+      },
+      "tests/test_sphinx_pyproject.py::test_config_overrides": {
+        "label": "unaffected",
+        "rationale": "Base 213-222, head 217-226. Import at 12 binds SphinxConfig. conftest.py 1 loads coincidence fixtures. The tmp_pathplus input uses complete MINIMUM at 38-46 and a version override, avoiding all missing-field and empty-author exceptions."
+      },
+      "tests/test_sphinx_pyproject.py::test_empty_authors": {
+        "label": "affected",
+        "rationale": "Base 115-121, head 117-123. Import at 12 binds SphinxConfig. conftest.py 1 loads coincidence fixtures. tmp_pathplus stores an email-only author at 120. Parsing via 149 and 308 filters out the missing name at 276 and raises at 279."
+      },
+      "tests/test_sphinx_pyproject.py::test_empty_config": {
+        "label": "unaffected",
+        "rationale": "Base 108-112, head 110-114. Import at 12 binds SphinxConfig. conftest.py 1 loads coincidence fixtures. The empty tmp_pathplus file fails namespace selection at 220 before the changed exception sites."
+      },
+      "tests/test_sphinx_pyproject.py::test_invalid_style": {
+        "label": "unaffected",
+        "rationale": "Base 205-210, head 209-214. Import at 12 binds SphinxConfig. conftest.py 1 loads coincidence fixtures. The invalid style supplied with the tmp_pathplus file fails at 144-146 before parsing."
+      },
+      "tests/test_sphinx_pyproject.py::test_missing_keys": {
+        "label": "affected",
+        "rationale": "Base 133-156, head 135-159. Direct test edit. Import at 12 binds SphinxConfig. conftest.py 1 loads coincidence fixtures. The parametrization of this tmp_pathplus test was edited, including punctuation in its decorator."
+      },
+      "tests/test_sphinx_pyproject.py::test_parse_config": {
+        "label": "affected",
+        "rationale": "Base 68-105, head 68-107. Direct test edit. Import at 12 binds SphinxConfig. conftest.py 1 loads coincidence fixtures. The parametrization of this tmp_pathplus test was edited, including punctuation in its decorator."
+      },
+      "tests/test_sphinx_pyproject.py::test_parse_our_config": {
+        "label": "unaffected",
+        "rationale": "Lines 17-35. Import at 12 binds SphinxConfig. conftest.py 1 loads coincidence fixtures. The project file at pyproject.toml 5-17 supplies all required fields and a named author, bypassing changed raises at 156-165 and 279 before regression checks."
+      },
+      "tests/test_sphinx_pyproject.py::test_poetry": {
+        "label": "affected",
+        "rationale": "Base 176-189, head 179-193. Direct test edit. Import at 12 binds SphinxConfig. conftest.py 1 loads coincidence fixtures. The parametrization of this tmp_pathplus test was edited, including punctuation in its decorator."
+      },
+      "tests/test_sphinx_pyproject.py::test_poetry_missing_heading": {
+        "label": "unaffected",
+        "rationale": "Base 192-202, head 196-206. Import at 12 binds SphinxConfig. conftest.py 1 loads coincidence fixtures. The tmp_pathplus file lacks the Poetry heading, so namespace lookup fails at 333 before changed validation errors."
+      }
+    },
+    "horizon_226": {
+      "tests/test_decorator.py::TestDecorator.test_knn": {
+        "label": "unaffected",
+        "rationale": "Lines 38-46. Imports 9-10 and module decoration 24-25 install wrappers without invoking is_oom_error. With ordinary resources for the small tensors, the wrapped KNN returns at api.py 355 without entering the exception handler at 358."
+      },
+      "tests/test_decorator.py::TestDecorator.test_knn_stateful": {
+        "label": "unaffected",
+        "rationale": "Lines 48-56. Imports 9-10 and module decoration 24-25 install wrappers without invoking is_oom_error. With ordinary resources for the small tensors, the wrapped KNN returns at api.py 355 without entering the exception handler at 358."
+      },
+      "tests/test_decorator.py::test_default_no_arg": {
+        "label": "unaffected",
+        "rationale": "Lines 83-91. Imports 9-10 and module decoration 24-25 install wrappers without invoking is_oom_error. The trivial decorated callable returns normally at api.py 355, bypassing error classification."
+      },
+      "tests/test_decorator.py::test_floor_to_nearest_multiple_of": {
+        "label": "unaffected",
+        "rationale": "Lines 120-131. Imports 9-10 and module decoration 24-25 install wrappers without invoking is_oom_error. The parameter rows invoke only floor_to_nearest_multiple_of at api.py 236-251."
+      },
+      "tests/test_decorator.py::test_key_hasher": {
+        "label": "unaffected",
+        "rationale": "Lines 71-80. Imports 9-10 and module decoration 24-25 install wrappers without invoking is_oom_error. The trivial decorated callable returns normally at api.py 355, bypassing error classification."
+      },
+      "tests/test_decorator.py::test_large_on_cuda": {
+        "label": "uncertain",
+        "rationale": "Lines 181-189. Imports 9-10 and module decoration 24-25 install wrappers without invoking is_oom_error. CUDA availability, available memory and backend exception type control whether the slow case enters 358 with a plain RuntimeError. CUDA OutOfMemoryError would return early at 265."
+      },
+      "tests/test_decorator.py::test_large_on_mps": {
+        "label": "unaffected",
+        "rationale": "Lines 161-178. Imports 9-10 and module decoration 24-25 install wrappers without invoking is_oom_error. The unavailable-device skip at 166-167 or unconditional skip at 171 precedes wrapped_knn. Neither route can classify an error."
+      },
+      "tests/test_decorator.py::test_oom_error_detection": {
+        "label": "affected",
+        "rationale": "Lines 134-158. Imports 9-10 and module decoration 24-25 install wrappers without invoking is_oom_error. The ordinary RuntimeError rows at 143-153 call is_oom_error directly at 158. Both early returns are bypassed and message processing at 268-269 runs."
+      },
+      "tests/test_decorator.py::test_optimization": {
+        "label": "unaffected",
+        "rationale": "Lines 94-104. Imports 9-10 and module decoration 24-25 install wrappers without invoking is_oom_error. The decorated function raises torch.cuda.OutOfMemoryError. Wrapper line 358 calls the helper, but lines 264-265 return before the changed message processing."
+      },
+      "tests/test_decorator.py::test_optimization_multi_level": {
+        "label": "unaffected",
+        "rationale": "Lines 107-117. Imports 9-10 and module decoration 24-25 install wrappers without invoking is_oom_error. The decorated function raises torch.cuda.OutOfMemoryError. Wrapper line 358 calls the helper, but lines 264-265 return before the changed message processing."
+      },
+      "tests/test_decorator.py::test_parameter_types": {
+        "label": "unaffected",
+        "rationale": "Lines 59-68. Imports 9-10 and module decoration 24-25 install wrappers without invoking is_oom_error. The two decorators are applied to local definitions. Neither wrapper is invoked, so no exception classification occurs."
+      }
+    },
+    "horizon_234": {
+      "tests/test_cleanslate.py::test_asyncio": {
+        "label": "unaffected",
+        "rationale": "Base 175-194, head 182-201. Assume Unix and the required plugins (pyproject.toml 46-50). tests_dir sets up a temporary working directory at test_cleanslate.py 95-100. The generated tests invoke pytest with --cleanslate, which activates plugin.py 118-119. No make_polluted_suite call or reducer invocation."
+      },
+      "tests/test_cleanslate.py::test_check_suite_fails": {
+        "label": "affected",
+        "rationale": "Base 96-106, head 103-113. Assume Unix and the required plugins (pyproject.toml 46-50). tests_dir sets up a temporary working directory at test_cleanslate.py 95-100. Before nested pytest, make_polluted_suite executes the changed test helper at test_cleanslate.py 28-35 and 57-60 regardless of random selections. This reaches a companion edit only, bypassing reduce.main."
+      },
+      "tests/test_cleanslate.py::test_exitfirst": {
+        "label": "unaffected",
+        "rationale": "Base 217-233, head 224-240. Assume Unix and the required plugins (pyproject.toml 46-50). tests_dir sets up a temporary working directory at test_cleanslate.py 95-100. The generated tests invoke pytest with --cleanslate, which activates plugin.py 118-119. No make_polluted_suite call or reducer invocation."
+      },
+      "tests/test_cleanslate.py::test_isolate_module_yields_collector": {
+        "label": "unaffected",
+        "rationale": "Base 154-170, head 161-177. Assume Unix and the required plugins (pyproject.toml 46-50). tests_dir sets up a temporary working directory at test_cleanslate.py 95-100. The generated tests invoke pytest with --cleanslate, which activates plugin.py 118-119. No make_polluted_suite call or reducer invocation."
+      },
+      "tests/test_cleanslate.py::test_isolate_polluted": {
+        "label": "affected",
+        "rationale": "Base 109-117, head 116-124. Assume Unix and the required plugins (pyproject.toml 46-50). tests_dir sets up a temporary working directory at test_cleanslate.py 95-100. Before nested pytest, make_polluted_suite executes the changed test helper at test_cleanslate.py 28-35 and 57-60 regardless of random selections. This reaches a companion edit only, bypassing reduce.main."
+      },
+      "tests/test_cleanslate.py::test_mark": {
+        "label": "unaffected",
+        "rationale": "Base 197-214, head 204-221. Assume Unix and the required plugins (pyproject.toml 46-50). tests_dir sets up a temporary working directory at test_cleanslate.py 95-100. The generated tests invoke pytest with --cleanslate, which activates plugin.py 118-119. No make_polluted_suite call or reducer invocation."
+      },
+      "tests/test_cleanslate.py::test_pytest_discover_tests": {
+        "label": "affected",
+        "rationale": "Base 120-125, head 127-132. Assume Unix and the required plugins (pyproject.toml 46-50). tests_dir sets up a temporary working directory at test_cleanslate.py 95-100. Before nested pytest, make_polluted_suite executes the changed test helper at test_cleanslate.py 28-35 and 57-60 regardless of random selections. This reaches a companion edit only, bypassing reduce.main."
+      },
+      "tests/test_cleanslate.py::test_shouldstop": {
+        "label": "unaffected",
+        "rationale": "Base 236-254, head 243-261. Assume Unix and the required plugins (pyproject.toml 46-50). tests_dir sets up a temporary working directory at test_cleanslate.py 95-100. The generated tests invoke pytest with --cleanslate, which activates plugin.py 118-119. No make_polluted_suite call or reducer invocation."
+      },
+      "tests/test_cleanslate.py::test_unconditionally_failing_test": {
+        "label": "affected",
+        "rationale": "Base 128-151, head 135-158. Assume Unix and the required plugins (pyproject.toml 46-50). tests_dir sets up a temporary working directory at test_cleanslate.py 95-100. Before nested pytest, make_polluted_suite executes the changed test helper at test_cleanslate.py 28-35 and 57-60 regardless of random selections. This reaches a companion edit only, bypassing reduce.main."
+      },
+      "tests/test_reduce.py::test_module_list": {
+        "label": "unaffected",
+        "rationale": "Lines 41-86. Assume Unix and the required plugins (pyproject.toml 46-50). tests_dir sets up a temporary working directory at test_cleanslate.py 95-100. The import at 9 and explicit -p pytest_cleanslate.reduce select filtering or reporting hooks at 34-104. They bypass the CLI guard at 306 and all reduction calls."
+      },
+      "tests/test_reduce.py::test_reduce": {
+        "label": "affected",
+        "rationale": "Lines 167-182. Assume Unix and the required plugins (pyproject.toml 46-50). tests_dir sets up a temporary working directory at test_cleanslate.py 95-100. The changed suite generator imported at 4 enforces polluter before failure. In the test-failure row, launching the reducer at 173 reaches the solo trial at reduce.py 263."
+      },
+      "tests/test_reduce.py::test_reduce_nothing_fails": {
+        "label": "unaffected",
+        "rationale": "Lines 129-144. Assume Unix and the required plugins (pyproject.toml 46-50). tests_dir sets up a temporary working directory at test_cleanslate.py 95-100. The generated suite has only passing tests. CLI main at 234-249 exits before solo retries, bisection or reduction."
+      },
+      "tests/test_reduce.py::test_reduce_other_collection_fails": {
+        "label": "affected",
+        "rationale": "New head lines 185-220. Direct test edit. Assume Unix and the required plugins (pyproject.toml 46-50). tests_dir sets up a temporary working directory at test_cleanslate.py 95-100. New generated collection-error scenario invokes the reduction CLI at 211."
+      },
+      "tests/test_reduce.py::test_reduce_test_fails_by_itself": {
+        "label": "affected",
+        "rationale": "Lines 147-164. Assume Unix and the required plugins (pyproject.toml 46-50). tests_dir sets up a temporary working directory at test_cleanslate.py 95-100. The generated failing assertion at 152 produces a failed test. CLI main enters the changed solo trial at 263 before reporting repeated failure."
+      },
+      "tests/test_reduce.py::test_results_collect_failure": {
+        "label": "unaffected",
+        "rationale": "Lines 16-38. Assume Unix and the required plugins (pyproject.toml 46-50). tests_dir sets up a temporary working directory at test_cleanslate.py 95-100. The import at 9 and explicit -p pytest_cleanslate.reduce select filtering or reporting hooks at 34-104. They bypass the CLI guard at 306 and all reduction calls."
+      },
+      "tests/test_reduce.py::test_test_list": {
+        "label": "unaffected",
+        "rationale": "Lines 89-126. Assume Unix and the required plugins (pyproject.toml 46-50). tests_dir sets up a temporary working directory at test_cleanslate.py 95-100. The import at 9 and explicit -p pytest_cleanslate.reduce select filtering or reporting hooks at 34-104. They bypass the CLI guard at 306 and all reduction calls."
+      }
+    },
+    "horizon_270": {
+      "tests/test_analyzer.py::test_build_dependency_tree": {
+        "label": "unaffected",
+        "rationale": "Lines 52-60. Package initialization imports FunctionInfo and defines the formatters. No fixture setup. Import at test_analyzer.py 1 selects metadata and call analysis in analyzer.py. Dependency discovery does not call format_dependencies."
+      },
+      "tests/test_analyzer.py::test_build_dependency_tree_recursive": {
+        "label": "unaffected",
+        "rationale": "Lines 63-66. Package initialization imports FunctionInfo and defines the formatters. No fixture setup. Import at test_analyzer.py 1 selects metadata and call analysis in analyzer.py. Dependency discovery does not call format_dependencies."
+      },
+      "tests/test_analyzer.py::test_find_function_calls": {
+        "label": "unaffected",
+        "rationale": "Lines 46-49. Package initialization imports FunctionInfo and defines the formatters. No fixture setup. Import at test_analyzer.py 1 selects metadata and call analysis in analyzer.py. Dependency discovery does not call format_dependencies."
+      },
+      "tests/test_analyzer.py::test_function_info": {
+        "label": "unaffected",
+        "rationale": "Lines 28-34. Package initialization imports FunctionInfo and defines the formatters. No fixture setup. Import at test_analyzer.py 1 selects metadata and call analysis in analyzer.py. Dependency discovery does not call format_dependencies."
+      },
+      "tests/test_analyzer.py::test_function_info_recursive": {
+        "label": "unaffected",
+        "rationale": "Lines 37-43. Package initialization imports FunctionInfo and defines the formatters. No fixture setup. Import at test_analyzer.py 1 selects metadata and call analysis in analyzer.py. Dependency discovery does not call format_dependencies."
+      },
+      "tests/test_analyzer.py::test_no_dependencies": {
+        "label": "unaffected",
+        "rationale": "Lines 69-72. Package initialization imports FunctionInfo and defines the formatters. No fixture setup. Import at test_analyzer.py 1 selects metadata and call analysis in analyzer.py. Dependency discovery does not call format_dependencies."
+      },
+      "tests/test_suite.py::test_format_dependencies": {
+        "label": "affected",
+        "rationale": "Lines 16-22. Package initialization imports FunctionInfo and defines the formatters. No fixture setup. Import at 2 binds format_dependencies. sample_function_b calls sample_function_a at 13, so analyzer.py 112-122 appends it and the call at 18 reaches __init__.py 79."
+      },
+      "tests/test_suite.py::test_format_prompt": {
+        "label": "affected",
+        "rationale": "Lines 25-32. Package initialization imports FunctionInfo and defines the formatters. No fixture setup. Import at 2 binds format_prompt. The sample call at 13 creates a dependency via analyzer.py 112-122. The call at 27 delegates through __init__.py 99 to the revised loop at 79."
+      }
+    },
+    "horizon_295": {
+      "tests/test_container.py::test_container_has_registered": {
+        "label": "unaffected",
+        "rationale": "Lines 75-83. cdi re-exports policy and Scope at __init__.py 5-15. The lifetime policy is selected in _scope.py 153-160. The ctr fixture at test_container.py 10-12 creates a container. Registrations and factory queries create no lifetime scope."
+      },
+      "tests/test_container.py::test_registration": {
+        "label": "unaffected",
+        "rationale": "Lines 15-33. cdi re-exports policy and Scope at __init__.py 5-15. The lifetime policy is selected in _scope.py 153-160. The ctr fixture at test_container.py 10-12 creates a container. Registrations and factory queries create no lifetime scope."
+      },
+      "tests/test_container.py::test_with_generics": {
+        "label": "unaffected",
+        "rationale": "Lines 52-72. cdi re-exports policy and Scope at __init__.py 5-15. The lifetime policy is selected in _scope.py 153-160. The ctr fixture at test_container.py 10-12 creates a container. Registrations and factory queries create no lifetime scope."
+      },
+      "tests/test_container.py::test_with_inheritance": {
+        "label": "unaffected",
+        "rationale": "Lines 36-49. cdi re-exports policy and Scope at __init__.py 5-15. The lifetime policy is selected in _scope.py 153-160. The ctr fixture at test_container.py 10-12 creates a container. Registrations and factory queries create no lifetime scope."
+      },
+      "tests/test_scope.py::test_contextvar": {
+        "label": "unaffected",
+        "rationale": "Lines 139-159. cdi re-exports policy and Scope at __init__.py 5-15. The lifetime policy is selected in _scope.py 153-160. ContextVar.limited and reference-count checks, including threaded rows with reraise, never create a lifetime scope or invoke _LifetimePolicy.handle."
+      },
+      "tests/test_scope.py::test_contextvar_refcount": {
+        "label": "unaffected",
+        "rationale": "Lines 162-185. cdi re-exports policy and Scope at __init__.py 5-15. The lifetime policy is selected in _scope.py 153-160. ContextVar.limited and reference-count checks, including threaded rows with reraise, never create a lifetime scope or invoke _LifetimePolicy.handle."
+      },
+      "tests/test_scope.py::test_contextvar_refcount_with_threads": {
+        "label": "unaffected",
+        "rationale": "Lines 188-207. cdi re-exports policy and Scope at __init__.py 5-15. The lifetime policy is selected in _scope.py 153-160. ContextVar.limited and reference-count checks, including threaded rows with reraise, never create a lifetime scope or invoke _LifetimePolicy.handle."
+      },
+      "tests/test_scope.py::test_lifetime": {
+        "label": "affected",
+        "rationale": "Lines 210-232. cdi re-exports policy and Scope at __init__.py 5-15. The lifetime policy is selected in _scope.py 153-160. Fixtures 34-47 register FooGeneric and create a parent. At 217 the lifetime lacks a local factory for FooGeneric[int] and the parent has no live instance for it. Scope dispatch at 338 reaches the changed factory path at policy/_scope.py 163-170."
+      },
+      "tests/test_scope.py::test_scope_basic": {
+        "label": "unaffected",
+        "rationale": "Lines 50-56. cdi re-exports policy and Scope at __init__.py 5-15. The lifetime policy is selected in _scope.py 153-160. The ordinary scope from fixtures 34-47 defaults to ErrorNoFactoryPolicy at _scope.py 80. Neither registration nor resolution here enters lifetime()."
+      },
+      "tests/test_scope.py::test_scope_evaluation_policy": {
+        "label": "unaffected",
+        "rationale": "Lines 235-265. cdi re-exports policy and Scope at __init__.py 5-15. The lifetime policy is selected in _scope.py 153-160. The ctr fixture supplies a container, but explicit EvaluateUnknownTypesPolicy at 239 handles missing factories instead of the lifetime policy."
+      },
+      "tests/test_scope.py::test_scope_inheritance": {
+        "label": "unaffected",
+        "rationale": "Lines 93-104. cdi re-exports policy and Scope at __init__.py 5-15. The lifetime policy is selected in _scope.py 153-160. The scope fixture defaults to ErrorNoFactoryPolicy. fork at 94 preserves it via _scope.py 108 and provider selection never enters lifetime()."
+      },
+      "tests/test_scope.py::test_scope_nested_typealiases": {
+        "label": "unaffected",
+        "rationale": "Lines 78-90. cdi re-exports policy and Scope at __init__.py 5-15. The lifetime policy is selected in _scope.py 153-160. The ordinary scope from fixtures 34-47 defaults to ErrorNoFactoryPolicy at _scope.py 80. Neither registration nor resolution here enters lifetime()."
+      },
+      "tests/test_scope.py::test_scope_typealiases": {
+        "label": "unaffected",
+        "rationale": "Lines 59-75. cdi re-exports policy and Scope at __init__.py 5-15. The lifetime policy is selected in _scope.py 153-160. The ordinary scope from fixtures 34-47 defaults to ErrorNoFactoryPolicy at _scope.py 80. Neither registration nor resolution here enters lifetime()."
+      },
+      "tests/test_scope.py::test_transient": {
+        "label": "unaffected",
+        "rationale": "Lines 119-128. cdi re-exports policy and Scope at __init__.py 5-15. The lifetime policy is selected in _scope.py 153-160. The ordinary scope from fixtures 34-47 defaults to ErrorNoFactoryPolicy at _scope.py 80. Neither registration nor resolution here enters lifetime()."
+      },
+      "tests/test_scope.py::test_unique_types": {
+        "label": "unaffected",
+        "rationale": "Lines 107-116. cdi re-exports policy and Scope at __init__.py 5-15. The lifetime policy is selected in _scope.py 153-160. The ordinary scope from fixtures 34-47 defaults to ErrorNoFactoryPolicy at _scope.py 80. Neither registration nor resolution here enters lifetime()."
+      },
+      "tests/test_scope.py::test_unsupported_edge_cases": {
+        "label": "unaffected",
+        "rationale": "Lines 131-136. cdi re-exports policy and Scope at __init__.py 5-15. The lifetime policy is selected in _scope.py 153-160. The ordinary scope from fixtures 34-47 defaults to ErrorNoFactoryPolicy at _scope.py 80. Neither registration nor resolution here enters lifetime()."
+      }
+    },
+    "horizon_297": {
+      "integration_data/faulty_test.py::test_failing": {
+        "label": "unaffected",
+        "rationale": "Lines 7-8. Installed plugin at pyproject.toml 29-30 defaults to no bisection (pytest_plugin.py 13-16,44). Explicit selection outside testpaths runs only module-state mutation or assertion. No CLI or PytestRunner collection is requested."
+      },
+      "integration_data/faulty_test.py::test_faulty": {
+        "label": "unaffected",
+        "rationale": "Lines 3-5. Installed plugin at pyproject.toml 29-30 defaults to no bisection (pytest_plugin.py 13-16,44). Explicit selection outside testpaths runs only module-state mutation or assertion. No CLI or PytestRunner collection is requested."
+      },
+      "integration_data/test_groups_test.py::test_failing_group1": {
+        "label": "unaffected",
+        "rationale": "Lines 10-11. Installed plugin at pyproject.toml 29-30 defaults to no bisection (pytest_plugin.py 13-16,44). Explicit selection outside testpaths runs only module-state mutation or assertion. No CLI or PytestRunner collection is requested."
+      },
+      "integration_data/test_groups_test.py::test_failing_group2": {
+        "label": "unaffected",
+        "rationale": "Lines 19-20. Installed plugin at pyproject.toml 29-30 defaults to no bisection (pytest_plugin.py 13-16,44). Explicit selection outside testpaths runs only module-state mutation or assertion. No CLI or PytestRunner collection is requested."
+      },
+      "integration_data/test_groups_test.py::test_faulty_group1": {
+        "label": "unaffected",
+        "rationale": "Lines 5-7. Installed plugin at pyproject.toml 29-30 defaults to no bisection (pytest_plugin.py 13-16,44). Explicit selection outside testpaths runs only module-state mutation or assertion. No CLI or PytestRunner collection is requested."
+      },
+      "integration_data/test_groups_test.py::test_faulty_group2": {
+        "label": "unaffected",
+        "rationale": "Lines 14-16. Installed plugin at pyproject.toml 29-30 defaults to no bisection (pytest_plugin.py 13-16,44). Explicit selection outside testpaths runs only module-state mutation or assertion. No CLI or PytestRunner collection is requested."
+      },
+      "tests/bisect_test.py::test_should_find_faulty_test": {
+        "label": "unaffected",
+        "rationale": "Lines 7-23. Installed plugin at pyproject.toml 29-30 defaults to no bisection (pytest_plugin.py 13-16,44). Import at 4 invokes run_bisect with supplied lists and local lambdas. bisect.py 13-38 uses those callbacks without collecting tests."
+      },
+      "tests/bisect_test.py::test_should_raise_already_failing_test_exception_when_failing_test_doesnt_work_in_isolation": {
+        "label": "unaffected",
+        "rationale": "Lines 46-50. Installed plugin at pyproject.toml 29-30 defaults to no bisection (pytest_plugin.py 13-16,44). Import at 4 invokes run_bisect with supplied lists and local lambdas. bisect.py 13-38 uses those callbacks without collecting tests."
+      },
+      "tests/bisect_test.py::test_should_raise_no_result_found_exception_when_no_faulty_test_found": {
+        "label": "unaffected",
+        "rationale": "Lines 26-43. Installed plugin at pyproject.toml 29-30 defaults to no bisection (pytest_plugin.py 13-16,44). Import at 4 invokes run_bisect with supplied lists and local lambdas. bisect.py 13-38 uses those callbacks without collecting tests."
+      },
+      "tests/integration_test.py::test_should_detect_faulty_test": {
+        "label": "affected",
+        "rationale": "Lines 74-82. Installed plugin at pyproject.toml 29-30 defaults to no bisection (pytest_plugin.py 13-16,44). The standalone plugin_caller fixture row at 67-71 invokes the installed script (lines 13-27, pyproject.toml 27). cli.py 32-38 calls collect_tests, reaching pytest_runner.py 28 before collection results matter."
+      },
+      "tests/integration_test.py::test_should_work_with_items_modifying_plugins": {
+        "label": "affected",
+        "rationale": "Lines 85-93. Installed plugin at pyproject.toml 29-30 defaults to no bisection (pytest_plugin.py 13-16,44). The standalone plugin_caller fixture row at 67-71 invokes the installed script (lines 13-27, pyproject.toml 27). cli.py 32-38 calls collect_tests, reaching pytest_runner.py 28 before collection results matter."
+      }
+    },
+    "horizon_305": {
+      "tests/test_argparcel.py::test_bad_underscores": {
+        "label": "affected",
+        "rationale": "New head lines 219-229. Direct test edit. Assume compatible Python and installed package. No fixtures. New underscore cases call argparcel.parse and exercise the field-name rejection."
+      },
+      "tests/test_argparcel.py::test_enum": {
+        "label": "affected",
+        "rationale": "Base 139-151, head 144-156. Assume compatible Python and installed package. No fixtures. The package imported at 13 parses a dataclass with public fields. The loop in __init__.py 249-250 dispatches to _add_argument_from_field and evaluates the option name at 124 before type-specific handling."
+      },
+      "tests/test_argparcel.py::test_enum_help": {
+        "label": "affected",
+        "rationale": "Base 118-136, head 128-141. Direct test edit. Assume compatible Python and installed package. No fixtures. The edited help test delegates to the new helper at 121-125, which calls parse."
+      },
+      "tests/test_argparcel.py::test_happy_paths": {
+        "label": "affected",
+        "rationale": "Base 28-59, head 31-62. Assume compatible Python and installed package. No fixtures. The package imported at 13 parses a dataclass with public fields. The loop in __init__.py 249-250 dispatches to _add_argument_from_field and evaluates the option name at 124 before type-specific handling."
+      },
+      "tests/test_argparcel.py::test_int_enum": {
+        "label": "affected",
+        "rationale": "Base 169-181, head 174-186. Assume compatible Python and installed package. No fixtures. The package imported at 13 parses a dataclass with public fields. The loop in __init__.py 249-250 dispatches to _add_argument_from_field and evaluates the option name at 124 before type-specific handling."
+      },
+      "tests/test_argparcel.py::test_literals": {
+        "label": "affected",
+        "rationale": "Base 69-79, head 72-82. Assume compatible Python and installed package. No fixtures. The package imported at 13 parses a dataclass with public fields. The loop in __init__.py 249-250 dispatches to _add_argument_from_field and evaluates the option name at 124 before type-specific handling."
+      },
+      "tests/test_argparcel.py::test_missing_argument": {
+        "label": "affected",
+        "rationale": "Base 189-195, head 194-200. Assume compatible Python and installed package. No fixtures. The package imported at 13 builds options for Moo via __init__.py 249-250 and 124 before missing arguments are rejected at 255."
+      },
+      "tests/test_argparcel.py::test_properties_and_methods_ok": {
+        "label": "affected",
+        "rationale": "New head lines 244-258. Direct test edit. Assume compatible Python and installed package. No fixtures. New methods and properties case obtains help and invokes parse on the decorated class."
+      },
+      "tests/test_argparcel.py::test_str_enum": {
+        "label": "affected",
+        "rationale": "Base 154-166, head 159-171. Assume compatible Python and installed package. No fixtures. The package imported at 13 parses a dataclass with public fields. The loop in __init__.py 249-250 dispatches to _add_argument_from_field and evaluates the option name at 124 before type-specific handling."
+      },
+      "tests/test_docstrings.py::test_get_field_docstrings": {
+        "label": "unaffected",
+        "rationale": "Lines 34-46. Assume compatible Python and installed package. No fixtures. Import at 5 and direct get_field_docstrings calls at 35 and 41 inspect classes without building parser fields."
+      }
+    },
+    "horizon_333": {
+      "tests/test_main_utils.py::TestCreateFunction.test_create_function": {
+        "label": "unaffected",
+        "rationale": "Lines 71-73. The package imports its helper modules at __init__.py 1-4. No common TestCase setup. Import at 3 binds utils. The local mock and model helper operations in utils.py 5-63 never invoke queryset.in_bulk or make_mock_in_bulk_dict."
+      },
+      "tests/test_main_utils.py::TestGetCustomMethods.test_get_custom_methods": {
+        "label": "unaffected",
+        "rationale": "Lines 63-66. The package imports its helper modules at __init__.py 1-4. No common TestCase setup. Import at 3 binds utils. The local mock and model helper operations in utils.py 5-63 never invoke queryset.in_bulk or make_mock_in_bulk_dict."
+      },
+      "tests/test_main_utils.py::TestGetModelManager.test_get_model_manager": {
+        "label": "unaffected",
+        "rationale": "Lines 78-81. The package imports its helper modules at __init__.py 1-4. No common TestCase setup. Import at 3 binds utils. The local mock and model helper operations in utils.py 5-63 never invoke queryset.in_bulk or make_mock_in_bulk_dict."
+      },
+      "tests/test_main_utils.py::TestMakeSpecDict.test_make_spec_dict": {
+        "label": "unaffected",
+        "rationale": "Lines 44-51. The package imports its helper modules at __init__.py 1-4. No common TestCase setup. Import at 3 binds utils. The local mock and model helper operations in utils.py 5-63 never invoke queryset.in_bulk or make_mock_in_bulk_dict."
+      },
+      "tests/test_main_utils.py::TestMakeSpecDict.test_nonexistant_field": {
+        "label": "unaffected",
+        "rationale": "Lines 53-57. The package imports its helper modules at __init__.py 1-4. No common TestCase setup. Import at 3 binds utils. The local mock and model helper operations in utils.py 5-63 never invoke queryset.in_bulk or make_mock_in_bulk_dict."
+      },
+      "tests/test_main_utils.py::TestSetBackwardsManager.test_set_backwards_manager": {
+        "label": "unaffected",
+        "rationale": "Lines 86-90. The package imports its helper modules at __init__.py 1-4. No common TestCase setup. Import at 3 binds utils. The local mock and model helper operations in utils.py 5-63 never invoke queryset.in_bulk or make_mock_in_bulk_dict."
+      },
+      "tests/test_main_utils.py::TestSetForwardsManager.test_set_forwards_manager": {
+        "label": "unaffected",
+        "rationale": "Lines 95-99. The package imports its helper modules at __init__.py 1-4. No common TestCase setup. Import at 3 binds utils. The local mock and model helper operations in utils.py 5-63 never invoke queryset.in_bulk or make_mock_in_bulk_dict."
+      },
+      "tests/test_queryset_utils.py::TestAnnotateMockClass.test_annotate_mock_class": {
+        "label": "unaffected",
+        "rationale": "Lines 7-12. The package imports its helper modules at __init__.py 1-4. No common TestCase setup. Import at 1 binds queryset_utils, but the selected annotation, key, aggregate or list helper has no call to make_mock_in_bulk_dict."
+      },
+      "tests/test_queryset_utils.py::TestAnnotateReturnValue.test_annotate_return_value": {
+        "label": "affected",
+        "rationale": "Lines 57-61. Direct test edit. The package imports its helper modules at __init__.py 1-4. No common TestCase setup. The order of annotate_return_value arguments and expected dictionary changed at 60-61."
+      },
+      "tests/test_queryset_utils.py::TestGetKeysFromDict.test_get_keys_from_dict": {
+        "label": "unaffected",
+        "rationale": "Lines 28-31. The package imports its helper modules at __init__.py 1-4. No common TestCase setup. Import at 1 binds queryset_utils, but the selected annotation, key, aggregate or list helper has no call to make_mock_in_bulk_dict."
+      },
+      "tests/test_queryset_utils.py::TestMakeMockAnnotateDict.test_make_mock_aggregate_dict": {
+        "label": "unaffected",
+        "rationale": "Lines 49-52. The package imports its helper modules at __init__.py 1-4. No common TestCase setup. Import at 1 binds queryset_utils, but the selected annotation, key, aggregate or list helper has no call to make_mock_in_bulk_dict."
+      },
+      "tests/test_queryset_utils.py::TestMakeMockInBulkDict.test_make_mock_in_bulk_dict": {
+        "label": "affected",
+        "rationale": "Lines 36-39. The package imports its helper modules at __init__.py 1-4. No common TestCase setup. The package export at test line 1 receives a nonempty list at 37-38. Guard 27 fails and the changed loop at queryset_utils.py 30-31 runs."
+      },
+      "tests/test_queryset_utils.py::TestMakeMockInBulkDict.test_make_mock_in_bulk_dict_empty_args": {
+        "label": "unaffected",
+        "rationale": "Lines 41-44. The package imports its helper modules at __init__.py 1-4. No common TestCase setup. The package export at test line 1 receives an empty list at 42-43. The default branch at queryset_utils.py 27-28 bypasses the changed loop."
+      },
+      "tests/test_queryset_utils.py::TestMakeMockListFromArgs.test_make_mock_list_from_args": {
+        "label": "unaffected",
+        "rationale": "Lines 16-19. The package imports its helper modules at __init__.py 1-4. No common TestCase setup. Import at 1 binds queryset_utils, but the selected annotation, key, aggregate or list helper has no call to make_mock_in_bulk_dict."
+      },
+      "tests/test_queryset_utils.py::TestMakeMockListFromArgs.test_make_mock_list_from_args_empty_args": {
+        "label": "unaffected",
+        "rationale": "Lines 21-24. The package imports its helper modules at __init__.py 1-4. No common TestCase setup. Import at 1 binds queryset_utils, but the selected annotation, key, aggregate or list helper has no call to make_mock_in_bulk_dict."
+      }
+    },
+    "horizon_339": {
+      "tests/test_dino.py::test_context_manager": {
+        "label": "affected",
+        "rationale": "Lines 141-145. pyproject.toml 31-35 adds src. Package exports at 1-2 and Dino initialization at 25-32 do not start or stop a watcher. Context exit at dino.py 37-38 calls stop. The changed guard at 118-119 runs even with no watcher."
+      },
+      "tests/test_dino.py::test_duck_typing_default_value": {
+        "label": "unaffected",
+        "rationale": "Lines 97-119. pyproject.toml 31-35 adds src. Package exports at 1-2 and Dino initialization at 25-32 do not start or stop a watcher. The tmp_path file is registered with the default zero interval, bypassing watcher setup at 129-147. Duplicate validation, where requested, precedes that branch. No stop call."
+      },
+      "tests/test_dino.py::test_file_watcher_updates_config": {
+        "label": "affected",
+        "rationale": "Lines 121-139. pyproject.toml 31-35 adds src. Package exports at 1-2 and Dino initialization at 25-32 do not start or stop a watcher. Positive interval at 129 with a supplied tmp_path file reaches the changed thread check at dino.py 143-144 synchronously. Later stop at 139 could depend on scheduling."
+      },
+      "tests/test_dino.py::test_get_config_value": {
+        "label": "unaffected",
+        "rationale": "Lines 62-77. pyproject.toml 31-35 adds src. Package exports at 1-2 and Dino initialization at 25-32 do not start or stop a watcher. The tmp_path file is registered with the default zero interval, bypassing watcher setup at 129-147. Duplicate validation, where requested, precedes that branch. No stop call."
+      },
+      "tests/test_dino.py::test_getattr_duck_typing": {
+        "label": "unaffected",
+        "rationale": "Lines 177-183. pyproject.toml 31-35 adds src. Package exports at 1-2 and Dino initialization at 25-32 do not start or stop a watcher. get_config_value at 149-168 only traverses or looks up configuration. Neither watcher registration nor stop is called."
+      },
+      "tests/test_dino.py::test_missing_config_raises_keyerror": {
+        "label": "unaffected",
+        "rationale": "Lines 147-152. pyproject.toml 31-35 adds src. Package exports at 1-2 and Dino initialization at 25-32 do not start or stop a watcher. get_config_value at 149-168 only traverses or looks up configuration. Neither watcher registration nor stop is called."
+      },
+      "tests/test_dino.py::test_missing_file_raises_error": {
+        "label": "unaffected",
+        "rationale": "Lines 91-95. pyproject.toml 31-35 adds src. Package exports at 1-2 and Dino initialization at 25-32 do not start or stop a watcher. The missing tmp_path file fails in _set_config via 127 before watcher registration. The test never calls stop."
+      },
+      "tests/test_dino.py::test_observer_attach_and_notify": {
+        "label": "unaffected",
+        "rationale": "Lines 18-34. pyproject.toml 31-35 adds src. Package exports at 1-2 and Dino initialization at 25-32 do not start or stop a watcher. Observer methods at dino.py 13-19 and 170 onward have no watcher management calls."
+      },
+      "tests/test_dino.py::test_observer_base_update_config": {
+        "label": "unaffected",
+        "rationale": "Lines 154-160. pyproject.toml 31-35 adds src. Package exports at 1-2 and Dino initialization at 25-32 do not start or stop a watcher. Observer methods at dino.py 13-19 and 170 onward have no watcher management calls."
+      },
+      "tests/test_dino.py::test_register_config": {
+        "label": "unaffected",
+        "rationale": "Lines 36-46. pyproject.toml 31-35 adds src. Package exports at 1-2 and Dino initialization at 25-32 do not start or stop a watcher. The tmp_path file is registered with the default zero interval, bypassing watcher setup at 129-147. Duplicate validation, where requested, precedes that branch. No stop call."
+      },
+      "tests/test_dino.py::test_register_duplicate_config_raises": {
+        "label": "unaffected",
+        "rationale": "Lines 48-60. pyproject.toml 31-35 adds src. Package exports at 1-2 and Dino initialization at 25-32 do not start or stop a watcher. The tmp_path file is registered with the default zero interval, bypassing watcher setup at 129-147. Duplicate validation, where requested, precedes that branch. No stop call."
+      },
+      "tests/test_dino.py::test_stop_method": {
+        "label": "affected",
+        "rationale": "Lines 79-89. pyproject.toml 31-35 adds src. Package exports at 1-2 and Dino initialization at 25-32 do not start or stop a watcher. A live watcher mock is installed before stop at 86. Both the revised check and join at dino.py 118-120 run."
+      },
+      "tests/test_dino.py::test_watch_file_oserror": {
+        "label": "affected",
+        "rationale": "Lines 162-175. pyproject.toml 31-35 adds src. Package exports at 1-2 and Dino initialization at 25-32 do not start or stop a watcher. The positive interval and supplied tmp_path file reach registration at dino.py 143-144 before the patch. Explicit stop at 175 also checks the thread."
+      }
+    }
+  },
+  "human_review": "pending",
+  "status": "draft",
+  "version": 1
+}

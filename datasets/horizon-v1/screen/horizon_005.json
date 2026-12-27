@@ -1,0 +1,821 @@
+{
+  "change_url": "https://github.com/fburic/pandance/commit/d7d41dfc2092adf3b2de0fe5ca7e143b303fd1d0",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "test/test_ops.py::test_fuzzy_join_datetime",
+        "test/test_ops.py::test_fuzzy_join_range_overlap",
+        "test/test_ops.py::test_fuzzy_join_safe",
+        "test/test_ops.py::test_fuzzy_join_simple",
+        "test/test_ops.py::test_fuzzy_join_type_combos",
+        "test/test_ops.py::test_ineq_join",
+        "test/test_ops.py::test_ineq_join_edges",
+        "test/test_ops.py::test_ineq_join_overlap",
+        "test/test_ops.py::test_ineq_join_temporal",
+        "test/test_ops.py::test_mem_usage",
+        "test/test_ops.py::test_theta_join_circle",
+        "test/test_ops.py::test_theta_join_numeric",
+        "test/test_ops.py::test_theta_join_relation",
+        "test/test_ops.py::test_theta_join_strings"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 14,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "test/test_ops.py::test_fuzzy_join_datetime",
+        "test/test_ops.py::test_fuzzy_join_range_overlap",
+        "test/test_ops.py::test_fuzzy_join_safe",
+        "test/test_ops.py::test_fuzzy_join_simple",
+        "test/test_ops.py::test_fuzzy_join_type_combos",
+        "test/test_ops.py::test_ineq_join",
+        "test/test_ops.py::test_ineq_join_edges",
+        "test/test_ops.py::test_ineq_join_overlap",
+        "test/test_ops.py::test_ineq_join_temporal",
+        "test/test_ops.py::test_mem_usage",
+        "test/test_ops.py::test_theta_join_circle",
+        "test/test_ops.py::test_theta_join_numeric",
+        "test/test_ops.py::test_theta_join_relation",
+        "test/test_ops.py::test_theta_join_strings"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 14,
+      "unparseable_files": []
+    }
+  },
+  "id": "horizon_005",
+  "inputs": {
+    "base": {
+      "files": {
+        "doc/source/conf.py": "import os\nimport sys\nfrom datetime import datetime\n\nsys.path.insert(0, os.path.abspath('..'))\n\nimport pandance\n\n\n# -- Project information -----------------------------------------------------\nproject = 'Pandance'\ncopyright = f'CC BY-SA 4.0 2022-{datetime.now().year}, Filip Buric'\nauthor = 'Filip Buric'\nlanguage = 'en'\nversion = pandance.__version__\n\n\n# -- General configuration ---------------------------------------------------\nextensions = ['sphinx.ext.autodoc',\n              'sphinx.ext.napoleon',\n              \"sphinx.ext.autosummary\",\n              'sphinx_autodoc_typehints',\n              \"sphinx.ext.mathjax\",\n              'sphinx_togglebutton',\n              \"sphinx.ext.todo\",\n              'sphinx_toggleprompt']\n\ntemplates_path = ['_templates']\nexclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']\n\n\n# -- Options for HTML output -------------------------------------------------\nhtml_theme = 'pydata_sphinx_theme'\nhtml_theme_options = {\n    'github_url': 'https://github.com/fburic/pandance',\n    'navbar_end': ['theme-switcher', 'navbar-icon-links'],\n    'secondary_sidebar_items': ['page-toc'],\n    'show_nav_level': 2,\n    'show_toc_level': 2,\n\n    \"pygment_light_style\": 'tango',\n    \"pygment_dark_style\": \"monokai\"\n}\n\nhtml_logo = 'img/pandance_logo.svg'\nhtml_favicon = 'img/pandance_logo.svg'\n\n# Add any paths that contain custom static files (such as style sheets) here,\n# relative to this directory. They are copied after the builtin static files,\n# so a file named \"default.css\" will overwrite the builtin \"default.css\".\nhtml_static_path = ['_static']\n\nhtml_css_files = [\n    'css/custom.css'\n]\n",
+        "pandance/__init__.py": "__version__ = '0.3.0'\n\nfrom .pandance import *\n",
+        "pandance/pandance.py": "import bisect\nimport datetime\nimport itertools\nimport logging\nimport operator\nimport warnings\nfrom decimal import Decimal, InvalidOperation\nfrom typing import Callable, Optional, Union, Iterable\n\nimport intervaltree as itree\nimport numpy as np\nimport pandas as pd\nimport psutil\n\n__all__ = ['fuzzy_join', 'theta_join', 'ineq_join',\n           '_estimate_mem_cost_cartesian', '_cartesian_join_with_mem_check']\n\n\nlogger = logging.getLogger()\n\n\ndef fuzzy_join(left: pd.DataFrame, right: pd.DataFrame,\n               on: str = None, left_on: str = None, right_on: str = None,\n               tol: Union[float, Decimal, pd.Timedelta] = 1e-3,\n               suffixes: tuple = ('_x', '_y')) -> pd.DataFrame:\n    \"\"\"\n    Perform an approximate inner join of two DataFrames, on a numerical or time column.\n    For example, :math:`1.03 \\\\approx 1` would be a match, given an absolute tolerance ``tol = 0.5``.\n    The tolerance is inclusive, meaning ``(a - b) <= tol`` is considered a match.\n\n    A single join column may be used and this must be given explicitly\n    (with ``on``, or ``left_on`` and ``right_on``).\n\n    The joined DataFrame contains both columns that were used in the join,\n    with appended ``suffixes``.\n\n    .. warning::\n\n        The matching may misbehave if numerical values are very large and the tolerance small,\n        due to the simple absolute tolerance test and floating point representation\n        limitations (see *Notes*).\n\n    .. warning::\n\n        `NaN` and `Inf` values in the joining column will (silently) not yield matches,\n        as per the `IEEE 754 <https://en.wikipedia.org/wiki/NaN#Comparison_with_NaN>`_\n        standard implemented by NumPy.\n\n    .. note::\n\n        This operation is a more efficient implementation\n        compared to the generic :py:func:`theta_join`,\n        taking an expected :math:`O((n + m) \\\\cdot \\\\log_2{m})` time,\n        assuming the majority of values in the longer join column are distinct\n        (accouting for the tolerance),\n        where *m* is the length of the longer of the two DataFrames,\n        and *n* of the shorter one, instead of :math:`O(n \\\\cdot m)`.\n\n        The worst case of the fuzzy join is still :math:`O(n \\\\cdot m)` in\n        the extreme case when both join colunms contain identical values\n        (accounting for tolerance), meaning everything matches with everything.\n\n    :param left: The left-hand side Pandas DataFrame\n    :param right: The right-hand side Pandas DataFrame\n    :param on: (Single) numerical or time column name to join on\n    :param left_on: (Single) numerical or time column name to join on in the left DataFrame\n    :param right_on: (Single) numerical or time column name to join on in the right DataFrame\n    :param tol: Numerical or temporal tolerance for the fuzzy matching.\n    :param suffixes: A length-2 sequence where each element is optionally\n        a string indicating the suffix to add to overlapping column names\n        in ``left`` and ``right``, respectively\n    :return: The fuzzy join of the two DataFrames.\n\n    Examples\n    --------\n\n    **Numerical columns**\n\n    We have two sets of model performance scores (0..1).\n    The models in one list are rather simple, the others much more complex.\n\n    >>> import pandas as pd\n    >>> simple_models = pd.DataFrame([\n    ...     ('A', 0.2),\n    ...     ('B', 0.5),\n    ...     ('C', 0.7),\n    ...     ('D', 0.9)\n    ... ], columns=['model', 'score'])\n    >>> complex_models = pd.DataFrame([\n    ...     ('M1', 0.1),\n    ...     ('M2', 0.89),\n    ...     ('M3', 0.8),\n    ...     ('M4', 0.54)\n    ... ], columns=['model', 'score'])\n\n    We're interested in finding models that perform essentially the same\n    across the two lists, accepting a score tolerance of 0.05:\n\n    >>> import pandance as dance\n    >>> dance.fuzzy_join(simple_models, complex_models, on='score', tol=0.05, suffixes=('_s', '_f'))\n      model_s  score_s model_f  score_f\n    0       B      0.5      M4     0.54\n    1       D      0.9      M2     0.89\n\n    **Time series**\n\n    Given two datasets recording the observation times of events,\n    perform a fuzzy join on the time column\n    to get only the events that occur at approximately the same time between sets::\n\n      df_x:                                df_y:\n\n        +--------+---------------------+     +--------+---------------------+\n        |  event |            obs_time |     |  event |            obs_time |\n        +--------+---------------------+     +--------+---------------------+\n        | event1 | 2021-01-01 10:23:00 |     | event4 | 2021-01-01 10:22:00 |\n        | event2 | 2021-02-01 13:23:00 |     | event5 | 2021-02-01 21:23:00 |\n        | event3 | 2021-03-01 15:23:00 |     | event6 | 2021-03-01 15:22:00 |\n        +--------+---------------------+     | event7 | 2021-03-01 15:24:00 |\n                                             +--------+---------------------+\n\n    The operation::\n\n        fuzzy_join(df_x, df_y, on='obs_time', tol=pd.Timedelta('1 minute'))\n\n    gives::\n\n        +---------+---------------------+---------+---------------------+\n        | event_x |          obs_time_x | event_y |          obs_time_y |\n        +---------+---------------------+---------+---------------------+\n        | event1  | 2021-01-01 10:23:00 | event4  | 2021-01-01 10:22:00 |\n        | event3  | 2021-03-01 15:23:00 | event6  | 2021-03-01 15:22:00 |\n        | event3  | 2021-03-01 15:23:00 | event7  | 2021-03-01 15:24:00 |\n        +---------+---------------------+---------+---------------------+\n\n    Notes\n    -----\n\n    **High-precision applications**\n\n    Care must be taken if high precision (low tolerances) are to be used with\n    large floating point numbers, due to representation limitations.\n\n    As a workaround, consider using arbitrary precision data types, such as the\n    Python built-in `Decimal <https://docs.python.org/3/library/decimal.html>`_ type,\n    accepting the performance penalty.\n    The join columns can be converted to ``Decimal`` just before the fuzzy join operation::\n\n        from decimal import Decimal\n        import pandance as dance\n\n        df_a['val'] = df_a['val'].map(lambda x: Decimal(x))\n        df_b['val'] = df_b['val'].map(lambda x: Decimal(x))\n\n        dance.fuzzy_join(df_b, df_a, on='val', tol=Decimal(1e-10))\n\n    See the ``decimal`` documentation on setting the precision (number of decimals)\n    to be used for results of operations with Decimals.\n\n    A more widespread practice is to adjust float comparisons with\n    an additional relative tolerance,\n    but there is no straightforward way to do this for this join operation,\n    since we're (conceptually) symmetrically comparing everything with everything\n    in the left and right join columns.\n    `Comparisons with relative tolerance <https://docs.python.org/3/library/math.html#math.isclose>`_\n    factor in both numbers to be compared.\n    For more technical details on the issue, see this\n    `post <https://randomascii.wordpress.com/2012/02/25/comparing-floating-point-numbers-2012-edition/>`_.\n    \"\"\"\n    left_on, right_on = _validate_input_col_names(on, left_on, right_on)\n    left, right = _def_validate_and_clean_inputs_to_fuzzy(left, right,\n                                                          left_on, right_on, tol)\n    if left.shape[0] == 0 or right.shape[0] == 0:\n        return _empty_df(left_on, right_on, suffixes)\n\n    if left.shape[0] <= right.shape[0]:\n        swap_col_order = False\n        shorter_col, longer_col = left_on, right_on\n        shorter_df, longer_df = left, right\n    else:\n        swap_col_order = True\n        longer_col, shorter_col = left_on, right_on\n        longer_df, shorter_df = left, right\n\n    if isinstance(tol, (np.timedelta64, pd.Timedelta, datetime.timedelta)):\n        epsilon = pd.Timedelta('1 ns')\n    else:\n        epsilon = np.finfo(np.float32).eps\n    if isinstance(left[left_on].values[0], Decimal):\n        tol = Decimal(tol)\n        epsilon = Decimal(epsilon.item())\n\n    interval_tree = _build_interval_tree(longer_df[[longer_col]], tol, epsilon)\n    index_association = _get_fuzzy_match_indices(shorter_df[[shorter_col]], interval_tree)\n    index_association = list(index_association)\n    if not index_association:\n        return _empty_df(left_on, right_on, suffixes)\n    index_assoc_short, index_assoc_long = zip(*index_association)\n\n    # Merge on new index to match order of associated left-right indices\n    rows_short = shorter_df.loc[(i for i in index_assoc_short)].reset_index(drop=True)\n    rows_long = longer_df.loc[(i for i in index_assoc_long)].reset_index(drop=True)\n\n    # Reflect order of input DataFrames\n    if swap_col_order:\n        rows_short, rows_long = rows_long, rows_short\n    join_result = rows_short.join(rows_long, lsuffix=suffixes[0], rsuffix=suffixes[1])\n    return join_result\n\n\ndef _build_interval_tree(col_df: pd.DataFrame,\n                         interval_radius: float,\n                         epsilon: float = np.finfo(np.float32).eps) -> itree.IntervalTree:\n    \"\"\"\n    Build a self-balancing interval tree from the single-column DataFrame `col_df`,\n    with intervals constructed as ``[x - interval_radius, x + interval_radius + epsilon)``,\n    for all x in `col_df`.\n    The `epsilon` is added to make the interval inclusive\n    (IntervalTree doesn't have the option), in order to avoid asymmetries in the\n    join operation (e.g. ``fuzzy_join(1, 2, tol=1)`` gives 1 falling in ``[1, 3)``\n    but ``fuzzy_join(2, 1, tol=1)`` has 2 not falling in ``[0, 2)``).\n\n    :param col_df: DataFrame with single numerical column\n    :param interval_radius: How wide the intervals around values should be\n    \"\"\"\n    interval_tree = itree.IntervalTree()\n    colname = col_df.columns[0]\n    col_df.apply(\n        lambda row: interval_tree.addi(row[colname] - interval_radius,\n                                       row[colname] + interval_radius + epsilon,\n                                       data=row.name),\n        axis='columns'\n    )\n\n    # Identical intervals are removed and their indices are merged into a list\n    interval_tree.merge_equals(\n        data_reducer=lambda idx_x, idx_y: [idx_y] if idx_x is None else idx_x + [idx_y],\n        data_initializer=[]\n    )\n    return interval_tree\n\n\ndef _get_fuzzy_match_indices(df_col: pd.DataFrame,\n                             interval_tree: itree.IntervalTree) -> Iterable:\n    colname = df_col.columns[0]\n    index_assoc = df_col.apply(\n        lambda row: _matching_indices_for_value(row[colname], row.name, interval_tree),\n        axis='columns'\n    )\n    return itertools.chain.from_iterable(index_assoc.values)\n\n\ndef _matching_indices_for_value(val, val_idx, interval_tree: itree.IntervalTree):\n    # if _is_valid_value(val):\n    for m_interval in interval_tree[val]:\n        m_idx = m_interval.data\n        for i in m_idx:\n            yield val_idx, i\n\n\nToleranceType = Union[int, float, np.integer, np.floating,\n                      np.timedelta64, pd.Timedelta]\n\n\ndef _def_validate_and_clean_inputs_to_fuzzy(left: pd.DataFrame,\n                                            right: pd.DataFrame,\n                                            left_on: str,\n                                            right_on: str,\n                                            tol: ToleranceType) -> tuple:\n    supported_dtypes = ['i', 'u', 'f']\n    exception_msg = f'Operation only supports joining on columns ' \\\n                    f'of NumPy types: {supported_dtypes}, ' \\\n                    f'NumPy datetime64, or decimal.Decimal'\n\n    left_val_sample = left[left_on].values[0]\n    right_val_sample = right[right_on].values[0]\n\n    if left[left_on].dtype.kind not in supported_dtypes:\n        if left.shape[0] > 0:\n            if not isinstance(left_val_sample, (Decimal, np.datetime64)):\n                raise TypeError('Left DataFrame invalid: ' + exception_msg)\n\n    if right[right_on].dtype.kind not in supported_dtypes:\n        if right.shape[0] > 0:\n            if not isinstance(right_val_sample, (Decimal, np.datetime64)):\n                raise TypeError('Right DataFrame invalid: ' + exception_msg)\n\n    if isinstance(left_val_sample, np.datetime64) ^ isinstance(right_val_sample, np.datetime64):\n        raise TypeError('Both columns must be datetime64')\n\n    if (isinstance(left_val_sample, np.datetime64)\n            and not isinstance(tol, (pd.Timedelta, datetime.timedelta))):\n        raise TypeError('When working with datetime64, the tolerance must be '\n                        'numpy.timedelta64 or datetime.timedelta')\n\n    left = left[left[left_on].map(_is_valid_value)]\n    right = right[right[right_on].map(_is_valid_value)]\n    return left, right\n\n\ndef _is_valid_value(val: Union[np.floating, float, Decimal]) -> bool:\n    \"\"\"Non-finite values (NaNs and Inf) are not valid\"\"\"\n    if (isinstance(val, np.floating)\n            or isinstance(val, np.integer)\n            or isinstance(val, np.unsignedinteger)):\n        return np.isfinite(val)\n\n    elif isinstance(val, Decimal):\n        return val.is_finite()\n\n    else:\n        return True\n\n\ndef _empty_df(left_on, right_on, suffixes):\n    if left_on == right_on:\n        left_on, right_on = left_on + suffixes[0], right_on + suffixes[1]\n    return pd.DataFrame([], columns=[left_on, right_on])\n\n\ndef theta_join(left: pd.DataFrame, right: pd.DataFrame,\n               condition: Callable[..., bool] = None,\n               on: str = None, left_on: str = None, right_on: str = None,\n               suffixes: Optional[tuple] = ('_x', '_y'),\n               relation: Callable[..., bool] = None) -> pd.DataFrame:\n    \"\"\"\n    Perform an inner join with a user-specified match ``condition``.\n\n    A *theta-join* is an operation in which rows in the join columns\n    are matched using an arbitrary condition θ\n    that holds between the row entries\n    (i.e. the pair is in a `binary relation <https://en.wikipedia.org/wiki/Binary_relation>`_).\n    It generalizes equijoins (where θ = equality).\n    See examples below and the\n    `Wikipedia article <https://en.wikipedia.org/wiki/Relational_algebra#%CE%B8-join_and_equijoin>`_,\n    though in Pandance θ is not limited to the typical set of relations\n    {<, <=, =, !=, >=, >}. Rather, the user may specify any boolean-valued function\n    as a ``condition``, as described below.\n\n    .. warning::\n        This operation is **memory-intensive!**\n        Since this is a generic operation for any given `theta` condition,\n        it's implemented as a Cartesian product of the two ``on`` columns\n        in the input DataFrames,\n        followed by a filter on the pairs for which the `theta` condition holds.\n        So the memory usage is :math:`O(n \\\\cdot m)`,\n        where `n` and `m` are the respective sizes of the ``on`` columns.\n\n        A warning is logged if the estimated requirement is above 75%\n        of available memory and a ``MemoryError`` is raised if the estimate exceeds\n        available memory.\n\n    :param left: The left-hand side Pandas DataFrame\n    :param right: The right-hand side Pandas DataFrame\n    :param condition: a **function** or callable object\n        of two parameters ``x``, ``y`` that returns ``True``\n        if the pair ``(x, y)`` fulfills the condition, else ``False``.\n        E.g. ``divides(2, 8) == True``.\n    :param on: (Single) column name to join on, passed to ``pandas.merge()``\n    :param left_on: (Single) column name to join on in the left DataFrame,\n        passed to ``pandas.merge()``\n    :param right_on: (Single) column name to join on in the right DataFrame,\n        passed to ``pandas.merge()``\n    :param suffixes: A length-2 sequence where each element is optionally\n        a string indicating the suffix to add to overlapping column names\n        in left and right respectively, passed to ``pandas.merge()``\n    :return: The *theta*-join of the two DataFrames.\n\n\n    .. seealso::\n\n        :py:func:`fuzzy_join`\n            An efficient implementation of the special case of θ-join where θ is :math:`\\\\approx`.\n\n        :py:func:`ineq_join`\n            An efficient implementation of the special case of θ-join\n            where θ is an inequality {<, <=, =, >=, >} between the join columns.\n\n\n    Examples\n    --------\n\n    **Numerical condition**\n\n    We have two tables with numerical entries x and y,\n    and we want to find those combinations of x and y that\n    represent coordinates on the unit circle. Here\n\n    .. math:: \\\\theta (x, y): x^2 + y^2 - 1 = 0\n\n    >>> import math\n    >>> import pandas as pd\n    >>> import pandance as dance\n    ...\n    >>> horiz_vals = pd.DataFrame([0, 1, -1, 0.5], columns=['x'])\n    >>> vert_vals = pd.DataFrame([0, 1, -1, 0.5], columns=['y'])\n    ...\n    >>> dance.theta_join(\n    ...     horiz_vals, vert_vals, left_on='x', right_on='y',\n    ...     condition = lambda x, y: math.isclose(x**2 + y**2 - 1, 0)\n    ... )\n         x    y\n    0  0.0  1.0\n    1  0.0 -1.0\n    2  1.0  0.0\n    3 -1.0  0.0\n\n\n    **Substring matching**\n\n    We have two tables of character strings and want to find all pairs in which\n    strings from the left join column appear as substrings of the right.\n\n    >>> import pandas as pd\n    >>> import pandance as dance\n    ...\n    >>> keywords = pd.DataFrame(['a', 'the', 'xyzzy'], columns=['keyword'])\n    >>> phrases = pd.DataFrame([\n    ...     'the quick brown fox jumps over the lazy dog',\n    ...     'lorem ipsum dolor'\n    ... ], columns=['phrase'])\n\n    Here `θ(a, b): a substring of b`.\n\n    >>> hits = dance.theta_join(\n    ...     keywords, phrases, left_on='keyword', right_on='phrase',\n    ...     condition = lambda kw, phrase: kw in phrase)\n    >>> hits\n      keyword                                       phrase\n    0       a  the quick brown fox jumps over the lazy dog\n    1     the  the quick brown fox jumps over the lazy dog\n\n\n    **Inequality condition**\n\n    We're making a groceries list, and we're balancing macronutrients and costs.\n\n    >>> import pandas as pd\n    >>> import pandance as dance\n    ...\n    >>> carb_sources = pd.DataFrame([\n    ...     ('rice', 34),\n    ...     ('oat flakes', 32)\n    ... ], columns=['item', 'price'])\n    ...\n    >>> protein_sources = pd.DataFrame([\n    ...     ('lentils', 25),\n    ...     ('chickpeas', 38),\n    ...     ('soy beans', 48)\n    ... ], columns=['item', 'price'])\n\n    We want to stock up on a single carb and protein source,\n    but we *want the carbs to cost less than the proteins*.\n    This can be expressed as the θ-join below, where\n\n    .. math:: \\\\theta (x, y): x < y\n\n    >>> dance.theta_join(\n    ...     carb_sources, protein_sources, on='price',\n    ...     condition = lambda price_carb, price_prot: price_carb < price_prot,\n    ...     suffixes=('_carb', '_prot'))\n    ...\n        item_carb  price_carb  item_prot  price_prot\n    0        rice          34  chickpeas          38\n    1        rice          34  soy beans          48\n    2  oat flakes          32  chickpeas          38\n    3  oat flakes          32  soy beans          48\n\n    .. tip::\n        The :py:func:`ineq_join` operation implements a more efficient version\n        of this type of inequality join.\n    \"\"\"\n    if condition is None and relation is None:\n        raise Exception('Missing condition.')\n    if condition is None:\n        warnings.warn(\"theta_join(): The 'relation' argument is deprecated. \"\n                      \"Use 'condition' instead. \"\n                      \"This will be an error in pandance 0.4.0\",\n                      DeprecationWarning,\n                      stacklevel=2)\n        condition = relation\n\n    left_on, right_on = _validate_input_col_names(on, left_on, right_on)\n\n    result = _cartesian_join_with_mem_check(left, right, left_on, right_on, suffixes)\n\n    def _safe_condition(x, y) -> bool:\n        \"\"\"Wrapper to guard against known exceptions\"\"\"\n        try:\n            return condition(x, y)\n        except InvalidOperation:\n            return False\n\n    # Filter on theta\n    if left_on == right_on:\n        left_on, right_on = left_on + suffixes[0], right_on + suffixes[1]\n    result = result[\n        result.apply(\n            lambda row: _safe_condition(row[left_on], row[right_on]),\n            axis='columns'\n        )\n    ]\n\n    # Get other column items from input DataFrames\n    result = pd.merge(\n        left.loc[result['index' + suffixes[0]]].reset_index(drop=True),\n        right.loc[result['index' + suffixes[1]]].reset_index(drop=True),\n        left_index=True, right_index=True, suffixes=suffixes\n    )\n    return result\n\n\ndef _cartesian_join_with_mem_check(left: pd.DataFrame, right: pd.DataFrame,\n                                   left_on: str, right_on: str, suffixes: tuple) -> pd.DataFrame:\n    \"\"\"\n    Wraps a Pandas cross (Cartesian) join with a memory usage check.\n    Throw ``MemoryError`` if estimated usage exceeds available memory.\n    \"\"\"\n    est_mem = _estimate_mem_cost_cartesian(left[[left_on]], right[[right_on]])\n    avail_mem = psutil.virtual_memory()\n    avail_mem = (avail_mem.total - avail_mem.used) / 1024**2\n    if est_mem > avail_mem:\n        logger.error(f'The operation requires more memory than is currently available: {est_mem} MiB')\n        raise MemoryError\n    if est_mem / avail_mem > 0.75:\n        logger.warning(f'The operation requires over 75% ({est_mem}) of available memory')\n\n    # Cartesian join\n    result = pd.merge(left[[left_on]].reset_index(),\n                      right[[right_on]].reset_index(),\n                      how='cross',\n                      suffixes=suffixes)\n    return result\n\n\ndef ineq_join(left: pd.DataFrame, right: pd.DataFrame,\n              how: str = '<=', on: str = None, left_on: str = None, right_on: str = None,\n              suffixes: Optional[tuple] = ('_x', '_y')) -> pd.DataFrame:\n    \"\"\"\n    Perform an inequality join on the (single) specified left and right columns,\n    for example::\n\n        ineq_join(df_a, df_b, '<=', on='value')\n\n    will match all ``(df_a['value'] <= df_b['value'])`` pairs.\n\n    Valid column types are those that support comparisons (numbers, strings, dateime, etc.).\n\n    Note that the operation is not guaranteed to preserve the row or column order\n    of the input dataframes, in order to save time.\n\n    .. note::\n\n        The time cost of this operation is\n        :math:`O\\\\left(n \\\\log_2{m} + m\\\\log_2{m} + Q \\\\right)`,\n        where *n* and *m* are the lengths of the shorter and longer dataframe, respectively,\n        and *Q* is the total number of matching entries in the join.\n        Thus, the *worst-case* time cost is :math:`O(n \\\\cdot m)`, which happens\n        when all values on the right-hand side of e.g. ``<`` are larger than those on\n        the left-hand side (resulting in everything matching with everything),\n        and analogously for ``>``.\n        When *Q* is small (or constant with respect to growing *n* and *m*),\n        the time cost becomes :math:`O((n + m) \\\\cdot \\\\log_2{m})`.\n\n    :param left: The left-hand side Pandas DataFrame\n    :param right: The right-hand side Pandas DataFrame\n    :param how: The inequality operator between the two columns.\n                Can be ``<``, ``<=``, ``>=``, or ``>``.\n    :param on: (Single) column name to join on, passed to ``pandas.merge()``\n    :param left_on: (Single) column name to join on in the left DataFrame,\n        passed to ``pandas.merge()``\n    :param right_on: (Single) column name to join on in the right DataFrame,\n        passed to ``pandas.merge()``\n    :param suffixes: A length-2 sequence where each element is optionally\n        a string indicating the suffix to add to overlapping column names\n        in left and right respectively, passed to ``pandas.merge()``\n    :return: The inequijoin of the two DataFrames.\n\n    .. seealso::\n\n        :py:func:`theta_join` : A gneric join that allows user-specified joining conditions.\n\n    Examples\n    --------\n\n    **Temporal data**\n\n    Say we want to find connecting flights\n    between locations A and C with a layover in location B.\n    We have a table with flights from A to B, and another from B to C:\n    Valid connections are those flights that arrive in B before a departing flight from B:\n\n    >>> import pandas as pd\n    >>> import pandance as dance\n    ...\n    >>> flights_ab = pd.DataFrame([\n    ...     ('2023-01-01 08:00', '2023-01-01 10:00'),\n    ...     ('2023-01-01 12:00', '2023-01-01 14:00'),\n    ...     ('2023-01-01 16:00', '2023-01-01 18:00'),\n    ...     ('2023-01-01 20:00', '2023-01-01 22:00')\n    ... ], columns=['dep', 'arr'], dtype='datetime64[ns]')\n    ...\n    >>> flights_bc = pd.DataFrame([\n    ...     ('2023-01-01 09:00', '2023-01-01 12:00'),\n    ...     ('2023-01-01 14:00', '2023-01-01 17:00'),\n    ...     ('2023-01-01 18:00', '2023-01-01 21:00'),\n    ...     ('2023-01-01 21:00', '2023-01-02 00:00')\n    ... ], columns=['dep', 'arr'], dtype='datetime64[ns]')\n    ...\n    >>> dance.ineq_join(flights_ab, flights_bc,\n    ...                 left_on='arr', right_on='dep', how='<',\n    ...                 suffixes=('_ab', '_bc'))\n    ...\n                   dep_ab                 arr_ab                  dep_bc                  arr_bc\n    0 2023-01-01 08:00:00    2023-01-01 10:00:00     2023-01-01 14:00:00     2023-01-01 17:00:00\n    0 2023-01-01 08:00:00    2023-01-01 10:00:00     2023-01-01 18:00:00     2023-01-01 21:00:00\n    1 2023-01-01 12:00:00    2023-01-01 14:00:00     2023-01-01 18:00:00     2023-01-01 21:00:00\n    0 2023-01-01 08:00:00    2023-01-01 10:00:00     2023-01-01 21:00:00     2023-01-02 00:00:00\n    1 2023-01-01 12:00:00    2023-01-01 14:00:00     2023-01-01 21:00:00     2023-01-02 00:00:00\n    2 2023-01-01 16:00:00    2023-01-01 18:00:00     2023-01-01 21:00:00     2023-01-02 00:00:00\n\n    **Numerical data**\n\n    We're making a groceries list, and we're balancing macronutrients and costs.\n\n    >>> carb_sources = pd.DataFrame([\n    ...     ('rice', 34),\n    ...     ('oat flakes', 32)\n    ... ], columns=['item', 'price'])\n    ...\n    >>> protein_sources = pd.DataFrame([\n    ...     ('lentils', 25),\n    ...     ('chickpeas', 38),\n    ...     ('soy beans', 48)\n    ... ], columns=['item', 'price'])\n\n    We want to stock up on a single carb and protein source,\n    but we *want the carbs to cost less than the proteins*.\n    This can be expressed as the following inequality join:\n\n    >>> dance.ineq_join(\n    ...     carb_sources, protein_sources, on='price', how = '<',\n    ...     suffixes=('_carb', '_prot'))\n    ...\n        item_carb  price_carb  price_prot  item_prot\n    1        rice          34          38  chickpeas\n    1  oat flakes          32          38  chickpeas\n    2        rice          34          48  soy beans\n    2  oat flakes          32          48  soy beans\n\n\n    **Strings**\n\n    Suppose we have a small sample of strings and want to find all strings that are\n    sorted lower in a large database of strings (which here is constructed randomly).\n\n    >>> import random\n    >>> import string\n    >>> random.seed(42)\n    ...\n    >>> query = pd.DataFrame(['bbb', 'ccc'], columns=['string'])\n    ...\n    >>> database = pd.DataFrame(\n    ...     [''.join(random.choices(string.ascii_lowercase, k=3)) for _ in range(10)],\n    ...     columns=['string']\n    ... )\n\n    In this case, the random database only has a few strings of lower ordering than our query\n\n    >>> dance.ineq_join(query, database, how='>', on='string', suffixes=('_query', '_db'))\n      string_query string_db\n    3          bbb       afn\n    3          ccc       afn\n    4          bbb       afq\n    4          ccc       afq\n    \"\"\"\n    allowed_rels = ['<', '<=', '>=', '>']\n    opposite_rel = {'<': '>', '<=': '>=', '>': '<', '>=': '<='}\n    cmp_op = {'<': operator.lt, '<=': operator.le, '>': operator.gt, '>=': operator.ge}\n\n    if how not in allowed_rels:\n        raise ValueError('The inequality \"how\" relation can only be: ',\n                         ', '.join(allowed_rels))\n    left_on, right_on = _validate_input_col_names(on, left_on, right_on)\n    if left.shape[0] == 0 or right.shape[0] == 0:\n        return _empty_df(left_on, right_on, suffixes)\n\n    if left.shape[0] <= right.shape[0]:\n        shorter_col, longer_col = left_on, right_on\n        shorter_df, longer_df = left, right\n    else:\n        longer_col, shorter_col = left_on, right_on\n        longer_df, shorter_df = left, right\n        suffixes = suffixes[::-1]\n        how = opposite_rel[how]\n\n    # We take advantage of the transitive nature of the operator on join values.\n    # Taking A (shorter df, \"query\") < B (longer df, \"lookup\"):\n    #\n    # 1. Sort lookup\n    # 2. For each entry a in A, search for first b in B s.t. a < b\n    #    using binary search (worst case: log B)\n    # 3. A match a < b implies all B entries y > b match => add (a, y:B) pairs\n    #\n    # We could in principle symmetrically add all pairs (x:A, y:B) where x <= a and y <=b,\n    # but it turned out that the pure Python implementation of that procedure\n    # was x2 slower than just mapping the binary search lookup to the A dataframe join column.\n    query = shorter_df[[shorter_col]].reset_index()\n    query = query.rename(columns={'index': 'orig_idx' + suffixes[0]})\n    lookup = longer_df[[longer_col]].sort_values(longer_col).reset_index()\n    lookup = lookup.rename(columns={'index': 'orig_idx' + suffixes[1]})\n\n    query_min, query_max = query[shorter_col].min(), query[shorter_col].max()\n    lookup_min, lookup_max = lookup[longer_col].iloc[0], lookup[longer_col].iloc[-1]\n    ranges_overlap = query_min <= lookup_max and query_max >= lookup_min\n    if not ranges_overlap:\n        # If the relation between the left and right (query and lookup) intervals\n        # is the same as the \"how\" operator (e.g. how = '<', query < lookup),\n        # the result is a Cartesian join (everything matches),\n        # otherwise it's the empty set (nothing matches).\n        # No interval overlap guarantees:\n        # - safe to allow for -or-equal operators as well\n        # - no need to switch interval ends between checking (query < lookup) and (query > lookup)\n        if cmp_op[how](query_max, lookup_min):\n            return _cartesian_join_with_mem_check(left, right, left_on, right_on, suffixes)\n        else:\n            merge_cols = _get_join_column_names(left, right, suffixes)\n            return pd.DataFrame([], columns=merge_cols)\n\n    # Try to save memory (overestimate result size as it's unknown at this point, but we need the type)\n    idx_type = 'int32' if query.shape[0] * lookup.shape[0] < np.iinfo(np.int32).max else 'int64'\n\n    if how[0] == '<':\n        if how == '<':\n            match_entries = _match_higher_values_right\n        else:\n            match_entries = _match_higher_values_left\n    else:\n        if how == '>':\n            match_entries = _natch_lower_values_left\n        else:\n            match_entries = _natch_lower_values_right\n\n    matches_flattened = np.vstack(list(map(\n        lambda row: _get_ineq_match_results(match_entries, lookup, longer_col, row, idx_type),\n        query.values\n    )))\n    matches_flattened = pd.DataFrame(\n        {'orig_idx' + suffixes[0]: matches_flattened[:, 0]},\n        index=matches_flattened[:, 1]\n    )\n\n    result = matches_flattened.join(lookup, how='inner', lsuffix=suffixes[0], rsuffix=suffixes[1])\n\n    result.set_index('orig_idx' + suffixes[0], inplace=True)\n    result = shorter_df.join(\n        result, how='inner',\n        lsuffix=suffixes[0], rsuffix=suffixes[1]\n    )\n\n    result.set_index('orig_idx' + suffixes[1], inplace=True)\n    result = result.join(\n        longer_df.drop(columns=longer_col), how='inner',\n        lsuffix=suffixes[0], rsuffix=suffixes[1]\n    )\n\n    return result\n\n\ndef _get_ineq_match_results(match_entries: Callable, lookup: pd.DataFrame, longer_col: str,\n                            row, idx_type) -> np.ndarray:\n    \"\"\"\n    Find all matching lookup entries for current query row,\n    then unroll (\"explode\"/\"flatten\") list of matches to an array of index pairs.\n    row = [orig_idx, shorter join col value]\n    \"\"\"\n    matched_indices = match_entries(row[1], lookup, longer_col)\n    matched_indices_arr = np.zeros((len(matched_indices), 2), dtype=idx_type)\n    matched_indices_arr[:, 0] = row[0]\n    matched_indices_arr[:, 1] = matched_indices\n    return matched_indices_arr\n\n\ndef _match_higher_values_left(val, lookup, longer_col):\n    return range(bisect.bisect_left(lookup[longer_col].values, val), lookup.shape[0])\n\n\ndef _match_higher_values_right(val, lookup, longer_col):\n    return range(bisect.bisect_right(lookup[longer_col].values, val), lookup.shape[0])\n\n\ndef _natch_lower_values_left(val, lookup, longer_col):\n    return range(0, bisect.bisect_left(lookup[longer_col].values, val))\n\n\ndef _natch_lower_values_right(val, lookup, longer_col):\n    return range(0, bisect.bisect_right(lookup[longer_col].values, val))\n\n\ndef _estimate_mem_cost_cartesian(a: pd.DataFrame, b: pd.DataFrame) -> int:\n    \"\"\"\n    Return the estimated memory usage (in MiB) of the Cartesian join\n    of the two single-column DataFrames ``a`` and ``b``.\n    The calculation uses deep memory measurement and includes the indices.\n\n    :param a: A single-column DataFrame\n    :param b: A single-column DataFrame\n    :return: Estimated memory needed (in MiB)\n    \"\"\"\n    cost_a = a.memory_usage(index=True, deep=True).values\n    cost_b = b.memory_usage(index=True, deep=True).values\n    cost_cols = cost_a[1] * b.shape[0] + cost_b[1] * a.shape[0]\n\n    # Indices are sometimes stored more efficiently, e.g. RangeIndex,\n    # so take the max unit cost of either index and multiply by resulting size\n    cost_idx = max(a.index.values.itemsize, b.index.values.itemsize) * a.shape[0] * b.shape[0]\n    return (cost_cols + cost_idx) / 1024**2\n\n\ndef _validate_input_col_names(on, left_on, right_on) -> tuple:\n    if on is None and left_on is None and right_on is None:\n        raise KeyError('Column to join on must be specified '\n                       '(via \"on\" or \"left_on\" and \"right_on\").')\n    left_on = on if on is not None else left_on\n    right_on = on if on is not None else right_on\n    if isinstance(left_on, list) or isinstance(left_on, tuple):\n        raise KeyError('Pandance operation only supports joining on a single column.')\n    return left_on, right_on\n\n\ndef _get_join_column_names(left: pd.DataFrame, right: pd.DataFrame, suffixes: tuple) -> list:\n    \"\"\"\n    Return only the header (column names) of a join operation.\n    \"\"\"\n    merge_cols = []\n    right_cols = set(right.columns)\n    for col_name in left.columns:\n        if col_name in right_cols:\n            merge_cols.append(col_name + suffixes[0])\n            right_cols -= {col_name}\n            right_cols |= {col_name + suffixes[1]}\n        else:\n            merge_cols.append(col_name)\n    for col_name in right_cols:\n        merge_cols.append(col_name)\n    return merge_cols\n",
+        "setup.py": "from setuptools import setup\n\n# Workaround to get pip to install dependencies. pyproject.toml field not working.\nsetup(\n    install_requires = [\n        \"setuptools>=42\",\n        \"pandas>=1.2.0\",\n        \"intervaltree==3.1.0\",\n        \"psutil>=5.9.0\"\n    ]\n)\n",
+        "test/performance.py": "\"\"\"\nProfile speed and memory usage of Pandance operations.\n\"\"\"\nimport cProfile, pstats, io\nimport datetime\nfrom pstats import SortKey\n\nimport numpy as np\nimport pandas as pd\n\nimport pandance as dance\n\n\ndef main():\n    for func in [\n        # fuzzy_speed_identical,\n        # fuzzy_speed_random,\n        # ineq_join_random_unif,\n        ineq_join_overlap_cartesian,\n        # theta_join_overlap_cartesian\n    ]:\n        profile_function(func)\n\n\ndef profile_function(func):\n    prof = cProfile.Profile()\n\n    prof.enable()\n    func()\n    prof.disable()\n\n    stat_stream = io.StringIO()\n    ps = (\n        pstats.Stats(prof, stream=stat_stream)\n        .sort_stats(SortKey.CUMULATIVE)\n    )\n    func_name = str(func).split(' ')[1]\n    timestamp = datetime.datetime.now().strftime(\"%Y%m%d_%H%M\")\n    ps.dump_stats(func_name + '_' + timestamp + '.prof')\n    print(stat_stream.getvalue())\n\n\ndef fuzzy_speed_identical():\n    df_a = pd.DataFrame(\n        np.ones(100),\n        columns=['val']\n    )\n    df_b = pd.DataFrame(\n        np.ones(1000),\n        columns=['val']\n    )\n    _ = dance.fuzzy_join(df_a, df_b, on='val', tol=1)\n\n\ndef fuzzy_speed_random():\n    \"\"\"Overlap of two normal distributions\"\"\"\n    rng = np.random.default_rng(12345)\n\n    center_a = -2\n    center_b = 2\n    size_a = size_b = 10000\n\n    df_a = pd.DataFrame(\n        zip(range(size_a), rng.normal(center_a, 1, size_a)),\n        columns=['idx', 'val']\n    )\n\n    df_b = pd.DataFrame(\n        zip(range(size_b), rng.normal(center_b, 1, size_b)),\n        columns=['idx', 'val']\n    )\n    _ = dance.fuzzy_join(df_a, df_b, on='val', tol=0.1)\n\n\ndef ineq_join_random_unif():\n    \"\"\"Overlap of two uniform distributions\"\"\"\n    rng = np.random.default_rng(12345)\n\n    size_a = size_b = 10000\n\n    df_a = pd.DataFrame(\n        zip(range(size_a), rng.uniform(0, 100, size_a)),\n        columns=['idx', 'val']\n    )\n\n    df_b = pd.DataFrame(\n        zip(range(size_b), rng.uniform(0, 100, size_b)),\n        columns=['idx', 'val']\n    )\n    x = dance.ineq_join(df_a, df_b, on='val', how='<')\n    print(x.shape[0])\n\n\ndef ineq_join_overlap_cartesian():\n    \"\"\"\n    Generate two integer ranges A and B >= A with parametrized overlap length L\n    The total number of pairs in the result is A * B  + Comb[L, 2] - L^2\n    \"\"\"\n    len_a = 3000\n    len_b = 3000\n    len_overlap = 1500\n\n    df_a = pd.DataFrame(range(0, len_a), columns=['val'])\n    df_b = pd.DataFrame(range(len_a - len_overlap, len_a - len_overlap + len_b), columns=['val'])\n\n    result = dance.ineq_join(df_a, df_b, on='val', how='<')\n\n\ndef theta_join_overlap_cartesian():\n    \"\"\"\n    Generate two integer ranges A and B >= A with parametrized overlap length L\n    The total number of pairs in the result is A * B  + Comb[L, 2] - L^2\n    \"\"\"\n    len_a = 3000\n    len_b = 3000\n    len_overlap = 1500\n\n    df_a = pd.DataFrame(range(0, len_a), columns=['val'])\n    df_b = pd.DataFrame(range(len_a - len_overlap, len_a - len_overlap + len_b), columns=['val'])\n\n    result = dance.theta_join(df_a, df_b, on='val', relation=lambda a, b: a < b)\n\n\nif __name__ == '__main__':\n    main()\n",
+        "test/test_ops.py": "# Unit tests for Pandance DataFrame operations\nimport datetime\nfrom decimal import getcontext, Decimal\nimport math\nimport numpy as np\nimport pandas as pd\n\nfrom hypothesis import assume, given, seed, strategies as st\nimport hypothesis.extra.numpy as hnp\n\nimport pandance as dance\n\n\ndef test_fuzzy_join_simple():\n    df_a = pd.DataFrame([\n        ('event1', 0.2),\n        ('event2', 0.5),\n        ('event3', 0.7),\n        ('event4', 0.9)\n    ], columns=['event', 'time_obs'])\n\n    df_b = pd.DataFrame([\n        ('event5', 0.1),\n        ('event8', 0.89),\n        ('event7', 0.8),\n        ('event6', 0.54)\n        ],\n        columns=['event', 'time_obs'],\n        index=list('abcd')\n    )\n\n    expected_result = pd.DataFrame([\n        ('event2', 0.5, 'event6', 0.54),\n        ('event4', 0.9, 'event8', 0.89)\n    ], columns=['event_x', 'time_obs_x', 'event_y', 'time_obs_y'])\n\n    theta_result = dance.theta_join(df_a, df_b, on='time_obs',\n                                    condition=lambda x, y: abs(x-y) <= 0.05)\n    theta_result_none = dance.theta_join(df_a, df_b, on='time_obs',\n                                         condition=lambda x, y: abs(x-y) <= 0.01)\n\n    fuzzy_result = dance.fuzzy_join(df_a, df_b, on='time_obs', tol=0.05)\n    fuzzy_result_none = dance.fuzzy_join(df_a, df_b, on='time_obs', tol=0.001)\n\n    assert fuzzy_result.compare(expected_result).empty\n    assert fuzzy_result.compare(theta_result).empty\n    assert fuzzy_result_none.shape[0] == 0\n    assert theta_result_none.shape[0] == 0\n\n\ndef test_fuzzy_join_datetime():\n    time_data_a = pd.DataFrame({\n        'event': ['event1', 'event2', 'event3'],\n        'obs_time': pd.to_datetime(\n            ['2021-01-01 10:23', '2021-02-01 13:23', '2021-03-01 15:23']\n        )\n    })\n    time_data_b = pd.DataFrame({\n        'event': ['event4', 'event5', 'event6', 'event7'],\n        'obs_time': pd.to_datetime(\n            ['2021-01-01 10:22', '2021-02-01 21:23',  '2021-03-01 15:22', '2021-03-01 15:24']\n        )\n    })\n    expected_result = pd.DataFrame([\n        ('event1', '2021-01-01 10:23:00', 'event4', '2021-01-01 10:22:00'),\n        ('event3', '2021-03-01 15:23:00', 'event6', '2021-03-01 15:22:00'),\n        ('event3', '2021-03-01 15:23:00', 'event7', '2021-03-01 15:24:00')\n    ], columns=['event_x', 'obs_time_x', 'event_y', 'obs_time_y'])\n    expected_result['obs_time_x'] = pd.to_datetime(expected_result['obs_time_x'])\n    expected_result['obs_time_y'] = pd.to_datetime(expected_result['obs_time_y'])\n\n    fuzzy_result = (\n        dance.fuzzy_join(time_data_a, time_data_b, on='obs_time',\n                         tol=pd.Timedelta('1 minute'))\n        .sort_values(['event_x', 'event_y'])\n        .reset_index(drop=True)\n    )\n    theta_result = (\n        dance.theta_join(time_data_a, time_data_b, on='obs_time',\n                         condition=lambda ta, tb: abs(ta-tb) <= pd.Timedelta('1 minute'))\n        .sort_values(['event_x', 'event_y'])\n        .reset_index(drop=True)\n    )\n    assert fuzzy_result.compare(expected_result).empty\n    assert fuzzy_result.compare(theta_result).empty\n\n\n@given(\n    data_range_start=st.datetimes(min_value=datetime.datetime(2022, 1, 1, 0, 0),\n                                  max_value=datetime.datetime(2022, 1, 2, 0, 0),\n                                  allow_imaginary=False),\n    data_range_end=st.datetimes(min_value=datetime.datetime(2022, 1, 1, 0, 0),\n                                max_value=datetime.datetime(2022, 1, 2, 0, 0),\n                                allow_imaginary=False)\n)\n@seed(42)\ndef test_fuzzy_join_range_overlap(data_range_start, data_range_end):\n    assume(data_range_start <= data_range_end)\n\n    time_data_a = pd.DataFrame({\n        'time': pd.date_range(data_range_start, data_range_end, freq='h')\n    }).reset_index()\n\n    time_data_b = pd.DataFrame({\n        'time': pd.date_range(data_range_end - datetime.timedelta(),\n                              data_range_end, freq='h')\n    }).reset_index()\n\n    fuzzy_result = (\n        dance.fuzzy_join(time_data_a, time_data_b, on='time',\n                         tol=pd.Timedelta('1 hour')).reset_index(drop=True)\n        .sort_values(['index_x', 'index_y'])\n        .reset_index(drop=True)\n    )\n    theta_result = (\n        dance.theta_join(time_data_a, time_data_b, on='time',\n                         condition=lambda ta, tb: abs(ta - tb) <= pd.Timedelta('1 hour'))\n        .sort_values(['index_x', 'index_y'])\n        .reset_index(drop=True)\n    )\n    assert fuzzy_result.compare(theta_result).empty\n\n\n@given(\n    values_a=hnp.arrays(np.float32, shape=(st.integers(1, 10))),\n    tolerance=st.floats(min_value=np.finfo(np.float32).resolution, max_value=1),\n)\n@seed(42)\ndef test_fuzzy_join_safe(values_a, tolerance):\n    \"\"\"\n    Safer test for mathematical correctness:\n    Convert all values to Decimal to avoid float representation limitations\n    \"\"\"\n    getcontext().prec = 128  # Very high precision\n    df_a = pd.DataFrame(values_a, columns=['val']).reset_index()\n    df_a['val'] = df_a['val'].map(lambda x: Decimal(x))\n\n    # B values are obtained from A with deviations within tolerance\n    df_b = pd.DataFrame(values_a, columns=['val']).reset_index()\n    df_b['val'] = df_b['val'].map(lambda x: Decimal(x))\n    tolerance = Decimal(tolerance)\n    epsilon = Decimal(np.finfo(np.float32).eps.item())\n    df_b['val'] = df_b['val'] + tolerance - epsilon\n\n    fuzzy_result = dance.fuzzy_join(df_a, df_b, on='val', tol=tolerance)\n\n    if np.isfinite(values_a).sum() == 0:\n        assert fuzzy_result.shape[0] == 0\n\n    else:\n        result_row_correct = fuzzy_result.apply(\n            lambda row: abs(row['val_x'] - row['val_y']) <= tolerance,\n            axis='columns'\n        )\n        assert result_row_correct.all()\n\n        theta_result = dance.theta_join(df_a, df_b, on='val',\n                                        condition=lambda x, y: abs(x - y) <= tolerance)\n        # Make DFs comparable\n        fuzzy_result = (fuzzy_result.sort_values(['index_x', 'index_y'])\n                        .reset_index(drop=True))\n        theta_result = (theta_result.sort_values(['index_x', 'index_y'])\n                        .reset_index(drop=True))\n        assert fuzzy_result.compare(theta_result).empty\n\n\ndef test_fuzzy_join_type_combos():\n    df_numeric = pd.DataFrame([1, 2, 3], columns=['val'])\n    df_time = pd.DataFrame({\n        'val': pd.date_range(datetime.datetime(2022, 1, 1, 0, 0),\n                             datetime.datetime(2022, 1, 1, 5, 0), freq='h')\n    })\n    import pytest\n    with pytest.raises(TypeError):\n        dance.fuzzy_join(df_numeric, df_time, tol=0.1, on='val')\n    with pytest.raises(TypeError):\n        dance.fuzzy_join(df_time, df_time, tol=0.1, on='val')\n    with pytest.raises(TypeError):\n        dance.fuzzy_join(df_numeric, df_numeric, tol=pd.Timedelta('1 minute'), on='val')\n\n\ndef test_theta_join_numeric():\n    a = pd.DataFrame.from_records(\n        [\n            (12, 10.1),\n            (32, 20.2),\n            (35, 30.3),\n            (48, 40.4),\n            (64, 50.5),\n            (73, 60.6),\n        ],\n        columns=['key', 'value_old']\n    )\n\n    b = pd.DataFrame.from_records(\n        [\n            (18, 100.1),\n            (30, 200.2),\n            (32, 300.3),\n            (64, 400.4),\n            (78, 500.5),\n            (96, 600.6),\n        ],\n        columns=['key', 'value_new']\n    )\n\n    result = dance.theta_join(a, b, on='key',\n                              condition=lambda x, y: x % 32 == y % 32 == 0)\n\n    a = a.assign(key_transf = a['key'] % 32)\n    b = b.assign(key_transf = b['key'] % 32)\n    expected_result = pd.merge(a, b, on='key_transf').drop(columns='key_transf')\n\n    result = result.sort_values('key_x').reset_index(drop=True)\n    expected_result = expected_result.sort_values('key_x').reset_index(drop=True)\n    assert result.compare(expected_result).empty\n\n\ndef test_theta_join_relation():\n    car = pd.DataFrame.from_records(\n        [\n            ('car_a', 20),\n            ('car_b', 30),\n            ('car_c', 50)\n        ],\n        columns=['item', 'price']\n    )\n    boat = pd.DataFrame.from_records(\n       [\n           ('boat_1', 10),\n           ('boat_2', 40),\n           ('boat_3', 60)\n       ],\n        columns=['item', 'price']\n    )\n    expected_result = pd.DataFrame.from_records(\n        [\n            ('car_a', 20, 'boat_1', 10),\n            ('car_b', 30, 'boat_1', 10),\n            ('car_c', 50, 'boat_1', 10),\n            ('car_c', 50, 'boat_2', 40)\n        ],\n        columns=['item_old', 'price_old', 'item_new', 'price_new']\n    )\n    result = dance.theta_join(car, boat, on='price',\n                              condition=lambda x, y: x >= y,\n                              suffixes=('_old', '_new'))\n    assert result.compare(expected_result).empty\n\n\ndef test_ineq_join():\n    left_df = pd.DataFrame(\n        list(zip(['a', 'b', 'c'], np.arange(10, 40, 10, dtype='int'))),\n        columns=['item', 'price']\n    ).sort_values('price', ascending=False).reset_index(drop=True)\n    right_df = pd.DataFrame(\n        list(zip(['w', 'x', 'y', 'z'], np.arange(10, 50, 10, dtype='int'))),\n        columns=['item', 'price'],\n        index=list('abcd')\n    ).sort_values('price', ascending=False).reset_index(drop=True)\n\n    expected_result = dance.theta_join(\n        left_df, right_df, on='price',\n        condition=lambda x, y: x < y,\n        suffixes=('_left', '_right')\n    )\n    expected_result = expected_result[\n        ['item_left', 'price_left', 'item_right', 'price_right']\n    ]\n    expected_result = expected_result.sort_values(['price_left', 'price_right'])\n    expected_result = expected_result.reset_index(drop=True)\n\n    result = dance.ineq_join(\n        left_df, right_df, on='price', how='<',\n        suffixes=('_left', '_right')\n    )\n    assert result.query('price_left < price_right').shape[0] == result.shape[0]\n\n    result = result[['item_left', 'price_left', 'item_right', 'price_right']]\n    result = result.sort_values(['price_left', 'price_right'])\n    result = result.reset_index(drop=True)\n    assert result.compare(expected_result).empty\n\n    # Flip sign and inequality operator\n    left_df['price'] *= -1\n    right_df['price'] *= -1\n\n    expected_result = dance.theta_join(\n        left_df, right_df, on='price',\n        condition=lambda x, y: x >= y,\n        suffixes=('_left', '_right')\n    )\n    expected_result = expected_result[\n        ['item_left', 'price_left', 'item_right', 'price_right']\n    ]\n    expected_result = expected_result.sort_values(['price_left', 'price_right'])\n    expected_result = expected_result.reset_index(drop=True)\n\n    result = dance.ineq_join(\n        left_df, right_df, on='price', how='>=',\n        suffixes=('_left', '_right')\n    )\n    assert result.query('price_left >= price_right').shape[0] == result.shape[0]\n\n    result = result[['item_left', 'price_left', 'item_right', 'price_right']]\n    result = result.sort_values(['price_left', 'price_right'])\n    result = result.reset_index(drop=True)\n    assert result.compare(expected_result).empty\n\n\ndef test_ineq_join_temporal():\n    \"\"\"\n    Say we have two detectors X and Y\n    that measure the same spike of activity, but with a delay.\n    We may wish to find all detections by X that occurred after detections in Y.\n    \"\"\"\n    rng = np.random.default_rng(42)\n    scaling = int(1e5)\n    ref_tstamp = 1683816847 // scaling\n\n    detector_x = pd.DataFrame(\n        map(datetime.datetime.fromtimestamp,\n            rng.normal(ref_tstamp, 1, size=100) * scaling),\n        columns=['timestamp']\n    )\n    detector_y = pd.DataFrame(\n        map(datetime.datetime.fromtimestamp,\n            rng.normal(ref_tstamp + 2, 1, size=100) * scaling),\n        columns=['timestamp']\n    )\n\n    expected_result = dance.theta_join(\n        detector_x, detector_y, on='timestamp',\n        condition=lambda x, y: x > y\n    )\n    expected_result = expected_result.sort_values(['timestamp_x', 'timestamp_y']).reset_index(drop=True)\n\n    result = dance.ineq_join(detector_x, detector_y, on='timestamp', how='>')\n    result = result.sort_values(['timestamp_x', 'timestamp_y']).reset_index(drop=True)\n\n    assert result.query('timestamp_x > timestamp_y').shape[0] == result.shape[0]\n    assert result.compare(expected_result).empty\n\n\ndef test_ineq_join_edges():\n    # Cartesian join\n    left_df = pd.DataFrame(\n        list(zip(['a', 'b', 'c'], np.array([1, 2, 3], dtype='int'))),\n        columns=['item', 'price']\n    ).sort_values('price', ascending=False).reset_index(drop=True)\n    right_df = pd.DataFrame(\n        list(zip(['w', 'x', 'y', 'z'], np.array([10, 20, 30], dtype='int'))),\n        columns=['item', 'price']\n    ).sort_values('price', ascending=False).reset_index(drop=True)\n\n    result = dance.ineq_join(\n        left_df, right_df, on='price', how='<',\n        suffixes=('_left', '_right')\n    )\n    assert result.shape[0] == left_df.shape[0] * right_df.shape[0]\n\n    result = dance.ineq_join(\n        left_df.assign(price = -left_df['price']),\n        right_df.assign(price = -right_df['price']),\n        on='price', how='>=',\n        suffixes=('_left', '_right')\n    )\n    assert result.shape[0] == left_df.shape[0] * right_df.shape[0]\n\n    # Empty join\n    result = dance.ineq_join(\n        left_df, right_df, on='price', how='>',\n        suffixes=('_left', '_right')\n    )\n    assert result.shape[0] == 0\n\n    result = dance.ineq_join(\n        left_df.assign(price=-left_df['price']),\n        right_df.assign(price=-right_df['price']),\n        on='price', how='<=',\n        suffixes=('_left', '_right')\n    )\n    assert result.shape[0] == 0\n\n\n@given(\n    len_a=st.integers(0, 10),\n    len_b=st.integers(0, 10),\n    len_overlap=st.integers(0, 10)\n)\n@seed(42)\ndef test_ineq_join_overlap(len_a: int, len_b: int, len_overlap: int):\n    \"\"\"\n    Generate two integer ranges A and B >= A with parametrized overlap length L\n\n    The total number of pairs in the ineq_join should always be\n    A * B  + Comb[L, 2] - L^2\n    \"\"\"\n    assume(len_overlap <= min(len_a, len_b))\n\n    df_a = pd.DataFrame(range(0, len_a), columns=['val'])\n    df_b = pd.DataFrame(range(len_a - len_overlap, len_a - len_overlap + len_b), columns=['val'])\n\n    result = dance.ineq_join(df_a, df_b, on='val', how='<')\n    expected_result = dance.theta_join(df_a, df_b, on='val', condition=lambda x, y: x < y)\n\n    expected_len = len_a * len_b + math.comb(len_overlap, 2) - len_overlap**2\n    assert expected_len == result.shape[0]\n    assert expected_len == expected_result.shape[0]\n\n\ndef test_theta_join_strings():\n    keywords = pd.DataFrame(['a', 'the', 'xyzzy'], columns=['keyword'])\n    phrases = pd.DataFrame([\n        'the quick brown fox jumps over the lazy dog',\n        'lorem ipsum dolor'\n    ], columns=['phrase'])\n    expected_hits = pd.DataFrame([\n        ('a', 'the quick brown fox jumps over the lazy dog'),\n        ('the', 'the quick brown fox jumps over the lazy dog')\n    ], columns=['keyword', 'phrase'])\n    hits = dance.theta_join(\n        keywords, phrases, left_on='keyword', right_on='phrase',\n        condition=lambda kw, phrase: kw in phrase\n    )\n    assert hits.compare(expected_hits).empty\n\n\n@given(\n    angle=hnp.arrays(np.float32, shape=5,\n                     elements=st.floats(width=32, allow_subnormal=True,\n                                        allow_nan=True, allow_infinity=False))\n)\n@seed(42)\ndef test_theta_join_circle(angle):\n    x = pd.DataFrame(np.cos(angle), columns=['x'])\n    y = pd.DataFrame(np.sin(angle), columns=['y'])\n\n    result = dance.theta_join(x, y, left_on='x', right_on='y',\n                              condition=lambda x, y: math.isclose(x**2 + y**2 - 1, 0))\n    vals = result.values\n    assert np.allclose(np.power(vals[:, 0], 2) + np.power(vals[:, 1], 2) - 1, 0)\n\n\ndef test_mem_usage():\n    len_a = 100\n    len_b = 10\n    unit_size_data = 2\n    unit_size_idx = 8\n\n    a = pd.DataFrame.from_records(\n        np.arange(len_a, dtype=np.uint16).reshape(-1, 1),\n        columns=['data']\n    )\n\n    b = pd.DataFrame.from_records(\n        np.arange(100, 100 + len_b, dtype=np.uint16).reshape(-1, 1),\n        columns=['data']\n    )\n\n    # Formulas derived for this test. Should be equivalent to generic func calc\n    exp_idx_size = unit_size_idx * len_a * len_b\n    exp_col_size = 2 * unit_size_data * len_a * len_b\n    expected_size = (exp_idx_size + exp_col_size) / 1024**2\n    if pd.__version__ < '1.4.0':\n        expected_size *= 2\n\n    cartesian_join = pd.merge(a[['data']], b[['data']], how='cross')\n    cartesian_cost = cartesian_join.memory_usage(deep=True).sum() / 1024**2\n\n    est_cost = dance._estimate_mem_cost_cartesian(a, b)\n    # Triangle approximate equality just to be paranoid about float errors\n    assert np.isclose(cartesian_cost, expected_size)\n    assert np.isclose(expected_size, est_cost)\n    assert np.isclose(cartesian_cost, est_cost)\n"
+      }
+    },
+    "head": {
+      "files": {
+        "doc/source/conf.py": "import os\nimport sys\nfrom datetime import datetime\n\nsys.path.insert(0, os.path.abspath('..'))\n\nimport pandance\n\n\n# -- Project information -----------------------------------------------------\nproject = 'Pandance'\ncopyright = f'CC BY-SA 4.0 2022-{datetime.now().year}, Filip Buric'\nauthor = 'Filip Buric'\nlanguage = 'en'\nversion = pandance.__version__\n\n\n# -- General configuration ---------------------------------------------------\nextensions = ['sphinx.ext.autodoc',\n              'sphinx.ext.napoleon',\n              \"sphinx.ext.autosummary\",\n              'sphinx_autodoc_typehints',\n              \"sphinx.ext.mathjax\",\n              'sphinx_togglebutton',\n              \"sphinx.ext.todo\",\n              'sphinx_toggleprompt']\n\ntemplates_path = ['_templates']\nexclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']\n\n\n# -- Options for HTML output -------------------------------------------------\nhtml_theme = 'pydata_sphinx_theme'\nhtml_theme_options = {\n    'github_url': 'https://github.com/fburic/pandance',\n    'navbar_end': ['theme-switcher', 'navbar-icon-links'],\n    'secondary_sidebar_items': ['page-toc'],\n    'show_nav_level': 2,\n    'show_toc_level': 2,\n\n    \"pygment_light_style\": 'tango',\n    \"pygment_dark_style\": \"monokai\"\n}\n\nhtml_logo = 'img/pandance_logo.svg'\nhtml_favicon = 'img/pandance_logo.svg'\n\n# Add any paths that contain custom static files (such as style sheets) here,\n# relative to this directory. They are copied after the builtin static files,\n# so a file named \"default.css\" will overwrite the builtin \"default.css\".\nhtml_static_path = ['_static']\n\nhtml_css_files = [\n    'css/custom.css'\n]\n",
+        "pandance/__init__.py": "__version__ = '0.3.0'\n\nfrom .pandance import *\n",
+        "pandance/pandance.py": "import bisect\nimport datetime\nimport itertools\nimport logging\nimport operator\nimport warnings\nfrom decimal import Decimal, InvalidOperation\nfrom typing import Callable, Optional, Union, Iterable\n\nimport intervaltree as itree\nimport numpy as np\nimport pandas as pd\nimport psutil\n\n__all__ = ['fuzzy_join', 'theta_join', 'ineq_join',\n           '_estimate_mem_cost_cartesian', '_cartesian_join_with_mem_check']\n\n\nlogger = logging.getLogger()\n\n\ndef fuzzy_join(left: pd.DataFrame, right: pd.DataFrame,\n               on: str = None, left_on: str = None, right_on: str = None,\n               tol: Union[float, Decimal, pd.Timedelta] = 1e-3,\n               suffixes: tuple = ('_x', '_y')) -> pd.DataFrame:\n    \"\"\"\n    Perform an approximate inner join of two DataFrames, on a numerical or time column.\n    For example, :math:`1.03 \\\\approx 1` would be a match, given an absolute tolerance ``tol = 0.5``.\n    The tolerance is inclusive, meaning ``(a - b) <= tol`` is considered a match.\n\n    A single join column may be used and this must be given explicitly\n    (with ``on``, or ``left_on`` and ``right_on``).\n\n    The joined DataFrame contains both columns that were used in the join,\n    with appended ``suffixes``.\n\n    .. warning::\n\n        The matching may misbehave if numerical values are very large and the tolerance small,\n        due to the simple absolute tolerance test and floating point representation\n        limitations (see *Notes*).\n\n    .. warning::\n\n        `NaN` and `Inf` values in the joining column will (silently) not yield matches,\n        as per the `IEEE 754 <https://en.wikipedia.org/wiki/NaN#Comparison_with_NaN>`_\n        standard implemented by NumPy.\n\n    .. note::\n\n        This operation is a more efficient implementation\n        compared to the generic :py:func:`theta_join`,\n        taking an expected :math:`O((n + m) \\\\cdot \\\\log_2{m})` time,\n        assuming the majority of values in the longer join column are distinct\n        (accouting for the tolerance),\n        where *m* is the length of the longer of the two DataFrames,\n        and *n* of the shorter one, instead of :math:`O(n \\\\cdot m)`.\n\n        The worst case of the fuzzy join is still :math:`O(n \\\\cdot m)` in\n        the extreme case when both join colunms contain identical values\n        (accounting for tolerance), meaning everything matches with everything.\n\n    :param left: The left-hand side Pandas DataFrame\n    :param right: The right-hand side Pandas DataFrame\n    :param on: (Single) numerical or time column name to join on\n    :param left_on: (Single) numerical or time column name to join on in the left DataFrame\n    :param right_on: (Single) numerical or time column name to join on in the right DataFrame\n    :param tol: Numerical or temporal tolerance for the fuzzy matching.\n    :param suffixes: A length-2 sequence where each element is optionally\n        a string indicating the suffix to add to overlapping column names\n        in ``left`` and ``right``, respectively\n    :return: The fuzzy join of the two DataFrames.\n\n    Examples\n    --------\n\n    **Numerical columns**\n\n    We have two sets of model performance scores (0..1).\n    The models in one list are rather simple, the others much more complex.\n\n    >>> import pandas as pd\n    >>> simple_models = pd.DataFrame([\n    ...     ('A', 0.2),\n    ...     ('B', 0.5),\n    ...     ('C', 0.7),\n    ...     ('D', 0.9)\n    ... ], columns=['model', 'score'])\n    >>> complex_models = pd.DataFrame([\n    ...     ('M1', 0.1),\n    ...     ('M2', 0.89),\n    ...     ('M3', 0.8),\n    ...     ('M4', 0.54)\n    ... ], columns=['model', 'score'])\n\n    We're interested in finding models that perform essentially the same\n    across the two lists, accepting a score tolerance of 0.05:\n\n    >>> import pandance as dance\n    >>> dance.fuzzy_join(simple_models, complex_models, on='score', tol=0.05, suffixes=('_s', '_f'))\n      model_s  score_s model_f  score_f\n    0       B      0.5      M4     0.54\n    1       D      0.9      M2     0.89\n\n    **Time series**\n\n    Given two datasets recording the observation times of events,\n    perform a fuzzy join on the time column\n    to get only the events that occur at approximately the same time between sets::\n\n      df_x:                                df_y:\n\n        +--------+---------------------+     +--------+---------------------+\n        |  event |            obs_time |     |  event |            obs_time |\n        +--------+---------------------+     +--------+---------------------+\n        | event1 | 2021-01-01 10:23:00 |     | event4 | 2021-01-01 10:22:00 |\n        | event2 | 2021-02-01 13:23:00 |     | event5 | 2021-02-01 21:23:00 |\n        | event3 | 2021-03-01 15:23:00 |     | event6 | 2021-03-01 15:22:00 |\n        +--------+---------------------+     | event7 | 2021-03-01 15:24:00 |\n                                             +--------+---------------------+\n\n    The operation::\n\n        fuzzy_join(df_x, df_y, on='obs_time', tol=pd.Timedelta('1 minute'))\n\n    gives::\n\n        +---------+---------------------+---------+---------------------+\n        | event_x |          obs_time_x | event_y |          obs_time_y |\n        +---------+---------------------+---------+---------------------+\n        | event1  | 2021-01-01 10:23:00 | event4  | 2021-01-01 10:22:00 |\n        | event3  | 2021-03-01 15:23:00 | event6  | 2021-03-01 15:22:00 |\n        | event3  | 2021-03-01 15:23:00 | event7  | 2021-03-01 15:24:00 |\n        +---------+---------------------+---------+---------------------+\n\n    Notes\n    -----\n\n    **High-precision applications**\n\n    Care must be taken if high precision (low tolerances) are to be used with\n    large floating point numbers, due to representation limitations.\n\n    As a workaround, consider using arbitrary precision data types, such as the\n    Python built-in `Decimal <https://docs.python.org/3/library/decimal.html>`_ type,\n    accepting the performance penalty.\n    The join columns can be converted to ``Decimal`` just before the fuzzy join operation::\n\n        from decimal import Decimal\n        import pandance as dance\n\n        df_a['val'] = df_a['val'].map(lambda x: Decimal(x))\n        df_b['val'] = df_b['val'].map(lambda x: Decimal(x))\n\n        dance.fuzzy_join(df_b, df_a, on='val', tol=Decimal(1e-10))\n\n    See the ``decimal`` documentation on setting the precision (number of decimals)\n    to be used for results of operations with Decimals.\n\n    A more widespread practice is to adjust float comparisons with\n    an additional relative tolerance,\n    but there is no straightforward way to do this for this join operation,\n    since we're (conceptually) symmetrically comparing everything with everything\n    in the left and right join columns.\n    `Comparisons with relative tolerance <https://docs.python.org/3/library/math.html#math.isclose>`_\n    factor in both numbers to be compared.\n    For more technical details on the issue, see this\n    `post <https://randomascii.wordpress.com/2012/02/25/comparing-floating-point-numbers-2012-edition/>`_.\n    \"\"\"\n    left_on, right_on = _validate_input_col_names(on, left_on, right_on)\n    left, right = _def_validate_and_clean_inputs_to_fuzzy(left, right,\n                                                          left_on, right_on, tol)\n    if left.shape[0] == 0 or right.shape[0] == 0:\n        return _empty_df(left_on, right_on, suffixes)\n\n    if left.shape[0] <= right.shape[0]:\n        swap_col_order = False\n        shorter_col, longer_col = left_on, right_on\n        shorter_df, longer_df = left, right\n    else:\n        swap_col_order = True\n        longer_col, shorter_col = left_on, right_on\n        longer_df, shorter_df = left, right\n\n    if isinstance(tol, (np.timedelta64, pd.Timedelta, datetime.timedelta)):\n        epsilon = pd.Timedelta('1 ns')\n    else:\n        epsilon = np.finfo(np.float32).eps\n    if isinstance(left[left_on].values[0], Decimal):\n        tol = Decimal(tol)\n        epsilon = Decimal(epsilon.item())\n\n    interval_tree = _build_interval_tree(longer_df[[longer_col]], tol, epsilon)\n    index_association = _get_fuzzy_match_indices(shorter_df[[shorter_col]], interval_tree)\n    index_association = list(index_association)\n    if not index_association:\n        return _empty_df(left_on, right_on, suffixes)\n    index_assoc_short, index_assoc_long = zip(*index_association)\n\n    # Merge on new index to match order of associated left-right indices\n    rows_short = shorter_df.loc[(i for i in index_assoc_short)].reset_index(drop=True)\n    rows_long = longer_df.loc[(i for i in index_assoc_long)].reset_index(drop=True)\n\n    # Reflect order of input DataFrames\n    if swap_col_order:\n        rows_short, rows_long = rows_long, rows_short\n    join_result = rows_short.join(rows_long, lsuffix=suffixes[0], rsuffix=suffixes[1])\n    return join_result\n\n\ndef _build_interval_tree(col_df: pd.DataFrame,\n                         interval_radius: float,\n                         epsilon: float = np.finfo(np.float32).eps) -> itree.IntervalTree:\n    \"\"\"\n    Build a self-balancing interval tree from the single-column DataFrame `col_df`,\n    with intervals constructed as ``[x - interval_radius, x + interval_radius + epsilon)``,\n    for all x in `col_df`.\n    The `epsilon` is added to make the interval inclusive\n    (IntervalTree doesn't have the option), in order to avoid asymmetries in the\n    join operation (e.g. ``fuzzy_join(1, 2, tol=1)`` gives 1 falling in ``[1, 3)``\n    but ``fuzzy_join(2, 1, tol=1)`` has 2 not falling in ``[0, 2)``).\n\n    :param col_df: DataFrame with single numerical column\n    :param interval_radius: How wide the intervals around values should be\n    \"\"\"\n    interval_tree = itree.IntervalTree()\n    colname = col_df.columns[0]\n    col_df.apply(\n        lambda row: interval_tree.addi(row[colname] - interval_radius,\n                                       row[colname] + interval_radius + epsilon,\n                                       data=row.name),\n        axis='columns'\n    )\n\n    # Identical intervals are removed and their indices are merged into a list\n    interval_tree.merge_equals(\n        data_reducer=lambda idx_x, idx_y: [idx_y] if idx_x is None else idx_x + [idx_y],\n        data_initializer=[]\n    )\n    return interval_tree\n\n\ndef _get_fuzzy_match_indices(df_col: pd.DataFrame,\n                             interval_tree: itree.IntervalTree) -> Iterable:\n    colname = df_col.columns[0]\n    index_assoc = df_col.apply(\n        lambda row: _matching_indices_for_value(row[colname], row.name, interval_tree),\n        axis='columns'\n    )\n    return itertools.chain.from_iterable(index_assoc.values)\n\n\ndef _matching_indices_for_value(val, val_idx, interval_tree: itree.IntervalTree):\n    # if _is_valid_value(val):\n    for m_interval in interval_tree[val]:\n        m_idx = m_interval.data\n        for i in m_idx:\n            yield val_idx, i\n\n\nToleranceType = Union[int, float, np.integer, np.floating,\n                      np.timedelta64, pd.Timedelta]\n\n\ndef _def_validate_and_clean_inputs_to_fuzzy(left: pd.DataFrame,\n                                            right: pd.DataFrame,\n                                            left_on: str,\n                                            right_on: str,\n                                            tol: ToleranceType) -> tuple:\n    supported_dtypes = ['i', 'u', 'f']\n    exception_msg = f'Operation only supports joining on columns ' \\\n                    f'of NumPy types: {supported_dtypes}, ' \\\n                    f'NumPy datetime64, or decimal.Decimal'\n\n    left_val_sample = left[left_on].values[0]\n    right_val_sample = right[right_on].values[0]\n\n    if left[left_on].dtype.kind not in supported_dtypes:\n        if left.shape[0] > 0:\n            if not isinstance(left_val_sample, (Decimal, np.datetime64)):\n                raise TypeError('Left DataFrame invalid: ' + exception_msg)\n\n    if right[right_on].dtype.kind not in supported_dtypes:\n        if right.shape[0] > 0:\n            if not isinstance(right_val_sample, (Decimal, np.datetime64)):\n                raise TypeError('Right DataFrame invalid: ' + exception_msg)\n\n    if isinstance(left_val_sample, np.datetime64) ^ isinstance(right_val_sample, np.datetime64):\n        raise TypeError('Both columns must be datetime64')\n\n    if (isinstance(left_val_sample, np.datetime64)\n            and not isinstance(tol, (pd.Timedelta, datetime.timedelta))):\n        raise TypeError('When working with datetime64, the tolerance must be '\n                        'numpy.timedelta64 or datetime.timedelta')\n\n    left = left[left[left_on].map(_is_valid_value)]\n    right = right[right[right_on].map(_is_valid_value)]\n    return left, right\n\n\ndef _is_valid_value(val: Union[np.floating, float, Decimal]) -> bool:\n    \"\"\"Non-finite values (NaNs and Inf) are not valid\"\"\"\n    if (isinstance(val, np.floating)\n            or isinstance(val, np.integer)\n            or isinstance(val, np.unsignedinteger)):\n        return np.isfinite(val)\n\n    elif isinstance(val, Decimal):\n        return val.is_finite()\n\n    else:\n        return True\n\n\ndef _empty_df(left_on, right_on, suffixes):\n    if left_on == right_on:\n        left_on, right_on = left_on + suffixes[0], right_on + suffixes[1]\n    return pd.DataFrame([], columns=[left_on, right_on])\n\n\ndef theta_join(left: pd.DataFrame, right: pd.DataFrame,\n               condition: Callable[..., bool] = None,\n               on: str = None, left_on: str = None, right_on: str = None,\n               suffixes: Optional[tuple] = ('_x', '_y'),\n               relation: Callable[..., bool] = None) -> pd.DataFrame:\n    \"\"\"\n    Perform an inner join with a user-specified match ``condition``.\n\n    A *theta-join* is an operation in which rows in the join columns\n    are matched using an arbitrary condition θ\n    that holds between the row entries\n    (i.e. the pair is in a `binary relation <https://en.wikipedia.org/wiki/Binary_relation>`_).\n    It generalizes equijoins (where θ = equality).\n    See examples below and the\n    `Wikipedia article <https://en.wikipedia.org/wiki/Relational_algebra#%CE%B8-join_and_equijoin>`_,\n    though in Pandance θ is not limited to the typical set of relations\n    {<, <=, =, !=, >=, >}. Rather, the user may specify any boolean-valued function\n    as a ``condition``, as described below.\n\n    .. warning::\n        This operation is **memory-intensive!**\n        Since this is a generic operation for any given `theta` condition,\n        it's implemented as a Cartesian product of the two ``on`` columns\n        in the input DataFrames,\n        followed by a filter on the pairs for which the `theta` condition holds.\n        So the memory usage is :math:`O(n \\\\cdot m)`,\n        where `n` and `m` are the respective sizes of the ``on`` columns.\n\n        A warning is logged if the estimated requirement is above 75%\n        of available memory and a ``MemoryError`` is raised if the estimate exceeds\n        available memory.\n\n    :param left: The left-hand side Pandas DataFrame\n    :param right: The right-hand side Pandas DataFrame\n    :param condition: a **function** or callable object\n        of two parameters ``x``, ``y`` that returns ``True``\n        if the pair ``(x, y)`` fulfills the condition, else ``False``.\n        E.g. ``divides(2, 8) == True``.\n    :param on: (Single) column name to join on, passed to ``pandas.merge()``\n    :param left_on: (Single) column name to join on in the left DataFrame,\n        passed to ``pandas.merge()``\n    :param right_on: (Single) column name to join on in the right DataFrame,\n        passed to ``pandas.merge()``\n    :param suffixes: A length-2 sequence where each element is optionally\n        a string indicating the suffix to add to overlapping column names\n        in left and right respectively, passed to ``pandas.merge()``\n    :return: The *theta*-join of the two DataFrames.\n\n\n    .. seealso::\n\n        :py:func:`fuzzy_join`\n            An efficient implementation of the special case of θ-join where θ is :math:`\\\\approx`.\n\n        :py:func:`ineq_join`\n            An efficient implementation of the special case of θ-join\n            where θ is an inequality {<, <=, =, >=, >} between the join columns.\n\n\n    Examples\n    --------\n\n    **Numerical condition**\n\n    We have two tables with numerical entries x and y,\n    and we want to find those combinations of x and y that\n    represent coordinates on the unit circle. Here\n\n    .. math:: \\\\theta (x, y): x^2 + y^2 - 1 = 0\n\n    >>> import math\n    >>> import pandas as pd\n    >>> import pandance as dance\n    ...\n    >>> horiz_vals = pd.DataFrame([0, 1, -1, 0.5], columns=['x'])\n    >>> vert_vals = pd.DataFrame([0, 1, -1, 0.5], columns=['y'])\n    ...\n    >>> dance.theta_join(\n    ...     horiz_vals, vert_vals, left_on='x', right_on='y',\n    ...     condition = lambda x, y: math.isclose(x**2 + y**2 - 1, 0)\n    ... )\n         x    y\n    0  0.0  1.0\n    1  0.0 -1.0\n    2  1.0  0.0\n    3 -1.0  0.0\n\n\n    **Substring matching**\n\n    We have two tables of character strings and want to find all pairs in which\n    strings from the left join column appear as substrings of the right.\n\n    >>> import pandas as pd\n    >>> import pandance as dance\n    ...\n    >>> keywords = pd.DataFrame(['a', 'the', 'xyzzy'], columns=['keyword'])\n    >>> phrases = pd.DataFrame([\n    ...     'the quick brown fox jumps over the lazy dog',\n    ...     'lorem ipsum dolor'\n    ... ], columns=['phrase'])\n\n    Here `θ(a, b): a substring of b`.\n\n    >>> hits = dance.theta_join(\n    ...     keywords, phrases, left_on='keyword', right_on='phrase',\n    ...     condition = lambda kw, phrase: kw in phrase)\n    >>> hits\n      keyword                                       phrase\n    0       a  the quick brown fox jumps over the lazy dog\n    1     the  the quick brown fox jumps over the lazy dog\n\n\n    **Inequality condition**\n\n    We're making a groceries list, and we're balancing macronutrients and costs.\n\n    >>> import pandas as pd\n    >>> import pandance as dance\n    ...\n    >>> carb_sources = pd.DataFrame([\n    ...     ('rice', 34),\n    ...     ('oat flakes', 32)\n    ... ], columns=['item', 'price'])\n    ...\n    >>> protein_sources = pd.DataFrame([\n    ...     ('lentils', 25),\n    ...     ('chickpeas', 38),\n    ...     ('soy beans', 48)\n    ... ], columns=['item', 'price'])\n\n    We want to stock up on a single carb and protein source,\n    but we *want the carbs to cost less than the proteins*.\n    This can be expressed as the θ-join below, where\n\n    .. math:: \\\\theta (x, y): x < y\n\n    >>> dance.theta_join(\n    ...     carb_sources, protein_sources, on='price',\n    ...     condition = lambda price_carb, price_prot: price_carb < price_prot,\n    ...     suffixes=('_carb', '_prot'))\n    ...\n        item_carb  price_carb  item_prot  price_prot\n    0        rice          34  chickpeas          38\n    1        rice          34  soy beans          48\n    2  oat flakes          32  chickpeas          38\n    3  oat flakes          32  soy beans          48\n\n    .. tip::\n        The :py:func:`ineq_join` operation implements a more efficient version\n        of this type of inequality join.\n    \"\"\"\n    if condition is None and relation is None:\n        raise Exception('Missing condition.')\n    if condition is None:\n        warnings.warn(\"theta_join(): The 'relation' argument is deprecated. \"\n                      \"Use 'condition' instead. \"\n                      \"This will be an error in pandance 0.4.0\",\n                      DeprecationWarning,\n                      stacklevel=2)\n        condition = relation\n\n    left_on, right_on = _validate_input_col_names(on, left_on, right_on)\n\n    result = _cartesian_join_with_mem_check(left, right, left_on, right_on, suffixes)\n\n    def _safe_condition(x, y) -> bool:\n        \"\"\"Wrapper to guard against known exceptions\"\"\"\n        try:\n            return condition(x, y)\n        except InvalidOperation:\n            return False\n\n    # Filter on theta\n    if left_on == right_on:\n        left_on, right_on = left_on + suffixes[0], right_on + suffixes[1]\n    result = result[\n        result.apply(\n            lambda row: _safe_condition(row[left_on], row[right_on]),\n            axis='columns'\n        )\n    ]\n    if result.shape[0] == 0:\n        return result\n\n    # Get other column items from input DataFrames\n    result = pd.merge(\n        left.loc[result['index' + suffixes[0]]].reset_index(drop=True),\n        right.loc[result['index' + suffixes[1]]].reset_index(drop=True),\n        left_index=True, right_index=True, suffixes=suffixes\n    )\n    return result\n\n\ndef _cartesian_join_with_mem_check(left: pd.DataFrame, right: pd.DataFrame,\n                                   left_on: str, right_on: str, suffixes: tuple) -> pd.DataFrame:\n    \"\"\"\n    Wraps a Pandas cross (Cartesian) join with a memory usage check.\n    Throw ``MemoryError`` if estimated usage exceeds available memory.\n    \"\"\"\n    est_mem = _estimate_mem_cost_cartesian(left[[left_on]], right[[right_on]])\n    avail_mem = psutil.virtual_memory()\n    avail_mem = (avail_mem.total - avail_mem.used) / 1024**2\n    if est_mem > avail_mem:\n        logger.error(f'The operation requires more memory than is currently available: {est_mem} MiB')\n        raise MemoryError\n    if est_mem / avail_mem > 0.75:\n        logger.warning(f'The operation requires over 75% ({est_mem}) of available memory')\n\n    # Cartesian join\n    result = pd.merge(left[[left_on]].reset_index(),\n                      right[[right_on]].reset_index(),\n                      how='cross',\n                      suffixes=suffixes)\n    return result\n\n\ndef ineq_join(left: pd.DataFrame, right: pd.DataFrame,\n              how: str = '<=', on: str = None, left_on: str = None, right_on: str = None,\n              suffixes: Optional[tuple] = ('_x', '_y')) -> pd.DataFrame:\n    \"\"\"\n    Perform an inequality join on the (single) specified left and right columns,\n    for example::\n\n        ineq_join(df_a, df_b, '<=', on='value')\n\n    will match all ``(df_a['value'] <= df_b['value'])`` pairs.\n\n    Valid column types are those that support comparisons (numbers, strings, dateime, etc.).\n\n    Note that the operation is not guaranteed to preserve the row or column order\n    of the input dataframes, in order to save time.\n\n    .. note::\n\n        The time cost of this operation is\n        :math:`O\\\\left(n \\\\log_2{m} + m\\\\log_2{m} + Q \\\\right)`,\n        where *n* and *m* are the lengths of the shorter and longer dataframe, respectively,\n        and *Q* is the total number of matching entries in the join.\n        Thus, the *worst-case* time cost is :math:`O(n \\\\cdot m)`, which happens\n        when all values on the right-hand side of e.g. ``<`` are larger than those on\n        the left-hand side (resulting in everything matching with everything),\n        and analogously for ``>``.\n        When *Q* is small (or constant with respect to growing *n* and *m*),\n        the time cost becomes :math:`O((n + m) \\\\cdot \\\\log_2{m})`.\n\n    :param left: The left-hand side Pandas DataFrame\n    :param right: The right-hand side Pandas DataFrame\n    :param how: The inequality operator between the two columns.\n                Can be ``<``, ``<=``, ``>=``, or ``>``.\n    :param on: (Single) column name to join on, passed to ``pandas.merge()``\n    :param left_on: (Single) column name to join on in the left DataFrame,\n        passed to ``pandas.merge()``\n    :param right_on: (Single) column name to join on in the right DataFrame,\n        passed to ``pandas.merge()``\n    :param suffixes: A length-2 sequence where each element is optionally\n        a string indicating the suffix to add to overlapping column names\n        in left and right respectively, passed to ``pandas.merge()``\n    :return: The inequijoin of the two DataFrames.\n\n    .. seealso::\n\n        :py:func:`theta_join` : A gneric join that allows user-specified joining conditions.\n\n    Examples\n    --------\n\n    **Temporal data**\n\n    Say we want to find connecting flights\n    between locations A and C with a layover in location B.\n    We have a table with flights from A to B, and another from B to C:\n    Valid connections are those flights that arrive in B before a departing flight from B:\n\n    >>> import pandas as pd\n    >>> import pandance as dance\n    ...\n    >>> flights_ab = pd.DataFrame([\n    ...     ('2023-01-01 08:00', '2023-01-01 10:00'),\n    ...     ('2023-01-01 12:00', '2023-01-01 14:00'),\n    ...     ('2023-01-01 16:00', '2023-01-01 18:00'),\n    ...     ('2023-01-01 20:00', '2023-01-01 22:00')\n    ... ], columns=['dep', 'arr'], dtype='datetime64[ns]')\n    ...\n    >>> flights_bc = pd.DataFrame([\n    ...     ('2023-01-01 09:00', '2023-01-01 12:00'),\n    ...     ('2023-01-01 14:00', '2023-01-01 17:00'),\n    ...     ('2023-01-01 18:00', '2023-01-01 21:00'),\n    ...     ('2023-01-01 21:00', '2023-01-02 00:00')\n    ... ], columns=['dep', 'arr'], dtype='datetime64[ns]')\n    ...\n    >>> dance.ineq_join(flights_ab, flights_bc,\n    ...                 left_on='arr', right_on='dep', how='<',\n    ...                 suffixes=('_ab', '_bc'))\n    ...\n                   dep_ab                 arr_ab                  dep_bc                  arr_bc\n    0 2023-01-01 08:00:00    2023-01-01 10:00:00     2023-01-01 14:00:00     2023-01-01 17:00:00\n    0 2023-01-01 08:00:00    2023-01-01 10:00:00     2023-01-01 18:00:00     2023-01-01 21:00:00\n    1 2023-01-01 12:00:00    2023-01-01 14:00:00     2023-01-01 18:00:00     2023-01-01 21:00:00\n    0 2023-01-01 08:00:00    2023-01-01 10:00:00     2023-01-01 21:00:00     2023-01-02 00:00:00\n    1 2023-01-01 12:00:00    2023-01-01 14:00:00     2023-01-01 21:00:00     2023-01-02 00:00:00\n    2 2023-01-01 16:00:00    2023-01-01 18:00:00     2023-01-01 21:00:00     2023-01-02 00:00:00\n\n    **Numerical data**\n\n    We're making a groceries list, and we're balancing macronutrients and costs.\n\n    >>> carb_sources = pd.DataFrame([\n    ...     ('rice', 34),\n    ...     ('oat flakes', 32)\n    ... ], columns=['item', 'price'])\n    ...\n    >>> protein_sources = pd.DataFrame([\n    ...     ('lentils', 25),\n    ...     ('chickpeas', 38),\n    ...     ('soy beans', 48)\n    ... ], columns=['item', 'price'])\n\n    We want to stock up on a single carb and protein source,\n    but we *want the carbs to cost less than the proteins*.\n    This can be expressed as the following inequality join:\n\n    >>> dance.ineq_join(\n    ...     carb_sources, protein_sources, on='price', how = '<',\n    ...     suffixes=('_carb', '_prot'))\n    ...\n        item_carb  price_carb  price_prot  item_prot\n    1        rice          34          38  chickpeas\n    1  oat flakes          32          38  chickpeas\n    2        rice          34          48  soy beans\n    2  oat flakes          32          48  soy beans\n\n\n    **Strings**\n\n    Suppose we have a small sample of strings and want to find all strings that are\n    sorted lower in a large database of strings (which here is constructed randomly).\n\n    >>> import random\n    >>> import string\n    >>> random.seed(42)\n    ...\n    >>> query = pd.DataFrame(['bbb', 'ccc'], columns=['string'])\n    ...\n    >>> database = pd.DataFrame(\n    ...     [''.join(random.choices(string.ascii_lowercase, k=3)) for _ in range(10)],\n    ...     columns=['string']\n    ... )\n\n    In this case, the random database only has a few strings of lower ordering than our query\n\n    >>> dance.ineq_join(query, database, how='>', on='string', suffixes=('_query', '_db'))\n      string_query string_db\n    3          bbb       afn\n    3          ccc       afn\n    4          bbb       afq\n    4          ccc       afq\n    \"\"\"\n    allowed_rels = ['<', '<=', '>=', '>']\n    opposite_rel = {'<': '>', '<=': '>=', '>': '<', '>=': '<='}\n    cmp_op = {'<': operator.lt, '<=': operator.le, '>': operator.gt, '>=': operator.ge}\n\n    if how not in allowed_rels:\n        raise ValueError('The inequality \"how\" relation can only be: ',\n                         ', '.join(allowed_rels))\n    left_on, right_on = _validate_input_col_names(on, left_on, right_on)\n    if left.shape[0] == 0 or right.shape[0] == 0:\n        return _empty_df(left_on, right_on, suffixes)\n\n    if left.shape[0] <= right.shape[0]:\n        shorter_col, longer_col = left_on, right_on\n        shorter_df, longer_df = left, right\n    else:\n        longer_col, shorter_col = left_on, right_on\n        longer_df, shorter_df = left, right\n        suffixes = suffixes[::-1]\n        how = opposite_rel[how]\n\n    # We take advantage of the transitive nature of the operator on join values.\n    # Taking A (shorter df, \"query\") < B (longer df, \"lookup\"):\n    #\n    # 1. Sort lookup\n    # 2. For each entry a in A, search for first b in B s.t. a < b\n    #    using binary search (worst case: log B)\n    # 3. A match a < b implies all B entries y > b match => add (a, y:B) pairs\n    #\n    # We could in principle symmetrically add all pairs (x:A, y:B) where x <= a and y <=b,\n    # but it turned out that the pure Python implementation of that procedure\n    # was x2 slower than just mapping the binary search lookup to the A dataframe join column.\n    query = shorter_df[[shorter_col]].reset_index()\n    query = query.rename(columns={'index': 'orig_idx' + suffixes[0]})\n    lookup = longer_df[[longer_col]].sort_values(longer_col).reset_index()\n    lookup = lookup.rename(columns={'index': 'orig_idx' + suffixes[1]})\n\n    query_min, query_max = query[shorter_col].min(), query[shorter_col].max()\n    lookup_min, lookup_max = lookup[longer_col].iloc[0], lookup[longer_col].iloc[-1]\n    ranges_overlap = query_min <= lookup_max and query_max >= lookup_min\n    if not ranges_overlap:\n        # If the relation between the left and right (query and lookup) intervals\n        # is the same as the \"how\" operator (e.g. how = '<', query < lookup),\n        # the result is a Cartesian join (everything matches),\n        # otherwise it's the empty set (nothing matches).\n        # No interval overlap guarantees:\n        # - safe to allow for -or-equal operators as well\n        # - no need to switch interval ends between checking (query < lookup) and (query > lookup)\n        if cmp_op[how](query_max, lookup_min):\n            return _cartesian_join_with_mem_check(left, right, left_on, right_on, suffixes)\n        else:\n            merge_cols = _get_join_column_names(left, right, suffixes)\n            return pd.DataFrame([], columns=merge_cols)\n\n    # Try to save memory (overestimate result size as it's unknown at this point, but we need the type)\n    idx_type = 'int32' if query.shape[0] * lookup.shape[0] < np.iinfo(np.int32).max else 'int64'\n\n    if how[0] == '<':\n        if how == '<':\n            match_entries = _match_higher_values_right\n        else:\n            match_entries = _match_higher_values_left\n    else:\n        if how == '>':\n            match_entries = _natch_lower_values_left\n        else:\n            match_entries = _natch_lower_values_right\n\n    matches_flattened = np.vstack(list(map(\n        lambda row: _get_ineq_match_results(match_entries, lookup, longer_col, row, idx_type),\n        query.values\n    )))\n    matches_flattened = pd.DataFrame(\n        {'orig_idx' + suffixes[0]: matches_flattened[:, 0]},\n        index=matches_flattened[:, 1]\n    )\n\n    result = matches_flattened.join(lookup, how='inner', lsuffix=suffixes[0], rsuffix=suffixes[1])\n\n    result.set_index('orig_idx' + suffixes[0], inplace=True)\n    result = shorter_df.join(\n        result, how='inner',\n        lsuffix=suffixes[0], rsuffix=suffixes[1]\n    )\n\n    result.set_index('orig_idx' + suffixes[1], inplace=True)\n    result = result.join(\n        longer_df.drop(columns=longer_col), how='inner',\n        lsuffix=suffixes[0], rsuffix=suffixes[1]\n    )\n\n    return result\n\n\ndef _get_ineq_match_results(match_entries: Callable, lookup: pd.DataFrame, longer_col: str,\n                            row, idx_type) -> np.ndarray:\n    \"\"\"\n    Find all matching lookup entries for current query row,\n    then unroll (\"explode\"/\"flatten\") list of matches to an array of index pairs.\n    row = [orig_idx, shorter join col value]\n    \"\"\"\n    matched_indices = match_entries(row[1], lookup, longer_col)\n    matched_indices_arr = np.zeros((len(matched_indices), 2), dtype=idx_type)\n    matched_indices_arr[:, 0] = row[0]\n    matched_indices_arr[:, 1] = matched_indices\n    return matched_indices_arr\n\n\ndef _match_higher_values_left(val, lookup, longer_col):\n    return range(bisect.bisect_left(lookup[longer_col].values, val), lookup.shape[0])\n\n\ndef _match_higher_values_right(val, lookup, longer_col):\n    return range(bisect.bisect_right(lookup[longer_col].values, val), lookup.shape[0])\n\n\ndef _natch_lower_values_left(val, lookup, longer_col):\n    return range(0, bisect.bisect_left(lookup[longer_col].values, val))\n\n\ndef _natch_lower_values_right(val, lookup, longer_col):\n    return range(0, bisect.bisect_right(lookup[longer_col].values, val))\n\n\ndef _estimate_mem_cost_cartesian(a: pd.DataFrame, b: pd.DataFrame) -> int:\n    \"\"\"\n    Return the estimated memory usage (in MiB) of the Cartesian join\n    of the two single-column DataFrames ``a`` and ``b``.\n    The calculation uses deep memory measurement and includes the indices.\n\n    :param a: A single-column DataFrame\n    :param b: A single-column DataFrame\n    :return: Estimated memory needed (in MiB)\n    \"\"\"\n    cost_a = a.memory_usage(index=True, deep=True).values\n    cost_b = b.memory_usage(index=True, deep=True).values\n    cost_cols = cost_a[1] * b.shape[0] + cost_b[1] * a.shape[0]\n\n    if pd.__version__ >= '2.0.0' and (isinstance(a.index, pd.RangeIndex)\n                                      or isinstance(b.index, pd.RangeIndex)):\n        # RangeIndex is used by default in new DataFrames\n        cost_idx = 128\n    else:\n        # Indices are sometimes stored more efficiently, e.g. RangeIndex,\n        # so take the max unit cost of either index and multiply by resulting size\n        cost_idx = max(a.index.values.itemsize, b.index.values.itemsize) * a.shape[0] * b.shape[0]\n\n    return (cost_cols + cost_idx) / 1024**2\n\n\ndef _validate_input_col_names(on, left_on, right_on) -> tuple:\n    if on is None and left_on is None and right_on is None:\n        raise KeyError('Column to join on must be specified '\n                       '(via \"on\" or \"left_on\" and \"right_on\").')\n    left_on = on if on is not None else left_on\n    right_on = on if on is not None else right_on\n    if isinstance(left_on, list) or isinstance(left_on, tuple):\n        raise KeyError('Pandance operation only supports joining on a single column.')\n    return left_on, right_on\n\n\ndef _get_join_column_names(left: pd.DataFrame, right: pd.DataFrame, suffixes: tuple) -> list:\n    \"\"\"\n    Return only the header (column names) of a join operation.\n    \"\"\"\n    merge_cols = []\n    right_cols = set(right.columns)\n    for col_name in left.columns:\n        if col_name in right_cols:\n            merge_cols.append(col_name + suffixes[0])\n            right_cols -= {col_name}\n            right_cols |= {col_name + suffixes[1]}\n        else:\n            merge_cols.append(col_name)\n    for col_name in right_cols:\n        merge_cols.append(col_name)\n    return merge_cols\n",
+        "setup.py": "from setuptools import setup\n\n# Workaround to get pip to install dependencies. pyproject.toml field not working.\nsetup(\n    install_requires = [\n        \"setuptools>=42\",\n        \"pandas>=1.2.0\",\n        \"intervaltree==3.1.0\",\n        \"psutil>=5.9.0\"\n    ]\n)\n",
+        "test/performance.py": "\"\"\"\nProfile speed and memory usage of Pandance operations.\n\"\"\"\nimport cProfile, pstats, io\nimport datetime\nfrom pstats import SortKey\n\nimport numpy as np\nimport pandas as pd\n\nimport pandance as dance\n\n\ndef main():\n    for func in [\n        # fuzzy_speed_identical,\n        # fuzzy_speed_random,\n        # ineq_join_random_unif,\n        ineq_join_overlap_cartesian,\n        # theta_join_overlap_cartesian\n    ]:\n        profile_function(func)\n\n\ndef profile_function(func):\n    prof = cProfile.Profile()\n\n    prof.enable()\n    func()\n    prof.disable()\n\n    stat_stream = io.StringIO()\n    ps = (\n        pstats.Stats(prof, stream=stat_stream)\n        .sort_stats(SortKey.CUMULATIVE)\n    )\n    func_name = str(func).split(' ')[1]\n    timestamp = datetime.datetime.now().strftime(\"%Y%m%d_%H%M\")\n    ps.dump_stats(func_name + '_' + timestamp + '.prof')\n    print(stat_stream.getvalue())\n\n\ndef fuzzy_speed_identical():\n    df_a = pd.DataFrame(\n        np.ones(100),\n        columns=['val']\n    )\n    df_b = pd.DataFrame(\n        np.ones(1000),\n        columns=['val']\n    )\n    _ = dance.fuzzy_join(df_a, df_b, on='val', tol=1)\n\n\ndef fuzzy_speed_random():\n    \"\"\"Overlap of two normal distributions\"\"\"\n    rng = np.random.default_rng(12345)\n\n    center_a = -2\n    center_b = 2\n    size_a = size_b = 10000\n\n    df_a = pd.DataFrame(\n        zip(range(size_a), rng.normal(center_a, 1, size_a)),\n        columns=['idx', 'val']\n    )\n\n    df_b = pd.DataFrame(\n        zip(range(size_b), rng.normal(center_b, 1, size_b)),\n        columns=['idx', 'val']\n    )\n    _ = dance.fuzzy_join(df_a, df_b, on='val', tol=0.1)\n\n\ndef ineq_join_random_unif():\n    \"\"\"Overlap of two uniform distributions\"\"\"\n    rng = np.random.default_rng(12345)\n\n    size_a = size_b = 10000\n\n    df_a = pd.DataFrame(\n        zip(range(size_a), rng.uniform(0, 100, size_a)),\n        columns=['idx', 'val']\n    )\n\n    df_b = pd.DataFrame(\n        zip(range(size_b), rng.uniform(0, 100, size_b)),\n        columns=['idx', 'val']\n    )\n    x = dance.ineq_join(df_a, df_b, on='val', how='<')\n    print(x.shape[0])\n\n\ndef ineq_join_overlap_cartesian():\n    \"\"\"\n    Generate two integer ranges A and B >= A with parametrized overlap length L\n    The total number of pairs in the result is A * B  + Comb[L, 2] - L^2\n    \"\"\"\n    len_a = 3000\n    len_b = 3000\n    len_overlap = 1500\n\n    df_a = pd.DataFrame(range(0, len_a), columns=['val'])\n    df_b = pd.DataFrame(range(len_a - len_overlap, len_a - len_overlap + len_b), columns=['val'])\n\n    result = dance.ineq_join(df_a, df_b, on='val', how='<')\n\n\ndef theta_join_overlap_cartesian():\n    \"\"\"\n    Generate two integer ranges A and B >= A with parametrized overlap length L\n    The total number of pairs in the result is A * B  + Comb[L, 2] - L^2\n    \"\"\"\n    len_a = 3000\n    len_b = 3000\n    len_overlap = 1500\n\n    df_a = pd.DataFrame(range(0, len_a), columns=['val'])\n    df_b = pd.DataFrame(range(len_a - len_overlap, len_a - len_overlap + len_b), columns=['val'])\n\n    result = dance.theta_join(df_a, df_b, on='val', relation=lambda a, b: a < b)\n\n\nif __name__ == '__main__':\n    main()\n",
+        "test/test_ops.py": "# Unit tests for Pandance DataFrame operations\nimport datetime\nfrom decimal import getcontext, Decimal\nimport math\nimport numpy as np\nimport pandas as pd\n\nfrom hypothesis import assume, given, seed, strategies as st\nimport hypothesis.extra.numpy as hnp\n\nimport pandance as dance\n\n\ndef test_fuzzy_join_simple():\n    df_a = pd.DataFrame([\n        ('event1', 0.2),\n        ('event2', 0.5),\n        ('event3', 0.7),\n        ('event4', 0.9)\n    ], columns=['event', 'time_obs'])\n\n    df_b = pd.DataFrame([\n        ('event5', 0.1),\n        ('event8', 0.89),\n        ('event7', 0.8),\n        ('event6', 0.54)\n        ],\n        columns=['event', 'time_obs'],\n        index=list('abcd')\n    )\n\n    expected_result = pd.DataFrame([\n        ('event2', 0.5, 'event6', 0.54),\n        ('event4', 0.9, 'event8', 0.89)\n    ], columns=['event_x', 'time_obs_x', 'event_y', 'time_obs_y'])\n\n    theta_result = dance.theta_join(df_a, df_b, on='time_obs',\n                                    condition=lambda x, y: abs(x-y) <= 0.05)\n    theta_result_none = dance.theta_join(df_a, df_b, on='time_obs',\n                                         condition=lambda x, y: abs(x-y) <= 0.01)\n\n    fuzzy_result = dance.fuzzy_join(df_a, df_b, on='time_obs', tol=0.05)\n    fuzzy_result_none = dance.fuzzy_join(df_a, df_b, on='time_obs', tol=0.001)\n\n    assert fuzzy_result.compare(expected_result).empty\n    assert fuzzy_result.compare(theta_result).empty\n    assert fuzzy_result_none.shape[0] == 0\n    assert theta_result_none.shape[0] == 0\n\n\ndef test_fuzzy_join_datetime():\n    time_data_a = pd.DataFrame({\n        'event': ['event1', 'event2', 'event3'],\n        'obs_time': pd.to_datetime(\n            ['2021-01-01 10:23', '2021-02-01 13:23', '2021-03-01 15:23']\n        )\n    })\n    time_data_b = pd.DataFrame({\n        'event': ['event4', 'event5', 'event6', 'event7'],\n        'obs_time': pd.to_datetime(\n            ['2021-01-01 10:22', '2021-02-01 21:23',  '2021-03-01 15:22', '2021-03-01 15:24']\n        )\n    })\n    expected_result = pd.DataFrame([\n        ('event1', '2021-01-01 10:23:00', 'event4', '2021-01-01 10:22:00'),\n        ('event3', '2021-03-01 15:23:00', 'event6', '2021-03-01 15:22:00'),\n        ('event3', '2021-03-01 15:23:00', 'event7', '2021-03-01 15:24:00')\n    ], columns=['event_x', 'obs_time_x', 'event_y', 'obs_time_y'])\n    expected_result['obs_time_x'] = pd.to_datetime(expected_result['obs_time_x'])\n    expected_result['obs_time_y'] = pd.to_datetime(expected_result['obs_time_y'])\n\n    fuzzy_result = (\n        dance.fuzzy_join(time_data_a, time_data_b, on='obs_time',\n                         tol=pd.Timedelta('1 minute'))\n        .sort_values(['event_x', 'event_y'])\n        .reset_index(drop=True)\n    )\n    theta_result = (\n        dance.theta_join(time_data_a, time_data_b, on='obs_time',\n                         condition=lambda ta, tb: abs(ta-tb) <= pd.Timedelta('1 minute'))\n        .sort_values(['event_x', 'event_y'])\n        .reset_index(drop=True)\n    )\n    assert fuzzy_result.compare(expected_result).empty\n    assert fuzzy_result.compare(theta_result).empty\n\n\n@given(\n    data_range_start=st.datetimes(min_value=datetime.datetime(2022, 1, 1, 0, 0),\n                                  max_value=datetime.datetime(2022, 1, 2, 0, 0),\n                                  allow_imaginary=False),\n    data_range_end=st.datetimes(min_value=datetime.datetime(2022, 1, 1, 0, 0),\n                                max_value=datetime.datetime(2022, 1, 2, 0, 0),\n                                allow_imaginary=False)\n)\n@seed(42)\ndef test_fuzzy_join_range_overlap(data_range_start, data_range_end):\n    assume(data_range_start <= data_range_end)\n\n    time_data_a = pd.DataFrame({\n        'time': pd.date_range(data_range_start, data_range_end, freq='h')\n    }).reset_index()\n\n    time_data_b = pd.DataFrame({\n        'time': pd.date_range(data_range_end - datetime.timedelta(),\n                              data_range_end, freq='h')\n    }).reset_index()\n\n    fuzzy_result = (\n        dance.fuzzy_join(time_data_a, time_data_b, on='time',\n                         tol=pd.Timedelta('1 hour')).reset_index(drop=True)\n        .sort_values(['index_x', 'index_y'])\n        .reset_index(drop=True)\n    )\n    theta_result = (\n        dance.theta_join(time_data_a, time_data_b, on='time',\n                         condition=lambda ta, tb: abs(ta - tb) <= pd.Timedelta('1 hour'))\n        .sort_values(['index_x', 'index_y'])\n        .reset_index(drop=True)\n    )\n    assert fuzzy_result.compare(theta_result).empty\n\n\n@given(\n    values_a=hnp.arrays(np.float32, shape=(st.integers(1, 10))),\n    tolerance=st.floats(min_value=np.finfo(np.float32).resolution, max_value=1),\n)\n@seed(42)\ndef test_fuzzy_join_safe(values_a, tolerance):\n    \"\"\"\n    Safer test for mathematical correctness:\n    Convert all values to Decimal to avoid float representation limitations\n    \"\"\"\n    getcontext().prec = 128  # Very high precision\n    df_a = pd.DataFrame(values_a, columns=['val']).reset_index()\n    df_a['val'] = df_a['val'].map(lambda x: Decimal(x))\n\n    # B values are obtained from A with deviations within tolerance\n    df_b = pd.DataFrame(values_a, columns=['val']).reset_index()\n    df_b['val'] = df_b['val'].map(lambda x: Decimal(x))\n    tolerance = Decimal(tolerance)\n    epsilon = Decimal(np.finfo(np.float32).eps.item())\n    df_b['val'] = df_b['val'] + tolerance - epsilon\n\n    fuzzy_result = dance.fuzzy_join(df_a, df_b, on='val', tol=tolerance)\n\n    if np.isfinite(values_a).sum() == 0:\n        assert fuzzy_result.shape[0] == 0\n\n    else:\n        result_row_correct = fuzzy_result.apply(\n            lambda row: abs(row['val_x'] - row['val_y']) <= tolerance,\n            axis='columns'\n        )\n        assert result_row_correct.all()\n\n        theta_result = dance.theta_join(df_a, df_b, on='val',\n                                        condition=lambda x, y: abs(x - y) <= tolerance)\n        # Make DFs comparable\n        fuzzy_result = (fuzzy_result.sort_values(['index_x', 'index_y'])\n                        .reset_index(drop=True))\n        theta_result = (theta_result.sort_values(['index_x', 'index_y'])\n                        .reset_index(drop=True))\n        assert fuzzy_result.compare(theta_result).empty\n\n\ndef test_fuzzy_join_type_combos():\n    df_numeric = pd.DataFrame([1, 2, 3], columns=['val'])\n    df_time = pd.DataFrame({\n        'val': pd.date_range(datetime.datetime(2022, 1, 1, 0, 0),\n                             datetime.datetime(2022, 1, 1, 5, 0), freq='h')\n    })\n    import pytest\n    with pytest.raises(TypeError):\n        dance.fuzzy_join(df_numeric, df_time, tol=0.1, on='val')\n    with pytest.raises(TypeError):\n        dance.fuzzy_join(df_time, df_time, tol=0.1, on='val')\n    with pytest.raises(TypeError):\n        dance.fuzzy_join(df_numeric, df_numeric, tol=pd.Timedelta('1 minute'), on='val')\n\n\ndef test_theta_join_numeric():\n    a = pd.DataFrame.from_records(\n        [\n            (12, 10.1),\n            (32, 20.2),\n            (35, 30.3),\n            (48, 40.4),\n            (64, 50.5),\n            (73, 60.6),\n        ],\n        columns=['key', 'value_old']\n    )\n\n    b = pd.DataFrame.from_records(\n        [\n            (18, 100.1),\n            (30, 200.2),\n            (32, 300.3),\n            (64, 400.4),\n            (78, 500.5),\n            (96, 600.6),\n        ],\n        columns=['key', 'value_new']\n    )\n\n    result = dance.theta_join(a, b, on='key',\n                              condition=lambda x, y: x % 32 == y % 32 == 0)\n\n    a = a.assign(key_transf = a['key'] % 32)\n    b = b.assign(key_transf = b['key'] % 32)\n    expected_result = pd.merge(a, b, on='key_transf').drop(columns='key_transf')\n\n    result = result.sort_values('key_x').reset_index(drop=True)\n    expected_result = expected_result.sort_values('key_x').reset_index(drop=True)\n    assert result.compare(expected_result).empty\n\n\ndef test_theta_join_relation():\n    car = pd.DataFrame.from_records(\n        [\n            ('car_a', 20),\n            ('car_b', 30),\n            ('car_c', 50)\n        ],\n        columns=['item', 'price']\n    )\n    boat = pd.DataFrame.from_records(\n       [\n           ('boat_1', 10),\n           ('boat_2', 40),\n           ('boat_3', 60)\n       ],\n        columns=['item', 'price']\n    )\n    expected_result = pd.DataFrame.from_records(\n        [\n            ('car_a', 20, 'boat_1', 10),\n            ('car_b', 30, 'boat_1', 10),\n            ('car_c', 50, 'boat_1', 10),\n            ('car_c', 50, 'boat_2', 40)\n        ],\n        columns=['item_old', 'price_old', 'item_new', 'price_new']\n    )\n    result = dance.theta_join(car, boat, on='price',\n                              condition=lambda x, y: x >= y,\n                              suffixes=('_old', '_new'))\n    assert result.compare(expected_result).empty\n\n\ndef test_ineq_join():\n    left_df = pd.DataFrame(\n        list(zip(['a', 'b', 'c'], np.arange(10, 40, 10, dtype='int'))),\n        columns=['item', 'price']\n    ).sort_values('price', ascending=False).reset_index(drop=True)\n    right_df = pd.DataFrame(\n        list(zip(['w', 'x', 'y', 'z'], np.arange(10, 50, 10, dtype='int'))),\n        columns=['item', 'price'],\n        index=list('abcd')\n    ).sort_values('price', ascending=False).reset_index(drop=True)\n\n    expected_result = dance.theta_join(\n        left_df, right_df, on='price',\n        condition=lambda x, y: x < y,\n        suffixes=('_left', '_right')\n    )\n    expected_result = expected_result[\n        ['item_left', 'price_left', 'item_right', 'price_right']\n    ]\n    expected_result = expected_result.sort_values(['price_left', 'price_right'])\n    expected_result = expected_result.reset_index(drop=True)\n\n    result = dance.ineq_join(\n        left_df, right_df, on='price', how='<',\n        suffixes=('_left', '_right')\n    )\n    assert result.query('price_left < price_right').shape[0] == result.shape[0]\n\n    result = result[['item_left', 'price_left', 'item_right', 'price_right']]\n    result = result.sort_values(['price_left', 'price_right'])\n    result = result.reset_index(drop=True)\n    assert result.compare(expected_result).empty\n\n    # Flip sign and inequality operator\n    left_df['price'] *= -1\n    right_df['price'] *= -1\n\n    expected_result = dance.theta_join(\n        left_df, right_df, on='price',\n        condition=lambda x, y: x >= y,\n        suffixes=('_left', '_right')\n    )\n    expected_result = expected_result[\n        ['item_left', 'price_left', 'item_right', 'price_right']\n    ]\n    expected_result = expected_result.sort_values(['price_left', 'price_right'])\n    expected_result = expected_result.reset_index(drop=True)\n\n    result = dance.ineq_join(\n        left_df, right_df, on='price', how='>=',\n        suffixes=('_left', '_right')\n    )\n    assert result.query('price_left >= price_right').shape[0] == result.shape[0]\n\n    result = result[['item_left', 'price_left', 'item_right', 'price_right']]\n    result = result.sort_values(['price_left', 'price_right'])\n    result = result.reset_index(drop=True)\n    assert result.compare(expected_result).empty\n\n\ndef test_ineq_join_temporal():\n    \"\"\"\n    Say we have two detectors X and Y\n    that measure the same spike of activity, but with a delay.\n    We may wish to find all detections by X that occurred after detections in Y.\n    \"\"\"\n    rng = np.random.default_rng(42)\n    scaling = int(1e5)\n    ref_tstamp = 1683816847 // scaling\n\n    detector_x = pd.DataFrame(\n        map(datetime.datetime.fromtimestamp,\n            rng.normal(ref_tstamp, 1, size=100) * scaling),\n        columns=['timestamp']\n    )\n    detector_y = pd.DataFrame(\n        map(datetime.datetime.fromtimestamp,\n            rng.normal(ref_tstamp + 2, 1, size=100) * scaling),\n        columns=['timestamp']\n    )\n\n    expected_result = dance.theta_join(\n        detector_x, detector_y, on='timestamp',\n        condition=lambda x, y: x > y\n    )\n    expected_result = expected_result.sort_values(['timestamp_x', 'timestamp_y']).reset_index(drop=True)\n\n    result = dance.ineq_join(detector_x, detector_y, on='timestamp', how='>')\n    result = result.sort_values(['timestamp_x', 'timestamp_y']).reset_index(drop=True)\n\n    assert result.query('timestamp_x > timestamp_y').shape[0] == result.shape[0]\n    assert result.compare(expected_result).empty\n\n\ndef test_ineq_join_edges():\n    # Cartesian join\n    left_df = pd.DataFrame(\n        list(zip(['a', 'b', 'c'], np.array([1, 2, 3], dtype='int'))),\n        columns=['item', 'price']\n    ).sort_values('price', ascending=False).reset_index(drop=True)\n    right_df = pd.DataFrame(\n        list(zip(['w', 'x', 'y', 'z'], np.array([10, 20, 30], dtype='int'))),\n        columns=['item', 'price']\n    ).sort_values('price', ascending=False).reset_index(drop=True)\n\n    result = dance.ineq_join(\n        left_df, right_df, on='price', how='<',\n        suffixes=('_left', '_right')\n    )\n    assert result.shape[0] == left_df.shape[0] * right_df.shape[0]\n\n    result = dance.ineq_join(\n        left_df.assign(price = -left_df['price']),\n        right_df.assign(price = -right_df['price']),\n        on='price', how='>=',\n        suffixes=('_left', '_right')\n    )\n    assert result.shape[0] == left_df.shape[0] * right_df.shape[0]\n\n    # Empty join\n    result = dance.ineq_join(\n        left_df, right_df, on='price', how='>',\n        suffixes=('_left', '_right')\n    )\n    assert result.shape[0] == 0\n\n    result = dance.ineq_join(\n        left_df.assign(price=-left_df['price']),\n        right_df.assign(price=-right_df['price']),\n        on='price', how='<=',\n        suffixes=('_left', '_right')\n    )\n    assert result.shape[0] == 0\n\n\n@given(\n    len_a=st.integers(0, 10),\n    len_b=st.integers(0, 10),\n    len_overlap=st.integers(0, 10)\n)\n@seed(42)\ndef test_ineq_join_overlap(len_a: int, len_b: int, len_overlap: int):\n    \"\"\"\n    Generate two integer ranges A and B >= A with parametrized overlap length L\n\n    The total number of pairs in the ineq_join should always be\n    A * B  + Comb[L, 2] - L^2\n    \"\"\"\n    assume(len_overlap <= min(len_a, len_b))\n\n    df_a = pd.DataFrame(range(0, len_a), columns=['val'])\n    df_b = pd.DataFrame(range(len_a - len_overlap, len_a - len_overlap + len_b), columns=['val'])\n\n    result = dance.ineq_join(df_a, df_b, on='val', how='<')\n    expected_result = dance.theta_join(df_a, df_b, on='val', condition=lambda x, y: x < y)\n\n    expected_len = len_a * len_b + math.comb(len_overlap, 2) - len_overlap**2\n    assert expected_len == result.shape[0]\n    assert expected_len == expected_result.shape[0]\n\n\ndef test_theta_join_strings():\n    keywords = pd.DataFrame(['a', 'the', 'xyzzy'], columns=['keyword'])\n    phrases = pd.DataFrame([\n        'the quick brown fox jumps over the lazy dog',\n        'lorem ipsum dolor'\n    ], columns=['phrase'])\n    expected_hits = pd.DataFrame([\n        ('a', 'the quick brown fox jumps over the lazy dog'),\n        ('the', 'the quick brown fox jumps over the lazy dog')\n    ], columns=['keyword', 'phrase'])\n    hits = dance.theta_join(\n        keywords, phrases, left_on='keyword', right_on='phrase',\n        condition=lambda kw, phrase: kw in phrase\n    )\n    assert hits.compare(expected_hits).empty\n\n\n@given(\n    angle=hnp.arrays(np.float32, shape=5,\n                     elements=st.floats(width=32, allow_subnormal=True,\n                                        allow_nan=True, allow_infinity=False))\n)\n@seed(42)\ndef test_theta_join_circle(angle):\n    x = pd.DataFrame(np.cos(angle), columns=['x'])\n    y = pd.DataFrame(np.sin(angle), columns=['y'])\n\n    result = dance.theta_join(x, y, left_on='x', right_on='y',\n                              condition=lambda x, y: math.isclose(x**2 + y**2 - 1, 0))\n    vals = result.values\n    assert np.allclose(np.power(vals[:, 0], 2) + np.power(vals[:, 1], 2) - 1, 0)\n\n\ndef test_mem_usage():\n    len_a = 100\n    len_b = 10\n    unit_size_data = 2\n    unit_size_idx = 8\n\n    a = pd.DataFrame.from_records(\n        zip(np.arange(len_a, dtype=np.uint16),\n            np.arange(len_a, dtype=np.uint16)),\n        columns=['idx', 'data'], index='idx'\n    )\n    b = pd.DataFrame(\n        np.arange(100, 100 + len_b, dtype=np.uint16).reshape(-1, 1),\n        columns=['data']\n    )\n\n    # Formulas derived for this test. Should be equivalent to generic func calc\n    if pd.__version__ >= '2.0.0':\n        # The more space efficient RangeIndex is used by default\n        exp_idx_size = 128\n    else:\n        exp_idx_size = unit_size_idx * len_a * len_b\n\n    exp_col_size = 2 * unit_size_data * len_a * len_b\n    expected_size = exp_idx_size + exp_col_size\n    if pd.__version__ < '1.4.0':\n        expected_size *= 2\n\n    cartesian_join = pd.merge(a[['data']], b[['data']], how='cross')\n    cartesian_cost = cartesian_join.memory_usage(deep=True, index=True).sum()\n\n    est_cost = dance._estimate_mem_cost_cartesian(a, b) * 1024**2\n    # Triangle approximate equality just to be paranoid about float errors\n    assert np.isclose(expected_size, cartesian_cost)\n    assert np.isclose(expected_size, est_cost)\n    assert np.isclose(cartesian_cost, est_cost)\n"
+      }
+    }
+  },
+  "license": "BSD-3-Clause",
+  "repository": "fburic/pandance",
+  "repository_url": "https://github.com/fburic/pandance",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires = [\n    \"setuptools>=42\",\n    \"pandas>=1.2.0\",\n    \"intervaltree==3.1.0\",\n    \"psutil>=5.9.0\"\n]\nbuild-backend = \"setuptools.build_meta\"\n\n[tool.setuptools]\npackages = [\"pandance\"]\n\n[project]\nname = \"pandance\"\nversion = \"0.3.0\"\nauthors = [\n  { name=\"Filip Buric\" }\n]\nmaintainers = [\n  { name=\"Filip Buric\" }\n]\ndescription = \"Advanced relational operations for pandas DataFrames\"\nreadme = \"README.md\"\nrequires-python = \">=3.8\"\nclassifiers = [\n    \"Intended Audience :: Developers\",\n    \"Intended Audience :: Education\",\n    \"Intended Audience :: Science/Research\",\n    \"Programming Language :: Python :: 3\",\n    \"Topic :: Database\",\n    \"Topic :: Scientific/Engineering \",\n    \"License :: OSI Approved :: BSD License\",\n    \"Operating System :: OS Independent\",\n]\n\n[project.urls]\n\"Homepage\" = \"https://pandance.readthedocs.io\"\n\"Documentation\" = \"https://pandance.readthedocs.io\"\n\"Source Code\" = \"https://github.com/fburic/pandance\"\n",
+      "requirements.txt": "# Used by GitHub Actions and Read the Docs\npandas>=1.2.0\nintervaltree==3.1.0\nhypothesis>=6.53\npsutil>=5.9.0\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires = [\n    \"setuptools>=42\",\n    \"pandas>=1.2.0\",\n    \"intervaltree==3.1.0\",\n    \"psutil>=5.9.0\"\n]\nbuild-backend = \"setuptools.build_meta\"\n\n[tool.setuptools]\npackages = [\"pandance\"]\n\n[project]\nname = \"pandance\"\nversion = \"0.3.0\"\nauthors = [\n  { name=\"Filip Buric\" }\n]\nmaintainers = [\n  { name=\"Filip Buric\" }\n]\ndescription = \"Advanced relational operations for pandas DataFrames\"\nreadme = \"README.md\"\nrequires-python = \">=3.8\"\nclassifiers = [\n    \"Intended Audience :: Developers\",\n    \"Intended Audience :: Education\",\n    \"Intended Audience :: Science/Research\",\n    \"Programming Language :: Python :: 3\",\n    \"Topic :: Database\",\n    \"Topic :: Scientific/Engineering \",\n    \"License :: OSI Approved :: BSD License\",\n    \"Operating System :: OS Independent\",\n]\n\n[project.urls]\n\"Homepage\" = \"https://pandance.readthedocs.io\"\n\"Documentation\" = \"https://pandance.readthedocs.io\"\n\"Source Code\" = \"https://github.com/fburic/pandance\"\n",
+      "requirements.txt": "# Used by GitHub Actions and Read the Docs\npandas>=1.2.0\nintervaltree==3.1.0\nhypothesis>=6.53\npsutil>=5.9.0\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBiY2UyMGIwYTg4NjFmZWY2YmU3MWY1NDkxNDVlNGVjY2ZjY2ZkNzdiCnBhcmVudCBjMGVjZWJmOTgwMmMxNmVmN2M1Nzk4NTE5MmYyM2Y2MDllYmQ0NzJiCmF1dGhvciBGaWxpcCBCdXJpYyA8Mjk4ODY0NjMrZmJ1cmljQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTY4NDQwMTY1OSArMDIwMApjb21taXR0ZXIgRmlsaXAgQnVyaWMgPDI5ODg2NDYzK2ZidXJpY0B1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE2ODQ0MDE2NTkgKzAyMDAKCnRlc3QtZml4OiBVcGRhdGUgYWZ0ZXIgYXJnIG5hbWUgY2hhbmdlCg==",
+      "receipt": {
+        "commit": {
+          "message": "test-fix: Update after arg name change\n",
+          "parents": [
+            {
+              "sha": "c0ecebf9802c16ef7c57985192f23f609ebd472b"
+            }
+          ],
+          "sha": "df9cd199d05f415d591fbe6bf549505bf5309348",
+          "tree": {
+            "sha": "bce20b0a8861fef6be71f549145e4eccfccfd77b"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "f8eabe2380804039d3a33ccf5aa2f88e1cbeba02dbc543709930761821be9625",
+          "spdx": "BSD-3-Clause",
+          "text": "BSD 3-Clause License\n\nCopyright (c) 2022, Filip Buric\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are met:\n\n1. Redistributions of source code must retain the above copyright notice, this\n   list of conditions and the following disclaimer.\n\n2. Redistributions in binary form must reproduce the above copyright notice,\n   this list of conditions and the following disclaimer in the documentation\n   and/or other materials provided with the distribution.\n\n3. Neither the name of the copyright holder nor the names of its\n   contributors may be used to endorse or promote products derived from\n   this software without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\nAND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\nIMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE\nFOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL\nDAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR\nSERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER\nCAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,\nOR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\nOF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\n"
+        },
+        "source_sha256": {
+          "doc/source/conf.py": "71da1f0c71e3d4ba77810a03a0045fc8920f241236fa96c6948e628cbbd7ec19",
+          "pandance/__init__.py": "63e5b71e63cea711f147fb34f92401758756eaf518f97e9be1411c68343ac3c4",
+          "pandance/pandance.py": "17b8e0bd81756f85199b71530c6614cbb160da4460ae2b4b3c15892b5b1ca96a",
+          "setup.py": "1d122b20b0c3954e8b05e04eb732242c937abddb53ef9b50be258910c48c646f",
+          "test/performance.py": "6b4667c5be2c3f2602ab7fb08c4cdddeb3b16a6d9521b927d9eeb6534c51dbe5",
+          "test/test_ops.py": "c36dde8bcf03ba29b76229195b8f03b98333e1bd3c1623e7e98f76ebfc8cc8f1"
+        },
+        "tree": {
+          "sha": "bce20b0a8861fef6be71f549145e4eccfccfd77b",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "eb051d39c092633426440748572fa6de21c763cb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "2e55d061e3d470f5fcf3c46b0cf5919359e71e10",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-package-min-ver.yml",
+              "sha": "e0ab004c8de319483864e19f8909459d11e21bf6",
+              "size": 1427,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-package.yml",
+              "sha": "6710848c55b3ce51ab4cf80765485a6152b46cb2",
+              "size": 1332,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "aed8873d93df912f3902be9328f1f4dbdcb45933",
+              "size": 108,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".readthedocs.yaml",
+              "sha": "973588eb0f638d65dbe0491d345003ea913e2821",
+              "size": 230,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "6acd5c94c591c618fd916068c10a596b91762f19",
+              "size": 1519,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "135515ab01f885e42e7a5b25fad6c2e6fbee0317",
+              "size": 1017,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc",
+              "sha": "9b5b854b77cbb1721fb020bb8be6fd4127e17ece",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/Makefile",
+              "sha": "92dd33a1a44470e1405a20c617694fd174086fcc",
+              "size": 639,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/make.bat",
+              "sha": "153be5e2f6f996741b53558d8bc7825ec091699c",
+              "size": 800,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/requirements.txt",
+              "sha": "333352c29b4b531244f2764f8ccfdb671bcc5cd7",
+              "size": 203,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc/source",
+              "sha": "b7ab6c1b7d77a097512cc0fe94e9013b95c8a8b1",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "doc/source/_static",
+              "sha": "357a436ab8679bfb0321ddaed2da31f23b2186b8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "doc/source/_static/css",
+              "sha": "851f1a1ddaaee9297bba09ea0c86c72a5611d689",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/_static/css/custom.css",
+              "sha": "7dd7eb834645683b7dc6a7909894407816c46a2f",
+              "size": 863,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/conf.py",
+              "sha": "ebd5bc1c184d83c4dd7ae13ee718a6d3e7ac53bb",
+              "size": 1624,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/docutils.conf",
+              "sha": "1bf4d8323e24191a19a7023fb96275331fe93197",
+              "size": 51,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc/source/img",
+              "sha": "db1e63ad538ca1edeb3d00c787ce8ffd20b5a64d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/img/pandance_logo.svg",
+              "sha": "f876445da79cd2f1dc72b3c710221e2e5455dab2",
+              "size": 11280,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/index.rst",
+              "sha": "0850d8409341395287e11d2e3ade89c179685a76",
+              "size": 460,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc/source/operations",
+              "sha": "5c15f7f1fb8d1595fe1ed4602b359a639f891514",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/operations/fuzzy_join.rst",
+              "sha": "be95da90106656103c21531445396f58e148e51c",
+              "size": 61,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/operations/index.rst",
+              "sha": "d7599d49e28864f09998abd9e8cafc1b50ca074e",
+              "size": 150,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/operations/ineq_join.rst",
+              "sha": "c5ac58f528b1061d9d4614829fecdf05a231468f",
+              "size": 70,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/operations/theta_join.rst",
+              "sha": "a7a61b203cc76af6312171d1f1ae084666643525",
+              "size": 61,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc/source/relnotes",
+              "sha": "49d5a09ef7dcf9ee2410c28670833b4163823d9b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/relnotes/index.rst",
+              "sha": "d7a20d0d7aa2662da994c22c81ca77bb888877aa",
+              "size": 255,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/relnotes/v0.1.0.rst",
+              "sha": "86a2168e49c5073b988cc6c4383e73d4f701a4d3",
+              "size": 717,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/relnotes/v0.2.0.rst",
+              "sha": "59ee5043e74cd4aa17303ba11435fe69eebb34e9",
+              "size": 454,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/relnotes/v0.2.1.rst",
+              "sha": "edd9641dc1376da595c25fa4da0e71667b599ca8",
+              "size": 193,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/relnotes/v0.3.0.rst",
+              "sha": "f284dd7900bc2a579a2ecd4f90c7724f4ceac531",
+              "size": 645,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc/source/usage",
+              "sha": "ce6c7dac1cad6157ebf2ae9dae475317e0a7ebc2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/usage/getting_started.rst",
+              "sha": "b1b3166f759bb28c4eee9b18ec52ef42e651d542",
+              "size": 18046,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pandance-dev.yaml",
+              "sha": "46528fd826fa0387f0a081aa2060882afa07b32d",
+              "size": 400,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pandance.yaml",
+              "sha": "342b34c79c3bf9d15d10ed73d395642733726504",
+              "size": 143,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "pandance",
+              "sha": "0e2f4704f644b6a2e2e968ed96b7724a01d2c56e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "pandance/__init__.py",
+              "sha": "2383d0dccfd9bb28899fe066d11cedaa7f199647",
+              "size": 47,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pandance/pandance.py",
+              "sha": "2574fa98c4d286f4c9c6388322302b1ff53f3d54",
+              "size": 34773,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "0617923b25b2b7901199f5721144a70fc475b6bf",
+              "size": 952,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "6d44308926f87cc648aa8c4968b0b5985a6b9081",
+              "size": 108,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "9b91dbaca1c38960ba20d26d74a3479df2a61582",
+              "size": 259,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "test",
+              "sha": "27be20e566d195fe9a23c841714de7273cdda33a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "test/fuzzy_perf.R",
+              "sha": "71ef9816c37c89bd97bff96da16f8284fc0183fe",
+              "size": 269,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test/ineq_perf.R",
+              "sha": "74e77bf8f1733c0bb373115b1fd1a2450eb9e99e",
+              "size": 264,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test/performance.py",
+              "sha": "5a34ed933e8a9ce9c1c0fe9c76acc1c9c13a5ecd",
+              "size": 3091,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test/test_ops.py",
+              "sha": "b5f4b102bfb5db500d0a19de5bb3567f72030e78",
+              "size": 16797,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA0OTJlNjU3NDViODQyYjFiMjEyMDJlODU1YjRiMDcyZDAwOWJhNDY2CnBhcmVudCBkZjljZDE5OWQwNWY0MTVkNTkxZmJlNmJmNTQ5NTA1YmY1MzA5MzQ4CmF1dGhvciBGaWxpcCBCdXJpYyA8Mjk4ODY0NjMrZmJ1cmljQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTY4NDQxMTM2MCArMDIwMApjb21taXR0ZXIgRmlsaXAgQnVyaWMgPDI5ODg2NDYzK2ZidXJpY0B1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE2ODQ0MTEzNjAgKzAyMDAKCmZpeDogQWRqdXN0IGZvciBwYW5kYXMgPj0gMi4wLjAK",
+      "receipt": {
+        "commit": {
+          "message": "fix: Adjust for pandas >= 2.0.0\n",
+          "parents": [
+            {
+              "sha": "df9cd199d05f415d591fbe6bf549505bf5309348"
+            }
+          ],
+          "sha": "d7d41dfc2092adf3b2de0fe5ca7e143b303fd1d0",
+          "tree": {
+            "sha": "492e65745b842b1b21202e855b4b072d009ba466"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "f8eabe2380804039d3a33ccf5aa2f88e1cbeba02dbc543709930761821be9625",
+          "spdx": "BSD-3-Clause",
+          "text": "BSD 3-Clause License\n\nCopyright (c) 2022, Filip Buric\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are met:\n\n1. Redistributions of source code must retain the above copyright notice, this\n   list of conditions and the following disclaimer.\n\n2. Redistributions in binary form must reproduce the above copyright notice,\n   this list of conditions and the following disclaimer in the documentation\n   and/or other materials provided with the distribution.\n\n3. Neither the name of the copyright holder nor the names of its\n   contributors may be used to endorse or promote products derived from\n   this software without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\nAND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\nIMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE\nFOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL\nDAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR\nSERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER\nCAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,\nOR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\nOF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\n"
+        },
+        "source_sha256": {
+          "doc/source/conf.py": "71da1f0c71e3d4ba77810a03a0045fc8920f241236fa96c6948e628cbbd7ec19",
+          "pandance/__init__.py": "63e5b71e63cea711f147fb34f92401758756eaf518f97e9be1411c68343ac3c4",
+          "pandance/pandance.py": "d24889ccfaa6c743326a055ecafa316ce791b9bb98665ff08890b29398195547",
+          "setup.py": "1d122b20b0c3954e8b05e04eb732242c937abddb53ef9b50be258910c48c646f",
+          "test/performance.py": "6b4667c5be2c3f2602ab7fb08c4cdddeb3b16a6d9521b927d9eeb6534c51dbe5",
+          "test/test_ops.py": "19bd1a02cefc5ca36a479a925d12f596223e36dcaa2437ec0a4ca6190b6cdda5"
+        },
+        "tree": {
+          "sha": "492e65745b842b1b21202e855b4b072d009ba466",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "eb051d39c092633426440748572fa6de21c763cb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "2e55d061e3d470f5fcf3c46b0cf5919359e71e10",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-package-min-ver.yml",
+              "sha": "e0ab004c8de319483864e19f8909459d11e21bf6",
+              "size": 1427,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-package.yml",
+              "sha": "6710848c55b3ce51ab4cf80765485a6152b46cb2",
+              "size": 1332,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "aed8873d93df912f3902be9328f1f4dbdcb45933",
+              "size": 108,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".readthedocs.yaml",
+              "sha": "973588eb0f638d65dbe0491d345003ea913e2821",
+              "size": 230,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "6acd5c94c591c618fd916068c10a596b91762f19",
+              "size": 1519,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "135515ab01f885e42e7a5b25fad6c2e6fbee0317",
+              "size": 1017,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc",
+              "sha": "9b5b854b77cbb1721fb020bb8be6fd4127e17ece",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/Makefile",
+              "sha": "92dd33a1a44470e1405a20c617694fd174086fcc",
+              "size": 639,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/make.bat",
+              "sha": "153be5e2f6f996741b53558d8bc7825ec091699c",
+              "size": 800,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/requirements.txt",
+              "sha": "333352c29b4b531244f2764f8ccfdb671bcc5cd7",
+              "size": 203,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc/source",
+              "sha": "b7ab6c1b7d77a097512cc0fe94e9013b95c8a8b1",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "doc/source/_static",
+              "sha": "357a436ab8679bfb0321ddaed2da31f23b2186b8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "doc/source/_static/css",
+              "sha": "851f1a1ddaaee9297bba09ea0c86c72a5611d689",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/_static/css/custom.css",
+              "sha": "7dd7eb834645683b7dc6a7909894407816c46a2f",
+              "size": 863,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/conf.py",
+              "sha": "ebd5bc1c184d83c4dd7ae13ee718a6d3e7ac53bb",
+              "size": 1624,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/docutils.conf",
+              "sha": "1bf4d8323e24191a19a7023fb96275331fe93197",
+              "size": 51,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc/source/img",
+              "sha": "db1e63ad538ca1edeb3d00c787ce8ffd20b5a64d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/img/pandance_logo.svg",
+              "sha": "f876445da79cd2f1dc72b3c710221e2e5455dab2",
+              "size": 11280,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/index.rst",
+              "sha": "0850d8409341395287e11d2e3ade89c179685a76",
+              "size": 460,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc/source/operations",
+              "sha": "5c15f7f1fb8d1595fe1ed4602b359a639f891514",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/operations/fuzzy_join.rst",
+              "sha": "be95da90106656103c21531445396f58e148e51c",
+              "size": 61,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/operations/index.rst",
+              "sha": "d7599d49e28864f09998abd9e8cafc1b50ca074e",
+              "size": 150,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/operations/ineq_join.rst",
+              "sha": "c5ac58f528b1061d9d4614829fecdf05a231468f",
+              "size": 70,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/operations/theta_join.rst",
+              "sha": "a7a61b203cc76af6312171d1f1ae084666643525",
+              "size": 61,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc/source/relnotes",
+              "sha": "49d5a09ef7dcf9ee2410c28670833b4163823d9b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/relnotes/index.rst",
+              "sha": "d7a20d0d7aa2662da994c22c81ca77bb888877aa",
+              "size": 255,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/relnotes/v0.1.0.rst",
+              "sha": "86a2168e49c5073b988cc6c4383e73d4f701a4d3",
+              "size": 717,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/relnotes/v0.2.0.rst",
+              "sha": "59ee5043e74cd4aa17303ba11435fe69eebb34e9",
+              "size": 454,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/relnotes/v0.2.1.rst",
+              "sha": "edd9641dc1376da595c25fa4da0e71667b599ca8",
+              "size": 193,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/relnotes/v0.3.0.rst",
+              "sha": "f284dd7900bc2a579a2ecd4f90c7724f4ceac531",
+              "size": 645,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc/source/usage",
+              "sha": "ce6c7dac1cad6157ebf2ae9dae475317e0a7ebc2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc/source/usage/getting_started.rst",
+              "sha": "b1b3166f759bb28c4eee9b18ec52ef42e651d542",
+              "size": 18046,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pandance-dev.yaml",
+              "sha": "46528fd826fa0387f0a081aa2060882afa07b32d",
+              "size": 400,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pandance.yaml",
+              "sha": "342b34c79c3bf9d15d10ed73d395642733726504",
+              "size": 143,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "pandance",
+              "sha": "65d51f478f274ea90f78ce37c296abf096349ecd",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "pandance/__init__.py",
+              "sha": "2383d0dccfd9bb28899fe066d11cedaa7f199647",
+              "size": 47,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pandance/pandance.py",
+              "sha": "b9a57ba43eb1c0758d94fc0d1059d9a18d5b27a2",
+              "size": 35079,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "0617923b25b2b7901199f5721144a70fc475b6bf",
+              "size": 952,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "6d44308926f87cc648aa8c4968b0b5985a6b9081",
+              "size": 108,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "9b91dbaca1c38960ba20d26d74a3479df2a61582",
+              "size": 259,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "test",
+              "sha": "53e011f92c94ee00be95ab9810e47db6d15689c8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "test/fuzzy_perf.R",
+              "sha": "71ef9816c37c89bd97bff96da16f8284fc0183fe",
+              "size": 269,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test/ineq_perf.R",
+              "sha": "74e77bf8f1733c0bb373115b1fd1a2450eb9e99e",
+              "size": 264,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test/performance.py",
+              "sha": "5a34ed933e8a9ce9c1c0fe9c76acc1c9c13a5ecd",
+              "size": 3091,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "test/test_ops.py",
+              "sha": "f8dad85b9e0ea1221803679e5b88f3c7b6915485",
+              "size": 16981,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

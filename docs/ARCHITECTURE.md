@@ -3377,3 +3377,66 @@ failure and rules out this particular collision for the nine recorded
 withdrawals. It is an additional veto outside the locked comparison.
 An unverified prior upgrade can abort projection if its original fallback
 is unavailable. Never interpret an aborted projection as an empty queue.
+
+## Horizon v1 decision and review boundaries
+
+Horizon is a [separate offline projection](../datasets/horizon-v1/CONTRACTS.md).
+The ordinary CLI, API and worker never import it. The frontend reads
+precomputed comparisons. There is no new production scoring path.
+
+```mermaid
+flowchart TD
+    A[Verified base and head] --> B[Two revision-local contexts]
+    B --> C[Ordered imports and lexical binders]
+    B --> D[Values, guards and allocation sites]
+    B --> E[Optional authenticated runner scenario]
+    F[Atlas ordered evidence] --> G[Safety check]
+    C --> G
+    C --> H[Delivery or bypass claim]
+    D --> H
+    E --> H
+    G --> I[Protected orders]
+    H --> I
+    I --> J[Independent source and graph checks]
+    A --> J
+    J --> K[Exact membership, budget and ranking projections]
+    L[Separate source drafts] --> M[Evaluation]
+    K --> M
+    M --> N[Bounded browser comparison]
+```
+
+The trace distinguishes importing, constructing, registering,
+returning, invoking and entering a changed expression. A Python import
+can create an implicit binding on its parent. The flat verifier lists
+every child before accepting an exclusion. It resolves each named
+provider separately. A collision or incomplete execution proof restores
+the inherited recommendation. A withheld decision retains its original
+witness and a separate list of reachable edges for each side. Both
+the source rule and independent graph walk must close every route.
+
+The engine can reuse syntax between tests in one revision. Verification
+gets independent contexts and checks every proposed site. A separate
+cold reconstruction catches missing records and diagnostics. Two
+implementations can share a false premise. Mutation tests and external
+review of the assumptions therefore remain important. See the
+[driver contract](../datasets/horizon-v1/DRIVER.md) and
+[study release rules](../datasets/horizon-v1/RELEASE.md).
+
+The production [review utility](../scripts/review_report.py) reuses the
+bounded worker to reconstruct a local report. It requires the original
+snapshot pair when unchanged files are missing. The separate browser
+[comparison contract](DASHBOARD_REVIEW.md#horizon-comparison-contract)
+preserves original ranks while changing filters and cutoff membership.
+
+### Independent release boundary
+
+The [post-freeze probes](../datasets/horizon-v1/REVIEW.md) exercise the
+source and graph verifiers together. A name that gets mangled in a class,
+a transitive package publication and a helper that reads its own source
+all defeat assumptions shared across passes. The release review therefore
+vetoes these rules even if every recorded row and checksum replays.
+
+Both the prospective harness and its independent audit distinguish
+unavailable analysis from zero picks. Duplicate module identities have
+no meaningful ranking in the shipped graph. Keep the original snapshot
+and record both conflicting paths separately from all comparable orders.

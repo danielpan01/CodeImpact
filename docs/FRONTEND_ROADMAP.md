@@ -382,3 +382,73 @@ color, focus, theme, touch-target and cross-browser workflow checks are retained
 Some graph/clipped-content contrast checks still require manual assessment; no
 comprehensive accessibility audit is claimed.
 Agent visual inspection does not substitute for independent user feedback.
+
+## Horizon v1 review workspace
+
+This successor keeps the production API, rankings and saved reports intact.
+The [Horizon guide](DASHBOARD_REVIEW.md#horizon-review-guide) covers the
+local workflows and the [gallery](DASHBOARD_REVIEW.md#horizon-gallery)
+shows the captured interface.
+
+| Earlier capability | Extension | Boundary |
+| --- | --- | --- |
+| Public PR analysis, snapshot pairs and saved reports | Fill an example URL, preview the local checkout demo, drag one report into the local reader and recover from malformed UTF-8 | Entering a URL makes no request. An explicit snapshot upload sends the pair to the configured analysis service. |
+| Ranked Tests, evidence and source panes | Interactive counts, dependency, file and review-state filters, grouped rows, path copying, keyboard navigation and scoped manifests | Cutoffs precede filtering. No new ranking or test skipping. |
+| Dependency map | Fit a short measured path, inspect its directed edges as text and retain the selected test across workspaces | A text path can explain graph evidence without implying execution. Long paths retain bounded navigation. |
+| Local review plan | Evidence-based temporary checklist, progress in the summary and queue, follow-up filtering and copyable Markdown | Existing 12-plan limit and report fingerprint. Invalid or conflicting records do not grant review status. |
+| Atlas investigation | Horizon projections, a package-binding counterexample and four development changes with source, conditional and unresolved examples | Offline only. Prior examples and comparison formats remain available. |
+
+### Further product work
+
+1. Observe an engineer tracing a receiver from a filtered, long queue on a
+   phone. Measure time to recover the original position after source inspection.
+2. Review staged exposure of long timelines with assistive-technology users.
+   Keep the complete ordered evidence available to keyboard and screen-reader
+   users. Recheck mixed-revision and unresolved states before any rollout.
+3. Profile more project shapes on a quiet host before changing rendering
+   strategy. Keep cold large-report import separate from typing and map interaction.
+4. Compare the bounded review questions with independent developer judgments.
+   They are investigation prompts and carry no selection weight.
+
+### Browser measurements
+
+The [interaction profile](../web/scripts/profile-review.mjs) used the
+[Cachetools LFU report](../web/tests/quality/fixtures/large.json) with
+1,505,410 bytes, 606 nodes, 139 recommendations and 3,128 notes. The
+comparison used the same bundled Atlas example on both runs. The earlier
+capture preceded the workspace changes. The successor capture followed the
+Horizon interactions, with the four packaged development examples and
+their initial study pins. Both used local Vite and Chromium 158.0.8127.18
+on the same Mac, 1440 × 900 pixels, light theme, reduced motion and GPU
+disabled. For each version one browser process ran a warm-up followed by
+five page loads. Times are medians in milliseconds unless stated.
+
+| Observation | Atlas workspace | Horizon workspace | Horizon range |
+| --- | ---: | ---: | ---: |
+| Parse JSON | 2.0 | 2.1 | 2.0–2.2 |
+| Validate saved-report contract | 9.3 | 8.8 | 8.7–9.4 |
+| Open file to first recommendation | 491.1 | 539.9 | 436.9–610.5 |
+| Search by test filename | 145.0 | 52.0 | 48.6–145.6 |
+| Filter by explanation | 74.0 | 66.4 | 48.9–94.4 |
+| Select second test | 141.6 | 125.6 | 71.1–210.2 |
+| Open Trace view | 168.4 | 214.7 | 115.0–265.0 |
+| Open Map to first visible node | 715.0 | 498.1 | 463.9–614.6 |
+| Open Atlas example to first row | 94.7 | 87.3 | 81.4–108.1 |
+| Estimated JS heap after Map, MiB | 68.2 | 63.0 | 59.2–74.4 |
+
+The parse and validation probes are separate from the complete file-open
+measurement. Interactions include automation overhead and two animation
+frames. First visible content can precede final graph layout. Chromium's
+heap estimate varies with garbage collection and cannot establish peak
+process memory. The laptop also ran other engineering work. The wide
+ranges preclude a general speed claim.
+
+Import and Trace view were slower at the median. Parsing and validation
+together took about 11 ms. The rest of file opening includes reading,
+rendering, review-plan setup and the browser's own scheduling. Trace view
+still builds the visible trails together, including all 139 rows at the
+default limit. The workspace computes the rank index and review counts per
+report, avoids constructing a closed review-plan list, loads study examples
+on demand and keeps focused map navigation bounded. The next performance
+experiment should isolate DOM layout and trail rendering on larger reports
+before adding pagination or virtualization to the ordinary test queue.

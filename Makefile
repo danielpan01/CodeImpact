@@ -495,7 +495,7 @@ benchmark-impact:
 profile-impact:
 	@.venv/bin/python -m scripts.profile_impact
 check-fast: check-static
-	.venv/bin/pytest --no-cov tests/test_http_*.py tests/test_impact_*.py tests/test_scope_*.py tests/test_package_*.py tests/test_batch_*.py tests/test_helper_*.py tests/test_argument_*.py tests/test_receiver_*.py tests/test_semantic_*.py tests/test_lifecycle_*.py tests/test_safe*.py tests/test_atlas_*.py tests/test_revision_evidence.py tests/test_transfer_replay.py
+	.venv/bin/pytest --no-cov tests/test_http_*.py tests/test_impact_*.py tests/test_scope_*.py tests/test_package_*.py tests/test_batch_*.py tests/test_helper_*.py tests/test_argument_*.py tests/test_receiver_*.py tests/test_semantic_*.py tests/test_lifecycle_*.py tests/test_safe*.py tests/test_atlas_*.py tests/test_horizon_*.py tests/test_revision_evidence.py tests/test_transfer_replay.py
 	$(MAKE) evaluate evaluate-fixed-budget
 
 .PHONY: evaluate-module-scope compare-scope explain-scope benchmark-scope profile-scope
@@ -651,3 +651,52 @@ test-atlas:
 	@.venv/bin/pytest --no-cov tests/test_atlas_*.py
 verify-atlas:
 	$(MAKE) test-atlas evaluate-atlas audit-atlas verify-atlas-determinism verify-atlas-comparisons verify-atlas-resources
+
+# Horizon v1 is a read-only successor. Existing Atlas commands remain independent.
+.PHONY: test-horizon verify-horizon-source verify-horizon-binding evaluate-horizon-development
+.PHONY: evaluate-horizon audit-horizon verify-horizon-first verify-horizon-determinism
+.PHONY: profile-horizon benchmark-horizon verify-horizon-resources verify-horizon review-horizon
+.PHONY: inventory-horizon compare-horizon explain-horizon withdrawals-horizon review-demo
+.PHONY: export-horizon-comparison verify-horizon-comparisons
+test-horizon:
+	@.venv/bin/pytest --no-cov tests/test_horizon_*.py
+verify-horizon-source:
+	@.venv/bin/python -m scripts.horizon_screen
+verify-horizon-binding:
+	@.venv/bin/python -m scripts.horizon_package
+evaluate-horizon-development: reports/atlas-v1.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_horizon --development
+evaluate-horizon: reports/atlas-v1.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_horizon
+reports/horizon-v1.json:
+	@$(MAKE) evaluate-horizon >&2
+audit-horizon: reports/horizon-v1.json
+	@.venv/bin/python -m scripts.verify_horizon
+review-horizon: reports/horizon-v1.json
+	@.venv/bin/python -m scripts.review_horizon
+verify-horizon-first:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_horizon --fresh
+verify-horizon-determinism: reports/atlas-v1.json
+	@.venv/bin/python -m scripts.evaluate_horizon --determinism --workers "$${HORIZON_WORKERS:-2}"
+compare-horizon explain-horizon: reports/horizon-v1.json
+	@.venv/bin/python -m scripts.compare_horizon
+inventory-horizon: reports/horizon-v1.json
+	@.venv/bin/python -m scripts.compare_horizon --inventory
+withdrawals-horizon: reports/horizon-v1.json
+	@.venv/bin/python -m scripts.compare_horizon --withdrawals
+profile-horizon: reports/atlas-v1.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.profile_horizon
+benchmark-horizon:
+	@mkdir -p reports
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_horizon "$${OUTPUT:-reports/horizon-trial.json}"
+verify-horizon-resources:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_horizon --verify datasets/horizon-v1/resources.json
+export-horizon-comparison: reports/horizon-v1.json
+	@.venv/bin/python -m scripts.export_horizon_comparison
+verify-horizon-comparisons: reports/horizon-v1.json
+	@.venv/bin/python -m scripts.export_horizon_comparison --verify
+verify-horizon:
+	$(MAKE) test-horizon verify-horizon-source verify-horizon-binding evaluate-horizon audit-horizon review-horizon
+	$(MAKE) verify-horizon-determinism verify-horizon-comparisons verify-horizon-resources
+review-demo:
+	@.venv/bin/python -m scripts.review_report --demo

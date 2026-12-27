@@ -1,0 +1,431 @@
+{
+  "change_url": "https://github.com/novakmi/pytest-pexpect/commit/14d011ef7d1c9bc6fc85f7eef7f289c8d2b2421f",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_pexpect.py::test_does_not_make_pexpect_with_n_zero",
+        "tests/test_pexpect.py::test_make_multiple_pexpects",
+        "tests/test_pexpect.py::test_make_pexpects",
+        "tests/test_pexpect.py::test_pexpect",
+        "tests/test_pexpect.py::test_pexpect_object",
+        "tests/test_pexpect.py::test_shell_custom_parameters",
+        "tests/test_pexpect.py::test_shell_default_parameters",
+        "tests/test_plugin.py::test_pexpect_plugin"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 8,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_pexpect.py::test_does_not_make_pexpect_with_n_zero",
+        "tests/test_pexpect.py::test_make_multiple_pexpects",
+        "tests/test_pexpect.py::test_make_pexpects",
+        "tests/test_pexpect.py::test_pexpect",
+        "tests/test_pexpect.py::test_pexpect_object",
+        "tests/test_pexpect.py::test_shell_custom_parameters",
+        "tests/test_pexpect.py::test_shell_default_parameters",
+        "tests/test_plugin.py::test_pexpect_plugin"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 8,
+      "unparseable_files": []
+    }
+  },
+  "id": "horizon_189",
+  "inputs": {
+    "base": {
+      "files": {
+        "src/pytest_pexpect/__init__.py": "from pytest_pexpect.pexpect_plugin import (\n    Pexpect,\n    ShellParams,\n    PexpectException,\n    PexpectForbiddenPatternException\n)\n\n# plugins elements exported by pytest_pexpect module\n__all__ = [\n    Pexpect,\n    ShellParams,\n    PexpectException,\n    PexpectForbiddenPatternException\n]\n",
+        "src/pytest_pexpect/pexpect_plugin.py": "import logging\nimport os\nfrom dataclasses import dataclass\nfrom typing import List, Tuple, Union\n\nimport pexpect\nimport pytest\nimport time\n\nlog = logging.getLogger(__name__)\ndebug_sleep = False\n\n\ndef pytest_addoption(parser):\n    log.debug(\"==> pytest_addoption\")\n\n    parser.addoption('--pexpect-dry-run', action='store_true',\n                     dest='pexpect_dry_run',\n                     help='Dry run pexpect commands')\n\n    log.debug(\"<== pytest_addoption\")\n\n\ndef pytest_configure(config):\n    log.debug(\"==> pytest_configure\")\n\n    Pexpect.dry_run = config.option.pexpect_dry_run\n    print(f\"Dry run {Pexpect.dry_run}\")\n\n    log.debug(\"<== pytest_configure\")\n\n\n@dataclass\nclass ShellParams:\n    name: str = \"shell\"\n    env: str = None\n    cd_to_dir: str = \".\"\n\n\nclass PexpectException(Exception):\n\n    def __init__(self, message=\"This is a pytest-pexpect exception\"):\n        self.message = message\n        super().__init__(self.message)\n\n\nclass PexpectForbiddenPatternException(PexpectException):\n\n    def __init__(self, pattern: str, expected: str = None):\n        self.message = f\"Forbidden pattern detected: {pattern}\"\n        if expected is not None:\n            self.message += f\", expected {expected}\"\n        super().__init__(self.message)\n\n\nclass Pexpect(object):\n    dry_run = False\n\n    @staticmethod\n    def r__str__(obj):\n        \"\"\"This returns a human-readable string that represents the state of\n        the object. \"\"\"\n        import pexpect\n        s = [repr(obj),\n             'version: ' + pexpect.__version__ +\n             ' (' + pexpect.__revision__ + ')',\n             'command: ' + str(obj.command), 'args: ' + str(obj.args),\n             'searcher: ' + str(obj.searcher),\n             'buffer (last 2000 chars): ' + str(obj.buffer)[-2000:],\n             'after: ' + str(obj.after), 'match: ' + str(obj.match),\n             'match_index: ' + str(obj.match_index),\n             'exitstatus: ' + str(obj.exitstatus),\n             'flag_eof: ' + str(obj.flag_eof), 'pid: ' + str(obj.pid),\n             'child_fd: ' + str(obj.child_fd), 'timeout: ' + str(obj.timeout),\n             'delimiter: ' + str(obj.delimiter),\n             'logfile: ' + str(obj.logfile),\n             'logfile_read: ' + str(obj.logfile_read),\n             'logfile_send: ' + str(obj.logfile_send),\n             'maxread: ' + str(obj.maxread),\n             'ignorecase: ' + str(obj.ignorecase),\n             'searchwindowsize: ' + str(obj.searchwindowsize),\n             'delaybeforesend: ' + str(obj.delaybeforesend),\n             'delayafterclose: ' + str(obj.delayafterclose),\n             'delayafterterminate: ' + str(obj.delayafterterminate)]\n        # changed from 100 to 2000 (default value of maxread 2000)\n        # s.append('before (last 2000 chars): ' + str(self.before)[-2000:])\n        # s.append('closed: ' + str(self.closed))\n        return '\\n'.join(s)\n\n    @staticmethod\n    def __nodeid_to_path(node_id):\n        log.debug(\"==> __node_id_to_path node_id=%s\" % node_id)\n\n        node_id = node_id.replace(\"(\", \"\")\n        node_id = node_id.replace(\")\", \"\")\n        node_id = node_id.replace(\"::\", \"_\")\n        node_id = node_id.replace(\"/\", \"_\")\n\n        log.debug(\"<== __node_id_to_path node_id=%s\" % node_id)\n        return node_id\n\n    @staticmethod\n    def _sleep(t, text=None, dry_run=False):\n        logtext = \"\"\n        if text is not None:\n            logtext = \"(\" + text + \") \"\n        log.debug(\"    sleep %d sec %s...\", t, logtext)\n        if not dry_run:\n            if debug_sleep:\n                n = t / 5  # 1 dot every 5 sec.\n                t2 = t % 5\n                import sys\n                for i in range(n):\n                    time.sleep(5)\n                    sys.stdout.write(\".\")\n                    sys.stdout.flush()\n                time.sleep(t2)\n                sys.stdout.write(\"\\n\")\n                sys.stdout.flush()\n            else:\n                time.sleep(t)\n\n    @staticmethod\n    def pexpect_spawn(command, args=None, timeout=30, maxread=2000,\n                      search_window_size=None, logfile=None, cwd=None,\n                      env=None,\n                      ignore_sighup=True, str_override=None,\n                      dry_run=False):\n        if args is None:\n            args = []\n        log.debug(\"==> Pexpect.pexpect_spawn command=%s timeout=%s \",\n                  command, timeout)\n\n        enc = {\"encoding\": 'utf-8'}\n        spawn = None\n        if not dry_run:\n            spawn = pexpect.spawn(command, args=args, timeout=timeout,\n                                  maxread=maxread,\n                                  searchwindowsize=search_window_size,\n                                  logfile=logfile,\n                                  cwd=cwd, env=env,\n                                  ignore_sighup=ignore_sighup, **enc)\n            if spawn is None:\n                raise Exception(\"pexpect.spawn() failed\")\n            spawn.__str__.__func__.__code__ = Pexpect.r__str__.__code__ \\\n                if str_override is None else str_override\n\n        log.debug(\"<== Pexpect.pexpect_spawn\")\n        return spawn\n\n    def __init__(self, request, name=None, shell=None):\n        log.debug(\"==> Pexpect __init__ request=%s shell=%s name=%s\" % (\n            request, shell, name))\n\n        self.shell = shell\n        self.set_name(name)\n        self.dry_run = Pexpect.dry_run\n        self.request = request\n\n        log.debug(\n            \"<== self.request=%r self.shell=%s self.name=%s\"\n            \" self.debug=%s self.dry_run=%s\",\n            self.request, self.shell, self.name, self.dry_run)\n\n    def set_name(self, name):\n        log.debug(\"==> set_name\")\n\n        self.name = name\n\n        log.debug(\"<== set_name\")\n\n    def pexpect_shell(self, shell_cmd=\"/bin/bash --noprofile\",\n                      cd_to_dir=\".\", env=None, timeout=30):\n        log.debug(\"==> shell_cmd=%s cd_to_dir=%s env=%s\",\n                  shell_cmd, cd_to_dir, env)\n\n        if not self.dry_run:\n            logf = self.open_log_file(self.name)\n            self.shell = Pexpect.pexpect_spawn(shell_cmd, dry_run=self.dry_run,\n                                               timeout=timeout)\n            self.shell.logfile_send = logf\n            self.shell.logfile_read = logf\n            self.expect_prompt()\n            self.shell.sendline(\"PS1='\\\\u@\\\\h:\\\\w\\\\$ '\")\n            self.expect_prompt()\n            if cd_to_dir:\n                self.shell.sendline(f\"cd {cd_to_dir}\")\n                self.expect_prompt()\n            if env is not None:\n                self.shell.sendline(env)\n                self.expect_prompt()\n\n        log.debug(\"<==\")\n        return self\n\n    def nodeid_path(self):\n        log.debug(\"==> nodeid_path self.request.node.nodeid=%s\",\n                  self.request.node.nodeid)\n\n        ret = Pexpect.__nodeid_to_path(self.request.node.nodeid)\n\n        log.debug(\"<== ret=%s\", ret)\n        return ret\n\n    def get_tst_dir(self):\n        tst_dir = f\"logs/{self.nodeid_path()}\"\n        return tst_dir\n\n    def make_tst_dir(self):\n        tst_dir = self.get_tst_dir()\n        if not os.path.exists(tst_dir):\n            os.makedirs(tst_dir)\n\n    def open_log_file(self, name):\n        self.make_tst_dir()\n        logname = f\"{self.get_tst_dir()}/{name}.log\"\n        log.debug(\"Using logname %s\" % logname)\n        logf = open(logname, 'w')\n        return logf\n\n    def write_file_to_tst_dir(self, name, text):\n        if not self.dry_run:\n            file = open(f\"{self.get_tst_dir()}/{name}\", \"w\")\n            file.write(text)\n            file.close()\n\n    def make_shell(self, params=ShellParams()):\n        log.debug(\"==> params=%s\", params)\n\n        self.set_name(params.name)\n        self.pexpect_shell(cd_to_dir=params.cd_to_dir, env=params.env)\n\n        log.debug(\"<==\")\n        return self\n\n    def expect(self, pattern: Union[str, List[str]], timeout: int = -1,\n               searchwindowsize: int = -1, async_: bool = False,\n               forbidden_patterns: List = None, **kw):\n        \"\"\"\n        A function for handling expected patterns with optional parameters\n        for timeout, search window size, and asynchronous processing.\n\n        :see: https://pexpect.readthedocs.io/en/stable/api/pexpect.html#pexpect.spawn.expect # noqa: E501\n        :param pattern: The expected pattern.\n        :param timeout: The timeout value.\n        :param searchwindowsize: The search window size.\n        :param async_: The asynchronous processing flag.\n        :param forbidden_patterns: The forbidden patterns.\n       \"\"\"\n        log.debug(\"==> expect %s\", pattern)\n        ret = 0\n\n        if not self.dry_run:\n            if forbidden_patterns is not None:\n                assert isinstance(forbidden_patterns, list)\n                len_pattern = 1 if not isinstance(pattern,\n                                                  list) else len(pattern)\n                lst_pattern = [pattern] if not isinstance(pattern,\n                                                          list) else pattern\n                lst_pattern.extend(forbidden_patterns)\n                log.debug(\"lst_pattern=%s\", lst_pattern)\n                res = self.shell.expect(lst_pattern, timeout=timeout,\n                                        searchwindowsize=searchwindowsize,\n                                        async_=async_, **kw)\n                log.debug(\"res=%s\", res)\n                if res >= len_pattern:\n                    raise PexpectForbiddenPatternException(lst_pattern[res])\n            else:\n                ret = self.shell.expect(pattern, timeout=timeout,\n                                        searchwindowsize=searchwindowsize,\n                                        async_=async_, **kw)\n\n        log.debug(\"<== expect %s\", pattern)\n        return ret\n\n    def e(self, *args, **kwargs):\n        \"\"\"\n        Alias for expect\n        \"\"\"\n        return self.expect(*args, **kwargs)\n\n    def expect_prompt(self, timeout=-1):\n        if not self.dry_run:\n            log.debug(\"timeout=%s\", timeout)\n            self.shell.expect(r\"\\$|#\", timeout=timeout)\n\n    def close(self, force=True):\n        if not self.dry_run and self.shell is not None:\n            try:\n                self.shell.close(force)\n            except Exception:\n                log.debug(\"    trying once more after 10 seconds...\")\n                self.do_sleep(10)\n                try:\n                    self.shell.close(force)\n                except Exception:\n                    log.warning(\"Failed to close shell, IGNORING!\")\n\n    def send(self, s=''):\n        log.debug(\"==> send %s\", s)\n        ret = 0\n\n        if not self.dry_run:\n            ret = self.shell.send(s)\n\n        log.debug(\"<== ret %s\", ret)\n        return ret\n\n    def sendline(self, s: str = '', expect: Union[str, List[str]] = None,\n                 timeout: int = -1, searchwindowsize: int = -1,\n                 async_: bool = False, forbidden_patterns: List = None, **kw):\n        \"\"\"\n        Send a line to the shell.\n        Optionally perform expext\n        Does nothing if dry_run is true.\n        :param s: a line string\n        :see: self.expect\n        :return: the returned value from pexpect sendline\n        \"\"\"\n        log.debug(\"==> sendline %s\", s)\n        ret = 0\n\n        if not self.dry_run:\n            ret = self.shell.sendline(s)\n\n        if expect is not None:\n            ret = self.expect(expect, timeout=timeout,\n                              searchwindowsize=searchwindowsize,\n                              async_=async_,\n                              forbidden_patterns=forbidden_patterns, **kw)\n\n        log.debug(\"<== ret %s\", ret)\n        return ret\n\n    def s(self, *args, **kwargs):\n        \"\"\"\n        Alias for sendline\n        \"\"\"\n        return self.sendline(*args, **kwargs)\n\n    def sendcontrol(self, char):\n        log.debug(\"==> sendcontrol %c\", char)\n        ret = 0\n\n        if not self.dry_run:\n            ret = self.shell.sendcontrol(char)\n\n        log.debug(\"<== ret %s\", ret)\n        return ret\n\n    def flush(self):\n        log.debug(\"==> flush\")\n\n        if not self.dry_run:\n            self.shell.flush()\n\n        log.debug(\"<== flush\")\n\n    def do_sleep(self, t, text=None):\n        Pexpect._sleep(t, text, dry_run=self.dry_run)\n\n\n@pytest.fixture\ndef pexpect_object(request, name: str = \"pexpect\") -> Pexpect:\n    \"\"\"\n    A fixture that returns a Pexpect object.\n    Closes the Pexpect object after the test.\n    :param name: The name of the Pexpect object.\n    :yield: A Pexpect object.\n    \"\"\"\n    log.debug(\"==> pexpect_object\")\n\n    ret = Pexpect(request, name=name)\n    yield ret\n    log.debug(\"pexpect_object after yield\")\n    ret.close()\n\n    log.debug(\"<== pexpect_object\")\n\n\n@pytest.fixture\ndef pexpect_shell(pexpect_object, shell) -> Pexpect:\n    \"\"\"\n    A fixture that creates a pexpect shell using the provided shell parameters.\n    Closes the Pexpect object after the test.\n    :param pexpect_object: The pexpect object fixture.\n    :param shell: The shell parameters to use.\n    :return: A Pexpect object.\n    \"\"\"\n    assert isinstance(shell, ShellParams)\n    log.debug(\"==> pexpect_shell\")\n\n    pexpect_object.make_shell(shell)\n    yield pexpect_object\n\n    log.debug(\"<== pexpect_shell\")\n\n\n@pytest.fixture\ndef make_pexpects(request):\n    \"\"\"\n    A fixture that creates factory functions that create Pexpect objects.\n    Closes the Pexpect objects after the test.\n    :param request:\n    :yield: yields a factory function that creates Pexpect objects.\n    \"\"\"\n    log.debug(\"==> make_pexpects\")\n    created_pexpects: List[Pexpect] = []\n\n    def _make_pexpects(n: int = 1) -> Union[Pexpect, Tuple[Pexpect, ...]]:\n        \"\"\"\n        A fixture function that creates Pexpect objects.\n        It takes an optional parameter 'n' to specify the number of\n        Pexpect objects to create.\n        It returns a single Pexpect object if 'n' is 1,\n        otherwise it returns a tuple of Pexpect objects.\n\n        :param n: The number of Pexpect objects to create.\n        :return: A Pexpect object or a tuple of Pexpect objects.\n        \"\"\"\n        log.debug(\"==> n=%i\", n)\n\n        ret = tuple(Pexpect(request) for _ in range(n))\n        created_pexpects.extend(ret)\n        ret = ret[0] if len(ret) == 1 else ret\n\n        log.debug(\"<== ret=%r\", ret)\n        return ret\n\n    yield _make_pexpects\n    log.debug(\"make_pexpect after yield created_pexpects=%r\",\n              created_pexpects)\n\n    for pe in created_pexpects:\n        log.debug(\"closing=%r\", pe)\n        pe.close()\n\n    log.debug(\"<== make_pexpects\")\n\n\n@pytest.fixture\ndef make_pexpect_shells(request, make_pexpects):\n    \"\"\"\n    A fixture that creates factory functions that create Pexpect objects\n    initialized with shell parameters.\n    Closes the Pexpect objects after the test.\n    :param request:\n    :param make_pexpects: The fixture that creates Pexpect objects\n    :yield: yields a factory function that creates Pexpect objects\n    \"\"\"\n    log.debug(\"==> make_pexpect_shells\")\n\n    def _make_pexpect_shells(params=None) \\\n            -> Union[Pexpect, Tuple[Pexpect, ...]]:\n        \"\"\"\n        A fixture function that creates Pexpect objects\n        initialized with shell parameters.\n        It takes an optional parameter 'params' representing the List of\n        ShellParams to use for each Pexpect object\n        (defaults to [ShellParams()]).\n        It returns a single Pexpect object if params contains a single\n        ShellParams, otherwise it returns a tuple of Pexpect objects.\n        :param params: The List of ShellParams to use for each Pexpect object.\n        :return: A Pexpect object, or a tuple of Pexpect objects.\n        \"\"\"\n        if params is None:\n            params = [ShellParams()]\n        log.debug(\"==> params=%s\", params)\n\n        ret = [make_pexpects() for _ in range(len(params))]\n        for s, param in zip(ret, params):\n            s.make_shell(param)\n        ret = ret[0] if len(ret) == 1 else tuple(ret)\n\n        log.debug(\"<== ret=%r\", ret)\n        return ret\n\n    yield _make_pexpect_shells\n\n    log.debug(\"<== make_pexpect_shells\")\n",
+        "tests/conftest.py": "pytest_plugins = 'pytester'\n",
+        "tests/pexpect_testing.py": "import logging.config\n\nimport pytest\nfrom pytest_pexpect import (Pexpect, ShellParams,\n                            PexpectForbiddenPatternException)\n\nlog = logging.getLogger(__name__)\n\n\ndef t_shell_hello(pe_shell: Pexpect):\n    pe_shell.sendline('echo \"Hello pexpect\"')\n    pe_shell.expect('Hello pexpect', timeout=2)\n    pe_shell.expect_prompt()\n    pe_shell.s('echo \"Hello pexpect short\"')\n    pe_shell.e('Hello pexpect short', timeout=2)\n    pe_shell.expect_prompt()\n    pe_shell.sendline('echo \"Hello pexpect combined\"',\n                      expect='Hello pexpect combined', timeout=2)\n    pe_shell.expect_prompt()\n    pe_shell.s('echo \"Hello pexpect combined short\"',\n               expect='Hello pexpect combined short', timeout=2)\n    pe_shell.expect_prompt()\n    pe_shell.sendline('echo \"Hello ok\"')\n    pe_shell.expect(\"Hello ok\", forbidden_patterns=[],\n                    timeout=2)\n    pe_shell.expect_prompt()\n    with pytest.raises(PexpectForbiddenPatternException) as e:\n        pe_shell.sendline('echo \"forbidden Hello\"')\n        pe_shell.expect(\"Hello\", forbidden_patterns=[\"forbidden\"],\n                        timeout=2)\n    log.debug(\"e.value=%s\", e.value)\n    assert \"forbidden\" in str(e.value)\n    pe_shell.expect_prompt()\n\n\ndef t_hello(pe: Pexpect):\n    assert isinstance(pe, Pexpect)\n    pe.make_shell(ShellParams(name=\"shell\"))\n    t_shell_hello(pe)\n",
+        "tests/test_pexpect.py": "import logging\n\nimport pytest\nfrom pytest_pexpect import Pexpect, ShellParams\nfrom pexpect_testing import t_hello, t_shell_hello\n\nlog = logging.getLogger(__name__)\n\n\ndef test_pexpect(request):\n    pe = Pexpect(request)\n    t_hello(pe)\n\n\ndef test_pexpect_object(pexpect_object):\n    t_hello(pexpect_object)\n\n\n@pytest.mark.parametrize(\"shell\", [ShellParams()], ids=[\"default\"])\ndef test_shell_default_parameters(pexpect_shell):\n    assert isinstance(pexpect_shell, Pexpect)\n    assert pexpect_shell.shell is not None\n    assert pexpect_shell.name == \"shell\"\n    assert pexpect_shell.shell.env is None\n    t_shell_hello(pexpect_shell)\n\n\n@pytest.mark.parametrize(\"shell\", [\n    ShellParams(name=\"shell_a\", env=\"export PYTEST_TEST=yes_pexpect\")],\n                         ids=[\"custom\"])\ndef test_shell_custom_parameters(pexpect_shell):\n    assert isinstance(pexpect_shell, Pexpect)\n    assert pexpect_shell.shell is not None\n    assert pexpect_shell.name == \"shell_a\"\n    t_shell_hello(pexpect_shell)\n    pexpect_shell.sendline(\"echo $PYTEST_TEST\")\n    pexpect_shell.expect(\"yes_pexpect\")\n\n\ndef test_make_pexpects(make_pexpects):\n    pe = make_pexpects(1)\n    t_hello(pe)\n\n\ndef test_does_not_make_pexpect_with_n_zero(make_pexpects):\n    pe = make_pexpects(0)\n    assert pe == ()\n\n\ndef test_make_multiple_pexpects(make_pexpects):\n    pexpects = make_pexpects(3)\n    assert isinstance(pexpects, tuple)\n    assert len(pexpects) == 3\n    for pe in pexpects:\n        t_hello(pe)\n",
+        "tests/test_plugin.py": "def test_pexpect_plugin(pytester):\n    pytester.makepyfile(\"\"\"\n        from pytest_pexpect import Pexpect\n        from pexpect_testing import *\n        def test_pe(request):\n            pe = Pexpect(request)\n            t_hello(pe)\n    \"\"\")\n    pytester.copy_example(\"pexpect_testing.py\")\n\n    result = pytester.runpytest('-v')\n\n    # fnmatch_lines does an assertion internally\n    result.stdout.fnmatch_lines([\n        '*::test_pe PASSED*',\n    ])\n\n    assert result.ret == 0\n"
+      }
+    },
+    "head": {
+      "files": {
+        "src/pytest_pexpect/__init__.py": "from pytest_pexpect.pexpect_plugin import (\n    Pexpect,\n    ShellParams,\n    PexpectException,\n    PexpectForbiddenPatternException\n)\n\n# plugins elements exported by pytest_pexpect module\n__all__ = [\n    Pexpect,\n    ShellParams,\n    PexpectException,\n    PexpectForbiddenPatternException\n]\n",
+        "src/pytest_pexpect/pexpect_plugin.py": "import logging\nimport os\nfrom dataclasses import dataclass\nfrom typing import List, Tuple, Union\n\nimport pexpect\nimport pytest\nimport time\n\nlog = logging.getLogger(__name__)\ndebug_sleep = False\n\n\ndef pytest_addoption(parser):\n    log.debug(\"==> pytest_addoption\")\n\n    parser.addoption('--pexpect-dry-run', action='store_true',\n                     dest='pexpect_dry_run',\n                     help='Dry run pexpect commands')\n\n    log.debug(\"<== pytest_addoption\")\n\n\ndef pytest_configure(config):\n    log.debug(\"==> pytest_configure\")\n\n    Pexpect.dry_run = config.option.pexpect_dry_run\n    print(f\"Dry run {Pexpect.dry_run}\")\n\n    log.debug(\"<== pytest_configure\")\n\n\n@dataclass\nclass ShellParams:\n    name: str = \"shell\"\n    env: str = None\n    cd_to_dir: str = \".\"\n\n\nclass PexpectException(Exception):\n\n    def __init__(self, message=\"This is a pytest-pexpect exception\"):\n        self.message = message\n        super().__init__(self.message)\n\n\nclass PexpectForbiddenPatternException(PexpectException):\n\n    def __init__(self, pattern: str, expected: str = None):\n        self.message = f\"Forbidden pattern detected: {pattern}\"\n        if expected is not None:\n            self.message += f\", expected {expected}\"\n        super().__init__(self.message)\n\n\nclass Pexpect(object):\n    dry_run = False\n\n    @staticmethod\n    def r__str__(obj):\n        \"\"\"This returns a human-readable string that represents the state of\n        the object. \"\"\"\n        import pexpect\n        s = [repr(obj),\n             'version: ' + pexpect.__version__ +\n             ' (' + pexpect.__revision__ + ')',\n             'command: ' + str(obj.command), 'args: ' + str(obj.args),\n             'searcher: ' + str(obj.searcher),\n             'buffer (last 2000 chars): ' + str(obj.buffer)[-2000:],\n             'after: ' + str(obj.after), 'match: ' + str(obj.match),\n             'match_index: ' + str(obj.match_index),\n             'exitstatus: ' + str(obj.exitstatus),\n             'flag_eof: ' + str(obj.flag_eof), 'pid: ' + str(obj.pid),\n             'child_fd: ' + str(obj.child_fd), 'timeout: ' + str(obj.timeout),\n             'delimiter: ' + str(obj.delimiter),\n             'logfile: ' + str(obj.logfile),\n             'logfile_read: ' + str(obj.logfile_read),\n             'logfile_send: ' + str(obj.logfile_send),\n             'maxread: ' + str(obj.maxread),\n             'ignorecase: ' + str(obj.ignorecase),\n             'searchwindowsize: ' + str(obj.searchwindowsize),\n             'delaybeforesend: ' + str(obj.delaybeforesend),\n             'delayafterclose: ' + str(obj.delayafterclose),\n             'delayafterterminate: ' + str(obj.delayafterterminate)]\n        # changed from 100 to 2000 (default value of maxread 2000)\n        # s.append('before (last 2000 chars): ' + str(self.before)[-2000:])\n        # s.append('closed: ' + str(self.closed))\n        return '\\n'.join(s)\n\n    @staticmethod\n    def __nodeid_to_path(node_id):\n        log.debug(\"==> __node_id_to_path node_id=%s\" % node_id)\n\n        node_id = node_id.replace(\"(\", \"\")\n        node_id = node_id.replace(\")\", \"\")\n        node_id = node_id.replace(\"::\", \"_\")\n        node_id = node_id.replace(\"/\", \"_\")\n\n        log.debug(\"<== __node_id_to_path node_id=%s\" % node_id)\n        return node_id\n\n    @staticmethod\n    def _sleep(t, text=None, dry_run=False):\n        logtext = \"\"\n        if text is not None:\n            logtext = \"(\" + text + \") \"\n        log.debug(\"    sleep %d sec %s...\", t, logtext)\n        if not dry_run:\n            if debug_sleep:\n                n = t / 5  # 1 dot every 5 sec.\n                t2 = t % 5\n                import sys\n                for i in range(n):\n                    time.sleep(5)\n                    sys.stdout.write(\".\")\n                    sys.stdout.flush()\n                time.sleep(t2)\n                sys.stdout.write(\"\\n\")\n                sys.stdout.flush()\n            else:\n                time.sleep(t)\n\n    @staticmethod\n    def pexpect_spawn(command, args=None, timeout=30, maxread=2000,\n                      search_window_size=None, logfile=None, cwd=None,\n                      env=None,\n                      ignore_sighup=True, str_override=None,\n                      dry_run=False):\n        if args is None:\n            args = []\n        log.debug(\"==> Pexpect.pexpect_spawn command=%s timeout=%s \",\n                  command, timeout)\n\n        enc = {\"encoding\": 'utf-8'}\n        spawn = None\n        if not dry_run:\n            spawn = pexpect.spawn(command, args=args, timeout=timeout,\n                                  maxread=maxread,\n                                  searchwindowsize=search_window_size,\n                                  logfile=logfile,\n                                  cwd=cwd, env=env,\n                                  ignore_sighup=ignore_sighup, **enc)\n            if spawn is None:\n                raise Exception(\"pexpect.spawn() failed\")\n            spawn.__str__.__func__.__code__ = Pexpect.r__str__.__code__ \\\n                if str_override is None else str_override\n\n        log.debug(\"<== Pexpect.pexpect_spawn\")\n        return spawn\n\n    def __init__(self, request, name=None, shell=None):\n        log.debug(\"==> Pexpect __init__ request=%s shell=%s name=%s\" % (\n            request, shell, name))\n\n        self.shell = shell\n        self.set_name(name)\n        self.dry_run = Pexpect.dry_run\n        self.request = request\n\n        log.debug(\n            \"<== self.request=%r self.shell=%s self.name=%s\"\n            \" self.dry_run=%s\",\n            self.request, self.shell, self.name, self.dry_run)\n\n    def set_name(self, name):\n        log.debug(\"==> set_name\")\n\n        self.name = name\n\n        log.debug(\"<== set_name\")\n\n    def pexpect_shell(self, shell_cmd=\"/bin/bash --noprofile\",\n                      cd_to_dir=\".\", env=None, timeout=30):\n        log.debug(\"==> shell_cmd=%s cd_to_dir=%s env=%s\",\n                  shell_cmd, cd_to_dir, env)\n\n        if not self.dry_run:\n            logf = self.open_log_file(self.name)\n            self.shell = Pexpect.pexpect_spawn(shell_cmd, dry_run=self.dry_run,\n                                               timeout=timeout)\n            self.shell.logfile_send = logf\n            self.shell.logfile_read = logf\n            self.expect_prompt()\n            self.shell.sendline(\"PS1='\\\\u@\\\\h:\\\\w\\\\$ '\")\n            self.expect_prompt()\n            if cd_to_dir:\n                self.shell.sendline(f\"cd {cd_to_dir}\")\n                self.expect_prompt()\n            if env is not None:\n                self.shell.sendline(env)\n                self.expect_prompt()\n\n        log.debug(\"<==\")\n        return self\n\n    def nodeid_path(self):\n        log.debug(\"==> nodeid_path self.request.node.nodeid=%s\",\n                  self.request.node.nodeid)\n\n        ret = Pexpect.__nodeid_to_path(self.request.node.nodeid)\n\n        log.debug(\"<== ret=%s\", ret)\n        return ret\n\n    def get_tst_dir(self):\n        tst_dir = f\"logs/{self.nodeid_path()}\"\n        return tst_dir\n\n    def make_tst_dir(self):\n        tst_dir = self.get_tst_dir()\n        if not os.path.exists(tst_dir):\n            os.makedirs(tst_dir)\n\n    def open_log_file(self, name):\n        self.make_tst_dir()\n        logname = f\"{self.get_tst_dir()}/{name}.log\"\n        log.debug(\"Using logname %s\" % logname)\n        logf = open(logname, 'w')\n        return logf\n\n    def write_file_to_tst_dir(self, name, text):\n        if not self.dry_run:\n            file = open(f\"{self.get_tst_dir()}/{name}\", \"w\")\n            file.write(text)\n            file.close()\n\n    def make_shell(self, params=ShellParams()):\n        log.debug(\"==> params=%s\", params)\n\n        self.set_name(params.name)\n        self.pexpect_shell(cd_to_dir=params.cd_to_dir, env=params.env)\n\n        log.debug(\"<==\")\n        return self\n\n    def expect(self, pattern: Union[str, List[str]], timeout: int = -1,\n               searchwindowsize: int = -1, async_: bool = False,\n               forbidden_patterns: List = None, **kw):\n        \"\"\"\n        A function for handling expected patterns with optional parameters\n        for timeout, search window size, and asynchronous processing.\n\n        :see: https://pexpect.readthedocs.io/en/stable/api/pexpect.html#pexpect.spawn.expect # noqa: E501\n        :param pattern: The expected pattern.\n        :param timeout: The timeout value.\n        :param searchwindowsize: The search window size.\n        :param async_: The asynchronous processing flag.\n        :param forbidden_patterns: The forbidden patterns.\n       \"\"\"\n        log.debug(\"==> expect %s\", pattern)\n        ret = 0\n\n        if not self.dry_run:\n            if forbidden_patterns is not None:\n                assert isinstance(forbidden_patterns, list)\n                len_pattern = 1 if not isinstance(pattern,\n                                                  list) else len(pattern)\n                lst_pattern = [pattern] if not isinstance(pattern,\n                                                          list) else pattern\n                lst_pattern.extend(forbidden_patterns)\n                log.debug(\"lst_pattern=%s\", lst_pattern)\n                res = self.shell.expect(lst_pattern, timeout=timeout,\n                                        searchwindowsize=searchwindowsize,\n                                        async_=async_, **kw)\n                log.debug(\"res=%s\", res)\n                if res >= len_pattern:\n                    raise PexpectForbiddenPatternException(lst_pattern[res])\n            else:\n                ret = self.shell.expect(pattern, timeout=timeout,\n                                        searchwindowsize=searchwindowsize,\n                                        async_=async_, **kw)\n\n        log.debug(\"<== expect %s\", pattern)\n        return ret\n\n    def e(self, *args, **kwargs):\n        \"\"\"\n        Alias for expect\n        \"\"\"\n        return self.expect(*args, **kwargs)\n\n    def expect_prompt(self, timeout=-1):\n        if not self.dry_run:\n            log.debug(\"timeout=%s\", timeout)\n            self.shell.expect(r\"\\$|#\", timeout=timeout)\n\n    def close(self, force=True):\n        if not self.dry_run and self.shell is not None:\n            try:\n                self.shell.close(force)\n            except Exception:\n                log.debug(\"    trying once more after 10 seconds...\")\n                self.do_sleep(10)\n                try:\n                    self.shell.close(force)\n                except Exception:\n                    log.warning(\"Failed to close shell, IGNORING!\")\n\n    def send(self, s=''):\n        log.debug(\"==> send %s\", s)\n        ret = 0\n\n        if not self.dry_run:\n            ret = self.shell.send(s)\n\n        log.debug(\"<== ret %s\", ret)\n        return ret\n\n    def sendline(self, s: str = '', expect: Union[str, List[str]] = None,\n                 timeout: int = -1, searchwindowsize: int = -1,\n                 async_: bool = False, forbidden_patterns: List = None, **kw):\n        \"\"\"\n        Send a line to the shell.\n        Optionally perform expext\n        Does nothing if dry_run is true.\n        :param s: a line string\n        :see: self.expect\n        :return: the returned value from pexpect sendline\n        \"\"\"\n        log.debug(\"==> sendline %s\", s)\n        ret = 0\n\n        if not self.dry_run:\n            ret = self.shell.sendline(s)\n\n        if expect is not None:\n            ret = self.expect(expect, timeout=timeout,\n                              searchwindowsize=searchwindowsize,\n                              async_=async_,\n                              forbidden_patterns=forbidden_patterns, **kw)\n\n        log.debug(\"<== ret %s\", ret)\n        return ret\n\n    def s(self, *args, **kwargs):\n        \"\"\"\n        Alias for sendline\n        \"\"\"\n        return self.sendline(*args, **kwargs)\n\n    def sendcontrol(self, char):\n        log.debug(\"==> sendcontrol %c\", char)\n        ret = 0\n\n        if not self.dry_run:\n            ret = self.shell.sendcontrol(char)\n\n        log.debug(\"<== ret %s\", ret)\n        return ret\n\n    def flush(self):\n        log.debug(\"==> flush\")\n\n        if not self.dry_run:\n            self.shell.flush()\n\n        log.debug(\"<== flush\")\n\n    def do_sleep(self, t, text=None):\n        Pexpect._sleep(t, text, dry_run=self.dry_run)\n\n\n@pytest.fixture\ndef pexpect_object(request, name: str = \"pexpect\") -> Pexpect:\n    \"\"\"\n    A fixture that returns a Pexpect object.\n    Closes the Pexpect object after the test.\n    :param name: The name of the Pexpect object.\n    :yield: A Pexpect object.\n    \"\"\"\n    log.debug(\"==> pexpect_object\")\n\n    ret = Pexpect(request, name=name)\n    yield ret\n    log.debug(\"pexpect_object after yield\")\n    ret.close()\n\n    log.debug(\"<== pexpect_object\")\n\n\n@pytest.fixture\ndef pexpect_shell(pexpect_object, shell) -> Pexpect:\n    \"\"\"\n    A fixture that creates a pexpect shell using the provided shell parameters.\n    Closes the Pexpect object after the test.\n    :param pexpect_object: The pexpect object fixture.\n    :param shell: The shell parameters to use.\n    :return: A Pexpect object.\n    \"\"\"\n    assert isinstance(shell, ShellParams)\n    log.debug(\"==> pexpect_shell\")\n\n    pexpect_object.make_shell(shell)\n    yield pexpect_object\n\n    log.debug(\"<== pexpect_shell\")\n\n\n@pytest.fixture\ndef make_pexpects(request):\n    \"\"\"\n    A fixture that creates factory functions that create Pexpect objects.\n    Closes the Pexpect objects after the test.\n    :param request:\n    :yield: yields a factory function that creates Pexpect objects.\n    \"\"\"\n    log.debug(\"==> make_pexpects\")\n    created_pexpects: List[Pexpect] = []\n\n    def _make_pexpects(n: int = 1) -> Union[Pexpect, Tuple[Pexpect, ...]]:\n        \"\"\"\n        A fixture function that creates Pexpect objects.\n        It takes an optional parameter 'n' to specify the number of\n        Pexpect objects to create.\n        It returns a single Pexpect object if 'n' is 1,\n        otherwise it returns a tuple of Pexpect objects.\n\n        :param n: The number of Pexpect objects to create.\n        :return: A Pexpect object or a tuple of Pexpect objects.\n        \"\"\"\n        log.debug(\"==> n=%i\", n)\n\n        ret = tuple(Pexpect(request) for _ in range(n))\n        created_pexpects.extend(ret)\n        ret = ret[0] if len(ret) == 1 else ret\n\n        log.debug(\"<== ret=%r\", ret)\n        return ret\n\n    yield _make_pexpects\n    log.debug(\"make_pexpect after yield created_pexpects=%r\",\n              created_pexpects)\n\n    for pe in created_pexpects:\n        log.debug(\"closing=%r\", pe)\n        pe.close()\n\n    log.debug(\"<== make_pexpects\")\n\n\n@pytest.fixture\ndef make_pexpect_shells(request, make_pexpects):\n    \"\"\"\n    A fixture that creates factory functions that create Pexpect objects\n    initialized with shell parameters.\n    Closes the Pexpect objects after the test.\n    :param request:\n    :param make_pexpects: The fixture that creates Pexpect objects\n    :yield: yields a factory function that creates Pexpect objects\n    \"\"\"\n    log.debug(\"==> make_pexpect_shells\")\n\n    def _make_pexpect_shells(params=None) \\\n            -> Union[Pexpect, Tuple[Pexpect, ...]]:\n        \"\"\"\n        A fixture function that creates Pexpect objects\n        initialized with shell parameters.\n        It takes an optional parameter 'params' representing the List of\n        ShellParams to use for each Pexpect object\n        (defaults to [ShellParams()]).\n        It returns a single Pexpect object if params contains a single\n        ShellParams, otherwise it returns a tuple of Pexpect objects.\n        :param params: The List of ShellParams to use for each Pexpect object.\n        :return: A Pexpect object, or a tuple of Pexpect objects.\n        \"\"\"\n        if params is None:\n            params = [ShellParams()]\n        log.debug(\"==> params=%s\", params)\n\n        ret = [make_pexpects() for _ in range(len(params))]\n        for s, param in zip(ret, params):\n            s.make_shell(param)\n        ret = ret[0] if len(ret) == 1 else tuple(ret)\n\n        log.debug(\"<== ret=%r\", ret)\n        return ret\n\n    yield _make_pexpect_shells\n\n    log.debug(\"<== make_pexpect_shells\")\n",
+        "tests/conftest.py": "pytest_plugins = 'pytester'\n",
+        "tests/pexpect_testing.py": "import logging.config\n\nimport pytest\nfrom pytest_pexpect import (Pexpect, ShellParams,\n                            PexpectForbiddenPatternException)\n\nlog = logging.getLogger(__name__)\n\n\ndef t_shell_hello(pe_shell: Pexpect):\n    pe_shell.sendline('echo \"Hello pexpect\"')\n    pe_shell.expect('Hello pexpect', timeout=2)\n    pe_shell.expect_prompt()\n    pe_shell.s('echo \"Hello pexpect short\"')\n    pe_shell.e('Hello pexpect short', timeout=2)\n    pe_shell.expect_prompt()\n    pe_shell.sendline('echo \"Hello pexpect combined\"',\n                      expect='Hello pexpect combined', timeout=2)\n    pe_shell.expect_prompt()\n    pe_shell.s('echo \"Hello pexpect combined short\"',\n               expect='Hello pexpect combined short', timeout=2)\n    pe_shell.expect_prompt()\n    pe_shell.sendline('echo \"Hello ok\"')\n    pe_shell.expect(\"Hello ok\", forbidden_patterns=[],\n                    timeout=2)\n    pe_shell.expect_prompt()\n    with pytest.raises(PexpectForbiddenPatternException) as e:\n        pe_shell.sendline('echo \"forbidden Hello\"')\n        pe_shell.expect(\"Hello\", forbidden_patterns=[\"forbidden\"],\n                        timeout=2)\n    log.debug(\"e.value=%s\", e.value)\n    assert \"forbidden\" in str(e.value)\n    pe_shell.expect_prompt()\n\n\ndef t_hello(pe: Pexpect):\n    assert isinstance(pe, Pexpect)\n    pe.make_shell(ShellParams(name=\"shell\"))\n    t_shell_hello(pe)\n",
+        "tests/test_pexpect.py": "import logging\n\nimport pytest\nfrom pytest_pexpect import Pexpect, ShellParams\nfrom pexpect_testing import t_hello, t_shell_hello\n\nlog = logging.getLogger(__name__)\n\n\ndef test_pexpect(request):\n    pe = Pexpect(request)\n    t_hello(pe)\n\n\ndef test_pexpect_object(pexpect_object):\n    t_hello(pexpect_object)\n\n\n@pytest.mark.parametrize(\"shell\", [ShellParams()], ids=[\"default\"])\ndef test_shell_default_parameters(pexpect_shell):\n    assert isinstance(pexpect_shell, Pexpect)\n    assert pexpect_shell.shell is not None\n    assert pexpect_shell.name == \"shell\"\n    assert pexpect_shell.shell.env is None\n    t_shell_hello(pexpect_shell)\n\n\n@pytest.mark.parametrize(\"shell\", [\n    ShellParams(name=\"shell_a\", env=\"export PYTEST_TEST=yes_pexpect\")],\n                         ids=[\"custom\"])\ndef test_shell_custom_parameters(pexpect_shell):\n    assert isinstance(pexpect_shell, Pexpect)\n    assert pexpect_shell.shell is not None\n    assert pexpect_shell.name == \"shell_a\"\n    t_shell_hello(pexpect_shell)\n    pexpect_shell.sendline(\"echo $PYTEST_TEST\")\n    pexpect_shell.expect(\"yes_pexpect\")\n\n\ndef test_make_pexpects(make_pexpects):\n    pe = make_pexpects(1)\n    t_hello(pe)\n\n\ndef test_does_not_make_pexpect_with_n_zero(make_pexpects):\n    pe = make_pexpects(0)\n    assert pe == ()\n\n\ndef test_make_multiple_pexpects(make_pexpects):\n    pexpects = make_pexpects(3)\n    assert isinstance(pexpects, tuple)\n    assert len(pexpects) == 3\n    for pe in pexpects:\n        t_hello(pe)\n",
+        "tests/test_plugin.py": "def test_pexpect_plugin(pytester):\n    pytester.makepyfile(\"\"\"\n        from pytest_pexpect import Pexpect\n        from pexpect_testing import *\n        def test_pe(request):\n            pe = Pexpect(request)\n            t_hello(pe)\n    \"\"\")\n    pytester.copy_example(\"pexpect_testing.py\")\n\n    result = pytester.runpytest('-v')\n\n    # fnmatch_lines does an assertion internally\n    result.stdout.fnmatch_lines([\n        '*::test_pe PASSED*',\n    ])\n\n    assert result.ret == 0\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "novakmi/pytest-pexpect",
+  "repository_url": "https://github.com/novakmi/pytest-pexpect",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires = [\n  \"setuptools>=61.0.0\",\n]\nbuild-backend = \"setuptools.build_meta\"\n\n[project]\nname = \"pytest-pexpect\"\ndescription = \"Pytest pexpect plugin.\"\nversion = \"0.1.0\"\nreadme = \"README.md\"\nrequires-python = \">=3.8\"\nauthors = [\n    { name = \"Michal Novak\", email = \"it.novakmi@gmail.com\" },\n]\nmaintainers = [\n    { name = \"Michal Novak\", email = \"it.novakmi@gmail.com\" },\n]\nlicense = {file = \"LICENSE\"}\nclassifiers = [\n    \"Framework :: Pytest\",\n    \"Development Status :: 4 - Beta\",\n    \"Intended Audience :: Developers\",\n    \"Topic :: Software Development :: Testing\",\n    \"Operating System :: OS Independent\",\n    \"Programming Language :: Python\",\n    \"Programming Language :: Python :: 3.8\",\n    \"Programming Language :: Python :: 3.9\",\n    \"Programming Language :: Python :: 3.10\",\n    \"Programming Language :: Python :: 3.11\",\n    \"Programming Language :: Python :: 3.12\",\n    \"Programming Language :: Python :: 3 :: Only\",\n    \"Programming Language :: Python :: Implementation :: CPython\",\n    \"Programming Language :: Python :: Implementation :: PyPy\",\n    \"License :: OSI Approved :: MIT License\",\n]\ndependencies = [\n    \"pytest>=6.2.0\",\n    \"pexpect>=4.8.0\"\n]\n[project.urls]\nRepository = \"https://github.com/novakmi/pytest-pexpect\"\n[project.entry-points.pytest11]\ndjango = \"pytest_pexpect.pexpect_plugin\"\n",
+      "tox.ini": "# For more information about tox, see https://tox.readthedocs.io/en/latest/\n[tox]\nenvlist = py38,py39,py310,py311,py312,pypy3,flake8\n\n[testenv]\ndeps = pytest>=6.2.0\n       pexpect>=4.8.0\ncommands = pytest {posargs:tests}\n\n[testenv:flake8]\nskip_install = true\ndeps = flake8\ncommands = flake8 src tests\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires = [\n  \"setuptools>=61.0.0\",\n]\nbuild-backend = \"setuptools.build_meta\"\n\n[project]\nname = \"pytest-pexpect\"\ndescription = \"Pytest pexpect plugin.\"\nversion = \"0.1.0\"\nreadme = \"README.md\"\nrequires-python = \">=3.8\"\nauthors = [\n    { name = \"Michal Novak\", email = \"it.novakmi@gmail.com\" },\n]\nmaintainers = [\n    { name = \"Michal Novak\", email = \"it.novakmi@gmail.com\" },\n]\nlicense = {file = \"LICENSE\"}\nclassifiers = [\n    \"Framework :: Pytest\",\n    \"Development Status :: 4 - Beta\",\n    \"Intended Audience :: Developers\",\n    \"Topic :: Software Development :: Testing\",\n    \"Operating System :: OS Independent\",\n    \"Programming Language :: Python\",\n    \"Programming Language :: Python :: 3.8\",\n    \"Programming Language :: Python :: 3.9\",\n    \"Programming Language :: Python :: 3.10\",\n    \"Programming Language :: Python :: 3.11\",\n    \"Programming Language :: Python :: 3.12\",\n    \"Programming Language :: Python :: 3 :: Only\",\n    \"Programming Language :: Python :: Implementation :: CPython\",\n    \"Programming Language :: Python :: Implementation :: PyPy\",\n    \"License :: OSI Approved :: MIT License\",\n]\ndependencies = [\n    \"pytest>=6.2.0\",\n    \"pexpect>=4.8.0\"\n]\n[project.urls]\nRepository = \"https://github.com/novakmi/pytest-pexpect\"\n[project.entry-points.pytest11]\ndjango = \"pytest_pexpect.pexpect_plugin\"\n",
+      "tox.ini": "# For more information about tox, see https://tox.readthedocs.io/en/latest/\n[tox]\nenvlist = py38,py39,py310,py311,py312,pypy3,flake8\n\n[testenv]\ndeps = pytest>=6.2.0\n       pexpect>=4.8.0\ncommands = pytest {posargs:tests}\n\n[testenv:flake8]\nskip_install = true\ndeps = flake8\ncommands = flake8 src tests\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBlNDI5YzYxYjFjNzQyZTJiMWRkZjRmZDkyYTNhMGEzZTU5NzFjZTRkCnBhcmVudCA5OGM3OTM0N2Q0MmMxMDk3YTIyMjQwNmUwNDUwZjdmOGJjNjU1NmE2CmF1dGhvciBNaWNoYWwgTm92YWsgPGl0Lm5vdmFrbWlAZ21haWwuY29tPiAxNzExNTY4NjI0ICswMTAwCmNvbW1pdHRlciBNaWNoYWwgTm92YWsgPGl0Lm5vdmFrbWlAZ21haWwuY29tPiAxNzExNTY4NjI0ICswMTAwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiBpUUl6QkFBQkNnQWRGaUVFZkJYcGo4dmQ0eVRwUnMwZzRFMlIxdFpmQkRzRkFtWUVkdkFBQ2drUTRFMlIxdFpmCiBCRHM0OGcvOUVBVFNHRExINGhhNVRwSHJUMW1wNVJzTkpWbkx4eTBzbWlweXk5dytVWHJnMVhyZmVlaVZJWWM0CiBYUmw3MktWZk52aFVzaGdZc1RqU01DbitKNllSMXNveUkweFdjcmh5ZTFOL2NMVUdrdkR1M1hCYXFoYk5SYTl6CiBuNGkrWDBNQkwvMDhvVUt0SGF2MmNtL2YvTnR1dE1jQjFIL3VpSE9PNkRqMFg1VWRLVUxQc3NOeXU4UmM2U0ZoCiB1RzdwWE44SlgwTDRhdXpYcURCd000RE0rQUszbmptN3R0Q1pPR082Mk5MYk5nY1lDL0p0aTdxSUNJcHlXdHc4CiBOemVMY2dJMEZvSDBleXdqRTBQditiQXBUQU5oSk91MDQ3SGw0ZEZ2UWxsWEVTUU92OGM3RVNjL0FEWFZqUS9hCiBzS2NsMEhkMUFsNE9oU081anVFQ2pMSXhIclpKM2Rha2ptOXpyTXJkYUxuTTlTTnluY3k4eDBnR0NjbUVqaDEyCiB2ak44T0FtbkQ2UUYwOTdJN1I0YjBrWFZQbzB6UDFONjN6NFoyb1R3TFN6Tk5pT1FTdXl3MG5WVHh4Q1YyUDdhCiBQd0NqSjl2NGNYTUdzK0NsQkJHMzJ0ZER1Tzd6bW9JN1pydDhpRkNGWGNxVG04MGZPd1lDV2RIQjQyYzc1b01SCiBXVStJM0pEbityeS9ZZHZGZEZ1UVRLUDlTeVdtenA1S1hjOEJFd2ppV1RLM20zWVovajJlVnlsSXB2OHRpN1crCiB0eGRORFVTMmhtUWxoQzZQMFUwUU12dzdNQUV0TFJTWUx5MWloNFFMb0JuMmlxTEd4ZktKNWtITDVUaTBWL0tKCiBUQTVXaHlyOFZqT3QwSWgvK0dTN1pFa2tJa0hucG53RHJhaDNWeXNCemgyZDNqRWVTdXc9CiA9UkxwbgogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCgp1cGRhdGVkIFJFQURNRS5hZG9jIC0gaW5zdGFsbGF0aW9uIGZyb20gcHlwaQo=",
+      "receipt": {
+        "commit": {
+          "message": "updated README.adoc - installation from pypi\n",
+          "parents": [
+            {
+              "sha": "98c79347d42c1097a222406e0450f7f8bc6556a6"
+            }
+          ],
+          "sha": "2cea27063d621d86fd936dbc964456b4c94c1b2a",
+          "tree": {
+            "sha": "e429c61b1c742e2b1ddf4fd92a3a0a3e5971ce4d"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "57c17b62226cd6627a1a8904e9ac9488267ef107a13c37c9a8f95b4256656a10",
+          "spdx": "MIT",
+          "text": "MIT License\n\nThe MIT License (MIT)\n\nCopyright (c) 2024 Michal Novak\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/pytest_pexpect/__init__.py": "cead2eb038f3036d6e87977d4ac9b81bef8c363de0ae096f03d43acb988c8072",
+          "src/pytest_pexpect/pexpect_plugin.py": "f623a77927f5a5e0e96d9cd97758675223e09a4ef8f8c747e8dc1205c5bf9a0c",
+          "tests/conftest.py": "bd8e9743d2b6919f10a3e87df8f9a486610847247f20b8db33b47474f3e353f8",
+          "tests/pexpect_testing.py": "67ff914ed50e6b56daa5ca98b00c5cf468d89b860eef38ae867f81a03c2d2431",
+          "tests/test_pexpect.py": "e2e9b9018b838d75e7ca3a9109d5964d8d3da4124c78896132d80bb648ab8b00",
+          "tests/test_plugin.py": "068daada5751f4c631d8fb331f72d652bea5cbf257e9c06f51dc37957e4d457b"
+        },
+        "tree": {
+          "sha": "e429c61b1c742e2b1ddf4fd92a3a0a3e5971ce4d",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "ca4121b8b74427774155e77c01a3c651cb2a3d24",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "eb61c234b800e94fe7cd79c250f7c491afb54173",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/main.yml",
+              "sha": "ffeccf782b8174a9aad51b6678a8b2e1b88d3462",
+              "size": 498,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "6c5886e04363a482ba04555c612e8520b3af7d33",
+              "size": 889,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGES.adoc",
+              "sha": "ae270f253c21b5d419cfa4b444f19f9e2023fa63",
+              "size": 200,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "183d6b02f6c37486c06ae0d1272f00d34e4902dc",
+              "size": 1092,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.adoc",
+              "sha": "c08afe62d4730ed023d545eb3dccaf367b1acf83",
+              "size": 3577,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "d3d0f227d1e1369444bf91a5888197d22991a724",
+              "size": 100,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "d077e802dcdc38d4c31fc8511d1f2eda64dc97f8",
+              "size": 1332,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "47a44e0b4f09ba02340f670d857f7d7c4878123d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/pytest_pexpect",
+              "sha": "dd5b153d56029403400970d2b5242577514ddd1a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pytest_pexpect/__init__.py",
+              "sha": "b96f0e261f33f62840c969d890f98faebca8beac",
+              "size": 292,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pytest_pexpect/pexpect_plugin.py",
+              "sha": "08e6f8e5c9c8cd7324ba012d90ea41339fa01604",
+              "size": 16063,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "77a25f5670d7a921cadc9cad70c45548accdb69e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "bc711e55fefdd729816958fa0ce1563b55217c29",
+              "size": 28,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/pexpect_testing.py",
+              "sha": "8531e5a882bca06b82ff8dbb5e43b60b642fbb9e",
+              "size": 1376,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/pytest.ini",
+              "sha": "b25c1dab53e453ec09ba193013e68c25a905fb86",
+              "size": 34,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_pexpect.py",
+              "sha": "b35407bc66a67650a508508bd593f9405d9eb0be",
+              "size": 1470,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_plugin.py",
+              "sha": "57a095589e877271072d1836ed2f161f7d869e7b",
+              "size": 477,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "3f995b1fa81aefe3ce6df0083a7a6240d2f5034c",
+              "size": 301,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAzMmNkNjMyZDc2N2Q2OTRjMjVhYzBlZWUwMzdhOWU3YmQyNzQ0NWM3CnBhcmVudCAyY2VhMjcwNjNkNjIxZDg2ZmQ5MzZkYmM5NjQ0NTZiNGM5NGMxYjJhCmF1dGhvciBNaWNoYWwgTm92YWsgPGl0Lm5vdmFrbWlAZ21haWwuY29tPiAxNzIyNDI1MTI1ICswMjAwCmNvbW1pdHRlciBNaWNoYWwgTm92YWsgPGl0Lm5vdmFrbWlAZ21haWwuY29tPiAxNzIzNTM2OTA3ICswMjAwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiBpUUl6QkFBQkNnQWRGaUVFZkJYcGo4dmQ0eVRwUnMwZzRFMlIxdFpmQkRzRkFtYTdGZ3NBQ2drUTRFMlIxdFpmCiBCRHRFVkJBQW8yWTRyR1hxR0Y5N0Jrakw2b0dZb3NLQUtKUGl2T2dDNU9xWWZ2RkJCMzAxVTRyL3hTLzRycUhECiBPeXVGZzdjZ3FvUDBGdm5WZjByaGFSVjF0UjdvT1I2L093U0c5ZGd0Q3N5aWZyamdFZHBZdkVwajZybVdZeXp3CiBCdFFhZDliSmVnQ1FzVEpIMUFkZnZ5dVdnOE9Ba1hMVk1Ydzc3M3BTOWo0azJQTVVRbVBWNzlrUXltUTIyWE5HCiBoL1pGQXpQMGtpUE9LVzNESkMzWUpFOTkzSEwvaHNoWHlHSmFIYnUrZFo3TXVvNXIyaE4vVFVWR05QMG9PbWkzCiAzT01UR0wwdCtoZlU0UXhPbVJCVktwZkVnNzZ2c3I3UmozQ0dXZmVZQmU5bjJiYTdwSmJYUVFzQ1kzdU53eHhrCiB0ZG8xYkc2TGM4ZnhsaVhZdFMzY0pyMnFsMkM5aWlIUCsyZTM1UldHNmhUT1RXMzNlajN2T1FuUGJNREVxalVjCiBWSFVacHFDSi8rWEJnTjMzSk40clFnU04yMEF0QU1JNWlONUVSUURoejNPZEVFWmlwQmlybXlCMVE0VmJDRmVYCiBkWnJTcGY2ek0yR3RXcjBka2U1N3pUQ3BUOVVpYzdUWlJUa2Z0b3RwWXpORWJsVk9WTVNKNVpnRmRZaFRqOThFCiB2RWI4WFY4U0F4OVl0b3l6cU9WeVFLMzlOZ1RJU0dEUjlNQWlpMzdsc2dFTzNpa0xuTGRmSkxaTHlyUCt4Y1BNCiBybVo3dGIrVTdWT016bytWS0h0cmNDNWVha2pPWUQ1cU95ckhwWVlMVUl1M0FtVUNiZ2E5NVViMG8yaW5zZHlsCiA5ZUVWUzB0QnNHdSt1a3VySmNmbTlSSDBQWjFQdW5pbml3WUIzVE91UlB1THF6aWRXR3M9CiA9S2ZPQQogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCgpwZXhwZWN0LXBsdWdpbiAtIGZpeGVkIGluY29ycmVjdCBsb2dnaW5nCgpTaWduZWQtb2ZmLWJ5OiBNaWNoYWwgTm92YWsgPGl0Lm5vdmFrbWlAZ21haWwuY29tPgo=",
+      "receipt": {
+        "commit": {
+          "message": "pexpect-plugin - fixed incorrect logging\n\nSigned-off-by: Michal Novak <it.novakmi@gmail.com>\n",
+          "parents": [
+            {
+              "sha": "2cea27063d621d86fd936dbc964456b4c94c1b2a"
+            }
+          ],
+          "sha": "14d011ef7d1c9bc6fc85f7eef7f289c8d2b2421f",
+          "tree": {
+            "sha": "32cd632d767d694c25ac0eee037a9e7bd27445c7"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "57c17b62226cd6627a1a8904e9ac9488267ef107a13c37c9a8f95b4256656a10",
+          "spdx": "MIT",
+          "text": "MIT License\n\nThe MIT License (MIT)\n\nCopyright (c) 2024 Michal Novak\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/pytest_pexpect/__init__.py": "cead2eb038f3036d6e87977d4ac9b81bef8c363de0ae096f03d43acb988c8072",
+          "src/pytest_pexpect/pexpect_plugin.py": "e0f030a6de033466cc3ac96820a561b257f10c46bc26708da214ea5f4b3f8fa6",
+          "tests/conftest.py": "bd8e9743d2b6919f10a3e87df8f9a486610847247f20b8db33b47474f3e353f8",
+          "tests/pexpect_testing.py": "67ff914ed50e6b56daa5ca98b00c5cf468d89b860eef38ae867f81a03c2d2431",
+          "tests/test_pexpect.py": "e2e9b9018b838d75e7ca3a9109d5964d8d3da4124c78896132d80bb648ab8b00",
+          "tests/test_plugin.py": "068daada5751f4c631d8fb331f72d652bea5cbf257e9c06f51dc37957e4d457b"
+        },
+        "tree": {
+          "sha": "32cd632d767d694c25ac0eee037a9e7bd27445c7",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "ca4121b8b74427774155e77c01a3c651cb2a3d24",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "eb61c234b800e94fe7cd79c250f7c491afb54173",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/main.yml",
+              "sha": "ffeccf782b8174a9aad51b6678a8b2e1b88d3462",
+              "size": 498,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "6c5886e04363a482ba04555c612e8520b3af7d33",
+              "size": 889,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGES.adoc",
+              "sha": "ae270f253c21b5d419cfa4b444f19f9e2023fa63",
+              "size": 200,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "183d6b02f6c37486c06ae0d1272f00d34e4902dc",
+              "size": 1092,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.adoc",
+              "sha": "c08afe62d4730ed023d545eb3dccaf367b1acf83",
+              "size": 3577,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "d3d0f227d1e1369444bf91a5888197d22991a724",
+              "size": 100,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "d077e802dcdc38d4c31fc8511d1f2eda64dc97f8",
+              "size": 1332,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "89c28249400b60341c14fc4b802ebca8b0afa5a4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/pytest_pexpect",
+              "sha": "154b84901bc3391ad67a912a9c1707eeb46f6a94",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pytest_pexpect/__init__.py",
+              "sha": "b96f0e261f33f62840c969d890f98faebca8beac",
+              "size": 292,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/pytest_pexpect/pexpect_plugin.py",
+              "sha": "300b542fb7e7f90e38df04e7c66c24ad3b05ae83",
+              "size": 16049,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "77a25f5670d7a921cadc9cad70c45548accdb69e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "bc711e55fefdd729816958fa0ce1563b55217c29",
+              "size": 28,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/pexpect_testing.py",
+              "sha": "8531e5a882bca06b82ff8dbb5e43b60b642fbb9e",
+              "size": 1376,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/pytest.ini",
+              "sha": "b25c1dab53e453ec09ba193013e68c25a905fb86",
+              "size": 34,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_pexpect.py",
+              "sha": "b35407bc66a67650a508508bd593f9405d9eb0be",
+              "size": 1470,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_plugin.py",
+              "sha": "57a095589e877271072d1836ed2f161f7d869e7b",
+              "size": 477,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "3f995b1fa81aefe3ce6df0083a7a6240d2f5034c",
+              "size": 301,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

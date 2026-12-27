@@ -1,110 +1,106 @@
 # CodeImpact
 
-**Review a Python change. See which tests depend on it and why.**
+**Which Python tests deserve a closer look after this change?**
 
-When a helper changes, an unchanged test may still rely on it through a fixture,
-an alias or a deleted function. CodeImpact compares two Python snapshots and
-ranks tests for a developer reviewing a pull request. Select any test to see
-the dependency path and the exact source locations behind it.
+A test can depend on the line you changed through several helpers, a fixture
+or a function that just disappeared. CodeImpact compares two revisions,
+ranks tests for review and shows the source behind each recommendation.
+It runs locally. The analyzed project stays inert.
 
-[Quick start](#quick-start) · [Usage](docs/USAGE.md) · [Architecture](docs/ARCHITECTURE.md) · [Validation](docs/VALIDATION.md) · [Five-minute demo](docs/ATLAS_PORTFOLIO.md) · [Case study](docs/ATLAS_CASE_STUDY.md)
+[Quick start](#quick-start) · [Usage](docs/USAGE.md) · [Architecture](docs/ARCHITECTURE.md) · [Validation](docs/VALIDATION.md) · [Portfolio walkthrough](docs/HORIZON_PORTFOLIO.md) · [Case study](docs/HORIZON_CASE_STUDY.md)
 
-![Tests and dependency evidence in CodeImpact](docs/screenshots/atlas/02-tests.png)
+![A Python change, its recommended tests and the supporting dependency path](docs/screenshots/horizon/03-demo.png)
 
 ## Quick start
 
-Use Python 3.12, Node.js 24, npm, Git and Make. Run these from a clean local clone.
+Use Python 3.12, Node.js 24, npm, Git and Make. From the CodeImpact root run
 
 ```sh
 make setup
 make dev
 ```
 
-Open [the dashboard](http://127.0.0.1:5173), choose **Load demo** and select
-`test_create_order`. Follow the calls through `create_order` and `checkout`
-to `discount`. Open the changed code, then return to the test. Use **Map**
-to inspect the same path in context. [API docs](http://127.0.0.1:8000/docs)
-are available while the server runs. Ctrl-C stops both processes.
+Open [the dashboard](http://127.0.0.1:5173). The [API reference](http://127.0.0.1:8000/docs)
+is local too. Ctrl-C stops both processes.
 
-For an offline comparison, open [Compare experiments](http://127.0.0.1:5173/?compare)
-and choose **Investigate rates**. Compare a recovered recommendation
-with a guarded bypass, switch the review budget and open the exact
-expression on each side. This local illustration needs no GitHub access.
+### Five-minute demo
+
+1. **Load demo**. A discount changes from 10% to 15%. Three of four tests
+   appear in the review queue.
+2. Choose **Refine** and search dependencies for `checkout`. Apply the
+   filters. The two remaining tests keep ranks 2 and 3.
+3. Inspect `test_create_order`. Follow the calls from `create_order`
+   through `checkout` to `discount`. Choose **Open changed code** and
+   **Focus path in Map**.
+4. Flag a follow-up in **Review plan**. Download the review as Markdown.
+5. Open [Compare experiments](http://127.0.0.1:5173/?compare) and choose
+   **Inspect collision**. See how loading a Python child module can change
+   which object an import returns. This read-only example runs offline.
 
 ### Review a change
 
-- **Public GitHub PR** — Paste a URL such as [MarkupSafe #469](https://github.com/pallets/markupsafe/pull/469)
-  in **New analysis**. The server reads the merge base and head at pinned
-  revisions. GitHub rate limits apply.
-- **Local commits** — Run the CLI below from the CodeImpact root, replacing
-  the repository and refs. Open the resulting JSON as a saved report.
-  The comparison uses the merge base and committed head. It excludes
-  uncommitted changes.
-- **Two snapshots** — Upload the supported JSON pair. The [usage guide](docs/USAGE.md)
-  shows how to produce one and explains what leaves the browser.
+* **Public GitHub PR** — Paste a URL such as [MarkupSafe #469](https://github.com/pallets/markupsafe/pull/469).
+  The local service reads pinned GitHub data. Rate limits apply.
+* **Local commits** — Generate a report from the merge base and committed
+  head. Open it under **Resume a review**. This excludes uncommitted edits.
+* **Two snapshots** — Supply Python sources as JSON. The [usage guide](docs/USAGE.md)
+  explains how to produce the pair, what leaves the browser and how to
+  check a saved report against its inputs.
 
 ```sh
 mkdir -p reports
 .venv/bin/codeimpact --repo /path/to/python-project \
   --base main --head feature-branch > reports/impact.json
+make review-demo
 ```
 
 ## How to read a recommendation
 
-A direct edit identifies a changed test. A resolved path links source calls
-or fixture requests. A conservative path records a possible module or import
-dependency. The inspector shows which edges exist before and after the change.
-A path using edges from different revisions may never have existed in a single
-revision. Scores order the review queue. **An omitted test is never guaranteed
-safe to skip.** Keep the full test suite as a merge gate.
-
-Switch to **Trace view** for the assumptions behind a path. Filtering
-keeps the original rank. A test outside the budget can still be recommended.
+A direct edit identifies a changed test. Resolved calls and fixture
+requests show specific dependencies. Conservative module or import paths
+identify possible connections. Inspect each revision separately. A mixed
+path may never have existed in a single revision. Scores prioritize review.
+**Keep the full suite as a merge gate.** An omitted test can still fail.
 
 <details>
-<summary>See the desktop and mobile workspaces</summary>
+<summary>Explore the interface on desktop and mobile</summary>
 
-| Production review | Read-only research comparison |
+| Production review | Offline research |
 | --- | --- |
-| ![Load a change](docs/screenshots/atlas/01-entry.png) | ![Compare the two engine orders](docs/screenshots/atlas/08-comparison.png) |
-| ![Review the evidence](docs/screenshots/atlas/04-evidence.png) | ![Follow each transition](docs/screenshots/atlas/09-timeline.png) |
-| ![Inspect the changed source](docs/screenshots/atlas/06-source.png) | ![Read the bypass](docs/screenshots/atlas/10-bypass.png) |
-| ![Focus a graph path](docs/screenshots/atlas/05-map.png) | ![Investigate a remaining miss](docs/screenshots/atlas/11-missed.png) |
+| ![Start an analysis](docs/screenshots/horizon/01-entry.png) | ![Investigate package collisions](docs/screenshots/horizon/13-collision.png) |
+| ![Review a test](docs/screenshots/horizon/06-evidence.png) | ![Follow a recovered callable](docs/screenshots/horizon/17-recovered.png) |
+| ![Inspect source](docs/screenshots/horizon/07-source.png) | ![Check two bypasses](docs/screenshots/horizon/19-withdrawals.png) |
+| ![Follow a dependency](docs/screenshots/horizon/08-impact-map.png) | ![Read a plugin assumption](docs/screenshots/horizon/14-conditional.png) |
 
-<img alt="Phone review queue" src="docs/screenshots/atlas/15-mobile-queue.png" width="260">
-<img alt="Phone investigation" src="docs/screenshots/atlas/16-mobile-investigation.png" width="260">
+<img alt="Mobile test queue" src="docs/screenshots/horizon/15-mobile-queue.png" width="260">
+<img alt="Mobile evidence" src="docs/screenshots/horizon/16-mobile-investigation.png" width="260">
 
-[Full gallery and keyboard walkthrough](docs/DASHBOARD_REVIEW.md#atlas-gallery)
+[Horizon gallery and keyboard walkthrough](docs/DASHBOARD_REVIEW.md#horizon-review-guide) · [Atlas gallery](docs/DASHBOARD_REVIEW.md#atlas-gallery)
 
 </details>
 
 ## Engineering and validation
 
-The Python analyzer indexes syntax and scoped bindings in each revision,
-then combines caller-to-dependency edges with stable IDs. Deleted definitions
-remain available as evidence. FastAPI serves the stateless API. A React and
-TypeScript dashboard displays the graph, source, diagnostics and ranked tests.
-
 ```mermaid
 flowchart LR
-    A[PR or snapshot pair] --> B[Base syntax and bindings]
-    A --> C[Head syntax and bindings]
-    B --> D[Changed definitions and directed edges]
-    C --> D
-    D --> E[Reverse search for affected tests]
-    E --> F[Ranked review with source evidence]
-    F -. frozen comparison only .-> G[Offline research workspace]
+    A[Two Python snapshots] --> B[Bounded static analyzer]
+    B --> C[Base and head dependency graphs]
+    C --> D[Changed definitions and test paths]
+    D --> E[JSON report]
+    E --> F[React review workspace]
+    E --> G[CLI evidence review]
 ```
 
-Analysis treats target code as data. It never checks out, imports, installs
-or runs the analyzed project. The local app supports public GitHub input
-and bounded snapshots. Private-repository authorization and live hosting
-are outside the current release. Dynamic dispatch, third-party callbacks
-and external state can lead to misses or extra recommendations.
+Python ASTs, scoped bindings and caller-to-dependency edges connect test
+definitions to changed operations. A FastAPI service and a local CLI share
+the analyzer. The TypeScript workspace links each path to the available
+source. Dynamic dispatch, framework callbacks and external state can
+produce misses and extra recommendations. Private GitHub authorization
+and live hosting are outside the current scope.
 
-The [original 25 cases](docs/CORPUS.md) and [historical evaluations](docs/RESEARCH_HISTORY.md)
-are reproducible offline. [Validation](docs/VALIDATION.md) records measured
-results and limitations, including browser checks.
+The [original 25 authored cases](docs/CORPUS.md) and
+[historical evaluations](docs/RESEARCH_HISTORY.md) are reproducible offline.
+[Validation](docs/VALIDATION.md) records the actual checks and limitations.
 
 ```sh
 make check-static
@@ -116,15 +112,19 @@ cd web && npm run test:e2e
 
 ### Offline research
 
-[Atlas v1](datasets/atlas-v1/README.md) investigates why an import can
-overselect tests and why registering a function may never run its body.
-It measures 460 development changes and a separately screened panel of
-23 public projects, with [draft judgments and complete exclusions](datasets/atlas-v1/screen/TRACE.md).
-The primary experiment removed nine draft false positives in one
-development project. All 25 approaches tied on the new panel, finding
-43 of 74 unchanged affected definitions with 47 unnecessary picks.
-An [unsafe withdrawal](datasets/atlas-v1/REVIEW.md) in a separate
-authored example also blocks release. See [results and limitations](datasets/atlas-v1/RESULTS.md).
-The research engines have no effect on ordinary analyses.
+[Horizon v1](datasets/horizon-v1/README.md) tests a stricter package
+binding check, fixture and decorator delivery, conditional pytest activation
+and verified bypasses. The [previous Atlas study](docs/ATLAS_CASE_STUDY.md)
+preserves the [unsafe withdrawal](datasets/atlas-v1/REVIEW.md) that
+motivated the package work. Ordinary analyses continue to use the shipped
+engine.
 
-[Lifecycle study](datasets/lifecycle-flow-v1/README.md) · [Safe Runner](datasets/safe-runner-v1/README.md) · [Dashboard guide](docs/DASHBOARD_REVIEW.md) · [Roadmap](docs/BUILD_PLAN.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+On 483 previously studied changes, the source experiment found seven
+additional draft affected tests and removed sixteen draft false positives
+relative to Atlas. **It showed no gain on the next 25 supported projects.**
+One further project had a [module layout the analyzer rejected](datasets/horizon-v1/INTERRUPTION.md).
+These are draft source judgments. The [safety review](datasets/horizon-v1/REVIEW.md)
+also found incorrect decisions on authored examples. Experimental
+selection remains offline.
+
+[Lifecycle study](datasets/lifecycle-flow-v1/README.md) · [Safe Runner](datasets/safe-runner-v1/README.md) · [Atlas](datasets/atlas-v1/README.md) · [Dashboard guide](docs/DASHBOARD_REVIEW.md) · [Roadmap](docs/BUILD_PLAN.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

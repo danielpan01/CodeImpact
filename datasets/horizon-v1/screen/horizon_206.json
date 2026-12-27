@@ -1,0 +1,1109 @@
+{
+  "change_url": "https://github.com/sphinx-toolbox/sphinx-pyproject/commit/78265f432589d988f3bb37a46c1370dce7635951",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_sphinx_pyproject.py::test_authors_commas",
+        "tests/test_sphinx_pyproject.py::test_config_overrides",
+        "tests/test_sphinx_pyproject.py::test_empty_authors",
+        "tests/test_sphinx_pyproject.py::test_empty_config",
+        "tests/test_sphinx_pyproject.py::test_invalid_style",
+        "tests/test_sphinx_pyproject.py::test_missing_keys",
+        "tests/test_sphinx_pyproject.py::test_parse_config",
+        "tests/test_sphinx_pyproject.py::test_parse_our_config",
+        "tests/test_sphinx_pyproject.py::test_poetry",
+        "tests/test_sphinx_pyproject.py::test_poetry_missing_heading"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 10,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_sphinx_pyproject.py::test_authors_commas",
+        "tests/test_sphinx_pyproject.py::test_config_overrides",
+        "tests/test_sphinx_pyproject.py::test_empty_authors",
+        "tests/test_sphinx_pyproject.py::test_empty_config",
+        "tests/test_sphinx_pyproject.py::test_invalid_style",
+        "tests/test_sphinx_pyproject.py::test_missing_keys",
+        "tests/test_sphinx_pyproject.py::test_parse_config",
+        "tests/test_sphinx_pyproject.py::test_parse_our_config",
+        "tests/test_sphinx_pyproject.py::test_poetry",
+        "tests/test_sphinx_pyproject.py::test_poetry_missing_heading"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 10,
+      "unparseable_files": []
+    }
+  },
+  "id": "horizon_206",
+  "inputs": {
+    "base": {
+      "files": {
+        ".github/milestones.py": "#!/usr/bin/env python\n\n# stdlib\nimport os\nimport sys\n\n# 3rd party\nfrom github3 import GitHub\nfrom github3.repos import Repository\nfrom packaging.version import InvalidVersion, Version\n\nlatest_tag = os.environ[\"GITHUB_REF_NAME\"]\n\ntry:\n\tcurrent_version = Version(latest_tag)\nexcept InvalidVersion:\n\tsys.exit()\n\ngh: GitHub = GitHub(token=os.environ[\"GITHUB_TOKEN\"])\nrepo: Repository = gh.repository(*os.environ[\"GITHUB_REPOSITORY\"].split('/', 1))\n\nfor milestone in repo.milestones(state=\"open\"):\n\ttry:\n\t\tmilestone_version = Version(milestone.title)\n\texcept InvalidVersion:\n\t\tcontinue\n\tif milestone_version == current_version:\n\t\tsys.exit(not milestone.update(state=\"closed\"))\n",
+        "doc-source/conf.py": "#!/usr/bin/env python3\n\n# This file is managed by 'repo_helper'. Don't edit it directly.\n\n# stdlib\nimport os\nimport re\nimport sys\n\n# 3rd party\nfrom sphinx_pyproject import SphinxConfig\n\nsys.path.append('.')\n\nconfig = SphinxConfig(globalns=globals())\nproject = config[\"project\"]\nauthor = config[\"author\"]\ndocumentation_summary = config.description\n\ngithub_url = \"https://github.com/{github_username}/{github_repository}\".format_map(config)\n\nrst_prolog = f\"\"\".. |pkgname| replace:: sphinx-pyproject\n.. |pkgname2| replace:: ``sphinx-pyproject``\n.. |browse_github| replace:: `Browse the GitHub Repository <{github_url}>`__\n\"\"\"\n\nslug = re.sub(r'\\W+', '-', project.lower())\nrelease = version = config.version\n\nsphinx_builder = os.environ.get(\"SPHINX_BUILDER\", \"html\").lower()\ntodo_include_todos = int(os.environ.get(\"SHOW_TODOS\", 0)) and sphinx_builder != \"latex\"\n\nintersphinx_mapping = {\n\t\t\"python\": (\"https://docs.python.org/3/\", None),\n\t\t\"sphinx\": (\"https://www.sphinx-doc.org/en/stable/\", None),\n\t\t\"sphinx-toolbox\": (\"https://sphinx-toolbox.readthedocs.io/en/latest\", None),\n\t\t}\n\nhtml_theme_options = {\"logo_only\": False}\n\nhtml_context = {\n\t\t\"display_github\": True,\n\t\t\"github_user\": \"sphinx-toolbox\",\n\t\t\"github_repo\": \"sphinx-pyproject\",\n\t\t\"github_version\": \"master\",\n\t\t\"conf_py_path\": \"/doc-source/\",\n\t\t}\nhtmlhelp_basename = slug\n\nlatex_documents = [(\"index\", f'{slug}.tex', project, author, \"manual\")]\nman_pages = [(\"index\", slug, project, [author], 1)]\ntexinfo_documents = [(\"index\", slug, project, author, slug, project, \"Miscellaneous\")]\n\ntoctree_plus_types = set(config[\"toctree_plus_types\"])\n\nautodoc_default_options = {\n\t\t\"members\": None,  # Include all members (methods).\n\t\t\"special-members\": None,\n\t\t\"autosummary\": None,\n\t\t\"show-inheritance\": None,\n\t\t\"exclude-members\": ','.join(config[\"autodoc_exclude_members\"]),\n\t\t}\n\nlatex_elements = {\n\t\t\"printindex\": \"\\\\begin{flushleft}\\n\\\\printindex\\n\\\\end{flushleft}\",\n\t\t\"tableofcontents\": \"\\\\pdfbookmark[0]{\\\\contentsname}{toc}\\\\sphinxtableofcontents\",\n\t\t}\n\n\n# Fix for pathlib issue with sphinxemoji on Python 3.9 and Sphinx 4.x\ndef copy_asset_files(app, exc):\n\t# 3rd party\n\tfrom domdf_python_tools.compat import importlib_resources\n\tfrom sphinx.util.fileutil import copy_asset\n\n\tif exc:\n\t\treturn\n\n\tasset_files = [\"twemoji.js\", \"twemoji.css\"]\n\tfor path in asset_files:\n\t\tpath_str = os.fspath(importlib_resources.files(\"sphinxemoji\") / path)\n\t\tcopy_asset(path_str, os.path.join(app.outdir, \"_static\"))\n\n\ndef setup(app):\n\t# 3rd party\n\tfrom sphinx_toolbox.latex import better_header_layout\n\tfrom sphinxemoji import sphinxemoji\n\n\tapp.connect(\"config-inited\", lambda app, config: better_header_layout(config))\n\tapp.connect(\"build-finished\", copy_asset_files)\n\tapp.add_js_file(\"https://unpkg.com/twemoji@latest/dist/twemoji.min.js\")\n\tapp.add_js_file(\"twemoji.js\")\n\tapp.add_css_file(\"twemoji.css\")\n\tapp.add_transform(sphinxemoji.EmojiSubstitutions)\n\n\nneedspace_amount = r'5\\baselineskip'\n",
+        "sphinx_pyproject/__init__.py": "#!/usr/bin/env python3\n#\n#  __init__.py\n\"\"\"\nMove some of your Sphinx configuration into ``pyproject.toml``.\n\"\"\"\n#\n#  Copyright © 2021 Dominic Davis-Foster <dominic@davis-foster.co.uk>\n#\n#  Permission is hereby granted, free of charge, to any person obtaining a copy\n#  of this software and associated documentation files (the \"Software\"), to deal\n#  in the Software without restriction, including without limitation the rights\n#  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell\n#  copies of the Software, and to permit persons to whom the Software is\n#  furnished to do so, subject to the following conditions:\n#\n#  The above copyright notice and this permission notice shall be included in all\n#  copies or substantial portions of the Software.\n#\n#  THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\n#  EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\n#  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\n#  IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,\n#  DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR\n#  OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE\n#  OR OTHER DEALINGS IN THE SOFTWARE.\n#\n\n# stdlib\nimport re\nfrom typing import Any, Dict, Iterator, List, Mapping, MutableMapping, Optional\n\n# 3rd party\nimport dom_toml\nfrom dom_toml.decoder import TomlPureDecoder\nfrom dom_toml.parser import TOML_TYPES, AbstractConfigParser, BadConfigError\nfrom domdf_python_tools.paths import PathPlus\nfrom domdf_python_tools.typing import PathLike\nfrom domdf_python_tools.words import word_join\n\n__author__: str = \"Dominic Davis-Foster\"\n__copyright__: str = \"2021 Dominic Davis-Foster\"\n__license__: str = \"MIT License\"\n__version__: str = \"0.3.0\"\n__email__: str = \"dominic@davis-foster.co.uk\"\n\n__all__ = [\"SphinxConfig\", \"ProjectParser\", \"PoetryProjectParser\"]\n\n\nclass SphinxConfig(Mapping[str, Any]):\n\t\"\"\"\n\tRead the Sphinx configuration from ``pyproject.toml``.\n\n\t:param pyproject_file: The path to the ``pyproject.toml`` file.\n\t:param globalns: The global namespace of the ``conf.py`` file.\n\t\tThe variables parsed from the ``[tool.sphinx-pyproject]`` table will be added to this namespace.\n\t\tBy default, or if explicitly :py:obj:`None`, this does not happen.\n\t:no-default globalns:\n\t:param style: Either ``pep621`` (default), or ``poetry`` to read configuration from the ``[tool.poetry]`` table.\n\t:no-default style:\n\t:param config_overrides: Custom configuration overrides.\n\t\tThis parameter can be used to dynamically update values from ``pyproject.toml``.\n\t\tThis can be used to patch dynamic values like ``version``.\n\t\tBy default, or if explicitly :py:obj:`None`, no config updates are performed.\n\t:no-default config_overrides:\n\n\t.. versionchanged:: 0.2.0  Added the ``style`` keyword argument.\n\t.. versionchanged:: 0.3.0  Added the ``config_overrides`` keyword argument.\n\n\t.. autosummary-widths:: 1/4\n\t\"\"\"\n\n\tname: str\n\t\"\"\"\n\tThe value of the :pep621:`project.name <name>` key in the :pep:`621` metadata.\n\n\tUnderscores are replaced by dashes but :pep:`508` normalization is *not* applied.\n\n\tThe recommendation is to assign this to the\n\t`project <https://www.sphinx-doc.org/en/master/usage/configuration.html#confval-project>`_\n\tvariable in ``conf.py``:\n\n\t.. code-block:: python\n\n\t\tfrom sphinx_pyproject import SphinxConfig\n\n\t\tconfig = SphinxConfig()\n\t\tproject = config.name\n\t\"\"\"\n\n\tversion: str\n\t\"\"\"\n\tThe value of the :pep621:`project.version <version>` key in the :pep:`621` metadata.\n\n\tConverted to a string if the value was a number in the ``pyproject.toml`` file.\n\t\"\"\"\n\n\tdescription: str\n\t\"\"\"\n\tThe value of the :pep621:`project.description <description>` key in the :pep:`621` metadata.\n\t\"\"\"\n\n\tauthor: str\n\t\"\"\"\n\tA string giving the names of the authors.\n\n\tThis is parsed from the :pep621:`project.authors <authors>` key in the :pep:`621` metadata,\n\tor the :pep621:`project.maintainers <maintainers>` key as a fallback.\n\n\tThe names are joined together, e.g.:\n\n\t.. code-block:: TOML\n\n\t\t# pyproject.toml\n\n\t\t[[project.authors]]\n\t\tname = \"Dominic Davis-Foster\"\n\n\t\t[[project.authors]]\n\t\tname = \"Joe Bloggs\"\n\n\t\t[[project.authors]]\n\t\tname = \"Jane Doe\"\n\n\t.. code-block:: python\n\n\t\t>>> SphinxConfig(\"pyproject.toml\").author\n\t\t'Dominic Davis-Foster, Joe Bloggs and Jane Doe'\n\t\"\"\"\n\n\tdef __init__(\n\t\t\tself,\n\t\t\tpyproject_file: PathLike = \"../pyproject.toml\",\n\t\t\t*,\n\t\t\tglobalns: Optional[MutableMapping] = None,\n\t\t\tstyle: str = \"pep621\",\n\t\t\tconfig_overrides: Optional[MutableMapping] = None,\n\t\t\t):\n\n\t\tpyproject_file = PathPlus(pyproject_file).abspath()\n\t\tconfig = dom_toml.load(pyproject_file, decoder=TomlPureDecoder)\n\n\t\tparser_cls = project_parser_styles.get(style)\n\t\tif parser_cls is None:\n\t\t\tstyles = \", \".join(project_parser_styles)\n\t\t\traise ValueError(f\"'style' argument must be one of: {styles}\")\n\n\t\tnamespace = parser_cls.get_namespace(pyproject_file, config)\n\t\tpep621_config = parser_cls().parse(namespace)\n\n\t\tfor key, value in (config_overrides or {}).items():\n\t\t\tpep621_config[key] = value\n\n\t\tfor key in (\"name\", \"version\", \"description\"):\n\t\t\tif key not in pep621_config:\n\t\t\t\traise BadConfigError(\n\t\t\t\t\t\tf\"Either {key!r} was not declared in the 'project' table \"\n\t\t\t\t\t\tf\"or it was marked as 'dynamic', which is unsupported by 'sphinx-pyproject'.\"\n\t\t\t\t\t\t)\n\n\t\tif \"author\" not in pep621_config:\n\t\t\traise BadConfigError(\n\t\t\t\t\tf\"Either 'authors/maintainers' was not declared in the 'project' table \"\n\t\t\t\t\tf\"or it was marked as 'dynamic', which is unsupported by 'sphinx-pyproject'.\"\n\t\t\t\t\t)\n\n\t\tself.name = pep621_config[\"name\"]\n\t\tself.version = pep621_config[\"version\"]\n\t\tself.description = pep621_config[\"description\"]\n\t\tself.author = pep621_config[\"author\"]\n\n\t\tself._freeform = config.get(\"tool\", {}).get(\"sphinx-pyproject\", {})\n\n\t\tif globalns is not None:\n\t\t\tglobalns.update(pep621_config)\n\t\t\tglobalns.update(self._freeform)\n\n\tdef __getitem__(self, item: str) -> Any:\n\t\t\"\"\"\n\t\tReturns the value of the given key in the  ``tool.sphinx-pyproject`` table.\n\n\t\t:param item:\n\t\t\"\"\"\n\n\t\treturn self._freeform[item]\n\n\tdef __len__(self) -> int:\n\t\t\"\"\"\n\t\tReturns the number of keys in the ``tool.sphinx-pyproject`` table.\n\t\t\"\"\"\n\n\t\treturn len(self._freeform)\n\n\tdef __iter__(self) -> Iterator[str]:\n\t\t\"\"\"\n\t\tReturns an iterator over the keys in the ``tool.sphinx-pyproject`` table.\n\t\t\"\"\"\n\n\t\tyield from self._freeform\n\n\nclass ProjectParser(AbstractConfigParser):\n\t\"\"\"\n\tParser for :pep:`621` metadata from ``pyproject.toml``.\n\n\t.. autosummary-widths:: 7/16\n\t\"\"\"\n\n\t@staticmethod\n\tdef get_namespace(filename: PathPlus, config: Dict[str, TOML_TYPES]) -> Dict[str, TOML_TYPES]:\n\t\t\"\"\"\n\t\tReturns the ``[project]`` table in a ``project.toml`` file.\n\n\t\t:param filename: The filename the TOML data was read from. Used in error messages.\n\t\t:param config: The data from the TOML file.\n\n\t\t.. versionadded:: 0.2.0\n\t\t\"\"\"\n\n\t\tif \"project\" not in config:\n\t\t\traise BadConfigError(f\"No 'project' table found in {filename.as_posix()}\")\n\n\t\treturn config[\"project\"]\n\n\tdef parse_name(self, config: Dict[str, TOML_TYPES]) -> str:\n\t\t\"\"\"\n\t\tParse the :pep621:`name` key.\n\n\t\t:param config: The unparsed TOML config for the ``[project]`` table.\n\t\t\"\"\"\n\n\t\tname = config[\"name\"]\n\t\tself.assert_type(name, str, [\"project\", \"name\"])\n\t\treturn str(name).replace('_', '-')\n\n\tdef parse_version(self, config: Dict[str, TOML_TYPES]) -> str:\n\t\t\"\"\"\n\t\tParse the :pep621:`version` key.\n\n\t\t:param config: The unparsed TOML config for the ``[project]`` table.\n\t\t\"\"\"\n\n\t\tversion = config[\"version\"]\n\t\tself.assert_type(version, (str, int), [\"project\", \"version\"])\n\t\treturn str(version)\n\n\tdef parse_description(self, config: Dict[str, TOML_TYPES]) -> str:\n\t\t\"\"\"\n\t\tParse the :pep621:`description` key.\n\n\t\t:param config: The unparsed TOML config for the ``[project]`` table.\n\t\t\"\"\"\n\n\t\tdescription = config[\"description\"]\n\t\tself.assert_type(description, str, [\"project\", \"description\"])\n\t\treturn description\n\n\t@staticmethod\n\tdef parse_author(config: Dict[str, TOML_TYPES]) -> str:\n\t\t\"\"\"\n\t\tParse the :pep621:`authors/maintainers` key.\n\n\t\t:param config: The unparsed TOML config for the ``[project]`` table.\n\t\t\"\"\"\n\n\t\tall_authors: List[Optional[str]] = []\n\n\t\tfor idx, author in enumerate(config[\"author\"]):\n\t\t\tname = author.get(\"name\", None)\n\n\t\t\tif name is not None and ',' in name:\n\t\t\t\traise BadConfigError(f\"The 'project.authors[{idx}].name' key cannot contain commas.\")\n\n\t\t\tall_authors.append(name)\n\n\t\tall_authors = list(filter(bool, all_authors))\n\n\t\tif not all_authors:\n\t\t\traise BadConfigError(f\"The 'project.authors' key cannot be empty.\")\n\n\t\treturn word_join(all_authors)  # type: ignore\n\n\t@property\n\tdef keys(self) -> List[str]:\n\t\t\"\"\"\n\t\tThe keys to parse from the TOML file.\n\t\t\"\"\"\n\n\t\treturn [\n\t\t\t\t\"name\",\n\t\t\t\t\"version\",\n\t\t\t\t\"description\",\n\t\t\t\t\"author\",\n\t\t\t\t]\n\n\tdef parse(\n\t\t\tself,\n\t\t\tconfig: Dict[str, TOML_TYPES],\n\t\t\tset_defaults: bool = False,\n\t\t\t) -> Dict[str, TOML_TYPES]:\n\t\t\"\"\"\n\t\tParse the TOML configuration.\n\n\t\t:param config:\n\t\t:param set_defaults: Has no effect in this class.\n\t\t\"\"\"\n\n\t\tif \"authors\" in config:\n\t\t\tconfig[\"author\"] = config.pop(\"authors\")\n\t\telif \"maintainers\" in config:\n\t\t\tconfig[\"author\"] = config.pop(\"maintainers\")\n\n\t\treturn super().parse(config)\n\n\nclass PoetryProjectParser(ProjectParser):\n\t\"\"\"\n\tParser for poetry metadata from ``pyproject.toml``.\n\n\t.. versionadded:: 0.2.0\n\t\"\"\"\n\n\t@staticmethod\n\tdef get_namespace(filename: PathPlus, config: Dict[str, TOML_TYPES]) -> Dict[str, TOML_TYPES]:\n\t\t\"\"\"\n\t\tReturns the ``[tool.poetry]`` table in a ``project.toml`` file.\n\n\t\t:param filename: The filename the TOML data was read from. Used in error messages.\n\t\t:param config: The data from the TOML file.\n\t\t\"\"\"\n\n\t\tresult = config.get(\"tool\", {}).get(\"poetry\")\n\t\tif result is None:\n\t\t\traise BadConfigError(f\"No 'tool.poetry' table found in {filename.as_posix()}\")\n\n\t\treturn result\n\n\t@staticmethod\n\tdef parse_author(config: Dict[str, TOML_TYPES]) -> str:\n\t\t\"\"\"\n\t\tParse poetry's authors key.\n\n\t\t:param config: The unparsed TOML config for the ``[tool.poetry]`` table.\n\t\t\"\"\"\n\n\t\tpep621_style_authors: List[Dict[str, str]] = []\n\n\t\tfor author in config[\"author\"]:\n\t\t\tmatch = re.match(r\"(?P<name>.*)<(?P<email>.*)>\", author)\n\t\t\tif match:\n\t\t\t\tname = match.group(\"name\").strip()\n\t\t\t\temail = match.group(\"email\").strip()\n\t\t\t\tpep621_style_authors.append({\"name\": name, \"email\": email})\n\n\t\treturn ProjectParser.parse_author({\"author\": pep621_style_authors})\n\n\nproject_parser_styles = {\n\t\t\"pep621\": ProjectParser,\n\t\t\"poetry\": PoetryProjectParser,\n\t\t}\n",
+        "tests/__init__.py": "",
+        "tests/conftest.py": "pytest_plugins = (\"coincidence\", )\n",
+        "tests/test_sphinx_pyproject.py": "# stdlib\nimport textwrap\nfrom typing import Any, Dict\n\n# 3rd party\nimport pytest\nfrom coincidence.regressions import AdvancedDataRegressionFixture\nfrom dom_toml.parser import BadConfigError\nfrom domdf_python_tools.paths import PathPlus\n\n# this package\nfrom sphinx_pyproject import SphinxConfig, __version__\n\nroot_dir = PathPlus(__file__).parent.parent\n\n\ndef test_parse_our_config(advanced_data_regression: AdvancedDataRegressionFixture):\n\tglobalns: Dict[str, Any] = {}\n\n\tconfig = SphinxConfig(root_dir / \"pyproject.toml\", globalns=globalns)\n\n\tassert config.name == \"sphinx-pyproject\"\n\tassert config.author == \"Dominic Davis-Foster\"\n\tassert config.version == __version__\n\tassert config.description == \"Move some of your Sphinx configuration into pyproject.toml\"\n\n\tassert config[\"language\"] == \"en\"\n\tassert config[\"package_root\"] == \"sphinx_pyproject\"\n\tassert config[\"github_repository\"] == \"sphinx-pyproject\"\n\t# assert config[\"sphinxemoji_style\"] == \"twemoji\"\n\tassert config[\"templates_path\"] == [\"_templates\"]\n\tassert config[\"add_module_names\"] is False\n\tassert \"html_theme_options\" not in config\n\n\tadvanced_data_regression.check(globalns)\n\n\nMINIMUM = \"\"\"\\\n[project]\nname = 'foo'\nversion = '1.2.3'\ndescription = 'Description'\n\n[[project.authors]]\nname = \"Dominic Davis-Foster\"\n\"\"\"\n\nMAINTAINERS = \"\"\"\\\n[project]\nname = 'foo'\nversion = '1.2.3'\ndescription = 'Description'\n\n[[project.maintainers]]\nname = \"Dominic Davis-Foster\"\n\"\"\"\n\nMULTIPLE_KEYS = f\"\"\"\\\n{MINIMUM}\n[tool.sphinx-pyproject]\nhtml_show_sourcelink = true\nlanguage = 'en'\nextensions = ['sphinx-toolbox']\ngithub_repository = 'repo'\n\"\"\"\n\n\n@pytest.mark.parametrize(\n\t\t\"config, size\",\n\t\t[\n\t\t\t\tpytest.param(MINIMUM, 0, id=\"minimum\"),\n\t\t\t\tpytest.param(MAINTAINERS, 0, id=\"maintainers\"),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\tf\"{MINIMUM}\\n[tool.sphinx-pyproject]\\ngithub_username = 'username'\",\n\t\t\t\t\t\t1,\n\t\t\t\t\t\tid=\"github_username\"\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\tf\"{MINIMUM}\\n[tool.sphinx-pyproject]\\ngithub_repository = 'repo'\",\n\t\t\t\t\t\t1,\n\t\t\t\t\t\tid=\"github_repository\"\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(f\"{MINIMUM}\\n[tool.sphinx-pyproject]\\nlanguage = 'en'\", 1, id=\"language\"),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\tf\"{MINIMUM}\\n[tool.sphinx-pyproject]\\nextensions = ['sphinx-toolbox']\", 1, id=\"extensions\"\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\tf\"{MINIMUM}\\n[tool.sphinx-pyproject]\\nhtml_show_sourcelink = true\",\n\t\t\t\t\t\t1,\n\t\t\t\t\t\tid=\"html_show_sourcelink\"\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(MULTIPLE_KEYS, 4, id=\"multiple_keys\"),\n\t\t\t\t]\n\t\t)\ndef test_parse_config(\n\t\ttmp_pathplus: PathPlus,\n\t\tconfig: str,\n\t\tsize: int,\n\t\tadvanced_data_regression: AdvancedDataRegressionFixture,\n\t\t):\n\t(tmp_pathplus / \"pyproject.toml\").write_text(config)\n\n\tloaded_config = SphinxConfig(tmp_pathplus / \"pyproject.toml\")\n\tadvanced_data_regression.check(loaded_config)\n\tassert len(loaded_config) == size\n\n\ndef test_empty_config(tmp_pathplus: PathPlus):\n\t(tmp_pathplus / \"pyproject.toml\").touch()\n\n\twith pytest.raises(BadConfigError, match=\"No 'project' table found in .*\"):\n\t\tSphinxConfig(tmp_pathplus / \"pyproject.toml\")\n\n\ndef test_empty_authors(tmp_pathplus: PathPlus):\n\tminimum = \"[project]\\nname = 'foo'\\nversion = '1.2.3'\\ndescription = 'Description'\"\n\n\t(tmp_pathplus / \"pyproject.toml\").write_text(f\"{minimum}\\n[[project.authors]]\\nemail = 'bob@example.com'\")\n\n\twith pytest.raises(BadConfigError, match=\"The 'project.authors' key cannot be empty.\"):\n\t\tSphinxConfig(tmp_pathplus / \"pyproject.toml\")\n\n\ndef test_authors_commas(tmp_pathplus: PathPlus):\n\tminimum = \"[project]\\nname = 'foo'\\nversion = '1.2.3'\\ndescription = 'Description'\"\n\n\t(tmp_pathplus / \"pyproject.toml\").write_text(f\"{minimum}\\n[[project.authors]]\\nname = 'Bob, Alice and Claire'\")\n\n\twith pytest.raises(BadConfigError, match=r\"The 'project.authors\\[0\\].name' key cannot contain commas.\"):\n\t\tSphinxConfig(tmp_pathplus / \"pyproject.toml\")\n\n\n@pytest.mark.parametrize(\n\t\t\"config\",\n\t\t[\n\t\t\t\tpytest.param(\"[project]\", id=\"empty_project\"),\n\t\t\t\tpytest.param(\"[project]\\n\", id=\"name_only\"),\n\t\t\t\tpytest.param(\"[project]\\nversion = '1.2.3'\", id=\"version_only\"),\n\t\t\t\tpytest.param(\"[project]\\ndescription = 'Description'\", id=\"description_only\"),\n\t\t\t\tpytest.param(\"[project]\\nname = 'foo'\\ndescription = 'Description'\", id=\"name_description\"),\n\t\t\t\tpytest.param(\"[project]\\nname = 'foo'\\nversion = '1.2.3'\", id=\"name_description\"),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"[project]\\nname = 'foo'\\nversion = '1.2.3'\\ndescription = 'Description'\", id=\"no_authors\"\n\t\t\t\t\t\t),\n\t\t\t\t]\n\t\t)\ndef test_missing_keys(tmp_pathplus: PathPlus, config: str):\n\t(tmp_pathplus / \"pyproject.toml\").write_text(config)\n\n\terr = (\n\t\t\t\"Either '.*' was not declared in the 'project' table \"\n\t\t\t\"or it was marked as 'dynamic', which is unsupported by 'sphinx-pyproject'.\"\n\t\t\t)\n\n\twith pytest.raises(BadConfigError, match=err):\n\t\tSphinxConfig(tmp_pathplus / \"pyproject.toml\")\n\n\nPOETRY_AUTHORS = \"\"\"\n[tool.poetry]\nname = 'foo'\nversion = '1.2.3'\ndescription = 'desc'\nauthors = [\"Person <example@email.com>\"]\n\"\"\"\n\nPOETRY_MAINTAINERS = \"\"\"\n[tool.poetry]\nname = 'foo'\nversion = '1.2.3'\ndescription = 'desc'\nmaintainers = [\"Person <example@email.com>\"]\n\"\"\"\n\n\n@pytest.mark.parametrize(\n\t\t\"toml\", [\n\t\t\t\tpytest.param(POETRY_AUTHORS, id=\"authors\"),\n\t\t\t\tpytest.param(POETRY_MAINTAINERS, id=\"maintainers\"),\n\t\t\t\t]\n\t\t)\ndef test_poetry(tmp_pathplus: PathPlus, toml: str):\n\t(tmp_pathplus / \"pyproject.toml\").write_text(toml)\n\n\tconfig = SphinxConfig(tmp_pathplus / \"pyproject.toml\", style=\"poetry\")\n\tassert config.name == \"foo\"\n\tassert config.version == \"1.2.3\"\n\tassert config.author == \"Person\"\n\tassert config.description == \"desc\"\n\n\ndef test_poetry_missing_heading(tmp_pathplus: PathPlus):\n\ttoml = textwrap.dedent(\"\"\"\n\t\t[other.table]\n\t\tname = 'foo'\n\t\t\"\"\")\n\n\t(tmp_pathplus / \"pyproject.toml\").write_text(toml)\n\n\terr = \"No 'tool.poetry' table found in\"\n\twith pytest.raises(BadConfigError, match=err):\n\t\tSphinxConfig(tmp_pathplus / \"pyproject.toml\", style=\"poetry\")\n\n\ndef test_invalid_style(tmp_pathplus: PathPlus):\n\t(tmp_pathplus / \"pyproject.toml\").write_text('')\n\n\terr = \"'style' argument must be one of: pep621, poetry\"\n\twith pytest.raises(ValueError, match=err):\n\t\tSphinxConfig(tmp_pathplus / \"pyproject.toml\", style=\"other\")\n\n\ndef test_config_overrides(tmp_pathplus: PathPlus):\n\t(tmp_pathplus / \"pyproject.toml\").write_text(MINIMUM)\n\tconfig_overrides: Dict[str, Any] = {\"version\": \"3.2.1\"}\n\n\tconfig = SphinxConfig(tmp_pathplus / \"pyproject.toml\", config_overrides=config_overrides)\n\n\tassert config.name == \"foo\"\n\tassert config.author == \"Dominic Davis-Foster\"\n\tassert config.version == \"3.2.1\"\n\tassert config.description == \"Description\"\n"
+      }
+    },
+    "head": {
+      "files": {
+        ".github/milestones.py": "#!/usr/bin/env python\n\n# stdlib\nimport os\nimport sys\n\n# 3rd party\nfrom github3 import GitHub\nfrom github3.repos import Repository\nfrom packaging.version import InvalidVersion, Version\n\nlatest_tag = os.environ[\"GITHUB_REF_NAME\"]\n\ntry:\n\tcurrent_version = Version(latest_tag)\nexcept InvalidVersion:\n\tsys.exit()\n\ngh: GitHub = GitHub(token=os.environ[\"GITHUB_TOKEN\"])\nrepo: Repository = gh.repository(*os.environ[\"GITHUB_REPOSITORY\"].split('/', 1))\n\nfor milestone in repo.milestones(state=\"open\"):\n\ttry:\n\t\tmilestone_version = Version(milestone.title)\n\texcept InvalidVersion:\n\t\tcontinue\n\tif milestone_version == current_version:\n\t\tsys.exit(not milestone.update(state=\"closed\"))\n",
+        "doc-source/conf.py": "#!/usr/bin/env python3\n\n# This file is managed by 'repo_helper'. Don't edit it directly.\n\n# stdlib\nimport os\nimport re\nimport sys\n\n# 3rd party\nfrom sphinx_pyproject import SphinxConfig\n\nsys.path.append('.')\n\nconfig = SphinxConfig(globalns=globals())\nproject = config[\"project\"]\nauthor = config[\"author\"]\ndocumentation_summary = config.description\n\ngithub_url = \"https://github.com/{github_username}/{github_repository}\".format_map(config)\n\nrst_prolog = f\"\"\".. |pkgname| replace:: sphinx-pyproject\n.. |pkgname2| replace:: ``sphinx-pyproject``\n.. |browse_github| replace:: `Browse the GitHub Repository <{github_url}>`__\n\"\"\"\n\nslug = re.sub(r'\\W+', '-', project.lower())\nrelease = version = config.version\n\nsphinx_builder = os.environ.get(\"SPHINX_BUILDER\", \"html\").lower()\ntodo_include_todos = int(os.environ.get(\"SHOW_TODOS\", 0)) and sphinx_builder != \"latex\"\n\nintersphinx_mapping = {\n\t\t\"python\": (\"https://docs.python.org/3/\", None),\n\t\t\"sphinx\": (\"https://www.sphinx-doc.org/en/stable/\", None),\n\t\t\"sphinx-toolbox\": (\"https://sphinx-toolbox.readthedocs.io/en/latest\", None),\n\t\t}\n\nhtml_theme_options = {\"logo_only\": False}\n\nhtml_context = {\n\t\t\"display_github\": True,\n\t\t\"github_user\": \"sphinx-toolbox\",\n\t\t\"github_repo\": \"sphinx-pyproject\",\n\t\t\"github_version\": \"master\",\n\t\t\"conf_py_path\": \"/doc-source/\",\n\t\t}\nhtmlhelp_basename = slug\n\nlatex_documents = [(\"index\", f'{slug}.tex', project, author, \"manual\")]\nman_pages = [(\"index\", slug, project, [author], 1)]\ntexinfo_documents = [(\"index\", slug, project, author, slug, project, \"Miscellaneous\")]\n\ntoctree_plus_types = set(config[\"toctree_plus_types\"])\n\nautodoc_default_options = {\n\t\t\"members\": None,  # Include all members (methods).\n\t\t\"special-members\": None,\n\t\t\"autosummary\": None,\n\t\t\"show-inheritance\": None,\n\t\t\"exclude-members\": ','.join(config[\"autodoc_exclude_members\"]),\n\t\t}\n\nlatex_elements = {\n\t\t\"printindex\": \"\\\\begin{flushleft}\\n\\\\printindex\\n\\\\end{flushleft}\",\n\t\t\"tableofcontents\": \"\\\\pdfbookmark[0]{\\\\contentsname}{toc}\\\\sphinxtableofcontents\",\n\t\t}\n\n\n# Fix for pathlib issue with sphinxemoji on Python 3.9 and Sphinx 4.x\ndef copy_asset_files(app, exc):\n\t# 3rd party\n\tfrom domdf_python_tools.compat import importlib_resources\n\tfrom sphinx.util.fileutil import copy_asset\n\n\tif exc:\n\t\treturn\n\n\tasset_files = [\"twemoji.js\", \"twemoji.css\"]\n\tfor path in asset_files:\n\t\tpath_str = os.fspath(importlib_resources.files(\"sphinxemoji\") / path)\n\t\tcopy_asset(path_str, os.path.join(app.outdir, \"_static\"))\n\n\ndef setup(app):\n\t# 3rd party\n\tfrom sphinx_toolbox.latex import better_header_layout\n\tfrom sphinxemoji import sphinxemoji\n\n\tapp.connect(\"config-inited\", lambda app, config: better_header_layout(config))\n\tapp.connect(\"build-finished\", copy_asset_files)\n\tapp.add_js_file(\"https://unpkg.com/twemoji@latest/dist/twemoji.min.js\")\n\tapp.add_js_file(\"twemoji.js\")\n\tapp.add_css_file(\"twemoji.css\")\n\tapp.add_transform(sphinxemoji.EmojiSubstitutions)\n\n\nneedspace_amount = r'5\\baselineskip'\n",
+        "sphinx_pyproject/__init__.py": "#!/usr/bin/env python3\n#\n#  __init__.py\n\"\"\"\nMove some of your Sphinx configuration into ``pyproject.toml``.\n\"\"\"\n#\n#  Copyright © 2021 Dominic Davis-Foster <dominic@davis-foster.co.uk>\n#\n#  Permission is hereby granted, free of charge, to any person obtaining a copy\n#  of this software and associated documentation files (the \"Software\"), to deal\n#  in the Software without restriction, including without limitation the rights\n#  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell\n#  copies of the Software, and to permit persons to whom the Software is\n#  furnished to do so, subject to the following conditions:\n#\n#  The above copyright notice and this permission notice shall be included in all\n#  copies or substantial portions of the Software.\n#\n#  THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\n#  EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\n#  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\n#  IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,\n#  DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR\n#  OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE\n#  OR OTHER DEALINGS IN THE SOFTWARE.\n#\n\n# stdlib\nimport re\nfrom typing import Any, Dict, Iterator, List, Mapping, MutableMapping, Optional\n\n# 3rd party\nimport dom_toml\nfrom dom_toml.decoder import TomlPureDecoder\nfrom dom_toml.parser import TOML_TYPES, AbstractConfigParser, BadConfigError\nfrom domdf_python_tools.paths import PathPlus\nfrom domdf_python_tools.typing import PathLike\nfrom domdf_python_tools.words import word_join\n\n__author__: str = \"Dominic Davis-Foster\"\n__copyright__: str = \"2021 Dominic Davis-Foster\"\n__license__: str = \"MIT License\"\n__version__: str = \"0.3.0\"\n__email__: str = \"dominic@davis-foster.co.uk\"\n\n__all__ = [\"SphinxConfig\", \"ProjectParser\", \"PoetryProjectParser\"]\n\n\nclass SphinxConfig(Mapping[str, Any]):\n\t\"\"\"\n\tRead the Sphinx configuration from ``pyproject.toml``.\n\n\t:param pyproject_file: The path to the ``pyproject.toml`` file.\n\t:param globalns: The global namespace of the ``conf.py`` file.\n\t\tThe variables parsed from the ``[tool.sphinx-pyproject]`` table will be added to this namespace.\n\t\tBy default, or if explicitly :py:obj:`None`, this does not happen.\n\t:no-default globalns:\n\t:param style: Either ``pep621`` (default), or ``poetry`` to read configuration from the ``[tool.poetry]`` table.\n\t:no-default style:\n\t:param config_overrides: Custom configuration overrides.\n\t\tThis parameter can be used to dynamically update values from ``pyproject.toml``.\n\t\tThis can be used to patch dynamic values like ``version``.\n\t\tBy default, or if explicitly :py:obj:`None`, no config updates are performed.\n\t:no-default config_overrides:\n\n\t.. versionchanged:: 0.2.0  Added the ``style`` keyword argument.\n\t.. versionchanged:: 0.3.0  Added the ``config_overrides`` keyword argument.\n\n\t.. autosummary-widths:: 1/4\n\t\"\"\"\n\n\tname: str\n\t\"\"\"\n\tThe value of the :pep621:`project.name <name>` key in the :pep:`621` metadata.\n\n\tUnderscores are replaced by dashes but :pep:`508` normalization is *not* applied.\n\n\tThe recommendation is to assign this to the\n\t`project <https://www.sphinx-doc.org/en/master/usage/configuration.html#confval-project>`_\n\tvariable in ``conf.py``:\n\n\t.. code-block:: python\n\n\t\tfrom sphinx_pyproject import SphinxConfig\n\n\t\tconfig = SphinxConfig()\n\t\tproject = config.name\n\t\"\"\"\n\n\tversion: str\n\t\"\"\"\n\tThe value of the :pep621:`project.version <version>` key in the :pep:`621` metadata.\n\n\tConverted to a string if the value was a number in the ``pyproject.toml`` file.\n\t\"\"\"\n\n\tdescription: str\n\t\"\"\"\n\tThe value of the :pep621:`project.description <description>` key in the :pep:`621` metadata.\n\t\"\"\"\n\n\tauthor: str\n\t\"\"\"\n\tA string giving the names of the authors.\n\n\tThis is parsed from the :pep621:`project.authors <authors>` key in the :pep:`621` metadata,\n\tor the :pep621:`project.maintainers <maintainers>` key as a fallback.\n\n\tThe names are joined together, e.g.:\n\n\t.. code-block:: TOML\n\n\t\t# pyproject.toml\n\n\t\t[[project.authors]]\n\t\tname = \"Dominic Davis-Foster\"\n\n\t\t[[project.authors]]\n\t\tname = \"Joe Bloggs\"\n\n\t\t[[project.authors]]\n\t\tname = \"Jane Doe\"\n\n\t.. code-block:: python\n\n\t\t>>> SphinxConfig(\"pyproject.toml\").author\n\t\t'Dominic Davis-Foster, Joe Bloggs and Jane Doe'\n\t\"\"\"\n\n\tdef __init__(\n\t\t\tself,\n\t\t\tpyproject_file: PathLike = \"../pyproject.toml\",\n\t\t\t*,\n\t\t\tglobalns: Optional[MutableMapping] = None,\n\t\t\tstyle: str = \"pep621\",\n\t\t\tconfig_overrides: Optional[MutableMapping] = None,\n\t\t\t):\n\n\t\tpyproject_file = PathPlus(pyproject_file).abspath()\n\t\tconfig = dom_toml.load(pyproject_file, decoder=TomlPureDecoder)\n\n\t\tparser_cls = project_parser_styles.get(style)\n\t\tif parser_cls is None:\n\t\t\tstyles = \", \".join(project_parser_styles)\n\t\t\traise ValueError(f\"'style' argument must be one of: {styles}\")\n\n\t\tnamespace = parser_cls.get_namespace(pyproject_file, config)\n\t\tpep621_config = parser_cls().parse(namespace)\n\n\t\tfor key, value in (config_overrides or {}).items():\n\t\t\tpep621_config[key] = value\n\n\t\tfor key in (\"name\", \"version\", \"description\"):\n\t\t\tif key not in pep621_config:\n\t\t\t\traise BadConfigError(\n\t\t\t\t\t\tf\"Either {key!r} was not declared in the 'project' table \"\n\t\t\t\t\t\t\"or it was marked as 'dynamic', which is unsupported by 'sphinx-pyproject'.\",\n\t\t\t\t\t\t)\n\n\t\tif \"author\" not in pep621_config:\n\t\t\traise BadConfigError(\n\t\t\t\t\t\"Either 'authors/maintainers' was not declared in the 'project' table \"\n\t\t\t\t\t\"or it was marked as 'dynamic', which is unsupported by 'sphinx-pyproject'.\",\n\t\t\t\t\t)\n\n\t\tself.name = pep621_config[\"name\"]\n\t\tself.version = pep621_config[\"version\"]\n\t\tself.description = pep621_config[\"description\"]\n\t\tself.author = pep621_config[\"author\"]\n\n\t\tself._freeform = config.get(\"tool\", {}).get(\"sphinx-pyproject\", {})\n\n\t\tif globalns is not None:\n\t\t\tglobalns.update(pep621_config)\n\t\t\tglobalns.update(self._freeform)\n\n\tdef __getitem__(self, item: str) -> Any:\n\t\t\"\"\"\n\t\tReturns the value of the given key in the  ``tool.sphinx-pyproject`` table.\n\n\t\t:param item:\n\t\t\"\"\"\n\n\t\treturn self._freeform[item]\n\n\tdef __len__(self) -> int:\n\t\t\"\"\"\n\t\tReturns the number of keys in the ``tool.sphinx-pyproject`` table.\n\t\t\"\"\"\n\n\t\treturn len(self._freeform)\n\n\tdef __iter__(self) -> Iterator[str]:\n\t\t\"\"\"\n\t\tReturns an iterator over the keys in the ``tool.sphinx-pyproject`` table.\n\t\t\"\"\"\n\n\t\tyield from self._freeform\n\n\nclass ProjectParser(AbstractConfigParser):\n\t\"\"\"\n\tParser for :pep:`621` metadata from ``pyproject.toml``.\n\n\t.. autosummary-widths:: 7/16\n\t\"\"\"\n\n\t@staticmethod\n\tdef get_namespace(filename: PathPlus, config: Dict[str, TOML_TYPES]) -> Dict[str, TOML_TYPES]:\n\t\t\"\"\"\n\t\tReturns the ``[project]`` table in a ``project.toml`` file.\n\n\t\t:param filename: The filename the TOML data was read from. Used in error messages.\n\t\t:param config: The data from the TOML file.\n\n\t\t.. versionadded:: 0.2.0\n\t\t\"\"\"\n\n\t\tif \"project\" not in config:\n\t\t\traise BadConfigError(f\"No 'project' table found in {filename.as_posix()}\")\n\n\t\treturn config[\"project\"]\n\n\tdef parse_name(self, config: Dict[str, TOML_TYPES]) -> str:\n\t\t\"\"\"\n\t\tParse the :pep621:`name` key.\n\n\t\t:param config: The unparsed TOML config for the ``[project]`` table.\n\t\t\"\"\"\n\n\t\tname = config[\"name\"]\n\t\tself.assert_type(name, str, [\"project\", \"name\"])\n\t\treturn str(name).replace('_', '-')\n\n\tdef parse_version(self, config: Dict[str, TOML_TYPES]) -> str:\n\t\t\"\"\"\n\t\tParse the :pep621:`version` key.\n\n\t\t:param config: The unparsed TOML config for the ``[project]`` table.\n\t\t\"\"\"\n\n\t\tversion = config[\"version\"]\n\t\tself.assert_type(version, (str, int), [\"project\", \"version\"])\n\t\treturn str(version)\n\n\tdef parse_description(self, config: Dict[str, TOML_TYPES]) -> str:\n\t\t\"\"\"\n\t\tParse the :pep621:`description` key.\n\n\t\t:param config: The unparsed TOML config for the ``[project]`` table.\n\t\t\"\"\"\n\n\t\tdescription = config[\"description\"]\n\t\tself.assert_type(description, str, [\"project\", \"description\"])\n\t\treturn description\n\n\t@staticmethod\n\tdef parse_author(config: Dict[str, TOML_TYPES]) -> str:\n\t\t\"\"\"\n\t\tParse the :pep621:`authors/maintainers` key.\n\n\t\t:param config: The unparsed TOML config for the ``[project]`` table.\n\t\t\"\"\"\n\n\t\tall_authors: List[Optional[str]] = []\n\n\t\tfor idx, author in enumerate(config[\"author\"]):\n\t\t\tname = author.get(\"name\", None)\n\n\t\t\tif name is not None and ',' in name:\n\t\t\t\traise BadConfigError(f\"The 'project.authors[{idx}].name' key cannot contain commas.\")\n\n\t\t\tall_authors.append(name)\n\n\t\tall_authors = list(filter(bool, all_authors))\n\n\t\tif not all_authors:\n\t\t\traise BadConfigError(\"The 'project.authors' key cannot be empty.\")\n\n\t\treturn word_join(all_authors)  # type: ignore\n\n\t@property\n\tdef keys(self) -> List[str]:\n\t\t\"\"\"\n\t\tThe keys to parse from the TOML file.\n\t\t\"\"\"\n\n\t\treturn [\n\t\t\t\t\"name\",\n\t\t\t\t\"version\",\n\t\t\t\t\"description\",\n\t\t\t\t\"author\",\n\t\t\t\t]\n\n\tdef parse(\n\t\t\tself,\n\t\t\tconfig: Dict[str, TOML_TYPES],\n\t\t\tset_defaults: bool = False,\n\t\t\t) -> Dict[str, TOML_TYPES]:\n\t\t\"\"\"\n\t\tParse the TOML configuration.\n\n\t\t:param config:\n\t\t:param set_defaults: Has no effect in this class.\n\t\t\"\"\"\n\n\t\tif \"authors\" in config:\n\t\t\tconfig[\"author\"] = config.pop(\"authors\")\n\t\telif \"maintainers\" in config:\n\t\t\tconfig[\"author\"] = config.pop(\"maintainers\")\n\n\t\treturn super().parse(config)\n\n\nclass PoetryProjectParser(ProjectParser):\n\t\"\"\"\n\tParser for poetry metadata from ``pyproject.toml``.\n\n\t.. versionadded:: 0.2.0\n\t\"\"\"\n\n\t@staticmethod\n\tdef get_namespace(filename: PathPlus, config: Dict[str, TOML_TYPES]) -> Dict[str, TOML_TYPES]:\n\t\t\"\"\"\n\t\tReturns the ``[tool.poetry]`` table in a ``project.toml`` file.\n\n\t\t:param filename: The filename the TOML data was read from. Used in error messages.\n\t\t:param config: The data from the TOML file.\n\t\t\"\"\"\n\n\t\tresult = config.get(\"tool\", {}).get(\"poetry\")\n\t\tif result is None:\n\t\t\traise BadConfigError(f\"No 'tool.poetry' table found in {filename.as_posix()}\")\n\n\t\treturn result\n\n\t@staticmethod\n\tdef parse_author(config: Dict[str, TOML_TYPES]) -> str:\n\t\t\"\"\"\n\t\tParse poetry's authors key.\n\n\t\t:param config: The unparsed TOML config for the ``[tool.poetry]`` table.\n\t\t\"\"\"\n\n\t\tpep621_style_authors: List[Dict[str, str]] = []\n\n\t\tfor author in config[\"author\"]:\n\t\t\tmatch = re.match(r\"(?P<name>.*)<(?P<email>.*)>\", author)\n\t\t\tif match:\n\t\t\t\tname = match.group(\"name\").strip()\n\t\t\t\temail = match.group(\"email\").strip()\n\t\t\t\tpep621_style_authors.append({\"name\": name, \"email\": email})\n\n\t\treturn ProjectParser.parse_author({\"author\": pep621_style_authors})\n\n\nproject_parser_styles = {\n\t\t\"pep621\": ProjectParser,\n\t\t\"poetry\": PoetryProjectParser,\n\t\t}\n",
+        "tests/__init__.py": "",
+        "tests/conftest.py": "pytest_plugins = (\"coincidence\", )\n",
+        "tests/test_sphinx_pyproject.py": "# stdlib\nimport textwrap\nfrom typing import Any, Dict\n\n# 3rd party\nimport pytest\nfrom coincidence.regressions import AdvancedDataRegressionFixture\nfrom dom_toml.parser import BadConfigError\nfrom domdf_python_tools.paths import PathPlus\n\n# this package\nfrom sphinx_pyproject import SphinxConfig, __version__\n\nroot_dir = PathPlus(__file__).parent.parent\n\n\ndef test_parse_our_config(advanced_data_regression: AdvancedDataRegressionFixture):\n\tglobalns: Dict[str, Any] = {}\n\n\tconfig = SphinxConfig(root_dir / \"pyproject.toml\", globalns=globalns)\n\n\tassert config.name == \"sphinx-pyproject\"\n\tassert config.author == \"Dominic Davis-Foster\"\n\tassert config.version == __version__\n\tassert config.description == \"Move some of your Sphinx configuration into pyproject.toml\"\n\n\tassert config[\"language\"] == \"en\"\n\tassert config[\"package_root\"] == \"sphinx_pyproject\"\n\tassert config[\"github_repository\"] == \"sphinx-pyproject\"\n\t# assert config[\"sphinxemoji_style\"] == \"twemoji\"\n\tassert config[\"templates_path\"] == [\"_templates\"]\n\tassert config[\"add_module_names\"] is False\n\tassert \"html_theme_options\" not in config\n\n\tadvanced_data_regression.check(globalns)\n\n\nMINIMUM = \"\"\"\\\n[project]\nname = 'foo'\nversion = '1.2.3'\ndescription = 'Description'\n\n[[project.authors]]\nname = \"Dominic Davis-Foster\"\n\"\"\"\n\nMAINTAINERS = \"\"\"\\\n[project]\nname = 'foo'\nversion = '1.2.3'\ndescription = 'Description'\n\n[[project.maintainers]]\nname = \"Dominic Davis-Foster\"\n\"\"\"\n\nMULTIPLE_KEYS = f\"\"\"\\\n{MINIMUM}\n[tool.sphinx-pyproject]\nhtml_show_sourcelink = true\nlanguage = 'en'\nextensions = ['sphinx-toolbox']\ngithub_repository = 'repo'\n\"\"\"\n\n\n@pytest.mark.parametrize(\n\t\t\"config, size\",\n\t\t[\n\t\t\t\tpytest.param(MINIMUM, 0, id=\"minimum\"),\n\t\t\t\tpytest.param(MAINTAINERS, 0, id=\"maintainers\"),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\tf\"{MINIMUM}\\n[tool.sphinx-pyproject]\\ngithub_username = 'username'\",\n\t\t\t\t\t\t1,\n\t\t\t\t\t\tid=\"github_username\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\tf\"{MINIMUM}\\n[tool.sphinx-pyproject]\\ngithub_repository = 'repo'\",\n\t\t\t\t\t\t1,\n\t\t\t\t\t\tid=\"github_repository\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(f\"{MINIMUM}\\n[tool.sphinx-pyproject]\\nlanguage = 'en'\", 1, id=\"language\"),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\tf\"{MINIMUM}\\n[tool.sphinx-pyproject]\\nextensions = ['sphinx-toolbox']\",\n\t\t\t\t\t\t1,\n\t\t\t\t\t\tid=\"extensions\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\tf\"{MINIMUM}\\n[tool.sphinx-pyproject]\\nhtml_show_sourcelink = true\",\n\t\t\t\t\t\t1,\n\t\t\t\t\t\tid=\"html_show_sourcelink\",\n\t\t\t\t\t\t),\n\t\t\t\tpytest.param(MULTIPLE_KEYS, 4, id=\"multiple_keys\"),\n\t\t\t\t],\n\t\t)\ndef test_parse_config(\n\t\ttmp_pathplus: PathPlus,\n\t\tconfig: str,\n\t\tsize: int,\n\t\tadvanced_data_regression: AdvancedDataRegressionFixture,\n\t\t):\n\t(tmp_pathplus / \"pyproject.toml\").write_text(config)\n\n\tloaded_config = SphinxConfig(tmp_pathplus / \"pyproject.toml\")\n\tadvanced_data_regression.check(loaded_config)\n\tassert len(loaded_config) == size\n\n\ndef test_empty_config(tmp_pathplus: PathPlus):\n\t(tmp_pathplus / \"pyproject.toml\").touch()\n\n\twith pytest.raises(BadConfigError, match=\"No 'project' table found in .*\"):\n\t\tSphinxConfig(tmp_pathplus / \"pyproject.toml\")\n\n\ndef test_empty_authors(tmp_pathplus: PathPlus):\n\tminimum = \"[project]\\nname = 'foo'\\nversion = '1.2.3'\\ndescription = 'Description'\"\n\n\t(tmp_pathplus / \"pyproject.toml\").write_text(f\"{minimum}\\n[[project.authors]]\\nemail = 'bob@example.com'\")\n\n\twith pytest.raises(BadConfigError, match=\"The 'project.authors' key cannot be empty.\"):\n\t\tSphinxConfig(tmp_pathplus / \"pyproject.toml\")\n\n\ndef test_authors_commas(tmp_pathplus: PathPlus):\n\tminimum = \"[project]\\nname = 'foo'\\nversion = '1.2.3'\\ndescription = 'Description'\"\n\n\t(tmp_pathplus / \"pyproject.toml\").write_text(f\"{minimum}\\n[[project.authors]]\\nname = 'Bob, Alice and Claire'\")\n\n\twith pytest.raises(BadConfigError, match=r\"The 'project.authors\\[0\\].name' key cannot contain commas.\"):\n\t\tSphinxConfig(tmp_pathplus / \"pyproject.toml\")\n\n\n@pytest.mark.parametrize(\n\t\t\"config\",\n\t\t[\n\t\t\t\tpytest.param(\"[project]\", id=\"empty_project\"),\n\t\t\t\tpytest.param(\"[project]\\n\", id=\"name_only\"),\n\t\t\t\tpytest.param(\"[project]\\nversion = '1.2.3'\", id=\"version_only\"),\n\t\t\t\tpytest.param(\"[project]\\ndescription = 'Description'\", id=\"description_only\"),\n\t\t\t\tpytest.param(\"[project]\\nname = 'foo'\\ndescription = 'Description'\", id=\"name_description\"),\n\t\t\t\tpytest.param(\"[project]\\nname = 'foo'\\nversion = '1.2.3'\", id=\"name_description\"),\n\t\t\t\tpytest.param(\n\t\t\t\t\t\t\"[project]\\nname = 'foo'\\nversion = '1.2.3'\\ndescription = 'Description'\",\n\t\t\t\t\t\tid=\"no_authors\",\n\t\t\t\t\t\t),\n\t\t\t\t],\n\t\t)\ndef test_missing_keys(tmp_pathplus: PathPlus, config: str):\n\t(tmp_pathplus / \"pyproject.toml\").write_text(config)\n\n\terr = (\n\t\t\t\"Either '.*' was not declared in the 'project' table \"\n\t\t\t\"or it was marked as 'dynamic', which is unsupported by 'sphinx-pyproject'.\"\n\t\t\t)\n\n\twith pytest.raises(BadConfigError, match=err):\n\t\tSphinxConfig(tmp_pathplus / \"pyproject.toml\")\n\n\nPOETRY_AUTHORS = \"\"\"\n[tool.poetry]\nname = 'foo'\nversion = '1.2.3'\ndescription = 'desc'\nauthors = [\"Person <example@email.com>\"]\n\"\"\"\n\nPOETRY_MAINTAINERS = \"\"\"\n[tool.poetry]\nname = 'foo'\nversion = '1.2.3'\ndescription = 'desc'\nmaintainers = [\"Person <example@email.com>\"]\n\"\"\"\n\n\n@pytest.mark.parametrize(\n\t\t\"toml\",\n\t\t[\n\t\t\t\tpytest.param(POETRY_AUTHORS, id=\"authors\"),\n\t\t\t\tpytest.param(POETRY_MAINTAINERS, id=\"maintainers\"),\n\t\t\t\t],\n\t\t)\ndef test_poetry(tmp_pathplus: PathPlus, toml: str):\n\t(tmp_pathplus / \"pyproject.toml\").write_text(toml)\n\n\tconfig = SphinxConfig(tmp_pathplus / \"pyproject.toml\", style=\"poetry\")\n\tassert config.name == \"foo\"\n\tassert config.version == \"1.2.3\"\n\tassert config.author == \"Person\"\n\tassert config.description == \"desc\"\n\n\ndef test_poetry_missing_heading(tmp_pathplus: PathPlus):\n\ttoml = textwrap.dedent(\"\"\"\n\t\t[other.table]\n\t\tname = 'foo'\n\t\t\"\"\")\n\n\t(tmp_pathplus / \"pyproject.toml\").write_text(toml)\n\n\terr = \"No 'tool.poetry' table found in\"\n\twith pytest.raises(BadConfigError, match=err):\n\t\tSphinxConfig(tmp_pathplus / \"pyproject.toml\", style=\"poetry\")\n\n\ndef test_invalid_style(tmp_pathplus: PathPlus):\n\t(tmp_pathplus / \"pyproject.toml\").write_text('')\n\n\terr = \"'style' argument must be one of: pep621, poetry\"\n\twith pytest.raises(ValueError, match=err):\n\t\tSphinxConfig(tmp_pathplus / \"pyproject.toml\", style=\"other\")\n\n\ndef test_config_overrides(tmp_pathplus: PathPlus):\n\t(tmp_pathplus / \"pyproject.toml\").write_text(MINIMUM)\n\tconfig_overrides: Dict[str, Any] = {\"version\": \"3.2.1\"}\n\n\tconfig = SphinxConfig(tmp_pathplus / \"pyproject.toml\", config_overrides=config_overrides)\n\n\tassert config.name == \"foo\"\n\tassert config.author == \"Dominic Davis-Foster\"\n\tassert config.version == \"3.2.1\"\n\tassert config.description == \"Description\"\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "sphinx-toolbox/sphinx-pyproject",
+  "repository_url": "https://github.com/sphinx-toolbox/sphinx-pyproject",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires = [ \"whey\",]\nbuild-backend = \"whey\"\n\n[project]\nname = \"sphinx-pyproject\"\nversion = \"0.3.0\"\ndescription = \"Move some of your Sphinx configuration into pyproject.toml\"\nreadme = \"README.rst\"\nkeywords = [ \"documentation\", \"pep621\", \"sphinx\", \"toml\",]\ndynamic = [ \"requires-python\", \"classifiers\", \"dependencies\",]\n\n[project.license]\nfile = \"LICENSE\"\n\n[[project.authors]]\nname = \"Dominic Davis-Foster\"\nemail = \"dominic@davis-foster.co.uk\"\n\n[project.urls]\nHomepage = \"https://github.com/sphinx-toolbox/sphinx-pyproject\"\n\"Issue Tracker\" = \"https://github.com/sphinx-toolbox/sphinx-pyproject/issues\"\n\"Source Code\" = \"https://github.com/sphinx-toolbox/sphinx-pyproject\"\nDocumentation = \"https://sphinx-pyproject.readthedocs.io/en/latest\"\n\n[tool.whey]\nbase-classifiers = [\n    \"Development Status :: 4 - Beta\",\n    \"Framework :: Sphinx\",\n    \"Intended Audience :: Developers\",\n    \"Topic :: Documentation\",\n    \"Topic :: Documentation :: Sphinx\",\n    \"Topic :: Software Development :: Documentation\",\n    \"Topic :: Utilities\",\n    \"Typing :: Typed\",\n]\npython-versions = [ \"3.7\", \"3.8\", \"3.9\", \"3.10\", \"3.11\", \"3.12\", \"3.13\",]\npython-implementations = [ \"CPython\", \"PyPy\",]\nplatforms = [ \"Windows\", \"macOS\", \"Linux\",]\nlicense-key = \"MIT\"\npackage = \"sphinx_pyproject\"\n\n[tool.sphinx-pyproject]\ngithub_username = \"sphinx-toolbox\"\ngithub_repository = \"sphinx-pyproject\"\nauthor = \"Dominic Davis-Foster\"\nproject = \"sphinx-pyproject\"\ncopyright = \"2021-2023 Dominic Davis-Foster\"\nlanguage = \"en\"\npackage_root = \"sphinx_pyproject\"\nextensions = [\n    \"sphinx_toolbox\",\n    \"sphinx_toolbox.more_autodoc\",\n    \"sphinx_toolbox.more_autosummary\",\n    \"sphinx_toolbox.documentation_summary\",\n    \"sphinx_toolbox.tweaks.param_dash\",\n    \"sphinxcontrib.toctree_plus\",\n    \"sphinx_toolbox.tweaks.latex_layout\",\n    \"sphinx_toolbox.tweaks.latex_toc\",\n    \"sphinx.ext.intersphinx\",\n    \"sphinx.ext.mathjax\",\n    \"sphinxcontrib.extras_require\",\n    \"sphinx.ext.todo\",\n    \"notfound.extension\",\n    \"sphinx_copybutton\",\n    \"sphinxcontrib.default_values\",\n    \"sphinx_debuginfo\",\n    \"sphinx_licenseinfo\",\n    \"seed_intersphinx_mapping\",\n    \"html_section\",\n    \"sphinx_toolbox.more_autosummary.column_widths\",\n    \"sphinx_toolbox.latex\",\n    \"sphinx_toolbox.latex.succinct_seealso\",\n    \"sphinx_toolbox_experimental.missing_xref\",\n    \"sphinx_toolbox_experimental.changelog\",\n    \"sphinx_packaging.peps\",\n]\ngitstamp_fmt = \"%d %b %Y\"\ntemplates_path = [ \"_templates\",]\nhtml_static_path = [ \"_static\",]\nsource_suffix = \".rst\"\nmaster_doc = \"index\"\nsuppress_warnings = [ \"image.nonlocal_uri\",]\npygments_style = \"default\"\nhtml_theme = \"domdf_sphinx_theme\"\nhtml_theme_path = [ \"../..\",]\nhtml_show_sourcelink = true\ntoctree_plus_types = [\n    \"class\",\n    \"confval\",\n    \"data\",\n    \"directive\",\n    \"enum\",\n    \"exception\",\n    \"flag\",\n    \"function\",\n    \"namedtuple\",\n    \"protocol\",\n    \"role\",\n    \"typeddict\",\n]\nadd_module_names = false\nhide_none_rtype = true\nall_typevars = true\noverloads_location = \"bottom\"\nhtml_codeblock_linenos_style = \"table\"\nautodoc_exclude_members = [\n    \"__dict__\",\n    \"__class__\",\n    \"__dir__\",\n    \"__weakref__\",\n    \"__module__\",\n    \"__annotations__\",\n    \"__orig_bases__\",\n    \"__parameters__\",\n    \"__subclasshook__\",\n    \"__init_subclass__\",\n    \"__attrs_attrs__\",\n    \"__init__\",\n    \"__new__\",\n    \"__getnewargs__\",\n    \"__abstractmethods__\",\n    \"__hash__\",\n]\n\n[tool.mkrecipe]\nconda-channels = [ \"conda-forge\", \"domdfcoding\",]\nextras = \"all\"\n\n[tool.mypy]\npython_version = \"3.9\"\nnamespace_packages = true\ncheck_untyped_defs = true\nwarn_unused_ignores = true\nno_implicit_optional = true\nshow_error_codes = true\n\n[tool.snippet-fmt]\ndirectives = [ \"code-block\",]\n\n[tool.snippet-fmt.languages.python]\nreformat = true\n\n[tool.snippet-fmt.languages.python3]\n\n[tool.snippet-fmt.languages.TOML]\nreformat = true\n\n[tool.snippet-fmt.languages.ini]\n\n[tool.snippet-fmt.languages.json]\n\n[tool.dependency-dash.\"requirements.txt\"]\norder = 10\n\n[tool.dependency-dash.\"tests/requirements.txt\"]\norder = 20\ninclude = false\n\n[tool.dependency-dash.\"doc-source/requirements.txt\"]\norder = 30\ninclude = false\n",
+      "requirements.txt": "dom-toml>=0.3.0\ndomdf-python-tools>=2.7.0\n",
+      "tox.ini": "# This file is managed by 'repo_helper'.\n# You may add new sections, but any changes made to the following sections will be lost:\n#     * tox\n#     * envlists\n#     * testenv\n#     * testenv:.package\n#     * testenv:py313-dev\n#     * testenv:py313\n#     * testenv:py312-dev\n#     * testenv:py312\n#     * testenv:docs\n#     * testenv:build\n#     * testenv:lint\n#     * testenv:perflint\n#     * testenv:mypy\n#     * testenv:pyup\n#     * testenv:coverage\n#     * flake8\n#     * coverage:run\n#     * coverage:report\n#     * check-wheel-contents\n#     * pytest\n\n[tox]\nenvlist =\n    py37\n    py38\n    py39\n    py310\n    py311\n    py312\n    py313\n    pypy37\n    pypy38\n    pypy39\n    mypy\n    build\nskip_missing_interpreters = True\nisolated_build = True\nrequires =\n    pip>=21,!=22.2\n    tox-envlist>=0.2.1\n    tox~=3.0\n    virtualenv!=20.16.0\n\n[envlists]\ntest = py37, py38, py39, py310, py311, py312, py313, pypy37, pypy38, pypy39\nqa = mypy, lint\ncov = py39, coverage\n\n[testenv]\nsetenv =\n    PYTHONDEVMODE=1\n    PIP_DISABLE_PIP_VERSION_CHECK=1\n    SETUPTOOLS_USE_DISTUTILS=stdlib\ndeps = -r{toxinidir}/tests/requirements.txt\ncommands =\n    python --version\n    python -m pytest --cov=sphinx_pyproject -r aR tests/ {posargs}\n\n[testenv:.package]\nsetenv =\n    PYTHONDEVMODE=1\n    PIP_DISABLE_PIP_VERSION_CHECK=1\n\n[testenv:py313]\ndownload = True\nsetenv =\n    PYTHONDEVMODE=1\n    PIP_DISABLE_PIP_VERSION_CHECK=1\n\n[testenv:py312]\ndownload = True\nsetenv =\n    PYTHONDEVMODE=1\n    PIP_DISABLE_PIP_VERSION_CHECK=1\n\n[testenv:docs]\nsetenv = SHOW_TODOS = 1\npassenv = SPHINX_BUILDER\nbasepython = python3.9\nchangedir = {toxinidir}/doc-source\ndeps = -r{toxinidir}/doc-source/requirements.txt\ncommands = sphinx-build -M {env:SPHINX_BUILDER:html} . ./build {posargs}\n\n[testenv:build]\nsetenv =\n    PYTHONDEVMODE=1\n    PIP_DISABLE_PIP_VERSION_CHECK=1\n    PIP_PREFER_BINARY=1\n    UNSAFE_PYO3_SKIP_VERSION_CHECK=1\nskip_install = True\nchangedir = {toxinidir}\ndeps =\n    build[virtualenv]>=0.3.1\n    check-wheel-contents>=0.1.0\n    twine>=3.2.0\n    cryptography<40; implementation_name == \"pypy\" and python_version <= \"3.7\"\ncommands =\n    python -m build --sdist --wheel \"{toxinidir}\"\n    twine check dist/*.tar.gz dist/*.whl\n    check-wheel-contents dist/\n\n[testenv:lint]\nbasepython = python3.9\nchangedir = {toxinidir}\nignore_errors = True\nskip_install = True\ndeps =\n    flake8>=3.8.2,<5\n    flake8-2020>=1.6.0\n    flake8-builtins>=1.5.3\n    flake8-docstrings>=1.5.0\n    flake8-dunder-all>=0.1.1\n    flake8-encodings>=0.1.0\n    flake8-github-actions>=0.1.0\n    flake8-noqa>=1.1.0,<=1.2.2\n    flake8-pyi>=20.10.0,<=22.8.0\n    flake8-pytest-style>=1.3.0,<2\n    flake8-quotes>=3.3.0\n    flake8-slots>=0.1.0\n    flake8-sphinx-links>=0.0.4\n    flake8-strftime>=0.1.1\n    flake8-typing-imports>=1.10.0\n    flake8-params>=0.1.0\n    flake8-commas>=2.1.0\n    git+https://github.com/domdfcoding/restructuredtext-lint.git@fix-deprecations\n    git+https://github.com/domdfcoding/flake8-rst-docstrings-sphinx.git\n    git+https://github.com/domdfcoding/flake8-rst-docstrings.git\n    git+https://github.com/python-formate/flake8-unused-arguments.git@magic-methods\n    git+https://github.com/python-formate/flake8-missing-annotations.git\n    git+https://github.com/domdfcoding/pydocstyle.git@stub-functions\n    pygments>=2.7.1\n    importlib_metadata<4.5.0; python_version<'3.8'\ncommands = python3 -m flake8_rst_docstrings_sphinx sphinx_pyproject tests --allow-toolbox {posargs}\n\n[testenv:perflint]\nbasepython = python3.9\nchangedir = {toxinidir}\nignore_errors = True\nskip_install = True\ndeps = perflint\ncommands = python3 -m perflint sphinx_pyproject {posargs}\n\n[testenv:mypy]\nbasepython = python3.9\nignore_errors = True\nchangedir = {toxinidir}\ndeps =\n    mypy==1.16\n    -r{toxinidir}/tests/requirements.txt\n    -r{toxinidir}/stubs.txt\ncommands = mypy sphinx_pyproject tests {posargs}\n\n[testenv:pyup]\nbasepython = python3.9\nskip_install = True\nignore_errors = True\nchangedir = {toxinidir}\ndeps = pyupgrade-directories\ncommands = pyup_dirs sphinx_pyproject tests --py36-plus --recursive\n\n[testenv:coverage]\nbasepython = python3.9\nskip_install = True\nignore_errors = True\nwhitelist_externals = /bin/bash\npassenv =\n    COV_PYTHON_VERSION\n    COV_PLATFORM\n    COV_PYTHON_IMPLEMENTATION\n    *\nchangedir = {toxinidir}\ndeps =\n    coverage>=5\n    coverage_pyver_pragma>=0.2.1\ncommands =\n    /bin/bash -c \"rm -rf htmlcov\"\n    coverage html\n    /bin/bash -c \"DISPLAY=:0 firefox 'htmlcov/index.html'\"\n\n[flake8]\nmax-line-length = 120\nselect = E111 E112 E113 E121 E122 E125 E127 E128 E129 E131 E133 E201 E202 E203 E211 E222 E223 E224 E225 E225 E226 E227 E228 E231 E241 E242 E251 E261 E262 E265 E271 E272 E303 E304 E306 E402 E502 E703 E711 E712 E713 E714 E721 W291 W292 W293 W391 W504 YTT101 YTT102 YTT103 YTT201 YTT202 YTT203 YTT204 YTT301 YTT302 YTT303 STRFTIME001 STRFTIME002 SXL001  PT001 PT002 PT003 PT006 PT007 PT008 PT009 PT010 PT011 PT012 PT013 PT014 PT015 PT016 PT017 PT018 PT019 PT020 PT021 RST201 RST202 RST203 RST204 RST205 RST206 RST207 RST208 RST210 RST211 RST212 RST213 RST214 RST215 RST216 RST217 RST218 RST219 RST299 RST301 RST302 RST303 RST304 RST305 RST306 RST399 RST401 RST499 RST900 RST901 RST902 RST903 Q001 Q002 Q003 A001 A002 TYP001 TYP002 TYP003 TYP004 TYP005 TYP006 ENC001 ENC002 ENC003 ENC004 ENC011 ENC012 ENC021 ENC022 ENC023 ENC024 ENC025 ENC026 Y001,Y002 Y003 Y004 Y005 Y006 Y007 Y008 Y009 Y010 Y011 Y012 Y013 Y014 Y015 Y090 Y091 NQA001 NQA002 NQA003 NQA004 NQA005 NQA102 NQA103 C818 C819 E301 E302 E305 D100 D101 D102 D103 D104 D106 D201 D204 D207 D208 D209 D210 D211 D212 D213 D214 D215 D300 D301 D400 D402 D403 D404 D415 D417 DALL000 SLOT000 SLOT001 SLOT002 PRM001 PRM002 PRM003\nextend-exclude = doc-source,old,build,dist,__pkginfo__.py,setup.py,venv\nrst-directives =\n    TODO\n    autosummary-widths\n    envvar\n    extras-require\n    license\n    license-info\nrst-roles =\n    choosealicense\n    pep621\nper-file-ignores =\n    tests/*: D100 D101 D102 D103 D104 D106 D201 D204 D207 D208 D209 D210 D211 D212 D213 D214 D215 D300 D301 D400 D402 D403 D404 D415 D417 DALL000 SLOT000 SLOT001 SLOT002 PRM001 PRM002 PRM003\n    */*.pyi: E301 E302 E305 D100 D101 D102 D103 D104 D106 D201 D204 D207 D208 D209 D210 D211 D212 D213 D214 D215 D300 D301 D400 D402 D403 D404 D415 D417 DALL000 SLOT000 SLOT001 SLOT002 PRM001 PRM002 PRM003\npytest-parametrize-names-type = csv\ninline-quotes = \"\nmultiline-quotes = \"\"\"\ndocstring-quotes = \"\"\"\ncount = True\nmin_python_version = 3.7\nunused-arguments-ignore-abstract-functions = True\nunused-arguments-ignore-overload-functions = True\nunused-arguments-ignore-magic-methods = True\nunused-arguments-ignore-variadic-names = True\n\n[coverage:run]\nplugins = coverage_pyver_pragma\n\n[coverage:report]\nfail_under = 100\nshow_missing = True\nexclude_lines =\n    raise AssertionError\n    raise NotImplementedError\n    if 0:\n    if False:\n    if TYPE_CHECKING\n    if typing.TYPE_CHECKING\n    if __name__ == .__main__.:\n\n[check-wheel-contents]\nignore = W002\ntoplevel = sphinx_pyproject\npackage = sphinx_pyproject\n\n[pytest]\naddopts = --color yes --durations 25\ntimeout = 300\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires = [ \"whey\",]\nbuild-backend = \"whey\"\n\n[project]\nname = \"sphinx-pyproject\"\nversion = \"0.3.0\"\ndescription = \"Move some of your Sphinx configuration into pyproject.toml\"\nreadme = \"README.rst\"\nkeywords = [ \"documentation\", \"pep621\", \"sphinx\", \"toml\",]\ndynamic = [ \"requires-python\", \"classifiers\", \"dependencies\",]\n\n[project.license]\nfile = \"LICENSE\"\n\n[[project.authors]]\nname = \"Dominic Davis-Foster\"\nemail = \"dominic@davis-foster.co.uk\"\n\n[project.urls]\nHomepage = \"https://github.com/sphinx-toolbox/sphinx-pyproject\"\n\"Issue Tracker\" = \"https://github.com/sphinx-toolbox/sphinx-pyproject/issues\"\n\"Source Code\" = \"https://github.com/sphinx-toolbox/sphinx-pyproject\"\nDocumentation = \"https://sphinx-pyproject.readthedocs.io/en/latest\"\n\n[tool.whey]\nbase-classifiers = [\n    \"Development Status :: 4 - Beta\",\n    \"Framework :: Sphinx\",\n    \"Intended Audience :: Developers\",\n    \"Topic :: Documentation\",\n    \"Topic :: Documentation :: Sphinx\",\n    \"Topic :: Software Development :: Documentation\",\n    \"Topic :: Utilities\",\n    \"Typing :: Typed\",\n]\npython-versions = [ \"3.7\", \"3.8\", \"3.9\", \"3.10\", \"3.11\", \"3.12\", \"3.13\",]\npython-implementations = [ \"CPython\", \"PyPy\",]\nplatforms = [ \"Windows\", \"macOS\", \"Linux\",]\nlicense-key = \"MIT\"\npackage = \"sphinx_pyproject\"\n\n[tool.sphinx-pyproject]\ngithub_username = \"sphinx-toolbox\"\ngithub_repository = \"sphinx-pyproject\"\nauthor = \"Dominic Davis-Foster\"\nproject = \"sphinx-pyproject\"\ncopyright = \"2021-2023 Dominic Davis-Foster\"\nlanguage = \"en\"\npackage_root = \"sphinx_pyproject\"\nextensions = [\n    \"sphinx_toolbox\",\n    \"sphinx_toolbox.more_autodoc\",\n    \"sphinx_toolbox.more_autosummary\",\n    \"sphinx_toolbox.documentation_summary\",\n    \"sphinx_toolbox.tweaks.param_dash\",\n    \"sphinxcontrib.toctree_plus\",\n    \"sphinx_toolbox.tweaks.latex_layout\",\n    \"sphinx_toolbox.tweaks.latex_toc\",\n    \"sphinx.ext.intersphinx\",\n    \"sphinx.ext.mathjax\",\n    \"sphinxcontrib.extras_require\",\n    \"sphinx.ext.todo\",\n    \"notfound.extension\",\n    \"sphinx_copybutton\",\n    \"sphinxcontrib.default_values\",\n    \"sphinx_debuginfo\",\n    \"sphinx_licenseinfo\",\n    \"seed_intersphinx_mapping\",\n    \"html_section\",\n    \"sphinx_toolbox.more_autosummary.column_widths\",\n    \"sphinx_toolbox.latex\",\n    \"sphinx_toolbox.latex.succinct_seealso\",\n    \"sphinx_toolbox_experimental.missing_xref\",\n    \"sphinx_toolbox_experimental.changelog\",\n    \"sphinx_packaging.peps\",\n]\ngitstamp_fmt = \"%d %b %Y\"\ntemplates_path = [ \"_templates\",]\nhtml_static_path = [ \"_static\",]\nsource_suffix = \".rst\"\nmaster_doc = \"index\"\nsuppress_warnings = [ \"image.nonlocal_uri\",]\npygments_style = \"default\"\nhtml_theme = \"domdf_sphinx_theme\"\nhtml_theme_path = [ \"../..\",]\nhtml_show_sourcelink = true\ntoctree_plus_types = [\n    \"class\",\n    \"confval\",\n    \"data\",\n    \"directive\",\n    \"enum\",\n    \"exception\",\n    \"flag\",\n    \"function\",\n    \"namedtuple\",\n    \"protocol\",\n    \"role\",\n    \"typeddict\",\n]\nadd_module_names = false\nhide_none_rtype = true\nall_typevars = true\noverloads_location = \"bottom\"\nhtml_codeblock_linenos_style = \"table\"\nautodoc_exclude_members = [\n    \"__dict__\",\n    \"__class__\",\n    \"__dir__\",\n    \"__weakref__\",\n    \"__module__\",\n    \"__annotations__\",\n    \"__orig_bases__\",\n    \"__parameters__\",\n    \"__subclasshook__\",\n    \"__init_subclass__\",\n    \"__attrs_attrs__\",\n    \"__init__\",\n    \"__new__\",\n    \"__getnewargs__\",\n    \"__abstractmethods__\",\n    \"__hash__\",\n]\n\n[tool.mkrecipe]\nconda-channels = [ \"conda-forge\", \"domdfcoding\",]\nextras = \"all\"\n\n[tool.mypy]\npython_version = \"3.9\"\nnamespace_packages = true\ncheck_untyped_defs = true\nwarn_unused_ignores = true\nno_implicit_optional = true\nshow_error_codes = true\n\n[tool.snippet-fmt]\ndirectives = [ \"code-block\",]\n\n[tool.snippet-fmt.languages.python]\nreformat = true\n\n[tool.snippet-fmt.languages.python3]\n\n[tool.snippet-fmt.languages.TOML]\nreformat = true\n\n[tool.snippet-fmt.languages.ini]\n\n[tool.snippet-fmt.languages.json]\n\n[tool.dependency-dash.\"requirements.txt\"]\norder = 10\n\n[tool.dependency-dash.\"tests/requirements.txt\"]\norder = 20\ninclude = false\n\n[tool.dependency-dash.\"doc-source/requirements.txt\"]\norder = 30\ninclude = false\n",
+      "requirements.txt": "dom-toml>=0.3.0\ndomdf-python-tools>=2.7.0\n",
+      "tox.ini": "# This file is managed by 'repo_helper'.\n# You may add new sections, but any changes made to the following sections will be lost:\n#     * tox\n#     * envlists\n#     * testenv\n#     * testenv:.package\n#     * testenv:py313-dev\n#     * testenv:py313\n#     * testenv:py312-dev\n#     * testenv:py312\n#     * testenv:docs\n#     * testenv:build\n#     * testenv:lint\n#     * testenv:perflint\n#     * testenv:mypy\n#     * testenv:pyup\n#     * testenv:coverage\n#     * flake8\n#     * coverage:run\n#     * coverage:report\n#     * check-wheel-contents\n#     * pytest\n\n[tox]\nenvlist =\n    py37\n    py38\n    py39\n    py310\n    py311\n    py312\n    py313\n    pypy37\n    pypy38\n    pypy39\n    mypy\n    build\nskip_missing_interpreters = True\nisolated_build = True\nrequires =\n    pip>=21,!=22.2\n    tox-envlist>=0.2.1\n    tox~=3.0\n    virtualenv!=20.16.0\n\n[envlists]\ntest = py37, py38, py39, py310, py311, py312, py313, pypy37, pypy38, pypy39\nqa = mypy, lint\ncov = py39, coverage\n\n[testenv]\nsetenv =\n    PYTHONDEVMODE=1\n    PIP_DISABLE_PIP_VERSION_CHECK=1\n    SETUPTOOLS_USE_DISTUTILS=stdlib\ndeps = -r{toxinidir}/tests/requirements.txt\ncommands =\n    python --version\n    python -m pytest --cov=sphinx_pyproject -r aR tests/ {posargs}\n\n[testenv:.package]\nsetenv =\n    PYTHONDEVMODE=1\n    PIP_DISABLE_PIP_VERSION_CHECK=1\n\n[testenv:py313]\ndownload = True\nsetenv =\n    PYTHONDEVMODE=1\n    PIP_DISABLE_PIP_VERSION_CHECK=1\n\n[testenv:py312]\ndownload = True\nsetenv =\n    PYTHONDEVMODE=1\n    PIP_DISABLE_PIP_VERSION_CHECK=1\n\n[testenv:docs]\nsetenv = SHOW_TODOS = 1\npassenv = SPHINX_BUILDER\nbasepython = python3.9\nchangedir = {toxinidir}/doc-source\ndeps = -r{toxinidir}/doc-source/requirements.txt\ncommands = sphinx-build -M {env:SPHINX_BUILDER:html} . ./build {posargs}\n\n[testenv:build]\nsetenv =\n    PYTHONDEVMODE=1\n    PIP_DISABLE_PIP_VERSION_CHECK=1\n    PIP_PREFER_BINARY=1\n    UNSAFE_PYO3_SKIP_VERSION_CHECK=1\nskip_install = True\nchangedir = {toxinidir}\ndeps =\n    build[virtualenv]>=0.3.1\n    check-wheel-contents>=0.1.0\n    twine>=3.2.0\n    cryptography<40; implementation_name == \"pypy\" and python_version <= \"3.7\"\ncommands =\n    python -m build --sdist --wheel \"{toxinidir}\"\n    twine check dist/*.tar.gz dist/*.whl\n    check-wheel-contents dist/\n\n[testenv:lint]\nbasepython = python3.9\nchangedir = {toxinidir}\nignore_errors = True\nskip_install = True\ndeps =\n    flake8>=3.8.2,<5\n    flake8-2020>=1.6.0\n    flake8-builtins>=1.5.3\n    flake8-docstrings>=1.5.0\n    flake8-dunder-all>=0.1.1\n    flake8-encodings>=0.1.0\n    flake8-github-actions>=0.1.0\n    flake8-noqa>=1.1.0,<=1.2.2\n    flake8-pyi>=20.10.0,<=22.8.0\n    flake8-pytest-style>=1.3.0,<2\n    flake8-quotes>=3.3.0\n    flake8-slots>=0.1.0\n    flake8-sphinx-links>=0.0.4\n    flake8-strftime>=0.1.1\n    flake8-typing-imports>=1.10.0\n    flake8-params>=0.1.0\n    flake8-commas>=2.1.0\n    git+https://github.com/domdfcoding/restructuredtext-lint.git@fix-deprecations\n    git+https://github.com/domdfcoding/flake8-rst-docstrings-sphinx.git\n    git+https://github.com/domdfcoding/flake8-rst-docstrings.git\n    git+https://github.com/python-formate/flake8-unused-arguments.git@magic-methods\n    git+https://github.com/python-formate/flake8-missing-annotations.git\n    git+https://github.com/domdfcoding/pydocstyle.git@stub-functions\n    pygments>=2.7.1\n    importlib_metadata<4.5.0; python_version<'3.8'\ncommands = python3 -m flake8_rst_docstrings_sphinx sphinx_pyproject tests --allow-toolbox {posargs}\n\n[testenv:perflint]\nbasepython = python3.9\nchangedir = {toxinidir}\nignore_errors = True\nskip_install = True\ndeps = perflint\ncommands = python3 -m perflint sphinx_pyproject {posargs}\n\n[testenv:mypy]\nbasepython = python3.9\nignore_errors = True\nchangedir = {toxinidir}\ndeps =\n    mypy==1.16\n    -r{toxinidir}/tests/requirements.txt\n    -r{toxinidir}/stubs.txt\ncommands = mypy sphinx_pyproject tests {posargs}\n\n[testenv:pyup]\nbasepython = python3.9\nskip_install = True\nignore_errors = True\nchangedir = {toxinidir}\ndeps = pyupgrade-directories\ncommands = pyup_dirs sphinx_pyproject tests --py36-plus --recursive\n\n[testenv:coverage]\nbasepython = python3.9\nskip_install = True\nignore_errors = True\nwhitelist_externals = /bin/bash\npassenv =\n    COV_PYTHON_VERSION\n    COV_PLATFORM\n    COV_PYTHON_IMPLEMENTATION\n    *\nchangedir = {toxinidir}\ndeps =\n    coverage>=5\n    coverage_pyver_pragma>=0.2.1\ncommands =\n    /bin/bash -c \"rm -rf htmlcov\"\n    coverage html\n    /bin/bash -c \"DISPLAY=:0 firefox 'htmlcov/index.html'\"\n\n[flake8]\nmax-line-length = 120\nselect = E111 E112 E113 E121 E122 E125 E127 E128 E129 E131 E133 E201 E202 E203 E211 E222 E223 E224 E225 E225 E226 E227 E228 E231 E241 E242 E251 E261 E262 E265 E271 E272 E303 E304 E306 E402 E502 E703 E711 E712 E713 E714 E721 W291 W292 W293 W391 W504 YTT101 YTT102 YTT103 YTT201 YTT202 YTT203 YTT204 YTT301 YTT302 YTT303 STRFTIME001 STRFTIME002 SXL001  PT001 PT002 PT003 PT006 PT007 PT008 PT009 PT010 PT011 PT012 PT013 PT014 PT015 PT016 PT017 PT018 PT019 PT020 PT021 RST201 RST202 RST203 RST204 RST205 RST206 RST207 RST208 RST210 RST211 RST212 RST213 RST214 RST215 RST216 RST217 RST218 RST219 RST299 RST301 RST302 RST303 RST304 RST305 RST306 RST399 RST401 RST499 RST900 RST901 RST902 RST903 Q001 Q002 Q003 A001 A002 TYP001 TYP002 TYP003 TYP004 TYP005 TYP006 ENC001 ENC002 ENC003 ENC004 ENC011 ENC012 ENC021 ENC022 ENC023 ENC024 ENC025 ENC026 Y001,Y002 Y003 Y004 Y005 Y006 Y007 Y008 Y009 Y010 Y011 Y012 Y013 Y014 Y015 Y090 Y091 NQA001 NQA002 NQA003 NQA004 NQA005 NQA102 NQA103 C818 C819 E301 E302 E305 D100 D101 D102 D103 D104 D106 D201 D204 D207 D208 D209 D210 D211 D212 D213 D214 D215 D300 D301 D400 D402 D403 D404 D415 D417 DALL000 SLOT000 SLOT001 SLOT002 PRM001 PRM002 PRM003\nextend-exclude = doc-source,old,build,dist,__pkginfo__.py,setup.py,venv\nrst-directives =\n    TODO\n    autosummary-widths\n    envvar\n    extras-require\n    license\n    license-info\nrst-roles =\n    choosealicense\n    pep621\nper-file-ignores =\n    tests/*: D100 D101 D102 D103 D104 D106 D201 D204 D207 D208 D209 D210 D211 D212 D213 D214 D215 D300 D301 D400 D402 D403 D404 D415 D417 DALL000 SLOT000 SLOT001 SLOT002 PRM001 PRM002 PRM003\n    */*.pyi: E301 E302 E305 D100 D101 D102 D103 D104 D106 D201 D204 D207 D208 D209 D210 D211 D212 D213 D214 D215 D300 D301 D400 D402 D403 D404 D415 D417 DALL000 SLOT000 SLOT001 SLOT002 PRM001 PRM002 PRM003\npytest-parametrize-names-type = csv\ninline-quotes = \"\nmultiline-quotes = \"\"\"\ndocstring-quotes = \"\"\"\ncount = True\nmin_python_version = 3.7\nunused-arguments-ignore-abstract-functions = True\nunused-arguments-ignore-overload-functions = True\nunused-arguments-ignore-magic-methods = True\nunused-arguments-ignore-variadic-names = True\n\n[coverage:run]\nplugins = coverage_pyver_pragma\n\n[coverage:report]\nfail_under = 100\nshow_missing = True\nexclude_lines =\n    raise AssertionError\n    raise NotImplementedError\n    if 0:\n    if False:\n    if TYPE_CHECKING\n    if typing.TYPE_CHECKING\n    if __name__ == .__main__.:\n\n[check-wheel-contents]\nignore = W002\ntoplevel = sphinx_pyproject\npackage = sphinx_pyproject\n\n[pytest]\naddopts = --color yes --durations 25\ntimeout = 300\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBhZmQzZjE0NjIwY2I5ZjExMWMxMmIwOTc2MjEzYmUxOGQ2ODBjYjBlCnBhcmVudCBlNjBhMmE5ZGI4ZDcwMmQ1MTllYjFmMjQ1NjQzYmYxYmFlZjVhMWJkCmF1dGhvciByZXBvLWhlbHBlcltib3RdIDw3NDc0MjU3NityZXBvLWhlbHBlcltib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc2Njc3MjI5NiArMDAwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE3NjY3NzIyOTYgKzAwMDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzRmNCQUFCQ0FBUUJRSnBUczVJQ1JDMWFRN3V1NVVobEFBQXpYc1FBQUsrN0k2UU95a0JDbXFreUFuQlhXWGkKIHNMN1FXM2wvOEt6NkdYUGJTRGF5amFCM2Z4cUw1dU9iK0xBZU9rRFNOSHFhVzhHeHBVSjhrTk5tN3YrdnYydUEKIEFLZEhLV21pYlNNZXdBVklQUFl6a1BXMmlRN21iUDE3UlJuRE03UmhSUzFyOXZXNktvMDRmMDZWb0NWUUR2MlcKIGRwa2MyL2p6bVgzRDhSZnB5Z0RnV0MwajFVNFlKT0ZSN3dySkpscnVjWjYwR01VZnJDMFJYODlrZkh6TFlmSlgKIG1FL1ZtaG5ITjlkNUtvd3dyQzhnZ0VLTm1NRHVTZkxocW1IWDJZZGJxYVRsdml0djczRkF0cDlNbmxuL0o5blYKIG5HVWZ3OEFvM09OaE9hbGhoR1cwR2lLcVhXNUhpblJtOXhtTkdsdDZxeUpjc3QrZGpIYTQ1NUwwdE5Ga3J2dVgKIHZtcVdiNHNlckxsRW5USWVIc1M4amRBc25aUkRZQ3FaVkx0SjJVNjhrQVlLbU4xZGVxKysrUWRrbHhaMXNNbU0KIDVQYzJpdERhaHlVMEsyVG15V2tFUVJIQ1EzMERwRytCK3BITGpUY05BaW5scUxKYVI5OE5sNk1mbzFLd1ljQmUKIGxDcGUrN0I3ZFpyRENpQWZVcDZPV0hNZTQ3alIrU3BoTUk0SS9OUVVMZTFSMTF5R2VmNG1kTUhtMmt4Nzh5bG4KIFhBanlTNFdMMU12d0dPWFYrSWNIUVkvZElzWmxvaUZpbi9pTlAyWFRlSDVLZ0JhOUpTandKUGRwb2ZoMmRWRFgKIGJaWEF3YnJYZktMOEovWFZLZXJ4OTZpSUgrRzNncjJnMHl6dTRhRVpoMEVHanJJQ2JrRCsrbHU3amN6VXc0elIKIHhqUmJxcDVkNWFFMUdVSUc3bFB4CiA9dStLVAogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCiAKClVwZGF0ZWQgZmlsZXMgd2l0aCAncmVwb19oZWxwZXInLiAoIzcyKQoKQ28tYXV0aG9yZWQtYnk6IHJlcG8taGVscGVyW2JvdF0gPDc0NzQyNTc2K3JlcG8taGVscGVyW2JvdF1AdXNlcnMubm9yZXBseS5naXRodWIuY29tPg==",
+      "receipt": {
+        "commit": {
+          "message": "Updated files with 'repo_helper'. (#72)\n\nCo-authored-by: repo-helper[bot] <74742576+repo-helper[bot]@users.noreply.github.com>",
+          "parents": [
+            {
+              "sha": "e60a2a9db8d702d519eb1f245643bf1baef5a1bd"
+            }
+          ],
+          "sha": "5bccae5831e1284df6591356c72492a568c1ec73",
+          "tree": {
+            "sha": "afd3f14620cb9f111c12b0976213be18d680cb0e"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "4d76a707eb496261e107216cca7ca1f941b087655d4d55636d9785cf5bad4967",
+          "spdx": "MIT",
+          "text": "Copyright (c) 2021 Dominic Davis-Foster\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,\nDAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR\nOTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE\nOR OTHER DEALINGS IN THE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          ".github/milestones.py": "b555099d8dd060b6596582b8c03572649a046168917802d38ca4c2f9933b4e87",
+          "doc-source/conf.py": "f8a3c04ced361ba8f5ec6fa2e24bce77e129c4bab64a1c6074f1015dab34b7a1",
+          "sphinx_pyproject/__init__.py": "8a4f961db978f7e4a178d950830e7fa6f4c10cfa1318a178b8110f5816e21e75",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/conftest.py": "6e4abccc6d8e730b0012e1d5e6b065768180241edfbd288ad4bf219266d51f0e",
+          "tests/test_sphinx_pyproject.py": "b8d0ebcdabb6737805af39f7fc22558bf6d85b5580f92d783a61c5274bcb2c37"
+        },
+        "tree": {
+          "sha": "afd3f14620cb9f111c12b0976213be18d680cb0e",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".bumpversion.cfg",
+              "sha": "5de3fdfa340b2f1bbce61d009ffb217f46800cf4",
+              "size": 591,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "0fcdb8ea44e32a95510cf926e146d2882e336858",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/ISSUE_TEMPLATE",
+              "sha": "8179829a3c870bf0c5370ba6672e1e8f684face6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/bug_report.md",
+              "sha": "31229d616d8d811ab3ea60a7cc4243d925b259b8",
+              "size": 1185,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/feature_request.md",
+              "sha": "508e06375897864687196acc5f541e0de04532d4",
+              "size": 660,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/auto_assign.yml",
+              "sha": "ee677a4d9efb50178eca392487e9a74c1535d99b",
+              "size": 231,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yml",
+              "sha": "454225a2dde4a53270116ca30bf93cae3041b767",
+              "size": 221,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": ".github/milestones.py",
+              "sha": "5e868dc20a97f3ed9b89d0946e29869f0444e041",
+              "size": 672,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/stale.yml",
+              "sha": "bb7fa62c17746dee0f060a887c400c40ef62cf9c",
+              "size": 2065,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "11f8eab2c08b7efc4aecddbeee972ae4c39dbb34",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/conda_ci.yml",
+              "sha": "8f29453a7e3ecce863a5549194e052d92186eb1b",
+              "size": 2017,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/docs_test_action.yml",
+              "sha": "761b41fc256229a6a3236bf72d21fec29af42046",
+              "size": 877,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/flake8.yml",
+              "sha": "5e67c5c8163c67289407bf6d2b67b5580ccdaa70",
+              "size": 1246,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/mypy.yml",
+              "sha": "4c22a524f5c406fbbe090c991d3f22088c7ad6e7",
+              "size": 1320,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/octocheese.yml",
+              "sha": "e8517ee9476f0a1cf8f94783710125b962c3b20a",
+              "size": 435,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python_ci.yml",
+              "sha": "e8e18c1c34545f222da8fbd88c1768258df0600b",
+              "size": 2922,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python_ci_linux.yml",
+              "sha": "5cf8c091bb45561b44dc673a0e28eabd389e0e16",
+              "size": 7919,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python_ci_macos.yml",
+              "sha": "2be4b3e76f0b9c5ee1a26d816cf69f8d11c1cd40",
+              "size": 3112,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "5088365627d8048af9b00a982746ea36d09d71b1",
+              "size": 1022,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".imgbotconfig",
+              "sha": "4336a2a9e838106c71e8a28c46c21f87e499bb84",
+              "size": 77,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "bfc2004a303afbea9d80c1a1152b4013f24b2513",
+              "size": 2235,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pylintrc",
+              "sha": "81ecba0ae594b94266e49b717a7d2f3b8ebdaee3",
+              "size": 14736,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".readthedocs.yml",
+              "sha": "83fc025fb31605facaa1bf71ad631a618a23e063",
+              "size": 642,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".style.yapf",
+              "sha": "e64be7cb3788b6e5e9cb030a56ee7adc9d03dd7d",
+              "size": 11904,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CONTRIBUTING.rst",
+              "sha": "96afc968a2afe1ebb965db9b315e5e42301987f1",
+              "size": 1353,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "e1de807fbe76a7402f72b0673efcb5fb77c68d5a",
+              "size": 1064,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "ce1faee7b6d8e28f407efabde9d76ec9ab2a2b82",
+              "size": 8127,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc-source",
+              "sha": "7a36d6f6ae59904652ff3917497d9a2db5072afb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/404.rst",
+              "sha": "2f80d1295873e47b92d0cee1e9b9268867c22408",
+              "size": 215,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/Source.rst",
+              "sha": "44ac328d41a06638b8697b4c538fcb456437ef7d",
+              "size": 1425,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc-source/_static",
+              "sha": "897ed8b1030d16ae9508c29baa09f01baffe8f59",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/_static/style.css",
+              "sha": "770bfaf7e2649e081df541536c7a629dce269b49",
+              "size": 166,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc-source/_templates",
+              "sha": "b33c110a2747f22be4a695e8e0b3f2350281f664",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/_templates/layout.html",
+              "sha": "b363b10653a0ff534378eb61a3b880a358d01dc1",
+              "size": 355,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/api.rst",
+              "sha": "560c28c1ad3987f959bbfa9e520c2348acff8770",
+              "size": 190,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/conf.py",
+              "sha": "41d951f39ab552a6ebfe30aad61cf62a60ea395e",
+              "size": 2930,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/docutils.conf",
+              "sha": "7799e6678c15c9378c507dbf33ed5f801a8606da",
+              "size": 40,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/git_download.png",
+              "sha": "9034f291e56849637734dcb6b5292e6b55df8c5a",
+              "size": 26814,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/index.rst",
+              "sha": "9aec0ce6468ed87e232e312b71d8e4a19647bdef",
+              "size": 3759,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/license.rst",
+              "sha": "605055b103424a356730295a676773080d659bb3",
+              "size": 154,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/not-found.png",
+              "sha": "0630f01e09bc50f6aa26f79c032110c3449edc1e",
+              "size": 47775,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/requirements.txt",
+              "sha": "0ad5166a08c66b14db826eb6d7f0d3ee209983c1",
+              "size": 654,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/usage.rst",
+              "sha": "3df6b4c095be115ab3dab599d0559f644dccde5d",
+              "size": 2651,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "formate.toml",
+              "sha": "053fafa5de96f09f7512ea982096494ddb38354b",
+              "size": 1033,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "justfile",
+              "sha": "6a4d335611c17453573666798464cfad82c71ede",
+              "size": 438,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "7f4ba618a04edb86767fc098a193c31fe033f922",
+              "size": 4110,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "repo_helper.yml",
+              "sha": "66e5cefb17b9b22e3302970887fa368674f557ef",
+              "size": 1451,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "fa06088d59b9bdacbbba221a5376c2c2b0202b68",
+              "size": 42,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "sphinx_pyproject",
+              "sha": "f22036485b8a01ebe46a724be7ca0cf48630172d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "sphinx_pyproject/__init__.py",
+              "sha": "c544f9e5b4051b8bf1555878cec16efa53cbc31d",
+              "size": 10437,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "sphinx_pyproject/py.typed",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "stubs.txt",
+              "sha": "8aaf1bd62e1a777673b1f915a895720a1b239eb8",
+              "size": 109,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "cacaaefcfe39803069572b1979e8fdcee8b683cf",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "81ca0088c6ecc3d3dd36b8849e71705101ca1cd7",
+              "size": 35,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/requirements.txt",
+              "sha": "13a4474a3d23772a8ec5370f2e05d20379669aee",
+              "size": 266,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_sphinx_pyproject.py",
+              "sha": "5c2662408810411107f515e927f1f0552c8713ab",
+              "size": 6513,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/test_sphinx_pyproject_",
+              "sha": "8f276b2a3c7ecd278c9dcc6b90c12daec6b00eb5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_sphinx_pyproject_/test_parse_config_extensions_.yml",
+              "sha": "696f906a714c9fd28a540a2bb714e6691eb41cb5",
+              "size": 29,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_sphinx_pyproject_/test_parse_config_github_repository_.yml",
+              "sha": "d48c7be68d4c4e2bc35598300b495680100107af",
+              "size": 24,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_sphinx_pyproject_/test_parse_config_github_username_.yml",
+              "sha": "08adfc8808665479ad997d0c24b51a27a6caeae2",
+              "size": 26,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_sphinx_pyproject_/test_parse_config_html_show_sourcelink_.yml",
+              "sha": "c39f8ab856fefb5a7ad480eca3041626d098a5c2",
+              "size": 27,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_sphinx_pyproject_/test_parse_config_language_.yml",
+              "sha": "d867310af68b82c45d7c154acc7bd9be3f14b493",
+              "size": 13,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_sphinx_pyproject_/test_parse_config_maintainers_.yml",
+              "sha": "0967ef424bce6791893e9a57bb952f80fd536e93",
+              "size": 3,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_sphinx_pyproject_/test_parse_config_minimum_.yml",
+              "sha": "0967ef424bce6791893e9a57bb952f80fd536e93",
+              "size": 3,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_sphinx_pyproject_/test_parse_config_multiple_keys_.yml",
+              "sha": "0bd1dc49604d8b0a164d80d23937f88cc5fc470d",
+              "size": 93,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_sphinx_pyproject_/test_parse_our_config.yml",
+              "sha": "fb9d4c2b7d8ffc0d88e49d8fcd189149ddab2f8c",
+              "size": 1850,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "d703cac1e499b8e6110cf722764eb984ac0c3b5b",
+              "size": 7053,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBjYWM2MDNlMzRjNTUxZGM4ZmZiY2JjNTg0MzY1N2RmNzgyMWUyZWFkCnBhcmVudCA1YmNjYWU1ODMxZTEyODRkZjY1OTEzNTZjNzI0OTJhNTY4YzFlYzczCmF1dGhvciBEb21pbmljIERhdmlzLUZvc3RlciA8ZG9taW5pY0BkYXZpcy1mb3N0ZXIuY28udWs+IDE3NzAxMzc0ODcgKzAwMDAKY29tbWl0dGVyIERvbWluaWMgRGF2aXMtRm9zdGVyIDxkb21pbmljQGRhdmlzLWZvc3Rlci5jby51az4gMTc3MDEzNzQ4NyArMDAwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogaVFHekJBQUJDZ0FkRmlFRXRoY0JiYmc1NXBkRlZNeXJkRUs5c3JWN0VjTUZBbW1DSjQ4QUNna1FkRUs5c3JWNwogRWNPY3BRdi9ldFMzSHRNenJ0SUxZaGFoaFI3RFNGTkttdmMvMHBpVGxVbHFiUFRaYnBVVkpNc29PU3BRci9kKwogclMzUjJoUktRaHA0R1FQeFh6SWY1c0ZqWU0wMEphemN5dmNxWlUybDB3Z2gvL0hDZFVEWDNjeE1xYXQxTnpmZAogSVRpTWs0QlIzb3pHU1dnQ0hNWnB5cUlFWC9MTWZQNmdSQ0o5VXErcDJkSWM3OVliMWkvd0piNk5FVDhFVXlRdwogeUhSTDdSSkp0OURwdE5LQzYwUTM1RjBudzRQbUdmUzRkY3lmS1VETDAyUVdTRG81U2E3aDZ5YUh5R0Jac3JzdQogV2VwV1hBUUFuNk9kdCs0NXRSdEs1cmhTc3R3UHUzZk1OQ3ZZZlpyVDJnNkdkWU9BZjJFQmVLM0VqQWlBaGRmMwogQlNDZDIvUmdSM0hmS3hKRGJBQXRYMUc2WDVIUjJBTzZ4ZHBCZWlMNUE0cHg1cXhhRjJEWlhCUXR5bEExcjZBWgogYzZZRjlZNzZmYUJ1d3NyL2hQUDNBUTZ0aDJvMEhUMkdtZFh6MmxrckV2bThiWGlCZU1UREtGalFxYUw3V08yNgogNGpZbHFJbUtWcUV4VjVZbDcrSG1iejJkT3J1aGRRVmw2ME5PanFId0pEMmNESzdGNjV0VWVVZzJNbGtQMWJGbQogOFVOZEtqazQKID1XWXlmCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KCkxpbnQK",
+      "receipt": {
+        "commit": {
+          "message": "Lint\n",
+          "parents": [
+            {
+              "sha": "5bccae5831e1284df6591356c72492a568c1ec73"
+            }
+          ],
+          "sha": "78265f432589d988f3bb37a46c1370dce7635951",
+          "tree": {
+            "sha": "cac603e34c551dc8ffbcbc5843657df7821e2ead"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "4d76a707eb496261e107216cca7ca1f941b087655d4d55636d9785cf5bad4967",
+          "spdx": "MIT",
+          "text": "Copyright (c) 2021 Dominic Davis-Foster\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,\nDAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR\nOTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE\nOR OTHER DEALINGS IN THE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          ".github/milestones.py": "b555099d8dd060b6596582b8c03572649a046168917802d38ca4c2f9933b4e87",
+          "doc-source/conf.py": "f8a3c04ced361ba8f5ec6fa2e24bce77e129c4bab64a1c6074f1015dab34b7a1",
+          "sphinx_pyproject/__init__.py": "0d4c6523da5470a045ff89efb70c78df88436eb4702f72d158faf8566b819407",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/conftest.py": "6e4abccc6d8e730b0012e1d5e6b065768180241edfbd288ad4bf219266d51f0e",
+          "tests/test_sphinx_pyproject.py": "bb583e418491afe599229e0e24c25b1d9210768ce1b5ca4c1e69a18f8e68665d"
+        },
+        "tree": {
+          "sha": "cac603e34c551dc8ffbcbc5843657df7821e2ead",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".bumpversion.cfg",
+              "sha": "5de3fdfa340b2f1bbce61d009ffb217f46800cf4",
+              "size": 591,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "0fcdb8ea44e32a95510cf926e146d2882e336858",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/ISSUE_TEMPLATE",
+              "sha": "8179829a3c870bf0c5370ba6672e1e8f684face6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/bug_report.md",
+              "sha": "31229d616d8d811ab3ea60a7cc4243d925b259b8",
+              "size": 1185,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/feature_request.md",
+              "sha": "508e06375897864687196acc5f541e0de04532d4",
+              "size": 660,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/auto_assign.yml",
+              "sha": "ee677a4d9efb50178eca392487e9a74c1535d99b",
+              "size": 231,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yml",
+              "sha": "454225a2dde4a53270116ca30bf93cae3041b767",
+              "size": 221,
+              "type": "blob"
+            },
+            {
+              "mode": "100755",
+              "path": ".github/milestones.py",
+              "sha": "5e868dc20a97f3ed9b89d0946e29869f0444e041",
+              "size": 672,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/stale.yml",
+              "sha": "bb7fa62c17746dee0f060a887c400c40ef62cf9c",
+              "size": 2065,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "11f8eab2c08b7efc4aecddbeee972ae4c39dbb34",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/conda_ci.yml",
+              "sha": "8f29453a7e3ecce863a5549194e052d92186eb1b",
+              "size": 2017,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/docs_test_action.yml",
+              "sha": "761b41fc256229a6a3236bf72d21fec29af42046",
+              "size": 877,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/flake8.yml",
+              "sha": "5e67c5c8163c67289407bf6d2b67b5580ccdaa70",
+              "size": 1246,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/mypy.yml",
+              "sha": "4c22a524f5c406fbbe090c991d3f22088c7ad6e7",
+              "size": 1320,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/octocheese.yml",
+              "sha": "e8517ee9476f0a1cf8f94783710125b962c3b20a",
+              "size": 435,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python_ci.yml",
+              "sha": "e8e18c1c34545f222da8fbd88c1768258df0600b",
+              "size": 2922,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python_ci_linux.yml",
+              "sha": "5cf8c091bb45561b44dc673a0e28eabd389e0e16",
+              "size": 7919,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python_ci_macos.yml",
+              "sha": "2be4b3e76f0b9c5ee1a26d816cf69f8d11c1cd40",
+              "size": 3112,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "5088365627d8048af9b00a982746ea36d09d71b1",
+              "size": 1022,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".imgbotconfig",
+              "sha": "4336a2a9e838106c71e8a28c46c21f87e499bb84",
+              "size": 77,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "bfc2004a303afbea9d80c1a1152b4013f24b2513",
+              "size": 2235,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pylintrc",
+              "sha": "81ecba0ae594b94266e49b717a7d2f3b8ebdaee3",
+              "size": 14736,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".readthedocs.yml",
+              "sha": "83fc025fb31605facaa1bf71ad631a618a23e063",
+              "size": 642,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".style.yapf",
+              "sha": "e64be7cb3788b6e5e9cb030a56ee7adc9d03dd7d",
+              "size": 11904,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CONTRIBUTING.rst",
+              "sha": "96afc968a2afe1ebb965db9b315e5e42301987f1",
+              "size": 1353,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "e1de807fbe76a7402f72b0673efcb5fb77c68d5a",
+              "size": 1064,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "ce1faee7b6d8e28f407efabde9d76ec9ab2a2b82",
+              "size": 8127,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc-source",
+              "sha": "7a36d6f6ae59904652ff3917497d9a2db5072afb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/404.rst",
+              "sha": "2f80d1295873e47b92d0cee1e9b9268867c22408",
+              "size": 215,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/Source.rst",
+              "sha": "44ac328d41a06638b8697b4c538fcb456437ef7d",
+              "size": 1425,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc-source/_static",
+              "sha": "897ed8b1030d16ae9508c29baa09f01baffe8f59",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/_static/style.css",
+              "sha": "770bfaf7e2649e081df541536c7a629dce269b49",
+              "size": 166,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "doc-source/_templates",
+              "sha": "b33c110a2747f22be4a695e8e0b3f2350281f664",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/_templates/layout.html",
+              "sha": "b363b10653a0ff534378eb61a3b880a358d01dc1",
+              "size": 355,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/api.rst",
+              "sha": "560c28c1ad3987f959bbfa9e520c2348acff8770",
+              "size": 190,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/conf.py",
+              "sha": "41d951f39ab552a6ebfe30aad61cf62a60ea395e",
+              "size": 2930,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/docutils.conf",
+              "sha": "7799e6678c15c9378c507dbf33ed5f801a8606da",
+              "size": 40,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/git_download.png",
+              "sha": "9034f291e56849637734dcb6b5292e6b55df8c5a",
+              "size": 26814,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/index.rst",
+              "sha": "9aec0ce6468ed87e232e312b71d8e4a19647bdef",
+              "size": 3759,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/license.rst",
+              "sha": "605055b103424a356730295a676773080d659bb3",
+              "size": 154,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/not-found.png",
+              "sha": "0630f01e09bc50f6aa26f79c032110c3449edc1e",
+              "size": 47775,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/requirements.txt",
+              "sha": "0ad5166a08c66b14db826eb6d7f0d3ee209983c1",
+              "size": 654,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "doc-source/usage.rst",
+              "sha": "3df6b4c095be115ab3dab599d0559f644dccde5d",
+              "size": 2651,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "formate.toml",
+              "sha": "053fafa5de96f09f7512ea982096494ddb38354b",
+              "size": 1033,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "justfile",
+              "sha": "6a4d335611c17453573666798464cfad82c71ede",
+              "size": 438,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "7f4ba618a04edb86767fc098a193c31fe033f922",
+              "size": 4110,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "repo_helper.yml",
+              "sha": "66e5cefb17b9b22e3302970887fa368674f557ef",
+              "size": 1451,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "fa06088d59b9bdacbbba221a5376c2c2b0202b68",
+              "size": 42,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "sphinx_pyproject",
+              "sha": "3ff6a505ebf394f7d8589ab2f64a8bb0403f5964",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "sphinx_pyproject/__init__.py",
+              "sha": "0bb68f6b56b51c217d32800f451956c821482b73",
+              "size": 10435,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "sphinx_pyproject/py.typed",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "stubs.txt",
+              "sha": "8aaf1bd62e1a777673b1f915a895720a1b239eb8",
+              "size": 109,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "29cb896590042040fd99b671be16083cb28c7e8d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "81ca0088c6ecc3d3dd36b8849e71705101ca1cd7",
+              "size": 35,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/requirements.txt",
+              "sha": "13a4474a3d23772a8ec5370f2e05d20379669aee",
+              "size": 266,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_sphinx_pyproject.py",
+              "sha": "e0da72396fcaa039444095e70fb385dc098bcd27",
+              "size": 6541,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/test_sphinx_pyproject_",
+              "sha": "8f276b2a3c7ecd278c9dcc6b90c12daec6b00eb5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_sphinx_pyproject_/test_parse_config_extensions_.yml",
+              "sha": "696f906a714c9fd28a540a2bb714e6691eb41cb5",
+              "size": 29,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_sphinx_pyproject_/test_parse_config_github_repository_.yml",
+              "sha": "d48c7be68d4c4e2bc35598300b495680100107af",
+              "size": 24,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_sphinx_pyproject_/test_parse_config_github_username_.yml",
+              "sha": "08adfc8808665479ad997d0c24b51a27a6caeae2",
+              "size": 26,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_sphinx_pyproject_/test_parse_config_html_show_sourcelink_.yml",
+              "sha": "c39f8ab856fefb5a7ad480eca3041626d098a5c2",
+              "size": 27,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_sphinx_pyproject_/test_parse_config_language_.yml",
+              "sha": "d867310af68b82c45d7c154acc7bd9be3f14b493",
+              "size": 13,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_sphinx_pyproject_/test_parse_config_maintainers_.yml",
+              "sha": "0967ef424bce6791893e9a57bb952f80fd536e93",
+              "size": 3,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_sphinx_pyproject_/test_parse_config_minimum_.yml",
+              "sha": "0967ef424bce6791893e9a57bb952f80fd536e93",
+              "size": 3,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_sphinx_pyproject_/test_parse_config_multiple_keys_.yml",
+              "sha": "0bd1dc49604d8b0a164d80d23937f88cc5fc470d",
+              "size": 93,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_sphinx_pyproject_/test_parse_our_config.yml",
+              "sha": "fb9d4c2b7d8ffc0d88e49d8fcd189149ddab2f8c",
+              "size": 1850,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "d703cac1e499b8e6110cf722764eb984ac0c3b5b",
+              "size": 7053,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

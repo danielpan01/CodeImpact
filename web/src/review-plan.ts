@@ -31,27 +31,35 @@ export async function reviewKey(report: Report): Promise<string> {
 
 function readPlans(): [string, unknown][] {
   const data: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
-  return Array.isArray(data)
-    ? data
-        .slice(0, storedPlanLimit)
-        .filter(
-          (row): row is [string, unknown] =>
-            Array.isArray(row) &&
-            row.length === 2 &&
-            typeof row[0] === "string" &&
-            /^[a-f0-9]{64}$/.test(row[0]),
-        )
+  // Never truncate away a conflicting copy of a report fingerprint.
+  return Array.isArray(data) && data.length <= storedPlanLimit
+    ? data.filter(
+        (row): row is [string, unknown] =>
+          Array.isArray(row) &&
+          row.length === 2 &&
+          typeof row[0] === "string" &&
+          /^[a-f0-9]{64}$/.test(row[0]),
+      )
     : [];
 }
 
 export function readDecisions(key: string, count: number): ReviewDecisions {
-  const data = readPlans().find(([savedKey]) => savedKey === key)?.[1];
-  if (!data || typeof data !== "object") return {};
+  const matches = readPlans().filter(([savedKey]) => savedKey === key);
+  if (matches.length !== 1) return {};
+  const data = matches[0][1];
+  if (!data || typeof data !== "object" || Array.isArray(data)) return {};
   const decisions: ReviewDecisions = {};
-  for (let index = 0; index < count; index++) {
-    const status: unknown = (data as Record<number, unknown>)[index];
-    if (status === "reviewed" || status === "followUp")
-      decisions[index] = status;
+  for (const [key, status] of Object.entries(data)) {
+    const index = Number(key);
+    if (
+      !Number.isSafeInteger(index) ||
+      index < 0 ||
+      index >= count ||
+      String(index) !== key ||
+      (status !== "reviewed" && status !== "followUp")
+    )
+      return {};
+    decisions[index] = status;
   }
   return decisions;
 }
@@ -76,7 +84,12 @@ export const reviewRevisions: Record<Recommendation["path_revision"], string> =
   };
 
 function inlineCode(value: string) {
-  const singleLine = value.replace(/[\r\n]/g, " ");
+  const singleLine = value
+    .replace(/[\r\n]/g, " ")
+    .replace(
+      /[\p{Cc}\p{Bidi_Control}\u2028\u2029]/gu,
+      (s) => "\\u" + s.charCodeAt(0).toString(16).padStart(4, "0"),
+    );
   let length = 0;
   for (const [run] of singleLine.matchAll(/`+/g))
     length = Math.max(length, run.length);

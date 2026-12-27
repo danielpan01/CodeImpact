@@ -1,0 +1,583 @@
+{
+  "change_url": "https://github.com/luhuadong/mbti-test/commit/9a323e54b85bd41766cd9a61a70c23fce7003407",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_calculator.py::test_calculate_mbti_type",
+        "tests/test_calculator.py::test_calculate_mbti_type_mixed",
+        "tests/test_questions.py::test_load_questions_quick_en",
+        "tests/test_questions.py::test_load_questions_quick_zh",
+        "tests/test_questions.py::test_load_questions_standard_en",
+        "tests/test_questions.py::test_load_questions_standard_zh",
+        "tests/test_results.py::test_display_results_en",
+        "tests/test_results.py::test_display_results_zh",
+        "tests/test_results.py::test_save_results"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 9,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_calculator.py::test_calculate_mbti_type",
+        "tests/test_calculator.py::test_calculate_mbti_type_mixed",
+        "tests/test_questions.py::test_load_questions_quick_en",
+        "tests/test_questions.py::test_load_questions_quick_zh",
+        "tests/test_questions.py::test_load_questions_standard_en",
+        "tests/test_questions.py::test_load_questions_standard_zh",
+        "tests/test_results.py::test_display_results_en",
+        "tests/test_results.py::test_display_results_zh",
+        "tests/test_results.py::test_save_results"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 9,
+      "unparseable_files": []
+    }
+  },
+  "id": "horizon_001",
+  "inputs": {
+    "base": {
+      "files": {
+        "setup.py": "from setuptools import setup, find_packages\n\nsetup(\n    name='mbti-test',\n    version='0.2.0',\n    package_dir={'': 'src'},\n    packages=find_packages(where='src'),\n    install_requires=[\n        # 添加项目依赖项\n    ],\n    entry_points={\n        'console_scripts': [\n            'mbti-test=mbti.entry_point:main'\n        ]\n    },\n    package_data={\n        'mbti': [\n            'data/questions_quick.json',\n            'data/questions_standard.json'\n        ]\n    },\n    include_package_data=True,\n    author='luhuadong',\n    author_email='luhuadong@163.com',\n    description='A command line application for taking the MBTI personality test',\n    long_description=open('README.md').read(),\n    long_description_content_type='text/markdown',\n    url='https://github.com/luhuadong/mbti-test',\n    classifiers=[\n        'Programming Language :: Python :: 3',\n        'License :: OSI Approved :: MIT License',\n        'Operating System :: OS Independent',\n    ],\n    python_requires='>=3.6',\n)",
+        "src/mbti/__init__.py": "",
+        "src/mbti/calculator.py": "def calculate_mbti_type(answers):\n    # Initialize scores for each dimension\n    scores = {\n        'E': 0,\n        'I': 0,\n        'S': 0,\n        'N': 0,\n        'T': 0,\n        'F': 0,\n        'J': 0,\n        'P': 0\n    }\n\n    # Score each answer\n    for answer in answers:\n        dimension = answer['dimension']\n        choice = int(answer['answer'])\n\n        # For each dimension, answer 1 or 2 affects the score\n        if dimension == 'EI':\n            if choice == 1:\n                scores['E'] += 1\n            else:\n                scores['I'] += 1\n        elif dimension == 'SN':\n            if choice == 1:\n                scores['S'] += 1\n            else:\n                scores['N'] += 1\n        elif dimension == 'TF':\n            if choice == 1:\n                scores['T'] += 1\n            else:\n                scores['F'] += 1\n        elif dimension == 'JP':\n            if choice == 1:\n                scores['J'] += 1\n            else:\n                scores['P'] += 1\n\n    # Determine the dominant type for each dimension\n    # 处理规则：\n    # - 当某维度得分相同时，按照 MBTI 官方建议选择后半部分类型 (I/N/F/P)\n    # - 此规则基于 Myers-Briggs 基金会建议：https://www.myersbriggs.org/\n    mbti_type = ''\n    mbti_type += 'E' if scores['E'] > scores['I'] else 'I'  # EI 平分选 I\n    mbti_type += 'S' if scores['S'] > scores['N'] else 'N'  # SN 平分选 N\n    mbti_type += 'T' if scores['T'] > scores['F'] else 'F'  # TF 平分选 F\n    mbti_type += 'J' if scores['J'] > scores['P'] else 'P'  # JP 平分选 P\n\n    return {\n        'scores': scores,\n        'type': mbti_type\n    }",
+        "src/mbti/entry_point.py": "import argparse\nimport sys\nfrom mbti.test import run_test\nfrom mbti.results import save_results\nfrom mbti.i18n.core import translator\n\nSUPPORTED_LANGUAGES = {\n    'zh': '简体中文',\n    'en': 'English (US)',\n    # 可扩展其他语言\n}\n\ndef main():\n    parser = argparse.ArgumentParser(description='MBTI Personality Test Command Line Program')\n    parser.add_argument('--version', action='version', version='%(prog)s 1.0.0')\n    parser.add_argument('--short', action='store_true', help='Run the 28-question version')\n    parser.add_argument('--long', action='store_true', help='Run the 93-question version')\n    parser.add_argument('--save', action='store_true', help='Save results to a CSV file')\n    parser.add_argument('--lang', choices=SUPPORTED_LANGUAGES.keys(), default='zh', help=f\"Available languages: {', '.join(SUPPORTED_LANGUAGES.values())}\")\n\n    args = parser.parse_args()\n\n    # Determine which test to run\n    if args.short and args.long:\n        print(\"Error: Cannot specify both --short and --long\")\n        return\n    elif args.short:\n        test_version = 'quick'\n    elif args.long:\n        test_version = 'standard'\n    else:\n        # Default to short if neither is specified\n        test_version = 'quick'\n\n    try:\n        translator.set_language(args.lang)\n    except ValueError as e:\n        print(f\"Error: {e}\")\n        sys.exit(1)\n\n    # Run the test\n    results = run_test(test_version, args.lang)\n\n    # Save results if requested\n    if args.save and results:\n        save_results(results, args.lang)\n\nif __name__ == \"__main__\":\n    main()",
+        "src/mbti/i18n/__init__.py": "",
+        "src/mbti/i18n/core.py": "import json\nimport os\nfrom pathlib import Path\n\nclass Translator:\n    def __init__(self, language='zh'):\n        self.available_languages = self._get_available_languages()\n        self.set_language(language)\n\n    def _load_strings(self, lang):\n        current_dir = Path(__file__).parent\n        lang_file = current_dir / f\"{lang}.json\"\n        \n        try:\n            with open(lang_file, 'r', encoding='utf-8') as f:\n                return json.load(f)\n        except FileNotFoundError:\n            raise ValueError(f\"Language pack '{lang}' not found\")\n\n    def t(self, key, **kwargs):\n        \"\"\"获取翻译字符串并格式化\"\"\"\n        keys = key.split('.')\n        value = self.strings\n        for k in keys:\n            value = value.get(k, {})\n        \n        if not isinstance(value, str):\n            raise KeyError(f\"Translation key '{key}' not found\")\n        \n        return value.format(**kwargs)\n    \n    def _get_available_languages(self):\n        \"\"\"获取所有可用语言\"\"\"\n        return [f.stem for f in Path(__file__).parent.glob('*.json')]\n\n    def set_language(self, lang):\n        \"\"\"动态切换语言\"\"\"\n        if lang not in self.available_languages:\n            raise ValueError(f\"Unsupported language: {lang}. Available: {', '.join(self.available_languages)}\")\n        self.language = lang\n        self.strings = self._load_strings(lang)\n\n# 实例化单例\ntranslator = Translator()",
+        "src/mbti/questions.py": "import json\nimport os\nfrom mbti.i18n.core import translator\n\ndef load_questions(version='quick', language='zh'):\n\n    translator.language = language\n\n    # Determine the path to the questions file\n    current_dir = os.path.dirname(os.path.abspath(__file__))\n    data_dir = os.path.join(current_dir, 'data')\n    if version == 'quick':\n        questions_file = os.path.join(data_dir, 'questions_quick.json')\n    else:\n        questions_file = os.path.join(data_dir, 'questions_standard.json')\n\n    # Load questions from file\n    with open(questions_file, 'r', encoding='utf-8') as f:\n        questions_data = json.load(f)\n\n    return questions_data['MBTI_questions']",
+        "src/mbti/results.py": "import csv\nimport os\nfrom datetime import datetime\n\ndef display_results(results, language='zh'):\n    messages = {\n        'zh': {\n            'type': '你的 MBTI 类型结果:',\n            'overall': '总体类型',\n            'scores': '维度得分',\n            'e': '外向 (E)',\n            'i': '内向 (I)',\n            's': '实感 (S)',\n            'n': '直觉 (N)',\n            't': '理智 (T)',\n            'f': '情感 (F)',\n            'j': '判断 (J)',\n            'p': '理解 (P)',\n            'tie_warning': '\\n[注意] 某些维度得分相同',\n            'tie_note': '根据 MBTI 官方规则选择后半部分类型（I/N/F/P）'\n        },\n        'en': {\n            'type': 'Your MBTI Type Results:',\n            'overall': 'Overall Type',\n            'scores': 'Dimension Scores',\n            'e': 'Extraversion (E)',\n            'i': 'Introversion (I)',\n            's': 'Sensing (S)',\n            'n': 'Intuition (N)',\n            't': 'Thinking (T)',\n            'f': 'Feeling (F)',\n            'j': 'Judging (J)',\n            'p': 'Perceiving (P)',\n            'tie_warning': '\\n[Notice] Some dimensions had tied scores',\n            'tie_note': 'Applied default selection per MBTI guidelines (I/N/F/P)'\n        }\n    }\n\n    # 显示基础结果\n    print(f\"\\n{messages[language]['type']}\")\n    print(f\"{messages[language]['overall']}: {results['type']}\")\n    print(f\"\\n{messages[language]['scores']}:\")\n    print(f\"{messages[language]['e']} vs {messages[language]['i']}: {results['scores']['E']} - {results['scores']['I']}\")\n    print(f\"{messages[language]['s']} vs {messages[language]['n']}: {results['scores']['S']} - {results['scores']['N']}\")\n    print(f\"{messages[language]['t']} vs {messages[language]['f']}: {results['scores']['T']} - {results['scores']['F']}\")\n    print(f\"{messages[language]['j']} vs {messages[language]['p']}: {results['scores']['J']} - {results['scores']['P']}\")\n\n    # 检测并显示平分提示\n    tie_detected = any([\n        results['scores']['E'] == results['scores']['I'],\n        results['scores']['S'] == results['scores']['N'],\n        results['scores']['T'] == results['scores']['F'],\n        results['scores']['J'] == results['scores']['P']\n    ])\n\n    if tie_detected:\n        print(f\"{messages[language]['tie_warning']}\")\n        print(f\"{messages[language]['tie_note']}\")\n\ndef save_results(results, language='zh'):\n    # 创建结果目录（保持不变）\n    current_dir = os.getcwd()\n    results_dir = os.path.join(current_dir, 'results')\n    os.makedirs(results_dir, exist_ok=True)\n\n    # 生成带时间戳的文件名（保持不变）\n    timestamp = datetime.now().strftime(\"%Y%m%d%H%M%S\")\n    filename = os.path.join(results_dir, f\"mbti_results_{timestamp}.csv\")\n\n    # 写入CSV文件（保持不变）\n    with open(filename, 'w', newline='', encoding='utf-8') as csvfile:\n        fieldnames = ['Dimension', 'Score_E', 'Score_I', 'Score_S', 'Score_N', \n                     'Score_T', 'Score_F', 'Score_J', 'Score_P', 'Type']\n        writer = csv.DictWriter(csvfile, fieldnames=fieldnames)\n        writer.writeheader()\n        writer.writerow({\n            'Dimension': 'Overall',\n            'Score_E': results['scores']['E'],\n            'Score_I': results['scores']['I'],\n            'Score_S': results['scores']['S'],\n            'Score_N': results['scores']['N'],\n            'Score_T': results['scores']['T'],\n            'Score_F': results['scores']['F'],\n            'Score_J': results['scores']['J'],\n            'Score_P': results['scores']['P'],\n            'Type': results['type']\n        })\n\n    print(f\"\\nResults saved to {filename}\")",
+        "src/mbti/test.py": "import os\nfrom mbti.questions import load_questions\nfrom mbti.calculator import calculate_mbti_type\nfrom mbti.results import display_results\nfrom mbti.i18n.core import translator\ntry:\n    from colorama import init, Fore, Style\n    init(autoreset=True)  # 自动重置颜色状态\nexcept ImportError:\n    pass\n\n# 终端颜色配置（兼容无colorama环境）\nCOLORS = {\n    'title': '\\033[1;36m',\n    'question': '\\033[1;97m',\n    'option': '\\033[1;92m',\n    'progress': '\\033[1;34m',\n    'error': '\\033[1;31m',\n    'highlight': '\\033[1;33m',\n    'reset': '\\033[0m'\n}\n\ndef clear_screen():\n    \"\"\"清屏函数\"\"\"\n    os.system('cls' if os.name == 'nt' else 'clear')\n\ndef show_progress(current, total, lang):\n    \"\"\"显示本地化进度条\"\"\"\n    bar_length = 30\n    progress = current / total\n    filled = int(bar_length * progress)\n    bar = '▓' * filled + '░' * (bar_length - filled)\n    \n    progress_text = translator.t(\n        'test_ui.progress_title',\n        bar=bar,\n        current=current,\n        total=total\n    )\n    print(f\"{COLORS['progress']}{progress_text}{COLORS['reset']}\\n\")\n\ndef get_localized_question(question, lang):\n    \"\"\"生成本地化题目内容\"\"\"\n    return {\n        'text': question['question'][lang],\n        'options': question['options'][lang],\n        'dimension': question['dimension']\n    }\n\ndef run_test(version='quick', language='zh'):\n    \"\"\"运行测试主流程\"\"\"\n    global translator\n    try:\n        translator.set_language(language)\n    except ValueError as e:\n        print(f\"{COLORS['error']}Language Error: {e}{COLORS['reset']}\")\n        return None\n    \n    questions = load_questions(version, language)\n    answers = []\n    total_questions = len(questions)\n\n    # 初始化界面\n    clear_screen()\n    print(f\"{COLORS['title']}{translator.t('test_ui.welcome', version=translator.t(f'test_version.{version}'))}{COLORS['reset']}\")\n    print(f\"{COLORS['progress']}{translator.t('test_ui.stats', language=translator.t('meta.language'), count=total_questions)}{COLORS['reset']}\\n\")\n    input(f\"{COLORS['highlight']}{translator.t('test_ui.press_start')}{COLORS['reset']}\")\n    clear_screen()\n\n    # 题目循环\n    for idx, question in enumerate(questions, 1):\n        clear_screen()\n        q = get_localized_question(question, language)\n        \n        # 显示进度\n        show_progress(idx, total_questions, language)\n\n        # 显示题目\n        print(f\"{COLORS['question']}{translator.t('test_ui.current_question', current=idx)}{COLORS['reset']}\")\n        print(f\"{COLORS['question']}﹂ {q['text']}{COLORS['reset']}\\n\")\n\n        # 显示选项\n        options = q['options']\n        for i, option in enumerate(options, 1):\n            print(f\"  {COLORS['option']}{i}. {option}{COLORS['reset']}\")\n        print()\n\n        # 获取有效输入\n        while True:\n            try:\n                choice = input(\n                    f\"{COLORS['highlight']}\"\n                    f\"{translator.t('test_ui.option_prompt', options='1/2')}\"\n                    f\"{COLORS['reset']}\"\n                )\n                if choice not in ('1', '2'):\n                    raise ValueError\n                \n                answers.append({\n                    'id': question['id'],\n                    'dimension': q['dimension'],\n                    'answer': choice\n                })\n                break\n            except ValueError:\n                print(f\"{COLORS['error']}{translator.t('test_ui.invalid_input', options='1/2')}{COLORS['reset']}\\n\")\n            except KeyboardInterrupt:\n                print(f\"\\n{COLORS['error']}⚠ 测试已中断{COLORS['reset']}\")\n                return None\n\n    # 显示结果\n    clear_screen()\n    print(f\"{COLORS['title']}\\n{translator.t('test_ui.complete')}{COLORS['reset']}\\n\")\n    results = calculate_mbti_type(answers)\n    display_results(results, language)\n    \n    return results",
+        "tests/__init__.py": "",
+        "tests/test_calculator.py": "import pytest\nfrom mbti.calculator import calculate_mbti_type\n\ndef test_calculate_mbti_type():\n    # 测试计算MBTI类型\n    answers = [\n        {'id': 1, 'dimension': 'EI', 'answer': '1'},\n        {'id': 2, 'dimension': 'TF', 'answer': '1'},\n        {'id': 3, 'dimension': 'JP', 'answer': '1'},\n        {'id': 4, 'dimension': 'SN', 'answer': '1'},\n        {'id': 5, 'dimension': 'JP', 'answer': '1'},\n        {'id': 6, 'dimension': 'TF', 'answer': '1'},\n        {'id': 7, 'dimension': 'SN', 'answer': '1'},\n        {'id': 8, 'dimension': 'EI', 'answer': '1'},\n        {'id': 9, 'dimension': 'TF', 'answer': '1'},\n        {'id': 10, 'dimension': 'JP', 'answer': '1'},\n        {'id': 11, 'dimension': 'SN', 'answer': '1'},\n        {'id': 12, 'dimension': 'EI', 'answer': '1'},\n        {'id': 13, 'dimension': 'TF', 'answer': '1'},\n        {'id': 14, 'dimension': 'JP', 'answer': '1'},\n        {'id': 15, 'dimension': 'SN', 'answer': '1'},\n    ]\n    \n    results = calculate_mbti_type(answers)\n    \n    assert results['type'] == 'ESTJ'\n    assert results['scores']['E'] == 7\n    assert results['scores']['I'] == 0\n    assert results['scores']['S'] == 7\n    assert results['scores']['N'] == 0\n    assert results['scores']['T'] == 7\n    assert results['scores']['F'] == 0\n    assert results['scores']['J'] == 7\n    assert results['scores']['P'] == 0\n\ndef test_calculate_mbti_type_mixed():\n    # 测试混合回答的MBTI类型计算\n    answers = [\n        {'id': 1, 'dimension': 'EI', 'answer': '1'},\n        {'id': 2, 'dimension': 'TF', 'answer': '1'},\n        {'id': 3, 'dimension': 'JP', 'answer': '1'},\n        {'id': 4, 'dimension': 'SN', 'answer': '1'},\n        {'id': 5, 'dimension': 'JP', 'answer': '2'},\n        {'id': 6, 'dimension': 'TF', 'answer': '2'},\n        {'id': 7, 'dimension': 'SN', 'answer': '2'},\n        {'id': 8, 'dimension': 'EI', 'answer': '2'},\n        {'id': 9, 'dimension': 'TF', 'answer': '1'},\n        {'id': 10, 'dimension': 'JP', 'answer': '2'},\n        {'id': 11, 'dimension': 'SN', 'answer': '1'},\n        {'id': 12, 'dimension': 'EI', 'answer': '1'},\n        {'id': 13, 'dimension': 'TF', 'answer': '2'},\n        {'id': 14, 'dimension': 'JP', 'answer': '1'},\n        {'id': 15, 'dimension': 'SN', 'answer': '2'},\n    ]\n    \n    results = calculate_mbti_type(answers)\n    \n    assert results['type'] == 'ENFP'\n    assert results['scores']['E'] == 3\n    assert results['scores']['I'] == 2\n    assert results['scores']['S'] == 2\n    assert results['scores']['N'] == 3\n    assert results['scores']['T'] == 2\n    assert results['scores']['F'] == 3\n    assert results['scores']['J'] == 2\n    assert results['scores']['P'] == 3",
+        "tests/test_questions.py": "import os\nimport json\nimport pytest\nfrom mbti.questions import load_questions\n\ndef test_load_questions_quick_zh():\n    # 测试加载28题中文版本\n    questions = load_questions(version='quick', language='zh')\n    assert len(questions) == 28\n    assert 'id' in questions[0]\n    assert 'question' in questions[0]\n    assert 'options' in questions[0]\n    assert 'dimension' in questions[0]\n    assert questions[0]['id'] == 1\n    assert isinstance(questions[0]['question'], dict)\n    assert isinstance(questions[0]['options'], dict)\n    assert questions[0]['dimension'] in ['EI', 'SN', 'TF', 'JP']\n\ndef test_load_questions_quick_en():\n    # 测试加载28题英文版本\n    questions = load_questions(version='quick', language='en')\n    assert len(questions) == 28\n    assert 'id' in questions[0]\n    assert 'question' in questions[0]\n    assert 'options' in questions[0]\n    assert 'dimension' in questions[0]\n    assert questions[0]['id'] == 1\n    assert isinstance(questions[0]['question'], dict)\n    assert isinstance(questions[0]['options'], dict)\n    assert questions[0]['dimension'] in ['EI', 'SN', 'TF', 'JP']\n\ndef test_load_questions_standard_zh():\n    # 测试加载93题中文版本\n    questions = load_questions(version='standard', language='zh')\n    assert len(questions) == 93\n    assert 'id' in questions[0]\n    assert 'question' in questions[0]\n    assert 'options' in questions[0]\n    assert 'dimension' in questions[0]\n    assert questions[0]['id'] == 1\n    assert isinstance(questions[0]['question'], dict)\n    assert isinstance(questions[0]['options'], dict)\n    assert questions[0]['dimension'] in ['EI', 'SN', 'TF', 'JP']\n\ndef test_load_questions_standard_en():\n    # 测试加载93题英文版本\n    questions = load_questions(version='standard', language='en')\n    assert len(questions) == 93\n    assert 'id' in questions[0]\n    assert 'question' in questions[0]\n    assert 'options' in questions[0]\n    assert 'dimension' in questions[0]\n    assert questions[0]['id'] == 1\n    assert isinstance(questions[0]['question'], dict)\n    assert isinstance(questions[0]['options'], dict)\n    assert questions[0]['dimension'] in ['EI', 'SN', 'TF', 'JP']",
+        "tests/test_results.py": "import pytest\nimport tempfile\nimport csv\nimport os\nfrom mbti.results import display_results, save_results\nfrom mbti.calculator import calculate_mbti_type\n\ndef test_display_results_zh():\n    # 测试中文结果显示\n    answers = [\n        {'id': 1, 'dimension': 'EI', 'answer': '1'},\n        {'id': 2, 'dimension': 'TF', 'answer': '1'},\n        {'id': 3, 'dimension': 'JP', 'answer': '1'},\n        {'id': 4, 'dimension': 'SN', 'answer': '1'},\n    ]\n    \n    results = calculate_mbti_type(answers)\n    \n    # 重定向标准输出以捕获打印内容\n    import sys\n    from io import StringIO\n    \n    old_stdout = sys.stdout\n    sys.stdout = StringIO()\n    \n    display_results(results, language='zh')\n    \n    output = sys.stdout.getvalue()\n    sys.stdout = old_stdout\n    \n    assert \"你的 MBTI 类型结果:\" in output\n    assert \"总体类型\" in output\n    assert \"维度得分\" in output\n    assert \"外向 (E)\" in output\n    assert \"内向 (I)\" in output\n    assert \"实感 (S)\" in output\n    assert \"直觉 (N)\" in output\n    assert \"理智 (T)\" in output\n    assert \"情感 (F)\" in output\n    assert \"判断 (J)\" in output\n    assert \"理解 (P)\" in output\n\ndef test_display_results_en():\n    # 测试英文结果显示\n    answers = [\n        {'id': 1, 'dimension': 'EI', 'answer': '1'},\n        {'id': 2, 'dimension': 'TF', 'answer': '1'},\n        {'id': 3, 'dimension': 'JP', 'answer': '1'},\n        {'id': 4, 'dimension': 'SN', 'answer': '1'},\n    ]\n    \n    results = calculate_mbti_type(answers)\n    \n    # 重定向标准输出以捕获打印内容\n    import sys\n    from io import StringIO\n    \n    old_stdout = sys.stdout\n    sys.stdout = StringIO()\n    \n    display_results(results, language='en')\n    \n    output = sys.stdout.getvalue()\n    sys.stdout = old_stdout\n    \n    assert \"Your MBTI Type Results:\" in output\n    assert \"Overall Type\" in output\n    assert \"Dimension Scores\" in output\n    assert \"Extraversion (E)\" in output\n    assert \"Introversion (I)\" in output\n    assert \"Sensing (S)\" in output\n    assert \"Intuition (N)\" in output\n    assert \"Thinking (T)\" in output\n    assert \"Feeling (F)\" in output\n    assert \"Judging (J)\" in output\n    assert \"Perceiving (P)\" in output\n\ndef test_save_results():\n    # 测试保存结果到CSV文件\n    answers = [\n        {'id': 1, 'dimension': 'EI', 'answer': '1'},\n        {'id': 2, 'dimension': 'TF', 'answer': '1'},\n        {'id': 3, 'dimension': 'JP', 'answer': '1'},\n        {'id': 4, 'dimension': 'SN', 'answer': '1'},\n    ]\n    \n    results = calculate_mbti_type(answers)\n    \n    # 创建临时目录保存结果\n    with tempfile.TemporaryDirectory() as temp_dir:\n        # 保存结果\n        save_results(results, language='zh')\n        \n        # 检查文件是否创建\n        assert os.path.exists(os.path.join(temp_dir, 'results'))\n        \n        # 检查CSV文件内容\n        csv_files = [f for f in os.listdir(os.path.join(temp_dir, 'results')) if f.endswith('.csv')]\n        assert len(csv_files) == 1\n        \n        csv_file = csv_files[0]\n        csv_path = os.path.join(temp_dir, 'results', csv_file)\n        \n        with open(csv_path, 'r', encoding='utf-8') as f:\n            reader = csv.DictReader(f)\n            rows = list(reader)\n            assert len(rows) == 1\n            assert rows[0]['Dimension'] == 'Overall'\n            assert rows[0]['Type'] == 'ESTJ'\n            assert int(rows[0]['Score_E']) == 4\n            assert int(rows[0]['Score_I']) == 0\n            assert int(rows[0]['Score_S']) == 4\n            assert int(rows[0]['Score_N']) == 0\n            assert int(rows[0]['Score_T']) == 4\n            assert int(rows[0]['Score_F']) == 0\n            assert int(rows[0]['Score_J']) == 4\n            assert int(rows[0]['Score_P']) == 0"
+      }
+    },
+    "head": {
+      "files": {
+        "setup.py": "from setuptools import setup, find_packages\n\nsetup(\n    name='mbti-test',\n    version='0.2.0',\n    package_dir={'': 'src'},\n    packages=find_packages(where='src'),\n    install_requires=[\n        # 添加项目依赖项\n    ],\n    entry_points={\n        'console_scripts': [\n            'mbti-test=mbti.entry_point:main'\n        ]\n    },\n    package_data={\n        'mbti': [\n            'data/questions_quick.json',\n            'data/questions_standard.json'\n        ]\n    },\n    include_package_data=True,\n    author='luhuadong',\n    author_email='luhuadong@163.com',\n    description='A command line application for taking the MBTI personality test',\n    long_description=open('README.md').read(),\n    long_description_content_type='text/markdown',\n    url='https://github.com/luhuadong/mbti-test',\n    classifiers=[\n        'Programming Language :: Python :: 3',\n        'License :: OSI Approved :: MIT License',\n        'Operating System :: OS Independent',\n    ],\n    python_requires='>=3.6',\n)",
+        "src/mbti/__init__.py": "",
+        "src/mbti/calculator.py": "def calculate_mbti_type(answers):\n    # Initialize scores for each dimension\n    scores = {\n        'E': 0,\n        'I': 0,\n        'S': 0,\n        'N': 0,\n        'T': 0,\n        'F': 0,\n        'J': 0,\n        'P': 0\n    }\n\n    # Score each answer\n    for answer in answers:\n        dimension = answer['dimension']\n        choice = int(answer['answer'])\n\n        # For each dimension, answer 1 or 2 affects the score\n        if dimension == 'EI':\n            if choice == 1:\n                scores['E'] += 1\n            else:\n                scores['I'] += 1\n        elif dimension == 'SN':\n            if choice == 1:\n                scores['S'] += 1\n            else:\n                scores['N'] += 1\n        elif dimension == 'TF':\n            if choice == 1:\n                scores['T'] += 1\n            else:\n                scores['F'] += 1\n        elif dimension == 'JP':\n            if choice == 1:\n                scores['J'] += 1\n            else:\n                scores['P'] += 1\n\n    # Determine the dominant type for each dimension\n    # 处理规则：\n    # - 当某维度得分相同时，按照 MBTI 官方建议选择后半部分类型 (I/N/F/P)\n    # - 此规则基于 Myers-Briggs 基金会建议：https://www.myersbriggs.org/\n    mbti_type = ''\n    mbti_type += 'E' if scores['E'] > scores['I'] else 'I'  # EI 平分选 I\n    mbti_type += 'S' if scores['S'] > scores['N'] else 'N'  # SN 平分选 N\n    mbti_type += 'T' if scores['T'] > scores['F'] else 'F'  # TF 平分选 F\n    mbti_type += 'J' if scores['J'] > scores['P'] else 'P'  # JP 平分选 P\n\n    return {\n        'scores': scores,\n        'type': mbti_type\n    }",
+        "src/mbti/entry_point.py": "import argparse\nimport sys\nfrom mbti.test import run_test\nfrom mbti.results import save_results\nfrom mbti.i18n.core import translator\n\nSUPPORTED_LANGUAGES = {\n    'zh': '简体中文',\n    'en': 'English (US)',\n    # 可扩展其他语言\n}\n\ndef main():\n    parser = argparse.ArgumentParser(description='MBTI Personality Test Command Line Program')\n    parser.add_argument('--version', action='version', version='%(prog)s 1.0.0')\n    parser.add_argument('--short', action='store_true', help='Run the 28-question version')\n    parser.add_argument('--long', action='store_true', help='Run the 93-question version')\n    parser.add_argument('--save', action='store_true', help='Save results to a CSV file')\n    parser.add_argument('--lang', choices=SUPPORTED_LANGUAGES.keys(), default='zh', help=f\"Available languages: {', '.join(SUPPORTED_LANGUAGES.values())}\")\n\n    args = parser.parse_args()\n\n    # Determine which test to run\n    if args.short and args.long:\n        print(\"Error: Cannot specify both --short and --long\")\n        return\n    elif args.short:\n        test_version = 'quick'\n    elif args.long:\n        test_version = 'standard'\n    else:\n        # Default to short if neither is specified\n        test_version = 'quick'\n\n    try:\n        translator.set_language(args.lang)\n    except ValueError as e:\n        print(f\"Error: {e}\")\n        sys.exit(1)\n\n    # Run the test\n    results = run_test(test_version, args.lang)\n\n    # Save results if requested\n    if args.save and results:\n        save_results(results, args.lang)\n\nif __name__ == \"__main__\":\n    main()",
+        "src/mbti/i18n/__init__.py": "",
+        "src/mbti/i18n/core.py": "import json\nimport os\nfrom pathlib import Path\n\nclass Translator:\n    def __init__(self, language='zh'):\n        self.available_languages = self._get_available_languages()\n        self.set_language(language)\n\n    def _load_strings(self, lang):\n        current_dir = Path(__file__).parent\n        lang_file = current_dir / f\"{lang}.json\"\n        \n        try:\n            with open(lang_file, 'r', encoding='utf-8') as f:\n                return json.load(f)\n        except FileNotFoundError:\n            raise ValueError(f\"Language pack '{lang}' not found\")\n\n    def t(self, key, **kwargs):\n        \"\"\"获取翻译字符串并格式化\"\"\"\n        keys = key.split('.')\n        value = self.strings\n        for k in keys:\n            value = value.get(k, {})\n        \n        if not isinstance(value, str):\n            raise KeyError(f\"Translation key '{key}' not found\")\n        \n        return value.format(**kwargs)\n    \n    def _get_available_languages(self):\n        \"\"\"获取所有可用语言\"\"\"\n        return [f.stem for f in Path(__file__).parent.glob('*.json')]\n\n    def set_language(self, lang):\n        \"\"\"动态切换语言\"\"\"\n        if lang not in self.available_languages:\n            raise ValueError(f\"Unsupported language: {lang}. Available: {', '.join(self.available_languages)}\")\n        self.language = lang\n        self.strings = self._load_strings(lang)\n\n# 实例化单例\ntranslator = Translator()",
+        "src/mbti/questions.py": "import json\nimport os\nfrom mbti.i18n.core import translator\n\ndef load_questions(version='quick', language='zh'):\n\n    translator.language = language\n\n    # Determine the path to the questions file\n    current_dir = os.path.dirname(os.path.abspath(__file__))\n    data_dir = os.path.join(current_dir, 'data')\n    if version == 'quick':\n        questions_file = os.path.join(data_dir, 'questions_28.json')\n    else:\n        questions_file = os.path.join(data_dir, 'questions_93.json')\n\n    # Load questions from file\n    with open(questions_file, 'r', encoding='utf-8') as f:\n        questions_data = json.load(f)\n\n    return questions_data['MBTI_questions']",
+        "src/mbti/results.py": "import csv\nimport os\nfrom datetime import datetime\n\ndef display_results(results, language='zh'):\n    messages = {\n        'zh': {\n            'type': '你的 MBTI 类型结果:',\n            'overall': '总体类型',\n            'scores': '维度得分',\n            'e': '外向 (E)',\n            'i': '内向 (I)',\n            's': '实感 (S)',\n            'n': '直觉 (N)',\n            't': '理智 (T)',\n            'f': '情感 (F)',\n            'j': '判断 (J)',\n            'p': '理解 (P)',\n            'tie_warning': '\\n[注意] 某些维度得分相同',\n            'tie_note': '根据 MBTI 官方规则选择后半部分类型（I/N/F/P）'\n        },\n        'en': {\n            'type': 'Your MBTI Type Results:',\n            'overall': 'Overall Type',\n            'scores': 'Dimension Scores',\n            'e': 'Extraversion (E)',\n            'i': 'Introversion (I)',\n            's': 'Sensing (S)',\n            'n': 'Intuition (N)',\n            't': 'Thinking (T)',\n            'f': 'Feeling (F)',\n            'j': 'Judging (J)',\n            'p': 'Perceiving (P)',\n            'tie_warning': '\\n[Notice] Some dimensions had tied scores',\n            'tie_note': 'Applied default selection per MBTI guidelines (I/N/F/P)'\n        }\n    }\n\n    # 显示基础结果\n    print(f\"\\n{messages[language]['type']}\")\n    print(f\"{messages[language]['overall']}: {results['type']}\")\n    print(f\"\\n{messages[language]['scores']}:\")\n    print(f\"{messages[language]['e']} vs {messages[language]['i']}: {results['scores']['E']} - {results['scores']['I']}\")\n    print(f\"{messages[language]['s']} vs {messages[language]['n']}: {results['scores']['S']} - {results['scores']['N']}\")\n    print(f\"{messages[language]['t']} vs {messages[language]['f']}: {results['scores']['T']} - {results['scores']['F']}\")\n    print(f\"{messages[language]['j']} vs {messages[language]['p']}: {results['scores']['J']} - {results['scores']['P']}\")\n\n    # 检测并显示平分提示\n    tie_detected = any([\n        results['scores']['E'] == results['scores']['I'],\n        results['scores']['S'] == results['scores']['N'],\n        results['scores']['T'] == results['scores']['F'],\n        results['scores']['J'] == results['scores']['P']\n    ])\n\n    if tie_detected:\n        print(f\"{messages[language]['tie_warning']}\")\n        print(f\"{messages[language]['tie_note']}\")\n\ndef save_results(results, language='zh'):\n    # 创建结果目录（保持不变）\n    current_dir = os.getcwd()\n    results_dir = os.path.join(current_dir, 'results')\n    os.makedirs(results_dir, exist_ok=True)\n\n    # 生成带时间戳的文件名（保持不变）\n    timestamp = datetime.now().strftime(\"%Y%m%d%H%M%S\")\n    filename = os.path.join(results_dir, f\"mbti_results_{timestamp}.csv\")\n\n    # 写入CSV文件（保持不变）\n    with open(filename, 'w', newline='', encoding='utf-8') as csvfile:\n        fieldnames = ['Dimension', 'Score_E', 'Score_I', 'Score_S', 'Score_N', \n                     'Score_T', 'Score_F', 'Score_J', 'Score_P', 'Type']\n        writer = csv.DictWriter(csvfile, fieldnames=fieldnames)\n        writer.writeheader()\n        writer.writerow({\n            'Dimension': 'Overall',\n            'Score_E': results['scores']['E'],\n            'Score_I': results['scores']['I'],\n            'Score_S': results['scores']['S'],\n            'Score_N': results['scores']['N'],\n            'Score_T': results['scores']['T'],\n            'Score_F': results['scores']['F'],\n            'Score_J': results['scores']['J'],\n            'Score_P': results['scores']['P'],\n            'Type': results['type']\n        })\n\n    print(f\"\\nResults saved to {filename}\")",
+        "src/mbti/test.py": "import os\nfrom mbti.questions import load_questions\nfrom mbti.calculator import calculate_mbti_type\nfrom mbti.results import display_results\nfrom mbti.i18n.core import translator\ntry:\n    from colorama import init, Fore, Style\n    init(autoreset=True)  # 自动重置颜色状态\nexcept ImportError:\n    pass\n\n# 终端颜色配置（兼容无colorama环境）\nCOLORS = {\n    'title': '\\033[1;36m',\n    'question': '\\033[1;97m',\n    'option': '\\033[1;92m',\n    'progress': '\\033[1;34m',\n    'error': '\\033[1;31m',\n    'highlight': '\\033[1;33m',\n    'reset': '\\033[0m'\n}\n\ndef clear_screen():\n    \"\"\"清屏函数\"\"\"\n    os.system('cls' if os.name == 'nt' else 'clear')\n\ndef show_progress(current, total, lang):\n    \"\"\"显示本地化进度条\"\"\"\n    bar_length = 30\n    progress = current / total\n    filled = int(bar_length * progress)\n    bar = '▓' * filled + '░' * (bar_length - filled)\n    \n    progress_text = translator.t(\n        'test_ui.progress_title',\n        bar=bar,\n        current=current,\n        total=total\n    )\n    print(f\"{COLORS['progress']}{progress_text}{COLORS['reset']}\\n\")\n\ndef get_localized_question(question, lang):\n    \"\"\"生成本地化题目内容\"\"\"\n    return {\n        'text': question['question'][lang],\n        'options': question['options'][lang],\n        'dimension': question['dimension']\n    }\n\ndef run_test(version='quick', language='zh'):\n    \"\"\"运行测试主流程\"\"\"\n    global translator\n    try:\n        translator.set_language(language)\n    except ValueError as e:\n        print(f\"{COLORS['error']}Language Error: {e}{COLORS['reset']}\")\n        return None\n    \n    questions = load_questions(version, language)\n    answers = []\n    total_questions = len(questions)\n\n    # 初始化界面\n    clear_screen()\n    print(f\"{COLORS['title']}{translator.t('test_ui.welcome', version=translator.t(f'test_version.{version}'))}{COLORS['reset']}\")\n    print(f\"{COLORS['progress']}{translator.t('test_ui.stats', language=translator.t('meta.language'), count=total_questions)}{COLORS['reset']}\\n\")\n    input(f\"{COLORS['highlight']}{translator.t('test_ui.press_start')}{COLORS['reset']}\")\n    clear_screen()\n\n    # 题目循环\n    for idx, question in enumerate(questions, 1):\n        clear_screen()\n        q = get_localized_question(question, language)\n        \n        # 显示进度\n        show_progress(idx, total_questions, language)\n\n        # 显示题目\n        print(f\"{COLORS['question']}{translator.t('test_ui.current_question', current=idx)}{COLORS['reset']}\")\n        print(f\"{COLORS['question']}﹂ {q['text']}{COLORS['reset']}\\n\")\n\n        # 显示选项\n        options = q['options']\n        for i, option in enumerate(options, 1):\n            print(f\"  {COLORS['option']}{i}. {option}{COLORS['reset']}\")\n        print()\n\n        # 获取有效输入\n        while True:\n            try:\n                choice = input(\n                    f\"{COLORS['highlight']}\"\n                    f\"{translator.t('test_ui.option_prompt', options='1/2')}\"\n                    f\"{COLORS['reset']}\"\n                )\n                if choice not in ('1', '2'):\n                    raise ValueError\n                \n                answers.append({\n                    'id': question['id'],\n                    'dimension': q['dimension'],\n                    'answer': choice\n                })\n                break\n            except ValueError:\n                print(f\"{COLORS['error']}{translator.t('test_ui.invalid_input', options='1/2')}{COLORS['reset']}\\n\")\n            except KeyboardInterrupt:\n                print(f\"\\n{COLORS['error']}⚠ 测试已中断{COLORS['reset']}\")\n                return None\n\n    # 显示结果\n    clear_screen()\n    print(f\"{COLORS['title']}\\n{translator.t('test_ui.complete')}{COLORS['reset']}\\n\")\n    results = calculate_mbti_type(answers)\n    display_results(results, language)\n    \n    return results",
+        "tests/__init__.py": "",
+        "tests/test_calculator.py": "import pytest\nfrom mbti.calculator import calculate_mbti_type\n\ndef test_calculate_mbti_type():\n    # 测试计算MBTI类型\n    answers = [\n        {'id': 1, 'dimension': 'EI', 'answer': '1'},\n        {'id': 2, 'dimension': 'TF', 'answer': '1'},\n        {'id': 3, 'dimension': 'JP', 'answer': '1'},\n        {'id': 4, 'dimension': 'SN', 'answer': '1'},\n        {'id': 5, 'dimension': 'JP', 'answer': '1'},\n        {'id': 6, 'dimension': 'TF', 'answer': '1'},\n        {'id': 7, 'dimension': 'SN', 'answer': '1'},\n        {'id': 8, 'dimension': 'EI', 'answer': '1'},\n        {'id': 9, 'dimension': 'TF', 'answer': '1'},\n        {'id': 10, 'dimension': 'JP', 'answer': '1'},\n        {'id': 11, 'dimension': 'SN', 'answer': '1'},\n        {'id': 12, 'dimension': 'EI', 'answer': '1'},\n        {'id': 13, 'dimension': 'TF', 'answer': '1'},\n        {'id': 14, 'dimension': 'JP', 'answer': '1'},\n        {'id': 15, 'dimension': 'SN', 'answer': '1'},\n    ]\n    \n    results = calculate_mbti_type(answers)\n    \n    assert results['type'] == 'ESTJ'\n    assert results['scores']['E'] == 7\n    assert results['scores']['I'] == 0\n    assert results['scores']['S'] == 7\n    assert results['scores']['N'] == 0\n    assert results['scores']['T'] == 7\n    assert results['scores']['F'] == 0\n    assert results['scores']['J'] == 7\n    assert results['scores']['P'] == 0\n\ndef test_calculate_mbti_type_mixed():\n    # 测试混合回答的MBTI类型计算\n    answers = [\n        {'id': 1, 'dimension': 'EI', 'answer': '1'},\n        {'id': 2, 'dimension': 'TF', 'answer': '1'},\n        {'id': 3, 'dimension': 'JP', 'answer': '1'},\n        {'id': 4, 'dimension': 'SN', 'answer': '1'},\n        {'id': 5, 'dimension': 'JP', 'answer': '2'},\n        {'id': 6, 'dimension': 'TF', 'answer': '2'},\n        {'id': 7, 'dimension': 'SN', 'answer': '2'},\n        {'id': 8, 'dimension': 'EI', 'answer': '2'},\n        {'id': 9, 'dimension': 'TF', 'answer': '1'},\n        {'id': 10, 'dimension': 'JP', 'answer': '2'},\n        {'id': 11, 'dimension': 'SN', 'answer': '1'},\n        {'id': 12, 'dimension': 'EI', 'answer': '1'},\n        {'id': 13, 'dimension': 'TF', 'answer': '2'},\n        {'id': 14, 'dimension': 'JP', 'answer': '1'},\n        {'id': 15, 'dimension': 'SN', 'answer': '2'},\n    ]\n    \n    results = calculate_mbti_type(answers)\n    \n    assert results['type'] == 'ENFP'\n    assert results['scores']['E'] == 3\n    assert results['scores']['I'] == 2\n    assert results['scores']['S'] == 2\n    assert results['scores']['N'] == 3\n    assert results['scores']['T'] == 2\n    assert results['scores']['F'] == 3\n    assert results['scores']['J'] == 2\n    assert results['scores']['P'] == 3",
+        "tests/test_questions.py": "import os\nimport json\nimport pytest\nfrom mbti.questions import load_questions\n\ndef test_load_questions_quick_zh():\n    # 测试加载28题中文版本\n    questions = load_questions(version='quick', language='zh')\n    assert len(questions) == 28\n    assert 'id' in questions[0]\n    assert 'question' in questions[0]\n    assert 'options' in questions[0]\n    assert 'dimension' in questions[0]\n    assert questions[0]['id'] == 1\n    assert isinstance(questions[0]['question'], dict)\n    assert isinstance(questions[0]['options'], dict)\n    assert questions[0]['dimension'] in ['EI', 'SN', 'TF', 'JP']\n\ndef test_load_questions_quick_en():\n    # 测试加载28题英文版本\n    questions = load_questions(version='quick', language='en')\n    assert len(questions) == 28\n    assert 'id' in questions[0]\n    assert 'question' in questions[0]\n    assert 'options' in questions[0]\n    assert 'dimension' in questions[0]\n    assert questions[0]['id'] == 1\n    assert isinstance(questions[0]['question'], dict)\n    assert isinstance(questions[0]['options'], dict)\n    assert questions[0]['dimension'] in ['EI', 'SN', 'TF', 'JP']\n\ndef test_load_questions_standard_zh():\n    # 测试加载93题中文版本\n    questions = load_questions(version='standard', language='zh')\n    assert len(questions) == 93\n    assert 'id' in questions[0]\n    assert 'question' in questions[0]\n    assert 'options' in questions[0]\n    assert 'dimension' in questions[0]\n    assert questions[0]['id'] == 1\n    assert isinstance(questions[0]['question'], dict)\n    assert isinstance(questions[0]['options'], dict)\n    assert questions[0]['dimension'] in ['EI', 'SN', 'TF', 'JP']\n\ndef test_load_questions_standard_en():\n    # 测试加载93题英文版本\n    questions = load_questions(version='standard', language='en')\n    assert len(questions) == 93\n    assert 'id' in questions[0]\n    assert 'question' in questions[0]\n    assert 'options' in questions[0]\n    assert 'dimension' in questions[0]\n    assert questions[0]['id'] == 1\n    assert isinstance(questions[0]['question'], dict)\n    assert isinstance(questions[0]['options'], dict)\n    assert questions[0]['dimension'] in ['EI', 'SN', 'TF', 'JP']",
+        "tests/test_results.py": "import pytest\nimport tempfile\nimport csv\nimport os\nfrom mbti.results import display_results, save_results\nfrom mbti.calculator import calculate_mbti_type\n\ndef test_display_results_zh():\n    # 测试中文结果显示\n    answers = [\n        {'id': 1, 'dimension': 'EI', 'answer': '1'},\n        {'id': 2, 'dimension': 'TF', 'answer': '1'},\n        {'id': 3, 'dimension': 'JP', 'answer': '1'},\n        {'id': 4, 'dimension': 'SN', 'answer': '1'},\n    ]\n    \n    results = calculate_mbti_type(answers)\n    \n    # 重定向标准输出以捕获打印内容\n    import sys\n    from io import StringIO\n    \n    old_stdout = sys.stdout\n    sys.stdout = StringIO()\n    \n    display_results(results, language='zh')\n    \n    output = sys.stdout.getvalue()\n    sys.stdout = old_stdout\n    \n    assert \"你的 MBTI 类型结果:\" in output\n    assert \"总体类型\" in output\n    assert \"维度得分\" in output\n    assert \"外向 (E)\" in output\n    assert \"内向 (I)\" in output\n    assert \"实感 (S)\" in output\n    assert \"直觉 (N)\" in output\n    assert \"理智 (T)\" in output\n    assert \"情感 (F)\" in output\n    assert \"判断 (J)\" in output\n    assert \"理解 (P)\" in output\n\ndef test_display_results_en():\n    # 测试英文结果显示\n    answers = [\n        {'id': 1, 'dimension': 'EI', 'answer': '1'},\n        {'id': 2, 'dimension': 'TF', 'answer': '1'},\n        {'id': 3, 'dimension': 'JP', 'answer': '1'},\n        {'id': 4, 'dimension': 'SN', 'answer': '1'},\n    ]\n    \n    results = calculate_mbti_type(answers)\n    \n    # 重定向标准输出以捕获打印内容\n    import sys\n    from io import StringIO\n    \n    old_stdout = sys.stdout\n    sys.stdout = StringIO()\n    \n    display_results(results, language='en')\n    \n    output = sys.stdout.getvalue()\n    sys.stdout = old_stdout\n    \n    assert \"Your MBTI Type Results:\" in output\n    assert \"Overall Type\" in output\n    assert \"Dimension Scores\" in output\n    assert \"Extraversion (E)\" in output\n    assert \"Introversion (I)\" in output\n    assert \"Sensing (S)\" in output\n    assert \"Intuition (N)\" in output\n    assert \"Thinking (T)\" in output\n    assert \"Feeling (F)\" in output\n    assert \"Judging (J)\" in output\n    assert \"Perceiving (P)\" in output\n\ndef test_save_results():\n    # 测试保存结果到CSV文件\n    answers = [\n        {'id': 1, 'dimension': 'EI', 'answer': '1'},\n        {'id': 2, 'dimension': 'TF', 'answer': '1'},\n        {'id': 3, 'dimension': 'JP', 'answer': '1'},\n        {'id': 4, 'dimension': 'SN', 'answer': '1'},\n    ]\n    \n    results = calculate_mbti_type(answers)\n    \n    # 创建临时目录保存结果\n    with tempfile.TemporaryDirectory() as temp_dir:\n        # 保存结果\n        save_results(results, language='zh')\n        \n        # 检查文件是否创建\n        assert os.path.exists(os.path.join(temp_dir, 'results'))\n        \n        # 检查CSV文件内容\n        csv_files = [f for f in os.listdir(os.path.join(temp_dir, 'results')) if f.endswith('.csv')]\n        assert len(csv_files) == 1\n        \n        csv_file = csv_files[0]\n        csv_path = os.path.join(temp_dir, 'results', csv_file)\n        \n        with open(csv_path, 'r', encoding='utf-8') as f:\n            reader = csv.DictReader(f)\n            rows = list(reader)\n            assert len(rows) == 1\n            assert rows[0]['Dimension'] == 'Overall'\n            assert rows[0]['Type'] == 'ESTJ'\n            assert int(rows[0]['Score_E']) == 4\n            assert int(rows[0]['Score_I']) == 0\n            assert int(rows[0]['Score_S']) == 4\n            assert int(rows[0]['Score_N']) == 0\n            assert int(rows[0]['Score_T']) == 4\n            assert int(rows[0]['Score_F']) == 0\n            assert int(rows[0]['Score_J']) == 4\n            assert int(rows[0]['Score_P']) == 0"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "luhuadong/mbti-test",
+  "repository_url": "https://github.com/luhuadong/mbti-test",
+  "review_data": {
+    "base": {
+      "src/mbti/i18n/zh.json": "{\n    \"meta\": {\n      \"language\": \"简体中文\",\n      \"version\": \"1.0.0\",\n      \"last_updated\": \"2024-03-20\"\n    },\n    \"test_version\": {\n      \"quick\": \"快速版\",\n      \"standard\": \"标准版\"\n    },\n    \"test_ui\": {\n      \"welcome\": \"🎮 MBTI 性格测试 ({version})\",\n      \"stats\": \"▶ 语言: {language} | 题目数量: {count}\",\n      \"press_start\": \"⏎ 按 Enter 键开始测试...\",\n      \"progress_title\": \"┌───────────────────────────────────────────┐\\n│ 进度: {bar} {current}/{total} │\\n└───────────────────────────────────────────┘\",\n      \"current_question\": \"第 {current} 题\",\n      \"option_prompt\": \"请输入选项 ({options}): \",\n      \"invalid_input\": \"⚠ 无效输入，请选择 {options}\",\n      \"complete\": \"✨ 测试完成！正在生成结果...\"\n    },\n    \"dimensions\": {\n      \"EI\": {\n        \"E\": \"外向 (E)\",\n        \"I\": \"内向 (I)\"\n      },\n      \"SN\": {\n        \"S\": \"实感 (S)\",\n        \"N\": \"直觉 (N)\"\n      },\n      \"TF\": {\n        \"T\": \"思考 (T)\",\n        \"F\": \"情感 (F)\"\n      },\n      \"JP\": {\n        \"J\": \"判断 (J)\",\n        \"P\": \"知觉 (P)\"\n      }\n    },\n    \"results\": {\n      \"title\": \"你的 MBTI 类型结果:\",\n      \"overall\": \"总体类型\",\n      \"scores\": \"维度得分\",\n      \"vs\": \" vs \",\n      \"tie_warning\": \"[注意] 某些维度得分相同\",\n      \"tie_note\": \"根据官方规则选择后半部分类型 (I/N/F/P)\"\n    },\n    \"saving\": {\n      \"success\": \"结果已保存至: {filename}\",\n      \"columns\": {\n        \"Dimension\": \"维度\",\n        \"Score_E\": \"E得分\",\n        \"Score_I\": \"I得分\", \n        \"Score_S\": \"S得分\",\n        \"Score_N\": \"N得分\",\n        \"Score_T\": \"T得分\",\n        \"Score_F\": \"F得分\",\n        \"Score_J\": \"J得分\",\n        \"Score_P\": \"P得分\",\n        \"Type\": \"类型\"\n      }\n    },\n    \"errors\": {\n      \"file_not_found\": \"错误: 找不到问题文件 {filename}\",\n      \"invalid_dimension\": \"无效的维度配置: {dimension}\"\n    }\n  }"
+    },
+    "head": {
+      "src/mbti/i18n/zh.json": "{\n    \"meta\": {\n      \"language\": \"简体中文\",\n      \"version\": \"1.0.0\",\n      \"last_updated\": \"2024-03-20\"\n    },\n    \"test_version\": {\n      \"quick\": \"快速版\",\n      \"standard\": \"标准版\"\n    },\n    \"test_ui\": {\n      \"welcome\": \"🎮 MBTI 性格测试 ({version})\",\n      \"stats\": \"▶ 语言: {language} | 题目数量: {count}\",\n      \"press_start\": \"⏎ 按 Enter 键开始测试...\",\n      \"progress_title\": \"┌───────────────────────────────────────────┐\\n│ 进度: {bar} {current}/{total} │\\n└───────────────────────────────────────────┘\",\n      \"current_question\": \"第 {current} 题\",\n      \"option_prompt\": \"请输入选项 ({options}): \",\n      \"invalid_input\": \"⚠ 无效输入，请选择 {options}\",\n      \"complete\": \"✨ 测试完成！正在生成结果...\"\n    },\n    \"dimensions\": {\n      \"EI\": {\n        \"E\": \"外向 (E)\",\n        \"I\": \"内向 (I)\"\n      },\n      \"SN\": {\n        \"S\": \"实感 (S)\",\n        \"N\": \"直觉 (N)\"\n      },\n      \"TF\": {\n        \"T\": \"思考 (T)\",\n        \"F\": \"情感 (F)\"\n      },\n      \"JP\": {\n        \"J\": \"判断 (J)\",\n        \"P\": \"知觉 (P)\"\n      }\n    },\n    \"results\": {\n      \"title\": \"你的 MBTI 类型结果:\",\n      \"overall\": \"总体类型\",\n      \"scores\": \"维度得分\",\n      \"vs\": \" vs \",\n      \"tie_warning\": \"[注意] 某些维度得分相同\",\n      \"tie_note\": \"根据官方规则选择后半部分类型 (I/N/F/P)\"\n    },\n    \"saving\": {\n      \"success\": \"结果已保存至: {filename}\",\n      \"columns\": {\n        \"Dimension\": \"维度\",\n        \"Score_E\": \"E得分\",\n        \"Score_I\": \"I得分\", \n        \"Score_S\": \"S得分\",\n        \"Score_N\": \"N得分\",\n        \"Score_T\": \"T得分\",\n        \"Score_F\": \"F得分\",\n        \"Score_J\": \"J得分\",\n        \"Score_P\": \"P得分\",\n        \"Type\": \"类型\"\n      }\n    },\n    \"errors\": {\n      \"file_not_found\": \"错误: 找不到问题文件 {filename}\",\n      \"invalid_dimension\": \"无效的维度配置: {dimension}\"\n    }\n  }"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBkMmQ5NGU3ZjE0MzkyMzk0ZTNmY2ZkOGRiMDM3OGU4N2U0Y2I0MWI5CnBhcmVudCAzMGE4YTljNjMyODUxYjNlNzM2NjhhZGJkYzljMDFhZWExODc1MzMxCmF1dGhvciBsdWh1YWRvbmcgPGx1aHVhZG9uZ0AxNjMuY29tPiAxNzQyOTk4MzEwICswODAwCmNvbW1pdHRlciBsdWh1YWRvbmcgPGx1aHVhZG9uZ0AxNjMuY29tPiAxNzQyOTk4MzEwICswODAwCgpkYXRhOiBhZGQgNDAgcXVlc3Rpb25zIHRlc3QgKGVuLVVTKQo=",
+      "receipt": {
+        "commit": {
+          "message": "data: add 40 questions test (en-US)\n",
+          "parents": [
+            {
+              "sha": "30a8a9c632851b3e73668adbdc9c01aea1875331"
+            }
+          ],
+          "sha": "88cb31d019d0e5881b5fae0ed45f04f544f78c1d",
+          "tree": {
+            "sha": "d2d94e7f14392394e3fcfd8db0378e87e4cb41b9"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "1aa502a8586cdf4a8100309d94069606396d79dd87410947d2d830de81aaac47",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2025 阿基米东\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "setup.py": "9e2697729fb0f9315f4db3d8edce8c7033198b430df3620e9fb831cd9d9a72c2",
+          "src/mbti/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "src/mbti/calculator.py": "fb0443e1d91169320c41036052dd8b600a1706ba86f15929ead3b24b4b847f49",
+          "src/mbti/entry_point.py": "aeb7d4b9a2fbe432f87b5aa26351037862d97892ccce3d355daad8ea592e62ed",
+          "src/mbti/i18n/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "src/mbti/i18n/core.py": "da5dfc4c446723d7e05ff0e810a405dd118311ab7e31d2b7f63d85301ff9cf69",
+          "src/mbti/questions.py": "4390eb6b2a4740327fcfbd2e78347f00cca15b06c38d62959da471fc120d3174",
+          "src/mbti/results.py": "77da9c1cee913663ea6c39c3ae4de594317aa27a8f1dbe105dd0e9cc032442d7",
+          "src/mbti/test.py": "1824df6a97da8582578ac0d3c1a33d307634c9af41760ff68b7e7900f7839c09",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_calculator.py": "01e8830b1709b03da601c632c4a166498f472ad20c87b2b8579b24d4a75ff701",
+          "tests/test_questions.py": "b65f527321db08ac321b74bd9ff694a58da5b32f03b322414f065e453e5188bf",
+          "tests/test_results.py": "1a7789855af6b3ea09284ce5315fb329aed9143e37617ce0ef7799fe6b9feb58"
+        },
+        "tree": {
+          "sha": "d2d94e7f14392394e3fcfd8db0378e87e4cb41b9",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "209287c334dcaf08204dece5f25ac704e402c110",
+              "size": 3451,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "424be5be91622986c8cb521a502750a379b710a3",
+              "size": 877,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "3cadbffd321d9f237722d5f7934bfa5926449620",
+              "size": 1069,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "42383739fece987c22db5a6abb2e3f39527878b8",
+              "size": 1178,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README_zh.md",
+              "sha": "50307a35aa6ffae75f95542caad0e43fdc9abfcd",
+              "size": 1096,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "bc2b0926ec7855a1d1853bbdfa13bd273b487886",
+              "size": 998,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "6800c9bcb2defd1570ac65d67d2e9af7484c5126",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/mbti",
+              "sha": "c31dd00bf74dcb2cd9ef593a489bff2f103fb762",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/calculator.py",
+              "sha": "c6b580e5f80a2ff49fd67d3e3e37f34d2ee0714e",
+              "size": 1648,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/mbti/data",
+              "sha": "cf73384ba5ddcc80ed5f1aff76b4c0665c0002c3",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/data/questions_40.json",
+              "sha": "0816c5f866f6df5d3eb8c51dd210a671cbfc9c2a",
+              "size": 14839,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/data/questions_quick.json",
+              "sha": "5989d3d092287015cf2a9cf60c485076b1a4fc5d",
+              "size": 11111,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/data/questions_standard.json",
+              "sha": "1f24257b01971552cf81ad9669f6d320e85f0791",
+              "size": 38276,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/entry_point.py",
+              "sha": "e4128842eda5619108ef1f7a5b07667db998c7ee",
+              "size": 1575,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/mbti/i18n",
+              "sha": "eaef33b8432510c10a3949af98b6bc803230b9cb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/i18n/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/i18n/core.py",
+              "sha": "de7ac936af8ddd7039669019ddb7fbac15acc8ab",
+              "size": 1421,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/i18n/en.json",
+              "sha": "34ae37232696cc20ee94f670e9967f8aebfee0b7",
+              "size": 2189,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/i18n/zh.json",
+              "sha": "1f5638b8e8b7b2f90da448ed35fd540ed1c1cd9c",
+              "size": 2145,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/questions.py",
+              "sha": "8b13ed7abe1c6835513c1b174a5cbb91b798e956",
+              "size": 664,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/results.py",
+              "sha": "58f2bc86af1e361db74410956cf7bf3514bce17a",
+              "size": 3641,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/test.py",
+              "sha": "2cf0bfa33851cf4e90f13209c8c0fc15d61eef4b",
+              "size": 3890,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "3e5f6c3f68e143e65ed9cffa5811ecb2e8f5384b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_calculator.py",
+              "sha": "0fb2011bb1bccf11fd865a4601cc2f4260504f9e",
+              "size": 2656,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_questions.py",
+              "sha": "b4b271d648d00168429fd40cc0c8e97dbb7cf0dd",
+              "size": 2173,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_results.py",
+              "sha": "a839cdb3def1bc86ea5d32fdf7e5f0b2ada5f835",
+              "size": 3765,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBlYTFmYzIyOTUwNjM1M2M4YmNkYWNlMGEwOGM0Zjg1NTRlZTRiNWFiCnBhcmVudCA4OGNiMzFkMDE5ZDBlNTg4MWI1ZmFlMGVkNDVmMDRmNTQ0Zjc4YzFkCmF1dGhvciBsdWh1YWRvbmcgPGx1aHVhZG9uZ0AxNjMuY29tPiAxNzQzMDAwMDY4ICswODAwCmNvbW1pdHRlciBsdWh1YWRvbmcgPGx1aHVhZG9uZ0AxNjMuY29tPiAxNzQzMDAwMDY4ICswODAwCgpjaG9yZTogcmVuYW1lIHF1ZXN0aW9ucyBqc29uCg==",
+      "receipt": {
+        "commit": {
+          "message": "chore: rename questions json\n",
+          "parents": [
+            {
+              "sha": "88cb31d019d0e5881b5fae0ed45f04f544f78c1d"
+            }
+          ],
+          "sha": "9a323e54b85bd41766cd9a61a70c23fce7003407",
+          "tree": {
+            "sha": "ea1fc229506353c8bcdace0a08c4f8554ee4b5ab"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "1aa502a8586cdf4a8100309d94069606396d79dd87410947d2d830de81aaac47",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2025 阿基米东\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "setup.py": "9e2697729fb0f9315f4db3d8edce8c7033198b430df3620e9fb831cd9d9a72c2",
+          "src/mbti/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "src/mbti/calculator.py": "fb0443e1d91169320c41036052dd8b600a1706ba86f15929ead3b24b4b847f49",
+          "src/mbti/entry_point.py": "aeb7d4b9a2fbe432f87b5aa26351037862d97892ccce3d355daad8ea592e62ed",
+          "src/mbti/i18n/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "src/mbti/i18n/core.py": "da5dfc4c446723d7e05ff0e810a405dd118311ab7e31d2b7f63d85301ff9cf69",
+          "src/mbti/questions.py": "454ec3f0afbff470c523c7ecb78472eb92fe843f9ea72b63aea04286ee2cafe1",
+          "src/mbti/results.py": "77da9c1cee913663ea6c39c3ae4de594317aa27a8f1dbe105dd0e9cc032442d7",
+          "src/mbti/test.py": "1824df6a97da8582578ac0d3c1a33d307634c9af41760ff68b7e7900f7839c09",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_calculator.py": "01e8830b1709b03da601c632c4a166498f472ad20c87b2b8579b24d4a75ff701",
+          "tests/test_questions.py": "b65f527321db08ac321b74bd9ff694a58da5b32f03b322414f065e453e5188bf",
+          "tests/test_results.py": "1a7789855af6b3ea09284ce5315fb329aed9143e37617ce0ef7799fe6b9feb58"
+        },
+        "tree": {
+          "sha": "ea1fc229506353c8bcdace0a08c4f8554ee4b5ab",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "209287c334dcaf08204dece5f25ac704e402c110",
+              "size": 3451,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "424be5be91622986c8cb521a502750a379b710a3",
+              "size": 877,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "3cadbffd321d9f237722d5f7934bfa5926449620",
+              "size": 1069,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "42383739fece987c22db5a6abb2e3f39527878b8",
+              "size": 1178,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README_zh.md",
+              "sha": "50307a35aa6ffae75f95542caad0e43fdc9abfcd",
+              "size": 1096,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "bc2b0926ec7855a1d1853bbdfa13bd273b487886",
+              "size": 998,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "0dab001e794fc6f2eb10161d1d0806298ee16742",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/mbti",
+              "sha": "47b49942b69a49a12c446cc640fbeb006b522fd8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/calculator.py",
+              "sha": "c6b580e5f80a2ff49fd67d3e3e37f34d2ee0714e",
+              "size": 1648,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/mbti/data",
+              "sha": "9646a95e9fb047e73527d268b28b23d8863005c6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/data/questions_28.json",
+              "sha": "5989d3d092287015cf2a9cf60c485076b1a4fc5d",
+              "size": 11111,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/data/questions_40.json",
+              "sha": "0816c5f866f6df5d3eb8c51dd210a671cbfc9c2a",
+              "size": 14839,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/data/questions_93.json",
+              "sha": "1f24257b01971552cf81ad9669f6d320e85f0791",
+              "size": 38276,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/entry_point.py",
+              "sha": "e4128842eda5619108ef1f7a5b07667db998c7ee",
+              "size": 1575,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/mbti/i18n",
+              "sha": "eaef33b8432510c10a3949af98b6bc803230b9cb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/i18n/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/i18n/core.py",
+              "sha": "de7ac936af8ddd7039669019ddb7fbac15acc8ab",
+              "size": 1421,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/i18n/en.json",
+              "sha": "34ae37232696cc20ee94f670e9967f8aebfee0b7",
+              "size": 2189,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/i18n/zh.json",
+              "sha": "1f5638b8e8b7b2f90da448ed35fd540ed1c1cd9c",
+              "size": 2145,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/questions.py",
+              "sha": "49bc2ab19ca525a7b5d4489db0f618704668f5f7",
+              "size": 655,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/results.py",
+              "sha": "58f2bc86af1e361db74410956cf7bf3514bce17a",
+              "size": 3641,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/mbti/test.py",
+              "sha": "2cf0bfa33851cf4e90f13209c8c0fc15d61eef4b",
+              "size": 3890,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "3e5f6c3f68e143e65ed9cffa5811ecb2e8f5384b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_calculator.py",
+              "sha": "0fb2011bb1bccf11fd865a4601cc2f4260504f9e",
+              "size": 2656,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_questions.py",
+              "sha": "b4b271d648d00168429fd40cc0c8e97dbb7cf0dd",
+              "size": 2173,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_results.py",
+              "sha": "a839cdb3def1bc86ea5d32fdf7e5f0b2ada5f835",
+              "size": 3765,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {
+      "src/mbti/i18n/zh.json": {
+        "blob": "1f5638b8e8b7b2f90da448ed35fd540ed1c1cd9c",
+        "bytes": 2145,
+        "sha256": "f994cf1b7876999f9917874f8c3a3ae6b9833a7022335ff1aa6603b179bc11e5"
+      }
+    },
+    "head": {
+      "src/mbti/i18n/zh.json": {
+        "blob": "1f5638b8e8b7b2f90da448ed35fd540ed1c1cd9c",
+        "bytes": 2145,
+        "sha256": "f994cf1b7876999f9917874f8c3a3ae6b9833a7022335ff1aa6603b179bc11e5"
+      }
+    }
+  }
+}

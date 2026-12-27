@@ -9,6 +9,8 @@ import { Icon } from "./Icon";
 import { isIllustration } from "./lifecycle-comparison";
 import { LifecycleEvidence } from "./LifecycleEvidence";
 import { AtlasInvestigation } from "./AtlasInvestigation";
+import { CollisionReview } from "./CollisionReview";
+import licenses from "./horizon-licenses.json" with { type: "json" };
 import { ComparisonProof } from "./ComparisonProof";
 import {
   readComparison,
@@ -28,6 +30,32 @@ import { reviewLimits } from "./test-review";
 import "./comparison.css";
 
 const pageSize = 25;
+const studies = {
+  inject: {
+    title: "Trace callable",
+    repository: "xlevus/python-diana",
+    hint: "Follow an injected function through its wrapper to the edited loop.",
+    load: () => import("./horizon-inject.json"),
+  },
+  keys: {
+    title: "Check withdrawals",
+    repository: "rafa-acioly/animal_case",
+    hint: "Compare an early rejection with an argument bound to a different path.",
+    load: () => import("./horizon-keys.json"),
+  },
+  freezer: {
+    title: "Inspect plugin",
+    repository: "pytest-dev/pytest-freezer",
+    hint: "Identify the installation assumption that enables fixture delivery.",
+    load: () => import("./horizon-freezer.json"),
+  },
+  preprocess: {
+    title: "Investigate misses",
+    repository: "CakeCrusher/mimicbot",
+    hint: "Inspect two unranked CLI clues when neither engine selects a test.",
+    load: () => import("./horizon-preprocess.json"),
+  },
+};
 const shortcuts = [
   ["recovered", "Recovered"],
   ["missed", "Missed"],
@@ -126,12 +154,12 @@ function FileInfo({ view, budget }: { view: Comparison; budget: Budget }) {
         </p>
         {data?.atlas && (
           <p>
-            Atlas compares frozen experimental judgments. The local checksum and
-            bundled study digest identify the recorded projection. They cannot
-            verify upstream source or runtime behavior. A timeline shows
-            supported static steps in one revision. Steps in a conditional
-            timeline depend on the listed scenario. Unresolved prerequisites
-            leave the evidence incomplete.
+            {data.horizon ? "Horizon" : "Atlas"} compares frozen experimental
+            judgments. The local checksum and bundled study digest identify the
+            recorded projection. They cannot verify upstream source or runtime
+            behavior. A timeline shows supported static steps in one revision.
+            Steps in a conditional timeline depend on the listed scenario.
+            Unresolved prerequisites leave the evidence incomplete.
           </p>
         )}
         {data && (
@@ -158,17 +186,29 @@ function FileInfo({ view, budget }: { view: Comparison; budget: Budget }) {
             <dd>
               <code>{data.head}</code>
             </dd>
+            {data.horizon && Object.hasOwn(licenses, view.case) && (
+              <div>
+                <dt>Source attribution</dt>
+                <dd>
+                  <pre className="horizon-license">
+                    {licenses[view.case as keyof typeof licenses]}
+                  </pre>
+                </dd>
+              </div>
+            )}
           </dl>
         )}
         <p>
           <code>
-            {data?.atlas
-              ? "atlas-comparison-v1"
-              : data?.lifecycle
-                ? "lifecycle-comparison-v1"
-                : data
-                  ? "semantic-comparison-v1"
-                  : "impact-comparison-v1"}
+            {data?.horizon
+              ? "horizon-comparison-v1"
+              : data?.atlas
+                ? "atlas-comparison-v1"
+                : data?.lifecycle
+                  ? "lifecycle-comparison-v1"
+                  : data
+                    ? "semantic-comparison-v1"
+                    : "impact-comparison-v1"}
           </code>{" "}
           · Local file. Use the offline evaluation to verify its source and
           history.
@@ -575,7 +615,11 @@ export default function ComparisonView() {
   useLayoutEffect(() => {
     if (error) trigger.current?.focus();
   }, [error, busy]);
-  async function open(input?: File, atlas = false) {
+  async function open(
+    input?: File,
+    atlas = false,
+    example?: keyof typeof studies,
+  ) {
     const id = ++session.current;
     setBusy(true);
     setError("");
@@ -585,12 +629,16 @@ export default function ComparisonView() {
         new File(
           [
             JSON.stringify(
-              atlas
-                ? (await import("./atlas-example.json")).default
-                : (await import("./lifecycle-example.json")).default,
+              example
+                ? (await studies[example].load()).default
+                : atlas
+                  ? (await import("./atlas-example.json")).default
+                  : (await import("./lifecycle-example.json")).default,
             ),
           ],
-          "authored example",
+          example
+            ? studies[example].repository + " · development study"
+            : "authored example",
         );
       const view = await readComparison(file);
       if (id !== session.current) return;
@@ -622,6 +670,19 @@ export default function ComparisonView() {
             device
           </p>
         </div>
+        {file?.view.experiment?.horizon && (
+          <button
+            className="text-button"
+            disabled={busy}
+            onClick={() => {
+              setFile(null);
+              setError("");
+              trigger.current?.focus();
+            }}
+          >
+            <Icon name="back" /> All examples
+          </button>
+        )}
         <button
           className="primary"
           ref={trigger}
@@ -663,6 +724,37 @@ export default function ComparisonView() {
         <Results key={opened} view={file.view} />
       ) : (
         <>
+          <CollisionReview />
+          <section
+            className="horizon-examples"
+            aria-labelledby="horizon-examples-title"
+          >
+            <div>
+              <h2 id="horizon-examples-title">Atlas to Horizon</h2>
+              <p>
+                Four development changes · Draft source judgments · Pending
+                human review
+              </p>
+            </div>
+            <ul>
+              {(Object.keys(studies) as (keyof typeof studies)[]).map((key) => {
+                const { title, repository, hint } = studies[key];
+                return (
+                  <li key={key}>
+                    <code>{repository}</code>
+                    <p>{hint}</p>
+                    <button
+                      className="text-button"
+                      disabled={busy}
+                      onClick={() => void open(undefined, false, key)}
+                    >
+                      {title} <Icon name="arrow" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
           <section className="atlas-start">
             <div>
               <span className="eyebrow">Atlas · Authored illustration</span>
@@ -715,14 +807,15 @@ export default function ComparisonView() {
                 <b>Open comparison</b> to inspect the result.
               </p>
               <code>
-                make export-atlas-comparison CASE=life_collector
+                make export-horizon-comparison CASE=atlas_inject
                 OUTPUT=comparison.json
               </code>
               <p>
-                Accepts draft atlas-comparison-v1, lifecycle-comparison-v1,
-                semantic-comparison-v1 and impact-comparison-v1 files up to 8
-                MiB. The viewer checks evidence, ranks and counts. Use the
-                offline evaluation to verify the recorded source.
+                Accepts draft horizon-comparison-v1, atlas-comparison-v1,
+                lifecycle-comparison-v1, semantic-comparison-v1 and
+                impact-comparison-v1 files up to 8 MiB. The viewer checks
+                evidence, ranks and counts. Use the offline evaluation to verify
+                the recorded source.
               </p>
             </section>
           </div>

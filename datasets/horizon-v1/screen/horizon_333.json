@@ -1,0 +1,518 @@
+{
+  "change_url": "https://github.com/larsvonschaff/Django-mockingbird/commit/be81c674586fb65c19b02457ec3a9459f7f23b90",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_main_utils.py::TestCreateFunction.test_create_function",
+        "tests/test_main_utils.py::TestGetCustomMethods.test_get_custom_methods",
+        "tests/test_main_utils.py::TestGetModelManager.test_get_model_manager",
+        "tests/test_main_utils.py::TestMakeSpecDict.test_make_spec_dict",
+        "tests/test_main_utils.py::TestMakeSpecDict.test_nonexistant_field",
+        "tests/test_main_utils.py::TestSetBackwardsManager.test_set_backwards_manager",
+        "tests/test_main_utils.py::TestSetForwardsManager.test_set_forwards_manager",
+        "tests/test_queryset_utils.py::TestAnnotateMockClass.test_annotate_mock_class",
+        "tests/test_queryset_utils.py::TestAnnotateReturnValue.test_annotate_return_value",
+        "tests/test_queryset_utils.py::TestGetKeysFromDict.test_get_keys_from_dict",
+        "tests/test_queryset_utils.py::TestMakeMockAnnotateDict.test_make_mock_aggregate_dict",
+        "tests/test_queryset_utils.py::TestMakeMockInBulkDict.test_make_mock_in_bulk_dict",
+        "tests/test_queryset_utils.py::TestMakeMockInBulkDict.test_make_mock_in_bulk_dict_empty_args",
+        "tests/test_queryset_utils.py::TestMakeMockListFromArgs.test_make_mock_list_from_args",
+        "tests/test_queryset_utils.py::TestMakeMockListFromArgs.test_make_mock_list_from_args_empty_args"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 15,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_main_utils.py::TestCreateFunction.test_create_function",
+        "tests/test_main_utils.py::TestGetCustomMethods.test_get_custom_methods",
+        "tests/test_main_utils.py::TestGetModelManager.test_get_model_manager",
+        "tests/test_main_utils.py::TestMakeSpecDict.test_make_spec_dict",
+        "tests/test_main_utils.py::TestMakeSpecDict.test_nonexistant_field",
+        "tests/test_main_utils.py::TestSetBackwardsManager.test_set_backwards_manager",
+        "tests/test_main_utils.py::TestSetForwardsManager.test_set_forwards_manager",
+        "tests/test_queryset_utils.py::TestAnnotateMockClass.test_annotate_mock_class",
+        "tests/test_queryset_utils.py::TestAnnotateReturnValue.test_annotate_return_value",
+        "tests/test_queryset_utils.py::TestGetKeysFromDict.test_get_keys_from_dict",
+        "tests/test_queryset_utils.py::TestMakeMockAnnotateDict.test_make_mock_aggregate_dict",
+        "tests/test_queryset_utils.py::TestMakeMockInBulkDict.test_make_mock_in_bulk_dict",
+        "tests/test_queryset_utils.py::TestMakeMockInBulkDict.test_make_mock_in_bulk_dict_empty_args",
+        "tests/test_queryset_utils.py::TestMakeMockListFromArgs.test_make_mock_list_from_args",
+        "tests/test_queryset_utils.py::TestMakeMockListFromArgs.test_make_mock_list_from_args_empty_args"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 15,
+      "unparseable_files": []
+    }
+  },
+  "id": "horizon_333",
+  "inputs": {
+    "base": {
+      "files": {
+        "__init__.py": "from . import djangomockingbird\nfrom . import tests",
+        "djangomockingbird/__init__.py": "from . import make_mocks\nfrom . import queryset\nfrom . import queryset_utils\nfrom . import utils",
+        "djangomockingbird/make_mocks.py": "from django.db.models import ForeignKey, ManyToManyField, OneToOneField\nimport django\nfrom django.db import models\nfrom django.apps import apps\nfrom djangomockingbird import queryset_utils\nfrom djangomockingbird import utils\nfrom djangomockingbird import queryset\nimport inspect\nimport types\n\n\ndef make_mocks(model_name, specs=None, model_method_specs=None):\n\n    model_fields = model_name._meta.get_fields()\n    \n    # create dict to mimic model\n    model_dict = utils.make_spec_dict(model_fields, model_name, specs)\n\n    # create class from the above dict\n    mock_class = type(str(model_name), (object,), model_dict)\n\n\n    if model_method_specs:\n        for k, v in model_method_specs.items():\n            # if the user attemps to define a nonexistant  custom method, raise error\n            if k not in utils.get_custom_methods(model_name):\n                raise Exception(\n                    'The model {} does not have a {} custom method'.format(model_name, k))\n                # handling of custom model methods: user defines the model_method_specs dict, key is name of model, value is expected return\n                # create function from these parameters and set it as an attribute of the mock        \n            func = utils.utils.create_function(k, mock_class, v)\n            setattr(mock_class, str(k), func)\n\n    manager_class = queryset.MockBaseQueryset(mock_class, model_dict)\n\n    related_manager_class = queryset.MockRelatedManager(mock_class, model_dict)\n\n    #the next two methods set manager classes to the mock which are meant to mimic this behaviour: https://docs.djangoproject.com/en/3.1/ref/models/relations/\n    \n    #set methods on the other side of foreign key and many-to-many relations\n    utils.set_backwards_managers(model_fields, mock_class, related_manager_class)\n\n    #set methods on the forward side of a many-to-many relation\n    utils.set_forwards_managers(model_fields, mock_class, related_manager_class)\n\n    manager_name = utils.get_model_manager(model_name)\n\n    def save(self):\n        return mock_class()\n\n    def delete():\n        return(1, {str(mock_class.__name__): 1})\n\n    def __str__(self):\n        return str(mock_class.__name__)\n\n    def __hash__(self):\n        return 1\n\n    def get_absolute_url(self):\n        return '/fake_testing_url/{}'.format(str(self.mock_class))\n\n    def __init__(*args, **kwargs):\n        pass\n\n    # add model methods to mock\n    setattr(mock_class, manager_name, manager_class)\n    setattr(mock_class, 'save', save)\n    setattr(mock_class, 'delete', delete)\n    setattr(mock_class, '__init__', __init__)\n\n    return mock_class\n\n\n\n",
+        "djangomockingbird/queryset.py": "import datetime\nimport collections\nfrom djangomockingbird import queryset_utils\n\n\n#queryset that returns mock class objects\nclass MockBaseQueryset(object):\n\n    CHAINABLE_METHODS = [\n        'filter',\n        'exclude',\n        'prefetch_related',\n        'order_by',\n        'reverse',\n        'distinct',\n        'all',\n        'union',\n        'intersection',\n        'difference',\n        'select_related',\n        'extra',\n        'defer',\n        'only',\n        'using',\n        'select_for_update',\n        'raw',\n    ]\n\n    def __init__(self, mock_class, model_dict):\n        self.mock_class = mock_class\n        self.model_dict = model_dict\n\n    def __getattr__(self, name):\n        if name in self.CHAINABLE_METHODS:\n            return lambda *args, **kwargs: self\n        else:\n            raise AttributeError()\n\n    def annotate(self, *args, **kwargs):\n\n        model_class = queryset_utils.annotate_mock_class(kwargs, self.mock_class)\n\n        return self      \n\n    def values(self, *args, **kwargs):\n        return MockDerivedQueryset(self.model_dict)\n\n    def values_list(self, *args, **kwargs):\n\n        mock_values_list = queryset_utils.make_mock_list_from_args(args)\n        mock_values_tuple = tuple(mock_values_list)\n        mock_fields_list = queryset_utils.get_keys_from_dict(self.model_dict)\n        mock_named_tuple = collections.namedtuple('Mock_named_tuple', mock_fields_list)\n\n        if 'flat' in kwargs and kwargs['flat'] == True:\n            return MockDerivedQueryset(mock_values_list)\n\n        elif 'named' in kwargs and kwargs['named'] == True:\n\n            return MockDerivedQueryset(mock_named_tuple) \n        else:\n            return MockDerivedQueryset(mock_values_tuple)\n\n    def dates(self, *args, **kwargs):\n        return MockDerivedQueryset(datetime.datetime(2000, 1, 1))\n\n    def datetimes(self, *args, **kwargs):\n        return MockDerivedQueryset(datetime.datetime(2000, 1, 1))    \n\n    def none(self, *args, **kwargs):\n        return None   \n\n    #methods that do not return querysets\n    def get(self, *args, **kwargs):\n        return self.mock_class()\n\n    def create(self, *args, **kwargs):\n        return None\n\n    def get_or_create(self, *args, **kwargs):\n        return (self.mock_class(), True)\n\n    def update_or_create(self, *args, **kwargs):\n        return (self.mock_class(), True)\n\n    def bulk_create(self, *args, **kwargs):\n        return None\n\n    def bulk_update(self, *args, **kwargs):\n        return None\n\n    def count(self, *args, **kwargs):\n        return 1\n\n    def in_bulk(self, *args, **kwargs):\n\n        mock_in_bulk_dict = queryset_utils.make_mock_in_bulk_dict(args)\n    \n        return mock_in_bulk_dict\n\n    def iterator(self, *args, **kwargs):\n        return [self.mock_class()]    \n    \n    def latest(self, *args, **kwargs):\n        return self.mock_class() \n    \n    def earliest(self, *args, **kwargs):\n        return self.mock_class()    \n\n    def first(self, *args, **kwargs):\n        return self.mock_class()\n\n    def last(self, *args, **kwargs):\n        return self.mock_class()         \n    \n    def aggregate(self, *args, **kwargs):\n\n        mock_aggregate_dict = queryset_utils.make_mock_aggregate_dict(kwargs)\n\n        return mock_aggregate_dict\n\n\n    def exists(self, *args, **kwargs):\n        return True   \n\n    def update(self, *args, **kwargs):\n        return 1    \n    \n    def delete(self, *args, **kwargs):\n        return 1\n\n    def as_manager(self, *args, **kwargs):\n        return self\n    #TODO\n\n    def explain(self, *args, **kwargs):\n        return 'mock explain'\n\n    #extra methods/protocols\n    def __len__(self):\n        return 1\n\n    def __iter__(self):\n        return iter([self.mock_class()])\n\n    def __next__(self):\n        return self.mock_class()\n\n    def __getitem__(self, key):\n        return self.mock_class()\n\n    #methods for evaluating querysets\n    def repr(self, *args, **kwargs):\n        return self.mock_class()\n\n    def list(self, *args, **kwargs):\n        return [self.mock_class()]\n\n    def bool(self, *args, **kwargs):\n        return True\n\n\n#queryset that returns something other than mock class objects: dicts, tuples, datetime objects etc.\nclass MockDerivedQueryset(MockBaseQueryset, dict):\n\n    def __init__(self,return_value):\n        self.return_value = return_value\n        if isinstance(self.return_value, dict):\n            dict.__init__(self, return_value)\n\n    #methods that do not return querysets\n    def get(self, *args, **kwargs):\n        return self.return_value\n\n    def get_or_create(self, *args, **kwargs):\n        return (self.return_value, True)\n\n    def update_or_create(self, *args, **kwargs):\n        return (self.return_value, True)\n\n    def iterator(self, *args, **kwargs):\n        return [self.return_value]    \n    \n    def latest(self, *args, **kwargs):\n        return self.return_value\n    \n    def earliest(self, *args, **kwargs):\n        return self.return_value\n\n    def first(self, *args, **kwargs):\n        return self.return_value\n\n    def last(self, *args, **kwargs):\n        return self.return_value\n\n    #extra methods/protocols\n    def __iter__(self):\n        return iter([self.return_value])\n\n    def __next__(self):\n        return self.return_value\n\n    def __getitem__(self, key):\n        return self.return_value   \n\n    #methods for evaluating querysets\n    def repr(self, *args, **kwargs):\n        return self.return_value\n\n    def list(self, *args, **kwargs):\n        return [self.return_value]\n\n    #other methods\n    def annotate(self, *args, **kwargs):\n\n        annotated_return_value = queryset_utils.annotate_return_value(self.return_value, kwargs)\n       \n        return MockDerivedQueryset(annotated_return_value)\n\n\n\nclass MockRelatedManager(MockBaseQueryset):\n    def __init__(self, mock_class, model_dict):\n        self.mock_class = mock_class\n        self.model_dict = model_dict\n\n    def add(self, *args, **kwargs):\n        MockBaseQueryset(self.mock_class, self.model_dict)\n\n    def create(self, *args, **kwargs):\n        MockBaseQueryset(self.mock_class, self.model_dict)\n\n    def set(self, *args, **kwargs):\n        MockBaseQueryset(self.mock_class, self.model_dict)\n\n    def remove(self, *args, **kwargs):\n        MockBaseQueryset(self.mock_class, self.model_dict)\n\n    def clear(self, *args, **kwargs):\n        MockBaseQueryset(self.mock_class, self.model_dict)\n\n",
+        "djangomockingbird/queryset_utils.py": "#utility functions used for generating structures (dicts, lists, classes...) that are returned from methods of the querysets\n\ndef annotate_mock_class(kwargs, model_class):\n    for arg in list(kwargs):\n        val = kwargs[arg]\n        setattr(model_class, str(arg), val)\n\n    return model_class    \n\n\ndef make_mock_list_from_args(args):\n    if len(list(args)) == 0:\n        mock_values_list = [1]\n    else:\n        mock_values_list = [1 for x in range(len(list(args)))]\n\n    return mock_values_list\n\n\ndef get_keys_from_dict(my_dict):\n\n    return [key for key in my_dict.keys()]\n\ndef make_mock_in_bulk_dict(args):\n    mock_in_bulk_dict = {}\n\n    if len(list(args)) == 0:\n        mock_in_bulk_dict['1'] = ' '\n    else:\n        for item in args[0]:\n            mock_in_bulk_dict[item] = ' '\n\n    return mock_in_bulk_dict\n\ndef make_mock_aggregate_dict(kwargs):\n    mock_aggregate_dict = {}\n\n    for arg in list(kwargs):\n        val = kwargs[arg]\n        mock_aggregate_dict[str(arg)] = val\n\n    return mock_aggregate_dict\n\n\ndef annotate_return_value(return_value, kwargs):\n    if type(return_value) == dict:\n        for arg in list(kwargs):\n            return_value[str(arg)] = ' '\n\n    return return_value\n\n    \n",
+        "djangomockingbird/utils.py": "import inspect\nimport types\n\n# construct a dict from the model\ndef make_spec_dict(model_fields, model_name, specs=None, ):\n    fields = [field.name for field in model_fields if field.concrete]\n    model_dict = {field: ' ' for field in fields}\n\n    if specs:\n        for k, v in specs.items():\n            if k not in fields:\n                # if the user has specified an invalid field, raise exception\n                raise Exception(\n                    'The model {} does not have a {} field'.format(model_name, k))\n\n        model_dict.update(specs)\n\n    model_dict['id'] = \" \"\n    model_dict['pk'] = 1\n\n    return model_dict\n\n\n# get all methods of a model which are custom/user defined/not inherited.\ndef get_custom_methods(model_name):\n    custom_methods = []\n    for name, item in model_name.__dict__.items():\n        if isinstance(item, types.FunctionType):\n            custom_methods.append(name)\n\n    return custom_methods\n\n# function for creating functions with dynamic names and return values. used for mocking custom model methods.\ndef create_function(name, arg, return_value):\n    def inner(arg):\n        return return_value\n    inner.__name__ = name\n    return inner\n\n#get name of model manager\ndef get_model_manager(model_name):\n    manager_name = str(model_name._meta.default_manager)\n    manager_name.split('.')\n\n    return (manager_name.split('.'))[2]\n\n\ndef set_backwards_managers(model_fields, mock_class, manager):\n    \n    #get all reverse relations\n    reverse_relation_fields = [\n        field for field in model_fields if field.auto_created and not field.concrete and not field.one_to_one]\n\n    for field in reverse_relation_fields:\n        manager_name = str(field.related_name) if field.related_name else str(field.name) + '_set'\n        if field.one_to_many or field.many_to_many:\n            setattr(mock_class, manager_name, manager)\n\n\n    return mock_class        \n\n\ndef set_forwards_managers(model_fields, mock_class, manager):\n\n    for field in model_fields:\n        if field.many_to_many:\n            setattr(mock_class, str(field), manager)\n\n    return mock_class    \n",
+        "tests/__init__.py": "from . import test_main_utils\nfrom . import test_queryset_utils",
+        "tests/test_main_utils.py": "import unittest\nimport djangomockingbird\nfrom djangomockingbird import utils\nfrom unittest.mock import MagicMock\n\n\n\n#setup some objects that mimic the behaviour of actual objects for testing purposes. these are used where using MagicMock would be too convoluted.\n\nclass MockClass(object):\n    pass\n\nclass ManagerClass(object):\n    pass\n\nclass MockField(object):\n\n    auto_created = True\n    concrete = False\n    one_to_one = False\n    related_name = 'test'\n    one_to_many = True\n    many_to_many = True\n    test_field = ' '\n\n    def ___repr___(self):\n        return 'field'\n    \n    def __str__(self):\n        return 'field'\n\n\nclass MockField2(object):\n    name = 'test'\n    test = ' '\n    concrete = True\n\n      \n\n\n\nclass TestMakeSpecDict(unittest.TestCase):\n\n    def test_make_spec_dict(self):\n        model_name = 'Test model'\n        model_fields = [MockField2()]\n        spec_dict = utils.make_spec_dict(model_fields, model_name, specs={'test' : 'test'})\n        self.assertEqual(type(spec_dict), dict)\n        self.assertEqual(spec_dict['id'], \" \")\n        self.assertEqual(spec_dict['pk'], 1)\n        self.assertEqual(spec_dict['test'], 'test')\n\n    def test_nonexistant_field(self):\n        model_name = 'Test model'\n        specs = {'something': 'something'}\n        fields = [MockField2()]\n        self.assertRaises(Exception, utils.make_spec_dict, fields, model_name, specs )\n\n\n\nclass TestGetCustomMethods(unittest.TestCase):\n\n    def test_get_custom_methods(self):\n        model_name = MagicMock()\n        custom_methods = utils.get_custom_methods(model_name)\n        self.assertEqual(type(custom_methods), list)\n\n\nclass TestCreateFunction(unittest.TestCase):\n\n    def test_create_function(self):\n        function = utils.create_function('test_function', 1, None )\n        self.assertTrue(type(function(1)), None)\n\n\nclass TestGetModelManager(unittest.TestCase):\n\n    def test_get_model_manager(self):\n        model_name = MagicMock()\n        model_manager = utils.get_model_manager(model_name)\n        self.assertTrue(type(model_manager), str)\n\n\nclass TestSetBackwardsManager(unittest.TestCase):\n\n    def test_set_backwards_manager(self):\n        model_fields = [MockField()]\n        mock_class = utils.set_backwards_managers(model_fields, MockClass, ManagerClass)\n        self.assertTrue(hasattr(mock_class, 'test'))\n        self.assertTrue(isinstance(mock_class.test, type))\n\n\nclass TestSetForwardsManager(unittest.TestCase):\n\n    def test_set_forwards_manager(self):\n        model_fields = [MockField()]\n        mock_class = utils.set_forwards_managers(model_fields, MockClass, ManagerClass)\n        self.assertTrue(hasattr(mock_class, 'field'))\n        self.assertTrue(isinstance(mock_class.field, type))\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",
+        "tests/test_queryset_utils.py": "from djangomockingbird import queryset_utils\nfrom unittest.mock import MagicMock\nimport unittest\n\nclass TestAnnotateMockClass(unittest.TestCase):\n\n    def test_annotate_mock_class(self):\n        mock_model = MagicMock()\n        kwargs = {'test':'test'}\n        mock_class = queryset_utils.annotate_mock_class(kwargs, mock_model)\n        self.assertTrue(hasattr(mock_class, 'test'))\n        self.assertEqual(mock_class.test, 'test')\n\nclass TestMakeMockListFromArgs(unittest.TestCase):\n\n    def test_make_mock_list_from_args(self):\n        args = ['test', 'test2']\n        mock_values_list = queryset_utils.make_mock_list_from_args(args)\n        self.assertEqual(mock_values_list, [1, 1])\n\n    def test_make_mock_list_from_args_empty_args(self):\n        args = []\n        mock_values_list = queryset_utils.make_mock_list_from_args(args)\n        self.assertEqual(mock_values_list, [1])\n\nclass TestGetKeysFromDict(unittest.TestCase):\n\n    def test_get_keys_from_dict(self):\n        test_dict = {'key1': 1, 'key2': 2}\n        keys_list = queryset_utils.get_keys_from_dict(test_dict)\n        self.assertEqual(keys_list, ['key1', 'key2'])\n\n\nclass TestMakeMockInBulkDict(unittest.TestCase):\n\n    def test_make_mock_in_bulk_dict(self):\n        args = ['test']\n        mock_in_bulk_dict = queryset_utils.make_mock_in_bulk_dict(args)\n        self.assertEqual(mock_in_bulk_dict, {'test': ' '})\n\n    def test_make_mock_in_bulk_dict_empty_args(self):\n        args = []\n        mock_in_bulk_dict = queryset_utils.make_mock_in_bulk_dict(args)\n        self.assertEqual(mock_in_bulk_dict, {'1': ' '})\n\n\nclass TestMakeMockAnnotateDict(unittest.TestCase):\n\n    def test_make_mock_aggregate_dict(self):  \n        kwargs = {'test': 'test'}\n        mock_aggregate_dict = queryset_utils.make_mock_aggregate_dict(kwargs)\n        self.assertEqual(mock_aggregate_dict, {'test': 'test'} )\n\n\nclass TestAnnotateReturnValue(unittest.TestCase):\n\n    def test_annotate_return_value(self):\n        kwargs = {'test':'test'}\n        return_value = {'original_key':'original_value'}\n        new_return_value = queryset_utils.annotate_return_value(kwargs, return_value)\n        self.assertEqual(new_return_value, {'original_key': ' ', 'test': ' '})\n\n\n\n\n\n"
+      }
+    },
+    "head": {
+      "files": {
+        "__init__.py": "from . import djangomockingbird\nfrom . import tests",
+        "djangomockingbird/__init__.py": "from . import make_mocks\nfrom . import queryset\nfrom . import queryset_utils\nfrom . import utils",
+        "djangomockingbird/make_mocks.py": "from django.db.models import ForeignKey, ManyToManyField, OneToOneField\nimport django\nfrom django.db import models\nfrom django.apps import apps\nfrom djangomockingbird import queryset_utils\nfrom djangomockingbird import utils\nfrom djangomockingbird import queryset\nimport inspect\nimport types\n\n\ndef make_mocks(model_name, specs=None, model_method_specs=None):\n\n    model_fields = model_name._meta.get_fields()\n    \n    # create dict to mimic model\n    model_dict = utils.make_spec_dict(model_fields, model_name, specs)\n\n    # create class from the above dict\n    mock_class = type(str(model_name), (object,), model_dict)\n\n\n    if model_method_specs:\n        for k, v in model_method_specs.items():\n            # if the user attemps to define a nonexistant  custom method, raise error\n            if k not in utils.get_custom_methods(model_name):\n                raise Exception(\n                    'The model {} does not have a {} custom method'.format(model_name, k))\n                # handling of custom model methods: user defines the model_method_specs dict, key is name of model, value is expected return\n                # create function from these parameters and set it as an attribute of the mock        \n            func = utils.utils.create_function(k, mock_class, v)\n            setattr(mock_class, str(k), func)\n\n    manager_class = queryset.MockBaseQueryset(mock_class, model_dict)\n\n    related_manager_class = queryset.MockRelatedManager(mock_class, model_dict)\n\n    #the next two methods set manager classes to the mock which are meant to mimic this behaviour: https://docs.djangoproject.com/en/3.1/ref/models/relations/\n    \n    #set methods on the other side of foreign key and many-to-many relations\n    utils.set_backwards_managers(model_fields, mock_class, related_manager_class)\n\n    #set methods on the forward side of a many-to-many relation\n    utils.set_forwards_managers(model_fields, mock_class, related_manager_class)\n\n    manager_name = utils.get_model_manager(model_name)\n\n    def save(self):\n        return mock_class()\n\n    def delete():\n        return(1, {str(mock_class.__name__): 1})\n\n    def __str__(self):\n        return str(mock_class.__name__)\n\n    def __hash__(self):\n        return 1\n\n    def get_absolute_url(self):\n        return '/fake_testing_url/{}'.format(str(self.mock_class))\n\n    def __init__(*args, **kwargs):\n        pass\n\n    # add model methods to mock\n    setattr(mock_class, manager_name, manager_class)\n    setattr(mock_class, 'save', save)\n    setattr(mock_class, 'delete', delete)\n    setattr(mock_class, '__init__', __init__)\n\n    return mock_class\n\n\n\n",
+        "djangomockingbird/queryset.py": "import datetime\nimport collections\nfrom djangomockingbird import queryset_utils\n\n\n#queryset that returns mock class objects\nclass MockBaseQueryset(object):\n\n    CHAINABLE_METHODS = [\n        'filter',\n        'exclude',\n        'prefetch_related',\n        'order_by',\n        'reverse',\n        'distinct',\n        'all',\n        'union',\n        'intersection',\n        'difference',\n        'select_related',\n        'extra',\n        'defer',\n        'only',\n        'using',\n        'select_for_update',\n        'raw',\n    ]\n\n    def __init__(self, mock_class, model_dict):\n        self.mock_class = mock_class\n        self.model_dict = model_dict\n\n    def __getattr__(self, name):\n        if name in self.CHAINABLE_METHODS:\n            return lambda *args, **kwargs: self\n        else:\n            raise AttributeError()\n\n    def annotate(self, *args, **kwargs):\n\n        model_class = queryset_utils.annotate_mock_class(kwargs, self.mock_class)\n\n        return self      \n\n    def values(self, *args, **kwargs):\n        return MockDerivedQueryset(self.model_dict)\n\n    def values_list(self, *args, **kwargs):\n\n        mock_values_list = queryset_utils.make_mock_list_from_args(args)\n        mock_values_tuple = tuple(mock_values_list)\n        mock_fields_list = queryset_utils.get_keys_from_dict(self.model_dict)\n        mock_named_tuple = collections.namedtuple('Mock_named_tuple', mock_fields_list)\n\n        if 'flat' in kwargs and kwargs['flat'] == True:\n            return MockDerivedQueryset(mock_values_list)\n\n        elif 'named' in kwargs and kwargs['named'] == True:\n\n            return MockDerivedQueryset(mock_named_tuple) \n        else:\n            return MockDerivedQueryset(mock_values_tuple)\n\n    def dates(self, *args, **kwargs):\n        return MockDerivedQueryset(datetime.datetime(2000, 1, 1))\n\n    def datetimes(self, *args, **kwargs):\n        return MockDerivedQueryset(datetime.datetime(2000, 1, 1))    \n\n    def none(self, *args, **kwargs):\n        return None   \n\n    #methods that do not return querysets\n    def get(self, *args, **kwargs):\n        return self.mock_class()\n\n    def create(self, *args, **kwargs):\n        return None\n\n    def get_or_create(self, *args, **kwargs):\n        return (self.mock_class(), True)\n\n    def update_or_create(self, *args, **kwargs):\n        return (self.mock_class(), True)\n\n    def bulk_create(self, *args, **kwargs):\n        return None\n\n    def bulk_update(self, *args, **kwargs):\n        return None\n\n    def count(self, *args, **kwargs):\n        return 1\n\n    def in_bulk(self, *args, **kwargs):\n\n        mock_in_bulk_dict = queryset_utils.make_mock_in_bulk_dict(args)\n    \n        return mock_in_bulk_dict\n\n    def iterator(self, *args, **kwargs):\n        return [self.mock_class()]    \n    \n    def latest(self, *args, **kwargs):\n        return self.mock_class() \n    \n    def earliest(self, *args, **kwargs):\n        return self.mock_class()    \n\n    def first(self, *args, **kwargs):\n        return self.mock_class()\n\n    def last(self, *args, **kwargs):\n        return self.mock_class()         \n    \n    def aggregate(self, *args, **kwargs):\n\n        mock_aggregate_dict = queryset_utils.make_mock_aggregate_dict(kwargs)\n\n        return mock_aggregate_dict\n\n\n    def exists(self, *args, **kwargs):\n        return True   \n\n    def update(self, *args, **kwargs):\n        return 1    \n    \n    def delete(self, *args, **kwargs):\n        return 1\n\n    def as_manager(self, *args, **kwargs):\n        return self\n    #TODO\n\n    def explain(self, *args, **kwargs):\n        return 'mock explain'\n\n    #extra methods/protocols\n    def __len__(self):\n        return 1\n\n    def __iter__(self):\n        return iter([self.mock_class()])\n\n    def __next__(self):\n        return self.mock_class()\n\n    def __getitem__(self, key):\n        return self.mock_class()\n\n    #methods for evaluating querysets\n    def repr(self, *args, **kwargs):\n        return self.mock_class()\n\n    def list(self, *args, **kwargs):\n        return [self.mock_class()]\n\n    def bool(self, *args, **kwargs):\n        return True\n\n\n#queryset that returns something other than mock class objects: dicts, tuples, datetime objects etc.\nclass MockDerivedQueryset(MockBaseQueryset, dict):\n\n    def __init__(self,return_value):\n        self.return_value = return_value\n        if isinstance(self.return_value, dict):\n            dict.__init__(self, return_value)\n\n    #methods that do not return querysets\n    def get(self, *args, **kwargs):\n        return self.return_value\n\n    def get_or_create(self, *args, **kwargs):\n        return (self.return_value, True)\n\n    def update_or_create(self, *args, **kwargs):\n        return (self.return_value, True)\n\n    def iterator(self, *args, **kwargs):\n        return [self.return_value]    \n    \n    def latest(self, *args, **kwargs):\n        return self.return_value\n    \n    def earliest(self, *args, **kwargs):\n        return self.return_value\n\n    def first(self, *args, **kwargs):\n        return self.return_value\n\n    def last(self, *args, **kwargs):\n        return self.return_value\n\n    #extra methods/protocols\n    def __iter__(self):\n        return iter([self.return_value])\n\n    def __next__(self):\n        return self.return_value\n\n    def __getitem__(self, key):\n        return self.return_value   \n\n    #methods for evaluating querysets\n    def repr(self, *args, **kwargs):\n        return self.return_value\n\n    def list(self, *args, **kwargs):\n        return [self.return_value]\n\n    #other methods\n    def annotate(self, *args, **kwargs):\n\n        annotated_return_value = queryset_utils.annotate_return_value(self.return_value, kwargs)\n       \n        return MockDerivedQueryset(annotated_return_value)\n\n\n\nclass MockRelatedManager(MockBaseQueryset):\n    def __init__(self, mock_class, model_dict):\n        self.mock_class = mock_class\n        self.model_dict = model_dict\n\n    def add(self, *args, **kwargs):\n        MockBaseQueryset(self.mock_class, self.model_dict)\n\n    def create(self, *args, **kwargs):\n        MockBaseQueryset(self.mock_class, self.model_dict)\n\n    def set(self, *args, **kwargs):\n        MockBaseQueryset(self.mock_class, self.model_dict)\n\n    def remove(self, *args, **kwargs):\n        MockBaseQueryset(self.mock_class, self.model_dict)\n\n    def clear(self, *args, **kwargs):\n        MockBaseQueryset(self.mock_class, self.model_dict)\n\n",
+        "djangomockingbird/queryset_utils.py": "#utility functions used for generating structures (dicts, lists, classes...) that are returned from methods of the querysets\n\ndef annotate_mock_class(kwargs, model_class):\n    for arg in list(kwargs):\n        val = kwargs[arg]\n        setattr(model_class, str(arg), val)\n\n    return model_class    \n\n\ndef make_mock_list_from_args(args):\n    if len(list(args)) == 0:\n        mock_values_list = [1]\n    else:\n        mock_values_list = [1 for x in range(len(list(args)))]\n\n    return mock_values_list\n\n\ndef get_keys_from_dict(my_dict):\n\n    return [key for key in my_dict.keys()]\n\ndef make_mock_in_bulk_dict(args):\n    mock_in_bulk_dict = {}\n\n    if len(list(args)) == 0:\n        mock_in_bulk_dict['1'] = ' '\n    else:\n        for item in args:\n            mock_in_bulk_dict[item] = ' '\n\n    return mock_in_bulk_dict\n\ndef make_mock_aggregate_dict(kwargs):\n    mock_aggregate_dict = {}\n\n    for arg in list(kwargs):\n        val = kwargs[arg]\n        mock_aggregate_dict[str(arg)] = val\n\n    return mock_aggregate_dict\n\n\ndef annotate_return_value(return_value, kwargs):\n    if type(return_value) == dict:\n        for arg in list(kwargs):\n            return_value[str(arg)] = ' '\n\n    return return_value\n\n    \n",
+        "djangomockingbird/utils.py": "import inspect\nimport types\n\n# construct a dict from the model\ndef make_spec_dict(model_fields, model_name, specs=None, ):\n    fields = [field.name for field in model_fields if field.concrete]\n    model_dict = {field: ' ' for field in fields}\n\n    if specs:\n        for k, v in specs.items():\n            if k not in fields:\n                # if the user has specified an invalid field, raise exception\n                raise Exception(\n                    'The model {} does not have a {} field'.format(model_name, k))\n\n        model_dict.update(specs)\n\n    model_dict['id'] = \" \"\n    model_dict['pk'] = 1\n\n    return model_dict\n\n\n# get all methods of a model which are custom/user defined/not inherited.\ndef get_custom_methods(model_name):\n    custom_methods = []\n    for name, item in model_name.__dict__.items():\n        if isinstance(item, types.FunctionType):\n            custom_methods.append(name)\n\n    return custom_methods\n\n# function for creating functions with dynamic names and return values. used for mocking custom model methods.\ndef create_function(name, arg, return_value):\n    def inner(arg):\n        return return_value\n    inner.__name__ = name\n    return inner\n\n#get name of model manager\ndef get_model_manager(model_name):\n    manager_name = str(model_name._meta.default_manager)\n    manager_name.split('.')\n\n    return (manager_name.split('.'))[2]\n\n\ndef set_backwards_managers(model_fields, mock_class, manager):\n    \n    #get all reverse relations\n    reverse_relation_fields = [\n        field for field in model_fields if field.auto_created and not field.concrete and not field.one_to_one]\n\n    for field in reverse_relation_fields:\n        manager_name = str(field.related_name) if field.related_name else str(field.name) + '_set'\n        if field.one_to_many or field.many_to_many:\n            setattr(mock_class, manager_name, manager)\n\n\n    return mock_class        \n\n\ndef set_forwards_managers(model_fields, mock_class, manager):\n\n    for field in model_fields:\n        if field.many_to_many:\n            setattr(mock_class, str(field), manager)\n\n    return mock_class    \n",
+        "tests/__init__.py": "from . import test_main_utils\nfrom . import test_queryset_utils",
+        "tests/test_main_utils.py": "import unittest\nimport djangomockingbird\nfrom djangomockingbird import utils\nfrom unittest.mock import MagicMock\n\n\n\n#setup some objects that mimic the behaviour of actual objects for testing purposes. these are used where using MagicMock would be too convoluted.\n\nclass MockClass(object):\n    pass\n\nclass ManagerClass(object):\n    pass\n\nclass MockField(object):\n\n    auto_created = True\n    concrete = False\n    one_to_one = False\n    related_name = 'test'\n    one_to_many = True\n    many_to_many = True\n    test_field = ' '\n\n    def ___repr___(self):\n        return 'field'\n    \n    def __str__(self):\n        return 'field'\n\n\nclass MockField2(object):\n    name = 'test'\n    test = ' '\n    concrete = True\n\n      \n\n\n\nclass TestMakeSpecDict(unittest.TestCase):\n\n    def test_make_spec_dict(self):\n        model_name = 'Test model'\n        model_fields = [MockField2()]\n        spec_dict = utils.make_spec_dict(model_fields, model_name, specs={'test' : 'test'})\n        self.assertEqual(type(spec_dict), dict)\n        self.assertEqual(spec_dict['id'], \" \")\n        self.assertEqual(spec_dict['pk'], 1)\n        self.assertEqual(spec_dict['test'], 'test')\n\n    def test_nonexistant_field(self):\n        model_name = 'Test model'\n        specs = {'something': 'something'}\n        fields = [MockField2()]\n        self.assertRaises(Exception, utils.make_spec_dict, fields, model_name, specs )\n\n\n\nclass TestGetCustomMethods(unittest.TestCase):\n\n    def test_get_custom_methods(self):\n        model_name = MagicMock()\n        custom_methods = utils.get_custom_methods(model_name)\n        self.assertEqual(type(custom_methods), list)\n\n\nclass TestCreateFunction(unittest.TestCase):\n\n    def test_create_function(self):\n        function = utils.create_function('test_function', 1, None )\n        self.assertTrue(type(function(1)), None)\n\n\nclass TestGetModelManager(unittest.TestCase):\n\n    def test_get_model_manager(self):\n        model_name = MagicMock()\n        model_manager = utils.get_model_manager(model_name)\n        self.assertTrue(type(model_manager), str)\n\n\nclass TestSetBackwardsManager(unittest.TestCase):\n\n    def test_set_backwards_manager(self):\n        model_fields = [MockField()]\n        mock_class = utils.set_backwards_managers(model_fields, MockClass, ManagerClass)\n        self.assertTrue(hasattr(mock_class, 'test'))\n        self.assertTrue(isinstance(mock_class.test, type))\n\n\nclass TestSetForwardsManager(unittest.TestCase):\n\n    def test_set_forwards_manager(self):\n        model_fields = [MockField()]\n        mock_class = utils.set_forwards_managers(model_fields, MockClass, ManagerClass)\n        self.assertTrue(hasattr(mock_class, 'field'))\n        self.assertTrue(isinstance(mock_class.field, type))\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",
+        "tests/test_queryset_utils.py": "from djangomockingbird import queryset_utils\nfrom unittest.mock import MagicMock\nimport unittest\n\nclass TestAnnotateMockClass(unittest.TestCase):\n\n    def test_annotate_mock_class(self):\n        mock_model = MagicMock()\n        kwargs = {'test':'test'}\n        mock_class = queryset_utils.annotate_mock_class(kwargs, mock_model)\n        self.assertTrue(hasattr(mock_class, 'test'))\n        self.assertEqual(mock_class.test, 'test')\n\nclass TestMakeMockListFromArgs(unittest.TestCase):\n\n    def test_make_mock_list_from_args(self):\n        args = ['test', 'test2']\n        mock_values_list = queryset_utils.make_mock_list_from_args(args)\n        self.assertEqual(mock_values_list, [1, 1])\n\n    def test_make_mock_list_from_args_empty_args(self):\n        args = []\n        mock_values_list = queryset_utils.make_mock_list_from_args(args)\n        self.assertEqual(mock_values_list, [1])\n\nclass TestGetKeysFromDict(unittest.TestCase):\n\n    def test_get_keys_from_dict(self):\n        test_dict = {'key1': 1, 'key2': 2}\n        keys_list = queryset_utils.get_keys_from_dict(test_dict)\n        self.assertEqual(keys_list, ['key1', 'key2'])\n\n\nclass TestMakeMockInBulkDict(unittest.TestCase):\n\n    def test_make_mock_in_bulk_dict(self):\n        args = ['test']\n        mock_in_bulk_dict = queryset_utils.make_mock_in_bulk_dict(args)\n        self.assertEqual(mock_in_bulk_dict, {'test': ' '})\n\n    def test_make_mock_in_bulk_dict_empty_args(self):\n        args = []\n        mock_in_bulk_dict = queryset_utils.make_mock_in_bulk_dict(args)\n        self.assertEqual(mock_in_bulk_dict, {'1': ' '})\n\n\nclass TestMakeMockAnnotateDict(unittest.TestCase):\n\n    def test_make_mock_aggregate_dict(self):  \n        kwargs = {'test': 'test'}\n        mock_aggregate_dict = queryset_utils.make_mock_aggregate_dict(kwargs)\n        self.assertEqual(mock_aggregate_dict, {'test': 'test'} )\n\n\nclass TestAnnotateReturnValue(unittest.TestCase):\n\n    def test_annotate_return_value(self):\n        kwargs = {'test':'test'}\n        return_value = {'original_key':'original_value'}\n        new_return_value = queryset_utils.annotate_return_value(return_value, kwargs)\n        self.assertEqual(new_return_value, {'original_key': 'original_value', 'test': ' '})\n\n\n\n\n\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "larsvonschaff/Django-mockingbird",
+  "repository_url": "https://github.com/larsvonschaff/Django-mockingbird",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[tool.poetry]\nname = \"djangomockingbird\"\nversion = \"1.0.5\"\ndescription = \"The fastest way to write the fastest Django unit tests\"\nauthors = [\"larsvonschaff <larsvonschaff@gmail.com>\"]\nlicense = \"MIT\"\nrepository = \"https://github.com/larsvonschaff/Django-mockingbird\"\nreadme = \"README.md\"\nkeywords = [\"django\", \"testing\"]\n\n[tool.poetry.dependencies]\npython = \"^3.7\"\ndjango = \"^2.2\"\n \n[tool.poetry.dev-dependencies]\n\n[build-system]\nrequires = [\"poetry-core>=1.0.0\"]\nbuild-backend = \"poetry.core.masonry.api\"\n"
+    },
+    "head": {
+      "pyproject.toml": "[tool.poetry]\nname = \"djangomockingbird\"\nversion = \"1.0.7\"\ndescription = \"The fastest way to write the fastest Django unit tests\"\nauthors = [\"larsvonschaff <larsvonschaff@gmail.com>\"]\nlicense = \"MIT\"\nrepository = \"https://github.com/larsvonschaff/Django-mockingbird\"\nreadme = \"README.md\"\nkeywords = [\"django\", \"testing\"]\n\n[tool.poetry.dependencies]\npython = \"^3.7\"\ndjango = \"^2.2\"\n \n[tool.poetry.dev-dependencies]\npytest = \"^6.2.5\"\nflake8 = \"^4.0.1\"\n\n[build-system]\nrequires = [\"poetry-core>=1.0.0\"]\nbuild-backend = \"poetry.core.masonry.api\"\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBjMDVkNGJiYjRhMDg2YWJlMWE5NmI1OGRlMWIxYTdhNTI1N2Y1Nzc4CnBhcmVudCAzOTRiMmE3ZTdhMTIwZDdjYzhmYzI0YWFkNTBjMDg1OTRkMDVmMTI1CmF1dGhvciBsYXJzdm9uc2NoYWZmIDxsYXJzdm9uc2NoYWZmQGdtYWlsLmNvbT4gMTYzODM5NzQzNCArMDEwMApjb21taXR0ZXIgbGFyc3ZvbnNjaGFmZiA8bGFyc3ZvbnNjaGFmZkBnbWFpbC5jb20+IDE2MzgzOTc0MzQgKzAxMDAKCmZpeCB0eXBvcwo=",
+      "receipt": {
+        "commit": {
+          "message": "fix typos\n",
+          "parents": [
+            {
+              "sha": "394b2a7e7a120d7cc8fc24aad50c08594d05f125"
+            }
+          ],
+          "sha": "7c8fdf54d75b85ea12a406bf50fb533cd48680a4",
+          "tree": {
+            "sha": "c05d4bbb4a086abe1a96b58de1b1a7a5257f5778"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "7c9c50d5f2a5ad5fe71d0c254ba25e923e6dba7ea7282a681a3f7794dd93fb53",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2021 larsvonschaff\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "__init__.py": "42552f44d45960c23b7ca0a81e56b2023f87b8dee4c7db4b67b6758028adf6fc",
+          "djangomockingbird/__init__.py": "2348fef708a901eab6861e3b1c355d2e6fa9fac2833239e6c03095d18a6a01b0",
+          "djangomockingbird/make_mocks.py": "268bc31c726868ec3c79a319b94641cebc8e3d8eb89c9f76b7ff195ad76cccb6",
+          "djangomockingbird/queryset.py": "bd4d07f368eb540fe9b2f0f0989869b4b14e46ae8e8e507cdb2b725014d9a584",
+          "djangomockingbird/queryset_utils.py": "b749df1c04684a540ca9b4bb1b58b25d1079c61e3d584b2b1c4ec5208f69da16",
+          "djangomockingbird/utils.py": "82d0e412873ddd71dba602f9fef62a290f37ff7dc125043f567666d548ab3b54",
+          "tests/__init__.py": "bf421444278c04167e013c062e1244c16fd508fdff2fc70ad0a9e36518b63615",
+          "tests/test_main_utils.py": "070dc3e984fc309dc49821ad7b6c7f385352c9e3319eb14522b73d25264c97d9",
+          "tests/test_queryset_utils.py": "fb2ecfa06da136711da2bdd00c3d6c56df7307f3c4e62174f5f621534ab5f0c3"
+        },
+        "tree": {
+          "sha": "c05d4bbb4a086abe1a96b58de1b1a7a5257f5778",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "5505c3c60237c20bc9dfd8de4a1211d817b19dea",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "3b3fbfaca64c8e6ff9f87538958a32f070b4717a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/main.yml",
+              "sha": "8ecb668528ccc4e2a3a428d640b4b1f58d662c5c",
+              "size": 867,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/pylint.yml",
+              "sha": "b55133b5a5221411a89da4d0b8865a51bc4e3c44",
+              "size": 688,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "3d3d9f5858b1bac2cd4ebe8a0ba30b087d711a20",
+              "size": 93,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "a656a5fd2225501acbf8574c2380096945d42faa",
+              "size": 1070,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "b3e60b5b3d920371654a6d795098b33de438ff70",
+              "size": 4202,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "__init__.py",
+              "sha": "209b93e217a4520219916c82cbea7698b957beb2",
+              "size": 51,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "djangomockingbird",
+              "sha": "4e81798adb12ee3b8320734fbd7336b341453b29",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "djangomockingbird/__init__.py",
+              "sha": "ef62c15292d9927a9844c8d140102c79d5444e81",
+              "size": 96,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "djangomockingbird/make_mocks.py",
+              "sha": "092e8dddb75db5431a88d2cf7d800d4be4aa8aed",
+              "size": 2612,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "djangomockingbird/queryset.py",
+              "sha": "557aa9a9c93ed0b0d133f369e0bd5deabaa6ab95",
+              "size": 6353,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "djangomockingbird/queryset_utils.py",
+              "sha": "442922f2987c89729f09852ce1054d38c0f81b1d",
+              "size": 1209,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "djangomockingbird/utils.py",
+              "sha": "9a1fabdc81d137838e51608882cee48ebd369437",
+              "size": 2102,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "5656ea12691b95a5d6e457f6519fe58f7c693ff8",
+              "size": 506,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "34f9f0aadd80ca39480bef191e0cdf4727cf22a5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "249450d0ed49d65a3c09e04a2b4d46ff6fc41847",
+              "size": 63,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/__pycache__",
+              "sha": "4698a0f644a957bdc05c76c5f56af734b45a9035",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__pycache__/__init__.cpython-39.pyc",
+              "sha": "38a2be594b8086fbfdde69f9aaf791bd9984ca2d",
+              "size": 192,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__pycache__/test_main_utils.cpython-39.pyc",
+              "sha": "ff5a7459978ce372eb29365007cff0cffcf74902",
+              "size": 4274,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__pycache__/test_queryset_utils.cpython-39.pyc",
+              "sha": "959d19c2ad97258ba00a5acd3121155efa71c8a2",
+              "size": 3528,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_main_utils.py",
+              "sha": "48824d3ae48aedccbdb97e4b772c152bd615860d",
+              "size": 2737,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_main_utils.pyc",
+              "sha": "f15b45e445997c88f00d7cd08900cda76a3ff354",
+              "size": 954,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_queryset_utils.py",
+              "sha": "ed239c9cd3fffdb421aa84c2f22b85bd6e01c234",
+              "size": 2216,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_queryset_utils.pyc",
+              "sha": "761d4351f0171167ddf998088651817f9f5e027c",
+              "size": 199,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBmYWFhYTAwZTUwNDFkNDhlNzQwNmRmZjI0NTZmODZjNjZhMDljMWRmCnBhcmVudCA3YzhmZGY1NGQ3NWI4NWVhMTJhNDA2YmY1MGZiNTMzY2Q0ODY4MGE0CmF1dGhvciBsYXJzdm9uc2NoYWZmIDxsYXJzdm9uc2NoYWZmQGdtYWlsLmNvbT4gMTYzODQ4ODE2MiArMDEwMApjb21taXR0ZXIgbGFyc3ZvbnNjaGFmZiA8bGFyc3ZvbnNjaGFmZkBnbWFpbC5jb20+IDE2Mzg0ODgxNjIgKzAxMDAKCmZpeCB0ZXN0cwo=",
+      "receipt": {
+        "commit": {
+          "message": "fix tests\n",
+          "parents": [
+            {
+              "sha": "7c8fdf54d75b85ea12a406bf50fb533cd48680a4"
+            }
+          ],
+          "sha": "be81c674586fb65c19b02457ec3a9459f7f23b90",
+          "tree": {
+            "sha": "faaaa00e5041d48e7406dff2456f86c66a09c1df"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "7c9c50d5f2a5ad5fe71d0c254ba25e923e6dba7ea7282a681a3f7794dd93fb53",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2021 larsvonschaff\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "__init__.py": "42552f44d45960c23b7ca0a81e56b2023f87b8dee4c7db4b67b6758028adf6fc",
+          "djangomockingbird/__init__.py": "2348fef708a901eab6861e3b1c355d2e6fa9fac2833239e6c03095d18a6a01b0",
+          "djangomockingbird/make_mocks.py": "268bc31c726868ec3c79a319b94641cebc8e3d8eb89c9f76b7ff195ad76cccb6",
+          "djangomockingbird/queryset.py": "bd4d07f368eb540fe9b2f0f0989869b4b14e46ae8e8e507cdb2b725014d9a584",
+          "djangomockingbird/queryset_utils.py": "7ff99948b8523b07e5dee96b96530734b72a973a48b7580b0425d0f01f33625c",
+          "djangomockingbird/utils.py": "82d0e412873ddd71dba602f9fef62a290f37ff7dc125043f567666d548ab3b54",
+          "tests/__init__.py": "bf421444278c04167e013c062e1244c16fd508fdff2fc70ad0a9e36518b63615",
+          "tests/test_main_utils.py": "070dc3e984fc309dc49821ad7b6c7f385352c9e3319eb14522b73d25264c97d9",
+          "tests/test_queryset_utils.py": "1526dad661d39e6a0ff167d739ee30260af97c2cc100c328343c40d269165ebb"
+        },
+        "tree": {
+          "sha": "faaaa00e5041d48e7406dff2456f86c66a09c1df",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "5505c3c60237c20bc9dfd8de4a1211d817b19dea",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "3b3fbfaca64c8e6ff9f87538958a32f070b4717a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/main.yml",
+              "sha": "8ecb668528ccc4e2a3a428d640b4b1f58d662c5c",
+              "size": 867,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/pylint.yml",
+              "sha": "b55133b5a5221411a89da4d0b8865a51bc4e3c44",
+              "size": 688,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "3d3d9f5858b1bac2cd4ebe8a0ba30b087d711a20",
+              "size": 93,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "a656a5fd2225501acbf8574c2380096945d42faa",
+              "size": 1070,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "b3e60b5b3d920371654a6d795098b33de438ff70",
+              "size": 4202,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "__init__.py",
+              "sha": "209b93e217a4520219916c82cbea7698b957beb2",
+              "size": 51,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "djangomockingbird",
+              "sha": "a1aa3c7b8002d1fe515d4a0edf09c41f9d42fffe",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "djangomockingbird/__init__.py",
+              "sha": "ef62c15292d9927a9844c8d140102c79d5444e81",
+              "size": 96,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "djangomockingbird/make_mocks.py",
+              "sha": "092e8dddb75db5431a88d2cf7d800d4be4aa8aed",
+              "size": 2612,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "djangomockingbird/queryset.py",
+              "sha": "557aa9a9c93ed0b0d133f369e0bd5deabaa6ab95",
+              "size": 6353,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "djangomockingbird/queryset_utils.py",
+              "sha": "3a7f0ee481b94f626daf3a4a8c03a1d1ac3d4c83",
+              "size": 1206,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "djangomockingbird/utils.py",
+              "sha": "9a1fabdc81d137838e51608882cee48ebd369437",
+              "size": 2102,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "5bc84a42be4cf9a94ac2f4ce7c2f1ca8508caa5e",
+              "size": 11525,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "26c3259aeed648f7ef1f45358e868f24513358a2",
+              "size": 542,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "9d170a4a39fb1a9e5fbdb8123937c544e2dcdcfc",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "249450d0ed49d65a3c09e04a2b4d46ff6fc41847",
+              "size": 63,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/__pycache__",
+              "sha": "e9427707b521bfc2b4b90825f1b9a087e1604154",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__pycache__/__init__.cpython-39.pyc",
+              "sha": "e8859a3752f5213f5e99f8fde1ec2a8757335283",
+              "size": 279,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__pycache__/test_main_utils.cpython-39.pyc",
+              "sha": "ff5a7459978ce372eb29365007cff0cffcf74902",
+              "size": 4274,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__pycache__/test_queryset_utils.cpython-39.pyc",
+              "sha": "959d19c2ad97258ba00a5acd3121155efa71c8a2",
+              "size": 3528,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_main_utils.py",
+              "sha": "48824d3ae48aedccbdb97e4b772c152bd615860d",
+              "size": 2737,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_queryset_utils.py",
+              "sha": "26564dbcef2f7cd323763b4c9c54d0b86e9d07d6",
+              "size": 2229,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

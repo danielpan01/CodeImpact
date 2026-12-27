@@ -1,0 +1,749 @@
+{
+  "change_url": "https://github.com/j4asper/dmr.py/commit/e3dedea95141d23c99cc5f5eaf312a91930031b2",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_dmr_methods.py::test_invalid_license_plate",
+        "tests/test_dmr_methods.py::test_invalid_license_plate_async",
+        "tests/test_dmr_methods.py::test_validate_license_plate",
+        "tests/test_dmr_object.py::test_dmr_object_electric_car",
+        "tests/test_dmr_object.py::test_dmr_object_hydrogen_car",
+        "tests/test_dmr_object.py::test_dmr_object_motorcycle",
+        "tests/test_dmr_object.py::test_dmr_object_normal_car",
+        "tests/test_dmr_object.py::test_dmr_object_plugin_hybrid_car",
+        "tests/test_dmr_object.py::test_dmr_object_van"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 9,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_dmr_methods.py::test_invalid_license_plate",
+        "tests/test_dmr_methods.py::test_invalid_license_plate_async",
+        "tests/test_dmr_methods.py::test_validate_license_plate",
+        "tests/test_dmr_object.py::test_dmr_object_electric_car",
+        "tests/test_dmr_object.py::test_dmr_object_hydrogen_car",
+        "tests/test_dmr_object.py::test_dmr_object_motorcycle",
+        "tests/test_dmr_object.py::test_dmr_object_normal_car",
+        "tests/test_dmr_object.py::test_dmr_object_plugin_hybrid_car",
+        "tests/test_dmr_object.py::test_dmr_object_van"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 9,
+      "unparseable_files": []
+    }
+  },
+  "id": "horizon_007",
+  "inputs": {
+    "base": {
+      "files": {
+        "dmr/__init__.py": "from .models.insurance import Insurance\nfrom .models.vehicle import Vehicle\nfrom .models.propulsion_type import PropulsionType\nfrom .models.vehicle_type import VehicleType\nfrom .models.body_type import BodyType\nfrom .models.use_type import UseType\nfrom dmr.dmr import DMR\n",
+        "dmr/dmr.py": "from __future__ import annotations\nfrom typing import Optional\nfrom dmr.models import Vehicle\nfrom re import search\nfrom dmr.utils import (\n    scrape_async,\n    scrape,\n    errors,\n)\n\n\nclass DMR:\n\n    @classmethod\n    def validate_license_plate(cls, license_plate: str) -> bool:\n        \"\"\"Checks if the given string can be a license plate, this check is also run prior to the webscraping.\n\n        Args:\n            license_plate (str): The license plate to check\n\n        Returns:\n            bool: Returns True if the given license plate could be a license plate, or False if not.\n        \"\"\"\n\n        match = search(r\"^[A-ZÆØÅ0-9]{2,7}$\", license_plate.upper())\n        if match:\n            return True\n        else:\n            return False\n\n\n    @classmethod\n    def get_by_plate(cls, license_plate: str) -> Optional[Vehicle]:\n        \"\"\"Get data from DMR by license plate.\n\n        Args:\n            license_plate (str): The license plate to look up. Not required if license plate was passed into the DMR object.\n\n        Raises:\n            InvalidLicensePlate: Invalid license plate was given\n\n        Returns:\n            DMR: DMR object is returned, check https://github.com/j4asper/dmr.py/wiki for more information.\n        \"\"\"\n        \n        if not cls.validate_license_plate(license_plate):\n            raise errors.InvalidLicensePlate(\"Invalid license plate. license plate length should be between 2 and 7 letters and/or digits.\")\n\n        data = scrape(license_plate=license_plate)\n        if data:\n            return Vehicle(**data)\n        else:\n            return None\n\n\n    @classmethod\n    async def get_by_plate_async(cls, license_plate: str) -> Optional[Vehicle]:\n        \"\"\"Get data from DMR asynchronously by license plate.\n\n        Args:\n            license_plate (str): The license plate to look up.\n\n        Raises:\n            InvalidLicensePlate: Invalid license plate was given\n\n        Returns:\n            DMR: DMR object is returned, check https://github.com/j4asper/dmr.py/wiki for more information.\n        \"\"\"\n\n        if not cls.validate_license_plate(license_plate):\n            raise errors.InvalidLicensePlate(\n                \"Invalid license plate. license plate length should be between 2 and 7 letters and/or digits.\")\n\n        data = await scrape_async(license_plate=license_plate)\n        if data:\n            return Vehicle(**data)\n        else:\n            return None\n",
+        "dmr/models/__init__.py": "from .body_type import BodyType\nfrom .insurance import Insurance\nfrom .propulsion_type import PropulsionType\nfrom .use_type import UseType\nfrom .vehicle_type import VehicleType\nfrom .vehicle import Vehicle\n",
+        "dmr/models/body_type.py": "from enum import Enum\n\n\nclass BodyType(str, Enum):\n    \"\"\"Vehicle body types\"\"\"\n    cabriolet = \"Cabriolet\"\n    coupe = \"Coupe\"\n    hatchback = \"Hatchback\"\n    mpw = \"MPV\"\n    sedan = \"Sedan\"\n    stationcar = \"Stationcar\"\n    pickup = \"Stationcar-pickup\"\n",
+        "dmr/models/insurance.py": "from __future__ import annotations\nfrom pydantic import BaseModel\nfrom typing import Optional\nimport datetime\n\n\nclass Insurance(BaseModel):\n    \"\"\"\n    The Insurance object holds the insurance information about the vehicle.\n\n    Possible attributes:\n\n        Insurance.company (str): The insurance provider.\n\n        Insurance.is_active (bool): Whether the insurance is active.\n\n        Insurance.number (str): The insurance number, typically returns None.\n\n        Insurance.created (datetime): The date when the insurance was created.\n    \"\"\"\n    company: str\n    is_active: bool\n    number: Optional[int]\n    created: datetime.datetime\n",
+        "dmr/models/propulsion_type.py": "from enum import Enum\n\n\nclass PropulsionType(str, Enum):\n    \"\"\"Vehicle propulsion type, the kind of fuel the car uses\"\"\"\n    diesel = \"Diesel\"\n    benzin = \"Benzin\"\n    electric = \"El\"\n    hydrogen = \"Brint\"\n    f_gas = \"F-Gas\"\n    petroleum = \"Petroleum\"\n    n_gas = \"N-Gas\"\n    methanol = \"Metanol\"\n    ethanol = \"Ætanol\"\n",
+        "dmr/models/use_type.py": "from enum import Enum\n\n\nclass UseType(str, Enum):\n    \"\"\"The use type that the vehicle is used for\"\"\"\n    special_use = \"Særlig anvendelse\"\n    private_driving = \"Privat personkørsel\"\n    residence = \"Beboelse\"\n    freight_transport_half_oms = \"Godstransport (½ OMS.)\"\n    freight_transport_business = \"Godstransport erhverv\"\n    freight_transport_private_and_business = \"Godstransport privat/erhverv\"\n    freight_transport_private = \"Godstransport privat\"\n    limousine_driving = \"Limousinekørsel\"\n    public_authority_driving = \"Kørsel for offentlig myndighed\"\n    freight_transport = \"Godstransport\"\n    taxi_driving = \"Taxikørsel\"\n    medical_transport = \"Sygetransport\"\n    private_bus_driving = \"Privat buskørsel\"\n",
+        "dmr/models/vehicle.py": "from datetime import datetime\nfrom typing import Optional\nfrom .propulsion_type import PropulsionType\nfrom .vehicle_type import VehicleType\nfrom .body_type import BodyType\nfrom .use_type import UseType\nfrom .insurance import Insurance\nfrom pydantic import (\n    BaseModel,\n    create_model,\n)\n\n\nclass Vehicle(BaseModel):\n    \"\"\"This class represents a vehicle returned from DMR.\n\n    Attributes:\n        make:                      The make/manufacturer of the vehicle\n        model:                     The vehicle model, if the vehicle were to be a Suzuki Swift, then the model would be \"Swift\\\"\n        variant:                   This is the variant of the model, a VW Golf GTI, would have the GTI variation of the Golf model\n        type:                      The type of vehicle\n        color:                     The color of the vehicle, typically None\n        total_weight:              The maximum weight the vehicle can be when fully loaded, value is in KG\n        vin:                       The vehicles identification number (VIN)\n        last_update:               The last vehicle update, this could be the latest re-registration\n        registration_number:       The vehicles license plate\n        first_registration:        The date where the vehicle was first registered\n        use:                       The type of usage the vehicle is being used for\n        model_year:                The model year of the vehicle\n        vehicle_weight:            The weight of the vehicle. The value returned is in KG\n        propulsion:                The type fuel needed to use the vehicle\n        tow_bar:                   Whether the vehicle has a tow bar\n        fuel_consumption:          The fuel consumption of the vehicle, the value can be km/L if the vehicle runs on Benzin or Diesel\n        cylinders:                 The amount of cylinders the vehicle has. A return value of None doesn't necessarily mean that the vehicle has no cylinders\n        plugin_hybrid:             Whether the vehicle is a Plug-In hybrid\n        electricity_consumption:   The electric consumption of the vehicle, the value can be Wh/km\n        electric_range:            The electric range of the vehicle, value is in km\n        battery_capacity:          The battery capacity of the vehicle, value is in kWh\n        body_type:                 The body type of the vehicle\n        vehicle_id:                The vehicle ID in the DMR system\n        doors:                     The amount of doors the vehicle has\n        particle_filter:           Whether the vehicle has a particle filter\n        insurance:                 An insurance object\n    \"\"\"\n    make: str\n    model: str\n    variant: str\n    type: VehicleType\n    color: Optional[str]\n    total_weight: int\n    vin: str\n    last_update: datetime\n    registration_number: str\n    first_registration: datetime\n    use: UseType\n    model_year: Optional[int]\n    vehicle_weight: Optional[int]\n    propulsion: PropulsionType\n    tow_bar: bool\n    fuel_consumption: Optional[float]\n    cylinders: Optional[int]\n    plugin_hybrid: bool\n    electricity_consumption: Optional[float]\n    electric_range: Optional[float]\n    battery_capacity: Optional[float]\n    body_type: Optional[BodyType]\n    vehicle_id: int\n    doors: Optional[int]\n    particle_filter: Optional[bool]\n    insurance: Optional[create_model(\"Insurance\", __base__=Insurance)]\n",
+        "dmr/models/vehicle_type.py": "from enum import Enum\n\n\nclass VehicleType(str, Enum):\n    car = \"Personbil\"\n    van = \"Varebil\"\n    truck = \"Lastbil\"\n    tractor = \"Traktor\"\n    motorcycle = \"Motorcykel\"\n    moped = \"Lille knallert\"\n    large_moped = \"Stor knallert\"\n    trailer = \"Påhængsvogn\"\n    bus = \"Stor personbil\"  # Busses are registered as \"Stor personbil\"\n",
+        "dmr/utils/__init__.py": "from .scraper import *\nfrom .async_scraper import *\n",
+        "dmr/utils/async_scraper.py": "from aiohttp import ClientSession\nfrom lxml.html import fromstring\nfrom .headers import get_headers\nfrom .extract_data import *\nfrom .errors import MissingToken\nfrom .xpaths import XPATHS\n\nasync def get_token(session):\n        \"\"\"Get dmrFormToken\"\"\"\n        async with session.get(\"https://motorregister.skat.dk/dmr-kerne/koeretoejdetaljer/visKoeretoej\", headers=get_headers(), allow_redirects=True) as resp:\n            content = await resp.text()\n        source = fromstring(content)\n        try:\n            token = source.xpath(XPATHS[\"other\"][\"token\"])[0].get(\"value\")\n            url = source.xpath(XPATHS[\"other\"][\"token_url\"])[0].get(\"action\")\n            return token, url\n        except (TypeError, KeyError):\n            raise MissingToken(\"The scraper wasn't able to get a token from motorregister.skat.dk, the site may have changed.\")\n\nasync def scrape_async(license_plate:str):\n\n    async with ClientSession() as session:\n        # Get dmrFormToken required to make site requests and get url to post data\n        token, new_url = await get_token(session)\n\n        payload = {\n            \"dmrFormToken\": token,\n            \"soegeord\": license_plate,\n            \"soegekriterie:\": \"REGISTRERINGSNUMMER\",\n            new_url: \"Søg\"\n        }\n\n        async with session.post('https://motorregister.skat.dk' + new_url, data=payload, headers=get_headers({\"Referer\":\"https://motorregister.skat.dk\" + new_url}), allow_redirects=True) as resp:\n            content = await resp.text()\n\n        if \"Ingen køretøjer fundet.\" in content:\n            # license plate doesn't exist\n            return None\n\n        # Page 1 scrape\n        source = fromstring(content)\n        data = page_1(source)\n\n        new_url_without_last_16_chars = new_url[:-16]\n\n        # Page 2 scrape\n        async with session.get(str(resp.url) + \"&_eventId=customPage&_pageIndex=1\", headers=get_headers({\"Referer\":\"https://motorregister.skat.dk\" + new_url_without_last_16_chars}), allow_redirects=True) as resp:\n            content = await resp.text()\n        source = fromstring(content)\n        data.update(page_2(source))\n\n        # Page 4 scrape\n        async with session.get(str(resp.url) + \"&_eventId=customPage&_pageIndex=3\", headers=get_headers({\"Referer\":\"https://motorregister.skat.dk\" + new_url_without_last_16_chars}), allow_redirects=True) as resp:\n            content = await resp.text()\n        source = fromstring(content)\n        data.update(page_4(source))\n\n    return data",
+        "dmr/utils/errors.py": "class InvalidLicensePlate(Exception):\n    \"\"\"Exception raised for invalid license plate.\n\n    Attributes:\n        message -- explanation of the error\n    \"\"\"\n    def __init__(self, message=\"Invalid license plate was given\"):\n        self.message = message\n        super().__init__(self.message)\n\nclass UnexpectedSiteContent(Exception):\n    \"\"\"Exception raised when the dmr site has been changed and dmr.py doesn't support the change.\n\n    Attributes:\n        message -- explanation of the error\n    \"\"\"\n    def __init__(self, message=\"DMR content has been updated, and the used version of dmr.py doesn't support the change.\"):\n        self.message = message\n        super().__init__(self.message)\n\nclass MissingToken(Exception):\n    \"\"\"Exception raised when the dmr site haven't given a token where it was expected to be.\n\n    Attributes:\n        message -- explanation of the error\n    \"\"\"\n    def __init__(self, message=\"DMR token was not found, this may be a temporary error or could be a change in the way the DMR site handles requests that the current version of dmr.py doesn't support.\"):\n        self.message = message\n        super().__init__(self.message)",
+        "dmr/utils/extract_data.py": "from .xpaths import XPATHS\nfrom datetime import datetime\n\n\ndef get_value_from_xpath(source, xpath_string):\n    content = source.xpath(xpath_string)[0].text_content()\n    \n    if content.startswith(\"-\") or content == \"Ukendt\":\n        return None\n    \n    if content in [\"Nej\", \"Ja\"]:\n        return True if content == \"Ja\" else False\n    \n    if content.isnumeric():\n        content = int(content)\n\n    if isinstance(content, str):\n        content = content.strip()\n\n    return content\n\n# Landing page when looking up a license plate, the page title is \"1. Køretøj\"\ndef page_1(source):\n    data = dict()\n    make, model, variant = get_value_from_xpath(source, XPATHS[\"page_1\"][\"make_model_variant\"]).split(\",\", 2)\n    # Make make/model/variant names prettier\n    data[\"make\"] = make.strip().capitalize()\n    data[\"model\"] = model.strip().capitalize()\n    data[\"variant\"] = variant.strip().capitalize()\n    data[\"vin\"] = get_value_from_xpath(source, XPATHS[\"page_1\"][\"vin\"])\n    data[\"type\"] = get_value_from_xpath(source, XPATHS[\"page_1\"][\"type\"])\n    data[\"last_update\"] = datetime.strptime(get_value_from_xpath(source, XPATHS[\"page_1\"][\"last_update\"]).split(\" \")[-1], \"%d-%m-%Y\")\n    data[\"registration_number\"] = get_value_from_xpath(source, XPATHS[\"page_1\"][\"registration_number\"])\n    data[\"first_registration\"] = datetime.strptime(get_value_from_xpath(source, XPATHS[\"page_1\"][\"first_registration\"]).split(\" \")[-1], \"%d-%m-%Y\")\n    data[\"use\"] = get_value_from_xpath(source, XPATHS[\"page_1\"][\"use\"])\n    data[\"vehicle_id\"] = get_value_from_xpath(source, XPATHS[\"page_1\"][\"vehicle_id\"])\n    data[\"color\"] = get_value_from_xpath(source, XPATHS[\"page_1\"][\"color\"])\n    data[\"model_year\"] = get_value_from_xpath(source, XPATHS[\"page_1\"][\"model_year\"])\n    return data\n\n# page title is \"2. Tekniske oplysninger\"\ndef page_2(source):\n    data = dict()\n    data[\"total_weight\"] = get_value_from_xpath(source, XPATHS[\"page_2\"][\"total_weight\"])\n    data[\"vehicle_weight\"] = get_value_from_xpath(source, XPATHS[\"page_2\"][\"vehicle_weight\"])\n    data[\"propulsion\"] = get_value_from_xpath(source, XPATHS[\"page_2\"][\"propulsion\"])\n    data[\"tow_bar\"] = get_value_from_xpath(source, XPATHS[\"page_2\"][\"tow_bar\"])\n    fuel_consumption = get_value_from_xpath(source, XPATHS[\"page_2\"][\"fuel_consumption\"])\n    data[\"fuel_consumption\"] = float(fuel_consumption.replace(\",\", \".\")) if fuel_consumption is not None else None\n    data[\"cylinders\"] = get_value_from_xpath(source, XPATHS[\"page_2\"][\"cylinders\"])\n    data[\"plugin_hybrid\"] = get_value_from_xpath(source, XPATHS[\"page_2\"][\"plugin_hybrid\"])\n    electricity_consumption = get_value_from_xpath(source, XPATHS[\"page_2\"][\"electricity_consumption\"])\n    data[\"electricity_consumption\"] = float(electricity_consumption.replace(\",\", \".\")) if electricity_consumption is not None else None\n    electric_range = get_value_from_xpath(source, XPATHS[\"page_2\"][\"electric_range\"])\n    data[\"electric_range\"] = float(electric_range.replace(\",\", \".\")) if electric_range is not None else None\n    battery_capacity = get_value_from_xpath(source, XPATHS[\"page_2\"][\"battery_capacity\"])\n    data[\"battery_capacity\"] = float(battery_capacity.replace(\",\", \".\")) if battery_capacity is not None else None\n    data[\"body_type\"] = get_value_from_xpath(source, XPATHS[\"page_2\"][\"body_type\"])\n    data[\"particle_filter\"] = get_value_from_xpath(source, XPATHS[\"page_2\"][\"particle_filter\"])\n    data[\"doors\"] = get_value_from_xpath(source, XPATHS[\"page_2\"][\"doors\"])\n    return data\n\n# Page 3: \"Syn\"\n\n\n# Page 4: \"Forsikring\"\ndef page_4(source):\n    data = {\"insurance\": {}}\n    data[\"insurance\"][\"company\"] = get_value_from_xpath(source, XPATHS[\"page_4\"][\"company\"])\n    data[\"insurance\"][\"is_active\"] = True if get_value_from_xpath(source, XPATHS[\"page_4\"][\"is_active\"]) == \"Aktiv\" else False\n    number = get_value_from_xpath(source, XPATHS[\"page_4\"][\"number\"])\n    data[\"insurance\"][\"number\"] = number if number != \"N/A\" else None\n    data[\"insurance\"][\"created\"] = datetime.strptime(get_value_from_xpath(source, XPATHS[\"page_4\"][\"created\"]), \"%d-%m-%Y\")\n    return data",
+        "dmr/utils/headers.py": "from .user_agent import get_user_agent\n\ndef get_headers(data:dict=None):\n    headers = {\n        'User-Agent': get_user_agent(),\n    }\n\n    if data is None:\n        return headers\n    else:\n        headers = headers.update(data)\n        return headers",
+        "dmr/utils/scraper.py": "from requests import Session\nfrom lxml.html import fromstring\nfrom .headers import get_headers\nfrom .extract_data import *\nfrom .errors import MissingToken\n\ndef get_token(session):\n    \"\"\"Get dmrFormToken\"\"\"\n    resp = session.get(\"https://motorregister.skat.dk/dmr-kerne/koeretoejdetaljer/visKoeretoej\", headers=get_headers(), allow_redirects=True)\n    source = fromstring(resp.text)\n    try:\n        token = source.xpath(XPATHS[\"other\"][\"token\"])[0].get(\"value\")\n        url = source.xpath(XPATHS[\"other\"][\"token_url\"])[0].get(\"action\")\n        return token, url\n    except (TypeError, KeyError):\n        raise MissingToken(\"The scraper wasn't able to get a token from motorregister.skat.dk, the site may have changed.\")\n\ndef scrape(license_plate:str):\n\n    with Session() as session:\n        # Get dmrFormToken required to make site requests and get url to post data\n        token, new_url = get_token(session)\n\n        payload = {\n            \"dmrFormToken\": token,\n            \"soegeord\": license_plate,\n            \"soegekriterie:\": \"REGISTRERINGSNUMMER\",\n            new_url: \"Søg\"\n        }\n\n        resp = session.post('https://motorregister.skat.dk' + new_url, data=payload, headers=get_headers({\"Referer\":\"https://motorregister.skat.dk\" + new_url}), allow_redirects=True)\n\n        if \"Ingen køretøjer fundet.\" in resp.text:\n            # license plate doesn't exist\n            return None\n\n        # Page 1 scrape\n        source = fromstring(resp.text)\n        data = page_1(source)\n\n        # Page 2 scrape\n        resp = session.get(str(resp.url) + \"&_eventId=customPage&_pageIndex=1\", headers=get_headers({\"Referer\":\"https://motorregister.skat.dk\" + new_url[:-16]}), allow_redirects=True)\n        source = fromstring(resp.text)\n        data.update(page_2(source))\n        \n        # Page 4 scrape\n        resp = session.get(str(resp.url) + \"&_eventId=customPage&_pageIndex=3\", headers=get_headers({\"Referer\":\"https://motorregister.skat.dk\" + new_url[:-16]}), allow_redirects=True)\n        source = fromstring(resp.text)\n        data.update(page_4(source))\n\n    return data\n",
+        "dmr/utils/user_agent.py": "from random import choice\n\nUSER_AGENTS = [\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_9_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/42.0.2311.135 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 6.0; WOW64; rv:39.0) Gecko/20100101 Firefox/39.0\",\n    \"Mozilla/5.0 (Linux; Android 5.0.2; LG-V410/V41020b Build/LRX22G) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/34.0.1847.118 Safari/537.36\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/47.0.2503.0 Safari/537.36\",\n    \"Mozilla/5.0 (X11; Fedora; Linux x86_64; rv:38.0) Gecko/20100101 Firefox/38.0\",\n    \"Mozilla/5.0 (iPhone; CPU iPhone OS 8_1_1 like Mac OS X) AppleWebKit/600.1.4 (KHTML, like Gecko) Version/8.0 Mobile/12B435 Safari/600.1.4\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/43.0.2357.130 Safari/537.36\",\n    \"Mozilla/5.0 (X11; Linux x86_64; rv:28.0) Gecko/20100101 Firefox/28.0\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.9; rv:36.0) Gecko/20100101 Firefox/36.0\",\n    \"Mozilla/5.0 (Windows NT 6.3; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/44.0.2403.157 Safari/537.36\",\n    \"Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1; WOW64; Trident/4.0; SLCC2; .NET CLR 2.0.50727; .NET CLR 3.5.30729; .NET CLR 3.0.30729; InfoPath.3; .NET4.0C; .NET4.0E)\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_8_2) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/45.0.2454.85 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 5.2) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/45.0.2454.85 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 5.1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/40.0.2214.115 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 5.2; WOW64; rv:40.0) Gecko/20100101 Firefox/40.0\",\n    \"Mozilla/5.0 (Windows NT 6.3; WOW64; Trident/7.0; MDDRJS; rv:11.0) like Gecko\",\n    \"Mozilla/5.0 (Windows NT 5.1) AppleWebKit/537.36 (KHTML, like Gecko) Maxthon/4.4.6.2000 Chrome/30.0.1599.101 Safari/537.36\",\n    \"Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.3; WOW64; Trident/6.0)\",\n    \"Mozilla/5.0 (Linux; Android 5.1.1; SAMSUNG SM-G920T Build/LMY47X) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/3.2 Chrome/38.0.2125.102 Mobile Safari/537.36\",\n    \"Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1; WOW64; Trident/4.0; SLCC2; .NET CLR 2.0.50727; .NET CLR 3.5.30729; .NET CLR 3.0.30729; Media Center PC 6.0; .NET4.0C; .NET4.0E; InfoPath.3; MS-RTC LM 8)\",\n    \"Mozilla/5.0 (Windows NT 6.1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/47.0.2503.0 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 6.3; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/40.0.2214.91 Safari/537.36\",\n    \"Mozilla/5.0 (Linux; Android 4.4.3; KFTHWI Build/KTU84M) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/34.0.0.0 Safari/537.36\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_8_3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/45.0.2454.85 Safari/537.36\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/39.0.2171.95 Safari/537.36\",\n    \"Mozilla/5.0 (Linux; Android 4.4.3; KFSAWI Build/KTU84M) AppleWebKit/537.36 (KHTML, like Gecko) Silk/44.1.81 like Chrome/44.0.2403.128 Safari/537.36\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_4) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/43.0.2357.132 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 5.1; rv:32.0) Gecko/20100101 Firefox/32.0\",\n    \"Mozilla/5.0 (Linux; Android 4.4.2; SM-T230NU Build/KOT49H) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/44.0.2403.133 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 5.1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/39.0.2171.95 Safari/537.36\",\n    \"Mozilla/5.0 (Linux; Android 4.2.2; SM-T110 Build/JDQ39) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/45.0.2454.84 Safari/537.36\",\n    \"Mozilla/5.0 (Linux; Android 5.0.1; SAMSUNG SM-N910T Build/LRX22C) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/2.1 Chrome/34.0.1847.76 Mobile Safari/537.36\",\n    \"Mozilla/4.0 (compatible; MSIE 7.0; Windows NT 6.1; WOW64; Trident/4.0; SLCC2; .NET CLR 2.0.50727; .NET4.0C; .NET4.0E)\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_2) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/44.0.2403.125 Safari/537.36\",\n    \"Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.1; Win64; x64; Trident/7.0)\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.10; rv:33.0) Gecko/20100101 Firefox/33.0\",\n    \"Mozilla/5.0 (Windows NT 6.3; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/33.0.1750.154 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 6.1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/39.0.2171.99 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 6.2; WOW64; rv:38.0) Gecko/20100101 Firefox/38.0\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_4) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/44.0.2403.89 Safari/537.36\",\n    \"Mozilla/5.0 (X11; CrOS armv7l 6946.86.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/43.0.2357.134 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 6.3; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/40.0.2214.94 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 6.1; WOW64; rv:38.0) Gecko/20100101 Firefox/38.0 SeaMonkey/2.35\",\n    \"Mozilla/5.0 (Linux; Android 4.4.2; SM-T330NU Build/KOT49H) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/45.0.2454.84 Safari/537.36\",\n    \"Mozilla/5.0 (iPad; CPU OS 6_0_1 like Mac OS X) AppleWebKit/536.26 (KHTML, like Gecko) Version/6.0 Mobile/10A8426 Safari/8536.25\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/42.0.2311.135 Safari/537.36\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_6_8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/44.0.2403.130 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/44.0.2403.157 Safari/537.36\",\n    \"Mozilla/5.0 (Linux; Android 5.0.2; LG-V410 Build/LRX22G) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/45.0.2454.84 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/31.0.1650.63 Safari/537.36 TheWorld 6\",\n    \"Mozilla/5.0 (iPad; CPU OS 8_1 like Mac OS X) AppleWebKit/600.1.4 (KHTML, like Gecko) GSA/7.0.55539 Mobile/12B410 Safari/600.1.4\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/43.0.2357.132 Safari/537.36\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_4) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/44.0.2403.107 Safari/537.36\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_1) AppleWebKit/600.2.5 (KHTML, like Gecko) Version/8.0 Safari/600.1.25\",\n    \"Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.1; WOW64; Trident/6.0; EIE10;ENUSWOL)\",\n]\n\ndef get_user_agent():\n    return choice(USER_AGENTS)",
+        "dmr/utils/xpaths.py": "# xpaths for the different elements on the site\nXPATHS = {\n    \"other\": {\n        \"token\": \"/html/body/div[2]/div/div[1]/div[2]/form/input\",\n        \"token_url\": \"/html/body/div[2]/div/div[1]/div[2]/form\",\n    },\n    \n    \"page_1\": {\n        \"make_model_variant\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[2]/div/div[1]/div[1]/div/div[2]/span[2]\",\n        \"vin\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[2]/div/div[1]/div[1]/div/div[1]/span[2]\",\n        \"type\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[2]/div/div[1]/div[1]/div/div[3]/span[2]\",\n        \"last_update\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[2]/div/div[1]/div[1]/div/div[4]/span[2]\",\n        \"registration_number\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[2]/div/div[1]/div[2]/div/div[1]/span[2]\",\n        \"first_registration\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[4]/div/div[2]/div[1]/div[2]/span\",\n        \"use\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[2]/div/div[1]/div[2]/div/div[3]/span[2]\",\n        \"vehicle_id\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[4]/div/div[1]/div[1]/div[2]/span\",\n        \"color\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[4]/div/div[1]/div[3]/div[2]/span\",\n        \"model_year\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[4]/div/div[1]/div[4]/div[2]/span\",\n    },\n    \n    \"page_2\": {\n        \"total_weight\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[2]/div/div[1]/div[2]/div[2]/span[1]\",\n        \"vehicle_weight\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[2]/div/div[1]/div[3]/div[2]/span[1]\",\n        \"propulsion\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[3]/div/div[1]/div[2]/div[2]/span\",\n        \"tow_bar\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[2]/div/div[2]/div[3]/div[2]/span\",\n        \"fuel_consumption\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[5]/div/div[1]/div[1]/div[2]/span[1]\",\n        \"cylinders\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[3]/div/div[2]/div[3]/div[2]/span\",\n        \"plugin_hybrid\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[3]/div/div[1]/div[3]/div[2]/span\",\n        \"electricity_consumption\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[5]/div/div[1]/div[2]/div[2]/span\",\n        \"electric_range\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[5]/div/div[2]/div[2]/div[2]/span\",\n        \"battery_capacity\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[5]/div/div[2]/div[3]/div[2]/span\",\n        \"body_type\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[6]/div/div[1]/div[1]/div[2]/span\",\n        \"particle_filter\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[8]/div/div[1]/fieldset/div[6]/div[2]/span\",\n        \"doors\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[6]/div/div[1]/div[3]/div[2]/span\",\n    },\n    \n    \"page_3\": None,\n    \n    \"page_4\": {\n        \"company\": '//*[@id=\"lblSelskab\"]',\n        \"is_active\": '//*[@id=\"lblStatus\"]',\n        \"number\": '//*[@id=\"lblBevisNummer\"]',\n        \"created\": '//*[@id=\"lblbevisdato\"]',\n    },\n}",
+        "tests/__init__.py": "",
+        "tests/expected_data.py": "from datetime import datetime\nfrom dmr.models.body_type import BodyType\nfrom dmr.models.vehicle_type import VehicleType\nfrom dmr.models.propulsion_type import PropulsionType\nfrom dmr.models.use_type import UseType\n\n\nexpected_data = {\n    \"cw87553\": {\n        \"make\": \"Suzuki\",\n        \"model\": \"Swift\",\n        \"variant\": \"1,5\",\n        \"vin\": \"TSMMZC21S00122899\",\n        \"type\": VehicleType.car,\n        \"last_update\": datetime(2021, 1, 15, 0, 0),\n        \"registration_number\": \"CW87553\",\n        \"first_registration\": datetime(2005, 8, 22, 0, 0),\n        \"use\": UseType.private_driving,\n        \"vehicle_id\": 1025401200519987,\n        \"color\": None,\n        \"model_year\": None,\n        \"total_weight\": 1475,\n        \"vehicle_weight\": 950,\n        \"propulsion\": PropulsionType.benzin,\n        \"tow_bar\": False,\n        \"fuel_consumption\": 15.4,\n        \"cylinders\": None,\n        \"plugin_hybrid\": False,\n        \"electricity_consumption\": None,\n        \"electric_range\": None,\n        \"battery_capacity\": None,\n        \"body_type\": None,\n        \"particle_filter\": False,\n        \"doors\": None,\n        \"insurance\": {\"company\": \"Topdanmark A/S\",\n                      \"created\": datetime(2023, 3, 21, 0, 0),\n                      \"is_active\": True,\n                      \"number\": None\n        }\n    },\n    \"ap43115\": {\n        \"make\": \"Tesla\",\n        \"model\": \"Model s\",\n        \"variant\": \"85p\",\n        \"vin\": \"5YJSA6H13EFP52466\",\n        \"type\": VehicleType.car,\n        \"last_update\": datetime(2014, 12, 1, 0, 0),\n        \"registration_number\": \"AP43115\",\n        \"first_registration\": datetime(2014, 12, 1, 0, 0),\n        \"use\": UseType.private_driving,\n        \"vehicle_id\": 9000000000998775,\n        \"color\": \"Sort\",\n        \"model_year\": 2014,\n        \"total_weight\": 2590,\n        \"vehicle_weight\": None,\n        \"propulsion\": PropulsionType.electric,\n        \"tow_bar\": False,\n        \"fuel_consumption\": None,\n        \"cylinders\": 0,\n        \"plugin_hybrid\": False,\n        \"electricity_consumption\": 181.0,\n        \"electric_range\": None,\n        \"battery_capacity\": None,\n        \"body_type\": BodyType.hatchback,\n        \"particle_filter\": None,\n        \"doors\": 5,\n        \"insurance\": {\"company\": \"GF-FORSIKRING A/S\",\n                      \"created\": datetime(2020, 9, 5, 0, 0),\n                      \"is_active\": True,\n                      \"number\": None\n        }\n    },\n    \"dd24506\": {\n        \"make\": \"Mg\",\n        \"model\": \"Ehs plug-in hybrid\",\n        \"variant\": \"1.5 5-dørs aut. 6\",\n        \"vin\": \"LSJA24397MN069226\",\n        \"type\": VehicleType.car,\n        \"last_update\": datetime(2021, 9, 16, 0, 0),\n        \"registration_number\": \"DD24506\",\n        \"first_registration\": datetime(2021, 9, 16, 0, 0),\n        \"use\": UseType.private_driving,\n        \"vehicle_id\": 9000000004179000,\n        \"color\": \"Sort\",\n        \"model_year\": 2021,\n        \"total_weight\": 2196,\n        \"vehicle_weight\": None,\n        \"propulsion\": PropulsionType.benzin,\n        \"tow_bar\": False,\n        \"fuel_consumption\": 66.7,\n        \"cylinders\": 4,\n        \"plugin_hybrid\": True,\n        \"electricity_consumption\": 198.3,\n        \"electric_range\": 52.0,\n        \"battery_capacity\": 12.5,\n        \"body_type\": BodyType.hatchback,\n        \"particle_filter\": False,\n        \"doors\": 5,\n        \"insurance\": {\"company\": \"ABC for Eir Försäkring AB\",\n                      \"created\": datetime(2022, 6, 4, 0, 0),\n                      \"is_active\": True,\n                      \"number\": None\n        }\n    },\n    \"cy41511\": {\n        \"make\": \"Toyota\",\n        \"model\": \"Mirai\",\n        \"variant\": \"1.8 brint-hybrid sedan aut. gear\",\n        \"vin\": \"JTDAABAA80A000567\",\n        \"type\": VehicleType.car,\n        \"last_update\": datetime(2021, 3, 9, 0, 0),\n        \"registration_number\": \"CY41511\",\n        \"first_registration\": datetime(2021, 3, 9, 0, 0),\n        \"use\": UseType.private_driving,\n        \"vehicle_id\": 9000000003963744,\n        \"color\": \"Blå\",\n        \"model_year\": 2021,\n        \"total_weight\": 2415,\n        \"vehicle_weight\": None,\n        \"propulsion\": PropulsionType.hydrogen,\n        \"tow_bar\": False,\n        \"fuel_consumption\": None,\n        \"cylinders\": 0,\n        \"plugin_hybrid\": False,\n        \"electricity_consumption\": None,\n        \"electric_range\": None,\n        \"battery_capacity\": None,\n        \"body_type\": BodyType.sedan,\n        \"particle_filter\": False,\n        \"doors\": 4,\n        \"insurance\": {\"company\": \"GJENSIDIGE FORSIKRING\",\n                      \"created\": datetime(2022, 3, 31, 0, 0),\n                      \"is_active\": True,\n                      \"number\": None\n        }\n    },\n    \"ap22698\": {\n        \"make\": \"Fiat\",\n        \"model\": \"Scudo\",\n        \"variant\": \"2.0 mjt 165 kassevogn\",\n        \"vin\": \"ZFA27000064355698\",\n        \"type\": VehicleType.van,\n        \"last_update\": datetime(2014, 12, 23, 0, 0),\n        \"registration_number\": \"AP22698\",\n        \"first_registration\": datetime(2014, 12, 23, 0, 0),\n        \"use\": UseType.freight_transport_private_and_business,\n        \"vehicle_id\": 9000000001018398,\n        \"color\": None,\n        \"model_year\": 2011,\n        \"total_weight\": 2973,\n        \"vehicle_weight\": None,\n        \"propulsion\": PropulsionType.diesel,\n        \"tow_bar\": True,\n        \"fuel_consumption\": 14.7,\n        \"cylinders\": 4,\n        \"plugin_hybrid\": False,\n        \"electricity_consumption\": None,\n        \"electric_range\": None,\n        \"battery_capacity\": None,\n        \"body_type\": None,\n        \"particle_filter\": True,\n        \"doors\": 3,\n        \"insurance\": {\"company\": \"TRYG FORSIKRING A/S\",\n                      \"created\": datetime(2022, 8, 8, 0, 0),\n                      \"is_active\": True,\n                      \"number\": None\n        }\n    },\n    \"ca20548\": {\n        \"make\": \"Yamaha\",\n        \"model\": \"Yzf\",\n        \"variant\": \"R 1\",\n        \"vin\": \"TP1224102800\",\n        \"type\": VehicleType.motorcycle,\n        \"last_update\": datetime(2022, 8, 12, 0, 0),\n        \"registration_number\": \"CA20548\",\n        \"first_registration\": datetime(2000, 8, 3, 0, 0),\n        \"use\": UseType.private_driving,\n        \"vehicle_id\": 9000000002356860,\n        \"color\": None,\n        \"model_year\": None,\n        \"total_weight\": 395,\n        \"vehicle_weight\": 198,\n        \"propulsion\": PropulsionType.benzin,\n        \"tow_bar\": False,\n        \"fuel_consumption\": None,\n        \"cylinders\": 4,\n        \"plugin_hybrid\": False,\n        \"electricity_consumption\": None,\n        \"electric_range\": None,\n        \"battery_capacity\": None,\n        \"body_type\": None,\n        \"particle_filter\": None,\n        \"doors\": None,\n        \"insurance\": {\"company\": \"Alm. Brand\",\n                      \"created\": datetime(2022, 8, 12, 0, 0),\n                      \"is_active\": False,\n                      \"number\": None\n        }\n    },\n}\n",
+        "tests/helper_methods.py": "from .expected_data import expected_data\nfrom time import sleep\nfrom dmr import DMR\nimport asyncio\n\n\ndef get_object_for_comparison(license_plate, test_async: bool):\n    if test_async:\n        loop = asyncio.new_event_loop()\n        vehicle = loop.run_until_complete(DMR.get_by_plate_async(license_plate))\n    else:\n        vehicle = DMR.get_by_plate(license_plate)\n    \n    sleep(3)\n    \n    return vehicle, expected_data[license_plate]\n\n\ndef validate_object(dmr, expected):\n    assert dmr.make == expected[\"make\"]\n    assert dmr.model == expected[\"model\"]\n    assert dmr.variant == expected[\"variant\"]\n    assert dmr.vin == expected[\"vin\"]\n    assert dmr.type == expected[\"type\"]\n    assert dmr.last_update == expected[\"last_update\"]\n    assert dmr.registration_number == expected[\"registration_number\"]\n    assert dmr.first_registration == expected[\"first_registration\"]\n    assert dmr.use == expected[\"use\"]\n    assert dmr.vehicle_id == expected[\"vehicle_id\"]\n    assert dmr.color == expected[\"color\"]\n    assert dmr.model_year == expected[\"model_year\"]\n    assert dmr.total_weight == expected[\"total_weight\"]\n    assert dmr.vehicle_weight == expected[\"vehicle_weight\"]\n    assert dmr.propulsion == expected[\"propulsion\"]\n    assert dmr.tow_bar == expected[\"tow_bar\"]\n    assert dmr.fuel_consumption == expected[\"fuel_consumption\"]\n    assert dmr.cylinders == expected[\"cylinders\"]\n    assert dmr.plugin_hybrid == expected[\"plugin_hybrid\"]\n    assert dmr.electricity_consumption == expected[\"electricity_consumption\"]\n    assert dmr.electric_range == expected[\"electric_range\"]\n    assert dmr.battery_capacity == expected[\"battery_capacity\"]\n    assert dmr.body_type == expected[\"body_type\"]\n    assert dmr.particle_filter == expected[\"particle_filter\"]\n    assert dmr.doors == expected[\"doors\"]\n    assert dmr.insurance.company == expected[\"insurance\"][\"company\"]\n    assert dmr.insurance.created == expected[\"insurance\"][\"created\"]\n    assert dmr.insurance.is_active == expected[\"insurance\"][\"is_active\"]\n    assert dmr.insurance.number == expected[\"insurance\"][\"number\"]",
+        "tests/test_dmr_methods.py": "from dmr import DMR\nimport asyncio\n\n\ndef test_validate_license_plate():\n    \"\"\"Test license plate validator\"\"\"\n    is_license_plate = DMR.validate_license_plate(\"GGGGGGG\")\n    assert is_license_plate == True\n\n    is_license_plate = DMR.validate_license_plate(\"ThisIsNotReal\")\n    assert is_license_plate == False\n\n\ndef test_invalid_license_plate():\n    dmr_obj = DMR.get_by_plate(license_plate=\"GGGGGGG\")\n    assert dmr_obj is None\n\ndef test_invalid_license_plate_async():\n    loop = asyncio.new_event_loop()\n    dmr_obj = loop.run_until_complete(DMR.get_by_plate_async(\"GGGGGGG\"))\n    assert dmr_obj is None\n",
+        "tests/test_dmr_object.py": "from .helper_methods import get_object_for_comparison, validate_object\n\n\ndef test_dmr_object_normal_car():\n    dmr, expected = get_object_for_comparison(\"cw87553\", False)\n    validate_object(dmr, expected)\n\n\ndef test_dmr_object_electric_car():\n    dmr, expected = get_object_for_comparison(\"ap43115\", False)\n    validate_object(dmr, expected)\n\n\ndef test_dmr_object_plugin_hybrid_car():\n    dmr, expected = get_object_for_comparison(\"dd24506\", False)\n    validate_object(dmr, expected)\n\n\ndef test_dmr_object_hydrogen_car():\n    dmr, expected = get_object_for_comparison(\"cy41511\", True)\n    validate_object(dmr, expected)\n\n\ndef test_dmr_object_van():\n    dmr, expected = get_object_for_comparison(\"ap22698\", True)\n    validate_object(dmr, expected)\n\n\ndef test_dmr_object_motorcycle():\n    dmr, expected = get_object_for_comparison(\"ca20548\", True)\n    validate_object(dmr, expected)\n"
+      }
+    },
+    "head": {
+      "files": {
+        "dmr/__init__.py": "from .models.insurance import Insurance\nfrom .models.vehicle import Vehicle\nfrom .models.propulsion_type import PropulsionType\nfrom .models.vehicle_type import VehicleType\nfrom .models.body_type import BodyType\nfrom .models.use_type import UseType\nfrom dmr.dmr import DMR\n",
+        "dmr/dmr.py": "from __future__ import annotations\nfrom typing import Optional\nfrom dmr.models import Vehicle\nfrom re import search\nfrom dmr.utils import (\n    scrape_async,\n    scrape,\n    errors,\n)\n\n\nclass DMR:\n\n    @classmethod\n    def validate_license_plate(cls, license_plate: str) -> bool:\n        \"\"\"Checks if the given string can be a license plate, this check is also run prior to the webscraping.\n\n        Args:\n            license_plate (str): The license plate to check\n\n        Returns:\n            bool: Returns True if the given license plate could be a license plate, or False if not.\n        \"\"\"\n\n        match = search(r\"^[A-ZÆØÅ0-9]{2,7}$\", license_plate.upper())\n        if match:\n            return True\n        else:\n            return False\n\n\n    @classmethod\n    def get_by_plate(cls, license_plate: str) -> Optional[Vehicle]:\n        \"\"\"Get data from DMR by license plate.\n\n        Args:\n            license_plate (str): The license plate to look up. Not required if license plate was passed into the DMR object.\n\n        Raises:\n            InvalidLicensePlate: Invalid license plate was given\n\n        Returns:\n            DMR: DMR object is returned, check https://github.com/j4asper/dmr.py/wiki for more information.\n        \"\"\"\n        \n        if not cls.validate_license_plate(license_plate):\n            raise errors.InvalidLicensePlate(\"Invalid license plate. license plate length should be between 2 and 7 letters and/or digits.\")\n\n        data = scrape(license_plate=license_plate)\n        if data:\n            return Vehicle(**data)\n        else:\n            return None\n\n\n    @classmethod\n    async def get_by_plate_async(cls, license_plate: str) -> Optional[Vehicle]:\n        \"\"\"Get data from DMR asynchronously by license plate.\n\n        Args:\n            license_plate (str): The license plate to look up.\n\n        Raises:\n            InvalidLicensePlate: Invalid license plate was given\n\n        Returns:\n            DMR: DMR object is returned, check https://github.com/j4asper/dmr.py/wiki for more information.\n        \"\"\"\n\n        if not cls.validate_license_plate(license_plate):\n            raise errors.InvalidLicensePlate(\n                \"Invalid license plate. license plate length should be between 2 and 7 letters and/or digits.\")\n\n        data = await scrape_async(license_plate=license_plate)\n        if data:\n            return Vehicle(**data)\n        else:\n            return None\n",
+        "dmr/models/__init__.py": "from .body_type import BodyType\nfrom .insurance import Insurance\nfrom .propulsion_type import PropulsionType\nfrom .use_type import UseType\nfrom .vehicle_type import VehicleType\nfrom .vehicle import Vehicle\n",
+        "dmr/models/body_type.py": "from enum import Enum\n\n\nclass BodyType(str, Enum):\n    \"\"\"Vehicle body types\"\"\"\n    cabriolet = \"Cabriolet\"\n    coupe = \"Coupe\"\n    hatchback = \"Hatchback\"\n    mpw = \"MPV\"\n    sedan = \"Sedan\"\n    stationcar = \"Stationcar\"\n    pickup = \"Stationcar-pickup\"\n",
+        "dmr/models/insurance.py": "from __future__ import annotations\nfrom pydantic import BaseModel\nfrom typing import Optional\nimport datetime\n\n\nclass Insurance(BaseModel):\n    \"\"\"\n    The Insurance object holds the insurance information about the vehicle.\n\n    Possible attributes:\n\n        Insurance.company (str): The insurance provider.\n\n        Insurance.is_active (bool): Whether the insurance is active.\n\n        Insurance.number (str): The insurance number, typically returns None.\n\n        Insurance.created (datetime): The date when the insurance was created.\n    \"\"\"\n    company: str\n    is_active: bool\n    number: Optional[int]\n    created: datetime.datetime\n",
+        "dmr/models/propulsion_type.py": "from enum import Enum\n\n\nclass PropulsionType(str, Enum):\n    \"\"\"Vehicle propulsion type, the kind of fuel the car uses\"\"\"\n    diesel = \"Diesel\"\n    benzin = \"Benzin\"\n    electric = \"El\"\n    hydrogen = \"Brint\"\n    f_gas = \"F-Gas\"\n    petroleum = \"Petroleum\"\n    n_gas = \"N-Gas\"\n    methanol = \"Metanol\"\n    ethanol = \"Ætanol\"\n",
+        "dmr/models/use_type.py": "from enum import Enum\n\n\nclass UseType(str, Enum):\n    \"\"\"The use type that the vehicle is used for\"\"\"\n    special_use = \"Særlig anvendelse\"\n    private_driving = \"Privat personkørsel\"\n    residence = \"Beboelse\"\n    freight_transport_half_oms = \"Godstransport (½ OMS.)\"\n    freight_transport_business = \"Godstransport erhverv\"\n    freight_transport_private_and_business = \"Godstransport privat/erhverv\"\n    freight_transport_private = \"Godstransport privat\"\n    limousine_driving = \"Limousinekørsel\"\n    public_authority_driving = \"Kørsel for offentlig myndighed\"\n    freight_transport = \"Godstransport\"\n    taxi_driving = \"Taxikørsel\"\n    medical_transport = \"Sygetransport\"\n    private_bus_driving = \"Privat buskørsel\"\n",
+        "dmr/models/vehicle.py": "from datetime import datetime\nfrom typing import Optional\nfrom .propulsion_type import PropulsionType\nfrom .vehicle_type import VehicleType\nfrom .body_type import BodyType\nfrom .use_type import UseType\nfrom .insurance import Insurance\nfrom pydantic import (\n    BaseModel,\n    create_model,\n)\n\n\nclass Vehicle(BaseModel):\n    \"\"\"This class represents a vehicle returned from DMR.\n\n    Attributes:\n        make:                      The make/manufacturer of the vehicle\n        model:                     The vehicle model, if the vehicle were to be a Suzuki Swift, then the model would be \"Swift\\\"\n        variant:                   This is the variant of the model, a VW Golf GTI, would have the GTI variation of the Golf model\n        type:                      The type of vehicle\n        color:                     The color of the vehicle, typically None\n        total_weight:              The maximum weight the vehicle can be when fully loaded, value is in KG\n        vin:                       The vehicles identification number (VIN)\n        last_update:               The last vehicle update, this could be the latest re-registration\n        registration_number:       The vehicles license plate\n        first_registration:        The date where the vehicle was first registered\n        use:                       The type of usage the vehicle is being used for\n        model_year:                The model year of the vehicle\n        vehicle_weight:            The weight of the vehicle. The value returned is in KG\n        propulsion:                The type fuel needed to use the vehicle\n        tow_bar:                   Whether the vehicle has a tow bar\n        fuel_consumption:          The fuel consumption of the vehicle, the value can be km/L if the vehicle runs on Benzin or Diesel\n        cylinders:                 The amount of cylinders the vehicle has. A return value of None doesn't necessarily mean that the vehicle has no cylinders\n        plugin_hybrid:             Whether the vehicle is a Plug-In hybrid\n        electricity_consumption:   The electric consumption of the vehicle, the value can be Wh/km\n        electric_range:            The electric range of the vehicle, value is in km\n        battery_capacity:          The battery capacity of the vehicle, value is in kWh\n        body_type:                 The body type of the vehicle\n        vehicle_id:                The vehicle ID in the DMR system\n        doors:                     The amount of doors the vehicle has\n        particle_filter:           Whether the vehicle has a particle filter\n        insurance:                 An insurance object\n    \"\"\"\n    make: str\n    model: str\n    variant: str\n    type: VehicleType\n    color: Optional[str]\n    total_weight: int\n    vin: str\n    last_update: datetime\n    registration_number: str\n    first_registration: datetime\n    use: UseType\n    model_year: Optional[int]\n    vehicle_weight: Optional[int]\n    propulsion: PropulsionType\n    tow_bar: bool\n    fuel_consumption: Optional[float]\n    cylinders: Optional[int]\n    plugin_hybrid: bool\n    electricity_consumption: Optional[float]\n    electric_range: Optional[float]\n    battery_capacity: Optional[float]\n    body_type: Optional[BodyType]\n    vehicle_id: int\n    doors: Optional[int]\n    particle_filter: Optional[bool]\n    insurance: Optional[create_model(\"Insurance\", __base__=Insurance)]\n",
+        "dmr/models/vehicle_type.py": "from enum import Enum\n\n\nclass VehicleType(str, Enum):\n    car = \"Personbil\"\n    van = \"Varebil\"\n    truck = \"Lastbil\"\n    tractor = \"Traktor\"\n    motorcycle = \"Motorcykel\"\n    moped = \"Lille knallert\"\n    large_moped = \"Stor knallert\"\n    trailer = \"Påhængsvogn\"\n    bus = \"Stor personbil\"  # Busses are registered as \"Stor personbil\"\n",
+        "dmr/utils/__init__.py": "from .scraper import *\nfrom .async_scraper import *\n",
+        "dmr/utils/async_scraper.py": "from aiohttp import ClientSession\nfrom lxml.html import fromstring\nfrom .headers import get_headers\nfrom .extract_data import *\nfrom .errors import MissingToken\nfrom .xpaths import XPATHS\n\nasync def get_token(session):\n        \"\"\"Get dmrFormToken\"\"\"\n        async with session.get(\"https://motorregister.skat.dk/dmr-kerne/koeretoejdetaljer/visKoeretoej\", headers=get_headers(), allow_redirects=True) as resp:\n            content = await resp.text()\n        source = fromstring(content)\n        try:\n            token = source.xpath(XPATHS[\"other\"][\"token\"])[0].get(\"value\")\n            url = source.xpath(XPATHS[\"other\"][\"token_url\"])[0].get(\"action\")\n            return token, url\n        except (TypeError, KeyError):\n            raise MissingToken(\"The scraper wasn't able to get a token from motorregister.skat.dk, the site may have changed.\")\n\nasync def scrape_async(license_plate:str):\n\n    async with ClientSession() as session:\n        # Get dmrFormToken required to make site requests and get url to post data\n        token, new_url = await get_token(session)\n\n        payload = {\n            \"dmrFormToken\": token,\n            \"soegeord\": license_plate,\n            \"soegekriterie:\": \"REGISTRERINGSNUMMER\",\n            new_url: \"Søg\"\n        }\n\n        async with session.post('https://motorregister.skat.dk' + new_url, data=payload, headers=get_headers({\"Referer\":\"https://motorregister.skat.dk\" + new_url}), allow_redirects=True) as resp:\n            content = await resp.text()\n\n        if \"Ingen køretøjer fundet.\" in content:\n            # license plate doesn't exist\n            return None\n\n        # Page 1 scrape\n        source = fromstring(content)\n        data = page_1(source)\n\n        new_url_without_last_16_chars = new_url[:-16]\n\n        # Page 2 scrape\n        async with session.get(str(resp.url) + \"&_eventId=customPage&_pageIndex=1\", headers=get_headers({\"Referer\":\"https://motorregister.skat.dk\" + new_url_without_last_16_chars}), allow_redirects=True) as resp:\n            content = await resp.text()\n        source = fromstring(content)\n        data.update(page_2(source))\n\n        # Page 4 scrape\n        async with session.get(str(resp.url) + \"&_eventId=customPage&_pageIndex=3\", headers=get_headers({\"Referer\":\"https://motorregister.skat.dk\" + new_url_without_last_16_chars}), allow_redirects=True) as resp:\n            content = await resp.text()\n        source = fromstring(content)\n        data.update(page_4(source))\n\n    return data",
+        "dmr/utils/errors.py": "class InvalidLicensePlate(Exception):\n    \"\"\"Exception raised for invalid license plate.\n\n    Attributes:\n        message -- explanation of the error\n    \"\"\"\n    def __init__(self, message=\"Invalid license plate was given\"):\n        self.message = message\n        super().__init__(self.message)\n\nclass UnexpectedSiteContent(Exception):\n    \"\"\"Exception raised when the dmr site has been changed and dmr.py doesn't support the change.\n\n    Attributes:\n        message -- explanation of the error\n    \"\"\"\n    def __init__(self, message=\"DMR content has been updated, and the used version of dmr.py doesn't support the change.\"):\n        self.message = message\n        super().__init__(self.message)\n\nclass MissingToken(Exception):\n    \"\"\"Exception raised when the dmr site haven't given a token where it was expected to be.\n\n    Attributes:\n        message -- explanation of the error\n    \"\"\"\n    def __init__(self, message=\"DMR token was not found, this may be a temporary error or could be a change in the way the DMR site handles requests that the current version of dmr.py doesn't support.\"):\n        self.message = message\n        super().__init__(self.message)",
+        "dmr/utils/extract_data.py": "from .xpaths import XPATHS\nfrom datetime import datetime\n\n\ndef get_value_from_xpath(source, xpath_string):\n    content = source.xpath(xpath_string)[0].text_content()\n    \n    if content.startswith(\"-\") or content == \"Ukendt\":\n        return None\n    \n    if content in [\"Nej\", \"Ja\"]:\n        return True if content == \"Ja\" else False\n    \n    if content.isnumeric():\n        content = int(content)\n\n    if isinstance(content, str):\n        content = content.strip()\n\n    return content\n\n# Landing page when looking up a license plate, the page title is \"1. Køretøj\"\ndef page_1(source):\n    data = dict()\n    make, model, variant = get_value_from_xpath(source, XPATHS[\"page_1\"][\"make_model_variant\"]).split(\",\", 2)\n    # Make make/model/variant names prettier\n    data[\"make\"] = make.strip().capitalize()\n    data[\"model\"] = model.strip().capitalize()\n    data[\"variant\"] = variant.strip().capitalize()\n    data[\"vin\"] = get_value_from_xpath(source, XPATHS[\"page_1\"][\"vin\"])\n    data[\"type\"] = get_value_from_xpath(source, XPATHS[\"page_1\"][\"type\"])\n    data[\"last_update\"] = datetime.strptime(get_value_from_xpath(source, XPATHS[\"page_1\"][\"last_update\"]).split(\" \")[-1], \"%d-%m-%Y\")\n    data[\"registration_number\"] = get_value_from_xpath(source, XPATHS[\"page_1\"][\"registration_number\"])\n    data[\"first_registration\"] = datetime.strptime(get_value_from_xpath(source, XPATHS[\"page_1\"][\"first_registration\"]).split(\" \")[-1], \"%d-%m-%Y\")\n    data[\"use\"] = get_value_from_xpath(source, XPATHS[\"page_1\"][\"use\"])\n    data[\"vehicle_id\"] = get_value_from_xpath(source, XPATHS[\"page_1\"][\"vehicle_id\"])\n    data[\"color\"] = get_value_from_xpath(source, XPATHS[\"page_1\"][\"color\"])\n    data[\"model_year\"] = get_value_from_xpath(source, XPATHS[\"page_1\"][\"model_year\"])\n    return data\n\n# page title is \"2. Tekniske oplysninger\"\ndef page_2(source):\n    data = dict()\n    data[\"total_weight\"] = get_value_from_xpath(source, XPATHS[\"page_2\"][\"total_weight\"])\n    data[\"vehicle_weight\"] = get_value_from_xpath(source, XPATHS[\"page_2\"][\"vehicle_weight\"])\n    data[\"propulsion\"] = get_value_from_xpath(source, XPATHS[\"page_2\"][\"propulsion\"])\n    data[\"tow_bar\"] = get_value_from_xpath(source, XPATHS[\"page_2\"][\"tow_bar\"])\n    fuel_consumption = get_value_from_xpath(source, XPATHS[\"page_2\"][\"fuel_consumption\"])\n    data[\"fuel_consumption\"] = float(fuel_consumption.replace(\",\", \".\")) if fuel_consumption is not None else None\n    data[\"cylinders\"] = get_value_from_xpath(source, XPATHS[\"page_2\"][\"cylinders\"])\n    data[\"plugin_hybrid\"] = get_value_from_xpath(source, XPATHS[\"page_2\"][\"plugin_hybrid\"])\n    electricity_consumption = get_value_from_xpath(source, XPATHS[\"page_2\"][\"electricity_consumption\"])\n    data[\"electricity_consumption\"] = float(electricity_consumption.replace(\",\", \".\")) if electricity_consumption is not None else None\n    electric_range = get_value_from_xpath(source, XPATHS[\"page_2\"][\"electric_range\"])\n    data[\"electric_range\"] = float(electric_range.replace(\",\", \".\")) if electric_range is not None else None\n    battery_capacity = get_value_from_xpath(source, XPATHS[\"page_2\"][\"battery_capacity\"])\n    data[\"battery_capacity\"] = float(battery_capacity.replace(\",\", \".\")) if battery_capacity is not None else None\n    data[\"body_type\"] = get_value_from_xpath(source, XPATHS[\"page_2\"][\"body_type\"])\n    data[\"particle_filter\"] = get_value_from_xpath(source, XPATHS[\"page_2\"][\"particle_filter\"])\n    data[\"doors\"] = get_value_from_xpath(source, XPATHS[\"page_2\"][\"doors\"])\n    return data\n\n# Page 3: \"Syn\"\n\n\n# Page 4: \"Forsikring\"\ndef page_4(source):\n    data = {\"insurance\": {}}\n    data[\"insurance\"][\"company\"] = get_value_from_xpath(source, XPATHS[\"page_4\"][\"company\"])\n    data[\"insurance\"][\"is_active\"] = True if get_value_from_xpath(source, XPATHS[\"page_4\"][\"is_active\"]) == \"Aktiv\" else False\n    number = get_value_from_xpath(source, XPATHS[\"page_4\"][\"number\"])\n    data[\"insurance\"][\"number\"] = number if number != \"N/A\" else None\n    data[\"insurance\"][\"created\"] = datetime.strptime(get_value_from_xpath(source, XPATHS[\"page_4\"][\"created\"]), \"%d-%m-%Y\")\n    return data",
+        "dmr/utils/headers.py": "from .user_agent import get_user_agent\n\n\ndef get_headers(data: dict = None):\n    headers = {\n        'User-Agent': get_user_agent(),\n    }\n\n    if data:\n        headers = headers.update(data)\n\n    return headers\n",
+        "dmr/utils/scraper.py": "from requests import Session\nfrom lxml.html import fromstring\nfrom .headers import get_headers\nfrom .extract_data import *\nfrom .errors import MissingToken\n\ndef get_token(session):\n    \"\"\"Get dmrFormToken\"\"\"\n    resp = session.get(\"https://motorregister.skat.dk/dmr-kerne/koeretoejdetaljer/visKoeretoej\", headers=get_headers(), allow_redirects=True)\n    source = fromstring(resp.text)\n    try:\n        token = source.xpath(XPATHS[\"other\"][\"token\"])[0].get(\"value\")\n        url = source.xpath(XPATHS[\"other\"][\"token_url\"])[0].get(\"action\")\n        return token, url\n    except (TypeError, KeyError):\n        raise MissingToken(\"The scraper wasn't able to get a token from motorregister.skat.dk, the site may have changed.\")\n\ndef scrape(license_plate:str):\n\n    with Session() as session:\n        # Get dmrFormToken required to make site requests and get url to post data\n        token, new_url = get_token(session)\n\n        payload = {\n            \"dmrFormToken\": token,\n            \"soegeord\": license_plate,\n            \"soegekriterie:\": \"REGISTRERINGSNUMMER\",\n            new_url: \"Søg\"\n        }\n\n        resp = session.post('https://motorregister.skat.dk' + new_url, data=payload, headers=get_headers({\"Referer\":\"https://motorregister.skat.dk\" + new_url}), allow_redirects=True)\n\n        if \"Ingen køretøjer fundet.\" in resp.text:\n            # license plate doesn't exist\n            return None\n\n        # Page 1 scrape\n        source = fromstring(resp.text)\n        data = page_1(source)\n\n        # Page 2 scrape\n        resp = session.get(str(resp.url) + \"&_eventId=customPage&_pageIndex=1\", headers=get_headers({\"Referer\":\"https://motorregister.skat.dk\" + new_url[:-16]}), allow_redirects=True)\n        source = fromstring(resp.text)\n        data.update(page_2(source))\n        \n        # Page 4 scrape\n        resp = session.get(str(resp.url) + \"&_eventId=customPage&_pageIndex=3\", headers=get_headers({\"Referer\":\"https://motorregister.skat.dk\" + new_url[:-16]}), allow_redirects=True)\n        source = fromstring(resp.text)\n        data.update(page_4(source))\n\n    return data\n",
+        "dmr/utils/user_agent.py": "from random import choice\n\nUSER_AGENTS = [\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_9_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/42.0.2311.135 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 6.0; WOW64; rv:39.0) Gecko/20100101 Firefox/39.0\",\n    \"Mozilla/5.0 (Linux; Android 5.0.2; LG-V410/V41020b Build/LRX22G) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/34.0.1847.118 Safari/537.36\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/47.0.2503.0 Safari/537.36\",\n    \"Mozilla/5.0 (X11; Fedora; Linux x86_64; rv:38.0) Gecko/20100101 Firefox/38.0\",\n    \"Mozilla/5.0 (iPhone; CPU iPhone OS 8_1_1 like Mac OS X) AppleWebKit/600.1.4 (KHTML, like Gecko) Version/8.0 Mobile/12B435 Safari/600.1.4\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/43.0.2357.130 Safari/537.36\",\n    \"Mozilla/5.0 (X11; Linux x86_64; rv:28.0) Gecko/20100101 Firefox/28.0\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.9; rv:36.0) Gecko/20100101 Firefox/36.0\",\n    \"Mozilla/5.0 (Windows NT 6.3; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/44.0.2403.157 Safari/537.36\",\n    \"Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1; WOW64; Trident/4.0; SLCC2; .NET CLR 2.0.50727; .NET CLR 3.5.30729; .NET CLR 3.0.30729; InfoPath.3; .NET4.0C; .NET4.0E)\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_8_2) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/45.0.2454.85 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 5.2) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/45.0.2454.85 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 5.1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/40.0.2214.115 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 5.2; WOW64; rv:40.0) Gecko/20100101 Firefox/40.0\",\n    \"Mozilla/5.0 (Windows NT 6.3; WOW64; Trident/7.0; MDDRJS; rv:11.0) like Gecko\",\n    \"Mozilla/5.0 (Windows NT 5.1) AppleWebKit/537.36 (KHTML, like Gecko) Maxthon/4.4.6.2000 Chrome/30.0.1599.101 Safari/537.36\",\n    \"Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.3; WOW64; Trident/6.0)\",\n    \"Mozilla/5.0 (Linux; Android 5.1.1; SAMSUNG SM-G920T Build/LMY47X) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/3.2 Chrome/38.0.2125.102 Mobile Safari/537.36\",\n    \"Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1; WOW64; Trident/4.0; SLCC2; .NET CLR 2.0.50727; .NET CLR 3.5.30729; .NET CLR 3.0.30729; Media Center PC 6.0; .NET4.0C; .NET4.0E; InfoPath.3; MS-RTC LM 8)\",\n    \"Mozilla/5.0 (Windows NT 6.1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/47.0.2503.0 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 6.3; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/40.0.2214.91 Safari/537.36\",\n    \"Mozilla/5.0 (Linux; Android 4.4.3; KFTHWI Build/KTU84M) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/34.0.0.0 Safari/537.36\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_8_3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/45.0.2454.85 Safari/537.36\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/39.0.2171.95 Safari/537.36\",\n    \"Mozilla/5.0 (Linux; Android 4.4.3; KFSAWI Build/KTU84M) AppleWebKit/537.36 (KHTML, like Gecko) Silk/44.1.81 like Chrome/44.0.2403.128 Safari/537.36\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_4) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/43.0.2357.132 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 5.1; rv:32.0) Gecko/20100101 Firefox/32.0\",\n    \"Mozilla/5.0 (Linux; Android 4.4.2; SM-T230NU Build/KOT49H) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/44.0.2403.133 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 5.1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/39.0.2171.95 Safari/537.36\",\n    \"Mozilla/5.0 (Linux; Android 4.2.2; SM-T110 Build/JDQ39) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/45.0.2454.84 Safari/537.36\",\n    \"Mozilla/5.0 (Linux; Android 5.0.1; SAMSUNG SM-N910T Build/LRX22C) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/2.1 Chrome/34.0.1847.76 Mobile Safari/537.36\",\n    \"Mozilla/4.0 (compatible; MSIE 7.0; Windows NT 6.1; WOW64; Trident/4.0; SLCC2; .NET CLR 2.0.50727; .NET4.0C; .NET4.0E)\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_2) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/44.0.2403.125 Safari/537.36\",\n    \"Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.1; Win64; x64; Trident/7.0)\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.10; rv:33.0) Gecko/20100101 Firefox/33.0\",\n    \"Mozilla/5.0 (Windows NT 6.3; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/33.0.1750.154 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 6.1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/39.0.2171.99 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 6.2; WOW64; rv:38.0) Gecko/20100101 Firefox/38.0\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_4) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/44.0.2403.89 Safari/537.36\",\n    \"Mozilla/5.0 (X11; CrOS armv7l 6946.86.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/43.0.2357.134 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 6.3; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/40.0.2214.94 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 6.1; WOW64; rv:38.0) Gecko/20100101 Firefox/38.0 SeaMonkey/2.35\",\n    \"Mozilla/5.0 (Linux; Android 4.4.2; SM-T330NU Build/KOT49H) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/45.0.2454.84 Safari/537.36\",\n    \"Mozilla/5.0 (iPad; CPU OS 6_0_1 like Mac OS X) AppleWebKit/536.26 (KHTML, like Gecko) Version/6.0 Mobile/10A8426 Safari/8536.25\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/42.0.2311.135 Safari/537.36\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_6_8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/44.0.2403.130 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/44.0.2403.157 Safari/537.36\",\n    \"Mozilla/5.0 (Linux; Android 5.0.2; LG-V410 Build/LRX22G) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/45.0.2454.84 Safari/537.36\",\n    \"Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/31.0.1650.63 Safari/537.36 TheWorld 6\",\n    \"Mozilla/5.0 (iPad; CPU OS 8_1 like Mac OS X) AppleWebKit/600.1.4 (KHTML, like Gecko) GSA/7.0.55539 Mobile/12B410 Safari/600.1.4\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/43.0.2357.132 Safari/537.36\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_4) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/44.0.2403.107 Safari/537.36\",\n    \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_10_1) AppleWebKit/600.2.5 (KHTML, like Gecko) Version/8.0 Safari/600.1.25\",\n    \"Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.1; WOW64; Trident/6.0; EIE10;ENUSWOL)\",\n]\n\ndef get_user_agent():\n    return choice(USER_AGENTS)",
+        "dmr/utils/xpaths.py": "# xpaths for the different elements on the site\nXPATHS = {\n    \"other\": {\n        \"token\": \"/html/body/div[2]/div/div[1]/div[2]/form/input\",\n        \"token_url\": \"/html/body/div[2]/div/div[1]/div[2]/form\",\n    },\n    \n    \"page_1\": {\n        \"make_model_variant\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[2]/div/div[1]/div[1]/div/div[2]/span[2]\",\n        \"vin\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[2]/div/div[1]/div[1]/div/div[1]/span[2]\",\n        \"type\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[2]/div/div[1]/div[1]/div/div[3]/span[2]\",\n        \"last_update\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[2]/div/div[1]/div[1]/div/div[4]/span[2]\",\n        \"registration_number\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[2]/div/div[1]/div[2]/div/div[1]/span[2]\",\n        \"first_registration\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[4]/div/div[2]/div[1]/div[2]/span\",\n        \"use\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[2]/div/div[1]/div[2]/div/div[3]/span[2]\",\n        \"vehicle_id\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[4]/div/div[1]/div[1]/div[2]/span\",\n        \"color\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[4]/div/div[1]/div[3]/div[2]/span\",\n        \"model_year\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[4]/div/div[1]/div[4]/div[2]/span\",\n    },\n    \n    \"page_2\": {\n        \"total_weight\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[2]/div/div[1]/div[2]/div[2]/span[1]\",\n        \"vehicle_weight\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[2]/div/div[1]/div[3]/div[2]/span[1]\",\n        \"propulsion\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[3]/div/div[1]/div[2]/div[2]/span\",\n        \"tow_bar\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[2]/div/div[2]/div[3]/div[2]/span\",\n        \"fuel_consumption\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[5]/div/div[1]/div[1]/div[2]/span[1]\",\n        \"cylinders\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[3]/div/div[2]/div[3]/div[2]/span\",\n        \"plugin_hybrid\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[3]/div/div[1]/div[3]/div[2]/span\",\n        \"electricity_consumption\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[5]/div/div[1]/div[2]/div[2]/span\",\n        \"electric_range\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[5]/div/div[2]/div[2]/div[2]/span\",\n        \"battery_capacity\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[5]/div/div[2]/div[3]/div[2]/span\",\n        \"body_type\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[6]/div/div[1]/div[1]/div[2]/span\",\n        \"particle_filter\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[8]/div/div[1]/fieldset/div[6]/div[2]/span\",\n        \"doors\": \"/html/body/div[2]/div/div[1]/div[2]/div[3]/div/div[2]/div[1]/div[6]/div/div[1]/div[3]/div[2]/span\",\n    },\n    \n    \"page_3\": None,\n    \n    \"page_4\": {\n        \"company\": '//*[@id=\"lblSelskab\"]',\n        \"is_active\": '//*[@id=\"lblStatus\"]',\n        \"number\": '//*[@id=\"lblBevisNummer\"]',\n        \"created\": '//*[@id=\"lblbevisdato\"]',\n    },\n}",
+        "tests/__init__.py": "",
+        "tests/expected_data.py": "from datetime import datetime\nfrom dmr.models.body_type import BodyType\nfrom dmr.models.vehicle_type import VehicleType\nfrom dmr.models.propulsion_type import PropulsionType\nfrom dmr.models.use_type import UseType\n\n\nexpected_data = {\n    \"cw87553\": {\n        \"make\": \"Suzuki\",\n        \"model\": \"Swift\",\n        \"variant\": \"1,5\",\n        \"vin\": \"TSMMZC21S00122899\",\n        \"type\": VehicleType.car,\n        \"last_update\": datetime(2021, 1, 15, 0, 0),\n        \"registration_number\": \"CW87553\",\n        \"first_registration\": datetime(2005, 8, 22, 0, 0),\n        \"use\": UseType.private_driving,\n        \"vehicle_id\": 1025401200519987,\n        \"color\": None,\n        \"model_year\": None,\n        \"total_weight\": 1475,\n        \"vehicle_weight\": 950,\n        \"propulsion\": PropulsionType.benzin,\n        \"tow_bar\": False,\n        \"fuel_consumption\": 15.4,\n        \"cylinders\": None,\n        \"plugin_hybrid\": False,\n        \"electricity_consumption\": None,\n        \"electric_range\": None,\n        \"battery_capacity\": None,\n        \"body_type\": None,\n        \"particle_filter\": False,\n        \"doors\": None,\n        \"insurance\": {\"company\": \"Topdanmark A/S\",\n                      \"created\": datetime(2023, 3, 21, 0, 0),\n                      \"is_active\": True,\n                      \"number\": None\n        }\n    },\n    \"ap43115\": {\n        \"make\": \"Tesla\",\n        \"model\": \"Model s\",\n        \"variant\": \"85p\",\n        \"vin\": \"5YJSA6H13EFP52466\",\n        \"type\": VehicleType.car,\n        \"last_update\": datetime(2014, 12, 1, 0, 0),\n        \"registration_number\": \"AP43115\",\n        \"first_registration\": datetime(2014, 12, 1, 0, 0),\n        \"use\": UseType.private_driving,\n        \"vehicle_id\": 9000000000998775,\n        \"color\": \"Sort\",\n        \"model_year\": 2014,\n        \"total_weight\": 2590,\n        \"vehicle_weight\": None,\n        \"propulsion\": PropulsionType.electric,\n        \"tow_bar\": False,\n        \"fuel_consumption\": None,\n        \"cylinders\": 0,\n        \"plugin_hybrid\": False,\n        \"electricity_consumption\": 181.0,\n        \"electric_range\": None,\n        \"battery_capacity\": None,\n        \"body_type\": BodyType.hatchback,\n        \"particle_filter\": None,\n        \"doors\": 5,\n        \"insurance\": {\"company\": \"GF-FORSIKRING A/S\",\n                      \"created\": datetime(2020, 9, 5, 0, 0),\n                      \"is_active\": True,\n                      \"number\": None\n        }\n    },\n    \"dd24506\": {\n        \"make\": \"Mg\",\n        \"model\": \"Ehs plug-in hybrid\",\n        \"variant\": \"1.5 5-dørs aut. 6\",\n        \"vin\": \"LSJA24397MN069226\",\n        \"type\": VehicleType.car,\n        \"last_update\": datetime(2021, 9, 16, 0, 0),\n        \"registration_number\": \"DD24506\",\n        \"first_registration\": datetime(2021, 9, 16, 0, 0),\n        \"use\": UseType.private_driving,\n        \"vehicle_id\": 9000000004179000,\n        \"color\": \"Sort\",\n        \"model_year\": 2021,\n        \"total_weight\": 2196,\n        \"vehicle_weight\": None,\n        \"propulsion\": PropulsionType.benzin,\n        \"tow_bar\": False,\n        \"fuel_consumption\": 66.7,\n        \"cylinders\": 4,\n        \"plugin_hybrid\": True,\n        \"electricity_consumption\": 198.3,\n        \"electric_range\": 52.0,\n        \"battery_capacity\": 12.5,\n        \"body_type\": BodyType.hatchback,\n        \"particle_filter\": False,\n        \"doors\": 5,\n        \"insurance\": {\"company\": \"ABC for Eir Försäkring AB\",\n                      \"created\": datetime(2022, 6, 4, 0, 0),\n                      \"is_active\": True,\n                      \"number\": None\n        }\n    },\n    \"cy41511\": {\n        \"make\": \"Toyota\",\n        \"model\": \"Mirai\",\n        \"variant\": \"1.8 brint-hybrid sedan aut. gear\",\n        \"vin\": \"JTDAABAA80A000567\",\n        \"type\": VehicleType.car,\n        \"last_update\": datetime(2021, 3, 9, 0, 0),\n        \"registration_number\": \"CY41511\",\n        \"first_registration\": datetime(2021, 3, 9, 0, 0),\n        \"use\": UseType.private_driving,\n        \"vehicle_id\": 9000000003963744,\n        \"color\": \"Blå\",\n        \"model_year\": 2021,\n        \"total_weight\": 2415,\n        \"vehicle_weight\": None,\n        \"propulsion\": PropulsionType.hydrogen,\n        \"tow_bar\": False,\n        \"fuel_consumption\": None,\n        \"cylinders\": 0,\n        \"plugin_hybrid\": False,\n        \"electricity_consumption\": None,\n        \"electric_range\": None,\n        \"battery_capacity\": None,\n        \"body_type\": BodyType.sedan,\n        \"particle_filter\": False,\n        \"doors\": 4,\n        \"insurance\": {\"company\": \"GJENSIDIGE FORSIKRING\",\n                      \"created\": datetime(2022, 3, 31, 0, 0),\n                      \"is_active\": True,\n                      \"number\": None\n        }\n    },\n    \"ap22698\": {\n        \"make\": \"Fiat\",\n        \"model\": \"Scudo\",\n        \"variant\": \"2.0 mjt 165 kassevogn\",\n        \"vin\": \"ZFA27000064355698\",\n        \"type\": VehicleType.van,\n        \"last_update\": datetime(2014, 12, 23, 0, 0),\n        \"registration_number\": \"AP22698\",\n        \"first_registration\": datetime(2014, 12, 23, 0, 0),\n        \"use\": UseType.freight_transport_private_and_business,\n        \"vehicle_id\": 9000000001018398,\n        \"color\": None,\n        \"model_year\": 2011,\n        \"total_weight\": 2973,\n        \"vehicle_weight\": None,\n        \"propulsion\": PropulsionType.diesel,\n        \"tow_bar\": True,\n        \"fuel_consumption\": 14.7,\n        \"cylinders\": 4,\n        \"plugin_hybrid\": False,\n        \"electricity_consumption\": None,\n        \"electric_range\": None,\n        \"battery_capacity\": None,\n        \"body_type\": None,\n        \"particle_filter\": True,\n        \"doors\": 3,\n        \"insurance\": {\"company\": \"TRYG FORSIKRING A/S\",\n                      \"created\": datetime(2022, 8, 8, 0, 0),\n                      \"is_active\": True,\n                      \"number\": None\n        }\n    },\n    \"ca20548\": {\n        \"make\": \"Yamaha\",\n        \"model\": \"Yzf\",\n        \"variant\": \"R 1\",\n        \"vin\": \"TP1224102800\",\n        \"type\": VehicleType.motorcycle,\n        \"last_update\": datetime(2022, 8, 12, 0, 0),\n        \"registration_number\": \"CA20548\",\n        \"first_registration\": datetime(2000, 8, 3, 0, 0),\n        \"use\": UseType.private_driving,\n        \"vehicle_id\": 9000000002356860,\n        \"color\": None,\n        \"model_year\": None,\n        \"total_weight\": 395,\n        \"vehicle_weight\": 198,\n        \"propulsion\": PropulsionType.benzin,\n        \"tow_bar\": False,\n        \"fuel_consumption\": None,\n        \"cylinders\": 4,\n        \"plugin_hybrid\": False,\n        \"electricity_consumption\": None,\n        \"electric_range\": None,\n        \"battery_capacity\": None,\n        \"body_type\": None,\n        \"particle_filter\": None,\n        \"doors\": None,\n        \"insurance\": {\"company\": \"Alm. Brand\",\n                      \"created\": datetime(2022, 8, 12, 0, 0),\n                      \"is_active\": False,\n                      \"number\": None\n        }\n    },\n}\n",
+        "tests/helper_methods.py": "from .expected_data import expected_data\nfrom time import sleep\nfrom dmr import DMR\nimport asyncio\n\n\ndef get_object_for_comparison(license_plate, test_async: bool):\n    if test_async:\n        loop = asyncio.new_event_loop()\n        vehicle = loop.run_until_complete(DMR.get_by_plate_async(license_plate))\n    else:\n        vehicle = DMR.get_by_plate(license_plate)\n    \n    sleep(3)\n    \n    return vehicle, expected_data[license_plate]\n\n\ndef validate_object(dmr, expected):\n    assert dmr.make == expected[\"make\"]\n    assert dmr.model == expected[\"model\"]\n    assert dmr.variant == expected[\"variant\"]\n    assert dmr.vin == expected[\"vin\"]\n    assert dmr.type == expected[\"type\"]\n    assert dmr.last_update == expected[\"last_update\"]\n    assert dmr.registration_number == expected[\"registration_number\"]\n    assert dmr.first_registration == expected[\"first_registration\"]\n    assert dmr.use == expected[\"use\"]\n    assert dmr.vehicle_id == expected[\"vehicle_id\"]\n    assert dmr.color == expected[\"color\"]\n    assert dmr.model_year == expected[\"model_year\"]\n    assert dmr.total_weight == expected[\"total_weight\"]\n    assert dmr.vehicle_weight == expected[\"vehicle_weight\"]\n    assert dmr.propulsion == expected[\"propulsion\"]\n    assert dmr.tow_bar == expected[\"tow_bar\"]\n    assert dmr.fuel_consumption == expected[\"fuel_consumption\"]\n    assert dmr.cylinders == expected[\"cylinders\"]\n    assert dmr.plugin_hybrid == expected[\"plugin_hybrid\"]\n    assert dmr.electricity_consumption == expected[\"electricity_consumption\"]\n    assert dmr.electric_range == expected[\"electric_range\"]\n    assert dmr.battery_capacity == expected[\"battery_capacity\"]\n    assert dmr.body_type == expected[\"body_type\"]\n    assert dmr.particle_filter == expected[\"particle_filter\"]\n    assert dmr.doors == expected[\"doors\"]\n    assert dmr.insurance.company == expected[\"insurance\"][\"company\"]\n    assert dmr.insurance.created == expected[\"insurance\"][\"created\"]\n    assert dmr.insurance.is_active == expected[\"insurance\"][\"is_active\"]\n    assert dmr.insurance.number == expected[\"insurance\"][\"number\"]",
+        "tests/test_dmr_methods.py": "from dmr import DMR\nimport asyncio\n\n\ndef test_validate_license_plate():\n    \"\"\"Test license plate validator\"\"\"\n    is_license_plate = DMR.validate_license_plate(\"GGGGGGG\")\n    assert is_license_plate == True\n\n    is_license_plate = DMR.validate_license_plate(\"ThisIsNotReal\")\n    assert is_license_plate == False\n\n\ndef test_invalid_license_plate():\n    dmr_obj = DMR.get_by_plate(license_plate=\"GGGGGGG\")\n    assert dmr_obj is None\n\ndef test_invalid_license_plate_async():\n    loop = asyncio.new_event_loop()\n    dmr_obj = loop.run_until_complete(DMR.get_by_plate_async(\"GGGGGGG\"))\n    assert dmr_obj is None\n",
+        "tests/test_dmr_object.py": "from .helper_methods import get_object_for_comparison, validate_object\n\n\ndef test_dmr_object_normal_car():\n    dmr, expected = get_object_for_comparison(\"cw87553\", False)\n    validate_object(dmr, expected)\n\n\ndef test_dmr_object_electric_car():\n    dmr, expected = get_object_for_comparison(\"ap43115\", False)\n    validate_object(dmr, expected)\n\n\ndef test_dmr_object_plugin_hybrid_car():\n    dmr, expected = get_object_for_comparison(\"dd24506\", False)\n    validate_object(dmr, expected)\n\n\ndef test_dmr_object_hydrogen_car():\n    dmr, expected = get_object_for_comparison(\"cy41511\", True)\n    validate_object(dmr, expected)\n\n\ndef test_dmr_object_van():\n    dmr, expected = get_object_for_comparison(\"ap22698\", True)\n    validate_object(dmr, expected)\n\n\ndef test_dmr_object_motorcycle():\n    dmr, expected = get_object_for_comparison(\"ca20548\", True)\n    validate_object(dmr, expected)\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "j4asper/dmr.py",
+  "repository_url": "https://github.com/j4asper/dmr.py",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires = [\"setuptools\", \"wheel\"]\nbuild-backend = \"setuptools.build_meta\"\n\n[project]\nname = \"dmr.py\"\nversion = \"1.0.1\"\nauthors = [\n  { name=\"Jasper\", email=\"jasper@jazper.dk\" },\n]\ndescription = \"Pull data directly from the danish vehicle register with dmr.py\"\nreadme = \"README.md\"\nlicense = { file=\"LICENSE\" }\nrequires-python = \">=3.7\"\nclassifiers = [\n    \"License :: OSI Approved :: MIT License\",\n    \"Intended Audience :: Developers\",\n    \"Natural Language :: English\",\n    \"Operating System :: OS Independent\",\n    \"Programming Language :: Python :: 3.7\",\n    \"Programming Language :: Python :: 3.8\",\n    \"Programming Language :: Python :: 3.9\",\n    \"Programming Language :: Python :: 3.10\",\n    \"Programming Language :: Python :: 3.11\",\n    \"Topic :: Internet\",\n    \"Topic :: Software Development :: Libraries\",\n    \"Topic :: Software Development :: Libraries :: Python Modules\",\n    \"Topic :: Utilities\",\n]\n\ndependencies = [\n    \"lxml == 4.9.3\",\n    \"requests == 2.31.0\",\n    \"aiohttp == 3.8.5\",\n    \"pydantic == 2.3.0\"\n]\n\n[project.optional-dependencies]\ntest = [\n    \"pytest == 7.4.1\",\n]\nspeed = [\n    \"aiodns >= 3.0.0\",\n    \"Brotli\",\n    \"cchardet\",\n]\n\n[tool.poetry.dependencies]\npython = \"^3.7\"\n\n[project.urls]\n\"Homepage\" = \"https://github.com/j4asper/dmr.py\"\n\"Bug Tracker\" = \"https://github.com/j4asper/dmr.py/issues\"\n",
+      "requirements.txt": "# Only used when users clone the repo and need to install packages\nlxml == 4.9.3\nrequests == 2.31.0\naiohttp == 3.8.5\npydantic == 2.3.0\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires = [\"setuptools\", \"wheel\"]\nbuild-backend = \"setuptools.build_meta\"\n\n[project]\nname = \"dmr.py\"\nversion = \"1.0.1\"\nauthors = [\n  { name=\"Jasper\", email=\"jasper@jazper.dk\" },\n]\ndescription = \"Pull data directly from the danish vehicle register with dmr.py\"\nreadme = \"README.md\"\nlicense = { file=\"LICENSE\" }\nrequires-python = \">=3.7\"\nclassifiers = [\n    \"License :: OSI Approved :: MIT License\",\n    \"Intended Audience :: Developers\",\n    \"Natural Language :: English\",\n    \"Operating System :: OS Independent\",\n    \"Programming Language :: Python :: 3.7\",\n    \"Programming Language :: Python :: 3.8\",\n    \"Programming Language :: Python :: 3.9\",\n    \"Programming Language :: Python :: 3.10\",\n    \"Programming Language :: Python :: 3.11\",\n    \"Topic :: Internet\",\n    \"Topic :: Software Development :: Libraries\",\n    \"Topic :: Software Development :: Libraries :: Python Modules\",\n    \"Topic :: Utilities\",\n]\n\ndependencies = [\n    \"lxml == 4.9.3\",\n    \"requests == 2.31.0\",\n    \"aiohttp == 3.8.5\",\n    \"pydantic == 2.3.0\"\n]\n\n[project.optional-dependencies]\ntest = [\n    \"pytest == 7.4.1\",\n]\nspeed = [\n    \"aiodns >= 3.0.0\",\n    \"Brotli\",\n    \"cchardet\",\n]\n\n[tool.poetry.dependencies]\npython = \"^3.7\"\n\n[project.urls]\n\"Homepage\" = \"https://github.com/j4asper/dmr.py\"\n\"Bug Tracker\" = \"https://github.com/j4asper/dmr.py/issues\"\n",
+      "requirements.txt": "# Only used when users clone the repo and need to install packages\nlxml == 4.9.3\nrequests == 2.31.0\naiohttp == 3.8.5\npydantic == 2.3.0\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBkZGNlNzU1NjcwZWExNjRkOTljMjRmMjI0MGY4NDZlYzFlNzkwMTcxCnBhcmVudCBkOWZkZDM1MDExZGI3MDg3MWZiYjZjOWVjYWM1ZDFlYzVhNDdmNWZjCmF1dGhvciBKYXNwZXIgPGphc3BlckBqYXpwZXIuZGs+IDE2OTU3MzUyMTUgKzAyMDAKY29tbWl0dGVyIEphc3BlciA8amFzcGVyQGphenBlci5kaz4gMTY5NTczNTIxNSArMDIwMAoKQWRkIHRyYWlsZXIgVmVoaWNsZVR5cGUK",
+      "receipt": {
+        "commit": {
+          "message": "Add trailer VehicleType\n",
+          "parents": [
+            {
+              "sha": "d9fdd35011db70871fbb6c9ecac5d1ec5a47f5fc"
+            }
+          ],
+          "sha": "4801ecba21aded5c1ef9489cade8796b3aaad961",
+          "tree": {
+            "sha": "ddce755670ea164d99c24f2240f846ec1e790171"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "843025608a425bd4981d04876b1e4e804e0a77d4502f2cdbf1160ea214c6c552",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2022 Jazper\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "dmr/__init__.py": "3ecde19660f9ee49b39c9bca3fec67949c8fd9491ccc0b211614f80559c9880f",
+          "dmr/dmr.py": "d72e836dae11cabe1a91a1dd12ffc79ac8e9d4ae5764bf01d1fd6356f6d3e1a4",
+          "dmr/models/__init__.py": "87c9c7858f9aed1424ea6e9a4d9a123cb8187948cee4e05dc1d6e636f9c3dbb4",
+          "dmr/models/body_type.py": "770fd69a2d348a2f0c564a1348d7f2cabd88d5263806db07aac7a821b4b42d90",
+          "dmr/models/insurance.py": "d00bf2ea5a073099db28ea7fdece0dda473a6167ef44f5fe2b3ba41a67e7fbbf",
+          "dmr/models/propulsion_type.py": "01758debf03e07fae02cd803b3a7f083be6a6388ab14049a0ddfe23e5085f4c2",
+          "dmr/models/use_type.py": "94242e6a3a3367de3077d8746c4184e801e48185d7ee6ef536a8b7ff34cc8297",
+          "dmr/models/vehicle.py": "06e86c9f9df9c1ca26b568ad3ca796f752337eefe62d82107564b3ce27ff7b31",
+          "dmr/models/vehicle_type.py": "4e8f90de4b651d75c32373030648a99b12ada11d3287219cc9299378706f77ec",
+          "dmr/utils/__init__.py": "49cc53883edb5376665941593da68c0ee4983674b60fe363698ab78099be9198",
+          "dmr/utils/async_scraper.py": "fb830730b1a1e1500a4c5c7f16f180d80047974ece4dd556e21432f31ecc2266",
+          "dmr/utils/errors.py": "fbb15046256d2428e22fa8c2695a094115c156f4d9d23a5ce7221818123595a1",
+          "dmr/utils/extract_data.py": "aba177c61b8c073383ffa95a18c33493f010d974880cb2b7056015f3c28d5f4f",
+          "dmr/utils/headers.py": "6d51b2dc746fe6d1c8153572ab4ec5363e926a09b9b844e091f48a1c21459209",
+          "dmr/utils/scraper.py": "7633719f41dfba3a9c3720ee9f2a1e983e6923893bcfa67efe593a0c52089ef4",
+          "dmr/utils/user_agent.py": "fc9d7088343b659e737d735795cfab9655fe0c341c0ffcd86e841bd92ff02da9",
+          "dmr/utils/xpaths.py": "39db2a15f562949d3d40d889353112848c8e97c11e3dbdfecb55660bb9263e05",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/expected_data.py": "3e23f3e355ec13c37975a3ec7241c166dec22d8a47e8c8b0d00a7893f7396d63",
+          "tests/helper_methods.py": "470d2bed130bac8453f832f5889ae959825cce9de1ca05f6cf3e81d8a61c5261",
+          "tests/test_dmr_methods.py": "f1cb339b5eb44d2637a74b6c7b53cf87e188b067946699d9e383cb592dbe2942",
+          "tests/test_dmr_object.py": "4e70a2333a11d4a9fcf6e1c40bed1db6d4daca38f286e714e39cdca81dbf0f22"
+        },
+        "tree": {
+          "sha": "ddce755670ea164d99c24f2240f846ec1e790171",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "bedf17c41be46cefe29c0164c189a4312dd2de8e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/FUNDING.yml",
+              "sha": "ed948f847d730ee41a79fd5177447ffae3453130",
+              "size": 130,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yml",
+              "sha": "91abb11fdf507883caeeb2d2958e1c65fb6cbdc1",
+              "size": 502,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "84e36ae13eb40444ba330d8e611f2d7950f0aca2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-package.yml",
+              "sha": "321c0a4d67b777931353196cea39b4b8880f845d",
+              "size": 1437,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-publish.yml",
+              "sha": "a013b783d57c6c38f7a453afd6a5573ee0e1af1a",
+              "size": 1089,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "65fe7885a9ad0e1c807048756ddac10b863f62b8",
+              "size": 1838,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "d89a6c083baca1abc8529b4d8d5e9a53bc421951",
+              "size": 1063,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "5ead32cc2319e82529f017a1e5512836f4c508d2",
+              "size": 5285,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "dmr",
+              "sha": "691b473d5ed158239666d34365aaf5eee76b3cf3",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/__init__.py",
+              "sha": "46d63e3b04f8e0e6cb45bda2165d792dfb1afd03",
+              "size": 272,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/dmr.py",
+              "sha": "8b05c15c6250ffa19e04920905eda59d82c4c8a1",
+              "size": 2425,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "dmr/models",
+              "sha": "ce01d73ab6cb03237735580146d4def2b2ff78de",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/models/__init__.py",
+              "sha": "d392c523e9a0370e20359ba083ee0f50e516dac6",
+              "size": 206,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/models/body_type.py",
+              "sha": "ad3a058e18f7517def4f3383bd329af8a524776e",
+              "size": 255,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/models/insurance.py",
+              "sha": "a9b4bbc9f303eb495298e071d5eb1f9ad071d496",
+              "size": 639,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/models/propulsion_type.py",
+              "sha": "c232b9acc6fb60b331bcfbe5d8c3ac4de5c72498",
+              "size": 326,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/models/use_type.py",
+              "sha": "4328d6d164a046042880fefc61ad3b47b8383527",
+              "size": 727,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/models/vehicle.py",
+              "sha": "1115b4ddac43f109ca9b07c2e79821d6edc99093",
+              "size": 3394,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/models/vehicle_type.py",
+              "sha": "e9dd76f39547b14c886dad36433cea0fb4e03124",
+              "size": 337,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "dmr/utils",
+              "sha": "a05f58c9787c0ebef8257f1286bef556b3ee76c4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/utils/__init__.py",
+              "sha": "3286cb2599b3aae2fd4e3aa357d6b9e6e11e5ddb",
+              "size": 52,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/utils/async_scraper.py",
+              "sha": "8af0da7c163632c8fc49fce27c7bc22f79d3a285",
+              "size": 2475,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/utils/errors.py",
+              "sha": "32b768f28b3dddada091ad26537eebe4339c277a",
+              "size": 1164,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/utils/extract_data.py",
+              "sha": "c9adb60e208a674566311838b27c5b5fdd6e788a",
+              "size": 4086,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/utils/headers.py",
+              "sha": "87f285225a8f7d8f29b64f01a18abae879862854",
+              "size": 251,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/utils/scraper.py",
+              "sha": "c6218072f2fc0519cfffc2a1473990601aa248ba",
+              "size": 2091,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/utils/user_agent.py",
+              "sha": "2ca9a020fa020555eb03486f0274466c2175a938",
+              "size": 6762,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/utils/xpaths.py",
+              "sha": "b9ba546d761a460f24bb7cbb6b699d1fb0fe7a61",
+              "size": 3428,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "license_plates.txt",
+              "sha": "3382af06ce15081123ba2ed084797e998ef9fd18",
+              "size": 31917,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "93263bf401c3b453cbbf3731e189073290b15b88",
+              "size": 1343,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "bb59d5f5921636cfc40f6c013d74a501b51e62af",
+              "size": 135,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "9bd32453ca608b7e73e6780e80bf57e5dcb71b37",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected_data.py",
+              "sha": "3fd3452ddf7a70e04912b292e1f6bf199122ef54",
+              "size": 6803,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/helper_methods.py",
+              "sha": "acd2bdd807306486e2f6f84c6f263b59e43fed1b",
+              "size": 2076,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_dmr_methods.py",
+              "sha": "f772227d7bb821dfc5402c03f1cb180d827e8c32",
+              "size": 609,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_dmr_object.py",
+              "sha": "e8b83af9a865a35a17c8309c85e8e5934c7ed5a9",
+              "size": 882,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA4YmY3NjYzMDYxMjc5ZWFkMmUxNTZhMTRmNjc4ZWIzZmEwNDgxZWZiCnBhcmVudCA0ODAxZWNiYTIxYWRlZDVjMWVmOTQ4OWNhZGU4Nzk2YjNhYWFkOTYxCmF1dGhvciBKYXNwZXIgPGphc3BlckBqYXpwZXIuZGs+IDE2OTU3MzUyNjggKzAyMDAKY29tbWl0dGVyIEphc3BlciA8amFzcGVyQGphenBlci5kaz4gMTY5NTczNTI2OCArMDIwMAoKUEVQOCBpbXByb3ZlbWVudAo=",
+      "receipt": {
+        "commit": {
+          "message": "PEP8 improvement\n",
+          "parents": [
+            {
+              "sha": "4801ecba21aded5c1ef9489cade8796b3aaad961"
+            }
+          ],
+          "sha": "e3dedea95141d23c99cc5f5eaf312a91930031b2",
+          "tree": {
+            "sha": "8bf7663061279ead2e156a14f678eb3fa0481efb"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "843025608a425bd4981d04876b1e4e804e0a77d4502f2cdbf1160ea214c6c552",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2022 Jazper\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "dmr/__init__.py": "3ecde19660f9ee49b39c9bca3fec67949c8fd9491ccc0b211614f80559c9880f",
+          "dmr/dmr.py": "d72e836dae11cabe1a91a1dd12ffc79ac8e9d4ae5764bf01d1fd6356f6d3e1a4",
+          "dmr/models/__init__.py": "87c9c7858f9aed1424ea6e9a4d9a123cb8187948cee4e05dc1d6e636f9c3dbb4",
+          "dmr/models/body_type.py": "770fd69a2d348a2f0c564a1348d7f2cabd88d5263806db07aac7a821b4b42d90",
+          "dmr/models/insurance.py": "d00bf2ea5a073099db28ea7fdece0dda473a6167ef44f5fe2b3ba41a67e7fbbf",
+          "dmr/models/propulsion_type.py": "01758debf03e07fae02cd803b3a7f083be6a6388ab14049a0ddfe23e5085f4c2",
+          "dmr/models/use_type.py": "94242e6a3a3367de3077d8746c4184e801e48185d7ee6ef536a8b7ff34cc8297",
+          "dmr/models/vehicle.py": "06e86c9f9df9c1ca26b568ad3ca796f752337eefe62d82107564b3ce27ff7b31",
+          "dmr/models/vehicle_type.py": "4e8f90de4b651d75c32373030648a99b12ada11d3287219cc9299378706f77ec",
+          "dmr/utils/__init__.py": "49cc53883edb5376665941593da68c0ee4983674b60fe363698ab78099be9198",
+          "dmr/utils/async_scraper.py": "fb830730b1a1e1500a4c5c7f16f180d80047974ece4dd556e21432f31ecc2266",
+          "dmr/utils/errors.py": "fbb15046256d2428e22fa8c2695a094115c156f4d9d23a5ce7221818123595a1",
+          "dmr/utils/extract_data.py": "aba177c61b8c073383ffa95a18c33493f010d974880cb2b7056015f3c28d5f4f",
+          "dmr/utils/headers.py": "4a8eb533361a45b05f562680a8e698c51cff764216cee4add173ff0c7a9c2cf6",
+          "dmr/utils/scraper.py": "7633719f41dfba3a9c3720ee9f2a1e983e6923893bcfa67efe593a0c52089ef4",
+          "dmr/utils/user_agent.py": "fc9d7088343b659e737d735795cfab9655fe0c341c0ffcd86e841bd92ff02da9",
+          "dmr/utils/xpaths.py": "39db2a15f562949d3d40d889353112848c8e97c11e3dbdfecb55660bb9263e05",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/expected_data.py": "3e23f3e355ec13c37975a3ec7241c166dec22d8a47e8c8b0d00a7893f7396d63",
+          "tests/helper_methods.py": "470d2bed130bac8453f832f5889ae959825cce9de1ca05f6cf3e81d8a61c5261",
+          "tests/test_dmr_methods.py": "f1cb339b5eb44d2637a74b6c7b53cf87e188b067946699d9e383cb592dbe2942",
+          "tests/test_dmr_object.py": "4e70a2333a11d4a9fcf6e1c40bed1db6d4daca38f286e714e39cdca81dbf0f22"
+        },
+        "tree": {
+          "sha": "8bf7663061279ead2e156a14f678eb3fa0481efb",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "bedf17c41be46cefe29c0164c189a4312dd2de8e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/FUNDING.yml",
+              "sha": "ed948f847d730ee41a79fd5177447ffae3453130",
+              "size": 130,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yml",
+              "sha": "91abb11fdf507883caeeb2d2958e1c65fb6cbdc1",
+              "size": 502,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "84e36ae13eb40444ba330d8e611f2d7950f0aca2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-package.yml",
+              "sha": "321c0a4d67b777931353196cea39b4b8880f845d",
+              "size": 1437,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-publish.yml",
+              "sha": "a013b783d57c6c38f7a453afd6a5573ee0e1af1a",
+              "size": 1089,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "65fe7885a9ad0e1c807048756ddac10b863f62b8",
+              "size": 1838,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "d89a6c083baca1abc8529b4d8d5e9a53bc421951",
+              "size": 1063,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "5ead32cc2319e82529f017a1e5512836f4c508d2",
+              "size": 5285,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "dmr",
+              "sha": "448e7bd7a249c58924c16316682a263aa19c5953",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/__init__.py",
+              "sha": "46d63e3b04f8e0e6cb45bda2165d792dfb1afd03",
+              "size": 272,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/dmr.py",
+              "sha": "8b05c15c6250ffa19e04920905eda59d82c4c8a1",
+              "size": 2425,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "dmr/models",
+              "sha": "ce01d73ab6cb03237735580146d4def2b2ff78de",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/models/__init__.py",
+              "sha": "d392c523e9a0370e20359ba083ee0f50e516dac6",
+              "size": 206,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/models/body_type.py",
+              "sha": "ad3a058e18f7517def4f3383bd329af8a524776e",
+              "size": 255,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/models/insurance.py",
+              "sha": "a9b4bbc9f303eb495298e071d5eb1f9ad071d496",
+              "size": 639,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/models/propulsion_type.py",
+              "sha": "c232b9acc6fb60b331bcfbe5d8c3ac4de5c72498",
+              "size": 326,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/models/use_type.py",
+              "sha": "4328d6d164a046042880fefc61ad3b47b8383527",
+              "size": 727,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/models/vehicle.py",
+              "sha": "1115b4ddac43f109ca9b07c2e79821d6edc99093",
+              "size": 3394,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/models/vehicle_type.py",
+              "sha": "e9dd76f39547b14c886dad36433cea0fb4e03124",
+              "size": 337,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "dmr/utils",
+              "sha": "927fbd2cda1ce914673b9b6718aba09557007e31",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/utils/__init__.py",
+              "sha": "3286cb2599b3aae2fd4e3aa357d6b9e6e11e5ddb",
+              "size": 52,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/utils/async_scraper.py",
+              "sha": "8af0da7c163632c8fc49fce27c7bc22f79d3a285",
+              "size": 2475,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/utils/errors.py",
+              "sha": "32b768f28b3dddada091ad26537eebe4339c277a",
+              "size": 1164,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/utils/extract_data.py",
+              "sha": "c9adb60e208a674566311838b27c5b5fdd6e788a",
+              "size": 4086,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/utils/headers.py",
+              "sha": "6eb75f0748019ed5f864ed515494e6ce31160da3",
+              "size": 212,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/utils/scraper.py",
+              "sha": "c6218072f2fc0519cfffc2a1473990601aa248ba",
+              "size": 2091,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/utils/user_agent.py",
+              "sha": "2ca9a020fa020555eb03486f0274466c2175a938",
+              "size": 6762,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "dmr/utils/xpaths.py",
+              "sha": "b9ba546d761a460f24bb7cbb6b699d1fb0fe7a61",
+              "size": 3428,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "license_plates.txt",
+              "sha": "3382af06ce15081123ba2ed084797e998ef9fd18",
+              "size": 31917,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "93263bf401c3b453cbbf3731e189073290b15b88",
+              "size": 1343,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "bb59d5f5921636cfc40f6c013d74a501b51e62af",
+              "size": 135,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "9bd32453ca608b7e73e6780e80bf57e5dcb71b37",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/expected_data.py",
+              "sha": "3fd3452ddf7a70e04912b292e1f6bf199122ef54",
+              "size": 6803,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/helper_methods.py",
+              "sha": "acd2bdd807306486e2f6f84c6f263b59e43fed1b",
+              "size": 2076,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_dmr_methods.py",
+              "sha": "f772227d7bb821dfc5402c03f1cb180d827e8c32",
+              "size": 609,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_dmr_object.py",
+              "sha": "e8b83af9a865a35a17c8309c85e8e5934c7ed5a9",
+              "size": 882,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

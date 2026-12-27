@@ -7,7 +7,7 @@ import {
 } from "react";
 import { Icon } from "./Icon";
 import { historical } from "./atlas-comparison";
-import { AtlasTimeline } from "./AtlasTimeline";
+import { AtlasTimeline, Excerpt } from "./AtlasTimeline";
 import { ComparisonProof } from "./ComparisonProof";
 import {
   sides,
@@ -36,6 +36,8 @@ const shortcuts = [
   ["conditional", "Conditional"],
 ] as const;
 const pageSize = 40;
+const engines = (view: Comparison) =>
+  view.experiment?.horizon ? ["Atlas", "Horizon"] : ["Safe Runner", "Atlas"];
 const rank = (d: ComparisonDetail) => (d.rank ? "#" + d.rank : "—");
 const fallback = (d: ComparisonDetail) =>
   !d.atlas && d.witness?.reason === "Conservative module/import dependency";
@@ -79,8 +81,8 @@ function Metrics({ view, budget }: { view: Comparison; budget: Budget }) {
               {side === "reference" ? "Reference" : "Experimental"}{" "}
               <b>
                 {side === "reference"
-                  ? "Safe Runner"
-                  : "Atlas · " + view.candidate}
+                  ? engines(view)[0]
+                  : engines(view)[1] + " · " + view.candidate}
               </b>
             </h3>
             <dl>
@@ -139,15 +141,16 @@ function Investigation({
           {rationale === atlas?.reason && " · " + label}
         </span>
         <span>
-          Safe Runner {rank(reference)} → Atlas {rank(candidate)}
+          {engines(view)[0]} {rank(reference)} → {engines(view)[1]}{" "}
+          {rank(candidate)}
         </span>
       </div>
       <h3 tabIndex={-1}>{name}</h3>
       <code>{path}</code>
       {candidate.rank && !item.matches.selected && (
         <p>
-          Outside the current budget. Atlas still recommends this test at rank{" "}
-          {candidate.rank}.
+          Outside the current budget. {engines(view)[1]} still recommends this
+          test at rank {candidate.rank}.
         </p>
       )}
       {atlas && <p className="atlas-reason">{atlas.reason}</p>}
@@ -199,7 +202,47 @@ function Investigation({
           {historical[candidate.scenario]}
         </aside>
       )}
+      {view.experiment?.horizon && item.matches.conditional && (
+        <p className="atlas-condition">
+          {reference.rank
+            ? "Compare the recorded condition with the baseline path before relying on this result."
+            : "Without the listed assumption, this path does not support a new selection."}
+        </p>
+      )}
       {atlas && <AtlasTimeline proof={atlas} />}
+      {candidate.routes && (
+        <details className="horizon-cut">
+          <summary>All bypassed operations</summary>
+          {(["base", "head"] as const).map((rev) => {
+            const route = candidate.routes![rev];
+            return (
+              <section key={rev}>
+                <h4>
+                  {rev === "base" ? "Base" : "Head"} · {route.cut}
+                </h4>
+                <p>
+                  Dispatcher <code>{route.provider}</code>
+                </p>
+                <ol>
+                  {route.operations.map((s) => (
+                    <li key={s.symbol}>
+                      <code>{s.symbol}</code> · L{s.site[0]}
+                      {s.site[0] !== s.site[2] && "–" + s.site[2]}
+                      {s.snippet && (
+                        <div>
+                          <code>
+                            <Excerpt step={s} />
+                          </code>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            );
+          })}
+        </details>
+      )}
       <details
         className="atlas-records"
         onToggle={(e) => setTechnical(e.currentTarget.open)}
@@ -332,12 +375,102 @@ export function AtlasInvestigation({
         <p>
           <b>{demo ? "Authored illustration" : "Draft source review"}</b> ·{" "}
           {demo ? "No measured results." : "Pending human review."} {omitted}{" "}
-          Atlas {omitted === 1 ? "pick" : "picks"} beyond budget · {fallbacks}{" "}
-          import {fallbacks === 1 ? "fallback" : "fallbacks"} selected. Keep the
-          full suite.
+          {engines(view)[1]} {omitted === 1 ? "pick" : "picks"} beyond budget ·{" "}
+          {fallbacks} import {fallbacks === 1 ? "fallback" : "fallbacks"}{" "}
+          selected. Keep the full suite.
         </p>
         {fileInfo(budget)}
       </div>
+      {view.experiment?.horizon && (
+        <details className="horizon-boundary">
+          <summary>Horizon v1 · Projection matched · Offline only</summary>
+          <p>
+            <strong>Horizon v1 is ineligible for release.</strong> All 34 orders
+            tied on the 25 supported prospective projects. Independent authored
+            checks also contradicted several proof assumptions.
+          </p>
+          <p>
+            This local reader matched the bundled projection and checked the
+            recorded ranks, paths and ranges. It cannot verify upstream source
+            or runner configuration. Use the offline replay for source
+            validation. The research choices do not affect ordinary analysis.
+          </p>
+          <p>
+            Limits include 8 MiB per comparison, 10,000 tests and 32 timeline
+            steps per revision. A missing proof leaves the result unresolved.
+            Review the entire suite.
+          </p>
+          <p>
+            Promotion also requires fresh gains, no protected losses, owner
+            approval and resource checks against every reference. Median
+            overhead limits are 25% for python-aioretry, 20% for Riprova and 10%
+            for Traitlets. The maximum additional peak RSS is 12 MiB. A single
+            comparison cannot establish release eligibility.
+          </p>
+        </details>
+      )}
+      {view.experiment?.coverage &&
+        !view.rows.some((r) => !r.direct && r.candidate.rank) && (
+          <aside className="horizon-questions" aria-label="Review assistance">
+            <h3>No unchanged recommendations</h3>
+            <p>
+              {view.experiment.coverage} Keep the full suite in your review.
+            </p>
+            {!!view.experiment.questions?.length && (
+              <details>
+                <summary>
+                  Unresolved questions outside the queue (
+                  {view.experiment.questions.length})
+                </summary>
+                <p>
+                  Head-only clues. These locations establish neither a path to
+                  the change nor a safe omission.
+                </p>
+                <ol>
+                  {view.experiment.questions.map((step) => {
+                    const index = rows.findIndex(
+                      (item) => item.row.test === step.symbol,
+                    );
+                    const action =
+                      index < 0 ? "Clear filters and open" : "Open test";
+                    return (
+                      <li key={step.symbol}>
+                        <code>{step.symbol}</code> · Head L{step.site[0]}–
+                        {step.site[2]}
+                        {step.snippet && (
+                          <pre>
+                            <Excerpt step={step} />
+                          </pre>
+                        )}
+                        <p>{step.detail}</p>
+                        <button
+                          className="text-button"
+                          aria-label={action + " " + step.symbol}
+                          onClick={() => {
+                            let row = index;
+                            if (row < 0) {
+                              setQuery("");
+                              setFilter("all");
+                              row = all.findIndex(
+                                (item) => item.row.test === step.symbol,
+                              );
+                            }
+                            setOffset(Math.floor(row / pageSize) * pageSize);
+                            setSelected(step.symbol);
+                            setDrill(true);
+                            moveFocus("details");
+                          }}
+                        >
+                          {action} <Icon name="arrow" />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </details>
+            )}
+          </aside>
+        )}
       <div className="atlas-workspace" data-drill={drill} ref={workspace}>
         <div className="atlas-toolbar">
           <div
@@ -410,7 +543,7 @@ export function AtlasInvestigation({
                     </>
                   )}
                 </span>
-                <span>Safe Runner → Atlas</span>
+                <span>{engines(view).join(" → ")}</span>
               </h3>
               <div className="atlas-rows" ref={list}>
                 {page.map((item) => {

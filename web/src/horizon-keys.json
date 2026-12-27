@@ -1,0 +1,577 @@
+{
+  "budget": "all",
+  "checksum": "5a42927dc221bb9b7bffe15c39430e9da6d04bf70281ca3116666784b6536e55",
+  "pool": "unchanged",
+  "study": {
+    "atlas": {
+      "candidate": "combined",
+      "case": "atlas_keys",
+      "counts": [5, 3, 3],
+      "definitions": {
+        "animal_case/convert.py::keys_to_camel_case": {
+          "base": [38, 44],
+          "head": [38, 44]
+        },
+        "animal_case/convert.py::parse_keys": {
+          "base": [47, 70],
+          "head": [47, 70]
+        },
+        "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_camel_case": {
+          "base": [65, 75],
+          "head": [65, 75]
+        },
+        "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_snake_case": {
+          "base": [43, 54],
+          "head": [43, 54]
+        },
+        "tests/test_convert_keys.py::ConvertKeysTest.test_convert_string_to_camel_case": {
+          "head": [57, 62]
+        },
+        "tests/test_convert_keys.py::ConvertKeysTest.test_convert_string_to_snake_case": {
+          "head": [35, 40]
+        },
+        "tests/test_convert_keys.py::ConvertKeysTest.test_invalid_option_parse_keys": {
+          "base": [78, 80],
+          "head": [78, 80]
+        }
+      },
+      "graph": {
+        "edges": {
+          "1669020e968b822b8cefd530fd7b8d9a71a64764f50ce6b1baa65754aaee88c2": [
+            "tests/test_convert_keys.py::ConvertKeysTest.test_invalid_option_parse_keys",
+            "call",
+            "animal_case/convert.py::parse_keys",
+            [[80, 80, 47, 70]],
+            [[80, 80, 47, 70]]
+          ],
+          "8459a5b5f89e3597a22b98f70f2bba321ded78a5e2468786b476107c24e13534": [
+            "animal_case/convert.py::parse_keys",
+            "call",
+            "animal_case/convert.py::keys_to_camel_case",
+            [[60, 60, 38, 44]],
+            [[60, 60, 38, 44]]
+          ],
+          "d2dad6e51be83f77514708cca20c1253f6420cf9ff60b337cb6d92248723664f": [
+            "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_camel_case",
+            "call",
+            "animal_case/convert.py::parse_keys",
+            [[66, 66, 47, 70]],
+            [[66, 66, 47, 70]]
+          ],
+          "f0c84539a95ca23319e80608dab6376b62c60b3df8741be3e3da579f1ce86451": [
+            "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_snake_case",
+            "call",
+            "animal_case/convert.py::parse_keys",
+            [[44, 44, 47, 70]],
+            [[44, 44, 47, 70]]
+          ]
+        },
+        "source": "safe-runner-v1"
+      },
+      "population": "atlas-enriched",
+      "provenance": {
+        "base": "4f47d253f116638b4532d8ad09947c50da18eef1d88b5388ab6f48d3dde0930d",
+        "files": {
+          "__init__.py": {
+            "base": 1,
+            "head": 1
+          },
+          "animal_case/__init__.py": {
+            "base": 1,
+            "head": 1
+          },
+          "animal_case/convert.py": {
+            "base": 70,
+            "head": 70
+          },
+          "setup.py": {
+            "base": 13,
+            "head": 13
+          },
+          "tests/__init__.py": {
+            "base": 1,
+            "head": 1
+          },
+          "tests/test_convert_keys.py": {
+            "base": 81,
+            "head": 81
+          }
+        },
+        "head": "25e73239129b7a9167cf232e8f52740e8f59eb1057b1885dbdf0f0a7cf4f8333",
+        "inputs_sha256": "c04d68f1ff22712ad27ad8813e8729b474aafb349282c7b740795d2f275755d6"
+      },
+      "reference": "safe_runner",
+      "repository": "rafa-acioly/animal_case",
+      "review": "draft",
+      "rows": [
+        {
+          "direct": false,
+          "inherited": null,
+          "label": "unaffected",
+          "previous": null,
+          "proof": null,
+          "rank": 1,
+          "rationale": "The keyword type is not accepted by parse_keys(data, types). Binding fails before either changed comprehension.",
+          "reference": {
+            "decision": null,
+            "rank": 1,
+            "withheld": null,
+            "witness": {
+              "distance": 2,
+              "evidence_edges": [
+                "d2dad6e51be83f77514708cca20c1253f6420cf9ff60b337cb6d92248723664f",
+                "8459a5b5f89e3597a22b98f70f2bba321ded78a5e2468786b476107c24e13534"
+              ],
+              "evidence_path": [
+                "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_camel_case",
+                "animal_case/convert.py::parse_keys",
+                "animal_case/convert.py::keys_to_camel_case"
+              ],
+              "kind": "resolved",
+              "path_revision": "both",
+              "reason": "Resolved call path",
+              "score": 71,
+              "symbol": "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_camel_case"
+            }
+          },
+          "test": "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_camel_case"
+        },
+        {
+          "direct": false,
+          "inherited": null,
+          "label": "affected",
+          "previous": null,
+          "proof": null,
+          "rank": 2,
+          "rationale": "The accepted default reaches the changed camel-key comprehension through the builtin type comparison. No claim that the assertion on snake keys succeeds.",
+          "reference": {
+            "decision": null,
+            "rank": 2,
+            "withheld": null,
+            "witness": {
+              "distance": 2,
+              "evidence_edges": [
+                "f0c84539a95ca23319e80608dab6376b62c60b3df8741be3e3da579f1ce86451",
+                "8459a5b5f89e3597a22b98f70f2bba321ded78a5e2468786b476107c24e13534"
+              ],
+              "evidence_path": [
+                "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_snake_case",
+                "animal_case/convert.py::parse_keys",
+                "animal_case/convert.py::keys_to_camel_case"
+              ],
+              "kind": "resolved",
+              "path_revision": "both",
+              "reason": "Resolved call path",
+              "score": 71,
+              "symbol": "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_snake_case"
+            }
+          },
+          "test": "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_snake_case"
+        },
+        {
+          "direct": false,
+          "inherited": null,
+          "label": "unaffected",
+          "previous": null,
+          "proof": null,
+          "rank": null,
+          "rationale": "Only direct string helpers are used. These are callees of the changed comprehensions and do not call back into them.",
+          "reference": {
+            "decision": null,
+            "rank": null,
+            "withheld": null,
+            "witness": null
+          },
+          "test": "tests/test_convert_keys.py::ConvertKeysTest.test_convert_string_to_camel_case"
+        },
+        {
+          "direct": false,
+          "inherited": null,
+          "label": "unaffected",
+          "previous": null,
+          "proof": null,
+          "rank": null,
+          "rationale": "Only direct string helpers are used. These are callees of the changed comprehensions and do not call back into them.",
+          "reference": {
+            "decision": null,
+            "rank": null,
+            "withheld": null,
+            "witness": null
+          },
+          "test": "tests/test_convert_keys.py::ConvertKeysTest.test_convert_string_to_snake_case"
+        },
+        {
+          "direct": false,
+          "inherited": null,
+          "label": "unaffected",
+          "previous": null,
+          "proof": null,
+          "rank": 3,
+          "rationale": "Eager evaluation of parse_keys with invalid as its second positional argument raises before conversion.",
+          "reference": {
+            "decision": null,
+            "rank": 3,
+            "withheld": null,
+            "witness": {
+              "distance": 2,
+              "evidence_edges": [
+                "1669020e968b822b8cefd530fd7b8d9a71a64764f50ce6b1baa65754aaee88c2",
+                "8459a5b5f89e3597a22b98f70f2bba321ded78a5e2468786b476107c24e13534"
+              ],
+              "evidence_path": [
+                "tests/test_convert_keys.py::ConvertKeysTest.test_invalid_option_parse_keys",
+                "animal_case/convert.py::parse_keys",
+                "animal_case/convert.py::keys_to_camel_case"
+              ],
+              "kind": "resolved",
+              "path_revision": "both",
+              "reason": "Resolved call path",
+              "score": 71,
+              "symbol": "tests/test_convert_keys.py::ConvertKeysTest.test_invalid_option_parse_keys"
+            }
+          },
+          "test": "tests/test_convert_keys.py::ConvertKeysTest.test_invalid_option_parse_keys"
+        }
+      ],
+      "targets": {
+        "animal_case/convert.py::keys_to_camel_case": {
+          "base": [38, 44],
+          "head": [38, 44]
+        }
+      }
+    },
+    "candidate": "combined",
+    "coverage": "Selections available.",
+    "definitions": {
+      "animal_case/convert.py::keys_to_camel_case": {
+        "base": [38, 44],
+        "head": [38, 44]
+      },
+      "animal_case/convert.py::keys_to_snake_case": {
+        "base": [19, 25],
+        "head": [19, 25]
+      },
+      "animal_case/convert.py::parse_keys": {
+        "base": [47, 70],
+        "head": [47, 70]
+      },
+      "tests/test_convert_keys.py::<module>": {
+        "base": [1, 81],
+        "head": [1, 81]
+      },
+      "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_camel_case": {
+        "base": [65, 75],
+        "head": [65, 75]
+      },
+      "tests/test_convert_keys.py::ConvertKeysTest.test_invalid_option_parse_keys": {
+        "base": [78, 80],
+        "head": [78, 80]
+      }
+    },
+    "diagnostics": {},
+    "order": [
+      "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_snake_case"
+    ],
+    "proofs": {
+      "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_camel_case": {
+        "action": "exclude",
+        "assumptions": [],
+        "base": [
+          {
+            "detail": "Ordinary TestCase with no other setup demand.",
+            "phase": "test",
+            "site": [65, 4, 75, 73],
+            "snippet": "    def test_convert_dict_keys_to_camel_case(self):",
+            "symbol": "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_camel_case"
+          },
+          {
+            "detail": "Direct named import from the unchanged dispatcher.",
+            "phase": "import",
+            "site": [3, 64, 3, 74],
+            "snippet": "from ..animal_case.convert import to_camel_case, to_snake_case, parse_keys",
+            "symbol": "tests/test_convert_keys.py::<module>"
+          },
+          {
+            "detail": "All arguments are local literal values or literal setup fields.",
+            "phase": "argument",
+            "site": [66, 20, 66, 67],
+            "snippet": "        converted = parse_keys(self._snake_case_dict, type='camel')",
+            "symbol": "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_camel_case"
+          },
+          {
+            "detail": "Bind to the sole dispatcher declaration.",
+            "phase": "binding",
+            "site": [47, 0, 70, 20],
+            "snippet": "def parse_keys(data, types='snake'):",
+            "symbol": "animal_case/convert.py::parse_keys"
+          },
+          {
+            "detail": "Binding fails before entry.",
+            "phase": "bypass",
+            "site": [66, 20, 66, 67],
+            "snippet": "        converted = parse_keys(self._snake_case_dict, type='camel')",
+            "symbol": "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_camel_case"
+          },
+          {
+            "detail": "An edited return expression in an unentered provider.",
+            "phase": "operation",
+            "site": [44, 11, 44, 72],
+            "snippet": "    return {to_camel_case(key): value for key, value in content.items()}",
+            "symbol": "animal_case/convert.py::keys_to_camel_case"
+          }
+        ],
+        "head": [
+          {
+            "detail": "Ordinary TestCase with no other setup demand.",
+            "phase": "test",
+            "site": [65, 4, 75, 73],
+            "snippet": "    def test_convert_dict_keys_to_camel_case(self):",
+            "symbol": "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_camel_case"
+          },
+          {
+            "detail": "Direct named import from the unchanged dispatcher.",
+            "phase": "import",
+            "site": [3, 64, 3, 74],
+            "snippet": "from ..animal_case.convert import to_camel_case, to_snake_case, parse_keys",
+            "symbol": "tests/test_convert_keys.py::<module>"
+          },
+          {
+            "detail": "All arguments are local literal values or literal setup fields.",
+            "phase": "argument",
+            "site": [66, 20, 66, 67],
+            "snippet": "        converted = parse_keys(self._snake_case_dict, type='camel')",
+            "symbol": "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_camel_case"
+          },
+          {
+            "detail": "Bind to the sole dispatcher declaration.",
+            "phase": "binding",
+            "site": [47, 0, 70, 20],
+            "snippet": "def parse_keys(data, types='snake'):",
+            "symbol": "animal_case/convert.py::parse_keys"
+          },
+          {
+            "detail": "Binding fails before entry.",
+            "phase": "bypass",
+            "site": [66, 20, 66, 67],
+            "snippet": "        converted = parse_keys(self._snake_case_dict, type='camel')",
+            "symbol": "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_camel_case"
+          },
+          {
+            "detail": "An edited return expression in an unentered provider.",
+            "phase": "operation",
+            "site": [44, 11, 44, 73],
+            "snippet": "    return {to_camel_case(key): value for key, value in _unpack(content)}",
+            "symbol": "animal_case/convert.py::keys_to_camel_case"
+          }
+        ],
+        "kind": "bypass",
+        "reason": "Every route passes a call rejected before the edited callee bodies.",
+        "routes": {
+          "base": {
+            "cut": "binding",
+            "operations": [
+              {
+                "detail": "Bypassed change",
+                "phase": "operation",
+                "site": [44, 11, 44, 72],
+                "snippet": "    return {to_camel_case(key): value for key, value in content.items()}",
+                "symbol": "animal_case/convert.py::keys_to_camel_case"
+              },
+              {
+                "detail": "Bypassed change",
+                "phase": "operation",
+                "site": [25, 11, 25, 72],
+                "snippet": "    return {to_snake_case(key): value for key, value in content.items()}",
+                "symbol": "animal_case/convert.py::keys_to_snake_case"
+              }
+            ],
+            "provider": "animal_case/convert.py::parse_keys"
+          },
+          "head": {
+            "cut": "binding",
+            "operations": [
+              {
+                "detail": "Bypassed change",
+                "phase": "operation",
+                "site": [44, 11, 44, 73],
+                "snippet": "    return {to_camel_case(key): value for key, value in _unpack(content)}",
+                "symbol": "animal_case/convert.py::keys_to_camel_case"
+              },
+              {
+                "detail": "Bypassed change",
+                "phase": "operation",
+                "site": [25, 11, 25, 73],
+                "snippet": "    return {to_snake_case(key): value for key, value in _unpack(content)}",
+                "symbol": "animal_case/convert.py::keys_to_snake_case"
+              }
+            ],
+            "provider": "animal_case/convert.py::parse_keys"
+          }
+        }
+      },
+      "tests/test_convert_keys.py::ConvertKeysTest.test_invalid_option_parse_keys": {
+        "action": "exclude",
+        "assumptions": [],
+        "base": [
+          {
+            "detail": "Ordinary TestCase with no other setup demand.",
+            "phase": "test",
+            "site": [78, 4, 80, 65],
+            "snippet": "    def test_invalid_option_parse_keys(self):",
+            "symbol": "tests/test_convert_keys.py::ConvertKeysTest.test_invalid_option_parse_keys"
+          },
+          {
+            "detail": "Direct named import from the unchanged dispatcher.",
+            "phase": "import",
+            "site": [3, 64, 3, 74],
+            "snippet": "from ..animal_case.convert import to_camel_case, to_snake_case, parse_keys",
+            "symbol": "tests/test_convert_keys.py::<module>"
+          },
+          {
+            "detail": "All arguments are local literal values or literal setup fields.",
+            "phase": "argument",
+            "site": [80, 37, 80, 64],
+            "snippet": "        self.assertRaises(Exception, parse_keys(data, 'invalid'))",
+            "symbol": "tests/test_convert_keys.py::ConvertKeysTest.test_invalid_option_parse_keys"
+          },
+          {
+            "detail": "Bind to the sole dispatcher declaration.",
+            "phase": "binding",
+            "site": [47, 0, 70, 20],
+            "snippet": "def parse_keys(data, types='snake'):",
+            "symbol": "animal_case/convert.py::parse_keys"
+          },
+          {
+            "detail": "The known option selects the first raising branch.",
+            "phase": "guard",
+            "site": [55, 7, 55, 38],
+            "snippet": "    if types not in ('snake', 'camel'):",
+            "symbol": "animal_case/convert.py::parse_keys"
+          },
+          {
+            "detail": "The first raise escapes the test before any later statement.",
+            "phase": "bypass",
+            "site": [80, 37, 80, 64],
+            "snippet": "        self.assertRaises(Exception, parse_keys(data, 'invalid'))",
+            "symbol": "tests/test_convert_keys.py::ConvertKeysTest.test_invalid_option_parse_keys"
+          },
+          {
+            "detail": "An edited return expression in an unentered provider.",
+            "phase": "operation",
+            "site": [44, 11, 44, 72],
+            "snippet": "    return {to_camel_case(key): value for key, value in content.items()}",
+            "symbol": "animal_case/convert.py::keys_to_camel_case"
+          }
+        ],
+        "head": [
+          {
+            "detail": "Ordinary TestCase with no other setup demand.",
+            "phase": "test",
+            "site": [78, 4, 80, 65],
+            "snippet": "    def test_invalid_option_parse_keys(self):",
+            "symbol": "tests/test_convert_keys.py::ConvertKeysTest.test_invalid_option_parse_keys"
+          },
+          {
+            "detail": "Direct named import from the unchanged dispatcher.",
+            "phase": "import",
+            "site": [3, 64, 3, 74],
+            "snippet": "from ..animal_case.convert import to_camel_case, to_snake_case, parse_keys",
+            "symbol": "tests/test_convert_keys.py::<module>"
+          },
+          {
+            "detail": "All arguments are local literal values or literal setup fields.",
+            "phase": "argument",
+            "site": [80, 37, 80, 64],
+            "snippet": "        self.assertRaises(Exception, parse_keys(data, 'invalid'))",
+            "symbol": "tests/test_convert_keys.py::ConvertKeysTest.test_invalid_option_parse_keys"
+          },
+          {
+            "detail": "Bind to the sole dispatcher declaration.",
+            "phase": "binding",
+            "site": [47, 0, 70, 20],
+            "snippet": "def parse_keys(data, types='snake'):",
+            "symbol": "animal_case/convert.py::parse_keys"
+          },
+          {
+            "detail": "The known option selects the first raising branch.",
+            "phase": "guard",
+            "site": [55, 7, 55, 38],
+            "snippet": "    if types not in ('snake', 'camel'):",
+            "symbol": "animal_case/convert.py::parse_keys"
+          },
+          {
+            "detail": "The first raise escapes the test before any later statement.",
+            "phase": "bypass",
+            "site": [80, 37, 80, 64],
+            "snippet": "        self.assertRaises(Exception, parse_keys(data, 'invalid'))",
+            "symbol": "tests/test_convert_keys.py::ConvertKeysTest.test_invalid_option_parse_keys"
+          },
+          {
+            "detail": "An edited return expression in an unentered provider.",
+            "phase": "operation",
+            "site": [44, 11, 44, 73],
+            "snippet": "    return {to_camel_case(key): value for key, value in _unpack(content)}",
+            "symbol": "animal_case/convert.py::keys_to_camel_case"
+          }
+        ],
+        "kind": "bypass",
+        "reason": "Every route passes a call rejected before the edited callee bodies.",
+        "routes": {
+          "base": {
+            "cut": "guard",
+            "operations": [
+              {
+                "detail": "Bypassed change",
+                "phase": "operation",
+                "site": [44, 11, 44, 72],
+                "snippet": "    return {to_camel_case(key): value for key, value in content.items()}",
+                "symbol": "animal_case/convert.py::keys_to_camel_case"
+              },
+              {
+                "detail": "Bypassed change",
+                "phase": "operation",
+                "site": [25, 11, 25, 72],
+                "snippet": "    return {to_snake_case(key): value for key, value in content.items()}",
+                "symbol": "animal_case/convert.py::keys_to_snake_case"
+              }
+            ],
+            "provider": "animal_case/convert.py::parse_keys"
+          },
+          "head": {
+            "cut": "guard",
+            "operations": [
+              {
+                "detail": "Bypassed change",
+                "phase": "operation",
+                "site": [44, 11, 44, 73],
+                "snippet": "    return {to_camel_case(key): value for key, value in _unpack(content)}",
+                "symbol": "animal_case/convert.py::keys_to_camel_case"
+              },
+              {
+                "detail": "Bypassed change",
+                "phase": "operation",
+                "site": [25, 11, 25, 73],
+                "snippet": "    return {to_snake_case(key): value for key, value in _unpack(content)}",
+                "symbol": "animal_case/convert.py::keys_to_snake_case"
+              }
+            ],
+            "provider": "animal_case/convert.py::parse_keys"
+          }
+        }
+      }
+    },
+    "questions": [],
+    "scenario": null,
+    "targets": {
+      "animal_case/convert.py::keys_to_camel_case": {
+        "base": [38, 44],
+        "head": [38, 44]
+      },
+      "animal_case/convert.py::keys_to_snake_case": {
+        "base": [19, 25],
+        "head": [19, 25]
+      }
+    }
+  },
+  "version": "horizon-comparison-v1"
+}

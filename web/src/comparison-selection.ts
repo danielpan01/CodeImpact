@@ -29,6 +29,8 @@ export const filters = {
   unchanged: "Same rank and evidence",
   clearer: "Prerequisite resolved",
   unknown: "All uncertain judgments",
+  fallback: "Retained import fallback",
+  bypass: "Recorded bypass",
 };
 export type Filter = keyof typeof filters;
 
@@ -83,6 +85,12 @@ export function selection(
     selected,
     noisy: selected && row.label === "unaffected",
     unknown: row.label === "uncertain",
+    fallback:
+      !!a.rank &&
+      !!b.rank &&
+      !b.atlas &&
+      b.witness?.reason === "Conservative module/import dependency",
+    bypass: b.atlas?.action === "exclude" || b.decision?.action === "remove",
     stronger: comparable && weight(b) > weight(a),
     weaker: comparable && weight(b) < weight(a),
     unchanged: comparable && a.rank === b.rank && !decision && !evidence,

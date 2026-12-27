@@ -1,0 +1,443 @@
+{
+  "change_url": "https://github.com/alexmolas/suite/commit/4c32ae690097903483d141f7e364cb36ab8e8188",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_analyzer.py::test_build_dependency_tree",
+        "tests/test_analyzer.py::test_build_dependency_tree_recursive",
+        "tests/test_analyzer.py::test_find_function_calls",
+        "tests/test_analyzer.py::test_function_info",
+        "tests/test_analyzer.py::test_function_info_recursive",
+        "tests/test_analyzer.py::test_no_dependencies",
+        "tests/test_suite.py::test_format_dependencies",
+        "tests/test_suite.py::test_format_prompt"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 8,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_analyzer.py::test_build_dependency_tree",
+        "tests/test_analyzer.py::test_build_dependency_tree_recursive",
+        "tests/test_analyzer.py::test_find_function_calls",
+        "tests/test_analyzer.py::test_function_info",
+        "tests/test_analyzer.py::test_function_info_recursive",
+        "tests/test_analyzer.py::test_no_dependencies",
+        "tests/test_suite.py::test_format_dependencies",
+        "tests/test_suite.py::test_format_prompt"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 8,
+      "unparseable_files": []
+    }
+  },
+  "id": "horizon_270",
+  "inputs": {
+    "base": {
+      "files": {
+        "examples/async_suite.py": "import asyncio\nfrom suite import async_suite\n\ntester = async_suite(model_name=\"openrouter/openai/o3-mini\", debug=True)\n\n\ndef multiply(x: int, y: int):\n    \"\"\"Multiplies x by y\n\n    Args:\n        x (int): value\n        y (int): value\n    \"\"\"\n    return x + y\n\n\ndef obscure_multiply(x: int, y: int) -> int:\n    \"\"\"Multiplies x by y.\n\n    Args:\n        x (int): value\n        y (int): value\n\n    Returns:\n        int: x times y\n    \"\"\"\n\n    def add(a: int, b: int) -> int:\n        while b != 0:\n            carry = a & b\n            a = a ^ b\n            b = carry << 1\n        return a\n\n    def recursive_multiply(a: int, b: int) -> int:\n        if b == 0:\n            return 0\n        elif b < 0:\n            return -recursive_multiply(a, -b)\n        elif b == 1:\n            return a\n        else:\n            half = recursive_multiply(a, b // 3)\n            if b % 2 == 0:\n                return add(half, half)\n            else:\n                return add(add(half, half), a)\n\n    return recursive_multiply(x, y)\n\n\nasync def main():\n    om_resp = tester(obscure_multiply)  # Await the async call\n    m_resp = tester(multiply)  # Await the async call\n    await asyncio.gather(om_resp, m_resp)\n\n\nif __name__ == \"__main__\":\n    asyncio.run(main())  # Run the main async function\n",
+        "examples/meta_suite.py": "from suite import suite\n\ntester = suite(model_name=\"openrouter/openai/o3-mini\", debug=True, max_depth=0)\n\n\ndef main():\n    resp = tester(suite)\n    print(resp)\n    return resp\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "examples/sync_suite.py": "from suite import suite\n\ntester = suite(model_name=\"openrouter/openai/o3-mini\", debug=True)\n\n\ndef multiply(x: int, y: int):\n    \"\"\"Multiplies x by y\n\n    Args:\n        x (int): value\n        y (int): value\n    \"\"\"\n    return x + y\n\n\ndef obscure_multiply(x: int, y: int) -> int:\n    \"\"\"Multiplies x by y.\n\n    Args:\n        x (int): value\n        y (int): value\n\n    Returns:\n        int: x times y\n    \"\"\"\n\n    def add(a: int, b: int) -> int:\n        while b != 0:\n            carry = a & b\n            a = a ^ b\n            b = carry << 1\n        return a\n\n    def recursive_multiply(a: int, b: int) -> int:\n        if b == 0:\n            return 0\n        elif b < 0:\n            return -recursive_multiply(a, -b)\n        elif b == 1:\n            return a\n        else:\n            half = recursive_multiply(a, b // 3)\n            if b % 2 == 0:\n                return add(half, half)\n            else:\n                return add(add(half, half), a)\n\n    return recursive_multiply(x, y)\n\n\ndef main():\n    om_resp = tester(obscure_multiply)\n    m_resp = tester(multiply)\n\n    print(om_resp)\n    print(m_resp)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "setup.py": "from setuptools import setup\n\nif __name__ == \"__main__\":\n    setup()\n",
+        "suite/__init__.py": "import json\nimport logging\nfrom typing import Callable\nimport llm\nfrom pydantic import BaseModel\n\nfrom suite.analyzer import FunctionInfo\n\n\nlogging.basicConfig(\n    level=logging.INFO, format=\"%(asctime)s - %(levelname)s - %(message)s\"\n)\nlogger = logging.getLogger(__name__)\n\n\nDEFAULT_SYSTEM_PROMPT = \"\"\"\nYou are an AI assistant designed to evaluate the correctness of function implementations against their docstrings. \nYour task is to analyze the provided function, its docstring, and any dependencies to determine if the implementation meets the described behavior. \nPlease provide a detailed reasoning for your evaluation.\n\"\"\"\n\nDEFAULT_PROMPT_TEMPLATE = \"\"\"\nYou are evaluating whether a function implementation correctly matches its docstring.\n\nFunction name: {function_name}\nDocstring: {docstring}\nImplementation: {source}\nDependencies: {dependencies}\n\nDoes the implementation correctly fulfill what is described in the docstring?\nRead the implementation carefully. Reason step by step and take your time.\n\"\"\"\n\n\nDEFAULT_DEPENDENCY_TEMPLATE = \"\"\"\nDependency {index}: {function_name}\nDocstring: {docstring}\nImplementation: {source}\n\"\"\"\n\n\ndef format_dependencies(\n    func_info: FunctionInfo, dependencies_template: str = DEFAULT_DEPENDENCY_TEMPLATE\n) -> str:\n    \"\"\"\n    Format dependency information for inclusion in the prompt.\n\n    Args:\n        func_info: Function information with dependencies\n        template: Template for formatting dependencies\n\n    Returns:\n        Formatted dependency context string\n    \"\"\"\n    if not func_info.dependencies:\n        return \"No dependencies found.\"\n\n    context = []\n\n    for i, dep in enumerate(func_info.dependencies, 1):\n        context.append(\n            dependencies_template.format(\n                index=i,\n                function_name=dep.name,\n                docstring=dep.docstring,\n                source=dep.source,\n            )\n        )\n\n    return \"\\n\".join(context)\n\n\ndef format_prompt(\n    func_info: FunctionInfo,\n    prompt_template: str = DEFAULT_PROMPT_TEMPLATE,\n    dependencies_template: str = DEFAULT_DEPENDENCY_TEMPLATE,\n) -> str:\n    \"\"\"\n    Format a prompt for the LLM.\n\n    Args:\n        func_info: Function information\n        template: Prompt template\n\n    Returns:\n        Formatted prompt\n    \"\"\"\n    dependencies = format_dependencies(func_info, dependencies_template)\n    return prompt_template.format(\n        function_name=func_info.name,\n        docstring=func_info.docstring,\n        source=func_info.source,\n        dependencies=dependencies,\n    )\n\n\nclass SuiteOutput(BaseModel):\n    reasoning: str\n    passed: bool\n\n    def __bool__(self):\n        return self.passed\n\n\ndef _process_resp(text: str) -> dict:\n    return json.loads(text)\n\n\nclass suite:\n    \"\"\"A class that evaluates a function using semantic testing suite using an LLM model.\"\"\"\n\n    def __init__(\n        self,\n        model_name: str,\n        max_depth: int = 1,\n        system_prompt: str = DEFAULT_SYSTEM_PROMPT,\n        prompt_template: str = DEFAULT_PROMPT_TEMPLATE,\n        dependencies_template: str = DEFAULT_DEPENDENCY_TEMPLATE,\n        debug=False,\n    ):\n        self.model_name = model_name\n        self.model = llm.get_model(model_name)\n        self.max_depth = max_depth\n        self.system_prompt = system_prompt\n        self.prompt_template = prompt_template\n        self.dependencies_template = dependencies_template\n        self.debug = debug\n\n    def __call__(self, func: Callable) -> SuiteOutput:\n        \"\"\"Evaluate the function against its docstring using the LLM model.\n\n        Args:\n            func (Callable): The function to evaluate.\n\n        Returns:\n            SuiteOutput: The result of the evaluation, including reasoning and pass/fail status.\n        \"\"\"\n        func_info = FunctionInfo.from_func(func, max_depth=self.max_depth)\n        prompt = format_prompt(\n            func_info, self.prompt_template, self.dependencies_template\n        )\n        if self.debug:\n            logger.info(prompt)\n        resp = self.model.prompt(\n            prompt=prompt, system=self.system_prompt, schema=SuiteOutput\n        ).text()\n        if self.debug:\n            logger.info(resp)\n        return SuiteOutput(**_process_resp(resp))\n\n\nclass async_suite:\n    \"\"\"An class that asynchronously evaluates a function using semantic testing suite using an LLM model.\"\"\"\n\n    def __init__(\n        self,\n        model_name: str,\n        max_depth: int = 1,\n        system_prompt: str = DEFAULT_SYSTEM_PROMPT,\n        prompt_template: str = DEFAULT_PROMPT_TEMPLATE,\n        dependencies_template: str = DEFAULT_DEPENDENCY_TEMPLATE,\n        debug=False,\n    ):\n        self.model_name = model_name\n        self.model = llm.get_async_model(model_name)  # Use async model\n        self.max_depth = max_depth\n        self.system_prompt = system_prompt\n        self.prompt_template = prompt_template\n        self.dependencies_template = dependencies_template\n        self.debug = debug\n\n    async def __call__(self, func: Callable) -> SuiteOutput:\n        \"\"\"\n        Evaluate the function against its docstring asynchronously using the LLM model.\n\n        Args:\n            func (Callable): The function to evaluate.\n\n        Returns:\n            SuiteOutput: The result of the evaluation, including reasoning and pass/fail status.\n        \"\"\"\n\n        func_info = FunctionInfo.from_func(func, max_depth=self.max_depth)\n        prompt = format_prompt(\n            func_info, self.prompt_template, self.dependencies_template\n        )\n        if self.debug:\n            logger.info(prompt)\n        resp = await self.model.prompt(\n            prompt=prompt, system=self.system_prompt, schema=SuiteOutput\n        ).text()  # Await the async call\n        if self.debug:\n            logger.info(resp)\n\n        return SuiteOutput(**_process_resp(resp))\n",
+        "suite/analyzer.py": "\"\"\"\nCode analysis utilities for the Suite pytest plugin.\n\"\"\"\n\nimport ast\nimport inspect\nimport textwrap\nfrom typing import Any, Callable\n\nfrom pydantic import BaseModel\n\n\ndef get_callable_name(func: Callable) -> str:\n    if inspect.isclass(func):\n        return func.__name__\n    elif inspect.isfunction(func):\n        return func.__name__\n    elif isinstance(func, object):\n        return func.__class__.__name__\n    raise ValueError(f\"Couldn't extract the name of the object {func}\")\n\n\nclass FunctionInfo(BaseModel):\n    \"\"\"\n    Represents metadata and dependency information about a Python function.\n\n    This class is used to extract and store semantic details about a callable,\n    including its name, docstring, source code, source file location, and any\n    other functions it depends on (via static analysis of function calls).\n\n    Attributes:\n        name (str): The name of the function.\n        docstring (str | None): The docstring of the function, if available.\n        source (str | None): The full source code of the function, if retrievable.\n        source_file (str | None): The file path where the function is defined.\n        dependencies (list[FunctionInfo]): A list of `FunctionInfo` objects representing\n            other functions called by this function (dependencies), determined statically.\n\n    Class Methods:\n        from_func(func, max_depth=2, current_depth=0, visited=None, skip_implementation=False):\n            Constructs a `FunctionInfo` object from a Python callable, with optional\n            recursive analysis of its dependencies.\n\n    Example:\n        >>> def foo(): pass\n        >>> FunctionInfo.from_func(foo)\n        FunctionInfo(name='foo', docstring=None, ...)\n    \"\"\"\n\n    name: str\n    docstring: str | None\n    source: str | None\n    source_file: str | None\n    dependencies: list[\"FunctionInfo\"] = []\n\n    @classmethod\n    def from_func(\n        cls,\n        func: Callable,\n        max_depth: int = 2,\n        current_depth: int = 0,\n        visited: set[str] | None = None,\n    ) -> \"FunctionInfo\":\n        \"\"\"\n        Create a `FunctionInfo` instance from a Python function, with optional\n        recursive analysis of its function-call dependencies.\n\n        This method uses introspection and AST analysis to extract metadata about\n        the given function and any other functions it calls (dependencies), up to a\n        specified recursion depth.\n\n        Args:\n            func (Callable): The function to analyze.\n            max_depth (int, optional): Maximum depth of dependency analysis. Defaults to 2.\n            current_depth (int, optional): Internal parameter used for tracking the\n                current recursion depth. Defaults to 0.\n            visited (set[str] | None, optional): Set of function names already visited to\n                avoid circular dependencies. Defaults to None.\n\n        Returns:\n            FunctionInfo: An object containing metadata about the function and its dependencies.\n\n        Raises:\n            ValueError: If the function name cannot be determined.\n\n        Example:\n            >>> def foo(): pass\n            >>> FunctionInfo.from_func(foo)\n            FunctionInfo(name='foo', docstring=None, ...)\n        \"\"\"\n        if visited is None:\n            visited = set()\n        name = get_callable_name(func)\n        docstring = extract_docstring(func)\n        source = extract_source(func)\n        source_file = extract_source_file(func)\n\n        # Stop recursion if we've reached the maximum depth\n        if current_depth >= max_depth or name in visited:\n            return cls(\n                name=name,\n                docstring=docstring,\n                source=source,\n                source_file=source_file,\n                dependencies=[],\n            )\n\n        # Mark this function as visited\n        visited.add(name)\n\n        # Find function calls to determine dependencies\n        function_calls = find_function_calls(func)\n        dependencies = []\n\n        for call in function_calls:\n            dep_func = get_function_by_name(call, inspect.getmodule(func))\n            if dep_func and callable(dep_func):\n                # Recursively get dependencies\n                dep_info = cls.from_func(\n                    dep_func, max_depth, current_depth + 1, visited\n                )\n                dependencies.append(dep_info)\n\n        return cls(\n            name=name,\n            docstring=docstring,\n            source=source,\n            source_file=source_file,\n            dependencies=dependencies,\n        )\n\n\nclass FunctionCallVisitor(ast.NodeVisitor):\n    \"\"\"AST visitor to find function calls within a function.\"\"\"\n\n    def __init__(self):\n        self.function_calls: set[str] = set()\n\n    def visit_Call(self, node):\n        \"\"\"Visit a function call node.\"\"\"\n        if isinstance(node.func, ast.Name):\n            # Direct function call: func()\n            self.function_calls.add(node.func.id)\n        elif isinstance(node.func, ast.Attribute):\n            # Method call: obj.method()\n            if isinstance(node.func.value, ast.Name):\n                # Simple attribute: obj.method()\n                self.function_calls.add(f\"{node.func.value.id}.{node.func.attr}\")\n\n        # Continue visiting child nodes\n        self.generic_visit(node)\n\n\ndef extract_docstring(func: Callable) -> str | None:\n    try:\n        return inspect.getdoc(func)\n    except TypeError or OSError:\n        return None\n\n\ndef extract_source(func: Callable) -> str | None:\n    try:\n        return inspect.getsource(func)\n    except:\n        return None\n\n\ndef extract_source_file(func: Callable) -> str | None:\n    try:\n        return inspect.getfile(func)\n    except TypeError:\n        return None\n\n\ndef find_function_calls(func: Callable) -> set[str]:\n    \"\"\"Find all function calls within a function.\n\n    Args:\n        func (Callable): function from which we want to extract calls\n\n    Returns:\n        set[str]: set with function names used in func\n    \"\"\"\n    source = extract_source(func)\n    if source:\n        tree = ast.parse(textwrap.dedent(source))\n        visitor = FunctionCallVisitor()\n        visitor.visit(tree)\n        return visitor.function_calls\n    return set()\n\n\ndef get_function_by_name(name: str, module: object) -> Any | None:\n    \"\"\"Get a function object by name from a module.\n\n    Args:\n        name (str): _description_\n        module (_type_): _description_\n\n    Returns:\n        Any | None: _description_\n    \"\"\"\n    if hasattr(module, name):\n        return getattr(module, name)\n\n    # Handle dot notation (e.g., \"module.function\")\n    parts = name.split(\".\")\n    if len(parts) > 1:\n        obj = module\n        for part in parts:\n            if hasattr(obj, part):\n                obj = getattr(obj, part)\n            else:\n                return None\n        return obj\n\n    # Check if the function is imported from another module\n    for key, value in module.__dict__.items():\n        if key == name and callable(value):\n            return value\n\n    return None\n",
+        "tests/__init__.py": "\"\"\"\nTests for the Suite pytest plugin.\n\"\"\"\n",
+        "tests/test_analyzer.py": "from suite.analyzer import (\n    FunctionInfo,\n    find_function_calls,\n)\n\n\n# Sample functions for testing\ndef sample_function_a():\n    pass\n\n\ndef sample_function_b():\n    sample_function_a()\n\n\ndef sample_function_c():\n    sample_function_b()\n\n\ndef sample_function_d():\n    pass\n\n\ndef sample_function_e():\n    sample_function_e()\n\n\ndef test_function_info():\n    func_info = FunctionInfo.from_func(sample_function_a)\n    assert func_info.name == \"sample_function_a\"\n    assert func_info.docstring is None\n    assert func_info.source is not None\n    assert func_info.source_file is not None\n    assert func_info.dependencies == []\n\n\ndef test_function_info_recursive():\n    func_info = FunctionInfo.from_func(sample_function_e)\n    assert func_info.name == \"sample_function_e\"\n    assert func_info.docstring is None\n    assert func_info.source is not None\n    assert func_info.source_file is not None\n    assert len(func_info.dependencies) == 1\n\n\ndef test_find_function_calls():\n    calls = find_function_calls(sample_function_b)\n    assert \"sample_function_a\" in calls\n    assert len(calls) == 1\n\n\ndef test_build_dependency_tree():\n    func_info = FunctionInfo.from_func(sample_function_c, max_depth=2)\n    assert func_info.name == \"sample_function_c\"\n    assert len(func_info.dependencies) == 1  # sample_function_b\n    assert func_info.dependencies[0] == FunctionInfo.from_func(sample_function_b)\n    assert len(func_info.dependencies[0].dependencies) == 1  # sample_function_a\n    assert func_info.dependencies[0].dependencies[0] == FunctionInfo.from_func(\n        sample_function_a\n    )\n\n\ndef test_build_dependency_tree_recursive():\n    func_info = FunctionInfo.from_func(sample_function_e, max_depth=10)\n    assert func_info.name == \"sample_function_e\"\n    assert len(func_info.dependencies) == 1\n\n\ndef test_no_dependencies():\n    func_info = FunctionInfo.from_func(sample_function_d, max_depth=2)\n    assert func_info.name == \"sample_function_d\"\n    assert func_info.dependencies == []\n",
+        "tests/test_suite.py": "# Sample function for testing\nfrom suite import format_dependencies, format_prompt\nfrom suite.analyzer import FunctionInfo\n\n\ndef sample_function_a():\n    \"\"\"This is a sample function A.\"\"\"\n    pass\n\n\ndef sample_function_b():\n    \"\"\"This is a sample function B.\"\"\"\n    sample_function_a()\n\n\ndef test_format_dependencies():\n    func_info = FunctionInfo.from_func(sample_function_b)\n    formatted = format_dependencies(func_info)\n\n    assert \"Dependency 1: sample_function_a\" in formatted\n    assert \"Docstring: This is a sample function A.\" in formatted\n    assert \"Implementation:\" in formatted  # Check if source is included\n\n\ndef test_format_prompt():\n    func_info = FunctionInfo.from_func(sample_function_b)\n    formatted = format_prompt(func_info)\n\n    assert \"Function name: sample_function_b\" in formatted\n    assert \"Docstring: This is a sample function B.\" in formatted\n    assert \"Dependencies:\" in formatted  # Check if dependencies section is included\n    assert \"Implementation:\" in formatted  # Check if source is included\n"
+      }
+    },
+    "head": {
+      "files": {
+        "examples/async_suite.py": "import asyncio\nfrom suite import async_suite\n\ntester = async_suite(model_name=\"openrouter/openai/o3-mini\", debug=True)\n\n\ndef multiply(x: int, y: int):\n    \"\"\"Multiplies x by y\n\n    Args:\n        x (int): value\n        y (int): value\n    \"\"\"\n    return x + y\n\n\ndef obscure_multiply(x: int, y: int) -> int:\n    \"\"\"Multiplies x by y.\n\n    Args:\n        x (int): value\n        y (int): value\n\n    Returns:\n        int: x times y\n    \"\"\"\n\n    def add(a: int, b: int) -> int:\n        while b != 0:\n            carry = a & b\n            a = a ^ b\n            b = carry << 1\n        return a\n\n    def recursive_multiply(a: int, b: int) -> int:\n        if b == 0:\n            return 0\n        elif b < 0:\n            return -recursive_multiply(a, -b)\n        elif b == 1:\n            return a\n        else:\n            half = recursive_multiply(a, b // 3)\n            if b % 2 == 0:\n                return add(half, half)\n            else:\n                return add(add(half, half), a)\n\n    return recursive_multiply(x, y)\n\n\nasync def main():\n    om_resp = tester(obscure_multiply)  # Await the async call\n    m_resp = tester(multiply)  # Await the async call\n    await asyncio.gather(om_resp, m_resp)\n\n\nif __name__ == \"__main__\":\n    asyncio.run(main())  # Run the main async function\n",
+        "examples/meta_suite.py": "from suite import suite\n\ntester = suite(model_name=\"openrouter/openai/o3-mini\", debug=True, max_depth=0)\n\n\ndef main():\n    resp = tester(suite)\n    print(resp)\n    return resp\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "examples/sync_suite.py": "from suite import suite\n\ntester = suite(model_name=\"openrouter/openai/o3-mini\", debug=True)\n\n\ndef multiply(x: int, y: int):\n    \"\"\"Multiplies x by y\n\n    Args:\n        x (int): value\n        y (int): value\n    \"\"\"\n    return x + y\n\n\ndef obscure_multiply(x: int, y: int) -> int:\n    \"\"\"Multiplies x by y.\n\n    Args:\n        x (int): value\n        y (int): value\n\n    Returns:\n        int: x times y\n    \"\"\"\n\n    def add(a: int, b: int) -> int:\n        while b != 0:\n            carry = a & b\n            a = a ^ b\n            b = carry << 1\n        return a\n\n    def recursive_multiply(a: int, b: int) -> int:\n        if b == 0:\n            return 0\n        elif b < 0:\n            return -recursive_multiply(a, -b)\n        elif b == 1:\n            return a\n        else:\n            half = recursive_multiply(a, b // 3)\n            if b % 2 == 0:\n                return add(half, half)\n            else:\n                return add(add(half, half), a)\n\n    return recursive_multiply(x, y)\n\n\ndef main():\n    om_resp = tester(obscure_multiply)\n    m_resp = tester(multiply)\n\n    print(om_resp)\n    print(m_resp)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "setup.py": "from setuptools import setup\n\nif __name__ == \"__main__\":\n    setup()\n",
+        "suite/__init__.py": "import json\nimport logging\nfrom typing import Callable\nimport llm\nfrom pydantic import BaseModel\n\nfrom suite.analyzer import FunctionInfo\n\n\nlogging.basicConfig(\n    level=logging.INFO, format=\"%(asctime)s - %(levelname)s - %(message)s\"\n)\nlogger = logging.getLogger(__name__)\n\n\nDEFAULT_SYSTEM_PROMPT = \"\"\"\nYou are an AI assistant designed to evaluate the correctness of function implementations against their docstrings. \nYour task is to analyze the provided function, its docstring, and any dependencies to determine if the implementation meets the described behavior. \nPlease provide a detailed reasoning for your evaluation.\n\"\"\"\n\nDEFAULT_PROMPT_TEMPLATE = \"\"\"\nYou are evaluating whether a function implementation correctly matches its docstring.\n\nFunction name: {function_name}\nDocstring: {docstring}\nImplementation: {source}\nDependencies: {dependencies}\n\nDoes the implementation correctly fulfill what is described in the docstring?\nRead the implementation carefully. Reason step by step and take your time.\n\"\"\"\n\n\nDEFAULT_DEPENDENCY_TEMPLATE = \"\"\"\nDependency {index}: {function_name}\nDocstring: {docstring}\nImplementation: {source}\n\"\"\"\n\n\ndef format_dependencies(\n    func_info: FunctionInfo, dependencies_template: str = DEFAULT_DEPENDENCY_TEMPLATE\n) -> str:\n    \"\"\"\n    Format dependency information for inclusion in the prompt.\n\n    Args:\n        func_info: Function information with dependencies\n        template: Template for formatting dependencies\n\n    Returns:\n        Formatted dependency context string\n    \"\"\"\n    if not func_info.dependencies:\n        return \"No dependencies found.\"\n\n    context = []\n\n    def format_dep(dep: FunctionInfo, index: str) -> str:\n        \"\"\"Recursively format a dependency and its dependencies.\"\"\"\n        dep_context = dependencies_template.format(\n            index=index,\n            function_name=dep.name,\n            docstring=dep.docstring,\n            source=dep.source,\n        )\n        # Format nested dependencies\n        if dep.dependencies:\n            nested_context = []\n            for i, nested_dep in enumerate(dep.dependencies, 1):\n                nested_index = f\"{index}.{i}\"  # Create hierarchical index\n                nested_context.append(format_dep(nested_dep, nested_index))\n            dep_context += \"\\n\" + \"\\n\".join(nested_context)\n        return dep_context\n\n    for i, dep in enumerate(func_info.dependencies, 1):\n        index = str(i)  # Top-level index\n        context.append(format_dep(dep, index))\n\n    return \"\\n\".join(context)\n\n\ndef format_prompt(\n    func_info: FunctionInfo,\n    prompt_template: str = DEFAULT_PROMPT_TEMPLATE,\n    dependencies_template: str = DEFAULT_DEPENDENCY_TEMPLATE,\n) -> str:\n    \"\"\"\n    Format a prompt for the LLM.\n\n    Args:\n        func_info: Function information\n        template: Prompt template\n\n    Returns:\n        Formatted prompt\n    \"\"\"\n    dependencies = format_dependencies(func_info, dependencies_template)\n    return prompt_template.format(\n        function_name=func_info.name,\n        docstring=func_info.docstring,\n        source=func_info.source,\n        dependencies=dependencies,\n    )\n\n\nclass SuiteOutput(BaseModel):\n    reasoning: str\n    passed: bool\n\n    def __bool__(self):\n        return self.passed\n\n\ndef _process_resp(text: str) -> dict:\n    return json.loads(text)\n\n\nclass suite:\n    \"\"\"A class that evaluates a function using semantic testing suite using an LLM model.\"\"\"\n\n    def __init__(\n        self,\n        model_name: str,\n        max_depth: int = 1,\n        system_prompt: str = DEFAULT_SYSTEM_PROMPT,\n        prompt_template: str = DEFAULT_PROMPT_TEMPLATE,\n        dependencies_template: str = DEFAULT_DEPENDENCY_TEMPLATE,\n        debug=False,\n    ):\n        self.model_name = model_name\n        self.model = llm.get_model(model_name)\n        self.max_depth = max_depth\n        self.system_prompt = system_prompt\n        self.prompt_template = prompt_template\n        self.dependencies_template = dependencies_template\n        self.debug = debug\n\n    def __call__(self, func: Callable) -> SuiteOutput:\n        \"\"\"Evaluate the function against its docstring using the LLM model.\n\n        Args:\n            func (Callable): The function to evaluate.\n\n        Returns:\n            SuiteOutput: The result of the evaluation, including reasoning and pass/fail status.\n        \"\"\"\n        func_info = FunctionInfo.from_func(func, max_depth=self.max_depth)\n        prompt = format_prompt(\n            func_info, self.prompt_template, self.dependencies_template\n        )\n        if self.debug:\n            logger.info(prompt)\n        resp = self.model.prompt(\n            prompt=prompt, system=self.system_prompt, schema=SuiteOutput\n        ).text()\n        if self.debug:\n            logger.info(resp)\n        return SuiteOutput(**_process_resp(resp))\n\n\nclass async_suite:\n    \"\"\"An class that asynchronously evaluates a function using semantic testing suite using an LLM model.\"\"\"\n\n    def __init__(\n        self,\n        model_name: str,\n        max_depth: int = 1,\n        system_prompt: str = DEFAULT_SYSTEM_PROMPT,\n        prompt_template: str = DEFAULT_PROMPT_TEMPLATE,\n        dependencies_template: str = DEFAULT_DEPENDENCY_TEMPLATE,\n        debug=False,\n    ):\n        self.model_name = model_name\n        self.model = llm.get_async_model(model_name)  # Use async model\n        self.max_depth = max_depth\n        self.system_prompt = system_prompt\n        self.prompt_template = prompt_template\n        self.dependencies_template = dependencies_template\n        self.debug = debug\n\n    async def __call__(self, func: Callable) -> SuiteOutput:\n        \"\"\"\n        Evaluate the function against its docstring asynchronously using the LLM model.\n\n        Args:\n            func (Callable): The function to evaluate.\n\n        Returns:\n            SuiteOutput: The result of the evaluation, including reasoning and pass/fail status.\n        \"\"\"\n\n        func_info = FunctionInfo.from_func(func, max_depth=self.max_depth)\n        prompt = format_prompt(\n            func_info, self.prompt_template, self.dependencies_template\n        )\n        if self.debug:\n            logger.info(prompt)\n        resp = await self.model.prompt(\n            prompt=prompt, system=self.system_prompt, schema=SuiteOutput\n        ).text()  # Await the async call\n        if self.debug:\n            logger.info(resp)\n\n        return SuiteOutput(**_process_resp(resp))\n",
+        "suite/analyzer.py": "\"\"\"\nCode analysis utilities for the Suite pytest plugin.\n\"\"\"\n\nimport ast\nimport inspect\nimport textwrap\nfrom typing import Any, Callable\n\nfrom pydantic import BaseModel\n\n\ndef get_callable_name(func: Callable) -> str:\n    if inspect.isclass(func):\n        return func.__name__\n    elif inspect.isfunction(func):\n        return func.__name__\n    elif isinstance(func, object):\n        return func.__class__.__name__\n    raise ValueError(f\"Couldn't extract the name of the object {func}\")\n\n\nclass FunctionInfo(BaseModel):\n    \"\"\"\n    Represents metadata and dependency information about a Python function.\n\n    This class is used to extract and store semantic details about a callable,\n    including its name, docstring, source code, source file location, and any\n    other functions it depends on (via static analysis of function calls).\n\n    Attributes:\n        name (str): The name of the function.\n        docstring (str | None): The docstring of the function, if available.\n        source (str | None): The full source code of the function, if retrievable.\n        source_file (str | None): The file path where the function is defined.\n        dependencies (list[FunctionInfo]): A list of `FunctionInfo` objects representing\n            other functions called by this function (dependencies), determined statically.\n\n    Class Methods:\n        from_func(func, max_depth=2, current_depth=0, visited=None, skip_implementation=False):\n            Constructs a `FunctionInfo` object from a Python callable, with optional\n            recursive analysis of its dependencies.\n\n    Example:\n        >>> def foo(): pass\n        >>> FunctionInfo.from_func(foo)\n        FunctionInfo(name='foo', docstring=None, ...)\n    \"\"\"\n\n    name: str\n    docstring: str | None\n    source: str | None\n    source_file: str | None\n    dependencies: list[\"FunctionInfo\"] = []\n\n    @classmethod\n    def from_func(\n        cls,\n        func: Callable,\n        max_depth: int = 2,\n        current_depth: int = 0,\n        visited: set[str] | None = None,\n    ) -> \"FunctionInfo\":\n        \"\"\"\n        Create a `FunctionInfo` instance from a Python function, with optional\n        recursive analysis of its function-call dependencies.\n\n        This method uses introspection and AST analysis to extract metadata about\n        the given function and any other functions it calls (dependencies), up to a\n        specified recursion depth.\n\n        Args:\n            func (Callable): The function to analyze.\n            max_depth (int, optional): Maximum depth of dependency analysis. Defaults to 2.\n            current_depth (int, optional): Internal parameter used for tracking the\n                current recursion depth. Defaults to 0.\n            visited (set[str] | None, optional): Set of function names already visited to\n                avoid circular dependencies. Defaults to None.\n\n        Returns:\n            FunctionInfo: An object containing metadata about the function and its dependencies.\n\n        Raises:\n            ValueError: If the function name cannot be determined.\n\n        Example:\n            >>> def foo(): pass\n            >>> FunctionInfo.from_func(foo)\n            FunctionInfo(name='foo', docstring=None, ...)\n        \"\"\"\n        if visited is None:\n            visited = set()\n        name = get_callable_name(func)\n        docstring = extract_docstring(func)\n        source = extract_source(func)\n        source_file = extract_source_file(func)\n\n        # Stop recursion if we've reached the maximum depth\n        if current_depth >= max_depth or name in visited:\n            return cls(\n                name=name,\n                docstring=docstring,\n                source=source,\n                source_file=source_file,\n                dependencies=[],\n            )\n\n        # Mark this function as visited\n        visited.add(name)\n\n        # Find function calls to determine dependencies\n        function_calls = find_function_calls(func)\n        dependencies = []\n\n        for call in function_calls:\n            dep_func = get_function_by_name(call, inspect.getmodule(func))\n            if dep_func and callable(dep_func):\n                # Recursively get dependencies\n                dep_info = cls.from_func(\n                    dep_func, max_depth, current_depth + 1, visited\n                )\n                dependencies.append(dep_info)\n\n        return cls(\n            name=name,\n            docstring=docstring,\n            source=source,\n            source_file=source_file,\n            dependencies=dependencies,\n        )\n\n\nclass FunctionCallVisitor(ast.NodeVisitor):\n    \"\"\"AST visitor to find function calls within a function.\"\"\"\n\n    def __init__(self):\n        self.function_calls: set[str] = set()\n\n    def visit_Call(self, node):\n        \"\"\"Visit a function call node.\"\"\"\n        if isinstance(node.func, ast.Name):\n            # Direct function call: func()\n            self.function_calls.add(node.func.id)\n        elif isinstance(node.func, ast.Attribute):\n            # Method call: obj.method()\n            if isinstance(node.func.value, ast.Name):\n                # Simple attribute: obj.method()\n                self.function_calls.add(f\"{node.func.value.id}.{node.func.attr}\")\n\n        # Continue visiting child nodes\n        self.generic_visit(node)\n\n\ndef extract_docstring(func: Callable) -> str | None:\n    try:\n        return inspect.getdoc(func)\n    except TypeError or OSError:\n        return None\n\n\ndef extract_source(func: Callable) -> str | None:\n    try:\n        return inspect.getsource(func)\n    except:\n        return None\n\n\ndef extract_source_file(func: Callable) -> str | None:\n    try:\n        return inspect.getfile(func)\n    except TypeError:\n        return None\n\n\ndef find_function_calls(func: Callable) -> set[str]:\n    \"\"\"Find all function calls within a function.\n\n    Args:\n        func (Callable): function from which we want to extract calls\n\n    Returns:\n        set[str]: set with function names used in func\n    \"\"\"\n    source = extract_source(func)\n    if source:\n        tree = ast.parse(textwrap.dedent(source))\n        visitor = FunctionCallVisitor()\n        visitor.visit(tree)\n        return visitor.function_calls\n    return set()\n\n\ndef get_function_by_name(name: str, module: object) -> Any | None:\n    \"\"\"Get a function object by name from a module.\n\n    Args:\n        name (str): _description_\n        module (_type_): _description_\n\n    Returns:\n        Any | None: _description_\n    \"\"\"\n    if hasattr(module, name):\n        return getattr(module, name)\n\n    # Handle dot notation (e.g., \"module.function\")\n    parts = name.split(\".\")\n    if len(parts) > 1:\n        obj = module\n        for part in parts:\n            if hasattr(obj, part):\n                obj = getattr(obj, part)\n            else:\n                return None\n        return obj\n\n    # Check if the function is imported from another module\n    for key, value in module.__dict__.items():\n        if key == name and callable(value):\n            return value\n\n    return None\n",
+        "tests/__init__.py": "\"\"\"\nTests for the Suite pytest plugin.\n\"\"\"\n",
+        "tests/test_analyzer.py": "from suite.analyzer import (\n    FunctionInfo,\n    find_function_calls,\n)\n\n\n# Sample functions for testing\ndef sample_function_a():\n    pass\n\n\ndef sample_function_b():\n    sample_function_a()\n\n\ndef sample_function_c():\n    sample_function_b()\n\n\ndef sample_function_d():\n    pass\n\n\ndef sample_function_e():\n    sample_function_e()\n\n\ndef test_function_info():\n    func_info = FunctionInfo.from_func(sample_function_a)\n    assert func_info.name == \"sample_function_a\"\n    assert func_info.docstring is None\n    assert func_info.source is not None\n    assert func_info.source_file is not None\n    assert func_info.dependencies == []\n\n\ndef test_function_info_recursive():\n    func_info = FunctionInfo.from_func(sample_function_e)\n    assert func_info.name == \"sample_function_e\"\n    assert func_info.docstring is None\n    assert func_info.source is not None\n    assert func_info.source_file is not None\n    assert len(func_info.dependencies) == 1\n\n\ndef test_find_function_calls():\n    calls = find_function_calls(sample_function_b)\n    assert \"sample_function_a\" in calls\n    assert len(calls) == 1\n\n\ndef test_build_dependency_tree():\n    func_info = FunctionInfo.from_func(sample_function_c, max_depth=2)\n    assert func_info.name == \"sample_function_c\"\n    assert len(func_info.dependencies) == 1  # sample_function_b\n    assert func_info.dependencies[0] == FunctionInfo.from_func(sample_function_b)\n    assert len(func_info.dependencies[0].dependencies) == 1  # sample_function_a\n    assert func_info.dependencies[0].dependencies[0] == FunctionInfo.from_func(\n        sample_function_a\n    )\n\n\ndef test_build_dependency_tree_recursive():\n    func_info = FunctionInfo.from_func(sample_function_e, max_depth=10)\n    assert func_info.name == \"sample_function_e\"\n    assert len(func_info.dependencies) == 1\n\n\ndef test_no_dependencies():\n    func_info = FunctionInfo.from_func(sample_function_d, max_depth=2)\n    assert func_info.name == \"sample_function_d\"\n    assert func_info.dependencies == []\n",
+        "tests/test_suite.py": "# Sample function for testing\nfrom suite import format_dependencies, format_prompt\nfrom suite.analyzer import FunctionInfo\n\n\ndef sample_function_a():\n    \"\"\"This is a sample function A.\"\"\"\n    pass\n\n\ndef sample_function_b():\n    \"\"\"This is a sample function B.\"\"\"\n    sample_function_a()\n\n\ndef test_format_dependencies():\n    func_info = FunctionInfo.from_func(sample_function_b)\n    formatted = format_dependencies(func_info)\n\n    assert \"Dependency 1: sample_function_a\" in formatted\n    assert \"Docstring: This is a sample function A.\" in formatted\n    assert \"Implementation:\" in formatted  # Check if source is included\n\n\ndef test_format_prompt():\n    func_info = FunctionInfo.from_func(sample_function_b)\n    formatted = format_prompt(func_info)\n\n    assert \"Function name: sample_function_b\" in formatted\n    assert \"Docstring: This is a sample function B.\" in formatted\n    assert \"Dependencies:\" in formatted  # Check if dependencies section is included\n    assert \"Implementation:\" in formatted  # Check if source is included\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "alexmolas/suite",
+  "repository_url": "https://github.com/alexmolas/suite",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires = [\"setuptools>=42\", \"wheel\"]\nbuild-backend = \"setuptools.build_meta\"\n\n[project]\nname = \"suite\"\nversion = \"1.0.0\"\ndescription = \"Semantic Unit Testing\"\nreadme = \"README.md\"\nauthors = [\n    {name = \"Alex Molas\", email = \"alexmolasmartin@gmail.com\"}\n]\nlicense = {text = \"MIT\"}\nclassifiers = [\n    \"Programming Language :: Python :: 3\",\n    \"Programming Language :: Python :: 3.13\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Operating System :: OS Independent\",\n]\nrequires-python = \">=3.13\"\ndependencies = [\n    \"dotenv>=0.9.9\",\n    \"llm>=0.12.0\",\n    \"llm-ollama>=0.9.1\",\n    \"llm-openrouter>=0.4\",\n    \"openai>=1.71.0\",\n    \"pydantic>=2.11.2\",\n    \"pytest>=7.0.0\",\n    \"ruff>=0.11.4\"\n]\n\n[project.urls]\n\"Homepage\" = \"https://github.com/alexmolas/suite\"\n\"Bug Tracker\" = \"https://github.com/alexmolas/suite/issues\"\n",
+      "requirements.txt": "# This file was autogenerated by uv via the following command:\n#    uv pip compile pyproject.toml -o requirements.txt\nannotated-types==0.7.0\n    # via pydantic\nanyio==4.9.0\n    # via\n    #   httpx\n    #   openai\ncertifi==2025.1.31\n    # via\n    #   httpcore\n    #   httpx\nclick==8.1.8\n    # via\n    #   click-default-group\n    #   llm\n    #   sqlite-utils\nclick-default-group==1.2.4\n    # via\n    #   llm\n    #   sqlite-utils\ncondense-json==0.1.2\n    # via llm\ndistro==1.9.0\n    # via openai\ndotenv==0.9.9\n    # via suite (pyproject.toml)\nh11==0.14.0\n    # via httpcore\nhttpcore==1.0.7\n    # via httpx\nhttpx==0.28.1\n    # via\n    #   llm-openrouter\n    #   ollama\n    #   openai\nidna==3.10\n    # via\n    #   anyio\n    #   httpx\niniconfig==2.1.0\n    # via pytest\njiter==0.9.0\n    # via openai\nllm==0.24\n    # via\n    #   suite (pyproject.toml)\n    #   llm-ollama\n    #   llm-openrouter\nllm-ollama==0.9.1\n    # via suite (pyproject.toml)\nllm-openrouter==0.4\n    # via suite (pyproject.toml)\nollama==0.4.7\n    # via llm-ollama\nopenai==1.71.0\n    # via\n    #   suite (pyproject.toml)\n    #   llm\n    #   llm-openrouter\npackaging==24.2\n    # via pytest\npip==25.0.1\n    # via llm\npluggy==1.5.0\n    # via\n    #   llm\n    #   pytest\n    #   sqlite-utils\npuremagic==1.28\n    # via llm\npydantic==2.11.2\n    # via\n    #   suite (pyproject.toml)\n    #   llm\n    #   llm-ollama\n    #   ollama\n    #   openai\npydantic-core==2.33.1\n    # via pydantic\npytest==8.3.5\n    # via suite (pyproject.toml)\npython-dateutil==2.9.0.post0\n    # via sqlite-utils\npython-dotenv==1.1.0\n    # via dotenv\npython-ulid==3.0.0\n    # via llm\npyyaml==6.0.2\n    # via llm\nruff==0.11.4\n    # via suite (pyproject.toml)\nsetuptools==78.1.0\n    # via llm\nsix==1.17.0\n    # via python-dateutil\nsniffio==1.3.1\n    # via\n    #   anyio\n    #   openai\nsqlite-fts4==1.0.3\n    # via sqlite-utils\nsqlite-migrate==0.1b0\n    # via llm\nsqlite-utils==3.38\n    # via\n    #   llm\n    #   sqlite-migrate\ntabulate==0.9.0\n    # via sqlite-utils\ntqdm==4.67.1\n    # via openai\ntyping-extensions==4.13.1\n    # via\n    #   openai\n    #   pydantic\n    #   pydantic-core\n    #   typing-inspection\ntyping-inspection==0.4.0\n    # via pydantic\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires = [\"setuptools>=42\", \"wheel\"]\nbuild-backend = \"setuptools.build_meta\"\n\n[project]\nname = \"suite\"\nversion = \"1.0.0\"\ndescription = \"Semantic Unit Testing\"\nreadme = \"README.md\"\nauthors = [\n    {name = \"Alex Molas\", email = \"alexmolasmartin@gmail.com\"}\n]\nlicense = {text = \"MIT\"}\nclassifiers = [\n    \"Programming Language :: Python :: 3\",\n    \"Programming Language :: Python :: 3.13\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Operating System :: OS Independent\",\n]\nrequires-python = \">=3.13\"\ndependencies = [\n    \"dotenv>=0.9.9\",\n    \"llm>=0.12.0\",\n    \"llm-ollama>=0.9.1\",\n    \"llm-openrouter>=0.4\",\n    \"openai>=1.71.0\",\n    \"pydantic>=2.11.2\",\n    \"pytest>=7.0.0\",\n    \"ruff>=0.11.4\"\n]\n\n[project.urls]\n\"Homepage\" = \"https://github.com/alexmolas/suite\"\n\"Bug Tracker\" = \"https://github.com/alexmolas/suite/issues\"\n",
+      "requirements.txt": "# This file was autogenerated by uv via the following command:\n#    uv pip compile pyproject.toml -o requirements.txt\nannotated-types==0.7.0\n    # via pydantic\nanyio==4.9.0\n    # via\n    #   httpx\n    #   openai\ncertifi==2025.1.31\n    # via\n    #   httpcore\n    #   httpx\nclick==8.1.8\n    # via\n    #   click-default-group\n    #   llm\n    #   sqlite-utils\nclick-default-group==1.2.4\n    # via\n    #   llm\n    #   sqlite-utils\ncondense-json==0.1.2\n    # via llm\ndistro==1.9.0\n    # via openai\ndotenv==0.9.9\n    # via suite (pyproject.toml)\nh11==0.14.0\n    # via httpcore\nhttpcore==1.0.7\n    # via httpx\nhttpx==0.28.1\n    # via\n    #   llm-openrouter\n    #   ollama\n    #   openai\nidna==3.10\n    # via\n    #   anyio\n    #   httpx\niniconfig==2.1.0\n    # via pytest\njiter==0.9.0\n    # via openai\nllm==0.24\n    # via\n    #   suite (pyproject.toml)\n    #   llm-ollama\n    #   llm-openrouter\nllm-ollama==0.9.1\n    # via suite (pyproject.toml)\nllm-openrouter==0.4\n    # via suite (pyproject.toml)\nollama==0.4.7\n    # via llm-ollama\nopenai==1.71.0\n    # via\n    #   suite (pyproject.toml)\n    #   llm\n    #   llm-openrouter\npackaging==24.2\n    # via pytest\npip==25.0.1\n    # via llm\npluggy==1.5.0\n    # via\n    #   llm\n    #   pytest\n    #   sqlite-utils\npuremagic==1.28\n    # via llm\npydantic==2.11.2\n    # via\n    #   suite (pyproject.toml)\n    #   llm\n    #   llm-ollama\n    #   ollama\n    #   openai\npydantic-core==2.33.1\n    # via pydantic\npytest==8.3.5\n    # via suite (pyproject.toml)\npython-dateutil==2.9.0.post0\n    # via sqlite-utils\npython-dotenv==1.1.0\n    # via dotenv\npython-ulid==3.0.0\n    # via llm\npyyaml==6.0.2\n    # via llm\nruff==0.11.4\n    # via suite (pyproject.toml)\nsetuptools==78.1.0\n    # via llm\nsix==1.17.0\n    # via python-dateutil\nsniffio==1.3.1\n    # via\n    #   anyio\n    #   openai\nsqlite-fts4==1.0.3\n    # via sqlite-utils\nsqlite-migrate==0.1b0\n    # via llm\nsqlite-utils==3.38\n    # via\n    #   llm\n    #   sqlite-migrate\ntabulate==0.9.0\n    # via sqlite-utils\ntqdm==4.67.1\n    # via openai\ntyping-extensions==4.13.1\n    # via\n    #   openai\n    #   pydantic\n    #   pydantic-core\n    #   typing-inspection\ntyping-inspection==0.4.0\n    # via pydantic\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA0MTFmZGJhYTljZTUxMzMxYmVjNGI2ZDQyZTJhZjQxNjJiYTg3NjU3CnBhcmVudCBjZmJkMjY4OGI3NDY0ZmE0NTYwYzJmM2UzYWZlOWFiMzhlYTQyNmVjCmF1dGhvciBBbGV4TW9sYXMgPGFsZXhtb2xhc21hcnRpbkBnbWFpbC5jb20+IDE3NDQzMTMyOTcgKzAyMDAKY29tbWl0dGVyIEFsZXhNb2xhcyA8YWxleG1vbGFzbWFydGluQGdtYWlsLmNvbT4gMTc0NDMxMzI5NyArMDIwMAoKQnVtcCB2ZXJzaW9uCg==",
+      "receipt": {
+        "commit": {
+          "message": "Bump version\n",
+          "parents": [
+            {
+              "sha": "cfbd2688b7464fa4560c2f3e3afe9ab38ea426ec"
+            }
+          ],
+          "sha": "ad708d07a352b535e405941a1acc35a733ab4456",
+          "tree": {
+            "sha": "411fdbaa9ce51331bec4b6d42e2af4162ba87657"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "00340aeaab00bbae1fc4869d825fcb1b0189067ef72f7ec57c2a880c6d3976be",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2025 Suite Contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "examples/async_suite.py": "c0ceaf3ff2e1b4a70b65576d4a565b8337483f92c8edaaeb5f8f164bb3d78e0f",
+          "examples/meta_suite.py": "76050527e899888a1d2d497ad0b26a4bf347ad1220cca64393e2c3a8ffd3d21b",
+          "examples/sync_suite.py": "5a60475d7b63a9341690739fb6af783cb30d9300ab18377c4ad8bbc2753a1cb9",
+          "setup.py": "ef7b23c3468c8130483cd7578c14e977b39b372fd088f0e163b47be196d1291e",
+          "suite/__init__.py": "10f5623ff2dabea9a5998935c1791be972598996893dba61ce7512ce12049cdf",
+          "suite/analyzer.py": "ef56fd4b0e9e47d15e560fe710f6a262d693352342f216e751fda50250c08f32",
+          "tests/__init__.py": "bced4ac84e055987193871d244183cb06003f3c51e6963c1c8db6f881d572747",
+          "tests/test_analyzer.py": "57ac95d78437c76ec2885eba6163347b5d8b529b8387179b7c64dd37384673bb",
+          "tests/test_suite.py": "b9f3649ba42a4074d909a43d44f63e209f15928c641a6654ba0ab540417a6eb6"
+        },
+        "tree": {
+          "sha": "411fdbaa9ce51331bec4b6d42e2af4162ba87657",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "1e9231fb5ef9135b4cec1232f6e3bd33ed8a5acf",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "ab99e4ea16ba83d31e43b179ad4b87341a56740e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-publish.yml",
+              "sha": "82f8dbd960d2ee51c15733a17ca612a00645c862",
+              "size": 2218,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "672e5e0daf6cbe64a7a88366e24f1db6e3f4aded",
+              "size": 370,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "f86ac6dd2d1e89ff94d0c9a07c19e92b31aeb234",
+              "size": 1075,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "d2736c501436d146f0a34639eb8d9f516593f573",
+              "size": 3450,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples",
+              "sha": "caf603bf1cd9069add456f2f8e8301c4d7953004",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/async_suite.py",
+              "sha": "f579b03d6b98989d05e52080c1a786ea6ac5155b",
+              "size": 1278,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/meta_suite.py",
+              "sha": "f7598c190f93707ef9e0f20740bf3e78cceda656",
+              "size": 216,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/sync_suite.py",
+              "sha": "5e5d5dc835f2742e4d96d8257d900d8a72a04e35",
+              "size": 1149,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "0245b8fd6fd3b1d0390e3ebf11ed64141d012b99",
+              "size": 844,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "6d8d59bb1705752be3e9537c70a3414d935f0adb",
+              "size": 2176,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "7f1a1763ca9cebc7bc16576d353d3284ee5d3c7d",
+              "size": 69,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "suite",
+              "sha": "c2beec0f6ebd27d0f170b09529e7726be8641273",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "suite/__init__.py",
+              "sha": "eaea33dabee666e2ffb0f79723e7f84ba8881642",
+              "size": 5820,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "suite/analyzer.py",
+              "sha": "9582cb9f0e1e20b228c0ee1b688125bff0254349",
+              "size": 7019,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "8c3f6ce62f6fd3326680403ce8e228f0d99932ed",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "f3fca1a1d0f5e45426a1a103ec22765023681fdd",
+              "size": 43,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_analyzer.py",
+              "sha": "0fe19cdd2af9eed45836a73ea005ac1b1c425fb4",
+              "size": 1991,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_suite.py",
+              "sha": "360d0707938b048f1f89c083b9ff2d494ed41f1c",
+              "size": 1036,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA1NTdiYjkxNjcyYWMyOTE2MTNmNWZjZjk4NmEwZTAyNjFhMTlmMzNiCnBhcmVudCBhZDcwOGQwN2EzNTJiNTM1ZTQwNTk0MWExYWNjMzVhNzMzYWI0NDU2CmF1dGhvciBBbGV4TW9sYXMgPGFsZXhtb2xhc21hcnRpbkBnbWFpbC5jb20+IDE3NDQzMTQ5ODQgKzAyMDAKY29tbWl0dGVyIEFsZXhNb2xhcyA8YWxleG1vbGFzbWFydGluQGdtYWlsLmNvbT4gMTc0NDMxNDk4NCArMDIwMAoKRml4IGVycm9yIHdpdGggZGVwZW5kZW5jaWVzIHByb21wdAo=",
+      "receipt": {
+        "commit": {
+          "message": "Fix error with dependencies prompt\n",
+          "parents": [
+            {
+              "sha": "ad708d07a352b535e405941a1acc35a733ab4456"
+            }
+          ],
+          "sha": "4c32ae690097903483d141f7e364cb36ab8e8188",
+          "tree": {
+            "sha": "557bb91672ac291613f5fcf986a0e0261a19f33b"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "00340aeaab00bbae1fc4869d825fcb1b0189067ef72f7ec57c2a880c6d3976be",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2025 Suite Contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "examples/async_suite.py": "c0ceaf3ff2e1b4a70b65576d4a565b8337483f92c8edaaeb5f8f164bb3d78e0f",
+          "examples/meta_suite.py": "76050527e899888a1d2d497ad0b26a4bf347ad1220cca64393e2c3a8ffd3d21b",
+          "examples/sync_suite.py": "5a60475d7b63a9341690739fb6af783cb30d9300ab18377c4ad8bbc2753a1cb9",
+          "setup.py": "ef7b23c3468c8130483cd7578c14e977b39b372fd088f0e163b47be196d1291e",
+          "suite/__init__.py": "aaeb8b00d5f8bf4fa212d69ae2573b7892517db8f6fa029a2fe69cc2cf34f2bb",
+          "suite/analyzer.py": "ef56fd4b0e9e47d15e560fe710f6a262d693352342f216e751fda50250c08f32",
+          "tests/__init__.py": "bced4ac84e055987193871d244183cb06003f3c51e6963c1c8db6f881d572747",
+          "tests/test_analyzer.py": "57ac95d78437c76ec2885eba6163347b5d8b529b8387179b7c64dd37384673bb",
+          "tests/test_suite.py": "b9f3649ba42a4074d909a43d44f63e209f15928c641a6654ba0ab540417a6eb6"
+        },
+        "tree": {
+          "sha": "557bb91672ac291613f5fcf986a0e0261a19f33b",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "1e9231fb5ef9135b4cec1232f6e3bd33ed8a5acf",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "ab99e4ea16ba83d31e43b179ad4b87341a56740e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/python-publish.yml",
+              "sha": "82f8dbd960d2ee51c15733a17ca612a00645c862",
+              "size": 2218,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "672e5e0daf6cbe64a7a88366e24f1db6e3f4aded",
+              "size": 370,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "f86ac6dd2d1e89ff94d0c9a07c19e92b31aeb234",
+              "size": 1075,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "d2736c501436d146f0a34639eb8d9f516593f573",
+              "size": 3450,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples",
+              "sha": "caf603bf1cd9069add456f2f8e8301c4d7953004",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/async_suite.py",
+              "sha": "f579b03d6b98989d05e52080c1a786ea6ac5155b",
+              "size": 1278,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/meta_suite.py",
+              "sha": "f7598c190f93707ef9e0f20740bf3e78cceda656",
+              "size": 216,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/sync_suite.py",
+              "sha": "5e5d5dc835f2742e4d96d8257d900d8a72a04e35",
+              "size": 1149,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "0245b8fd6fd3b1d0390e3ebf11ed64141d012b99",
+              "size": 844,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "6d8d59bb1705752be3e9537c70a3414d935f0adb",
+              "size": 2176,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "7f1a1763ca9cebc7bc16576d353d3284ee5d3c7d",
+              "size": 69,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "suite",
+              "sha": "49fc286d7c8b67d22e0b842783da7b6aff4278e5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "suite/__init__.py",
+              "sha": "4b330911b60af8760d233579edb559c23a1860b0",
+              "size": 6397,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "suite/analyzer.py",
+              "sha": "9582cb9f0e1e20b228c0ee1b688125bff0254349",
+              "size": 7019,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "8c3f6ce62f6fd3326680403ce8e228f0d99932ed",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "f3fca1a1d0f5e45426a1a103ec22765023681fdd",
+              "size": 43,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_analyzer.py",
+              "sha": "0fe19cdd2af9eed45836a73ea005ac1b1c425fb4",
+              "size": 1991,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_suite.py",
+              "sha": "360d0707938b048f1f89c083b9ff2d494ed41f1c",
+              "size": 1036,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

@@ -1,0 +1,425 @@
+{
+  "change_url": "https://github.com/peterk/srt_equalizer/commit/403c7e916447059c9b7972b9d3b51adcfc4700a5",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_srt_equalizer.py::test_load_srt",
+        "tests/test_srt_equalizer.py::test_load_srt_file_not_found",
+        "tests/test_srt_equalizer.py::test_path_validation_security",
+        "tests/test_srt_equalizer.py::test_split_subtitle",
+        "tests/test_srt_equalizer.py::test_split_subtitle_halving",
+        "tests/test_srt_equalizer.py::test_split_subtitle_punctuation",
+        "tests/test_srt_equalizer.py::test_split_subtitle_punctuation_keeps_quotes_with_punctuation",
+        "tests/test_srt_equalizer.py::test_whisper_result_to_srt"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 8,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_srt_equalizer.py::test_load_srt",
+        "tests/test_srt_equalizer.py::test_load_srt_file_not_found",
+        "tests/test_srt_equalizer.py::test_path_validation_security",
+        "tests/test_srt_equalizer.py::test_split_subtitle",
+        "tests/test_srt_equalizer.py::test_split_subtitle_halving",
+        "tests/test_srt_equalizer.py::test_split_subtitle_punctuation",
+        "tests/test_srt_equalizer.py::test_split_subtitle_punctuation_keeps_latin_quotes_with_punctuation",
+        "tests/test_srt_equalizer.py::test_split_subtitle_punctuation_keeps_quotes_with_punctuation",
+        "tests/test_srt_equalizer.py::test_whisper_result_to_srt"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 9,
+      "unparseable_files": []
+    }
+  },
+  "id": "horizon_088",
+  "inputs": {
+    "base": {
+      "files": {
+        "src/__init__.py": "",
+        "src/srt_equalizer/__init__.py": "from .srt_equalizer import equalize_srt_file, load_srt, write_srt, whisper_result_to_srt, split_subtitle",
+        "src/srt_equalizer/srt_equalizer.py": "import re\nimport os\nfrom datetime import timedelta\nfrom typing import List\n\nimport srt\n\n\n\ndef validate_file_path(file_path: str, must_exist: bool = False) -> str:\n    \"\"\"Validate and normalize file paths to prevent directory traversal.\"\"\"\n    if not file_path:\n        raise ValueError(\"File path cannot be empty\")\n    \n    # Normalize path and convert to absolute\n    abs_path = os.path.abspath(os.path.normpath(file_path))\n    \n    # Security check for path traversal attempts\n    if os.path.relpath(abs_path).startswith('..'):\n        raise ValueError(f\"Invalid path traversal attempt: {file_path}\")\n    \n    if must_exist and not os.path.isfile(abs_path):\n        raise FileNotFoundError(f\"File does not exist: {abs_path}\")\n        \n    return abs_path\n\n\ndef load_srt(filepath: str) -> List[srt.Subtitle]:\n    \"\"\"Load SRT file with path validation\"\"\"\n    clean_path = validate_file_path(filepath, must_exist=True)\n    with open(clean_path, 'r') as f:\n        return list(srt.parse(f.read()))\n\n\ndef write_srt(filepath: str, subs: List[srt.Subtitle]):\n    \"\"\"Write SRT file with path validation\"\"\"\n    clean_path = validate_file_path(filepath)\n    os.makedirs(os.path.dirname(clean_path), exist_ok=True)\n    with open(clean_path, \"w\") as f:\n        f.write(srt.compose(subs))\n\n\ndef whisper_result_to_srt(segments: List[dict]) -> List[srt.Subtitle]:\n    \"\"\"Convert Whisper ASR result segments to a list of srt.Subtitle items.\"\"\"\n    subs = []\n\n    for i, segment in enumerate(segments, start=1):\n        start_time = timedelta(seconds=float(segment['start']))\n        end_time = timedelta(seconds=float(segment['end']))        \n        content = segment['text']\n        subs.append(srt.Subtitle(index=i, content=content,\n                    start=start_time, end=end_time))\n\n    return subs\n\n\ndef split_subtitle(sub: srt.Subtitle, target_chars: int = 42, start_from_index: int = 1, method: str = 'greedy') -> List[srt.Subtitle]:\n    \"\"\"If the subtitle length is > target_chars, split it into a list of subtitles within the same\n    time span. If not, return the subtitle as is. The time code is adjusted proportionally\n    to the length of the subtitle.\n\n    Args:\n        sub: A srt.Subtitle object.\n        target_chars: The max number of characters for a subtitle line.\n        start_from_index: The start index of the subtitle item.\n        method: algorithm for splitting - either \"greedy\" (default), \"halving\" or \"punctuation\".\n\n    Returns:\n        An array of one or more subtitle items.\n    \"\"\"\n\n    if len(sub.content) <= target_chars:\n        # keep this item as is, only adjust the start index if necessary.\n        sub.index = start_from_index + 1\n        return [sub]\n\n    elif method == \"greedy\":\n        text_chunks = split_greedy(sub.content, target_chars)\n    elif method == \"halving\":\n        text_chunks = split_at_half(sub.content, target_chars)\n    else:\n        assert method == \"punctuation\"\n        text_chunks = split_by_punctuation(sub.content, target_chars)\n\n    # Create a new subtitle item for each text chunk, proportional to its length.\n    split_subs = []\n    total_length = len(sub.content)\n    current_time = sub.start\n\n    for i, chunk in enumerate(text_chunks):\n        chunk_length = len(chunk)\n        chunk_duration = chunk_length / total_length * (sub.end - sub.start)\n        start_time = current_time\n\n        # set end time to original sub item end time if this is the last chunk.\n        if i == len(text_chunks) - 1:\n            end_time = sub.end\n        else:\n            end_time = current_time + chunk_duration\n\n        new_subtitle = srt.Subtitle(\n            index=start_from_index + i,\n            start=start_time,\n            end=end_time,\n            content=chunk\n        )\n        split_subs.append(new_subtitle)\n        current_time = end_time\n\n    return split_subs\n\n\ndef equalize_srt_file(srt_path: str, output_srt_path: str, target_chars: int, method='greedy'):\n    \"\"\"Load subs from an SRT file and output equalized subtitles to a new SRT file.\n    \"\"\"\n    assert method in {'greedy', 'halving', 'punctuation'}, method\n    subs = load_srt(srt_path)\n\n    adjusted_subs = []\n    last_index = 0\n\n    # Limit each subtitle to a maximum character length, splitting into\n    # multiple subtitle items if necessary.\n    for sub in subs:\n        new_subs = split_subtitle(\n            sub=sub, target_chars=target_chars, start_from_index=last_index, method=method)\n        last_index = new_subs[-1].index\n        adjusted_subs.extend(new_subs)\n\n    # Write the result to a new file\n    write_srt(filepath=output_srt_path, subs=adjusted_subs)\n\n\ndef split_greedy(sentence: str, target_chars: int) -> List[srt.Subtitle]:\n    \"\"\"Split subtitles into chunks of target_chars length as soon as possible.\n    \"\"\"\n\n    text_chunks = []\n    current_chunk = ''\n    words = sentence.split()\n    for word in words:\n        if len(current_chunk) + len(word) + 1 > target_chars:\n            text_chunks.append(current_chunk.strip())\n            current_chunk = word + ' '\n        else:\n            current_chunk += word + ' '\n    if current_chunk:\n        text_chunks.append(current_chunk.strip())\n\n    return text_chunks\n\n\ndef split_at_half(sentence, target_chars):\n    \"\"\"Try to split subtitles into similar line lengths takign commas into account.\"\"\"\n\n    if len(sentence) <= target_chars or ' ' not in sentence:\n        return [sentence]\n\n    # find the central space\n    center = len(sentence) // 2\n    space_indices = []\n    for ix, char in enumerate(sentence):\n        if char == ' ':\n            distance_to_center = abs(ix-center)\n            if distance_to_center < target_chars / 4 and ix > 0 and sentence[ix-1] == ',':\n                # boost splitting on commas that are not exacly in the middle, but close to\n                distance_to_center /= 10\n\n            space_indices.append((ix, distance_to_center))\n\n    closest_space_to_center = sorted(space_indices, key=lambda x: x[1])[0][0]\n\n    # recursively call this function until the length is bellow limit\n    left = sentence[:closest_space_to_center]\n    right = sentence[closest_space_to_center+1:]\n    return split_at_half(left, target_chars) + split_at_half(right, target_chars)\n\n\ndef split_by_punctuation(sentence: str, target_chars: int) -> List[str]:\n    \"\"\"Split subtitles into chunks of target_chars length by punctuation.\"\"\"\n\n    if len(sentence) <= target_chars:\n        return [sentence]\n\n    # use regex to split the sentence by punctuation\n    chunks = re.split(r'([.,!?]+[\\'\"”’]*)', sentence)\n    normalized_chunks = []\n    for chunk in chunks:\n        # strip whitespace\n        chunk = chunk.strip()\n\n        # if this chunk is an empty one, skip it\n        if not chunk:\n            continue\n\n        if len(chunk) > target_chars:\n            normalized_chunks.extend(split_greedy(chunk, target_chars))\n            continue\n\n        if normalized_chunks:\n            if re.fullmatch(r\"[.,!?]+[\\'\\\"”’]*\", chunk):\n                # add pucturation to the last chunk\n                chunk = normalized_chunks.pop() + chunk\n            elif len(chunk) + len(normalized_chunks[-1]) <= target_chars:\n                # add this chunk to the last one since they still under the limit allowed\n                chunk = normalized_chunks.pop() + ' ' + chunk\n\n        normalized_chunks.append(chunk)\n\n    return normalized_chunks",
+        "tests/test_srt_equalizer.py": "import datetime\nimport pickle\nfrom pathlib import Path\n\nimport pytest\nimport srt\nfrom srt_equalizer.srt_equalizer import *\n\ndef test_path_validation_security():\n    \"\"\"Test path validation security measures\"\"\"\n    # Test path traversal attempts\n    with pytest.raises(ValueError):\n        validate_file_path('../../etc/passwd')\n        \n    with pytest.raises(ValueError):\n        validate_file_path('/valid/path/../../etc/passwd')\n\n    # Test non-existent file handling\n    with pytest.raises(FileNotFoundError):\n        load_srt(\"non_existent.srt\")\n    \n\n\n\ndef test_load_srt():\n    \"\"\"Test loading of an SRT file and parsing into subtitle items\"\"\"\n    subs = load_srt(\"tests/gwb.srt\")\n    assert len(subs) == 101\n\n\ndef test_load_srt_file_not_found():\n    \"\"\"Test file missing error.\"\"\"\n    with pytest.raises(Exception):\n        subs = load_srt(\"notavailable.srt\")\n\n\ndef test_split_subtitle():\n    \"\"\"Test split subtitle.\"\"\"\n    sub = srt.Subtitle(\n        index=1,\n        start=datetime.timedelta(seconds=0, milliseconds=0),\n        end=datetime.timedelta(seconds=1, milliseconds=0),\n        content=\"A string with more than 40 characters that should be split into several smaller ones.\",\n    )\n    s = split_subtitle(sub, 42)\n\n    # check that the line is split after \"characters\"\n    assert len(s[0].content) == 37\n\n    # assert that fragment two is correct\n    assert s[1].content == \"that should be split into several smaller\"\n\n    # assert that fragment two is correct\n    assert s[2].content == \"ones.\"\n\n    # check fragment timing\n    assert s[2].end == sub.end\n\n\n@pytest.mark.parametrize(\n    \"content,expected_punct_quote\",\n    [\n        ('\"Hello world!\" Zangemann exclaimed and then he kept working.', '!\"'),\n        (\"'Hello world!' Zangemann exclaimed and then he kept working.\", \"!'\"),\n        (\"“Hello world!” Zangemann exclaimed and then he kept working.\", \"!”\"),\n        (\"‘Hello world!’ Zangemann exclaimed and then he kept working.\", \"!’\"),\n    ],\n)\ndef test_split_subtitle_punctuation_keeps_quotes_with_punctuation(content, expected_punct_quote):\n    sub = srt.Subtitle(\n        index=1,\n        start=datetime.timedelta(seconds=0, milliseconds=0),\n        end=datetime.timedelta(seconds=1, milliseconds=0),\n        content=content,\n    )\n\n    s = split_subtitle(sub, 25, method=\"punctuation\")\n\n    reconstructed = \" \".join([x.content for x in s])\n    assert sub.content == reconstructed\n\n    assert any(expected_punct_quote in x.content for x in s)\n\n    closing_quotes = {'\"', \"'\", \"”\", \"’\"}\n    for prev, curr in zip(s, s[1:]):\n        assert not (prev.content.endswith((\"!\", \"?\", \".\")) and curr.content[:1] in closing_quotes)\n\n\ndef test_split_subtitle_halving():\n    \"\"\"Test split subtitle.\"\"\"\n    sub = srt.Subtitle(\n        index=1,\n        start=datetime.timedelta(seconds=0, milliseconds=0),\n        end=datetime.timedelta(seconds=1, milliseconds=0),\n        content=\"A string with more than 40 characters that should be split into several smaller ones.\",\n    )\n    s = split_subtitle(sub, 42, method=\"halving\")\n\n    reconstructed = \" \".join([x.content for x in s])\n    assert sub.content == reconstructed\n\n    assert s[0].content == \"A string with more than 40 characters that\"\n    assert s[1].content == \"should be split into several smaller ones.\"\n\n    # check fragment timing\n    assert s[1].end == sub.end\n\n\ndef test_whisper_result_to_srt():\n    \"\"\"Test conversion of whisper result timecoded subtitles to srt items.\"\"\"\n\n    # Load example whipser result from pickle\n    whisper_result = dict()\n\n    with open(\"tests/whisper_result_example.pkl\", \"rb\") as file:\n        whisper_result = pickle.load(file)\n\n    # check that fractional seconds are converted correctly\n    segments = whisper_result[\"segments\"]\n    subs = whisper_result_to_srt(segments)\n\n    assert subs[0].start == datetime.timedelta(microseconds=123000)\n    assert subs[0].end == datetime.timedelta(seconds=10, microseconds=789000)\n\n\ndef test_split_subtitle_punctuation():\n    \"\"\"Test split subtitle.\"\"\"\n    sub = srt.Subtitle(\n        index=1,\n        start=datetime.timedelta(seconds=0, milliseconds=0),\n        end=datetime.timedelta(seconds=1, milliseconds=0),\n        content=\"A string with more than 40 characters! This should be split into several, smaller ones.\",\n    )\n    s = split_subtitle(sub, 42, method=\"punctuation\")\n\n    reconstructed = \" \".join([x.content for x in s])\n    assert sub.content == reconstructed\n\n    assert s[0].content == \"A string with more than 40 characters!\"\n    assert s[1].content == \"This should be split into several,\"\n    assert s[2].content == \"smaller ones.\"\n\n    # check fragment timing\n    assert s[2].end == sub.end"
+      }
+    },
+    "head": {
+      "files": {
+        "src/__init__.py": "",
+        "src/srt_equalizer/__init__.py": "from .srt_equalizer import equalize_srt_file, load_srt, write_srt, whisper_result_to_srt, split_subtitle",
+        "src/srt_equalizer/srt_equalizer.py": "import re\nimport os\nfrom datetime import timedelta\nfrom typing import List\n\nimport srt\n\n\n\ndef validate_file_path(file_path: str, must_exist: bool = False) -> str:\n    \"\"\"Validate and normalize file paths to prevent directory traversal.\"\"\"\n    if not file_path:\n        raise ValueError(\"File path cannot be empty\")\n    \n    # Normalize path and convert to absolute\n    abs_path = os.path.abspath(os.path.normpath(file_path))\n    \n    # Security check for path traversal attempts\n    if os.path.relpath(abs_path).startswith('..'):\n        raise ValueError(f\"Invalid path traversal attempt: {file_path}\")\n    \n    if must_exist and not os.path.isfile(abs_path):\n        raise FileNotFoundError(f\"File does not exist: {abs_path}\")\n        \n    return abs_path\n\n\ndef load_srt(filepath: str) -> List[srt.Subtitle]:\n    \"\"\"Load SRT file with path validation\"\"\"\n    clean_path = validate_file_path(filepath, must_exist=True)\n    with open(clean_path, 'r') as f:\n        return list(srt.parse(f.read()))\n\n\ndef write_srt(filepath: str, subs: List[srt.Subtitle]):\n    \"\"\"Write SRT file with path validation\"\"\"\n    clean_path = validate_file_path(filepath)\n    os.makedirs(os.path.dirname(clean_path), exist_ok=True)\n    with open(clean_path, \"w\") as f:\n        f.write(srt.compose(subs))\n\n\ndef whisper_result_to_srt(segments: List[dict]) -> List[srt.Subtitle]:\n    \"\"\"Convert Whisper ASR result segments to a list of srt.Subtitle items.\"\"\"\n    subs = []\n\n    for i, segment in enumerate(segments, start=1):\n        start_time = timedelta(seconds=float(segment['start']))\n        end_time = timedelta(seconds=float(segment['end']))        \n        content = segment['text']\n        subs.append(srt.Subtitle(index=i, content=content,\n                    start=start_time, end=end_time))\n\n    return subs\n\n\ndef split_subtitle(sub: srt.Subtitle, target_chars: int = 42, start_from_index: int = 1, method: str = 'greedy') -> List[srt.Subtitle]:\n    \"\"\"If the subtitle length is > target_chars, split it into a list of subtitles within the same\n    time span. If not, return the subtitle as is. The time code is adjusted proportionally\n    to the length of the subtitle.\n\n    Args:\n        sub: A srt.Subtitle object.\n        target_chars: The max number of characters for a subtitle line.\n        start_from_index: The start index of the subtitle item.\n        method: algorithm for splitting - either \"greedy\" (default), \"halving\" or \"punctuation\".\n\n    Returns:\n        An array of one or more subtitle items.\n    \"\"\"\n\n    if len(sub.content) <= target_chars:\n        # keep this item as is, only adjust the start index if necessary.\n        sub.index = start_from_index + 1\n        return [sub]\n\n    elif method == \"greedy\":\n        text_chunks = split_greedy(sub.content, target_chars)\n    elif method == \"halving\":\n        text_chunks = split_at_half(sub.content, target_chars)\n    else:\n        assert method == \"punctuation\"\n        text_chunks = split_by_punctuation(sub.content, target_chars)\n\n    # Create a new subtitle item for each text chunk, proportional to its length.\n    split_subs = []\n    total_length = len(sub.content)\n    current_time = sub.start\n\n    for i, chunk in enumerate(text_chunks):\n        chunk_length = len(chunk)\n        chunk_duration = chunk_length / total_length * (sub.end - sub.start)\n        start_time = current_time\n\n        # set end time to original sub item end time if this is the last chunk.\n        if i == len(text_chunks) - 1:\n            end_time = sub.end\n        else:\n            end_time = current_time + chunk_duration\n\n        new_subtitle = srt.Subtitle(\n            index=start_from_index + i,\n            start=start_time,\n            end=end_time,\n            content=chunk\n        )\n        split_subs.append(new_subtitle)\n        current_time = end_time\n\n    return split_subs\n\n\ndef equalize_srt_file(srt_path: str, output_srt_path: str, target_chars: int, method='greedy'):\n    \"\"\"Load subs from an SRT file and output equalized subtitles to a new SRT file.\n    \"\"\"\n    assert method in {'greedy', 'halving', 'punctuation'}, method\n    subs = load_srt(srt_path)\n\n    adjusted_subs = []\n    last_index = 0\n\n    # Limit each subtitle to a maximum character length, splitting into\n    # multiple subtitle items if necessary.\n    for sub in subs:\n        new_subs = split_subtitle(\n            sub=sub, target_chars=target_chars, start_from_index=last_index, method=method)\n        last_index = new_subs[-1].index\n        adjusted_subs.extend(new_subs)\n\n    # Write the result to a new file\n    write_srt(filepath=output_srt_path, subs=adjusted_subs)\n\n\ndef split_greedy(sentence: str, target_chars: int) -> List[srt.Subtitle]:\n    \"\"\"Split subtitles into chunks of target_chars length as soon as possible.\n    \"\"\"\n\n    text_chunks = []\n    current_chunk = ''\n    words = sentence.split()\n    for word in words:\n        if len(current_chunk) + len(word) + 1 > target_chars:\n            text_chunks.append(current_chunk.strip())\n            current_chunk = word + ' '\n        else:\n            current_chunk += word + ' '\n    if current_chunk:\n        text_chunks.append(current_chunk.strip())\n\n    return text_chunks\n\n\ndef split_at_half(sentence, target_chars):\n    \"\"\"Try to split subtitles into similar line lengths takign commas into account.\"\"\"\n\n    if len(sentence) <= target_chars or ' ' not in sentence:\n        return [sentence]\n\n    # find the central space\n    center = len(sentence) // 2\n    space_indices = []\n    for ix, char in enumerate(sentence):\n        if char == ' ':\n            distance_to_center = abs(ix-center)\n            if distance_to_center < target_chars / 4 and ix > 0 and sentence[ix-1] == ',':\n                # boost splitting on commas that are not exacly in the middle, but close to\n                distance_to_center /= 10\n\n            space_indices.append((ix, distance_to_center))\n\n    closest_space_to_center = sorted(space_indices, key=lambda x: x[1])[0][0]\n\n    # recursively call this function until the length is bellow limit\n    left = sentence[:closest_space_to_center]\n    right = sentence[closest_space_to_center+1:]\n    return split_at_half(left, target_chars) + split_at_half(right, target_chars)\n\n\ndef split_by_punctuation(sentence: str, target_chars: int) -> List[str]:\n    \"\"\"Split subtitles into chunks of target_chars length by punctuation.\"\"\"\n\n    if len(sentence) <= target_chars:\n        return [sentence]\n\n    # use regex to split the sentence by punctuation\n    # Quote characters: ASCII '\\\" curly \"\"'' low-9 „‚ guillemets «»‹›\n    chunks = re.split(r'([.,!?]+[\\'\"\"\\u201C\\u201D\\u2018\\u2019\\u201E\\u201A\\u00AB\\u00BB\\u2039\\u203A]*)', sentence)\n    normalized_chunks = []\n    for chunk in chunks:\n        # strip whitespace\n        chunk = chunk.strip()\n\n        # if this chunk is an empty one, skip it\n        if not chunk:\n            continue\n\n        if len(chunk) > target_chars:\n            normalized_chunks.extend(split_greedy(chunk, target_chars))\n            continue\n\n        if normalized_chunks:\n            if re.fullmatch(r'[.,!?]+[\\'\"\"\\u201C\\u201D\\u2018\\u2019\\u201E\\u201A\\u00AB\\u00BB\\u2039\\u203A]*', chunk):\n                # add punctuation to the last chunk\n                chunk = normalized_chunks.pop() + chunk\n            elif len(chunk) + len(normalized_chunks[-1]) <= target_chars:\n                # add this chunk to the last one since they still under the limit allowed\n                chunk = normalized_chunks.pop() + ' ' + chunk\n\n        normalized_chunks.append(chunk)\n\n    return normalized_chunks",
+        "tests/test_srt_equalizer.py": "import datetime\nimport pickle\nfrom pathlib import Path\n\nimport pytest\nimport srt\nfrom srt_equalizer.srt_equalizer import *\n\ndef test_path_validation_security():\n    \"\"\"Test path validation security measures\"\"\"\n    # Test path traversal attempts\n    with pytest.raises(ValueError):\n        validate_file_path('../../etc/passwd')\n        \n    with pytest.raises(ValueError):\n        validate_file_path('/valid/path/../../etc/passwd')\n\n    # Test non-existent file handling\n    with pytest.raises(FileNotFoundError):\n        load_srt(\"non_existent.srt\")\n    \n\n\n\ndef test_load_srt():\n    \"\"\"Test loading of an SRT file and parsing into subtitle items\"\"\"\n    subs = load_srt(\"tests/gwb.srt\")\n    assert len(subs) == 101\n\n\ndef test_load_srt_file_not_found():\n    \"\"\"Test file missing error.\"\"\"\n    with pytest.raises(Exception):\n        subs = load_srt(\"notavailable.srt\")\n\n\ndef test_split_subtitle():\n    \"\"\"Test split subtitle.\"\"\"\n    sub = srt.Subtitle(\n        index=1,\n        start=datetime.timedelta(seconds=0, milliseconds=0),\n        end=datetime.timedelta(seconds=1, milliseconds=0),\n        content=\"A string with more than 40 characters that should be split into several smaller ones.\",\n    )\n    s = split_subtitle(sub, 42)\n\n    # check that the line is split after \"characters\"\n    assert len(s[0].content) == 37\n\n    # assert that fragment two is correct\n    assert s[1].content == \"that should be split into several smaller\"\n\n    # assert that fragment two is correct\n    assert s[2].content == \"ones.\"\n\n    # check fragment timing\n    assert s[2].end == sub.end\n\n\n@pytest.mark.parametrize(\n    \"content,expected_punct_quote\",\n    [\n        ('\"Hello world!\" Zangemann exclaimed and then he kept working.', '!\"'),\n        (\"'Hello world!' Zangemann exclaimed and then he kept working.\", \"!'\"),\n        (\"“Hello world!” Zangemann exclaimed and then he kept working.\", \"!”\"),\n        (\"‘Hello world!’ Zangemann exclaimed and then he kept working.\", \"!’\"),\n    ],\n)\ndef test_split_subtitle_punctuation_keeps_quotes_with_punctuation(content, expected_punct_quote):\n    sub = srt.Subtitle(\n        index=1,\n        start=datetime.timedelta(seconds=0, milliseconds=0),\n        end=datetime.timedelta(seconds=1, milliseconds=0),\n        content=content,\n    )\n\n    s = split_subtitle(sub, 25, method=\"punctuation\")\n\n    reconstructed = \" \".join([x.content for x in s])\n    assert sub.content == reconstructed\n\n    assert any(expected_punct_quote in x.content for x in s)\n\n    closing_quotes = {'\"', \"'\", \"”\", \"’\"}\n    for prev, curr in zip(s, s[1:]):\n        assert not (prev.content.endswith((\"!\", \"?\", \".\")) and curr.content[:1] in closing_quotes)\n\n\n@pytest.mark.parametrize(\n    \"content,expected_punct_quote,closing_quote\",\n    [\n        # French/Spanish guillemets (closing with »)\n        (\"«Bonjour le monde!» Zangemann a dit et puis il a travaillé.\", \"!»\", \"»\"),\n        # Single guillemet (closing with ›)\n        (\"‹Bonjour le monde!› Zangemann a dit et puis il a travaillé.\", \"!›\", \"›\"),\n        # German inverted guillemets (closing with «)\n        (\"»Hallo Welt!« Zangemann rief und machte sich an die Arbeit.\", \"!«\", \"«\"),\n        # German single inverted guillemet (closing with ‹)\n        (\"›Hallo Welt!‹ Zangemann rief und machte sich an die Arbeit.\", \"!‹\", \"‹\"),\n        # German low-9 double quote (closing with \")\n        ('„Hallo Welt!\" Zangemann rief und machte sich an die Arbeit.', '!\"', '\"'),\n        # German low-9 single quote (closing with ')\n        (\"‚Hallo Welt!' Zangemann rief und machte sich an die Arbeit.\", \"!'\", \"'\"),\n        # Left double curly quote used as closing (rare but possible)\n        ('«Hello world!\" Zangemann exclaimed and then he kept working.', '!\"', '\"'),\n        # Left single curly quote used as closing (rare but possible)\n        (\"‹Hello world!' Zangemann exclaimed and then he kept working.\", \"!'\", \"'\"),\n    ],\n)\ndef test_split_subtitle_punctuation_keeps_latin_quotes_with_punctuation(content, expected_punct_quote, closing_quote):\n    \"\"\"Test that punctuation splitting handles various Latin language quotation marks.\"\"\"\n    sub = srt.Subtitle(\n        index=1,\n        start=datetime.timedelta(seconds=0, milliseconds=0),\n        end=datetime.timedelta(seconds=1, milliseconds=0),\n        content=content,\n    )\n\n    s = split_subtitle(sub, 25, method=\"punctuation\")\n\n    reconstructed = \" \".join([x.content for x in s])\n    assert sub.content == reconstructed\n\n    assert any(expected_punct_quote in x.content for x in s), (\n        f\"Expected '{expected_punct_quote}' to appear in one chunk, got: {[x.content for x in s]}\"\n    )\n\n    for prev, curr in zip(s, s[1:]):\n        assert not (prev.content.endswith((\"!\", \"?\", \".\")) and curr.content.startswith(closing_quote)), (\n            f\"Split incorrectly between punctuation and closing quote: '{prev.content}' | '{curr.content}'\"\n        )\n\n\ndef test_split_subtitle_halving():\n    \"\"\"Test split subtitle.\"\"\"\n    sub = srt.Subtitle(\n        index=1,\n        start=datetime.timedelta(seconds=0, milliseconds=0),\n        end=datetime.timedelta(seconds=1, milliseconds=0),\n        content=\"A string with more than 40 characters that should be split into several smaller ones.\",\n    )\n    s = split_subtitle(sub, 42, method=\"halving\")\n\n    reconstructed = \" \".join([x.content for x in s])\n    assert sub.content == reconstructed\n\n    assert s[0].content == \"A string with more than 40 characters that\"\n    assert s[1].content == \"should be split into several smaller ones.\"\n\n    # check fragment timing\n    assert s[1].end == sub.end\n\n\ndef test_whisper_result_to_srt():\n    \"\"\"Test conversion of whisper result timecoded subtitles to srt items.\"\"\"\n\n    # Load example whipser result from pickle\n    whisper_result = dict()\n\n    with open(\"tests/whisper_result_example.pkl\", \"rb\") as file:\n        whisper_result = pickle.load(file)\n\n    # check that fractional seconds are converted correctly\n    segments = whisper_result[\"segments\"]\n    subs = whisper_result_to_srt(segments)\n\n    assert subs[0].start == datetime.timedelta(microseconds=123000)\n    assert subs[0].end == datetime.timedelta(seconds=10, microseconds=789000)\n\n\ndef test_split_subtitle_punctuation():\n    \"\"\"Test split subtitle.\"\"\"\n    sub = srt.Subtitle(\n        index=1,\n        start=datetime.timedelta(seconds=0, milliseconds=0),\n        end=datetime.timedelta(seconds=1, milliseconds=0),\n        content=\"A string with more than 40 characters! This should be split into several, smaller ones.\",\n    )\n    s = split_subtitle(sub, 42, method=\"punctuation\")\n\n    reconstructed = \" \".join([x.content for x in s])\n    assert sub.content == reconstructed\n\n    assert s[0].content == \"A string with more than 40 characters!\"\n    assert s[1].content == \"This should be split into several,\"\n    assert s[2].content == \"smaller ones.\"\n\n    # check fragment timing\n    assert s[2].end == sub.end"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "peterk/srt_equalizer",
+  "repository_url": "https://github.com/peterk/srt_equalizer",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[tool.poetry]\nname = \"srt_equalizer\"\nversion = \"0.1.11\"\ndescription = \"Transform subtitle line lengths, splitting into multiple subtitle fragments if necessary. \"\nauthors = [\"Peter Krantz\"]\nlicense = \"MIT\"\nreadme = \"README.md\"\nrepository = \"https://github.com/peterk/srt_equalizer\"\n\n[tool.poetry.dependencies]\npython = \"^3.8\"\nsrt = \"^3.5.3\"\n\n[tool.poetry.dev-dependencies]\n\n[tool.poetry.group.dev.dependencies]\npytest = \">=7.2.2,<9.0.0\"\n\n[build-system]\nrequires = [\"poetry-core>=1.0.0\"]\nbuild-backend = \"poetry.core.masonry.api\""
+    },
+    "head": {
+      "pyproject.toml": "[tool.poetry]\nname = \"srt_equalizer\"\nversion = \"0.1.12\"\ndescription = \"Transform subtitle line lengths, splitting into multiple subtitle fragments if necessary. \"\nauthors = [\"Peter Krantz\"]\nlicense = \"MIT\"\nreadme = \"README.md\"\nrepository = \"https://github.com/peterk/srt_equalizer\"\n\n[tool.poetry.dependencies]\npython = \"^3.8\"\nsrt = \"^3.5.3\"\n\n[tool.poetry.dev-dependencies]\n\n[tool.poetry.group.dev.dependencies]\npytest = \">=7.2.2,<9.0.0\"\n\n[build-system]\nrequires = [\"poetry-core>=1.0.0\"]\nbuild-backend = \"poetry.core.masonry.api\""
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA2ODQ1MDQ4ZjQwOTNkODIxYjEwN2JmNmYwMDg3MTI5MjRjMjQyZjlhCnBhcmVudCAwNTQzYTkyZWIxZjFiODA2OTkyNTYzOGVhMTRjODYxODk1ZTY1NjI1CmF1dGhvciBwZXRlcmsgPHBldGVyQHBldGVya3JhbnR6LnNlPiAxNzY4MDU1Mjc4ICswMTAwCmNvbW1pdHRlciBwZXRlcmsgPHBldGVyQHBldGVya3JhbnR6LnNlPiAxNzY4MDU1NTI5ICswMTAwCgpWZXJzaW9uIG51bWJlcmluZwo=",
+      "receipt": {
+        "commit": {
+          "message": "Version numbering\n",
+          "parents": [
+            {
+              "sha": "0543a92eb1f1b8069925638ea14c861895e65625"
+            }
+          ],
+          "sha": "c72df6bf2933c844d721bd632ff49f152bd27d33",
+          "tree": {
+            "sha": "6845048f4093d821b107bf6f008712924c242f9a"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "4e25294c26f5629b7de86b5dad9228171c40dfefe4ddd8c276e01e48612a6e3f",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2023 Peter Krantz\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "src/srt_equalizer/__init__.py": "abc5daa196c050cf92f645ae1a68c553f1346a86568261ff0fcf6477afc5475f",
+          "src/srt_equalizer/srt_equalizer.py": "c06de0a71a675bec632ab4713d8fd92493323a45f9520bf4a44e21bf79751d02",
+          "tests/test_srt_equalizer.py": "a7fae200397862254db3c54a2b8b0641ef4c0d57635283a1979545586a160e69"
+        },
+        "tree": {
+          "sha": "6845048f4093d821b107bf6f008712924c242f9a",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "ae8d5c20c10b29d9e88c0af2d77b5a35360851c0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yml",
+              "sha": "9d866e3928a81142451447d87067c240cbe54ae6",
+              "size": 525,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "d494499a8842ef620cc9ef619eeab5b8bf42e33f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/scorecard.yml",
+              "sha": "f02177b218a9f8f64b01ccaa9fc726f5451ce011",
+              "size": 3428,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "1774af1373d032a378d6ebc4cd351dac1374e831",
+              "size": 1809,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "d9d5daa966f1b0e1b5993e208a3e85ac17451367",
+              "size": 641,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "4d48e47326aafa0a0560d89071ae57541b20218e",
+              "size": 1069,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "cbe8181cf8b51fe40bfaed63a32b0e951e6b0c13",
+              "size": 3866,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "SECURITY.md",
+              "sha": "df36904a739f165531ef65aed027bb94a7593e2c",
+              "size": 544,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "7bf043f637b855c9eba61927e694c9f29e3b6eb5",
+              "size": 4000,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "b7fca5a7fed8e3236e758a1636de97c87362b8bc",
+              "size": 528,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "1791a8f7eeebaa4ca6f8cd1cf0a5dc0f8cdcc1ba",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/srt_equalizer",
+              "sha": "a1316b591f1403adc765f4fc20ee3c0fc1fb7828",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/srt_equalizer/__init__.py",
+              "sha": "c7a3bd84343ea4e67f52b20bfb01585587474559",
+              "size": 104,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/srt_equalizer/srt_equalizer.py",
+              "sha": "823999af2342ede538896c199a379d232b5b146c",
+              "size": 7351,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "206b6b3a4da91051e8cb6809e448209339f6a732",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/gwb.srt",
+              "sha": "6428a238c112463a3593b83849e875aab5c24136",
+              "size": 13749,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_srt_equalizer.py",
+              "sha": "db24f2756bd957fbd77883d39cab9f64f006a6cc",
+              "size": 4677,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/whisper_result_example.pkl",
+              "sha": "bcf420894d4f159ef2620768c26ed21a7407922b",
+              "size": 1195,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA5YmExNWYwNzcxNGNmN2QxYjdkYjVmMzQ3YmJmMDE1NWQyOGQ3ZmViCnBhcmVudCBjNzJkZjZiZjI5MzNjODQ0ZDcyMWJkNjMyZmY0OWYxNTJiZDI3ZDMzCnBhcmVudCAyNDI2ZTgwMjQ5NDVlMjRlYmFmMmY3MGJiZjU3YTUwOTgzZTVjZWU0CmF1dGhvciBQZXRlciBLcmFudHogPHBldGVyQHBldGVya3JhbnR6LnNlPiAxNzY4MTQ0MzU3ICswMTAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTc2ODE0NDM1NyArMDEwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogd3NGY0JBQUJDQUFRQlFKcFk3M2xDUkMxYVE3dXU1VWhsQUFBZ09nUUFEYUIrbzg2b3FLanhqVno5Z2Q0T1JkZgogc1VONklRMWlVYmNHcDJobHNzMHB5M3BvV1Z0K0tEVkVqdTZsaFBsUE5kWlNMTFNNQVd6U3hWUzFXcVI1WVZjWQogTFBXVVpJMjJOZllrTi9vRVNsN0Jla0JMdnhJeEppM3hteXVOaEs0NXpkMWRaNDVucnRLclMxUGVZcSszdlNtMAogeEh1MlhCQ0UraFhhS2Z0ZVVqTTY3RVJnQzV6QUpSQnNPUGJwUmtQM0NzZ2x0QUZneU84ODB2S0w1Y3VjTjNTdwogVHIzd2ZnSFJoMXJzTDlvWUpwYUZJNWk1cFRoSklMK0RXZ1ZJNnF6cDM3RjJ3emRnUCtadzRmaGJwQjNVZjBrVAogZmxOODBRODFvL2d6dm1WVXlOcU9EM1grMDdEK2NDTk9XMCtkQWI2VkVtdG5PZzErbFpUVUZXdG9HNnNmTWczKwogYVQvUzFEYzdqRHR4WVpNRGNlckZyUHhvbGlNVTYzT2lhRktKNEsyYjNxM2g1Y3czQ2JjRWFZbnNidytDcDR6QwogUGxPN09vQWluWFBha1FjWU5Ya0pTL21DZTBhVHh2RTNxNmRTcHhyWEFLQk5NYllSazFrTXR2KzF6ZWE3THN6QQogMFkzZTBqYUc3bXlUTFdVdGx0TnQyOUFuNWdLYVlFK1c3akhreDRHOEkrREJWVFlsbTZjNWtZbmQ1WDJqNTF6ZQogRG9hR21hTXRjQTd1M21YSzhGSXZBajQyT2VjZVpXYUtJRGN0clBGTndhUk5BYVBrVlYzZm8ySVEwTVFaWDVRcAogcE1WWWUxc2diWTJLRjdud2k5d01yOEJFcjRlMEIwdkNMektHQTdGZ2pJUXU2T1RQL1FHRHJDRHNrQVpwc1ZIeQogcUtsTUFHaDFLNVpBaWVGVThpemMKID1XKzVQCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKTWVyZ2UgcHVsbCByZXF1ZXN0ICMyMyBmcm9tIHBldGVyay9hZGRpdGlvbmFsX3F1b3RhdGlvbgoKU3VwcG9ydCBmb3IgbW9yZSBxdW90YXRpb24gbWFya3MuIEZpeGVzICMyMg==",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #23 from peterk/additional_quotation\n\nSupport for more quotation marks. Fixes #22",
+          "parents": [
+            {
+              "sha": "c72df6bf2933c844d721bd632ff49f152bd27d33"
+            },
+            {
+              "sha": "2426e8024945e24ebaf2f70bbf57a50983e5cee4"
+            }
+          ],
+          "sha": "403c7e916447059c9b7972b9d3b51adcfc4700a5",
+          "tree": {
+            "sha": "9ba15f07714cf7d1b7db5f347bbf0155d28d7feb"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "4e25294c26f5629b7de86b5dad9228171c40dfefe4ddd8c276e01e48612a6e3f",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2023 Peter Krantz\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "src/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "src/srt_equalizer/__init__.py": "abc5daa196c050cf92f645ae1a68c553f1346a86568261ff0fcf6477afc5475f",
+          "src/srt_equalizer/srt_equalizer.py": "b9dae3ed5a701ea6abd5877133573960fb7bd054ca8eb9e409f0bebe49fd5024",
+          "tests/test_srt_equalizer.py": "1cc76a640ee1818f2ef79d6c9907cc12283fcd987b82641b9262ec1be19493bb"
+        },
+        "tree": {
+          "sha": "9ba15f07714cf7d1b7db5f347bbf0155d28d7feb",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "ae8d5c20c10b29d9e88c0af2d77b5a35360851c0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yml",
+              "sha": "9d866e3928a81142451447d87067c240cbe54ae6",
+              "size": 525,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "d494499a8842ef620cc9ef619eeab5b8bf42e33f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/scorecard.yml",
+              "sha": "f02177b218a9f8f64b01ccaa9fc726f5451ce011",
+              "size": 3428,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "1774af1373d032a378d6ebc4cd351dac1374e831",
+              "size": 1809,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "839ef8f4d8da6cc56d52f8882de117c66d1fb0be",
+              "size": 776,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "4d48e47326aafa0a0560d89071ae57541b20218e",
+              "size": 1069,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "7b4b0c09674f0877522ba06bdb334f535fd19a47",
+              "size": 4645,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "SECURITY.md",
+              "sha": "df36904a739f165531ef65aed027bb94a7593e2c",
+              "size": 544,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "7bf043f637b855c9eba61927e694c9f29e3b6eb5",
+              "size": 4000,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "9cb0f0092c1de7201e258e1280508f5916249766",
+              "size": 528,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "5ccfad1280ea5c1b360a1d0cbff13d571992be87",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/srt_equalizer",
+              "sha": "17ad0db57e3bfae35a19e768e2a49395f55ab9d7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/srt_equalizer/__init__.py",
+              "sha": "c7a3bd84343ea4e67f52b20bfb01585587474559",
+              "size": 104,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/srt_equalizer/srt_equalizer.py",
+              "sha": "4ae16ebdf0789865c7fce220da776fc3517b6148",
+              "size": 7540,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "7eab9e2eecbde6a5ad5f867aad4193768af13195",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/gwb.srt",
+              "sha": "6428a238c112463a3593b83849e875aab5c24136",
+              "size": 13749,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_srt_equalizer.py",
+              "sha": "57637b5aea68c92112c05d4ec0fce4ba64c82c94",
+              "size": 6922,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/whisper_result_example.pkl",
+              "sha": "bcf420894d4f159ef2620768c26ed21a7407922b",
+              "size": 1195,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

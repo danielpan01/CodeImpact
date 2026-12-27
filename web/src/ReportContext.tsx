@@ -1,14 +1,35 @@
 import type { Report } from "./types";
+import { useMemo } from "react";
+import { coverage } from "./investigation";
+import { categories, type Category, explanationCategory } from "./test-review";
+import type { ReviewDecisions } from "./review-plan";
 import { Icon } from "./Icon";
 export type ReportOrigin =
   { kind: "file"; name: string } | { kind: "demo" | "snapshots" | "github" };
 export function ReportContext({
   report,
   origin,
+  decisions,
+  onFilter,
 }: {
   report: Report;
   origin: ReportOrigin;
+  decisions: ReviewDecisions | null;
+  onFilter: (category: Category) => void;
 }) {
+  const info = useMemo(() => coverage(report), [report]);
+  const counts = useMemo(() => {
+    const result = new Map<Category, number>();
+    for (const r of report.recommendations) {
+      const c = explanationCategory(r.reason);
+      result.set(c, (result.get(c) ?? 0) + 1);
+    }
+    return result;
+  }, [report]);
+  const reviewed = Object.values(decisions ?? {}).filter(
+    (d) => d === "reviewed",
+  ).length;
+  const total = report.recommendations.length;
   return (
     <>
       <section className="report-context" aria-label="Report context">
@@ -67,49 +88,74 @@ export function ReportContext({
           </details>
         </section>
       )}
-      <section className="metrics" aria-label="Analysis summary">
+      <section className="review-overview" aria-label="Analysis summary">
         <div>
-          <Icon name="code" />
-          <strong>
-            {
-              report.nodes.filter(
-                (n) => n.kind !== "module" && report.changed.includes(n.id),
-              ).length
-            }
-          </strong>
+          <strong>{total}</strong>
           <span>
-            Changed symbols<small>excluding modules</small>
+            Recommended<small>of {info.discovered} discovered</small>
           </span>
         </div>
         <div>
-          <Icon name="branch" />
-          <strong>{report.stats.impacted}</strong>
+          <strong>{info.files}</strong>
           <span>
-            Potentially affected<small>symbols + modules</small>
-          </span>
-        </div>
-        <div>
-          <Icon name="tests" />
-          <strong>{report.recommendations.length}</strong>
-          <span>
-            Tests to prioritize<small>with traceable evidence</small>
-          </span>
-        </div>
-        <div>
-          <Icon name="clock" />
-          <strong>
-            {report.stats.elapsed_ms}
-            <small>ms</small>
-          </strong>
-          <span>
-            Analysis time
+            Changed {info.files === 1 ? "file" : "files"}
             <small>
-              {origin.kind === "file"
-                ? "recorded in report"
-                : "measured this request"}
+              {info.definitions} edited{" "}
+              {info.definitions === 1 ? "definition" : "definitions"}
             </small>
           </span>
         </div>
+        <div className="review-work">
+          {total ? (
+            <>
+              <strong>
+                {reviewed}/{total}
+              </strong>
+              <span>
+                Reviewed<small>{total - reviewed} remaining</small>
+              </span>
+            </>
+          ) : (
+            <span>
+              Manual review<small>No ranked tests</small>
+            </span>
+          )}
+        </div>
+        <details>
+          <summary>Analysis details</summary>
+          <div>
+            <p>
+              {info.reason} {report.stats.impacted} potentially affected symbols
+              including modules. {report.stats.elapsed_ms} ms{" "}
+              {origin.kind === "file"
+                ? "recorded in report"
+                : "measured this request"}
+              .
+            </p>
+            <p>
+              {report.warnings.length} analysis notes · {info.unparsed} files
+              with parsing errors. Static discovery can miss generated or
+              inherited tests. Run the full suite.
+            </p>
+            {!!counts.size && (
+              <div
+                className="overview-filters"
+                role="group"
+                aria-label="Filter the current queue by explanation"
+              >
+                {Array.from(counts, ([key, n]) => (
+                  <button
+                    key={key}
+                    className="secondary"
+                    onClick={() => onFilter(key)}
+                  >
+                    {categories[key]} · {n}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </details>
       </section>
     </>
   );

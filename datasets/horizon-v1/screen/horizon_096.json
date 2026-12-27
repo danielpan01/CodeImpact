@@ -1,0 +1,919 @@
+{
+  "change_url": "https://github.com/abilian/flask-vite/commit/7fc49f64f448e536ba2d7916409966575ee870df",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_flask_vite.py::test_cli",
+        "tests/test_flask_vite.py::test_extension",
+        "tests/test_flask_vite.py::test_npm",
+        "tests/test_flask_vite.py::test_npm_alt_path",
+        "tests/test_flask_vite.py::test_vite_and_flask_host_mismatch",
+        "tests/test_flask_vite.py::test_vite_auto_inject",
+        "tests/test_flask_vite.py::test_vite_auto_inject_explicit_host",
+        "tests/test_flask_vite.py::test_vite_auto_inject_match_request_host",
+        "tests/test_flask_vite.py::test_vite_builds_static_tags_correctly_with_custom_folder_path",
+        "tests/test_flask_vite.py::test_vite_conflicting_vite_routes_host_configuration",
+        "tests/test_flask_vite.py::test_vite_host_variables_rejected",
+        "tests/test_flask_vite.py::test_vite_serves_assets_from_explicit_host"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 12,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_flask_vite.py::test_cli",
+        "tests/test_flask_vite.py::test_extension",
+        "tests/test_flask_vite.py::test_npm",
+        "tests/test_flask_vite.py::test_npm_alt_path",
+        "tests/test_flask_vite.py::test_vite_and_flask_host_mismatch",
+        "tests/test_flask_vite.py::test_vite_auto_inject",
+        "tests/test_flask_vite.py::test_vite_auto_inject_explicit_host",
+        "tests/test_flask_vite.py::test_vite_auto_inject_match_request_host",
+        "tests/test_flask_vite.py::test_vite_builds_static_tags_correctly_with_custom_folder_path",
+        "tests/test_flask_vite.py::test_vite_conflicting_vite_routes_host_configuration",
+        "tests/test_flask_vite.py::test_vite_host_variables_rejected",
+        "tests/test_flask_vite.py::test_vite_serves_assets_from_explicit_host"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 12,
+      "unparseable_files": []
+    }
+  },
+  "id": "horizon_096",
+  "inputs": {
+    "base": {
+      "files": {
+        "demo/app.py": "# Demo Flask app that render the \"templates/home.j2\" template on \"/\".\n\nfrom flask import Flask, render_template\n\nfrom flask_vite import Vite\n\napp = Flask(__name__)\nvite = Vite(app)\n\n\n@app.route(\"/\")\ndef home():\n    return render_template(\"home.j2\")\n",
+        "src/__init__.py": "",
+        "src/flask_vite/__init__.py": "# Copyright (c) 2022-2024, Abilian SAS\n#\n# SPDX-License-Identifier: MIT\n\nfrom __future__ import annotations\n\nfrom .extension import Vite\n\n__all__ = [\"Vite\"]\n",
+        "src/flask_vite/cli.py": "# Copyright (c) 2022-2024, Abilian SAS\n#\n# SPDX-License-Identifier: MIT\n\"\"\"Console script for flask_vite.\"\"\"\n\nfrom __future__ import annotations\n\nimport shutil\nimport sys\nfrom pathlib import Path\n\nimport click\nfrom click import secho\nfrom flask import current_app\nfrom flask.cli import with_appcontext\n\n\n@click.group()\ndef vite():\n    \"\"\"Perform Vite operations.\"\"\"\n\n\ncommand = vite.command\n\n\n@command()\n@with_appcontext\ndef init():\n    \"\"\"Init the vite/ directory (if it doesn't exist)\"\"\"\n    vite_folder_path = current_app.extensions[\"vite\"].vite_folder_path\n    source_dir = Path(__file__).parent / \"starter\"\n    dest_dir = Path(vite_folder_path)\n    if dest_dir.exists():\n        secho(f\"Target directory '{dest_dir}' exists, aborting.\", fg=\"red\")\n        sys.exit(1)\n\n    shutil.copytree(source_dir, dest_dir)\n    secho(\n        f\"Vite source directory and starter content installed in '{dest_dir}'.\",\n        fg=\"green\",\n    )\n\n\n@command()\n@with_appcontext\ndef install():\n    \"\"\"Install the dependencies using npm.\"\"\"\n    npm = current_app.extensions[\"vite\"].npm\n    npm.run(\"install\")\n\n\n@command()\n@with_appcontext\ndef build():\n    \"\"\"Build the Vite assets.\"\"\"\n    npm = current_app.extensions[\"vite\"].npm\n    npm.run(\"run\", \"build\")\n\n\n@command()\n@with_appcontext\ndef start():\n    \"\"\"Start watching source changes for dev.\"\"\"\n    npm = current_app.extensions[\"vite\"].npm\n    npm.run(\"run\", \"dev\")\n\n\n@command()\n@with_appcontext\ndef check_updates():\n    \"\"\"Check outdated Vite dependencies.\"\"\"\n    npm = current_app.extensions[\"vite\"].npm\n    npm.run(\"outdated\")\n\n\n@command()\n@with_appcontext\ndef update():\n    \"\"\"Update Vite and its dependencies, if needed.\"\"\"\n    npm = current_app.extensions[\"vite\"].npm\n    npm.run(\"update\")\n",
+        "src/flask_vite/extension.py": "# Copyright (c) 2022-2024, Abilian SAS\n#\n# SPDX-License-Identifier: MIT\n\"\"\"Main module.\"\"\"\n\nfrom __future__ import annotations\n\nimport os\nfrom http.client import OK\nfrom pathlib import Path\n\nfrom flask import Flask, Response, request, send_from_directory\n\nfrom .npm import NPM\nfrom .tags import make_tag\n\nONE_YEAR = 60 * 60 * 24 * 365\nVITE_ROUTES_HOST_WILDCARD_VARIABLE = \"<vite_routes_host>\"\n\n\nclass ViteError(ValueError):\n    pass\n\n\nclass Vite:\n    app: Flask | None = None\n    npm: NPM | None = None\n    vite_folder_path: str = \"vite\"\n\n    def __init__(self, app: Flask | None = None, vite_routes_host: str | None = None):\n        self.app = app\n        self.vite_routes_host = vite_routes_host\n\n        if app is not None:\n            self.init_app(app, vite_routes_host=vite_routes_host)\n\n    def init_app(self, app: Flask, vite_routes_host: str | None = None):\n        if \"vite\" in app.extensions:\n            raise ViteError(\"This extension is already registered on this Flask app.\")\n\n        self._validate_and_configure_vite_routes_host(app, vite_routes_host)\n\n        app.extensions[\"vite\"] = self\n\n        config = app.config\n\n        vite_folder_path = config.get(\"VITE_FOLDER_PATH\", \"vite\")\n        self.vite_folder_path = vite_folder_path\n\n        if config.get(\"VITE_AUTO_INSERT\", False):\n            app.after_request(self.after_request)\n\n        npm_bin_path = config.get(\"VITE_NPM_BIN_PATH\", \"npm\")\n        self.npm = NPM(cwd=str(self._get_root()), npm_bin_path=npm_bin_path)\n\n        app.route(\n            \"/_vite/<path:filename>\", endpoint=\"vite.static\", host=self.vite_routes_host\n        )(self.vite_static)\n        app.template_global(\"vite_tags\")(make_tag)\n\n    def _validate_and_configure_vite_routes_host(\n        self, app, vite_routes_host: str | None\n    ) -> None:\n        if (\n            vite_routes_host\n            and self.vite_routes_host\n            and vite_routes_host != self.vite_routes_host\n        ):\n            raise ViteError(\n                \"`vite_routes_host` has been configured differently in two places; use either \"\n                \"`Vite(vite_routes_host=...)` or `Vite().init_app(vite_routes_host=...)`, not both.\"\n            )\n\n        vite_routes_host = vite_routes_host or self.vite_routes_host\n        if vite_routes_host:\n            if not app.url_map.host_matching:\n                raise ViteError(\n                    \"`vite_routes_host` should only be set if your Flask app is using `host_matching`.\"\n                )\n\n            if vite_routes_host.strip() == \"*\":\n                vite_routes_host = VITE_ROUTES_HOST_WILDCARD_VARIABLE\n\n            elif \"<\" in vite_routes_host and \">\" in vite_routes_host:\n                raise ViteError(\n                    \"`vite_routes_host` must either be a host name with no variables, to serve all \"\n                    \"vite assets from a single host, or the wildcard value `*` to serve from the same host as the \"\n                    \"current request.\"\n                )\n\n            @app.url_defaults\n            def inject_vite_routes_host_if_required(endpoint, values) -> None:\n                if app.url_map.is_endpoint_expecting(endpoint, \"vite_routes_host\"):\n                    values.setdefault(\"vite_routes_host\", request.host)\n\n        self.vite_routes_host = vite_routes_host\n\n    def after_request(self, response: Response):\n        if response.status_code != OK:\n            return response\n\n        mimetype = response.mimetype or \"\"\n        if not mimetype.startswith(\"text/html\"):\n            return response\n\n        if not isinstance(response.response, list):\n            return response\n\n        body = b\"\".join(response.response).decode()\n        tag = make_tag()\n        body = body.replace(\"</head>\", f\"{tag}\\n</head>\")\n        response.response = [body.encode(\"utf8\")]\n        response.content_length = len(response.response[0])\n        return response\n\n    def vite_static(\n        self,\n        filename,\n        vite_routes_host: str | None = None,  # noqa: ARG002\n    ):\n        dist = str(self._get_root() / \"dist\" / \"assets\")\n        return send_from_directory(dist, filename, max_age=ONE_YEAR)\n\n    def _get_root(self) -> Path:\n        return Path(os.getcwd()) / self.vite_folder_path\n",
+        "src/flask_vite/npm.py": "# Copyright (c) 2022-2024, Abilian SAS\n#\n# SPDX-License-Identifier: MIT\n\nfrom __future__ import annotations\n\nimport subprocess\nfrom dataclasses import dataclass\nfrom textwrap import dedent\n\n# Assume npm is in the path for now.\nNPM_BIN_PATH = \"npm\"\n\n\nclass NPMError(Exception):\n    pass\n\n\n@dataclass\nclass NPM:\n    cwd: str = \"\"\n    npm_bin_path: str = NPM_BIN_PATH\n\n    def run(self, *args):\n        try:\n            _args = [self.npm_bin_path, *list(args)]\n            subprocess.run(_args, cwd=self.cwd, check=True)\n        except OSError as e:\n            if e.filename == self.npm_bin_path:\n                msg = \"\"\"\n                It looks like node.js and/or npm is not installed or cannot be found.\n                Visit https://nodejs.org to download and install node.js for your system.\n                \"\"\"\n            elif e.filename == self.cwd:\n                msg = f\"\"\"\n                It looks like the current working directory for vite is not correct.\n                cwd: {self.cwd}\n                \"\"\"\n            else:\n                msg = f\"\"\"\n                An error occurred while running npm.\n                cwd: {self.cwd}\n                npm_bin_path: {self.npm_bin_path}\n                \"\"\"\n\n            raise NPMError(dedent(msg))\n",
+        "src/flask_vite/tags.py": "# Copyright (c) 2022-2024, Abilian SAS\n#\n# SPDX-License-Identifier: MIT\n\nfrom __future__ import annotations\n\nimport glob\nfrom pathlib import Path\nfrom textwrap import dedent\n\nfrom flask import current_app, url_for\nfrom markupsafe import Markup\n\n\ndef make_tag(*, static: bool = False):\n    if static or not current_app.debug:\n        tag = make_static_tag()\n    else:\n        tag = make_debug_tag()\n    return Markup(tag)\n\n\ndef make_static_tag():\n    vite_folder_path = current_app.extensions[\"vite\"].vite_folder_path\n    js_file = Path(glob.glob(f\"{vite_folder_path}/dist/assets/*.js\")[0]).name\n    css_file = Path(glob.glob(f\"{vite_folder_path}/dist/assets/*.css\")[0]).name\n\n    js_file_url = url_for(\"vite.static\", filename=js_file)\n    css_file_url = url_for(\"vite.static\", filename=css_file)\n\n    return dedent(\n        f\"\"\"\n            <!-- FLASK_VITE_HEADER -->\n            <script type=\"module\" src=\"{js_file_url}\"></script>\n            <link rel=\"stylesheet\" href=\"{css_file_url}\"></link>\n        \"\"\"\n    ).strip()\n\n\ndef make_debug_tag():\n    return dedent(\n        \"\"\"\n            <!-- FLASK_VITE_HEADER -->\n            <script type=\"module\" src=\"http://localhost:3000/@vite/client\"></script>\n            <script type=\"module\" src=\"http://localhost:3000/main.js\"></script>\n        \"\"\"\n    ).strip()\n",
+        "tests/__init__.py": "# Copyright (c) 2022-2024, Abilian SAS\n#\n# SPDX-License-Identifier: MIT\n\n\"\"\"Unit test package for flask_vite.\"\"\"\n",
+        "tests/conftest.py": "",
+        "tests/test_flask_vite.py": "# Copyright (c) 2022-2024, Abilian SAS\n#\n# SPDX-License-Identifier: MIT\n\n\"\"\"Tests for `flask_vite` package.\"\"\"\nfrom pathlib import Path\n\nimport pytest\nfrom click.testing import CliRunner\nfrom flask import Flask\nfrom werkzeug import Response\n\nfrom flask_vite import Vite, cli\nfrom flask_vite.extension import ViteError\nfrom flask_vite.npm import NPMError\nfrom flask_vite.tags import make_static_tag\n\n\ndef test_extension():\n    app = Flask(__name__)\n    vite = Vite(app)\n    assert \"vite\" in app.extensions\n    assert app.extensions[\"vite\"] == vite\n\n\ndef test_cli():\n    runner = CliRunner()\n\n    result = runner.invoke(cli.vite)\n    assert result.exit_code == 0\n    assert \"Perform Vite operations\" in result.output\n\n    help_result = runner.invoke(cli.vite, [\"--help\"])\n    assert help_result.exit_code == 0\n    assert \"--help  Show this message and exit.\" in help_result.output\n    assert \"init\" in help_result.output\n\n\ndef test_npm():\n    app = Flask(__name__)\n    vite = Vite(app)\n    npm = vite.npm\n    assert npm.npm_bin_path == \"npm\"\n\n    Path(\"vite\").mkdir(exist_ok=True)\n\n    with app.app_context():\n        npm.run(\"help\")\n\n\ndef test_npm_alt_path():\n    app = Flask(__name__)\n    app.config[\"VITE_NPM_BIN_PATH\"] = \"xxx\"\n    vite = Vite(app)\n    npm = vite.npm\n    assert npm.npm_bin_path == \"xxx\"\n\n    Path(\"vite\").mkdir(exist_ok=True)\n\n    with app.app_context():\n        with pytest.raises(NPMError):\n            npm.run()\n\n\ndef test_vite_auto_inject(mocker):\n    app = Flask(__name__)\n    app.config[\"VITE_AUTO_INSERT\"] = True\n    Vite(app)\n\n    @app.route(\"/\")\n    def index():\n        return \"<html><head></head><body>OK</body></html>\"\n\n    mocker.patch(\"glob.glob\", return_value=[\"path/to/file\"])\n    with (\n        app.test_client() as client,\n        app.app_context(),\n    ):\n        response = client.get(\"/\")\n\n        assert '<script type=\"module\" src=\"/_vite/file\">' in response.text\n        assert '<link rel=\"stylesheet\" href=\"/_vite/file\">' in response.text\n\n\ndef test_vite_and_flask_host_mismatch():\n    app = Flask(__name__, host_matching=False)\n    app.config[\"VITE_AUTO_INSERT\"] = True\n\n    with pytest.raises(ViteError) as e:\n        Vite(app, vite_routes_host=\"vite.domain.com\")\n\n    assert (\n        str(e.value)\n        == \"`vite_routes_host` should only be set if your Flask app is using `host_matching`.\"\n    )\n\n\ndef test_vite_conflicting_vite_routes_host_configuration():\n    app = Flask(__name__, host_matching=True, static_host=\"static.domain.com\")\n    app.config[\"VITE_AUTO_INSERT\"] = True\n    vite = Vite(vite_routes_host=\"vite.domain.com\")\n\n    with pytest.raises(ViteError) as e:\n        vite.init_app(app, vite_routes_host=\"*\")\n\n    assert str(e.value) == (\n        \"`vite_routes_host` has been configured differently in two places; use either \"\n        \"`Vite(vite_routes_host=...)` or `Vite().init_app(vite_routes_host=...)`, not both.\"\n    )\n\n\ndef test_vite_host_variables_rejected():\n    app = Flask(__name__, host_matching=True, static_host=\"static.domain.com\")\n    app.config[\"VITE_AUTO_INSERT\"] = True\n\n    with pytest.raises(ViteError) as e:\n        Vite(app, vite_routes_host=\"<my_host>.com\")\n\n    assert str(e.value) == (\n        \"`vite_routes_host` must either be a host name with no variables, to serve all \"\n        \"vite assets from a single host, or the wildcard value `*` to serve from the same host as the \"\n        \"current request.\"\n    )\n\n\ndef test_vite_auto_inject_explicit_host(mocker):\n    app = Flask(__name__, host_matching=True, static_host=\"static.domain.com\")\n    app.config[\"VITE_AUTO_INSERT\"] = True\n    Vite(app, vite_routes_host=\"vite.domain.com\")\n\n    @app.route(\"/\", host=\"myapp.com\")\n    def index():\n        return \"<html><head></head><body>OK</body></html>\"\n\n    mocker.patch(\"glob.glob\", return_value=[\"path/to/file\"])\n    with (\n        app.test_client() as client,\n        app.app_context(),\n    ):\n        response = client.get(\"/\", headers={\"Host\": \"myapp.com\"})\n\n        assert (\n            '<script type=\"module\" src=\"http://vite.domain.com/_vite/file\">'\n            in response.text\n        )\n        assert (\n            '<link rel=\"stylesheet\" href=\"http://vite.domain.com/_vite/file\">'\n            in response.text\n        )\n\n\ndef test_vite_auto_inject_match_request_host(mocker):\n    app = Flask(__name__, host_matching=True, static_host=\"static.domain.com\")\n    app.config[\"VITE_AUTO_INSERT\"] = True\n    Vite(app, vite_routes_host=\"*\")\n\n    @app.route(\"/\", host=\"myapp.com\")\n    def index():\n        return \"<html><head></head><body>OK</body></html>\"\n\n    mocker.patch(\"glob.glob\", return_value=[\"path/to/file\"])\n    with (\n        app.test_client() as client,\n        app.app_context(),\n    ):\n        response = client.get(\"/\", headers={\"Host\": \"myapp.com\"})\n        assert '<script type=\"module\" src=\"/_vite/file\">' in response.text\n        assert '<link rel=\"stylesheet\" href=\"/_vite/file\">' in response.text\n\n\n@pytest.mark.parametrize(\n    (\"vite_routes_host\", \"request_host\", \"expected_status_code\"),\n    [\n        (\"vite.domain.com\", \"vite.domain.com\", 200),\n        (\"vite.domain.com\", \"myapp.com\", 404),\n        (\"vite.domain.com\", \"static.domain.com\", 404),\n        (\"*\", \"vite.domain.com\", 200),\n        (\"*\", \"myapp.com\", 200),\n        (\"*\", \"static.domain.com\", 200),\n    ],\n)\ndef test_vite_serves_assets_from_explicit_host(\n    mocker, request_host, expected_status_code, vite_routes_host\n):\n    app = Flask(__name__, host_matching=True, static_host=\"static.domain.com\")\n    app.config[\"VITE_AUTO_INSERT\"] = True\n    Vite(app, vite_routes_host=vite_routes_host)\n\n    mocker.patch(\n        \"flask.helpers.werkzeug.utils.send_from_directory\",\n        return_value=Response(b\"fake-file\", mimetype=\"text/css\", status=200),\n    )\n    with (\n        app.test_client() as client,\n        app.app_context(),\n    ):\n        response = client.get(\"/_vite/some-file\", headers={\"Host\": request_host})\n        assert response.status_code == expected_status_code\n\n\n@pytest.mark.parametrize(\n    \"vite_folder_path\",\n    (None, \"vite\", \"app/vite\"),\n)\ndef test_vite_builds_static_tags_correctly_with_custom_folder_path(\n    mocker, vite_folder_path\n):\n    app = Flask(__name__)\n\n    if vite_folder_path is not None:\n        app.config[\"VITE_FOLDER_PATH\"] = vite_folder_path\n\n    app.config[\"SERVER_NAME\"] = \"localhost:5000\"\n    Vite(app)\n\n    mocker.patch(\n        \"flask_vite.tags.glob.glob\", side_effect=[(\"index.js\",), (\"index.css\",)]\n    )\n\n    with app.app_context():\n        static_tags = make_static_tag()\n        assert 'src=\"http://localhost:5000/_vite/index.js\"' in static_tags\n        assert 'href=\"http://localhost:5000/_vite/index.css\"' in static_tags\n"
+      }
+    },
+    "head": {
+      "files": {
+        "demo/app.py": "# Demo Flask app that render the \"templates/home.j2\" template on \"/\".\n\nfrom flask import Flask, render_template\n\nfrom flask_vite import Vite\n\napp = Flask(__name__)\nvite = Vite(app)\n\n\n@app.route(\"/\")\ndef home():\n    return render_template(\"home.j2\")\n",
+        "src/__init__.py": "",
+        "src/flask_vite/__init__.py": "# Copyright (c) 2022-2024, Abilian SAS\n#\n# SPDX-License-Identifier: MIT\n\nfrom __future__ import annotations\n\nfrom .extension import Vite\n\n__all__ = [\"Vite\"]\n",
+        "src/flask_vite/cli.py": "# Copyright (c) 2022-2024, Abilian SAS\n#\n# SPDX-License-Identifier: MIT\n\"\"\"Console script for flask_vite.\"\"\"\n\nfrom __future__ import annotations\n\nimport shutil\nimport sys\nfrom pathlib import Path\n\nimport click\nfrom click import secho\nfrom flask import current_app\nfrom flask.cli import with_appcontext\n\n\n@click.group()\ndef vite():\n    \"\"\"Perform Vite operations.\"\"\"\n\n\ncommand = vite.command\n\n\n@command()\n@with_appcontext\ndef init():\n    \"\"\"Init the vite/ directory (if it doesn't exist)\"\"\"\n    vite_folder_path = current_app.extensions[\"vite\"].vite_folder_path\n    source_dir = Path(__file__).parent / \"starter\"\n    dest_dir = Path(vite_folder_path)\n    if dest_dir.exists():\n        secho(f\"Target directory '{dest_dir}' exists, aborting.\", fg=\"red\")\n        sys.exit(1)\n\n    shutil.copytree(source_dir, dest_dir)\n    secho(\n        f\"Vite source directory and starter content installed in '{dest_dir}'.\",\n        fg=\"green\",\n    )\n\n\n@command()\n@with_appcontext\ndef install():\n    \"\"\"Install the dependencies using npm.\"\"\"\n    npm = current_app.extensions[\"vite\"].npm\n    npm.run(\"install\")\n\n\n@command()\n@with_appcontext\ndef build():\n    \"\"\"Build the Vite assets.\"\"\"\n    npm = current_app.extensions[\"vite\"].npm\n    npm.run(\"run\", \"build\")\n\n\n@command()\n@with_appcontext\ndef start():\n    \"\"\"Start watching source changes for dev.\"\"\"\n    npm = current_app.extensions[\"vite\"].npm\n    npm.run(\"run\", \"dev\")\n\n\n@command()\n@with_appcontext\ndef check_updates():\n    \"\"\"Check outdated Vite dependencies.\"\"\"\n    npm = current_app.extensions[\"vite\"].npm\n    npm.run(\"outdated\")\n\n\n@command()\n@with_appcontext\ndef update():\n    \"\"\"Update Vite and its dependencies, if needed.\"\"\"\n    npm = current_app.extensions[\"vite\"].npm\n    npm.run(\"update\")\n",
+        "src/flask_vite/extension.py": "# Copyright (c) 2022-2024, Abilian SAS\n#\n# SPDX-License-Identifier: MIT\n\"\"\"Main module.\"\"\"\n\nfrom __future__ import annotations\n\nimport os\nfrom http.client import OK\nfrom pathlib import Path\n\nfrom flask import Flask, Response, request, send_from_directory\n\nfrom .npm import NPM\nfrom .tags import make_tag\n\nONE_YEAR = 60 * 60 * 24 * 365\nVITE_ROUTES_HOST_WILDCARD_VARIABLE = \"<vite_routes_host>\"\n\n\nclass ViteError(ValueError):\n    pass\n\n\nclass Vite:\n    app: Flask | None = None\n    npm: NPM | None = None\n    vite_folder_path: str = \"vite\"\n\n    def __init__(self, app: Flask | None = None, vite_routes_host: str | None = None):\n        self.app = app\n        self.vite_routes_host = vite_routes_host\n\n        if app is not None:\n            self.init_app(app, vite_routes_host=vite_routes_host)\n\n    def init_app(self, app: Flask, vite_routes_host: str | None = None):\n        if \"vite\" in app.extensions:\n            raise ViteError(\"This extension is already registered on this Flask app.\")\n\n        self._validate_and_configure_vite_routes_host(app, vite_routes_host)\n\n        app.extensions[\"vite\"] = self\n\n        config = app.config\n\n        vite_folder_path = config.get(\"VITE_FOLDER_PATH\", \"vite\")\n        self.vite_folder_path = vite_folder_path\n\n        if config.get(\"VITE_AUTO_INSERT\", False):\n            app.after_request(self.after_request)\n\n        npm_bin_path = config.get(\"VITE_NPM_BIN_PATH\", \"npm\")\n        self.npm = NPM(cwd=str(self._get_root()), npm_bin_path=npm_bin_path)\n\n        app.route(\n            \"/_vite/<path:filename>\", endpoint=\"vite.static\", host=self.vite_routes_host\n        )(self.vite_static)\n        app.template_global(\"vite_tags\")(make_tag)\n\n    def _validate_and_configure_vite_routes_host(\n        self, app, vite_routes_host: str | None\n    ) -> None:\n        if (\n            vite_routes_host\n            and self.vite_routes_host\n            and vite_routes_host != self.vite_routes_host\n        ):\n            raise ViteError(\n                \"`vite_routes_host` has been configured differently in two places; use either \"\n                \"`Vite(vite_routes_host=...)` or `Vite().init_app(vite_routes_host=...)`, not both.\"\n            )\n\n        vite_routes_host = vite_routes_host or self.vite_routes_host\n        if vite_routes_host:\n            if not app.url_map.host_matching:\n                raise ViteError(\n                    \"`vite_routes_host` should only be set if your Flask app is using `host_matching`.\"\n                )\n\n            if vite_routes_host.strip() == \"*\":\n                vite_routes_host = VITE_ROUTES_HOST_WILDCARD_VARIABLE\n\n            elif \"<\" in vite_routes_host and \">\" in vite_routes_host:\n                raise ViteError(\n                    \"`vite_routes_host` must either be a host name with no variables, to serve all \"\n                    \"vite assets from a single host, or the wildcard value `*` to serve from the same host as the \"\n                    \"current request.\"\n                )\n\n            @app.url_defaults\n            def inject_vite_routes_host_if_required(endpoint, values) -> None:\n                if app.url_map.is_endpoint_expecting(endpoint, \"vite_routes_host\"):\n                    values.setdefault(\"vite_routes_host\", request.host)\n\n        self.vite_routes_host = vite_routes_host\n\n    def after_request(self, response: Response):\n        if response.status_code != OK:\n            return response\n\n        mimetype = response.mimetype or \"\"\n        if not mimetype.startswith(\"text/html\"):\n            return response\n\n        if not isinstance(response.response, list):\n            return response\n\n        body = b\"\".join(response.response).decode()\n        tag = make_tag()\n        body = body.replace(\"</head>\", f\"{tag}\\n</head>\")\n        response.response = [body.encode(\"utf8\")]\n        response.content_length = len(response.response[0])\n        return response\n\n    def vite_static(\n        self,\n        filename,\n        vite_routes_host: str | None = None,  # noqa: ARG002\n    ):\n        dist = str(self._get_root() / \"dist\" / \"assets\")\n        return send_from_directory(dist, filename, max_age=ONE_YEAR)\n\n    def _get_root(self) -> Path:\n        return Path(os.getcwd()) / self.vite_folder_path\n",
+        "src/flask_vite/npm.py": "# Copyright (c) 2022-2024, Abilian SAS\n#\n# SPDX-License-Identifier: MIT\n\nfrom __future__ import annotations\n\nimport subprocess\nfrom dataclasses import dataclass\nfrom textwrap import dedent\n\n# Assume npm is in the path for now.\nNPM_BIN_PATH = \"npm\"\n\n\nclass NPMError(Exception):\n    pass\n\n\n@dataclass\nclass NPM:\n    cwd: str = \"\"\n    npm_bin_path: str = NPM_BIN_PATH\n\n    def run(self, *args):\n        try:\n            popen_args = [self.npm_bin_path, *list(args)]\n            subprocess.run(popen_args, cwd=self.cwd, check=True)\n        except OSError as e:\n            if e.filename == self.npm_bin_path:\n                msg = \"\"\"\n                It looks like node.js and/or npm is not installed or cannot be found.\n                Visit https://nodejs.org to download and install node.js for your system.\n                \"\"\"\n            elif e.filename == self.cwd:\n                msg = f\"\"\"\n                It looks like the current working directory for vite is not correct.\n                cwd: {self.cwd}\n                \"\"\"\n            else:\n                msg = f\"\"\"\n                An error occurred while running npm.\n                cwd: {self.cwd}\n                npm_bin_path: {self.npm_bin_path}\n                \"\"\"\n\n            raise NPMError(dedent(msg))\n",
+        "src/flask_vite/tags.py": "# Copyright (c) 2022-2024, Abilian SAS\n#\n# SPDX-License-Identifier: MIT\n\nfrom __future__ import annotations\n\nimport glob\nfrom pathlib import Path\nfrom textwrap import dedent\n\nfrom flask import current_app, url_for\nfrom markupsafe import Markup\n\n\ndef make_tag(*, static: bool = False):\n    if static or not current_app.debug:\n        tag = make_static_tag()\n    else:\n        tag = make_debug_tag()\n    return Markup(tag)  # noqa: RUF035\n\n\ndef make_static_tag():\n    vite_folder_path = current_app.extensions[\"vite\"].vite_folder_path\n    js_file = Path(glob.glob(f\"{vite_folder_path}/dist/assets/*.js\")[0]).name\n    css_file = Path(glob.glob(f\"{vite_folder_path}/dist/assets/*.css\")[0]).name\n\n    js_file_url = url_for(\"vite.static\", filename=js_file)\n    css_file_url = url_for(\"vite.static\", filename=css_file)\n\n    return dedent(\n        f\"\"\"\n            <!-- FLASK_VITE_HEADER -->\n            <script type=\"module\" src=\"{js_file_url}\"></script>\n            <link rel=\"stylesheet\" href=\"{css_file_url}\"></link>\n        \"\"\"\n    ).strip()\n\n\ndef make_debug_tag():\n    return dedent(\n        \"\"\"\n            <!-- FLASK_VITE_HEADER -->\n            <script type=\"module\" src=\"http://localhost:3000/@vite/client\"></script>\n            <script type=\"module\" src=\"http://localhost:3000/main.js\"></script>\n        \"\"\"\n    ).strip()\n",
+        "tests/__init__.py": "# Copyright (c) 2022-2024, Abilian SAS\n#\n# SPDX-License-Identifier: MIT\n\n\"\"\"Unit test package for flask_vite.\"\"\"\n",
+        "tests/conftest.py": "",
+        "tests/test_flask_vite.py": "# Copyright (c) 2022-2024, Abilian SAS\n#\n# SPDX-License-Identifier: MIT\n\n\"\"\"Tests for `flask_vite` package.\"\"\"\nfrom pathlib import Path\n\nimport pytest\nfrom click.testing import CliRunner\nfrom flask import Flask\nfrom werkzeug import Response\n\nfrom flask_vite import Vite, cli\nfrom flask_vite.extension import ViteError\nfrom flask_vite.npm import NPMError\nfrom flask_vite.tags import make_static_tag\n\n\ndef test_extension():\n    app = Flask(__name__)\n    vite = Vite(app)\n    assert \"vite\" in app.extensions\n    assert app.extensions[\"vite\"] == vite\n\n\ndef test_cli():\n    runner = CliRunner()\n\n    result = runner.invoke(cli.vite)\n    assert result.exit_code == 0\n    assert \"Perform Vite operations\" in result.output\n\n    help_result = runner.invoke(cli.vite, [\"--help\"])\n    assert help_result.exit_code == 0\n    assert \"--help  Show this message and exit.\" in help_result.output\n    assert \"init\" in help_result.output\n\n\ndef test_npm():\n    app = Flask(__name__)\n    vite = Vite(app)\n    npm = vite.npm\n    assert npm.npm_bin_path == \"npm\"\n\n    Path(\"vite\").mkdir(exist_ok=True)\n\n    with app.app_context():\n        npm.run(\"help\")\n\n\ndef test_npm_alt_path():\n    app = Flask(__name__)\n    app.config[\"VITE_NPM_BIN_PATH\"] = \"xxx\"\n    vite = Vite(app)\n    npm = vite.npm\n    assert npm.npm_bin_path == \"xxx\"\n\n    Path(\"vite\").mkdir(exist_ok=True)\n\n    with app.app_context():\n        with pytest.raises(NPMError):\n            npm.run()\n\n\ndef test_vite_auto_inject(mocker):\n    app = Flask(__name__)\n    app.config[\"VITE_AUTO_INSERT\"] = True\n    Vite(app)\n\n    @app.route(\"/\")\n    def index():\n        return \"<html><head></head><body>OK</body></html>\"\n\n    mocker.patch(\"glob.glob\", return_value=[\"path/to/file\"])\n    with (\n        app.test_client() as client,\n        app.app_context(),\n    ):\n        response = client.get(\"/\")\n\n        assert '<script type=\"module\" src=\"/_vite/file\">' in response.text\n        assert '<link rel=\"stylesheet\" href=\"/_vite/file\">' in response.text\n\n\ndef test_vite_and_flask_host_mismatch():\n    app = Flask(__name__, host_matching=False)\n    app.config[\"VITE_AUTO_INSERT\"] = True\n\n    with pytest.raises(ViteError) as e:\n        Vite(app, vite_routes_host=\"vite.domain.com\")\n\n    assert (\n        str(e.value)\n        == \"`vite_routes_host` should only be set if your Flask app is using `host_matching`.\"\n    )\n\n\ndef test_vite_conflicting_vite_routes_host_configuration():\n    app = Flask(__name__, host_matching=True, static_host=\"static.domain.com\")\n    app.config[\"VITE_AUTO_INSERT\"] = True\n    vite = Vite(vite_routes_host=\"vite.domain.com\")\n\n    with pytest.raises(ViteError) as e:\n        vite.init_app(app, vite_routes_host=\"*\")\n\n    assert str(e.value) == (\n        \"`vite_routes_host` has been configured differently in two places; use either \"\n        \"`Vite(vite_routes_host=...)` or `Vite().init_app(vite_routes_host=...)`, not both.\"\n    )\n\n\ndef test_vite_host_variables_rejected():\n    app = Flask(__name__, host_matching=True, static_host=\"static.domain.com\")\n    app.config[\"VITE_AUTO_INSERT\"] = True\n\n    with pytest.raises(ViteError) as e:\n        Vite(app, vite_routes_host=\"<my_host>.com\")\n\n    assert str(e.value) == (\n        \"`vite_routes_host` must either be a host name with no variables, to serve all \"\n        \"vite assets from a single host, or the wildcard value `*` to serve from the same host as the \"\n        \"current request.\"\n    )\n\n\ndef test_vite_auto_inject_explicit_host(mocker):\n    app = Flask(__name__, host_matching=True, static_host=\"static.domain.com\")\n    app.config[\"VITE_AUTO_INSERT\"] = True\n    Vite(app, vite_routes_host=\"vite.domain.com\")\n\n    @app.route(\"/\", host=\"myapp.com\")\n    def index():\n        return \"<html><head></head><body>OK</body></html>\"\n\n    mocker.patch(\"glob.glob\", return_value=[\"path/to/file\"])\n    with (\n        app.test_client() as client,\n        app.app_context(),\n    ):\n        response = client.get(\"/\", headers={\"Host\": \"myapp.com\"})\n\n        assert (\n            '<script type=\"module\" src=\"http://vite.domain.com/_vite/file\">'\n            in response.text\n        )\n        assert (\n            '<link rel=\"stylesheet\" href=\"http://vite.domain.com/_vite/file\">'\n            in response.text\n        )\n\n\ndef test_vite_auto_inject_match_request_host(mocker):\n    app = Flask(__name__, host_matching=True, static_host=\"static.domain.com\")\n    app.config[\"VITE_AUTO_INSERT\"] = True\n    Vite(app, vite_routes_host=\"*\")\n\n    @app.route(\"/\", host=\"myapp.com\")\n    def index():\n        return \"<html><head></head><body>OK</body></html>\"\n\n    mocker.patch(\"glob.glob\", return_value=[\"path/to/file\"])\n    with (\n        app.test_client() as client,\n        app.app_context(),\n    ):\n        response = client.get(\"/\", headers={\"Host\": \"myapp.com\"})\n        assert '<script type=\"module\" src=\"/_vite/file\">' in response.text\n        assert '<link rel=\"stylesheet\" href=\"/_vite/file\">' in response.text\n\n\n@pytest.mark.parametrize(\n    (\"vite_routes_host\", \"request_host\", \"expected_status_code\"),\n    [\n        (\"vite.domain.com\", \"vite.domain.com\", 200),\n        (\"vite.domain.com\", \"myapp.com\", 404),\n        (\"vite.domain.com\", \"static.domain.com\", 404),\n        (\"*\", \"vite.domain.com\", 200),\n        (\"*\", \"myapp.com\", 200),\n        (\"*\", \"static.domain.com\", 200),\n    ],\n)\ndef test_vite_serves_assets_from_explicit_host(\n    mocker, request_host, expected_status_code, vite_routes_host\n):\n    app = Flask(__name__, host_matching=True, static_host=\"static.domain.com\")\n    app.config[\"VITE_AUTO_INSERT\"] = True\n    Vite(app, vite_routes_host=vite_routes_host)\n\n    mocker.patch(\n        \"flask.helpers.werkzeug.utils.send_from_directory\",\n        return_value=Response(b\"fake-file\", mimetype=\"text/css\", status=200),\n    )\n    with (\n        app.test_client() as client,\n        app.app_context(),\n    ):\n        response = client.get(\"/_vite/some-file\", headers={\"Host\": request_host})\n        assert response.status_code == expected_status_code\n\n\n@pytest.mark.parametrize(\n    \"vite_folder_path\",\n    (None, \"vite\", \"app/vite\"),\n)\ndef test_vite_builds_static_tags_correctly_with_custom_folder_path(\n    mocker, vite_folder_path\n):\n    app = Flask(__name__)\n\n    if vite_folder_path is not None:\n        app.config[\"VITE_FOLDER_PATH\"] = vite_folder_path\n\n    app.config[\"SERVER_NAME\"] = \"localhost:5000\"\n    Vite(app)\n\n    mocker.patch(\n        \"flask_vite.tags.glob.glob\", side_effect=[(\"index.js\",), (\"index.css\",)]\n    )\n\n    with app.app_context():\n        static_tags = make_static_tag()\n        assert 'src=\"http://localhost:5000/_vite/index.js\"' in static_tags\n        assert 'href=\"http://localhost:5000/_vite/index.css\"' in static_tags\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "abilian/flask-vite",
+  "repository_url": "https://github.com/abilian/flask-vite",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[tool.poetry]\nname = \"flask-vite\"\nversion = \"0.5.3\"\nhomepage = \"https://github.com/abilian/flask-vite\"\ndescription = \"Flask+Vite integration.\"\nauthors = [\"Abilian SAS <contact@abilian.com>\"]\nreadme = \"README.md\"\nclassifiers = [\n    'Development Status :: 3 - Alpha',\n    'Intended Audience :: Developers',\n    'Natural Language :: English',\n    'Programming Language :: Python :: 3',\n    'Programming Language :: Python :: 3.9',\n    'Programming Language :: Python :: 3.10',\n    'Programming Language :: Python :: 3.11',\n]\npackages = [\n    { include = \"flask_vite\", from = \"src\" },\n    { include = \"tests\", format = \"sdist\" },\n]\n\n[tool.poetry.plugins.\"flask.commands\"]\nvite = \"flask_vite.cli:vite\"\n\n[tool.poetry.dependencies]\npython = \"^3.9\"\nflask = \">2\"\n\n[tool.poetry.group.dev.dependencies]\nabilian-devtools = \"^0.5.13\"\ndevtools = \"^0.12.2\"\nhoncho = \"^1.1.0\"\npytest = \"^8\"\npytest-mock = \"^3\"\n\n[tool.isort]\nprofile = \"black\"\n\n[build-system]\nrequires = [\"poetry-core>=1.0.0\"]\nbuild-backend = \"poetry.core.masonry.api\"\n",
+      "setup.cfg": "[flake8]\nexclude = docs\nmax-line-length = 100\nignore =\n    ; Use of assert detected.\n    S101\n    ; Consider possible security implications associated with the subprocess module.\n    S404\n    ; subprocess call - check for execution of untrusted input.\n    S603\n    ; Function \"after_request\" has 4 returns that exceeds max allowed 3\n    CFQ004\n\n[mypy]\nignore_missing_imports = True\nwarn_redundant_casts = True\nwarn_no_return = True\nstrict_optional = True\nwarn_unused_ignores = True\n",
+      "tox.ini": "[tox]\nenvlist = py310, py311, py312, lint\n\n\n[testenv]\nskip_install = true\n\nsetenv =\n  LC_ALL=en_US.UTF-8\n\nallowlist_externals =\n  make\n  poetry\n\ncommands_pre =\n  poetry sync --all-groups\n\ncommands =\n  poetry run pytest\n\n\n[testenv:lint]\nbasepython =\n  python3\n\ncommands =\n  make lint\n  safety check\n"
+    },
+    "head": {
+      "pyproject.toml": "[project]\nname = \"flask-vite\"\nversion = \"0.5.4-dev\"\ndescription = \"Flask+Vite integration.\"\nreadme = \"README.md\"\nclassifiers = [\n    \"Development Status :: 3 - Alpha\",\n    \"Intended Audience :: Developers\",\n    \"Natural Language :: English\",\n    \"Programming Language :: Python :: 3\",\n    \"Programming Language :: Python :: 3.9\",\n    \"Programming Language :: Python :: 3.10\",\n    \"Programming Language :: Python :: 3.11\",\n]\nauthors = [\n    { name = \"Abilian SAS\", email = \"contact@abilian.com\" },\n]\nrequires-python = \"<4.0,>=3.9\"\ndependencies = [\n    \"flask>2\",\n]\n\n[project.urls]\nhomepage = \"https://github.com/abilian/flask-vite\"\n\n[project.entry-points.\"flask.commands\"]\nvite = \"flask_vite.cli:vite\"\n\n[dependency-groups]\ndev = [\n    \"abilian-devtools<1.0.0,>=0.5.13\",\n    \"devtools<1.0.0,>=0.12.2\",\n    \"honcho<3.0.0,>=1.1.0\",\n    \"pytest<9,>=8\",\n    \"pytest-mock<4,>=3\",\n    \"tox>=4.24.1\",\n]\n\n# ------------------------------------------------------------\n\n[tool.isort]\nprofile = \"black\"\n\n# ------------------------------------------------------------\n\n[tool.pdm.build]\nincludes = [\n    \"src/flask_vite\",\n    \"tests\",\n]\n[build-system]\nrequires = [\"pdm-backend\"]\nbuild-backend = \"pdm.backend\"\n\n\n#[tool.poetry]\n#name = \"flask-vite\"\n#version = \"0.5.3\"\n#homepage = \"https://github.com/abilian/flask-vite\"\n#description = \"Flask+Vite integration.\"\n#authors = [\"Abilian SAS <contact@abilian.com>\"]\n#readme = \"README.md\"\n#classifiers = [\n#    'Development Status :: 4 - Beta',\n#    'Intended Audience :: Developers',\n#    'Natural Language :: English',\n#    'Programming Language :: Python :: 3',\n#    'Programming Language :: Python :: 3.9',\n#    'Programming Language :: Python :: 3.10',\n#    'Programming Language :: Python :: 3.11',\n#]\n#packages = [\n#    { include = \"flask_vite\", from = \"src\" },\n#    { include = \"tests\", format = \"sdist\" },\n#]\n#\n#[tool.poetry.plugins.\"flask.commands\"]\n#vite = \"flask_vite.cli:vite\"\n#\n#[tool.poetry.dependencies]\n#python = \"^3.9\"\n#flask = \">2\"\n#\n#[tool.poetry.group.dev.dependencies]\n#abilian-devtools = \"^0.5.13\"\n#devtools = \"^0.12.2\"\n#honcho = \"^1.1.0\"\n#pytest = \"^8\"\n#pytest-mock = \"^3\"\n\n",
+      "setup.cfg": "[flake8]\nexclude = docs\nmax-line-length = 100\nignore =\n    ; Use of assert detected.\n    S101\n    ; Consider possible security implications associated with the subprocess module.\n    S404\n    ; subprocess call - check for execution of untrusted input.\n    S603\n    ; Function \"after_request\" has 4 returns that exceeds max allowed 3\n    CFQ004\n\n[mypy]\nignore_missing_imports = True\nwarn_redundant_casts = True\nwarn_no_return = True\nstrict_optional = True\nwarn_unused_ignores = True\n",
+      "tox.ini": "[tox]\nenvlist = py39, py310, py311, py312, py313, lint\n\n\n[testenv]\n# skip_install = true\n\nsetenv =\n  LC_ALL=en_US.UTF-8\n\nallowlist_externals =\n  make\n  uv\n\ncommands_pre =\n  uv sync --active\n\ncommands =\n  uv run --active pytest\n\n\n[testenv:lint]\nbasepython =\n  python3\n\ncommands =\n  make lint\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBmOWFhMmYzYmEzYjc4MTFjZjhiNDNiMzMxM2I0Njg0NTQyNDEzNGEyCnBhcmVudCBkMmExM2YwODBhZGQyYzcyOWJkMzdhNjc5ODg3YjUyMzRlNzEyOGNhCmF1dGhvciBTdGVmYW5lIEZlcm1pZ2llciA8c2ZAYWJpbGlhbi5jb20+IDE3NDEyNjA5ODAgKzAxMDAKY29tbWl0dGVyIFN0ZWZhbmUgRmVybWlnaWVyIDxzZkBhYmlsaWFuLmNvbT4gMTc0MTI2MDk4MCArMDEwMAoKY2k6IGZpeAo=",
+      "receipt": {
+        "commit": {
+          "message": "ci: fix\n",
+          "parents": [
+            {
+              "sha": "d2a13f080add2c729bd37a679887b5234e7128ca"
+            }
+          ],
+          "sha": "9e6772bcfc899151c245a5462e0279b70d8fe1ec",
+          "tree": {
+            "sha": "f9aa2f3ba3b7811cf8b43b3313b46845424134a2"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "2a2a15893178d293c335fb1be99429c17423d511258c9bc5ee07f4ca8877303f",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2022-2023, Abilian SAS\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "demo/app.py": "0a95e1968b797498b1b094e5e437198d66b1432773716349542e75d69d328228",
+          "src/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "src/flask_vite/__init__.py": "4b72cc65d684f95a6396048c764f1fb149415e64429ad5c6809e427e63bf9220",
+          "src/flask_vite/cli.py": "497bf9a5f5527e99d98dd89aa2b871dad4fab4da7bc860bf4df4a679361ad009",
+          "src/flask_vite/extension.py": "c414d6624dc7bae2188c060aa39024e404dd33e91ff7098c085209a7b1efd0d5",
+          "src/flask_vite/npm.py": "f9ed8717a2079e2c40cb0f730b9c92bb244175b1dd8086efd6d03554a5cd5ee9",
+          "src/flask_vite/tags.py": "5df2c5d7e2cd4a880e8f109ad190e2bd6f14e8a85dcf1bdbd0d8f843c7922a0a",
+          "tests/__init__.py": "395656b0b9c06865e7a1d3778bc93ad74081d7cf61573bb7c479ae691f7621b9",
+          "tests/conftest.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_flask_vite.py": "71bcfc8f9f63c547ce8a734deeb5c751aeef003fb3b124d4eae88a7b88b3ee5a"
+        },
+        "tree": {
+          "sha": "f9aa2f3ba3b7811cf8b43b3313b46845424134a2",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".builds",
+              "sha": "eab814fbb177a440ba9053d479f3cf0078d3cac6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".builds/ubuntu-2404.yml",
+              "sha": "b33887c9e007b7d0f6a3fd4b968e73d83255d790",
+              "size": 642,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".cruft.json",
+              "sha": "8977941611986c539b8da446cd46549712e67dde",
+              "size": 670,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".editorconfig",
+              "sha": "8927009f653aaa446de4d86c34fef2b669ef71ca",
+              "size": 366,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "e8cbd92ca4e66b70df89310cd9cb485fcb1ad53c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE.md",
+              "sha": "25aed039410aa6d909dbd913eb67ac43b920301e",
+              "size": 325,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "1b8396d9a60764aa3378c84dba8b64e7942820f6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/ci.yaml",
+              "sha": "895fa119a630f9d4a2fad46b64ca8e2a7b71dee9",
+              "size": 1202,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "e45e1498efd70c6a718c539f2b47d1d4ae124c45",
+              "size": 936,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "3bc2839d72852dc5fee82559e1aee135cb17f81b",
+              "size": 1176,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "AUTHORS.rst",
+              "sha": "ada2b556e9d6d2633f64d94f4ed318f0cf260d62",
+              "size": 240,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "c54f7d2dc25fff3b5714b1cf1ec0d69505787c79",
+              "size": 1820,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CONTRIBUTING.md",
+              "sha": "74ba39b07aa91294f9a34f2194eead7f8aa81ffa",
+              "size": 3420,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "HISTORY.rst",
+              "sha": "30d07f1934f02e80e7ef6c673c3bf5a600a474dd",
+              "size": 1002,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "ab1735483b1245c1dd67574da3f761c6629f1b49",
+              "size": 1074,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "e7d189f9fca69ff03602342bd7b0ee66754de1f8",
+              "size": 3008,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "509481672a9a6cad5b7406226301c8d6d67867c4",
+              "size": 4836,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "TODO.md",
+              "sha": "17f8a18fd990dc151399aa4cc8149421e644abee",
+              "size": 474,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cliff.toml",
+              "sha": "807b8198420a9b8c8410f5e2bce4d2f1888610c7",
+              "size": 2874,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "demo",
+              "sha": "17007be4bc0cb50a7a62452b59cd6b1f95928601",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "demo/Makefile",
+              "sha": "0235dac8231be94da59dfdd98e16c73469a162b7",
+              "size": 319,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "demo/Procfile",
+              "sha": "824991298b8b67327b3064de292b0e74d6172d9f",
+              "size": 50,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "demo/README.md",
+              "sha": "325e420cfaf1453bdb7247bd8c5193af592e4128",
+              "size": 147,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "demo/app.py",
+              "sha": "c4f395d4526ce3a0cb4ef91205dc722a247bc540",
+              "size": 249,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "demo/templates",
+              "sha": "e3f5476f3cbe1a445f8ed853e495c178f3ecf3df",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "demo/templates/card.j2",
+              "sha": "df6dd781bf4062fdb74d157c1b34c7c6a9c54e33",
+              "size": 3416,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "demo/templates/home.j2",
+              "sha": "94d7a273c1fded8221243c1761f7cf7f9a967613",
+              "size": 235,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "fcbe311016811ee413cbc144d9254695c1756098",
+              "size": 1018,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "ruff.toml",
+              "sha": "7cb2b3b1006be35e7e95a8b576a8eee47cf1ae9f",
+              "size": 776,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "1b37683abdd261b848063935ea29f30926fc9dca",
+              "size": 482,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "625f9f5532af5f129e6035d393393b06e4b08c84",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/flask_vite",
+              "sha": "94aba938980f0cdf9e2f594c042f534b5d34e921",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/__init__.py",
+              "sha": "21218af94285542af71cce0830f62a6ab98c713f",
+              "size": 157,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/cli.py",
+              "sha": "821bfc6195baf8643a36d86006b0df412c080aeb",
+              "size": 1734,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/extension.py",
+              "sha": "873b877d05fceeb1fea9edab9d08b59c0c3c6f83",
+              "size": 4226,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/npm.py",
+              "sha": "b16a7445c9cfb4ed97892546c0f63b1bd6d2cda4",
+              "size": 1263,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/flask_vite/starter",
+              "sha": "b3c1669c2cafa4044a65e7bd474db2e7c799cbce",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/starter/.gitignore",
+              "sha": "d856d44c009be1deee81e60eb91aaf372956bb67",
+              "size": 50,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/starter/index.html",
+              "sha": "14688805eb1ac1094a3679c2103784e0069af975",
+              "size": 280,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/starter/main.js",
+              "sha": "88211e0c2e1e4f2118c6ebf3be3118cb2d1d76b0",
+              "size": 27,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/starter/package.json",
+              "sha": "c2634c4cc7469729e7ec119d114b94bd3499096b",
+              "size": 360,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/starter/postcss.config.js",
+              "sha": "33ad091d26d8a9dc95ebdf616e217d985ec215b8",
+              "size": 82,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/flask_vite/starter/src",
+              "sha": "af0a260840e1ea2f1e92563bd3e6b94c8caeb53b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/starter/src/styles.css",
+              "sha": "b5c61c956711f981a41e95f7fcf0038436cfbb22",
+              "size": 59,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/starter/tailwind.config.js",
+              "sha": "6f0631097adf12c24310d469a84ef98611ac7577",
+              "size": 157,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/starter/vite.config.js",
+              "sha": "a5b8bfd4eb163cd89976d139aca46ba3f699392d",
+              "size": 131,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/tags.py",
+              "sha": "ffe741985728ee2c0dcb09b71fd6349cb44e371e",
+              "size": 1308,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "c179f35bbc245dee6471e73b38b44b767a9244b7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "7da3903d36e4ed549a298cada8b9050bf207e5c2",
+              "size": 113,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_flask_vite.py",
+              "sha": "5a10b928d97b42ec0b80775367e2b138da005e9f",
+              "size": 6655,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "1bbdbd51070b02527834fead283e9f40a1bf5b8c",
+              "size": 298,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBkZWZiODk3ZjQxYWI0ZTg2NGQ3YmEwNGRjMGNkNjlmMDRjYzVjMmNmCnBhcmVudCA5ZTY3NzJiY2ZjODk5MTUxYzI0NWE1NDYyZTAyNzliNzBkOGZlMWVjCmF1dGhvciBTdGVmYW5lIEZlcm1pZ2llciA8c2ZAYWJpbGlhbi5jb20+IDE3NDEyNjEwNjEgKzAxMDAKY29tbWl0dGVyIFN0ZWZhbmUgRmVybWlnaWVyIDxzZkBhYmlsaWFuLmNvbT4gMTc0MTI2MTA2MSArMDEwMAoKY2hvcmU6IHN3aXRjaCBidWlsZCAvIGRlcGVuZGVuY3kgbWFuYWdlbWVudCB0byB1di4K",
+      "receipt": {
+        "commit": {
+          "message": "chore: switch build / dependency management to uv.\n",
+          "parents": [
+            {
+              "sha": "9e6772bcfc899151c245a5462e0279b70d8fe1ec"
+            }
+          ],
+          "sha": "7fc49f64f448e536ba2d7916409966575ee870df",
+          "tree": {
+            "sha": "defb897f41ab4e864d7ba04dc0cd69f04cc5c2cf"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "2a2a15893178d293c335fb1be99429c17423d511258c9bc5ee07f4ca8877303f",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2022-2023, Abilian SAS\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "demo/app.py": "0a95e1968b797498b1b094e5e437198d66b1432773716349542e75d69d328228",
+          "src/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "src/flask_vite/__init__.py": "4b72cc65d684f95a6396048c764f1fb149415e64429ad5c6809e427e63bf9220",
+          "src/flask_vite/cli.py": "497bf9a5f5527e99d98dd89aa2b871dad4fab4da7bc860bf4df4a679361ad009",
+          "src/flask_vite/extension.py": "c414d6624dc7bae2188c060aa39024e404dd33e91ff7098c085209a7b1efd0d5",
+          "src/flask_vite/npm.py": "a7b11c82bdf9da86fc216a14d806942e3586603975dbe516d397012db504f47b",
+          "src/flask_vite/tags.py": "d25e63c041693579bbc9fa9c7925b69c015b3da46ab9d8b95d1e3a39da66f688",
+          "tests/__init__.py": "395656b0b9c06865e7a1d3778bc93ad74081d7cf61573bb7c479ae691f7621b9",
+          "tests/conftest.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_flask_vite.py": "71bcfc8f9f63c547ce8a734deeb5c751aeef003fb3b124d4eae88a7b88b3ee5a"
+        },
+        "tree": {
+          "sha": "defb897f41ab4e864d7ba04dc0cd69f04cc5c2cf",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".builds",
+              "sha": "eab814fbb177a440ba9053d479f3cf0078d3cac6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".builds/ubuntu-2404.yml",
+              "sha": "b33887c9e007b7d0f6a3fd4b968e73d83255d790",
+              "size": 642,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".cruft.json",
+              "sha": "8977941611986c539b8da446cd46549712e67dde",
+              "size": 670,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".editorconfig",
+              "sha": "8927009f653aaa446de4d86c34fef2b669ef71ca",
+              "size": 366,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "e8cbd92ca4e66b70df89310cd9cb485fcb1ad53c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE.md",
+              "sha": "25aed039410aa6d909dbd913eb67ac43b920301e",
+              "size": 325,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "1b8396d9a60764aa3378c84dba8b64e7942820f6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/ci.yaml",
+              "sha": "895fa119a630f9d4a2fad46b64ca8e2a7b71dee9",
+              "size": 1202,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "e45e1498efd70c6a718c539f2b47d1d4ae124c45",
+              "size": 936,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "3bc2839d72852dc5fee82559e1aee135cb17f81b",
+              "size": 1176,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "AUTHORS.rst",
+              "sha": "ada2b556e9d6d2633f64d94f4ed318f0cf260d62",
+              "size": 240,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "c54f7d2dc25fff3b5714b1cf1ec0d69505787c79",
+              "size": 1820,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CONTRIBUTING.md",
+              "sha": "74ba39b07aa91294f9a34f2194eead7f8aa81ffa",
+              "size": 3420,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "HISTORY.rst",
+              "sha": "30d07f1934f02e80e7ef6c673c3bf5a600a474dd",
+              "size": 1002,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "ab1735483b1245c1dd67574da3f761c6629f1b49",
+              "size": 1074,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "a7cba53f09ee49e4027ea7749f540a62e6c3008f",
+              "size": 2832,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "509481672a9a6cad5b7406226301c8d6d67867c4",
+              "size": 4836,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "TODO.md",
+              "sha": "17f8a18fd990dc151399aa4cc8149421e644abee",
+              "size": 474,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "cliff.toml",
+              "sha": "807b8198420a9b8c8410f5e2bce4d2f1888610c7",
+              "size": 2874,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "demo",
+              "sha": "17007be4bc0cb50a7a62452b59cd6b1f95928601",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "demo/Makefile",
+              "sha": "0235dac8231be94da59dfdd98e16c73469a162b7",
+              "size": 319,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "demo/Procfile",
+              "sha": "824991298b8b67327b3064de292b0e74d6172d9f",
+              "size": 50,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "demo/README.md",
+              "sha": "325e420cfaf1453bdb7247bd8c5193af592e4128",
+              "size": 147,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "demo/app.py",
+              "sha": "c4f395d4526ce3a0cb4ef91205dc722a247bc540",
+              "size": 249,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "demo/templates",
+              "sha": "e3f5476f3cbe1a445f8ed853e495c178f3ecf3df",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "demo/templates/card.j2",
+              "sha": "df6dd781bf4062fdb74d157c1b34c7c6a9c54e33",
+              "size": 3416,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "demo/templates/home.j2",
+              "sha": "94d7a273c1fded8221243c1761f7cf7f9a967613",
+              "size": 235,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "471d5c7bdb1dc9b7fcd317e32fe1e81fe89a95d8",
+              "size": 2124,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "ruff.toml",
+              "sha": "7cb2b3b1006be35e7e95a8b576a8eee47cf1ae9f",
+              "size": 776,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "1b37683abdd261b848063935ea29f30926fc9dca",
+              "size": 482,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "18d3c0754013e797435f0b2d04bc9d44a03ac48e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/flask_vite",
+              "sha": "ef2c26138ab10d17b06d04a5e0f4d44ecee17671",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/__init__.py",
+              "sha": "21218af94285542af71cce0830f62a6ab98c713f",
+              "size": 157,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/cli.py",
+              "sha": "821bfc6195baf8643a36d86006b0df412c080aeb",
+              "size": 1734,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/extension.py",
+              "sha": "873b877d05fceeb1fea9edab9d08b59c0c3c6f83",
+              "size": 4226,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/npm.py",
+              "sha": "e8508d06667b6722c125f8733424a10f8a6ab774",
+              "size": 1273,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/flask_vite/starter",
+              "sha": "b3c1669c2cafa4044a65e7bd474db2e7c799cbce",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/starter/.gitignore",
+              "sha": "d856d44c009be1deee81e60eb91aaf372956bb67",
+              "size": 50,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/starter/index.html",
+              "sha": "14688805eb1ac1094a3679c2103784e0069af975",
+              "size": 280,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/starter/main.js",
+              "sha": "88211e0c2e1e4f2118c6ebf3be3118cb2d1d76b0",
+              "size": 27,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/starter/package.json",
+              "sha": "c2634c4cc7469729e7ec119d114b94bd3499096b",
+              "size": 360,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/starter/postcss.config.js",
+              "sha": "33ad091d26d8a9dc95ebdf616e217d985ec215b8",
+              "size": 82,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src/flask_vite/starter/src",
+              "sha": "af0a260840e1ea2f1e92563bd3e6b94c8caeb53b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/starter/src/styles.css",
+              "sha": "b5c61c956711f981a41e95f7fcf0038436cfbb22",
+              "size": 59,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/starter/tailwind.config.js",
+              "sha": "6f0631097adf12c24310d469a84ef98611ac7577",
+              "size": 157,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/starter/vite.config.js",
+              "sha": "a5b8bfd4eb163cd89976d139aca46ba3f699392d",
+              "size": 131,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/flask_vite/tags.py",
+              "sha": "e2ec7bf9b34cce75e675cb76aaf456ebb62dc9a5",
+              "size": 1324,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "c179f35bbc245dee6471e73b38b44b767a9244b7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "7da3903d36e4ed549a298cada8b9050bf207e5c2",
+              "size": 113,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_flask_vite.py",
+              "sha": "5a10b928d97b42ec0b80775367e2b138da005e9f",
+              "size": 6655,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "15b38c7fc6cfb0c599059d9b495eda10f26dc747",
+              "size": 291,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

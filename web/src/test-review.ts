@@ -1,3 +1,8 @@
+import {
+  decisionAt,
+  type ReviewStatus,
+  type ReviewDecisions,
+} from "./review-plan";
 import type { Recommendation } from "./types";
 
 export const categories = {
@@ -11,6 +16,11 @@ export type Category = keyof typeof categories;
 export const reviewLimits = ["1", "3", "5", "10"] as const;
 export type TestControls = {
   trails?: boolean;
+  plan?: "" | ReviewStatus;
+  dependency?: string;
+  file?: string;
+  gap?: "" | "mixed" | "conservative" | "fixture" | "single";
+  group?: "" | "file" | "target";
   limit: "all" | (typeof reviewLimits)[number];
   query: string;
   category: "all" | Category;
@@ -60,6 +70,7 @@ export function rankedPool(
 export function reviewTests(
   recommendations: Recommendation[],
   controls: TestControls,
+  decisions: ReviewDecisions = {},
 ) {
   const terms = controls.query
     .trim()
@@ -67,7 +78,20 @@ export function reviewTests(
     .split(/\s+/)
     .filter(Boolean);
   const result = rankedPool(recommendations, controls.limit).filter(
-    (r) =>
+    (r, index) =>
+      (!controls.plan || decisionAt(decisions, index) === controls.plan) &&
+      (!controls.file ||
+        r.evidence_path.at(-1)?.split("::")[0] === controls.file) &&
+      (!controls.dependency ||
+        r.evidence_path.some((id) =>
+          id.toLowerCase().includes(controls.dependency!.trim().toLowerCase()),
+        )) &&
+      (!controls.gap ||
+        (controls.gap === "mixed"
+          ? r.path_revision === "mixed"
+          : controls.gap === "single"
+            ? ["before", "after"].includes(r.path_revision)
+            : explanationCategory(r.reason) === controls.gap)) &&
       (controls.category === "all" ||
         explanationCategory(r.reason) === controls.category) &&
       terms.every((term) => r.symbol.toLowerCase().includes(term)),
@@ -85,5 +109,16 @@ export function reviewTests(
             : compare(a.symbol.split("::")[0], b.symbol.split("::")[0]);
       return order || compare(a.symbol, b.symbol);
     });
+  if (controls.group)
+    result.sort((a, b) =>
+      compare(groupName(a, controls.group), groupName(b, controls.group)),
+    );
   return result;
 }
+
+export const groupName = (r: Recommendation, group: TestControls["group"]) =>
+  group === "file"
+    ? r.symbol.split("::")[0]
+    : group === "target"
+      ? r.evidence_path.at(-1)!
+      : "";

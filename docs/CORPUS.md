@@ -11,6 +11,29 @@ are inspectable in `corpus/cases/*.json`. No fixture source or fixture test is
 executed, imported, installed, or checked out. JSON is parsed into bounded snapshot
 models, and Python is read only through `ast.parse`.
 
+## Horizon prospective validation
+
+Horizon retains the 483 changes through Atlas as development data.
+The [protocol](../datasets/horizon-v1/screen/PROTOCOL.md) fixed the
+search frame, eligible operations, cohort caps, stopping rules and
+blind review process. Two agents independently reviewed **26** projects,
+13 per cohort, one below each quota. They agreed on 290 of 306 definitions
+and all 52 designated controls. The 16 disagreements and reconciliation
+are preserved in the [review pack](../datasets/horizon-v1/screen/TRACE.md).
+All three label sets remain drafts pending human review.
+
+The package screen missed a duplicate module path in
+[horizon_082](../datasets/horizon-v1/screen/horizon_082.json).
+Production discovery rejects both revisions. Preserve this as one
+unavailable project and 12 reviewed definitions. The common supported
+sample has **25** projects, 12 general and 13 enriched, 294 definitions
+including 12 direct edits. No replacement or source truncation.
+Use the [failure record](../datasets/horizon-v1/INTERRUPTION.md)
+to interpret denominators. The primary draft has 131 affected,
+148 unaffected and 15 uncertain definitions on the supported sample.
+The [evaluation](../datasets/horizon-v1/RESULTS.md) distinguishes
+whole-head, unchanged, alternate drafts and project-level sensitivity.
+
 ## Atlas prospective validation
 
 The [Atlas study](../datasets/atlas-v1/README.md) preserves the original

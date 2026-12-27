@@ -87,8 +87,17 @@ function MapFrame({
         fitAll.current = false;
         frameNodes(flow, canvas.current);
       } else if (restore) void flow.setViewport(restore);
-      else if (focused) frameNodes(flow, canvas.current, focused, 0.85);
-      else frameNodes(flow, canvas.current, undefined, 0.8);
+      else if (focused) {
+        // Fit short paths as a whole only where the labels remain readable.
+        // Long chains and phone views start at the calling test.
+        const bounds = flow.getNodesBounds(flow.getNodes());
+        const panel = canvas.current;
+        const fits =
+          panel &&
+          bounds.width < panel.clientWidth * 1.32 &&
+          bounds.height < panel.clientHeight * 1.32;
+        frameNodes(flow, panel, fits ? undefined : focused, fits ? 0.01 : 0.85);
+      } else frameNodes(flow, canvas.current, undefined, 0.8);
     });
     return () => cancelAnimationFrame(frame);
   }, [initialized, frameKey, focused, flow, fitAll, jumpTo, canvas]);
@@ -138,6 +147,10 @@ export function DependencyMap({
   );
   const focused = report.recommendations.find((r) => r.symbol === focusedPath);
   const recommendation = focused ?? selectedRecommendation;
+  const links = useMemo(
+    () => new Map(report.edges.map((e) => [e.id, e])),
+    [report],
+  );
   const graph = useMemo(() => {
     const changed = new Set(report.changed),
       impacted = new Set(report.impacted),
@@ -370,6 +383,32 @@ export function DependencyMap({
           >
             Inspect test
           </button>
+          <details className="map-trace" key={focused.symbol}>
+            <summary>Path details</summary>
+            {focused.evidence_edges.length ? (
+              <ol aria-label="Directed dependencies">
+                {focused.evidence_edges.map((id) => {
+                  const edge = links.get(id);
+                  if (!edge) return null;
+                  return (
+                    <li key={id}>
+                      <b>
+                        {dependencyLabel(edge.kind)} ·{" "}
+                        {edge.revision === "both"
+                          ? "both revisions"
+                          : edge.revision + " only"}
+                      </b>
+                      <code>
+                        {edge.source} → {edge.target}
+                      </code>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <p>Direct edit. This path has no dependency edges.</p>
+            )}
+          </details>
           {focused.path_revision === "mixed" && (
             <p>
               No single revision contains this entire path. This combined path

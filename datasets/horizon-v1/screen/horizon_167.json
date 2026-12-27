@@ -1,0 +1,358 @@
+{
+  "change_url": "https://github.com/tedotechnologies/util_kit/commit/4c27b7cd91e138a46a96cb1cb55814920fa4b40a",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_utils.py::TestUtils.test_get_config",
+        "tests/test_utils.py::TestUtils.test_get_kwargs",
+        "tests/test_utils.py::TestUtils.test_get_logger"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 3,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_utils.py::TestUtils.test_get_config",
+        "tests/test_utils.py::TestUtils.test_get_kwargs",
+        "tests/test_utils.py::TestUtils.test_get_logger"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 3,
+      "unparseable_files": []
+    }
+  },
+  "id": "horizon_167",
+  "inputs": {
+    "base": {
+      "files": {
+        "scriputils/__init__.py": "# scriputils/__init__.py\nfrom .utils import get_config, get_logger, get_kwargs\n",
+        "scriputils/constants.py": "import logging\n\n\ndef get_mapping() -> dict[str, int]:\n    try:\n        return logging.getLevelNamesMapping()\n    except AttributeError:\n        return {\n            \"CRITICAL\": 50,\n            \"ERROR\": 40,\n            \"WARNING\": 30,\n            \"INFO\": 20,\n            \"DEBUG\": 10,\n            \"NOTSET\": 0,\n        }\n",
+        "scriputils/timer.py": "import logging\nimport time\n\nlogger = logging.getLogger(__name__)\n\n\ndef track(func):\n    def wrapper(*args, **kwargs):\n        start = time.time()\n        func_result = func(*args, **kwargs)\n        logger.info(f\"{func.__module__}.{func.__name__} :: {time.time() - start:.2f}s\")\n        return func_result\n\n    return wrapper\n",
+        "scriputils/utils.py": "# scriputils/utils.py\nimport argparse\nimport logging\nimport sys\nfrom pathlib import Path\nfrom typing import Dict, Any\n\nimport yaml\n\nfrom scriputils.constants import get_mapping\n\n\ndef get_config(path: Path) -> Dict[str, Any]:\n    r\"\"\"Get anything what was in yaml. Probably dict\"\"\"\n    with open(str(path)) as conf_file:\n        exp_config = yaml.load(conf_file, Loader=yaml.Loader)\n    return exp_config\n\n\ndef get_logger(\n        logger_name: str | None = None,\n        path: Path | None = None,\n        level: int = logging.DEBUG,\n        add_stdout: bool = False\n) -> logging.Logger:\n    \"\"\"\n    Get logger with file handler\n    Parameters\n    ----------\n    logger_name: str|None\n        Name of logger\n    path: Path|None\n        Path to log file\n    level: int\n        Level of logger\n    add_stdout: bool\n        if true logger will print to stdout too\n    \"\"\"\n    logger_name = \"logs\" if logger_name is None else logger_name\n    path_to_logs = Path(\"logs\") if path is None else Path(path)\n    path_to_logs.mkdir(parents=True, exist_ok=True)\n    filename = path_to_logs / f\"{logger_name}.log\"\n    print(f'Log file path: {filename.absolute()}')\n\n    # create formatter with level name, module, line number, time and message\n    formatter = logging.Formatter(\n        \"%(levelname)-8s [%(asctime)s] %(name)s:%(lineno)d: %(message)s\"\n    )\n\n    # create file handler\n    file_handler = logging.FileHandler(filename)\n    file_handler.setLevel(level)\n    file_handler.setFormatter(formatter)\n\n    # create logger\n    logger = logging.getLogger(logger_name)\n    logger.addHandler(file_handler)\n    logger.setLevel(level)\n    if add_stdout:\n        # create stdout handler\n        stdout_handler = logging.StreamHandler(sys.stdout)\n        stdout_handler.setLevel(level)\n        stdout_handler.setFormatter(formatter)\n        logger.addHandler(stdout_handler)\n    logging.basicConfig(level=level, handlers=logger.handlers)\n    return logger\n\n\ndef get_kwargs(default_config_path: Path) -> argparse.ArgumentParser:\n    r\"\"\"Kwargs parser for drill health and accident experiments launchers\"\"\"\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\n        '-p', '--config_path', metavar='</path/to/config>',\n        type=lambda p: Path(p),\n        help=(f\"pass path to config.yaml\\nUse {default_config_path}.\"\n              f\"example to create new config.yaml file\"),\n        default=default_config_path\n    )\n    parser.add_argument(\n        '-l', '--logger_level', metavar='<logger_level>',\n        type=int,\n        help=yaml.dump(get_mapping()),\n        default=logging.INFO\n    )\n    return parser\n",
+        "setup.py": "# setup.py\nfrom setuptools import setup, find_packages\n\nsetup(\n    name=\"scriputils\",\n    version=\"0.1.3\",\n    packages=find_packages(),\n    install_requires=[\n        'pyyaml',\n    ],\n    entry_points={\n        'console_scripts': [],\n    },\n    author=\"Yuriy Simonov\",\n    author_email=\"simonovyup@gmail.com\",\n    description=\"A utility library for various scripts\",\n    long_description=open('README.md').read(),\n    long_description_content_type='text/markdown',\n    url=\"https://github.com/yourusername/utilkit\",\n    classifiers=[\n        \"Programming Language :: Python :: 3\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Operating System :: OS Independent\",\n    ],\n    python_requires='>=3.9',\n)\n",
+        "tests/__init__.py": "",
+        "tests/test_utils.py": "# tests/test_utils.py\nimport unittest\nimport tempfile\nimport logging\nimport yaml\nfrom pathlib import Path\nfrom scriputils import get_config, get_logger, get_kwargs\n\n\nclass TestUtils(unittest.TestCase):\n\n    def test_get_config(self):\n        # Создание временного YAML файла\n        with tempfile.NamedTemporaryFile('w', delete=False,\n                                         suffix='.yaml') as temp_file:\n            yaml_content = {\n                'key1': 'value1',\n                'key2': {\n                    'subkey1': 'subvalue1'\n                }\n            }\n            yaml.dump(yaml_content, temp_file)\n            temp_file_path = Path(temp_file.name)\n\n        # Тестирование функции get_config\n        config = get_config(temp_file_path)\n        self.assertEqual(config['key1'], 'value1')\n        self.assertEqual(config['key2']['subkey1'], 'subvalue1')\n\n        # Удаление временного файла\n        temp_file_path.unlink()\n\n    def test_get_logger(self):\n        with tempfile.TemporaryDirectory() as temp_dir:\n            temp_dir_path = Path(temp_dir)\n            logger = get_logger(logger_name='test_logger', path=temp_dir_path,\n                                level=logging.DEBUG)\n\n            self.assertEqual(logger.name, 'test_logger')\n            self.assertEqual(logger.level, logging.DEBUG)\n\n            # Проверка создания лог файла\n            log_file = temp_dir_path / 'test_logger.log'\n            self.assertTrue(log_file.exists())\n\n            # Проверка записи логов\n            logger.debug('This is a debug message')\n            with open(log_file, 'r') as f:\n                log_content = f.read()\n            self.assertIn('This is a debug message', log_content)\n\n    def test_get_kwargs(self):\n        default_config_path = Path('/path/to/default/config.yaml')\n        parser = get_kwargs(default_config_path)\n\n        args = parser.parse_args([])\n        self.assertEqual(args.config_path, default_config_path)\n        self.assertEqual(args.logger_level, 20)\n\n        args = parser.parse_args(\n            ['-p', '/custom/path/config.yaml', '-l', '10']\n        )\n        self.assertEqual(args.config_path, Path('/custom/path/config.yaml'))\n        self.assertEqual(args.logger_level, 10)\n\n\nif __name__ == '__main__':\n    unittest.main()\n"
+      }
+    },
+    "head": {
+      "files": {
+        "scriputils/__init__.py": "# scriputils/__init__.py\nfrom .utils import get_config, get_logger, get_kwargs\n",
+        "scriputils/constants.py": "import logging\n\n\ndef get_mapping() -> dict[str, int]:\n    try:\n        return logging.getLevelNamesMapping()\n    except AttributeError:\n        return {\n            \"CRITICAL\": 50,\n            \"ERROR\": 40,\n            \"WARNING\": 30,\n            \"INFO\": 20,\n            \"DEBUG\": 10,\n            \"NOTSET\": 0,\n        }\n",
+        "scriputils/timer.py": "import logging\nimport time\n\nlogger = logging.getLogger(__name__)\n\n\ndef track(func):\n    def wrapper(*args, **kwargs):\n        start = time.time()\n        func_result = func(*args, **kwargs)\n        logger.info(f\"{func.__module__}.{func.__name__} :: {time.time() - start:.2f}s\")\n        return func_result\n\n    return wrapper\n",
+        "scriputils/utils.py": "# scriputils/utils.py\nimport argparse\nimport logging\nimport sys\nfrom pathlib import Path\nfrom typing import Dict, Any\n\nimport yaml\n\nfrom scriputils.constants import get_mapping\n\n\ndef get_config(path: Path) -> Dict[str, Any]:\n    r\"\"\"Get anything what was in yaml. Probably dict\"\"\"\n    with open(str(path)) as conf_file:\n        exp_config = yaml.load(conf_file, Loader=yaml.Loader)\n    return exp_config\n\n\ndef get_logger(\n        logger_name: str | None = None,\n        path: Path | None = None,\n        level: int = logging.DEBUG,\n        add_stdout: bool = False\n) -> logging.Logger:\n    \"\"\"\n    Get logger with file handler\n    Parameters\n    ----------\n    logger_name: str|None\n        Name of logger\n    path: Path|None\n        Path to log file\n    level: int\n        Level of logger\n    add_stdout: bool\n        if true logger will print to stdout too\n    \"\"\"\n    logger_name = \"logs\" if logger_name is None else logger_name\n    path_to_logs = Path(\"logs\") if path is None else Path(path)\n    path_to_logs.mkdir(parents=True, exist_ok=True)\n    filename = path_to_logs / f\"{logger_name}.log\"\n    print(f'Log file path: {filename.absolute()}')\n\n    # create formatter with level name, module, line number, time and message\n    formatter = logging.Formatter(\n        \"%(levelname)-8s [%(asctime)s] %(name)s:%(lineno)d: %(message)s\"\n    )\n\n    # create logger\n    logger = logging.getLogger(logger_name)\n\n    # Prevent adding handlers multiple times\n    if not logger.hasHandlers():\n        # create file handler\n        file_handler = logging.FileHandler(filename)\n        file_handler.setLevel(level)\n        file_handler.setFormatter(formatter)\n        logger.addHandler(file_handler)\n\n        if add_stdout:\n            # create stdout handler\n            stdout_handler = logging.StreamHandler(sys.stdout)\n            stdout_handler.setLevel(level)\n            stdout_handler.setFormatter(formatter)\n            logger.addHandler(stdout_handler)\n\n    logger.setLevel(level)\n\n    return logger\n\n\ndef get_kwargs(default_config_path: Path) -> argparse.ArgumentParser:\n    r\"\"\"Kwargs parser for drill health and accident experiments launchers\"\"\"\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\n        '-p', '--config_path', metavar='</path/to/config>',\n        type=lambda p: Path(p),\n        help=(f\"pass path to config.yaml\\nUse {default_config_path}.\"\n              f\"example to create new config.yaml file\"),\n        default=default_config_path\n    )\n    parser.add_argument(\n        '-l', '--logger_level', metavar='<logger_level>',\n        type=int,\n        help=yaml.dump(get_mapping()),\n        default=logging.INFO\n    )\n    return parser\n",
+        "setup.py": "# setup.py\nfrom setuptools import setup, find_packages\n\nsetup(\n    name=\"scriputils\",\n    version=\"0.1.3\",\n    packages=find_packages(),\n    install_requires=[\n        'pyyaml',\n    ],\n    entry_points={\n        'console_scripts': [],\n    },\n    author=\"Yuriy Simonov\",\n    author_email=\"simonovyup@gmail.com\",\n    description=\"A utility library for various scripts\",\n    long_description=open('README.md').read(),\n    long_description_content_type='text/markdown',\n    url=\"https://github.com/yourusername/utilkit\",\n    classifiers=[\n        \"Programming Language :: Python :: 3\",\n        \"License :: OSI Approved :: MIT License\",\n        \"Operating System :: OS Independent\",\n    ],\n    python_requires='>=3.9',\n)\n",
+        "tests/__init__.py": "",
+        "tests/test_utils.py": "# tests/test_utils.py\nimport unittest\nimport tempfile\nimport logging\nimport yaml\nfrom pathlib import Path\nfrom scriputils import get_config, get_logger, get_kwargs\n\n\nclass TestUtils(unittest.TestCase):\n\n    def test_get_config(self):\n        # Создание временного YAML файла\n        with tempfile.NamedTemporaryFile('w', delete=False,\n                                         suffix='.yaml') as temp_file:\n            yaml_content = {\n                'key1': 'value1',\n                'key2': {\n                    'subkey1': 'subvalue1'\n                }\n            }\n            yaml.dump(yaml_content, temp_file)\n            temp_file_path = Path(temp_file.name)\n\n        # Тестирование функции get_config\n        config = get_config(temp_file_path)\n        self.assertEqual(config['key1'], 'value1')\n        self.assertEqual(config['key2']['subkey1'], 'subvalue1')\n\n        # Удаление временного файла\n        temp_file_path.unlink()\n\n    def test_get_logger(self):\n        with tempfile.TemporaryDirectory() as temp_dir:\n            temp_dir_path = Path(temp_dir)\n            logger = get_logger(logger_name='test_logger', path=temp_dir_path,\n                                level=logging.DEBUG)\n\n            self.assertEqual(logger.name, 'test_logger')\n            self.assertEqual(logger.level, logging.DEBUG)\n\n            # Проверка создания лог файла\n            log_file = temp_dir_path / 'test_logger.log'\n            self.assertTrue(log_file.exists())\n\n            # Проверка записи логов\n            logger.debug('This is a debug message')\n            with open(log_file, 'r') as f:\n                log_content = f.read()\n            self.assertIn('This is a debug message', log_content)\n\n    def test_get_kwargs(self):\n        default_config_path = Path('/path/to/default/config.yaml')\n        parser = get_kwargs(default_config_path)\n\n        args = parser.parse_args([])\n        self.assertEqual(args.config_path, default_config_path)\n        self.assertEqual(args.logger_level, 20)\n\n        args = parser.parse_args(\n            ['-p', '/custom/path/config.yaml', '-l', '10']\n        )\n        self.assertEqual(args.config_path, Path('/custom/path/config.yaml'))\n        self.assertEqual(args.logger_level, 10)\n\n\nif __name__ == '__main__':\n    unittest.main()\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "tedotechnologies/util_kit",
+  "repository_url": "https://github.com/tedotechnologies/util_kit",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[tool.poetry]\nname = \"scriputils\"\nversion = \"0.2.1\"\ndescription = \"An essential utility library for Python scripts, offering robust functions for reading YAML configurations, initializing loggers, and parsing command-line arguments.\"\nauthors = [\n    \"donaId <simonovyup@gmail.com>\"\n]\nlicense = \"MIT\"\nreadme = \"README.md\"\n\n[tool.poetry.dependencies]\npython = \">=3.9,<4.0\"\nlogging = \"^0.4.9.6\"\nsetuptools = \"^72.2.0\"\npyyaml = \"^6.0.2\"\n\n\n[build-system]\nrequires = [\"poetry-core>=1.0.0\"]\nbuild-backend = \"poetry.core.masonry.api\"\n",
+      "requirements.txt": "logging==0.4.9.6 ; python_version >= \"3.9\" and python_version < \"4.0\"\npyyaml==6.0.2 ; python_version >= \"3.9\" and python_version < \"4.0\"\nsetuptools==72.2.0 ; python_version >= \"3.9\" and python_version < \"4.0\"\n"
+    },
+    "head": {
+      "pyproject.toml": "[tool.poetry]\nname = \"scriputils\"\nversion = \"0.2.1\"\ndescription = \"An essential utility library for Python scripts, offering robust functions for reading YAML configurations, initializing loggers, and parsing command-line arguments.\"\nauthors = [\n    \"donaId <simonovyup@gmail.com>\"\n]\nlicense = \"MIT\"\nreadme = \"README.md\"\n\n[tool.poetry.dependencies]\npython = \">=3.9,<4.0\"\nlogging = \"^0.4.9.6\"\nsetuptools = \"^72.2.0\"\npyyaml = \"^6.0.2\"\n\n\n[build-system]\nrequires = [\"poetry-core>=1.0.0\"]\nbuild-backend = \"poetry.core.masonry.api\"\n",
+      "requirements.txt": "logging==0.4.9.6 ; python_version >= \"3.9\" and python_version < \"4.0\"\npyyaml==6.0.2 ; python_version >= \"3.9\" and python_version < \"4.0\"\nsetuptools==72.2.0 ; python_version >= \"3.9\" and python_version < \"4.0\"\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA0ZDA5YjNhYzRkNGY3YjkzNjBmMjk3OWQ1MjIxOWExZmQzODMxOGFhCnBhcmVudCAxOTE5ZmM1ODg2ZmRhZTA1MTMzNDYyZTI1NTQ2ZjdlZGY2MTUyMGFmCnBhcmVudCAzMzVkYTY4MmE0NWVhZjg1YmNjNjdkMTU2ZTgyZmRkNmYyZTFlMDU1CmF1dGhvciBtcll1c2ggPDEyOTA1NTQwNCttcll1c2hAdXNlcnMubm9yZXBseS5naXRodWIuY29tPiAxNzIzNzQ4OTk1ICswMzAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTcyMzc0ODk5NSArMDMwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogd3NGY0JBQUJDQUFRQlFKbXZsS0RDUkMxYVE3dXU1VWhsQUFBcW9FUUFJTG93aUdzaWJLU3JSMU5mRmNSdXVmUwogeDlYeXdvNUZIQWhNQ21lTFlsc1FHWmpMc0p3dCtMdmpEVWNwQk5uTW0ycXFxTnVIejFuUTVmTGErd2FuM2ZObAogVWNOQ0xjTHFkTzZOUTkvWFNNbnpQV0VXRzd1TUxyRXJpQk13YW1hdTg2NG1pYTNHOWt2bThLSWQ0ZDBLRmdDLwogNWx0aU03Y2dndDdhT3UvbG1QTThhZ21na1NuZkpVbUpVcGd6QUpyR2syTTJGcmxpWXJ2RDRhOEhvS3lPaTVCcAogRGI5MHlqZk1RaXJwQTdTWE5pd3h2VTJpRkxxWGg3ZUhHMGIyY0laWThsdFFLUW9WVGk0dnpLZjE5VHRFRnBjaQogemlWOVJMMmY5aHo2OE9aRzAzWi9uc0JsWTNYb0V5T0RYVzd5dkdQN3FNbk9RQVEwMlN6UUdlbjV6eFBqcWZ3SAogN0p3Zm1zVkV4bVJjTVFWcXQ2TFlmdUNZanJuZjFJeGtvSFlob0JjUzZQWTZHZHlyQ1I4TG80dTlGOWdjOTZQNgogV3JYejZPaFlycSt4YnZDL0YwazV4ZVF5dGNKZEs3RmZ1OGpnbzlLTjVjUzV5bm1kbzZqRzc1YW12bW13SGxqZQogdDBKSzhqZS82b2RvcStJSHFobi9KRHdHUTZCVUM0cWtKT0JKSCtCZGJIbDdxL00wbi8vRnk5dmhXcnZyWHZXcgogNmRjZkRtQUhaRTBtVFBqMTA0MzR6dHpwMTN3eGkzTjJ1aTdTbnZPbTA5OWU2Tll4QU9iSWYrV0x5eUY4OHdxTQogNjh2TXVBaFFPQzd5Vy9JbzJudURLNm5FV1hkQjQ3RHhINzFPRXhta2VDSmFhZ0ZSWldyZ3RkNEtnNlE0R1ZqaQogV0VUOG9MaityZjlCZFNubXJlTkUKID03TXd1CiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKTWVyZ2UgcHVsbCByZXF1ZXN0ICMxMiBmcm9tIHRlZG90ZWNobm9sb2dpZXMvdXAvZW52CgplbnY=",
+      "receipt": {
+        "commit": {
+          "message": "Merge pull request #12 from tedotechnologies/up/env\n\nenv",
+          "parents": [
+            {
+              "sha": "1919fc5886fdae05133462e25546f7edf61520af"
+            },
+            {
+              "sha": "335da682a45eaf85bcc67d156e82fdd6f2e1e055"
+            }
+          ],
+          "sha": "da4c70289f295b930a74fcbbbb9e5a2fda876f56",
+          "tree": {
+            "sha": "4d09b3ac4d4f7b9360f2979d52219a1fd38318aa"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "de4ed5ead3c442d2521a1269b0de9f84592a38e1e9dc4706bf361e8edf0598f7",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2024 [Yuriy Simonov]\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "scriputils/__init__.py": "c5fdb67f1447beac8b2f5bf8121ead92ac34978eb9313ba643c6df3e79fddba3",
+          "scriputils/constants.py": "97c8c74622c90a9a727350fd7d8ffb553dbd4389ffb2ea3e50c372aa0fc36863",
+          "scriputils/timer.py": "28090279c2439fe8ac39012041e99d076117fdab2790f7673eac5f4163f62fa8",
+          "scriputils/utils.py": "435949a6ae5c1e1ed6a646f5adb8b632374b27985430be55fb42b4b880059ada",
+          "setup.py": "19c9eaf3bb509a99a0b1b3b2a15fea50f0a969a128cd9fb7232082aa5cd5ab35",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_utils.py": "37c4e6f75f0404a0d2a8eb5fa7745aae9f4c9c7ddf8d3c7d958b2480445baeb3"
+        },
+        "tree": {
+          "sha": "4d09b3ac4d4f7b9360f2979d52219a1fd38318aa",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "df88a9bd90b9ce6fc726f4cebb543bcca233b91e",
+              "size": 91,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "55edc68fd516d0b9abb01573b403512798e69be2",
+              "size": 1072,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "a6fef942047e1dd324d1d6d7c289e61eab38debc",
+              "size": 864,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "ad090904036fc146c41ca237178811a7794b4f9c",
+              "size": 10312,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "5316d82a7db7d13be621501e8880f99a32e52fee",
+              "size": 526,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "a8583fa1aa0719ff524e2f6c1ba40a190dfc75fe",
+              "size": 209,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "scriputils",
+              "sha": "ddb6ce0a3931b4a3ac6076a4f2ba2dcb5fd4150a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "scriputils/__init__.py",
+              "sha": "683739949a1f05ed347095c4a85776cd6e02c760",
+              "size": 79,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "scriputils/constants.py",
+              "sha": "5ee1b7fa5b18b7b60e6de6790f7312fec36fb4e6",
+              "size": 317,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "scriputils/timer.py",
+              "sha": "7e16b0b5713f97446864b502d1d4e6e188fcbafb",
+              "size": 325,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "scriputils/utils.py",
+              "sha": "b6b724b43437ff0e6b5c124be1995fcaddc0c35b",
+              "size": 2608,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "7eb0539cd1e2078bcb43f0834dd9a2ff1ff27def",
+              "size": 716,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "5a05c80c8594be8a110081cea91cee375ef2e38a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_utils.py",
+              "sha": "a87f02c2ad8d72e464bb564d901f3ab731f68c05",
+              "size": 2386,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA1NmViZGY2MGQ1ZjA2MjVmODA3NzUwZWEzZmUxNTQ1MTY4OGQ4MDE3CnBhcmVudCBkYTRjNzAyODlmMjk1YjkzMGE3NGZjYmJiYjllNWEyZmRhODc2ZjU2CmF1dGhvciBtcll1c2ggPHl1cml5LnNpbW9ub3ZAdGVkb3RlY2hub2xvZ2llcy5jb20+IDE3MjM4MzcxODggKzAzMDAKY29tbWl0dGVyIG1yWXVzaCA8eXVyaXkuc2ltb25vdkB0ZWRvdGVjaG5vbG9naWVzLmNvbT4gMTcyMzgzNzE4OCArMDMwMAoKZml4Cg==",
+      "receipt": {
+        "commit": {
+          "message": "fix\n",
+          "parents": [
+            {
+              "sha": "da4c70289f295b930a74fcbbbb9e5a2fda876f56"
+            }
+          ],
+          "sha": "4c27b7cd91e138a46a96cb1cb55814920fa4b40a",
+          "tree": {
+            "sha": "56ebdf60d5f0625f807750ea3fe15451688d8017"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "de4ed5ead3c442d2521a1269b0de9f84592a38e1e9dc4706bf361e8edf0598f7",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2024 [Yuriy Simonov]\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "scriputils/__init__.py": "c5fdb67f1447beac8b2f5bf8121ead92ac34978eb9313ba643c6df3e79fddba3",
+          "scriputils/constants.py": "97c8c74622c90a9a727350fd7d8ffb553dbd4389ffb2ea3e50c372aa0fc36863",
+          "scriputils/timer.py": "28090279c2439fe8ac39012041e99d076117fdab2790f7673eac5f4163f62fa8",
+          "scriputils/utils.py": "be0951dfd9c04f1c2d2f95fc5cc0c14905fe832a008b135d0d34aa7c853d78c8",
+          "setup.py": "19c9eaf3bb509a99a0b1b3b2a15fea50f0a969a128cd9fb7232082aa5cd5ab35",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_utils.py": "37c4e6f75f0404a0d2a8eb5fa7745aae9f4c9c7ddf8d3c7d958b2480445baeb3"
+        },
+        "tree": {
+          "sha": "56ebdf60d5f0625f807750ea3fe15451688d8017",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "df88a9bd90b9ce6fc726f4cebb543bcca233b91e",
+              "size": 91,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "55edc68fd516d0b9abb01573b403512798e69be2",
+              "size": 1072,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "a6fef942047e1dd324d1d6d7c289e61eab38debc",
+              "size": 864,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "ad090904036fc146c41ca237178811a7794b4f9c",
+              "size": 10312,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "5316d82a7db7d13be621501e8880f99a32e52fee",
+              "size": 526,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "requirements.txt",
+              "sha": "a8583fa1aa0719ff524e2f6c1ba40a190dfc75fe",
+              "size": 209,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "scriputils",
+              "sha": "e0b129be8bc62f721537146ba117b27c88418f4a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "scriputils/__init__.py",
+              "sha": "683739949a1f05ed347095c4a85776cd6e02c760",
+              "size": 79,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "scriputils/constants.py",
+              "sha": "5ee1b7fa5b18b7b60e6de6790f7312fec36fb4e6",
+              "size": 317,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "scriputils/timer.py",
+              "sha": "7e16b0b5713f97446864b502d1d4e6e188fcbafb",
+              "size": 325,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "scriputils/utils.py",
+              "sha": "6a1b6502ceb0cd7d24668a38c4e0085337a84784",
+              "size": 2670,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "7eb0539cd1e2078bcb43f0834dd9a2ff1ff27def",
+              "size": 716,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "5a05c80c8594be8a110081cea91cee375ef2e38a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_utils.py",
+              "sha": "a87f02c2ad8d72e464bb564d901f3ab731f68c05",
+              "size": 2386,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

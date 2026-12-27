@@ -1,0 +1,511 @@
+{
+  "change_url": "https://github.com/tpgillam/argparcel/commit/924a2d0748cf64028d4be954a71485f305e93967",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_argparcel.py::test_enum",
+        "tests/test_argparcel.py::test_enum_help",
+        "tests/test_argparcel.py::test_happy_paths",
+        "tests/test_argparcel.py::test_int_enum",
+        "tests/test_argparcel.py::test_literals",
+        "tests/test_argparcel.py::test_missing_argument",
+        "tests/test_argparcel.py::test_str_enum",
+        "tests/test_docstrings.py::test_get_field_docstrings"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 8,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_argparcel.py::test_bad_underscores",
+        "tests/test_argparcel.py::test_enum",
+        "tests/test_argparcel.py::test_enum_help",
+        "tests/test_argparcel.py::test_happy_paths",
+        "tests/test_argparcel.py::test_int_enum",
+        "tests/test_argparcel.py::test_literals",
+        "tests/test_argparcel.py::test_missing_argument",
+        "tests/test_argparcel.py::test_properties_and_methods_ok",
+        "tests/test_argparcel.py::test_str_enum",
+        "tests/test_docstrings.py::test_get_field_docstrings"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 10,
+      "unparseable_files": []
+    }
+  },
+  "id": "horizon_305",
+  "inputs": {
+    "base": {
+      "files": {
+        "examples/__init__.py": "",
+        "examples/example_0.py": "from __future__ import annotations\n\nimport dataclasses\n\nimport argparcel\n\n\n@dataclasses.dataclass(kw_only=True, frozen=True, slots=True)\nclass _Args:\n    a: int\n    b: float\n\n    # A `bool` argument will create a linked pair of flags `--c` and `--no-c`.\n    c: bool\n\n    # A command line argument will be optional if and only if a default value is\n    # provided in the corresponding dataclass field.\n    d: str | None = None\n\n\nif __name__ == \"__main__\":\n    print(argparcel.parse(_Args))\n",
+        "examples/example_1.py": "from __future__ import annotations\n\nimport dataclasses\nimport enum\n\n# NOTE: Ruff rule TC003: https://docs.astral.sh/ruff/rules/typing-only-standard-library-import/\n#   argparcel requires pathlib to be imported at runtime, since it will be used for\n#   conversion. Static analysis tools (like ruff) notice that we're only using the type\n#   for annotating the dataclass, however argparcel inspects this at runtime.\nimport pathlib  # noqa: TC003\nfrom typing import Literal\n\nimport argparcel\n\n\nclass Bird(enum.Enum):\n    puffin = enum.auto()\n    lark = enum.auto()\n\n\n@dataclasses.dataclass(kw_only=True, frozen=True, slots=True)\nclass _Args:\n    # Using a `Literal` will force a choice between 1, 2, or 3.\n    a: Literal[1, 2, 3]\n\n    # An enum will force a choice between the names of the enum elements.\n    b: Bird = Bird.puffin\n\n    # A `Path` can be automatically converted from a string. Here we also specify a\n    # 'help' message by using a 'docstring' for the field.\n    c: pathlib.Path | None = None\n    \"\"\"An important path.\"\"\"\n\n\nif __name__ == \"__main__\":\n    print(argparcel.parse(_Args))\n",
+        "src/argparcel/__init__.py": "from __future__ import annotations\n\nimport argparse\nimport dataclasses\nimport enum\nimport types\nimport typing\n\nfrom argparcel.docstrings import get_field_docstrings\n\nif typing.TYPE_CHECKING:\n    from collections.abc import Callable, Mapping, Sequence\n\n    import _typeshed\n\n\n__all__ = [\"parse\"]\n\n\ndef _ensure_field_type(\n    name: str, type_: object\n) -> (\n    type\n    | enum.EnumType\n    | types.UnionType\n    | typing._UnionGenericAlias  # pyright: ignore [reportAttributeAccessIssue]\n    | typing._LiteralGenericAlias  # pyright: ignore [reportAttributeAccessIssue]\n):\n    if type(type_) not in (\n        type,\n        enum.EnumType,\n        types.UnionType,\n        typing._UnionGenericAlias,  # pyright: ignore [reportAttributeAccessIssue]  # noqa: SLF001\n        typing._LiteralGenericAlias,  # pyright: ignore [reportAttributeAccessIssue]  # noqa: SLF001\n    ):\n        msg = f\"Unsupported type for field '{name}': {type_}  (of type {type(type_)})\"\n        raise ValueError(msg)\n    return type_\n\n\nclass _Unspecified:\n    pass\n\n\n_UNSPECIFIED = _Unspecified()\n\n\ndef _add_argument(\n    parser: argparse.ArgumentParser,\n    *,\n    name: str,\n    help_: str | None,\n    required: bool,\n    default: object,\n    choices: Sequence | _Unspecified = _UNSPECIFIED,\n    type_: object = _UNSPECIFIED,\n    action: type[argparse.Action] | _Unspecified = _UNSPECIFIED,\n) -> argparse.Action:\n    # Build up common arguments for `parser.add_argument` into this dictionary. This is\n    # the easiest way for us to avoid passing in arguments that should be unspecified.\n    kwargs: dict[str, typing.Any] = {}\n    if default is not _UNSPECIFIED:\n        kwargs[\"default\"] = default\n    if choices is not _UNSPECIFIED:\n        kwargs[\"choices\"] = choices\n    if type_ is not _UNSPECIFIED:\n        kwargs[\"type\"] = type_\n    if action is not _UNSPECIFIED:\n        kwargs[\"action\"] = action\n\n    return parser.add_argument(name, help=help_, required=required, **kwargs)\n\n\ndef _add_argument_choices[T](\n    parser: argparse.ArgumentParser,\n    *,\n    name: str,\n    help_: str | None,\n    required: bool,\n    default: T,\n    choices: Sequence[T],\n    field_type: enum.EnumType | typing._LiteralGenericAlias,  # pyright: ignore [reportAttributeAccessIssue]\n    field_name: str,\n    type_: object = _UNSPECIFIED,\n) -> argparse.Action:\n    if len(choices) == 0:\n        msg = f\"Need at least one choice for field '{field_name}' of type {field_type}\"\n        raise ValueError(msg)\n\n    if type_ is _UNSPECIFIED:\n        choice_types = {type(x) for x in choices}\n        # We enforce that all choices MUST all be of the same type, so that we can\n        # convert them simply and unambiguously (e.g. `Literal[42, \"42\"]` could cause\n        # problems).\n        if len(choice_types) != 1:\n            msg = (\n                \"Need exactly one type of choice. \"\n                f\"Found {choice_types} for {field_type}, for field '{field_name}'\"\n            )\n            raise ValueError(msg)\n\n        (type_,) = choice_types\n\n    return _add_argument(\n        parser,\n        name=name,\n        type_=type_,\n        choices=choices,\n        help_=help_,\n        required=required,\n        default=default,\n    )\n\n\ndef _add_argument_from_field(\n    parser: argparse.ArgumentParser,\n    field: dataclasses.Field,\n    name_to_type: Mapping[str, object],\n    name_to_help: Mapping[str, str],\n) -> Callable[[typing.Any], typing.Any] | _Unspecified:\n    name = f\"--{field.name.replace('_', '-')}\"\n\n    # An argument is 'required' if the user MUST specify it on the command line. We\n    # equate this with the field on the dataclass not having a default value.\n    required = field.default is dataclasses.MISSING\n\n    field_type = _ensure_field_type(field.name, name_to_type[field.name])\n    help_ = name_to_help.get(field.name)\n    if not (help_ is None or isinstance(help_, str)):\n        msg = f\"Unsupported help metadata for field '{field.name}': {help_!r}\"\n        raise ValueError(msg)\n\n    if isinstance(\n        field_type,\n        types.UnionType | typing._UnionGenericAlias,  # pyright: ignore [reportAttributeAccessIssue]  # noqa: SLF001\n    ):\n        non_none_types = tuple(\n            x for x in typing.get_args(field_type) if x is not types.NoneType\n        )\n        if len(non_none_types) != 1:\n            msg = (\n                f\"Exactly one non-None type required for '{field.name}'; \"\n                f\"got {field.type}\"\n            )\n            raise ValueError(msg)\n        base_type = non_none_types[0]\n    else:\n        base_type = field_type\n\n    default = _UNSPECIFIED if required else field.default\n\n    if base_type is bool:\n        # Represent boolean arguments as 'flags'\n        _add_argument(\n            parser=parser,\n            name=name,\n            action=argparse.BooleanOptionalAction,\n            help_=help_,\n            required=required,\n            default=default,\n        )\n        return _UNSPECIFIED\n\n    if isinstance(base_type, typing._LiteralGenericAlias):  # pyright: ignore [reportAttributeAccessIssue]  # noqa: SLF001\n        # Represent literal arguments with choices.\n        _add_argument_choices(\n            parser,\n            name=name,\n            choices=typing.get_args(base_type),\n            help_=help_,\n            required=required,\n            default=default,\n            field_type=field.type,\n            field_name=field.name,\n        )\n        return _UNSPECIFIED\n\n    if isinstance(base_type, enum.EnumType):\n        # Enums are a bit awkward. We handle them in two stages:\n        #   1. Let argparse treat them as a set of string choices, corresponding to the\n        #       name of each enum element. Note that we also need to modify any default\n        #       value to be consistent with this approach.\n        #   2. Convert back to an enum element prior to populating the dataclass.\n        #\n        # Telling argparse about the enum directly is awkward, as discussed in:\n        #   https://github.com/tpgillam/argparcel/issues/2\n        enum_element_names: tuple[str, ...] = tuple(\n            x.name  # pyright: ignore[reportAttributeAccessIssue]\n            for x in base_type\n        )\n        _add_argument_choices(\n            parser,\n            name=name,\n            type_=str,\n            choices=enum_element_names,  # Sequence of elements.\n            help_=help_,\n            required=required,\n            default=(\n                default\n                if isinstance(default, _Unspecified | types.NoneType)\n                else default.name\n            ),\n            field_type=field.type,\n            field_name=field.name,\n        )\n\n        def _lookup_enum_element(value: str | None) -> enum.EnumType | None:\n            if value is None:\n                # Argument wasn't specified, so no conversion to do.\n                return None\n            return getattr(base_type, value)\n\n        return _lookup_enum_element\n\n    _add_argument(\n        parser,\n        name=name,\n        type_=base_type,\n        help_=help_,\n        required=required,\n        default=default,\n    )\n    return _UNSPECIFIED\n\n\ndef parse[T: _typeshed.DataclassInstance](\n    cls: type[T],\n    command_line: Sequence[str] | None = None,\n    *,\n    exit_on_error: bool = True,\n) -> T:\n    \"\"\"Parse arguments into an instance of `cls`.\"\"\"\n    parser = argparse.ArgumentParser(exit_on_error=exit_on_error)\n\n    # If 'future annotations' are in use, `Field.type` may be a string. If we use\n    # `get_type_hints`, then these will get resolved into the actual runtime types.\n    name_to_type = typing.get_type_hints(cls)\n\n    # Get the 'help' messages from any 'docstrings'.\n    name_to_help = get_field_docstrings(cls)\n\n    # A mapping from argument name to a function that should be applied to whatever we\n    # get out of argparse, to give us the value we should give to the dataclass\n    # constructor.\n    name_to_converter: dict[str, Callable[[typing.Any], typing.Any]] = {}\n    for field in dataclasses.fields(cls):\n        converter = _add_argument_from_field(parser, field, name_to_type, name_to_help)\n        if not isinstance(converter, _Unspecified):\n            name_to_converter[field.name] = converter\n\n    # Get the raw arguments from argparse.\n    kwargs = parser.parse_args(command_line).__dict__\n\n    # Now apply any conversions required before constructing the dataclass.\n    converted_kwargs = {\n        k: name_to_converter[k](v) if k in name_to_converter else v\n        for k, v in kwargs.items()\n    }\n\n    return cls(**converted_kwargs)\n",
+        "src/argparcel/docstrings.py": "\"\"\"Utility to parse 'field docstrings' from a dataclass.\n\nStatic-analysis tools like pyright will interpret strings that appear immediately after\nthe definition of a field in a dataclass as documentation for that field, so this is an\n'expected' concept. However, it is _not_ a feature of the Python runtime.\n\nFor that reason we resort to some dastardly AST inspection to extract the messages.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport ast\nimport inspect\nimport itertools\nimport typing\n\nif typing.TYPE_CHECKING:\n    import _typeshed\n\n\ndef get_field_docstrings(cls: type[_typeshed.DataclassInstance]) -> dict[str, str]:\n    \"\"\"Extracts any 'field docstrings' present in `cls`.\n\n    Returns a mapping from field name -> docstring, only for fields with which strings\n    can be associated.\n    \"\"\"\n    # Obtaining the source code might fail with an exception; we let that propagate up\n    # to the user.\n    source = inspect.getsource(cls)\n    tree = ast.parse(source)\n\n    # Find the class definition node; if it doesn't exist something is fundamentally\n    # broken, so we are happy with an assert.\n    class_node = next(\n        (\n            node\n            for node in tree.body\n            if isinstance(node, ast.ClassDef) and node.name == cls.__name__\n        ),\n        None,\n    )\n    assert class_node is not None\n\n    result: dict[str, str] = {}\n\n    # Walk through the class body to collect field docstrings. We're looking for pairs\n    # of field definition followed by a docstring.\n    for node, next_node in itertools.pairwise(class_node.body):\n        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):\n            field_name = node.target.id\n\n            if (\n                isinstance(next_node, ast.Expr)\n                and isinstance(next_node.value, ast.Constant)\n                and isinstance(next_node.value.value, str)\n            ):\n                result[field_name] = next_node.value.value\n\n    return result\n",
+        "tests/__init__.py": "",
+        "tests/test_argparcel.py": "from __future__ import annotations\n\nimport argparse\nimport contextlib\nimport dataclasses\nimport enum\nimport io\nimport pathlib\nfrom typing import Literal\n\nimport pytest\n\nimport argparcel\n\n\n@dataclasses.dataclass(kw_only=True, frozen=True, slots=True)\nclass Moo:\n    a: int | None = None\n    b: float\n    choice: Literal[1, 2, 3] | None = None\n    \"\"\"choose wisely\"\"\"\n\n    path: pathlib.Path | None = None\n    c: bool = True\n    description: str | None = None\n\n\ndef test_happy_paths() -> None:\n    assert argparcel.parse(Moo, [\"--a\", \"2\", \"--b\", \"3.2\", \"--choice\", \"1\"]) == Moo(\n        a=2, b=3.2, choice=1, path=None, c=True, description=None\n    )\n    assert argparcel.parse(\n        Moo, [\"--a\", \"2\", \"--b\", \"3.2\", \"--no-c\", \"--choice\", \"3\"]\n    ) == Moo(a=2, b=3.2, choice=3, path=None, c=False, description=None)\n    assert argparcel.parse(Moo, [\"--b\", \"4\", \"--c\"]) == Moo(\n        a=None, b=4, choice=None, path=None, c=True, description=None\n    )\n    assert argparcel.parse(Moo, [\"--b\", \"4\", \"--c\", \"--description\", \"moo moo\"]) == Moo(\n        a=None, b=4, choice=None, path=None, c=True, description=\"moo moo\"\n    )\n    assert argparcel.parse(\n        Moo,\n        [\n            \"--b\",\n            \"4\",\n            \"--c\",\n            \"--description\",\n            \"moo moo\",\n            \"--path\",\n            \"/somewhere/over/the/rainbow\",\n        ],\n    ) == Moo(\n        a=None,\n        b=4,\n        choice=None,\n        path=pathlib.Path(\"/somewhere/over/the/rainbow\"),\n        c=True,\n        description=\"moo moo\",\n    )\n\n\n@dataclasses.dataclass(kw_only=True, frozen=True, slots=True)\nclass MooLiteral:\n    optional_choice: Literal[1, 2, 3] | None = None\n    choice: Literal[\"foo\", \"bar\"]\n    defaulted_choice: Literal[\"a\", \"b\", \"c\"] = \"c\"\n\n\ndef test_literals() -> None:\n    assert argparcel.parse(MooLiteral, [\"--choice\", \"foo\"]) == MooLiteral(\n        optional_choice=None, choice=\"foo\", defaulted_choice=\"c\"\n    )\n    assert argparcel.parse(\n        MooLiteral, [\"--optional-choice\", \"1\", \"--choice\", \"foo\"]\n    ) == MooLiteral(optional_choice=1, choice=\"foo\", defaulted_choice=\"c\")\n    assert argparcel.parse(\n        MooLiteral,\n        [\"--optional-choice\", \"1\", \"--choice\", \"foo\", \"--defaulted-choice\", \"a\"],\n    ) == MooLiteral(optional_choice=1, choice=\"foo\", defaulted_choice=\"a\")\n\n\nclass Thingy(enum.Enum):\n    a = enum.auto()\n    b = enum.auto()\n\n\nclass ThingyStr(enum.StrEnum):\n    a = enum.auto()\n    b = enum.auto()\n\n\nclass ThingyInt(enum.IntEnum):\n    a = 1\n    b = 42\n\n\n@dataclasses.dataclass(kw_only=True, frozen=True, slots=True)\nclass MooEnum:\n    x: Thingy = Thingy.a\n    y: Thingy\n    z: Thingy | None = None\n\n\n@dataclasses.dataclass(kw_only=True, frozen=True, slots=True)\nclass MooStrEnum:\n    x: ThingyStr = ThingyStr.a\n    y: ThingyStr\n    z: ThingyStr | None = None\n\n\n@dataclasses.dataclass(kw_only=True, frozen=True, slots=True)\nclass MooIntEnum:\n    x: ThingyInt = ThingyInt.a\n    y: ThingyInt\n    z: ThingyInt | None = None\n\n\ndef test_enum_help() -> None:\n    for type_ in (MooEnum, MooStrEnum, MooIntEnum):\n        with (\n            contextlib.redirect_stdout(io.StringIO()) as f,\n            contextlib.suppress(SystemExit),\n        ):\n            argparcel.parse(type_, [\"--help\"])\n        help_text = f.getvalue()\n        assert (\n            \"\"\"[-h] [--x {a,b}] --y {a,b} [--z {a,b}]\n\noptions:\n  -h, --help  show this help message and exit\n  --x {a,b}\n  --y {a,b}\n  --z {a,b}\n\"\"\"\n            in help_text\n        )\n\n\ndef test_enum() -> None:\n    assert argparcel.parse(MooEnum, [\"--y\", \"a\"]) == MooEnum(\n        x=Thingy.a, y=Thingy.a, z=None\n    )\n    assert argparcel.parse(MooEnum, [\"--y\", \"b\"]) == MooEnum(\n        x=Thingy.a, y=Thingy.b, z=None\n    )\n    assert argparcel.parse(MooEnum, [\"--x\", \"b\", \"--y\", \"b\"]) == MooEnum(\n        x=Thingy.b, y=Thingy.b, z=None\n    )\n    assert argparcel.parse(MooEnum, [\"--y\", \"b\", \"--z\", \"b\"]) == MooEnum(\n        x=Thingy.a, y=Thingy.b, z=Thingy.b\n    )\n\n\ndef test_str_enum() -> None:\n    assert argparcel.parse(MooStrEnum, [\"--y\", \"a\"]) == MooStrEnum(\n        x=ThingyStr.a, y=ThingyStr.a, z=None\n    )\n    assert argparcel.parse(MooStrEnum, [\"--y\", \"b\"]) == MooStrEnum(\n        x=ThingyStr.a, y=ThingyStr.b, z=None\n    )\n    assert argparcel.parse(MooStrEnum, [\"--x\", \"b\", \"--y\", \"b\"]) == MooStrEnum(\n        x=ThingyStr.b, y=ThingyStr.b, z=None\n    )\n    assert argparcel.parse(MooStrEnum, [\"--y\", \"b\", \"--z\", \"b\"]) == MooStrEnum(\n        x=ThingyStr.a, y=ThingyStr.b, z=ThingyStr.b\n    )\n\n\ndef test_int_enum() -> None:\n    assert argparcel.parse(MooIntEnum, [\"--y\", \"a\"]) == MooIntEnum(\n        x=ThingyInt.a, y=ThingyInt.a, z=None\n    )\n    assert argparcel.parse(MooIntEnum, [\"--y\", \"b\"]) == MooIntEnum(\n        x=ThingyInt.a, y=ThingyInt.b, z=None\n    )\n    assert argparcel.parse(MooIntEnum, [\"--x\", \"b\", \"--y\", \"b\"]) == MooIntEnum(\n        x=ThingyInt.b, y=ThingyInt.b, z=None\n    )\n    assert argparcel.parse(MooIntEnum, [\"--y\", \"b\", \"--z\", \"b\"]) == MooIntEnum(\n        x=ThingyInt.a, y=ThingyInt.b, z=ThingyInt.b\n    )\n\n\n@dataclasses.dataclass\nclass ArgsRequiredFlag:\n    a: bool\n\n\ndef test_missing_argument() -> None:\n    with pytest.raises(argparse.ArgumentError, match=\"arguments are required: --b\"):\n        argparcel.parse(Moo, [], exit_on_error=False)\n    with pytest.raises(\n        argparse.ArgumentError, match=\"arguments are required: --a/--no-a\"\n    ):\n        argparcel.parse(ArgsRequiredFlag, [], exit_on_error=False)\n",
+        "tests/test_docstrings.py": "from __future__ import annotations\n\nimport dataclasses\n\nfrom argparcel.docstrings import get_field_docstrings\n\n\n@dataclasses.dataclass\nclass Example1:\n    a: int\n    \"\"\"Message a.\"\"\"\n\n    b: int\n    \"Message b.\"\n\n    c: float\n    d: str | None = None\n    \"\"\"Message d.\"\"\"\n\n\n@dataclasses.dataclass\nclass Example2:\n    \"\"\"Class docstring.\"\"\"\n\n    \"\"\"No-op string.\"\"\"\n    a: int\n    # Line deliberately left blank\n    \"\"\"Message a.\n\n    This continues over multiple lines.\n    \"\"\"\n\n\ndef test_get_field_docstrings() -> None:\n    assert get_field_docstrings(Example1) == {\n        \"a\": \"Message a.\",\n        \"b\": \"Message b.\",\n        \"d\": \"Message d.\",\n    }\n\n    assert get_field_docstrings(Example2) == {\n        \"a\": \"\"\"Message a.\n\n    This continues over multiple lines.\n    \"\"\"\n    }\n"
+      }
+    },
+    "head": {
+      "files": {
+        "examples/__init__.py": "",
+        "examples/example_0.py": "from __future__ import annotations\n\nimport dataclasses\n\nimport argparcel\n\n\n@dataclasses.dataclass(kw_only=True, frozen=True, slots=True)\nclass _Args:\n    a: int\n    b: float\n\n    # A `bool` argument will create a linked pair of flags `--c` and `--no-c`.\n    c: bool\n\n    # A command line argument will be optional if and only if a default value is\n    # provided in the corresponding dataclass field.\n    d: str | None = None\n\n\nif __name__ == \"__main__\":\n    print(argparcel.parse(_Args))\n",
+        "examples/example_1.py": "from __future__ import annotations\n\nimport dataclasses\nimport enum\n\n# NOTE: Ruff rule TC003: https://docs.astral.sh/ruff/rules/typing-only-standard-library-import/\n#   argparcel requires pathlib to be imported at runtime, since it will be used for\n#   conversion. Static analysis tools (like ruff) notice that we're only using the type\n#   for annotating the dataclass, however argparcel inspects this at runtime.\nimport pathlib  # noqa: TC003\nfrom typing import Literal\n\nimport argparcel\n\n\nclass Bird(enum.Enum):\n    puffin = enum.auto()\n    lark = enum.auto()\n\n\n@dataclasses.dataclass(kw_only=True, frozen=True, slots=True)\nclass _Args:\n    # Using a `Literal` will force a choice between 1, 2, or 3.\n    a: Literal[1, 2, 3]\n\n    # An enum will force a choice between the names of the enum elements.\n    b: Bird = Bird.puffin\n\n    # A `Path` can be automatically converted from a string. Here we also specify a\n    # 'help' message by using a 'docstring' for the field.\n    c: pathlib.Path | None = None\n    \"\"\"An important path.\"\"\"\n\n\nif __name__ == \"__main__\":\n    print(argparcel.parse(_Args))\n",
+        "src/argparcel/__init__.py": "from __future__ import annotations\n\nimport argparse\nimport dataclasses\nimport enum\nimport types\nimport typing\n\nfrom argparcel.docstrings import get_field_docstrings\n\nif typing.TYPE_CHECKING:\n    from collections.abc import Callable, Mapping, Sequence\n\n    import _typeshed\n\n\n__all__ = [\"parse\"]\n\n\ndef _ensure_field_type(\n    name: str, type_: object\n) -> (\n    type\n    | enum.EnumType\n    | types.UnionType\n    | typing._UnionGenericAlias  # pyright: ignore [reportAttributeAccessIssue]\n    | typing._LiteralGenericAlias  # pyright: ignore [reportAttributeAccessIssue]\n):\n    if type(type_) not in (\n        type,\n        enum.EnumType,\n        types.UnionType,\n        typing._UnionGenericAlias,  # pyright: ignore [reportAttributeAccessIssue]  # noqa: SLF001\n        typing._LiteralGenericAlias,  # pyright: ignore [reportAttributeAccessIssue]  # noqa: SLF001\n    ):\n        msg = f\"Unsupported type for field '{name}': {type_}  (of type {type(type_)})\"\n        raise ValueError(msg)\n    return type_\n\n\nclass _Unspecified:\n    pass\n\n\n_UNSPECIFIED = _Unspecified()\n\n\ndef _add_argument(\n    parser: argparse.ArgumentParser,\n    *,\n    name: str,\n    help_: str | None,\n    required: bool,\n    default: object,\n    choices: Sequence | _Unspecified = _UNSPECIFIED,\n    type_: object = _UNSPECIFIED,\n    action: type[argparse.Action] | _Unspecified = _UNSPECIFIED,\n) -> argparse.Action:\n    # Build up common arguments for `parser.add_argument` into this dictionary. This is\n    # the easiest way for us to avoid passing in arguments that should be unspecified.\n    kwargs: dict[str, typing.Any] = {}\n    if default is not _UNSPECIFIED:\n        kwargs[\"default\"] = default\n    if choices is not _UNSPECIFIED:\n        kwargs[\"choices\"] = choices\n    if type_ is not _UNSPECIFIED:\n        kwargs[\"type\"] = type_\n    if action is not _UNSPECIFIED:\n        kwargs[\"action\"] = action\n\n    return parser.add_argument(name, help=help_, required=required, **kwargs)\n\n\ndef _add_argument_choices[T](\n    parser: argparse.ArgumentParser,\n    *,\n    name: str,\n    help_: str | None,\n    required: bool,\n    default: T,\n    choices: Sequence[T],\n    field_type: enum.EnumType | typing._LiteralGenericAlias,  # pyright: ignore [reportAttributeAccessIssue]\n    field_name: str,\n    type_: object = _UNSPECIFIED,\n) -> argparse.Action:\n    if len(choices) == 0:\n        msg = f\"Need at least one choice for field '{field_name}' of type {field_type}\"\n        raise ValueError(msg)\n\n    if type_ is _UNSPECIFIED:\n        choice_types = {type(x) for x in choices}\n        # We enforce that all choices MUST all be of the same type, so that we can\n        # convert them simply and unambiguously (e.g. `Literal[42, \"42\"]` could cause\n        # problems).\n        if len(choice_types) != 1:\n            msg = (\n                \"Need exactly one type of choice. \"\n                f\"Found {choice_types} for {field_type}, for field '{field_name}'\"\n            )\n            raise ValueError(msg)\n\n        (type_,) = choice_types\n\n    return _add_argument(\n        parser,\n        name=name,\n        type_=type_,\n        choices=choices,\n        help_=help_,\n        required=required,\n        default=default,\n    )\n\n\ndef _add_argument_from_field(\n    parser: argparse.ArgumentParser,\n    field: dataclasses.Field,\n    name_to_type: Mapping[str, object],\n    name_to_help: Mapping[str, str],\n) -> Callable[[typing.Any], typing.Any] | _Unspecified:\n    if field.name.startswith(\"_\"):\n        msg = f\"Field names must not start with an underscore; got {field.name!r}\"\n        raise ValueError(msg)\n    arg_name = f\"--{field.name.replace('_', '-')}\"\n\n    # An argument is 'required' if the user MUST specify it on the command line. We\n    # equate this with the field on the dataclass not having a default value.\n    required = field.default is dataclasses.MISSING\n\n    field_type = _ensure_field_type(field.name, name_to_type[field.name])\n    help_ = name_to_help.get(field.name)\n    if not (help_ is None or isinstance(help_, str)):\n        msg = f\"Unsupported help metadata for field '{field.name}': {help_!r}\"\n        raise ValueError(msg)\n\n    if isinstance(\n        field_type,\n        types.UnionType | typing._UnionGenericAlias,  # pyright: ignore [reportAttributeAccessIssue]  # noqa: SLF001\n    ):\n        non_none_types = tuple(\n            x for x in typing.get_args(field_type) if x is not types.NoneType\n        )\n        if len(non_none_types) != 1:\n            msg = (\n                f\"Exactly one non-None type required for '{field.name}'; \"\n                f\"got {field.type}\"\n            )\n            raise ValueError(msg)\n        base_type = non_none_types[0]\n    else:\n        base_type = field_type\n\n    default = _UNSPECIFIED if required else field.default\n\n    if base_type is bool:\n        # Represent boolean arguments as 'flags'\n        _add_argument(\n            parser=parser,\n            name=arg_name,\n            action=argparse.BooleanOptionalAction,\n            help_=help_,\n            required=required,\n            default=default,\n        )\n        return _UNSPECIFIED\n\n    if isinstance(base_type, typing._LiteralGenericAlias):  # pyright: ignore [reportAttributeAccessIssue]  # noqa: SLF001\n        # Represent literal arguments with choices.\n        _add_argument_choices(\n            parser,\n            name=arg_name,\n            choices=typing.get_args(base_type),\n            help_=help_,\n            required=required,\n            default=default,\n            field_type=field.type,\n            field_name=field.name,\n        )\n        return _UNSPECIFIED\n\n    if isinstance(base_type, enum.EnumType):\n        # Enums are a bit awkward. We handle them in two stages:\n        #   1. Let argparse treat them as a set of string choices, corresponding to the\n        #       name of each enum element. Note that we also need to modify any default\n        #       value to be consistent with this approach.\n        #   2. Convert back to an enum element prior to populating the dataclass.\n        #\n        # Telling argparse about the enum directly is awkward, as discussed in:\n        #   https://github.com/tpgillam/argparcel/issues/2\n        enum_element_names: tuple[str, ...] = tuple(\n            x.name  # pyright: ignore[reportAttributeAccessIssue]\n            for x in base_type\n        )\n        _add_argument_choices(\n            parser,\n            name=arg_name,\n            type_=str,\n            choices=enum_element_names,  # Sequence of elements.\n            help_=help_,\n            required=required,\n            default=(\n                default\n                if isinstance(default, _Unspecified | types.NoneType)\n                else default.name\n            ),\n            field_type=field.type,\n            field_name=field.name,\n        )\n\n        def _lookup_enum_element(value: str | None) -> enum.EnumType | None:\n            if value is None:\n                # Argument wasn't specified, so no conversion to do.\n                return None\n            return getattr(base_type, value)\n\n        return _lookup_enum_element\n\n    _add_argument(\n        parser,\n        name=arg_name,\n        type_=base_type,\n        help_=help_,\n        required=required,\n        default=default,\n    )\n    return _UNSPECIFIED\n\n\ndef parse[T: _typeshed.DataclassInstance](\n    cls: type[T],\n    command_line: Sequence[str] | None = None,\n    *,\n    exit_on_error: bool = True,\n) -> T:\n    \"\"\"Parse arguments into an instance of `cls`.\"\"\"\n    parser = argparse.ArgumentParser(exit_on_error=exit_on_error)\n\n    # If 'future annotations' are in use, `Field.type` may be a string. If we use\n    # `get_type_hints`, then these will get resolved into the actual runtime types.\n    name_to_type = typing.get_type_hints(cls)\n\n    # Get the 'help' messages from any 'docstrings'.\n    name_to_help = get_field_docstrings(cls)\n\n    # A mapping from argument name to a function that should be applied to whatever we\n    # get out of argparse, to give us the value we should give to the dataclass\n    # constructor.\n    name_to_converter: dict[str, Callable[[typing.Any], typing.Any]] = {}\n    for field in dataclasses.fields(cls):\n        converter = _add_argument_from_field(parser, field, name_to_type, name_to_help)\n        if not isinstance(converter, _Unspecified):\n            name_to_converter[field.name] = converter\n\n    # Get the raw arguments from argparse.\n    kwargs = parser.parse_args(command_line).__dict__\n\n    # Now apply any conversions required before constructing the dataclass.\n    converted_kwargs = {\n        k: name_to_converter[k](v) if k in name_to_converter else v\n        for k, v in kwargs.items()\n    }\n\n    return cls(**converted_kwargs)\n",
+        "src/argparcel/docstrings.py": "\"\"\"Utility to parse 'field docstrings' from a dataclass.\n\nStatic-analysis tools like pyright will interpret strings that appear immediately after\nthe definition of a field in a dataclass as documentation for that field, so this is an\n'expected' concept. However, it is _not_ a feature of the Python runtime.\n\nFor that reason we resort to some dastardly AST inspection to extract the messages.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport ast\nimport inspect\nimport itertools\nimport typing\n\nif typing.TYPE_CHECKING:\n    import _typeshed\n\n\ndef get_field_docstrings(cls: type[_typeshed.DataclassInstance]) -> dict[str, str]:\n    \"\"\"Extracts any 'field docstrings' present in `cls`.\n\n    Returns a mapping from field name -> docstring, only for fields with which strings\n    can be associated.\n    \"\"\"\n    # Obtaining the source code might fail with an exception; we let that propagate up\n    # to the user.\n    source = inspect.getsource(cls)\n    tree = ast.parse(source)\n\n    # Find the class definition node; if it doesn't exist something is fundamentally\n    # broken, so we are happy with an assert.\n    class_node = next(\n        (\n            node\n            for node in tree.body\n            if isinstance(node, ast.ClassDef) and node.name == cls.__name__\n        ),\n        None,\n    )\n    assert class_node is not None\n\n    result: dict[str, str] = {}\n\n    # Walk through the class body to collect field docstrings. We're looking for pairs\n    # of field definition followed by a docstring.\n    for node, next_node in itertools.pairwise(class_node.body):\n        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):\n            field_name = node.target.id\n\n            if (\n                isinstance(next_node, ast.Expr)\n                and isinstance(next_node.value, ast.Constant)\n                and isinstance(next_node.value.value, str)\n            ):\n                result[field_name] = next_node.value.value\n\n    return result\n",
+        "tests/__init__.py": "",
+        "tests/test_argparcel.py": "from __future__ import annotations\n\nimport argparse\nimport contextlib\nimport dataclasses\nimport enum\nimport io\nimport pathlib\nfrom typing import TYPE_CHECKING, Literal\n\nimport pytest\n\nimport argparcel\n\nif TYPE_CHECKING:\n    import _typeshed\n\n\n@dataclasses.dataclass(kw_only=True, frozen=True, slots=True)\nclass Moo:\n    a: int | None = None\n    b: float\n    choice: Literal[1, 2, 3] | None = None\n    \"\"\"choose wisely\"\"\"\n\n    path: pathlib.Path | None = None\n    c: bool = True\n    description: str | None = None\n\n\ndef test_happy_paths() -> None:\n    assert argparcel.parse(Moo, [\"--a\", \"2\", \"--b\", \"3.2\", \"--choice\", \"1\"]) == Moo(\n        a=2, b=3.2, choice=1, path=None, c=True, description=None\n    )\n    assert argparcel.parse(\n        Moo, [\"--a\", \"2\", \"--b\", \"3.2\", \"--no-c\", \"--choice\", \"3\"]\n    ) == Moo(a=2, b=3.2, choice=3, path=None, c=False, description=None)\n    assert argparcel.parse(Moo, [\"--b\", \"4\", \"--c\"]) == Moo(\n        a=None, b=4, choice=None, path=None, c=True, description=None\n    )\n    assert argparcel.parse(Moo, [\"--b\", \"4\", \"--c\", \"--description\", \"moo moo\"]) == Moo(\n        a=None, b=4, choice=None, path=None, c=True, description=\"moo moo\"\n    )\n    assert argparcel.parse(\n        Moo,\n        [\n            \"--b\",\n            \"4\",\n            \"--c\",\n            \"--description\",\n            \"moo moo\",\n            \"--path\",\n            \"/somewhere/over/the/rainbow\",\n        ],\n    ) == Moo(\n        a=None,\n        b=4,\n        choice=None,\n        path=pathlib.Path(\"/somewhere/over/the/rainbow\"),\n        c=True,\n        description=\"moo moo\",\n    )\n\n\n@dataclasses.dataclass(kw_only=True, frozen=True, slots=True)\nclass MooLiteral:\n    optional_choice: Literal[1, 2, 3] | None = None\n    choice: Literal[\"foo\", \"bar\"]\n    defaulted_choice: Literal[\"a\", \"b\", \"c\"] = \"c\"\n\n\ndef test_literals() -> None:\n    assert argparcel.parse(MooLiteral, [\"--choice\", \"foo\"]) == MooLiteral(\n        optional_choice=None, choice=\"foo\", defaulted_choice=\"c\"\n    )\n    assert argparcel.parse(\n        MooLiteral, [\"--optional-choice\", \"1\", \"--choice\", \"foo\"]\n    ) == MooLiteral(optional_choice=1, choice=\"foo\", defaulted_choice=\"c\")\n    assert argparcel.parse(\n        MooLiteral,\n        [\"--optional-choice\", \"1\", \"--choice\", \"foo\", \"--defaulted-choice\", \"a\"],\n    ) == MooLiteral(optional_choice=1, choice=\"foo\", defaulted_choice=\"a\")\n\n\nclass Thingy(enum.Enum):\n    a = enum.auto()\n    b = enum.auto()\n\n\nclass ThingyStr(enum.StrEnum):\n    a = enum.auto()\n    b = enum.auto()\n\n\nclass ThingyInt(enum.IntEnum):\n    a = 1\n    b = 42\n\n\n@dataclasses.dataclass(kw_only=True, frozen=True, slots=True)\nclass MooEnum:\n    x: Thingy = Thingy.a\n    y: Thingy\n    z: Thingy | None = None\n\n\n@dataclasses.dataclass(kw_only=True, frozen=True, slots=True)\nclass MooStrEnum:\n    x: ThingyStr = ThingyStr.a\n    y: ThingyStr\n    z: ThingyStr | None = None\n\n\n@dataclasses.dataclass(kw_only=True, frozen=True, slots=True)\nclass MooIntEnum:\n    x: ThingyInt = ThingyInt.a\n    y: ThingyInt\n    z: ThingyInt | None = None\n\n\ndef _get_help_text(cls: type[_typeshed.DataclassInstance]) -> str:\n    \"\"\"Get the output of `--help` if using argparcel with `cls`.\"\"\"\n    with contextlib.redirect_stdout(io.StringIO()) as f, pytest.raises(SystemExit):\n        argparcel.parse(cls, [\"--help\"])\n    return f.getvalue()\n\n\ndef test_enum_help() -> None:\n    for type_ in (MooEnum, MooStrEnum, MooIntEnum):\n        help_text = _get_help_text(type_)\n        assert (\n            \"\"\"[-h] [--x {a,b}] --y {a,b} [--z {a,b}]\n\noptions:\n  -h, --help  show this help message and exit\n  --x {a,b}\n  --y {a,b}\n  --z {a,b}\n\"\"\"\n            in help_text\n        )\n\n\ndef test_enum() -> None:\n    assert argparcel.parse(MooEnum, [\"--y\", \"a\"]) == MooEnum(\n        x=Thingy.a, y=Thingy.a, z=None\n    )\n    assert argparcel.parse(MooEnum, [\"--y\", \"b\"]) == MooEnum(\n        x=Thingy.a, y=Thingy.b, z=None\n    )\n    assert argparcel.parse(MooEnum, [\"--x\", \"b\", \"--y\", \"b\"]) == MooEnum(\n        x=Thingy.b, y=Thingy.b, z=None\n    )\n    assert argparcel.parse(MooEnum, [\"--y\", \"b\", \"--z\", \"b\"]) == MooEnum(\n        x=Thingy.a, y=Thingy.b, z=Thingy.b\n    )\n\n\ndef test_str_enum() -> None:\n    assert argparcel.parse(MooStrEnum, [\"--y\", \"a\"]) == MooStrEnum(\n        x=ThingyStr.a, y=ThingyStr.a, z=None\n    )\n    assert argparcel.parse(MooStrEnum, [\"--y\", \"b\"]) == MooStrEnum(\n        x=ThingyStr.a, y=ThingyStr.b, z=None\n    )\n    assert argparcel.parse(MooStrEnum, [\"--x\", \"b\", \"--y\", \"b\"]) == MooStrEnum(\n        x=ThingyStr.b, y=ThingyStr.b, z=None\n    )\n    assert argparcel.parse(MooStrEnum, [\"--y\", \"b\", \"--z\", \"b\"]) == MooStrEnum(\n        x=ThingyStr.a, y=ThingyStr.b, z=ThingyStr.b\n    )\n\n\ndef test_int_enum() -> None:\n    assert argparcel.parse(MooIntEnum, [\"--y\", \"a\"]) == MooIntEnum(\n        x=ThingyInt.a, y=ThingyInt.a, z=None\n    )\n    assert argparcel.parse(MooIntEnum, [\"--y\", \"b\"]) == MooIntEnum(\n        x=ThingyInt.a, y=ThingyInt.b, z=None\n    )\n    assert argparcel.parse(MooIntEnum, [\"--x\", \"b\", \"--y\", \"b\"]) == MooIntEnum(\n        x=ThingyInt.b, y=ThingyInt.b, z=None\n    )\n    assert argparcel.parse(MooIntEnum, [\"--y\", \"b\", \"--z\", \"b\"]) == MooIntEnum(\n        x=ThingyInt.a, y=ThingyInt.b, z=ThingyInt.b\n    )\n\n\n@dataclasses.dataclass\nclass ArgsRequiredFlag:\n    a: bool\n\n\ndef test_missing_argument() -> None:\n    with pytest.raises(argparse.ArgumentError, match=\"arguments are required: --b\"):\n        argparcel.parse(Moo, [], exit_on_error=False)\n    with pytest.raises(\n        argparse.ArgumentError, match=\"arguments are required: --a/--no-a\"\n    ):\n        argparcel.parse(ArgsRequiredFlag, [], exit_on_error=False)\n\n\n@dataclasses.dataclass\nclass BadUnderscore1:\n    _a: bool\n\n\n@dataclasses.dataclass\nclass BadUnderscore2:\n    # pyright tells us we're not allowed to do this. For the sake of our testing, let's\n    # brute force it.\n    __a: bool  # pyright: ignore [reportGeneralTypeIssues]\n\n    def moo(self) -> bool:\n        # This exists purely so pyright doesn't see `__a` as being unaccessed.\n        return self.__a\n\n\ndef test_bad_underscores() -> None:\n    with pytest.raises(\n        ValueError, match=\"Field names must not start with an underscore; got '_a'\"\n    ):\n        argparcel.parse(BadUnderscore1, [\"--help\"])\n\n    with pytest.raises(\n        ValueError,\n        match=\"Field names must not start with an underscore; got '_BadUnderscore2__a'\",\n    ):\n        argparcel.parse(BadUnderscore2, [\"--help\"])\n\n\n@dataclasses.dataclass\nclass MooWithMethods:\n    a: bool\n\n    @property\n    def b(self) -> bool:\n        return self.a\n\n    def c(self) -> bool:\n        return self.a\n\n\ndef test_properties_and_methods_ok() -> None:\n    # The presence of properties and methods should not impact parsing; they do not\n    # count as fields and therefore should not be added as arguments.\n    help_text = _get_help_text(MooWithMethods)\n    assert (\n        \"\"\"[-h] --a | --no-a\n\noptions:\n  -h, --help   show this help message and exit\n  --a, --no-a\n\"\"\"\n        in help_text\n    )\n\n    assert argparcel.parse(MooWithMethods, [\"--a\"]) == MooWithMethods(a=True)\n",
+        "tests/test_docstrings.py": "from __future__ import annotations\n\nimport dataclasses\n\nfrom argparcel.docstrings import get_field_docstrings\n\n\n@dataclasses.dataclass\nclass Example1:\n    a: int\n    \"\"\"Message a.\"\"\"\n\n    b: int\n    \"Message b.\"\n\n    c: float\n    d: str | None = None\n    \"\"\"Message d.\"\"\"\n\n\n@dataclasses.dataclass\nclass Example2:\n    \"\"\"Class docstring.\"\"\"\n\n    \"\"\"No-op string.\"\"\"\n    a: int\n    # Line deliberately left blank\n    \"\"\"Message a.\n\n    This continues over multiple lines.\n    \"\"\"\n\n\ndef test_get_field_docstrings() -> None:\n    assert get_field_docstrings(Example1) == {\n        \"a\": \"Message a.\",\n        \"b\": \"Message b.\",\n        \"d\": \"Message d.\",\n    }\n\n    assert get_field_docstrings(Example2) == {\n        \"a\": \"\"\"Message a.\n\n    This continues over multiple lines.\n    \"\"\"\n    }\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "tpgillam/argparcel",
+  "repository_url": "https://github.com/tpgillam/argparcel",
+  "review_data": {
+    "base": {
+      ".python-version": "3.13\n",
+      "pyproject.toml": "[project]\nname = \"argparcel\"\nversion = \"0.0.3\"\ndescription = \"Parse command-line arguments into a dataclass\"\nlicense = \"MIT\"\nreadme = \"README.md\"\nauthors = [{ name = \"Tom Gillam\", email = \"tpgillam@googlemail.com\" }]\nrequires-python = \">=3.12\"\nclassifiers = [\n    \"Development Status :: 3 - Alpha\",\n    \"Intended Audience :: Developers\",\n    \"Natural Language :: English\",\n    \"Programming Language :: Python :: 3\",\n    \"Programming Language :: Python :: 3.12\",\n    \"Programming Language :: Python :: 3.13\",\n]\nurls = { Homepage = \"https://github.com/tpgillam/argparcel\" }\ndependencies = []\n\n[build-system]\nrequires = [\"uv_build\"]\nbuild-backend = \"uv_build\"\n\n[dependency-groups]\ndev = [\"pyright==1.1.400\", \"pytest>=8.3.5\", \"ruff==0.11.8\"]\n\n\n[tool.pytest.ini_options]\naddopts = \"--tb=short --capture=no --strict-config\"\ntestpaths = [\"tests\"]\n\n\n[tool.ruff]\noutput-format = \"concise\"\n\n[tool.ruff.format]\ndocstring-code-format = true\nskip-magic-trailing-comma = true\n# Only allow `\\n` line-endings (unix-style)\nline-ending = \"lf\"\n\n[tool.ruff.lint]\nselect = [\"ALL\"]\nignore = [\n    # flake8-commas\n    \"COM812\", # we are warned that this conflicts with the formatter\n\n    # flake8-fixme\n    \"FIX\", # We don't mind having fix-mes in our code\n\n    # flake8-todos\n    \"TD001\", # Invalid to-do tag\n    \"TD002\", # Missing author\n    \"TD003\", # Missing issue link\n\n    # pydocstyle\n    \"D100\", # module docstrings (in every file)\n    \"D101\", # docstring for every public class\n    \"D102\", # docstring for every public method\n    \"D103\", # docstring for every public function\n    \"D104\", # package docstrings (in __init__.py)\n    \"D105\", # docstring for every magic method\n    \"D107\", # docstring required for __init__ method\n    \"D401\", # first line of docstring must be imperative\n\n    # flake8-bandit\n    \"S101\", # this bans use of `assert`. We use it for sanity checking & tests\n\n    # Pylint\n    \"PLR2004\", # \"magic value\" suppression is a bit too eager, sadly.\n    \"PLR0913\", # We allow many keyword-only arguments.\n]\n\n[tool.ruff.lint.flake8-tidy-imports]\nban-relative-imports = \"all\"\n\n[tool.ruff.lint.pydocstyle]\nconvention = \"google\"\n\n[tool.ruff.lint.isort]\nknown-first-party = [\"bream\"]\nrequired-imports = [\"from __future__ import annotations\"]\nsplit-on-trailing-comma = false\n\n[tool.ruff.lint.per-file-ignores]\n\"examples/*\" = [\n    \"T20\", # allow 'print' calls\n]\n\n\n[tool.uv]\npython-preference = \"only-managed\"\nrequired-version = \">=0.7.2\"\n"
+    },
+    "head": {
+      ".python-version": "3.13\n",
+      "pyproject.toml": "[project]\nname = \"argparcel\"\nversion = \"0.0.3\"\ndescription = \"Parse command-line arguments into a dataclass\"\nlicense = \"MIT\"\nreadme = \"README.md\"\nauthors = [{ name = \"Tom Gillam\", email = \"tpgillam@googlemail.com\" }]\nrequires-python = \">=3.12\"\nclassifiers = [\n    \"Development Status :: 3 - Alpha\",\n    \"Intended Audience :: Developers\",\n    \"Natural Language :: English\",\n    \"Programming Language :: Python :: 3\",\n    \"Programming Language :: Python :: 3.12\",\n    \"Programming Language :: Python :: 3.13\",\n]\nurls = { Homepage = \"https://github.com/tpgillam/argparcel\" }\ndependencies = []\n\n[build-system]\nrequires = [\"uv_build\"]\nbuild-backend = \"uv_build\"\n\n[dependency-groups]\ndev = [\"pyright==1.1.400\", \"pytest>=8.3.5\", \"ruff==0.11.8\"]\n\n\n[tool.pytest.ini_options]\naddopts = \"--tb=short --capture=no --strict-config\"\ntestpaths = [\"tests\"]\n\n\n[tool.ruff]\noutput-format = \"concise\"\n\n[tool.ruff.format]\ndocstring-code-format = true\nskip-magic-trailing-comma = true\n# Only allow `\\n` line-endings (unix-style)\nline-ending = \"lf\"\n\n[tool.ruff.lint]\nselect = [\"ALL\"]\nignore = [\n    # flake8-commas\n    \"COM812\", # we are warned that this conflicts with the formatter\n\n    # flake8-fixme\n    \"FIX\", # We don't mind having fix-mes in our code\n\n    # flake8-todos\n    \"TD001\", # Invalid to-do tag\n    \"TD002\", # Missing author\n    \"TD003\", # Missing issue link\n\n    # pydocstyle\n    \"D100\", # module docstrings (in every file)\n    \"D101\", # docstring for every public class\n    \"D102\", # docstring for every public method\n    \"D103\", # docstring for every public function\n    \"D104\", # package docstrings (in __init__.py)\n    \"D105\", # docstring for every magic method\n    \"D107\", # docstring required for __init__ method\n    \"D401\", # first line of docstring must be imperative\n\n    # flake8-bandit\n    \"S101\", # this bans use of `assert`. We use it for sanity checking & tests\n\n    # Pylint\n    \"PLR2004\", # \"magic value\" suppression is a bit too eager, sadly.\n    \"PLR0913\", # We allow many keyword-only arguments.\n]\n\n[tool.ruff.lint.flake8-tidy-imports]\nban-relative-imports = \"all\"\n\n[tool.ruff.lint.pydocstyle]\nconvention = \"google\"\n\n[tool.ruff.lint.isort]\nknown-first-party = [\"bream\"]\nrequired-imports = [\"from __future__ import annotations\"]\nsplit-on-trailing-comma = false\n\n[tool.ruff.lint.per-file-ignores]\n\"examples/*\" = [\n    \"T20\", # allow 'print' calls\n]\n\n\n[tool.uv]\npython-preference = \"only-managed\"\nrequired-version = \">=0.7.2\"\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSAzYmRjM2FjM2VkY2MwN2NhYTQwZTA1ODVmNWZmN2U1OWY0NTA0ZDg1CnBhcmVudCBhNzQzZjA4NjI4OWEwOTk1YzYzZGRhYzkwM2Y4ZTZiMjUyMTE5ZmY2CmF1dGhvciBUb20gR2lsbGFtIDx0cGdpbGxhbUBnb29nbGVtYWlsLmNvbT4gMTc0NjMwMjExOSArMDEwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE3NDYzMDIxMTkgKzAxMDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzRmNCQUFCQ0FBUUJRSm9GblNuQ1JDMWFRN3V1NVVobEFBQWI5Y1FBSHNlU24wRHQyQmI1Z1Yra3FvMWgwM0gKIGxZWThHZlhpcXk5aDR6MFQvendkYko2QWU1eFYzd2h0TXFFbm5JRGQ2QW1aaWpwQ25SL3JpSEYvUWQ0OWN4UDcKIDNnQUVtUGxacTB0OVBydDlNaDY2SW9PR0FGS29EMnpoVWt5eGR5VHFRNFR4dEU0SS83RnBaMWt2RFRIMzZWVzkKIGR4NStNT244Tm1EUElMN3dlUGJ2RUJ5aTA0eXJxN3lNYW9ySTBqcEZoVGNIOWk4QmV4Y3dGbCszUTNFNDhnbWUKIGlOTWV0UGdBTFJEY09HMEc3N2lKanJJZnVoZkF2ZWdueUQxa2tqRnFoYWNnL0tHbEtxS1N0elNRd2U0eHpEUFUKIDZnSU1RU1ZrT1dOZGE4cUlzbDlKd1hZbE9VS3o1K2tFbDB4WU45ZDBzWmowcFc5YmhxRUVTUkJUVXZISmhFbWQKIDdIa0FwWkowLzRzdUh5dm5RbWorL1hYbm9uUWhBZ2ZvN282Y0hGblFmbkhtbEs2MklyOUd1QzNsYm5UdGJZSFEKIHlITE1wbS8rY0JjNVpCTWRRaVVsa1RsSTdjZDZUcEcvbElLSjdBL0tsSldpQjRxQ0R6WHNtWE9MVkpzaUJqQTIKIGNSb2M5UER2bnNlb1JSd1BpSzNrbjJlaEYwYlZGRzFEdlE1eVNuZEVnVVFZek5WYVUyR3lHeGs1WVpoeGhhYXMKIGJ0MEpoNFZIMkh3U1JQc0trVEVUWXhDQWtERkJROVV5ak0vZVp4MXFDck5hT1NqSVEweG5rc0dIZ2xuMjlwdm8KIGxsYmR6V3RLTGZoWUkvVWw0RHZRT1czSGRrdTQ3RGF1U3hOVVhSeGFBRTNWVUcwT3RkT3EvVGRZd2hORm00Qy8KIEZFZVgybEVxUERYR0cvak40NXRVCiA9TXNLYQogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCiAKCm1pc2NlbGxhbmVvdXMgaW1wcm92ZW1lbnRzICgjMTYpCgo=",
+      "receipt": {
+        "commit": {
+          "message": "miscellaneous improvements (#16)\n\n",
+          "parents": [
+            {
+              "sha": "a743f086289a0995c63ddac903f8e6b252119ff6"
+            }
+          ],
+          "sha": "07f6c9f5f0c6f6c35b8d36422aca29a107efddaf",
+          "tree": {
+            "sha": "3bdc3ac3edcc07caa40e0585f5ff7e59f4504d85"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "689c4f30c8921cb37e85dd97bdbbe3e68ba1de60766bdadd35a51bc5ff0f9b34",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2025 Tom Gillam\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "examples/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "examples/example_0.py": "d6e92c52dc36763438cb3cfe5186f581563d2ef031502667b78d767b2c36e483",
+          "examples/example_1.py": "2d4f3fbdd86b9c61aeb8fa577aa240313410b140628cb5b1fd16b6906ce74bd4",
+          "src/argparcel/__init__.py": "f12ed1b98b4c7051fa2144068dbc4dcf05ec62e6bf42a488db4ec25053335849",
+          "src/argparcel/docstrings.py": "394642a964eabd01ab4faea00754a0a6b2679275f4fc38cbda4dcb34e303d370",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_argparcel.py": "a5808e11ad34b366afcc21ed8d4bb8ec6bf3729c6a5ebee335d5734bb5f42c4f",
+          "tests/test_docstrings.py": "67ddcc0ee9885009bae3660e30233e8b3fc6304bce62020ec75d8586c93d7d09"
+        },
+        "tree": {
+          "sha": "3bdc3ac3edcc07caa40e0585f5ff7e59f4504d85",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "b5c0d6a43dee34db0468eef6b2ebcf77c3b77ae3",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yml",
+              "sha": "dea62323aaa754b6cfe5b2c2723406d5bab2f64a",
+              "size": 246,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "4b56401fa4337d0234d72f45fea1db77dcaa7dbb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/ci.yml",
+              "sha": "a2e898c04a6e8cd59689f72d5c3b07f7edcd7c4f",
+              "size": 931,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish_pypi.yml",
+              "sha": "fccf65a9a32a0e94e7165a834ab537ccc33798ec",
+              "size": 1344,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "505a3b1ca2716907d5b292ab90c36df043c42bb6",
+              "size": 109,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".python-version",
+              "sha": "24ee5b1be9961e38a503c8e764b7385dbb6ba124",
+              "size": 5,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "cfb3a93c4ef5f63bd9fa6855c88ead1014df064f",
+              "size": 1067,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "e3374272de5687b9a4a4ba455f6d5b1d0d5f67dd",
+              "size": 441,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "ea55b41e0526cb506033a473a277573ebe351c4a",
+              "size": 2890,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples",
+              "sha": "7b073e6c768326a8c62087fa15ceb86eadfab156",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/example_0.py",
+              "sha": "924212696612bfc3c24966df05f7f5186f856e59",
+              "size": 489,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/example_1.py",
+              "sha": "1299765920103a461e79504e6a2bdfe8d45d3e5b",
+              "size": 1098,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "368440ec61c35585a3818b7180bfa006cddf71f4",
+              "size": 2435,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "13f436f9e6e8ad643ba6a8a8c4021991cb19f7a8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/argparcel",
+              "sha": "ab65f0e432e3762b5f07e73805e00ad263a0d960",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/argparcel/__init__.py",
+              "sha": "82c5874311b316b3d279421ed3ae48bd2cb71a2d",
+              "size": 8516,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/argparcel/docstrings.py",
+              "sha": "8e22bdf088c610c4abf307d5118ba1640308fda2",
+              "size": 1966,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/argparcel/py.typed",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "c134be1617d66c634543d0705201b471f3896e5d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_argparcel.py",
+              "sha": "8d29c58b26d8e507a089db5f12c5c4a5cc863b21",
+              "size": 5433,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_docstrings.py",
+              "sha": "bff63bb442e6e8bf25fff7e026227100a02903fc",
+              "size": 785,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "uv.lock",
+              "sha": "43933d41a7f9645a795964e311e017ebeea888bd",
+              "size": 12055,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBlNWM5NmU5NzMxYTJkNjYxYTAwYTczYTM0YTI4NGM3NTQzZWRlODUxCnBhcmVudCAwN2Y2YzlmNWYwYzZmNmMzNWI4ZDM2NDIyYWNhMjlhMTA3ZWZkZGFmCmF1dGhvciBUb20gR2lsbGFtIDx0cGdpbGxhbUBnb29nbGVtYWlsLmNvbT4gMTc0NjM5MjM1MSArMDEwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE3NDYzOTIzNTEgKzAxMDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzRmNCQUFCQ0FBUUJRSm9GOVVmQ1JDMWFRN3V1NVVobEFBQW5GSVFBRE9IeHVzVW1xZTdjNFBkUG9FSXV5RHMKIHBzTnAxdGZTMEx0cGU2NHhlMUk0UGMxWktqSWhaL0RxdGZheEJXb3JKc0hXR0NBM3N0REZPR0VMM3RDUkNCaWEKIEs3NmsyWFQyank3WlRkWVpCZUhDRFBuSGRPZnNRaGdmelUveHBRTVMrNXphell3Zkx1Q2hOYXVQYnluL1BDbkcKIE4ySVVFeSswM1dYaVp3Y3hzUy9jK3BhSGhTUjJUckJQbHBBdzNISy80dGEvWERGckZzbERiTnFMM3ZuS05uaEUKIDJrRHdWc3lZQU1IYVNvMlhHK3Bpd1M4d2ZIaXdOWFJleUVNL3ZJVW1USWJXTlBmNC9tdFhFbVNxcGpCT3RKNzQKIDBwWU1Dd3lkamFLRWVVMTJSdWkzZHhnZCtiTXBWRUlwaHBqVjdSUENhblowdExUZEdsT1k3OFQrd3RYRzJDckwKIFFhMy9WRHJ3eGVSdlowcWhSN0pEeFBLYUZ3Vk95aVQzNVhHVlhCVTlkTDJVdGV5eEVzcTVWb3cvNkNyWEJ3ZEQKIGoveG1ycjA0OWQreWlTOG5QNXJuOTk0VEM1ZzBJS0h4cmtWRCs5SGlNamFTZmF5c0E4L1NadmFINFhleXl0SlUKIDNWOU5TUHBkZGE2MmFSdTVlbkdCZkIzUGl4cG5lVzdYdjlITFhqWVl1UVoxQlN0dUdHNFB3cHZBNDNoTkRNR3kKIGNLVVlGSlZRTlJJTzJYaVBXdmtMVWwvcy9EWFJjM0h3eHYwTk5zUFlTaUNyVG83cVpPZE1VWjQ3azl3TEhpaW4KIHRFYVRGbDQ3b2d6azNBZEphRzFTTFMwRFRlMDhPemVUR21yVW1LbzYxQ09OSnM4QU5FQzQxZllkdEc0WVpuSG0KIG1GZnpyb1hSc3duWnlRRHBZOFJ3CiA9b002MAogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCiAKCkRvbid0IGFsbG93IGxlYWRpbmcgdW5kZXJzY29yZXMgKCMyMCkKCg==",
+      "receipt": {
+        "commit": {
+          "message": "Don't allow leading underscores (#20)\n\n",
+          "parents": [
+            {
+              "sha": "07f6c9f5f0c6f6c35b8d36422aca29a107efddaf"
+            }
+          ],
+          "sha": "924a2d0748cf64028d4be954a71485f305e93967",
+          "tree": {
+            "sha": "e5c96e9731a2d661a00a73a34a284c7543ede851"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "689c4f30c8921cb37e85dd97bdbbe3e68ba1de60766bdadd35a51bc5ff0f9b34",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2025 Tom Gillam\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "examples/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "examples/example_0.py": "d6e92c52dc36763438cb3cfe5186f581563d2ef031502667b78d767b2c36e483",
+          "examples/example_1.py": "2d4f3fbdd86b9c61aeb8fa577aa240313410b140628cb5b1fd16b6906ce74bd4",
+          "src/argparcel/__init__.py": "65eafc5d75e989bcdb56ca8a9cc0ac622ee58819c2ca8e350181154680020b75",
+          "src/argparcel/docstrings.py": "394642a964eabd01ab4faea00754a0a6b2679275f4fc38cbda4dcb34e303d370",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_argparcel.py": "3376f54ec2b49be292eda53b76344b366afdb7153862362dfdf64d6e9269e41b",
+          "tests/test_docstrings.py": "67ddcc0ee9885009bae3660e30233e8b3fc6304bce62020ec75d8586c93d7d09"
+        },
+        "tree": {
+          "sha": "e5c96e9731a2d661a00a73a34a284c7543ede851",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "b5c0d6a43dee34db0468eef6b2ebcf77c3b77ae3",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/dependabot.yml",
+              "sha": "dea62323aaa754b6cfe5b2c2723406d5bab2f64a",
+              "size": 246,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "4b56401fa4337d0234d72f45fea1db77dcaa7dbb",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/ci.yml",
+              "sha": "a2e898c04a6e8cd59689f72d5c3b07f7edcd7c4f",
+              "size": 931,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/publish_pypi.yml",
+              "sha": "fccf65a9a32a0e94e7165a834ab537ccc33798ec",
+              "size": 1344,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "505a3b1ca2716907d5b292ab90c36df043c42bb6",
+              "size": 109,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".python-version",
+              "sha": "24ee5b1be9961e38a503c8e764b7385dbb6ba124",
+              "size": 5,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "cfb3a93c4ef5f63bd9fa6855c88ead1014df064f",
+              "size": 1067,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "Makefile",
+              "sha": "e3374272de5687b9a4a4ba455f6d5b1d0d5f67dd",
+              "size": 441,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "ea55b41e0526cb506033a473a277573ebe351c4a",
+              "size": 2890,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples",
+              "sha": "7b073e6c768326a8c62087fa15ceb86eadfab156",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/example_0.py",
+              "sha": "924212696612bfc3c24966df05f7f5186f856e59",
+              "size": 489,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/example_1.py",
+              "sha": "1299765920103a461e79504e6a2bdfe8d45d3e5b",
+              "size": 1098,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "368440ec61c35585a3818b7180bfa006cddf71f4",
+              "size": 2435,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "src",
+              "sha": "14d8d2fbd653196a6b4f54a86cc8b08e117a8263",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "src/argparcel",
+              "sha": "2262f2f5fee68d98bf82eb7d5435a63001e5863f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "src/argparcel/__init__.py",
+              "sha": "4cd75bcf9589cc3d2609aa049b3b0db0a8a53aa9",
+              "size": 8684,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/argparcel/docstrings.py",
+              "sha": "8e22bdf088c610c4abf307d5118ba1640308fda2",
+              "size": 1966,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "src/argparcel/py.typed",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "297e1b9e616d12f9eeb1b0fc986d06f806e28181",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_argparcel.py",
+              "sha": "5054a2ef3ee32212604af555362aa6eb023349e3",
+              "size": 7051,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_docstrings.py",
+              "sha": "bff63bb442e6e8bf25fff7e026227100a02903fc",
+              "size": 785,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "uv.lock",
+              "sha": "43933d41a7f9645a795964e311e017ebeea888bd",
+              "size": 12055,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

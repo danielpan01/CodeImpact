@@ -305,7 +305,7 @@ jobs:
         run: make evaluate-http-dispatch
   lifecycle-flow:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 270
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -333,3 +333,15 @@ jobs:
           make verify-atlas-comparisons
       - name: Compare all eight Atlas reconstructions with the archived artifacts
         run: make verify-atlas-determinism
+      - name: Verify Horizon package safety and rebuild the prospective observation offline
+        run: |
+          make verify-horizon-binding
+          make evaluate-horizon
+          make audit-horizon
+          make review-horizon
+      - name: Verify Horizon trial records and stream comparisons through the browser reader
+        run: |
+          make verify-horizon-resources
+          make verify-horizon-comparisons
+      - name: Compare eight fresh processes against the Horizon materialization
+        run: make verify-horizon-determinism
