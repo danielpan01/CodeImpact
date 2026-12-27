@@ -495,7 +495,7 @@ benchmark-impact:
 profile-impact:
 	@.venv/bin/python -m scripts.profile_impact
 check-fast: check-static
-	.venv/bin/pytest --no-cov tests/test_http_*.py tests/test_impact_*.py tests/test_scope_*.py tests/test_package_*.py tests/test_batch_*.py tests/test_helper_*.py tests/test_argument_*.py tests/test_receiver_*.py tests/test_semantic_*.py tests/test_lifecycle_*.py tests/test_safe*.py tests/test_revision_evidence.py tests/test_transfer_replay.py
+	.venv/bin/pytest --no-cov tests/test_http_*.py tests/test_impact_*.py tests/test_scope_*.py tests/test_package_*.py tests/test_batch_*.py tests/test_helper_*.py tests/test_argument_*.py tests/test_receiver_*.py tests/test_semantic_*.py tests/test_lifecycle_*.py tests/test_safe*.py tests/test_atlas_*.py tests/test_revision_evidence.py tests/test_transfer_replay.py
 	$(MAKE) evaluate evaluate-fixed-budget
 
 .PHONY: evaluate-module-scope compare-scope explain-scope benchmark-scope profile-scope
@@ -611,3 +611,43 @@ profile-safe-runner:
 	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.safeperf_profile
 benchmark-safe-runner:
 	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_safe_runner "$${OUTPUT:-reports/safe-runner-trial.json}"
+
+.PHONY: evaluate-atlas audit-atlas compare-atlas explain-atlas inventory-atlas
+.PHONY: verify-atlas-source verify-atlas-first verify-atlas-determinism verify-atlas-comparisons
+.PHONY: profile-atlas benchmark-atlas verify-atlas-resources export-atlas-comparison test-atlas
+.PHONY: verify-atlas
+reports/safe-runner-v1.json:
+	@$(MAKE) evaluate-safe-runner
+evaluate-atlas: reports/safe-runner-v1.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_atlas
+reports/atlas-v1.json:
+	@$(MAKE) evaluate-atlas >&2
+audit-atlas:
+	@.venv/bin/python -m scripts.verify_atlas
+.PHONY: review-atlas
+review-atlas:
+	@.venv/bin/python -m scripts.review_atlas
+compare-atlas explain-atlas: reports/atlas-v1.json
+	@.venv/bin/python -m scripts.compare_atlas
+inventory-atlas: reports/safe-runner-v1.json
+	@.venv/bin/python -m scripts.atlas_diagnostic
+export-atlas-comparison: reports/atlas-v1.json
+	@.venv/bin/python -m scripts.export_atlas_comparison
+verify-atlas-comparisons:
+	@.venv/bin/python -m scripts.export_atlas_comparison --check
+verify-atlas-source:
+	@.venv/bin/python -m scripts.atlas_screen
+verify-atlas-first:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_atlas --fresh
+verify-atlas-determinism: reports/safe-runner-v1.json
+	@.venv/bin/python -m scripts.evaluate_atlas --determinism --workers "$${ATLAS_WORKERS:-2}"
+profile-atlas:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.profile_atlas
+benchmark-atlas:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_atlas "$${OUTPUT:-reports/atlas-trial.json}"
+verify-atlas-resources:
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.benchmark_atlas --verify datasets/atlas-v1/resources.json
+test-atlas:
+	@.venv/bin/pytest --no-cov tests/test_atlas_*.py
+verify-atlas:
+	$(MAKE) test-atlas evaluate-atlas audit-atlas verify-atlas-determinism verify-atlas-comparisons verify-atlas-resources

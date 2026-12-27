@@ -1,5 +1,169 @@
 # Validation record
 
+## Atlas v1 · local verification
+
+**Decision — offline only.** [Atlas](../datasets/atlas-v1/README.md)
+is a research projection. The read-only workspace consumes comparison
+exports. Shipped recommendations, runtime behavior and public analysis
+schemas remain unchanged.
+
+### Starting tree and preservation
+
+The [starting manifest](../datasets/atlas-v1/baseline.json) records
+978 hashes at `849aef146bb73c9217dfca6099f2a693cc16e8dc` with 67 pending
+Safe Runner paths. During the study the owner committed those changes as
+`0b0a15906fd975197b67a560d1bf64a82ecb97e4` with updated validation notes.
+The [branch](https://github.com/danielpan01/CodeImpact/actions/runs/52090671810)
+and [PR](https://github.com/danielpan01/CodeImpact/actions/runs/52090696707)
+workflows passed. The owner merged PR #178 to
+`64f5d03a67880ad9e91424d2ad4c9a7b1e86e2dc` with the same tree.
+The [main push](https://github.com/danielpan01/CodeImpact/actions/runs/52096142679)
+also passed. These hosted results cover the predecessor. All Atlas
+verification here is local.
+
+The unchanged Safe Runner strata reproduce 1,094 TP, 621 FP, 33 FN,
+931 TN and 396 uncertain selections on the first 454 cases, then
+4 TP, 6 FP, 21 FN, 33 TN and one omitted uncertain definition on six
+more. Treat all 460 as development. The [error inventory](../datasets/atlas-v1/INVENTORY.md)
+contains 1,403 issue records, including budget-only findings.
+
+### Outcomes
+
+Unchanged and uncapped, the primary improved classified precision
+from 63.65% to 63.99% with recall unchanged at 95.31%. F1 rose from
+76.33% to 76.57%. All nine withdrawals are in one project. Four
+additional driver scenarios recovered 40 affected definitions.
+The conditional total is 1,138 of 1,152 affected and 618 unnecessary
+picks. Neither arm lost protected selections on the recorded data.
+The alternate ranking reduced affected counts at ten review points
+across two cases. See [the exact movements](../datasets/atlas-v1/CHANGES.md),
+[fixed budgets](../datasets/atlas-v1/BUDGETS.md) and
+[ranking changes](../datasets/atlas-v1/RANKING.md).
+
+A separate Codex reviewer used only source before inference. All 260
+pinned bare mirror histories, 7,850 parent-pair decisions and 23 stored
+captures replayed during acquisition. `make verify-atlas-source` checks
+the stored records offline. It emitted 24 invalid-escape warnings parsing
+upstream source. The general quota stopped one short, leaving 11 general
+and 12 enriched projects. First invocation stopped during predecessor
+analysis of the first case, before any Atlas prediction. The
+[interruption](../datasets/atlas-v1/attempt-1/README.md) and original
+manifest are retained. Only the cohort adapter changed before the
+next exclusive recording.
+
+All 25 arms tied on every new project. Of 185 unchanged definitions,
+95 were selected including five uncertain. Precision was 43/90 (47.78%),
+recall 43/74 (58.11%) and F1 52.44%. There were 59 true negatives,
+31 misses and no unclassified definitions. The 47 unnecessary selections
+include seven resolved paths. [Results](../datasets/atlas-v1/RESULTS.md)
+include both cohorts and the effects of removing the largest contributors.
+[Transfer analysis](../datasets/atlas-v1/TRANSFER.md) describes the eight
+projects that received no unchanged recommendations. None of the draft
+judgments represents an observed failure or independent human review.
+
+Even perfect replay does not certify the withdrawal grammar. An
+[authored import collision](../datasets/atlas-v1/REVIEW.md) defeats the
+frozen verifier. The separate release check detects it and reports a
+veto. The nine measured withdrawals lack that specific collision.
+
+### Analytical receipts
+
+The successful first recording used seed 11. A separate cold replay
+with seed 73 and reversed input order reproduced the observation before
+materializing the following digests.
+
+| Object | SHA-256 |
+| --- | --- |
+| audit | `1d389a24f395abf89c8cc7f4ee95fc3349e3bcdcdca892cb603993c701bde577` |
+| first | `c2ea361a030c5e5979d43ac38b359eea642da4f96fea0c2959af1ec69835d768` |
+| freeze | `57b7ec1d113290562d29652f4d11a5e6fabb85c4113a2f4475634083eeaee7f0` |
+| inventory | `c497a9bd1f0086cc5b5f008c13109926696459621ccd9e49b3ddd6e20e55943c` |
+| matrix | `abdc121fd1babfe061fd94beca1904e8213deb7a5fc03c1ecf7f8130a21eb2a1` |
+| report | `170764c102f71478579f1618080dc9975c355dbeb53adb9c0687b2ef74ad73d0` |
+| summary | `834aa79d2dd5c9c4c01f660acf10fbd0c264c56eb6344ad0a55ae278ea6e5847` |
+
+[Exact commands and artifact meanings](../datasets/atlas-v1/README.md#offline-replay) · [Release criteria](../datasets/atlas-v1/RELEASE.md)
+
+### Local quality checks
+
+* All [100 historical offline evaluation and audit targets](../datasets/lifecycle-flow-v1/CHECKS.md#historical-evaluation-targets)
+  exited successfully, including the 22 real v6 profiles. Semantic,
+  lifecycle and Safe Runner evaluations and audits also passed with
+  their existing receipts. No previous discrepancies were erased.
+* The first `make check-fast` passed 2,770 tests with four warnings
+  in 1,109.35 s, followed by the authored and fixed-budget evaluations.
+  More adversarial and audit tests were added during the study.
+  `make test-atlas` passed 541 tests in 41.74 s. The same 541 passed
+  in 13.26 s during the final integrated run after recording resources.
+* The first integrated command stopped at Ruff after anchor insertion
+  left an extra blank line after imports. After formatting,
+  `make check` passed Ruff on 793 files, mypy on 144 source files,
+  **7,500 tests with one skip and 184 warnings** in 2,329.22 s,
+  then TypeScript and the Vite build. The 92% line coverage is for
+  `codeimpact` (18,534 statements, 1,465 missed). It does not measure
+  coverage of the research scripts. Warnings came from parsing source
+  with invalid escapes and Starlette's test client deprecation.
+  The Linux-only address-space test skipped on macOS passed separately
+  on Linux ARM64 with Python 3.12.16.
+* `make verify-pilot` passed static UI, demo, protected local analysis,
+  report identity and no-storage checks. Local software timings
+  reflect competing workloads and are separate from the resource trial.
+* The [browser review](DASHBOARD_REVIEW.md#atlas-review-checks)
+  covers all 443 end-to-end checks, the two corrected evidence and
+  keyboard regressions, mobile layouts, accessibility and 28 canonical
+  screenshots. The [gallery](DASHBOARD_REVIEW.md#atlas-gallery) shows
+  18 inspected views from the application.
+* `make verify-lifecycle-comparisons` passed 11,076 semantic and 3,632
+  lifecycle files. `make verify-atlas-comparisons` passed again after
+  the reader correction, with 2,898 files, 20,730 rows, 302 traces,
+  zero missing records and a maximum of 141,040 bytes. Node emitted
+  its experimental TypeScript stripping warning. These counts use
+  whole head uncapped and unchanged top five.
+* The Atlas source-only check, example explanation, missed and
+  withdrawn IDs, comparison, inventory, export, first observation
+  and all eight independent replays passed. The preliminary audit
+  reconstructed all five analytical artifacts. The archived audit
+  entry point used an unavailable attribute. The working
+  [verifier](../scripts/verify_atlas.py) checks input and historical
+  identities through the real provider. The supplemental review
+  reports 0 of 9 measured collisions and an authored counterexample.
+  The explicit `--require-safe` invocation exited 1 as intended.
+
+### Final verification and decision
+
+All 110 historical commands passed locally. Semantic flow, lifecycle
+flow, Safe Runner and Atlas each reproduced the eight seed, order and
+preparation combinations in independent processes. The lifecycle
+provider used on clean CI also reconstructed the 454 cases and the same
+report digest from the archived inputs. The final Linux ARM64 run
+passed 108 accessibility checks. See the [contrast follow-up](DASHBOARD_REVIEW.md#atlas-contrast-follow-up)
+for the 44 incomplete states. They still require rendered-layer review.
+
+The first [resource trial](../datasets/atlas-v1/PERFORMANCE.md) passed
+all 42 workload/reference comparisons on the inherited clock. The worst
+median increases were 20.913%, 19.614% and 1.294%. Maximum additional
+peak was 3.688 MiB. This trial included 1,395 independent workers
+including warm-ups. The reported analysis limit excludes verification.
+The verified end-to-end Traitlets median was 4,204.800 ms.
+
+After pinning the trial, `make check-static test-atlas audit-atlas
+verify-atlas-resources verify-pilot` passed. The audit was separately
+repeated with seeds 11 and 73. Both final decisions and the supplemental
+safety findings matched. These three digests identify the raw trial,
+numerical decision and independent safety review respectively.
+
+```text
+e0d3d956a32a5f28ad879894cfba29586208c203e9e90e8fc116b21e4bfe6d53
+2c9d7560a93c7f490a68cb32f514963780c3f9702ac51462f43f224e36d4b442
+c5e2ca2ac08d77d387e1f6ec89cd34d8eb94d8b2f11016ebb7229d3f809b9176
+```
+
+No arm achieved a common prospective affected-count gain or benefit in
+multiple new projects. Positive-only also lacked a development gain,
+ranking lost affected picks, and conditional depends on external
+scenarios. The independent withdrawal veto applies even if a later
+offline replay reproduces every benchmark. Do not promote Atlas v1.
+
 ## Safe runner v1 · local verification
 
 At the start of this milestone local main, origin/main and the hosted main

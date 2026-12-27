@@ -1,0 +1,487 @@
+{
+  "change_url": "https://github.com/Kozea/Flask-WeasyPrint/commit/9b618917ab92bb361c0bbf67b97b517634a1fe35",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_flask_weasyprint.py::test_dispatcher",
+        "tests/test_flask_weasyprint.py::test_funky_urls",
+        "tests/test_flask_weasyprint.py::test_pdf",
+        "tests/test_flask_weasyprint.py::test_redirects",
+        "tests/test_flask_weasyprint.py::test_url_fetcher",
+        "tests/test_flask_weasyprint.py::test_wrappers"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 6,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_flask_weasyprint.py::test_dispatcher",
+        "tests/test_flask_weasyprint.py::test_funky_urls",
+        "tests/test_flask_weasyprint.py::test_pdf",
+        "tests/test_flask_weasyprint.py::test_redirects",
+        "tests/test_flask_weasyprint.py::test_url_fetcher",
+        "tests/test_flask_weasyprint.py::test_wrappers"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 6,
+      "unparseable_files": []
+    }
+  },
+  "id": "atlas_document",
+  "inputs": {
+    "base": {
+      "files": {
+        "docs/conf.py": "# Flask-WeasyPrint documentation build configuration file.\n\nimport flask_weasyprint\n\n# Add any Sphinx extension module names here, as strings. They can be\n# extensions coming with Sphinx (named 'sphinx.ext.*') or your custom ones.\nextensions = [\n    'sphinx.ext.autodoc', 'sphinx.ext.intersphinx',\n    'sphinx.ext.autosectionlabel']\n\n# Add any paths that contain templates here, relative to this directory.\ntemplates_path = ['_templates']\n\n# The suffix of source filenames.\nsource_suffix = '.rst'\n\n# The master toctree document.\nmaster_doc = 'index'\n\n# General information about the project.\nproject = 'Flask-WeasyPrint'\ncopyright = 'Simon Sapin and contributors'\n\n# The version info for the project you're documenting, acts as replacement for\n# |version| and |release|, also used in various other places throughout the\n# built documents.\n#\n# The full version, including alpha/beta/rc tags.\nrelease = flask_weasyprint.__version__\n\n# The short X.Y version.\nversion = release\n\n# List of patterns, relative to source directory, that match files and\n# directories to ignore when looking for source files.\nexclude_patterns = ['_build']\n\n# The name of the Pygments (syntax highlighting) style to use.\npygments_style = 'monokai'\n\n# The theme to use for HTML and HTML Help pages.  See the documentation for\n# a list of builtin themes.\nhtml_theme = 'sphinx_rtd_theme'\n\nhtml_theme_options = {\n    'collapse_navigation': False,\n}\n\n# Add any paths that contain custom static files (such as style sheets) here,\n# relative to this directory. They are copied after the builtin static files,\n# so a file named \"default.css\" will overwrite the builtin \"default.css\".\nhtml_static_path = []\n\n# These paths are either relative to html_static_path\n# or fully qualified paths (eg. https://...)\nhtml_css_files = [\n    'https://www.courtbouillon.org/static/docs.css',\n]\n\n# Output file base name for HTML help builder.\nhtmlhelp_basename = 'flaskweasyprintdoc'\n\n# One entry per manual page. List of tuples\n# (source start file, name, description, authors, manual section).\nman_pages = [\n    ('index', 'flask_weasyprint', 'Flask-WeasyPrint Documentation',\n     ['Simon Sapin and contributors'], 1)\n]\n\n# Grouping the document tree into Texinfo files. List of tuples\n# (source start file, target name, title, author,\n#  dir menu entry, description, category)\ntexinfo_documents = [(\n    'index', 'Flask-WeasyPrint', 'Flask-WeasyPrint Documentation',\n    'Simon Sapin', 'Flask-WeasyPrint',\n    'Generate PDF files out of your Flask website', 'Miscellaneous'),\n]\n\n# Example configuration for intersphinx: refer to the Python standard library.\nintersphinx_mapping = {\n    'python': ('https://docs.python.org/3/', None),\n    'flask': ('https://flask.palletsprojects.com/en/2.1.x/', None),\n    'weasyprint': ('https://doc.courtbouillon.org/weasyprint/stable/', None),\n}\n",
+        "flask_weasyprint/__init__.py": "\"\"\"Make PDF in your Flask app with WeasyPrint.\"\"\"\n\nfrom urllib.parse import urljoin, urlsplit\n\nimport weasyprint\nfrom flask import current_app, has_request_context, request\nfrom werkzeug.test import Client, ClientRedirectError, EnvironBuilder\nfrom werkzeug.wrappers import Response\n\nVERSION = __version__ = '0.6'\nDEFAULT_PORTS = (('http', 80), ('https', 443))\n\n\ndef make_flask_url_dispatcher():\n    \"\"\"Return an URL dispatcher based on the current :doc:`request context\n    <flask:reqcontext>`.\n\n    You generally don’t need to call this directly.\n\n    The context is used when the dispatcher is first created but not\n    afterwards. It is not required after this function has returned.\n\n    Dispatch to the context’s app URLs below the context’s root URL.\n    If the app has a ``SERVER_NAME`` :doc:`flask:config`, also\n    accept URLs that have that domain name or a subdomain thereof.\n\n    \"\"\"\n    def parse_netloc(netloc):\n        \"\"\"Return (hostname, port).\"\"\"\n        parsed = urlsplit(f'http://{netloc}')\n        return parsed.hostname, parsed.port\n\n    app = current_app._get_current_object()\n    root_path = request.script_root\n\n    server_name = app.config.get('SERVER_NAME')\n    if server_name:\n        hostname, port = parse_netloc(server_name)\n\n        def accept(url):\n            \"\"\"Accept any URL scheme; also accept subdomains.\"\"\"\n            return url.hostname is not None and (\n                url.hostname == hostname or\n                url.hostname.endswith(f'.{hostname}'))\n    else:\n        scheme = request.scheme\n        hostname, port = parse_netloc(request.host)\n\n        def accept(url):\n            \"\"\"Do not accept subdomains.\"\"\"\n            return (url.scheme, url.hostname) == (scheme, hostname)\n\n    def dispatch(url_string):\n        if isinstance(url_string, bytes):\n            url_string = url_string.decode('utf8')\n        url = urlsplit(url_string)\n        url_port = url.port\n        if (url.scheme, url_port) in DEFAULT_PORTS:\n            url_port = None\n        if accept(url) and url_port == port and url.path.startswith(root_path):\n            netloc = url.netloc\n            if url.port and not url_port:\n                netloc = netloc.rsplit(':', 1)[0]  # remove default port\n            base_url = f'{url.scheme}://{netloc}{root_path}'\n            path = url.path[len(root_path):]\n            if url.query:\n                path = f'{path}?{url.query}'\n            # Ignore url.fragment\n            return app, base_url, path\n\n    return dispatch\n\n\ndef make_url_fetcher(dispatcher=None,\n                     next_fetcher=weasyprint.default_url_fetcher):\n    \"\"\"Return an function suitable as a ``url_fetcher`` in WeasyPrint.\n\n    You generally don’t need to call this directly.\n\n    If ``dispatcher`` is not  provided, :func:`make_flask_url_dispatcher`\n    is called to get one. This requires a request context.\n\n    Otherwise, it must be a callable that takes an URL and returns either\n    ``None`` or a ``(wsgi_callable, base_url, path)`` tuple. For ``None``,\n    ``next_fetcher`` is used. (By default, fetch normally over the network.)\n    For a tuple the request is made at the WSGI level.\n    ``wsgi_callable`` must be a Flask application or another WSGI callable.\n    ``base_url`` is the root URL for the application while ``path``\n    is the path within the application.\n\n    Typically ``base_url + path`` is equal or equivalent to the passed URL.\n\n    \"\"\"\n    if dispatcher is None:\n        dispatcher = make_flask_url_dispatcher()\n\n    def flask_url_fetcher(url):\n        redirect_chain = set()\n        while True:\n            result = dispatcher(url)\n            if result is None:\n                return next_fetcher(url)\n            app, base_url, path = result\n            client = Client(app, response_wrapper=Response)\n            if has_request_context() and request.cookies:\n                server_name = EnvironBuilder(\n                    path, base_url=base_url).server_name\n                for cookie_key, cookie_value in request.cookies.items():\n                    client.set_cookie(server_name, cookie_key, cookie_value)\n            response = client.get(path, base_url=base_url)\n            if response.status_code == 200:\n                return {\n                    'string': response.data,\n                    'mime_type': response.mimetype,\n                    'encoding': response.charset,\n                    'redirected_url': url}\n            # The test client can follow redirects, but do it ourselves\n            # to get access to the redirected URL.\n            elif response.status_code in (301, 302, 303, 305, 307, 308):\n                redirect_chain.add(url)\n                url = urljoin(url, response.location)\n                if url in redirect_chain:\n                    raise ClientRedirectError('loop detected')\n            else:\n                raise ValueError(\n                    'Flask-WeasyPrint got HTTP status '\n                    f'{response.status} for {urljoin(base_url, path)}')\n\n    return flask_url_fetcher\n\n\ndef _wrapper(class_, *args, **kwargs):\n    if args:\n        guess = args[0]\n        args = args[1:]\n    else:\n        guess = kwargs.pop('guess', None)\n    if guess is not None and not hasattr(guess, 'read'):\n        # Assume a (possibly relative) URL\n        guess = urljoin(request.url, guess)\n    if 'string' in kwargs and 'base_url' not in kwargs:\n        # Strings do not have an \"intrinsic\" base URL, use the request context.\n        kwargs['base_url'] = request.url\n    kwargs['url_fetcher'] = make_url_fetcher()\n    return class_(guess, *args, **kwargs)\n\n\ndef HTML(*args, **kwargs):\n    \"\"\"Like :class:`weasyprint.HTML` but:\n\n    * :func:`make_url_fetcher` is used to create an ``url_fetcher``\n    * If ``guess`` is not a file object, it is an URL relative to the current\n      request context. This means that you can just pass a result from\n      :func:`flask.url_for`.\n    * If ``string`` is passed, ``base_url`` defaults to the current\n      request’s URL.\n\n    This requires a Flask request context.\n\n    \"\"\"\n    return _wrapper(weasyprint.HTML, *args, **kwargs)\n\n\ndef CSS(*args, **kwargs):\n    return _wrapper(weasyprint.CSS, *args, **kwargs)\n\n\nCSS.__doc__ = HTML.__doc__.replace('HTML', 'CSS')\n\n\ndef render_pdf(html, stylesheets=None, download_filename=None,\n               automatic_download=True):\n    \"\"\"Render a PDF to a response with the correct ``Content-Type`` header.\n\n    :param html:\n        Either a :class:`weasyprint.HTML` object or an URL to be passed\n        to :func:`flask_weasyprint.HTML`. The latter case requires\n        a request context.\n    :param stylesheets:\n        A list of user stylesheets, passed to\n        :meth:`weasyprint.HTML.write_pdf`\n    :param download_filename:\n        If provided, the ``Content-Disposition`` header is set so that most\n        web browser will show the \"Save as…\" dialog with the value as the\n        default filename.\n    :param automatic_download:\n        If True, the browser will automatic download file.\n    :returns: a :class:`flask.Response` object.\n\n    \"\"\"\n    if not hasattr(html, 'write_pdf'):\n        html = HTML(html)\n    pdf = html.write_pdf(stylesheets=stylesheets)\n    response = current_app.response_class(pdf, mimetype='application/pdf')\n    if download_filename:\n        response.headers.add(\n            'Content-Disposition',\n            'attachment' if automatic_download else 'inline',\n            filename=download_filename)\n    return response\n",
+        "tests/__init__.py": "\"\"\"Demonstration and testing application for Flask-WeasyPrint.\"\"\"\n\nfrom flask import Flask, abort, redirect, render_template, request, url_for\n\n# Disable the Flask’s default static file handling. (See below.)\napp = Flask(__name__, static_folder=None)\n\n\n# This is a pretty standard Flask app with a dynamic SVG graph. Of course the\n# data here is always the same, but in a real app it could come from a database\n# or be computed on the fly.\n\n\n@app.config.from_object\nclass Config:\n    GRAPH_COLORS = ['#0C3795', '#752641', '#E47F00']\n\n\n@app.route('/')\ndef index():\n    return redirect(url_for('document_html'))\n\n\n@app.route('/foo/')\ndef document_html():\n    return render_template(\n        'document.html', data=[42, 27.3, 63], labels=['Lorem', 'ipsum', 'sit'],\n        cookie=request.cookies.get('cookie'))\n\n\n@app.route('/foo/graph')\ndef graph():\n    svg = render_template(\n        'graph.svg',\n        # Turn ?data=3,2,1&labels=A,B,C into\n        # [(0, ('A', 3, color0)), (1, ('B', 2, color1)), (2, ('C', 1, color2))]\n        series=enumerate(zip(\n            request.args['labels'].split(','),\n            map(float, request.args['data'].split(',')),\n            app.config['GRAPH_COLORS'])))\n    return svg, 200, {'Content-Type': 'image/svg+xml'}\n\n\n# The code specific to Flask-WeasyPrint follows. Pretty simple, eh?\n\nfrom flask_weasyprint import render_pdf  # noqa\n\n\n@app.route('/foo.pdf')\ndef document_pdf():\n    return render_pdf(url_for('index'))\n\n# End of code specific to Flask-WeasyPrint.\n\n\n# The templates and static files are inlined here and served from memory. This\n# is a bit unusual but allows us to keep this app in a single file. We could\n# just as well use normal templates and static files.\n\nfrom jinja2 import DictLoader  # noqa\n\napp.jinja_env.loader = DictLoader({\n    'document.html': '''<html>\n        {% set data = data | join(',') %}\n        {% set labels = labels | join(',') %}\n        <title>Test document{% if cookie %}{{ cookie }}{% endif %}</title>\n        <link rel=stylesheet\n              href=\"{{ url_for('static', filename='style.css') }}\" />\n        <section>\n            <h1><a href=\"https://courtbouillon.org/\">Flask-WeasyPrint</a></h1>\n            <nav>Get this document <a href=\"/foo.pdf\">as PDF</a>.</nav>\n            <p>This vector graph was generated dynamically:</p>\n            <img src=\"graph?data={{ data }}&amp;labels={{ labels }}\">\n        </section>\n    ''',\n\n    'graph.svg': '''\n        <svg xmlns=\"http://www.w3.org/2000/svg\"\n             width=\"1600\" height=\"1000\" viewBox=\"0 0 160 100\">\n        {% for i, (label, value, color) in series %}\n            <rect x=\"{{ 10 + i * 50 }}\" y=\"{{ 75 - value }}\"\n                  width=\"40\" height=\"{{ value }}\"\n                  fill=\"{{ color }}\" stroke=\"#333\" rx=\"5\" ry=\"5\" />\n            <text x=\"{{ 30 + i * 50 }}\" y=\"90\"\n                  text-anchor=\"middle\" font-size=\"10px\">{{ label }}</text>\n        {% endfor %}\n        </svg>\n    ''',\n})\n\n\nSTATIC_FILES = {'style.css': ('text/css', '''\n    html { font-family: sans-serif }\n    section { width: 80%; margin: 2em auto }\n    a { color: inherit }\n    img { width: 100%; max-width: 600px; box-sizing: border-box;\n         border: 1px solid #888; }\n\n    /* Print-specific styles, ignored when rendering to screen: */\n    @page { size: A5; margin: 1cm }\n    @media print { nav { display: none } }\n''')}\n\n\n@app.route('/static/<path:filename>')\ndef static(filename):\n    if filename in STATIC_FILES:\n        content_type, body = STATIC_FILES[filename]\n        return body, 200, {'Content-Type': content_type}\n    else:  # pragma: no cover\n        abort(404)\n\n\n@app.route(u'/Unïĉodé/<stuff>')\n@app.route(u'/foo bar/<stuff>')\ndef funky_urls(stuff):\n    return stuff\n\n\nif __name__ == '__main__':  # pragma: no cover\n    app.run(debug=True)\n",
+        "tests/test_flask_weasyprint.py": "\"\"\"Tests for Flask-WeasyPrint.\"\"\"\n\nimport pytest\nfrom flask import Flask, json, jsonify, redirect, request\nfrom flask_weasyprint import CSS, HTML, make_url_fetcher, render_pdf\nfrom werkzeug.test import ClientRedirectError\n\nfrom . import app, document_html\n\n\ndef test_url_fetcher():\n    # A request context is required\n    with pytest.raises(RuntimeError):\n        make_url_fetcher()\n\n    # But only for fist creating the fetcher, not for using it.\n    with app.test_request_context(base_url='http://example.org/bar/'):\n        fetcher = make_url_fetcher()\n\n    result = fetcher('http://example.org/bar/')\n    assert result['string'].strip().startswith(b'<html>')\n    assert result['mime_type'] == 'text/html'\n    assert result['encoding'] == 'utf-8'\n    assert result['redirected_url'] == 'http://example.org/bar/foo/'\n\n    result = fetcher('http://example.org/bar/foo/graph?data=1&labels=A')\n    assert result['string'].strip().startswith(b'<svg xmlns=')\n    assert result['mime_type'] == 'image/svg+xml'\n\n    # Also works with a custom dispatcher\n    def custom_dispatcher(url_string):\n        return app, 'http://example.org/bar/', '/foo/graph?data=1&labels=A'\n    with app.test_request_context(base_url='http://example.org/bar/'):\n        fetcher = make_url_fetcher(dispatcher=custom_dispatcher)\n\n    result = fetcher('test://')\n    assert result['string'].strip().startswith(b'<svg xmlns=')\n    assert result['mime_type'] == 'image/svg+xml'\n\n\ndef test_wrappers():\n    with app.test_request_context(base_url='http://example.org/bar/'):\n        # HTML can also be used with named parameters only:\n        html = HTML(url='http://example.org/bar/foo/')\n        css = CSS(url='http://example.org/bar/static/style.css')\n    assert html.write_pdf(stylesheets=[css]).startswith(b'%PDF')\n\n\n@pytest.mark.parametrize('url, filename, automatic, cookie', (\n    ('/foo.pdf', None, None, None),\n    ('/foo.pdf', None, None, 'cookie value'),\n    ('/foo/', None, True, None),\n    ('/foo/', 'bar.pdf', True, None),\n    ('/foo/', 'bar.pdf', False, None),\n))\ndef test_pdf(url, filename, automatic, cookie):\n    if url.endswith('.pdf'):\n        client = app.test_client()\n        if cookie:\n            client.set_cookie('', 'cookie', cookie)\n        response = client.get('/foo.pdf')\n    else:\n        with app.test_request_context('/foo/'):\n            response = render_pdf(\n                HTML(string=document_html()),\n                download_filename=filename,\n                automatic_download=automatic)\n    assert response.status_code == 200\n    assert response.mimetype == 'application/pdf'\n    assert response.data.startswith(b'%PDF')\n    if cookie:\n        assert cookie.encode('utf8') in response.data\n    assert b'/URI (https://courtbouillon.org/)' in response.data\n    disposition = response.headers.get('Content-Disposition')\n    if filename:\n        position = 'attachment' if automatic else 'inline'\n        assert disposition == f'{position}; filename={filename}'\n    else:\n        assert disposition is None\n\n\ndef test_redirects():\n    app = Flask(__name__)\n\n    def add_redirect(old_url, new_url):\n        app.add_url_rule(\n            old_url, f'redirect_{old_url}', lambda: redirect(new_url))\n\n    add_redirect('/a', '/b')\n    add_redirect('/b', '/c')\n    add_redirect('/c', '/d')\n    app.add_url_rule('/d', 'd', lambda: 'Ok')\n\n    add_redirect('/1', '/2')\n    add_redirect('/2', '/3')\n    add_redirect('/3', '/1')  # redirect loop\n\n    with app.test_request_context():\n        fetcher = make_url_fetcher()\n    result = fetcher('http://localhost/a')\n    assert result['string'] == b'Ok'\n    assert result['redirected_url'] == 'http://localhost/d'\n    with pytest.raises(ClientRedirectError):\n        fetcher('http://localhost/1')\n    with pytest.raises(ValueError):\n        fetcher('http://localhost/nonexistent')\n\n\ndef test_dispatcher():\n    app = Flask(__name__)\n    app.config['PROPAGATE_EXCEPTIONS'] = True\n\n    @app.route('/')\n    @app.route('/', subdomain='<subdomain>')\n    @app.route('/<path:path>')\n    @app.route('/<path:path>', subdomain='<subdomain>')\n    def catchall(subdomain='', path=None):\n        query_string = request.query_string.decode('utf8')\n        app = [subdomain, request.script_root, request.path, query_string]\n        return jsonify(app=app)\n\n    def dummy_fetcher(url):\n        return {'string': 'dummy ' + url}\n\n    def assert_app(url, host, script_root, path, query_string=''):\n        \"\"\"The URL was dispatched to the app with these parameters.\"\"\"\n        assert json.loads(dispatcher(url)['string']) == {\n            'app': [host, script_root, path, query_string]}\n\n    def assert_dummy(url):\n        \"\"\"The URL was not dispatched, the default fetcher was used.\"\"\"\n        assert dispatcher(url)['string'] == 'dummy ' + url\n\n    # No SERVER_NAME config, default port\n    with app.test_request_context(base_url='http://a.net/b/'):\n        dispatcher = make_url_fetcher(next_fetcher=dummy_fetcher)\n    assert_app('http://a.net/b', '', '/b', '/')\n    assert_app('http://a.net/b/', '', '/b', '/')\n    assert_app('http://a.net/b/', '', '/b', '/')\n    assert_app('http://a.net/b/c/d?e', '', '/b', '/c/d', 'e')\n    assert_app('http://a.net:80/b/c/d?e', '', '/b', '/c/d', 'e')\n    assert_dummy('http://a.net/other/prefix')\n    assert_dummy('http://subdomain.a.net/b/')\n    assert_dummy('http://other.net/b/')\n    assert_dummy('http://a.net:8888/b/')\n    assert_dummy('https://a.net/b/')\n\n    # No SERVER_NAME config, explicit default port\n    with app.test_request_context(base_url='http://a.net:80/b/'):\n        dispatcher = make_url_fetcher(next_fetcher=dummy_fetcher)\n    assert_app('http://a.net/b', '', '/b', '/')\n    assert_app('http://a.net/b/', '', '/b', '/')\n    assert_app('http://a.net/b/c/d?e', '', '/b', '/c/d', 'e')\n    assert_app('http://a.net:80/b/c/d?e', '', '/b', '/c/d', 'e')\n    assert_dummy('http://a.net/other/prefix')\n    assert_dummy('http://subdomain.a.net/b/')\n    assert_dummy('http://other.net/b/')\n    assert_dummy('http://a.net:8888/b/')\n    assert_dummy('https://a.net/b/')\n\n    # Change the context’s port number\n    with app.test_request_context(base_url='http://a.net:8888/b/'):\n        dispatcher = make_url_fetcher(next_fetcher=dummy_fetcher)\n    assert_app('http://a.net:8888/b', '', '/b', '/')\n    assert_app('http://a.net:8888/b/', '', '/b', '/')\n    assert_app('http://a.net:8888/b/cd?e', '', '/b', '/cd', 'e')\n    assert_dummy('http://subdomain.a.net:8888/b/')\n    assert_dummy('http://a.net:8888/other/prefix')\n    assert_dummy('http://a.net/b/')\n    assert_dummy('http://a.net:80/b/')\n    assert_dummy('https://a.net/b/')\n    assert_dummy('https://a.net:443/b/')\n    assert_dummy('https://a.net:8888/b/')\n\n    # Add a SERVER_NAME config\n    app.config['SERVER_NAME'] = 'a.net'\n    with app.test_request_context():\n        dispatcher = make_url_fetcher(next_fetcher=dummy_fetcher)\n    assert_app('http://a.net', '', '', '/')\n    assert_app('http://a.net/', '', '', '/')\n    assert_app('http://a.net/b/c/d?e', '', '', '/b/c/d', 'e')\n    assert_app('http://a.net:80/b/c/d?e', '', '', '/b/c/d', 'e')\n    assert_app('https://a.net/b/c/d?e', '', '', '/b/c/d', 'e')\n    assert_app('https://a.net:443/b/c/d?e', '', '', '/b/c/d', 'e')\n    assert_app('http://subdomain.a.net/b/', 'subdomain', '', '/b/')\n    assert_dummy('http://other.net/b/')\n    assert_dummy('http://a.net:8888/b/')\n\n    # SERVER_NAME with a port number\n    app.config['SERVER_NAME'] = 'a.net:8888'\n    with app.test_request_context():\n        dispatcher = make_url_fetcher(next_fetcher=dummy_fetcher)\n    assert_app('http://a.net:8888', '', '', '/')\n    assert_app('http://a.net:8888/', '', '', '/')\n    assert_app('http://a.net:8888/b/c/d?e', '', '', '/b/c/d', 'e')\n    assert_app('https://a.net:8888/b/c/d?e', '', '', '/b/c/d', 'e')\n    assert_app('http://subdomain.a.net:8888/b/', 'subdomain', '', '/b/')\n    assert_dummy('http://other.net:8888/b/')\n    assert_dummy('http://a.net:5555/b/')\n    assert_dummy('http://a.net/b/')\n\n\n@pytest.mark.parametrize('url', (\n    'http://example.net/Unïĉodé/pass !',\n    'http://example.net/Unïĉodé/pass !'.encode('utf8'),\n    'http://example.net/foo%20bar/p%61ss%C2%A0!',\n    b'http://example.net/foo%20bar/p%61ss%C2%A0!',\n))\ndef test_funky_urls(url):\n    with app.test_request_context(base_url='http://example.net/'):\n        fetcher = make_url_fetcher()\n    assert fetcher(url)['string'] == 'pass !'.encode('utf8')\n"
+      }
+    },
+    "head": {
+      "files": {
+        "docs/conf.py": "# Flask-WeasyPrint documentation build configuration file.\n\nimport flask_weasyprint\n\n# Add any Sphinx extension module names here, as strings. They can be\n# extensions coming with Sphinx (named 'sphinx.ext.*') or your custom ones.\nextensions = [\n    'sphinx.ext.autodoc', 'sphinx.ext.intersphinx',\n    'sphinx.ext.autosectionlabel']\n\n# Add any paths that contain templates here, relative to this directory.\ntemplates_path = ['_templates']\n\n# The suffix of source filenames.\nsource_suffix = '.rst'\n\n# The master toctree document.\nmaster_doc = 'index'\n\n# General information about the project.\nproject = 'Flask-WeasyPrint'\ncopyright = 'Simon Sapin and contributors'\n\n# The version info for the project you're documenting, acts as replacement for\n# |version| and |release|, also used in various other places throughout the\n# built documents.\n#\n# The full version, including alpha/beta/rc tags.\nrelease = flask_weasyprint.__version__\n\n# The short X.Y version.\nversion = release\n\n# List of patterns, relative to source directory, that match files and\n# directories to ignore when looking for source files.\nexclude_patterns = ['_build']\n\n# The name of the Pygments (syntax highlighting) style to use.\npygments_style = 'monokai'\n\n# The theme to use for HTML and HTML Help pages.  See the documentation for\n# a list of builtin themes.\nhtml_theme = 'sphinx_rtd_theme'\n\nhtml_theme_options = {\n    'collapse_navigation': False,\n}\n\n# Add any paths that contain custom static files (such as style sheets) here,\n# relative to this directory. They are copied after the builtin static files,\n# so a file named \"default.css\" will overwrite the builtin \"default.css\".\nhtml_static_path = []\n\n# These paths are either relative to html_static_path\n# or fully qualified paths (eg. https://...)\nhtml_css_files = [\n    'https://www.courtbouillon.org/static/docs.css',\n]\n\n# Output file base name for HTML help builder.\nhtmlhelp_basename = 'flaskweasyprintdoc'\n\n# One entry per manual page. List of tuples\n# (source start file, name, description, authors, manual section).\nman_pages = [\n    ('index', 'flask_weasyprint', 'Flask-WeasyPrint Documentation',\n     ['Simon Sapin and contributors'], 1)\n]\n\n# Grouping the document tree into Texinfo files. List of tuples\n# (source start file, target name, title, author,\n#  dir menu entry, description, category)\ntexinfo_documents = [(\n    'index', 'Flask-WeasyPrint', 'Flask-WeasyPrint Documentation',\n    'Simon Sapin', 'Flask-WeasyPrint',\n    'Generate PDF files out of your Flask website', 'Miscellaneous'),\n]\n\n# Example configuration for intersphinx: refer to the Python standard library.\nintersphinx_mapping = {\n    'python': ('https://docs.python.org/3/', None),\n    'flask': ('https://flask.palletsprojects.com/en/2.1.x/', None),\n    'weasyprint': ('https://doc.courtbouillon.org/weasyprint/stable/', None),\n}\n",
+        "flask_weasyprint/__init__.py": "\"\"\"Make PDF in your Flask app with WeasyPrint.\"\"\"\n\nfrom urllib.parse import urljoin, urlsplit\n\nimport weasyprint\nfrom flask import current_app, has_request_context, request\nfrom werkzeug.test import Client, ClientRedirectError, EnvironBuilder\nfrom werkzeug.wrappers import Response\n\nVERSION = __version__ = '0.6'\nDEFAULT_PORTS = (('http', 80), ('https', 443))\n\n\ndef make_flask_url_dispatcher():\n    \"\"\"Return a URL dispatcher based on the current request context.\n\n    You generally don’t need to call this directly.\n\n    The :doc:`request context <flask:reqcontext>` is used when the dispatcher\n    is first created but not afterwards. It is not required after this function\n    has returned.\n\n    Dispatch to the context’s app URLs below the context’s root URL. If the\n    application has a ``SERVER_NAME`` :doc:`configuration <flask:config>`, also\n    accept URLs that have that domain name or a subdomain thereof.\n\n    \"\"\"\n    def parse_netloc(netloc):\n        \"\"\"Return (hostname, port).\"\"\"\n        parsed = urlsplit(f'http://{netloc}')\n        return parsed.hostname, parsed.port\n\n    app = current_app._get_current_object()\n    root_path = request.script_root\n\n    server_name = app.config.get('SERVER_NAME')\n    if server_name:\n        hostname, port = parse_netloc(server_name)\n\n        def accept(url):\n            \"\"\"Accept any URL scheme; also accept subdomains.\"\"\"\n            return url.hostname is not None and (\n                url.hostname == hostname or\n                url.hostname.endswith(f'.{hostname}'))\n    else:\n        scheme = request.scheme\n        hostname, port = parse_netloc(request.host)\n\n        def accept(url):\n            \"\"\"Do not accept subdomains.\"\"\"\n            return (url.scheme, url.hostname) == (scheme, hostname)\n\n    def dispatch(url_string):\n        if isinstance(url_string, bytes):\n            url_string = url_string.decode('utf8')\n        url = urlsplit(url_string)\n        url_port = url.port\n        if (url.scheme, url_port) in DEFAULT_PORTS:\n            url_port = None\n        if accept(url) and url_port == port and url.path.startswith(root_path):\n            netloc = url.netloc\n            if url.port and not url_port:\n                netloc = netloc.rsplit(':', 1)[0]  # remove default port\n            base_url = f'{url.scheme}://{netloc}{root_path}'\n            path = url.path[len(root_path):]\n            if url.query:\n                path = f'{path}?{url.query}'\n            # Ignore url.fragment\n            return app, base_url, path\n\n    return dispatch\n\n\ndef make_url_fetcher(dispatcher=None,\n                     next_fetcher=weasyprint.default_url_fetcher):\n    \"\"\"Return an function suitable as a ``url_fetcher`` in WeasyPrint.\n\n    You generally don’t need to call this directly.\n\n    If ``dispatcher`` is not provided, :func:`make_flask_url_dispatcher` is\n    called to get one. This requires a :doc:`request context\n    <flask:reqcontext>`.\n\n    Otherwise, it must be a callable that takes a URL and returns either\n    :obj:`None` or a ``(wsgi_callable, base_url, path)`` tuple. For\n    :obj:`None`, ``next_fetcher`` is used. (By default, fetch normally over the\n    network.) For a tuple the request is made at the WSGI level.\n    ``wsgi_callable`` must be a Flask application or another WSGI callable.\n    ``base_url`` is the root URL for the application while ``path`` is the path\n    within the application.\n\n    Typically ``base_url + path`` is equivalent to the passed URL.\n\n    \"\"\"\n    if dispatcher is None:\n        dispatcher = make_flask_url_dispatcher()\n\n    def flask_url_fetcher(url):\n        redirect_chain = set()\n        while True:\n            result = dispatcher(url)\n            if result is None:\n                return next_fetcher(url)\n            app, base_url, path = result\n            client = Client(app, response_wrapper=Response)\n            if has_request_context() and request.cookies:\n                server_name = EnvironBuilder(\n                    path, base_url=base_url).server_name\n                for cookie_key, cookie_value in request.cookies.items():\n                    client.set_cookie(server_name, cookie_key, cookie_value)\n            response = client.get(path, base_url=base_url)\n            if response.status_code == 200:\n                return {\n                    'string': response.data, 'mime_type': response.mimetype,\n                    'encoding': response.charset, 'redirected_url': url}\n            # The test client can follow redirects, but do it ourselves\n            # to get access to the redirected URL.\n            elif response.status_code in (301, 302, 303, 305, 307, 308):\n                redirect_chain.add(url)\n                url = urljoin(url, response.location)\n                if url in redirect_chain:\n                    raise ClientRedirectError('loop detected')\n            else:\n                raise ValueError(\n                    'Flask-WeasyPrint got HTTP status '\n                    f'{response.status} for {urljoin(base_url, path)}')\n\n    return flask_url_fetcher\n\n\ndef _wrapper(class_, *args, **kwargs):\n    if args:\n        guess, args = args[0], args[1:]\n    else:\n        guess = kwargs.pop('guess', None)\n    if guess is not None and not hasattr(guess, 'read'):\n        # Assume a (possibly relative) URL\n        guess = urljoin(request.url, guess)\n    if 'string' in kwargs and 'base_url' not in kwargs:\n        # Strings do not have an \"intrinsic\" base URL, use the request context.\n        kwargs['base_url'] = request.url\n    kwargs['url_fetcher'] = make_url_fetcher()\n    return class_(guess, *args, **kwargs)\n\n\ndef HTML(*args, **kwargs):\n    \"\"\"Like :class:`weasyprint.HTML` but:\n\n    * :func:`make_url_fetcher` is used to create an ``url_fetcher``\n    * If ``guess`` is not a file object, it is a URL relative to the current\n      request context. This means that you can just pass a result from\n      :func:`flask.url_for`.\n    * If ``string`` is passed, ``base_url`` defaults to the current\n      request’s URL.\n\n    This requires a Flask :doc:`request context <flask:reqcontext>`.\n\n    \"\"\"\n    return _wrapper(weasyprint.HTML, *args, **kwargs)\n\n\ndef CSS(*args, **kwargs):\n    return _wrapper(weasyprint.CSS, *args, **kwargs)\n\n\nCSS.__doc__ = HTML.__doc__.replace('HTML', 'CSS')\n\n\ndef render_pdf(html, stylesheets=None, download_filename=None,\n               automatic_download=True):\n    \"\"\"Render a PDF to a response with the correct ``Content-Type`` header.\n\n    :param html:\n        Either a :class:`weasyprint.HTML` object or a URL to be passed\n        to :func:`flask_weasyprint.HTML`. The latter case requires\n        a request context.\n    :param list stylesheets:\n        A list of user stylesheets, passed to\n        :meth:`weasyprint.HTML.write_pdf`.\n    :param str download_filename:\n        If provided, the ``Content-Disposition`` header is set so that most\n        web browser will show the \"Save as…\" dialog with the value as the\n        default filename.\n    :param bool automatic_download:\n        If :obj:`True`, the browser will automatic download file.\n    :returns: a :class:`flask.Response` object.\n\n    \"\"\"\n    if not hasattr(html, 'write_pdf'):\n        html = HTML(html)\n    pdf = html.write_pdf(stylesheets=stylesheets)\n    response = current_app.response_class(pdf, mimetype='application/pdf')\n    if download_filename:\n        response.headers.add(\n            'Content-Disposition',\n            'attachment' if automatic_download else 'inline',\n            filename=download_filename)\n    return response\n",
+        "tests/__init__.py": "\"\"\"Demonstration and testing application for Flask-WeasyPrint.\"\"\"\n\nfrom flask import Flask, abort, redirect, render_template, request, url_for\n\n# Disable the Flask’s default static file handling. (See below.)\napp = Flask(__name__, static_folder=None)\n\n\n# This is a pretty standard Flask app with a dynamic SVG graph. Of course the\n# data here is always the same, but in a real app it could come from a database\n# or be computed on the fly.\n\n\n@app.config.from_object\nclass Config:\n    GRAPH_COLORS = ['#0C3795', '#752641', '#E47F00']\n\n\n@app.route('/')\ndef index():\n    return redirect(url_for('document_html'))\n\n\n@app.route('/foo/')\ndef document_html():\n    return render_template(\n        'document.html', data=[42, 27.3, 63], labels=['Lorem', 'ipsum', 'sit'],\n        cookie=request.cookies.get('cookie'))\n\n\n@app.route('/foo/graph')\ndef graph():\n    svg = render_template(\n        'graph.svg',\n        # Turn ?data=3,2,1&labels=A,B,C into\n        # [(0, ('A', 3, color0)), (1, ('B', 2, color1)), (2, ('C', 1, color2))]\n        series=enumerate(zip(\n            request.args['labels'].split(','),\n            map(float, request.args['data'].split(',')),\n            app.config['GRAPH_COLORS'])))\n    return svg, 200, {'Content-Type': 'image/svg+xml'}\n\n\n# The code specific to Flask-WeasyPrint follows. Pretty simple, eh?\n\nfrom flask_weasyprint import render_pdf  # noqa\n\n\n@app.route('/foo.pdf')\ndef document_pdf():\n    return render_pdf(url_for('index'))\n\n# End of code specific to Flask-WeasyPrint.\n\n\n# The templates and static files are inlined here and served from memory. This\n# is a bit unusual but allows us to keep this app in a single file. We could\n# just as well use normal templates and static files.\n\nfrom jinja2 import DictLoader  # noqa\n\napp.jinja_env.loader = DictLoader({\n    'document.html': '''<html>\n        {% set data = data | join(',') %}\n        {% set labels = labels | join(',') %}\n        <title>Test document{% if cookie %}{{ cookie }}{% endif %}</title>\n        <link rel=stylesheet\n              href=\"{{ url_for('static', filename='style.css') }}\" />\n        <section>\n            <h1><a href=\"https://courtbouillon.org/\">Flask-WeasyPrint</a></h1>\n            <nav>Get this document <a href=\"/foo.pdf\">as PDF</a>.</nav>\n            <p>This vector graph was generated dynamically:</p>\n            <img src=\"graph?data={{ data }}&amp;labels={{ labels }}\">\n        </section>\n    ''',\n\n    'graph.svg': '''\n        <svg xmlns=\"http://www.w3.org/2000/svg\"\n             width=\"1600\" height=\"1000\" viewBox=\"0 0 160 100\">\n        {% for i, (label, value, color) in series %}\n            <rect x=\"{{ 10 + i * 50 }}\" y=\"{{ 75 - value }}\"\n                  width=\"40\" height=\"{{ value }}\"\n                  fill=\"{{ color }}\" stroke=\"#333\" rx=\"5\" ry=\"5\" />\n            <text x=\"{{ 30 + i * 50 }}\" y=\"90\"\n                  text-anchor=\"middle\" font-size=\"10px\">{{ label }}</text>\n        {% endfor %}\n        </svg>\n    ''',\n})\n\n\nSTATIC_FILES = {'style.css': ('text/css', '''\n    html { font-family: sans-serif }\n    section { width: 80%; margin: 2em auto }\n    a { color: inherit }\n    img { width: 100%; max-width: 600px; box-sizing: border-box;\n         border: 1px solid #888; }\n\n    /* Print-specific styles, ignored when rendering to screen: */\n    @page { size: A5; margin: 1cm }\n    @media print { nav { display: none } }\n''')}\n\n\n@app.route('/static/<path:filename>')\ndef static(filename):\n    if filename in STATIC_FILES:\n        content_type, body = STATIC_FILES[filename]\n        return body, 200, {'Content-Type': content_type}\n    else:  # pragma: no cover\n        abort(404)\n\n\n@app.route(u'/Unïĉodé/<stuff>')\n@app.route(u'/foo bar/<stuff>')\ndef funky_urls(stuff):\n    return stuff\n\n\nif __name__ == '__main__':  # pragma: no cover\n    app.run(debug=True)\n",
+        "tests/test_flask_weasyprint.py": "\"\"\"Tests for Flask-WeasyPrint.\"\"\"\n\nimport pytest\nfrom flask import Flask, json, jsonify, redirect, request\nfrom flask_weasyprint import CSS, HTML, make_url_fetcher, render_pdf\nfrom werkzeug.test import ClientRedirectError\n\nfrom . import app, document_html\n\n\ndef test_url_fetcher():\n    # A request context is required\n    with pytest.raises(RuntimeError):\n        make_url_fetcher()\n\n    # But only for fist creating the fetcher, not for using it.\n    with app.test_request_context(base_url='http://example.org/bar/'):\n        fetcher = make_url_fetcher()\n\n    result = fetcher('http://example.org/bar/')\n    assert result['string'].strip().startswith(b'<html>')\n    assert result['mime_type'] == 'text/html'\n    assert result['encoding'] == 'utf-8'\n    assert result['redirected_url'] == 'http://example.org/bar/foo/'\n\n    result = fetcher('http://example.org/bar/foo/graph?data=1&labels=A')\n    assert result['string'].strip().startswith(b'<svg xmlns=')\n    assert result['mime_type'] == 'image/svg+xml'\n\n    # Also works with a custom dispatcher\n    def custom_dispatcher(url_string):\n        return app, 'http://example.org/bar/', '/foo/graph?data=1&labels=A'\n    with app.test_request_context(base_url='http://example.org/bar/'):\n        fetcher = make_url_fetcher(dispatcher=custom_dispatcher)\n\n    result = fetcher('test://')\n    assert result['string'].strip().startswith(b'<svg xmlns=')\n    assert result['mime_type'] == 'image/svg+xml'\n\n\ndef test_wrappers():\n    with app.test_request_context(base_url='http://example.org/bar/'):\n        # HTML can also be used with named parameters only:\n        html = HTML(url='http://example.org/bar/foo/')\n        css = CSS(url='http://example.org/bar/static/style.css')\n    assert html.write_pdf(stylesheets=[css]).startswith(b'%PDF')\n\n\n@pytest.mark.parametrize('url, filename, automatic, cookie', (\n    ('/foo.pdf', None, None, None),\n    ('/foo.pdf', None, None, 'cookie value'),\n    ('/foo/', None, True, None),\n    ('/foo/', 'bar.pdf', True, None),\n    ('/foo/', 'bar.pdf', False, None),\n))\ndef test_pdf(url, filename, automatic, cookie):\n    if url.endswith('.pdf'):\n        client = app.test_client()\n        if cookie:\n            client.set_cookie('', 'cookie', cookie)\n        response = client.get('/foo.pdf')\n    else:\n        with app.test_request_context('/foo/'):\n            response = render_pdf(\n                HTML(string=document_html()),\n                download_filename=filename,\n                automatic_download=automatic)\n    assert response.status_code == 200\n    assert response.mimetype == 'application/pdf'\n    assert response.data.startswith(b'%PDF')\n    if cookie:\n        assert cookie.encode('utf8') in response.data\n    assert b'/URI (https://courtbouillon.org/)' in response.data\n    disposition = response.headers.get('Content-Disposition')\n    if filename:\n        position = 'attachment' if automatic else 'inline'\n        assert disposition == f'{position}; filename={filename}'\n    else:\n        assert disposition is None\n\n\ndef test_redirects():\n    app = Flask(__name__)\n\n    def add_redirect(old_url, new_url):\n        app.add_url_rule(\n            old_url, f'redirect_{old_url}', lambda: redirect(new_url))\n\n    add_redirect('/a', '/b')\n    add_redirect('/b', '/c')\n    add_redirect('/c', '/d')\n    app.add_url_rule('/d', 'd', lambda: 'Ok')\n\n    add_redirect('/1', '/2')\n    add_redirect('/2', '/3')\n    add_redirect('/3', '/1')  # redirect loop\n\n    with app.test_request_context():\n        fetcher = make_url_fetcher()\n    result = fetcher('http://localhost/a')\n    assert result['string'] == b'Ok'\n    assert result['redirected_url'] == 'http://localhost/d'\n    with pytest.raises(ClientRedirectError):\n        fetcher('http://localhost/1')\n    with pytest.raises(ValueError):\n        fetcher('http://localhost/nonexistent')\n\n\ndef test_dispatcher():\n    app = Flask(__name__)\n    app.config['PROPAGATE_EXCEPTIONS'] = True\n\n    @app.route('/')\n    @app.route('/', subdomain='<subdomain>')\n    @app.route('/<path:path>')\n    @app.route('/<path:path>', subdomain='<subdomain>')\n    def catchall(subdomain='', path=None):\n        query_string = request.query_string.decode('utf8')\n        app = [subdomain, request.script_root, request.path, query_string]\n        return jsonify(app=app)\n\n    def dummy_fetcher(url):\n        return {'string': 'dummy ' + url}\n\n    def assert_app(url, host, script_root, path, query_string=''):\n        \"\"\"The URL was dispatched to the app with these parameters.\"\"\"\n        assert json.loads(dispatcher(url)['string']) == {\n            'app': [host, script_root, path, query_string]}\n\n    def assert_dummy(url):\n        \"\"\"The URL was not dispatched, the default fetcher was used.\"\"\"\n        assert dispatcher(url)['string'] == 'dummy ' + url\n\n    # No SERVER_NAME config, default port\n    with app.test_request_context(base_url='http://a.net/b/'):\n        dispatcher = make_url_fetcher(next_fetcher=dummy_fetcher)\n    assert_app('http://a.net/b', '', '/b', '/')\n    assert_app('http://a.net/b/', '', '/b', '/')\n    assert_app('http://a.net/b/', '', '/b', '/')\n    assert_app('http://a.net/b/c/d?e', '', '/b', '/c/d', 'e')\n    assert_app('http://a.net:80/b/c/d?e', '', '/b', '/c/d', 'e')\n    assert_dummy('http://a.net/other/prefix')\n    assert_dummy('http://subdomain.a.net/b/')\n    assert_dummy('http://other.net/b/')\n    assert_dummy('http://a.net:8888/b/')\n    assert_dummy('https://a.net/b/')\n\n    # No SERVER_NAME config, explicit default port\n    with app.test_request_context(base_url='http://a.net:80/b/'):\n        dispatcher = make_url_fetcher(next_fetcher=dummy_fetcher)\n    assert_app('http://a.net/b', '', '/b', '/')\n    assert_app('http://a.net/b/', '', '/b', '/')\n    assert_app('http://a.net/b/c/d?e', '', '/b', '/c/d', 'e')\n    assert_app('http://a.net:80/b/c/d?e', '', '/b', '/c/d', 'e')\n    assert_dummy('http://a.net/other/prefix')\n    assert_dummy('http://subdomain.a.net/b/')\n    assert_dummy('http://other.net/b/')\n    assert_dummy('http://a.net:8888/b/')\n    assert_dummy('https://a.net/b/')\n\n    # Change the context’s port number\n    with app.test_request_context(base_url='http://a.net:8888/b/'):\n        dispatcher = make_url_fetcher(next_fetcher=dummy_fetcher)\n    assert_app('http://a.net:8888/b', '', '/b', '/')\n    assert_app('http://a.net:8888/b/', '', '/b', '/')\n    assert_app('http://a.net:8888/b/cd?e', '', '/b', '/cd', 'e')\n    assert_dummy('http://subdomain.a.net:8888/b/')\n    assert_dummy('http://a.net:8888/other/prefix')\n    assert_dummy('http://a.net/b/')\n    assert_dummy('http://a.net:80/b/')\n    assert_dummy('https://a.net/b/')\n    assert_dummy('https://a.net:443/b/')\n    assert_dummy('https://a.net:8888/b/')\n\n    # Add a SERVER_NAME config\n    app.config['SERVER_NAME'] = 'a.net'\n    with app.test_request_context():\n        dispatcher = make_url_fetcher(next_fetcher=dummy_fetcher)\n    assert_app('http://a.net', '', '', '/')\n    assert_app('http://a.net/', '', '', '/')\n    assert_app('http://a.net/b/c/d?e', '', '', '/b/c/d', 'e')\n    assert_app('http://a.net:80/b/c/d?e', '', '', '/b/c/d', 'e')\n    assert_app('https://a.net/b/c/d?e', '', '', '/b/c/d', 'e')\n    assert_app('https://a.net:443/b/c/d?e', '', '', '/b/c/d', 'e')\n    assert_app('http://subdomain.a.net/b/', 'subdomain', '', '/b/')\n    assert_dummy('http://other.net/b/')\n    assert_dummy('http://a.net:8888/b/')\n\n    # SERVER_NAME with a port number\n    app.config['SERVER_NAME'] = 'a.net:8888'\n    with app.test_request_context():\n        dispatcher = make_url_fetcher(next_fetcher=dummy_fetcher)\n    assert_app('http://a.net:8888', '', '', '/')\n    assert_app('http://a.net:8888/', '', '', '/')\n    assert_app('http://a.net:8888/b/c/d?e', '', '', '/b/c/d', 'e')\n    assert_app('https://a.net:8888/b/c/d?e', '', '', '/b/c/d', 'e')\n    assert_app('http://subdomain.a.net:8888/b/', 'subdomain', '', '/b/')\n    assert_dummy('http://other.net:8888/b/')\n    assert_dummy('http://a.net:5555/b/')\n    assert_dummy('http://a.net/b/')\n\n\n@pytest.mark.parametrize('url', (\n    'http://example.net/Unïĉodé/pass !',\n    'http://example.net/Unïĉodé/pass !'.encode('utf8'),\n    'http://example.net/foo%20bar/p%61ss%C2%A0!',\n    b'http://example.net/foo%20bar/p%61ss%C2%A0!',\n))\ndef test_funky_urls(url):\n    with app.test_request_context(base_url='http://example.net/'):\n        fetcher = make_url_fetcher()\n    assert fetcher(url)['string'] == 'pass !'.encode('utf8')\n"
+      }
+    }
+  },
+  "license": "BSD-3-Clause",
+  "repository": "Kozea/Flask-WeasyPrint",
+  "repository_url": "https://github.com/Kozea/Flask-WeasyPrint",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[build-system]\nrequires = ['flit_core >=3.2,<4']\nbuild-backend = 'flit_core.buildapi'\n\n[project]\nname = 'flask_weasyprint'\ndescription = 'Make PDF in your Flask app with WeasyPrint'\nkeywords = ['html', 'css', 'pdf', 'converter', 'flask', 'weasyprint']\nauthors = [{name = 'Simon Sapin', email = 'simon.sapin@exyr.org'}]\nmaintainers = [{name = 'CourtBouillon', email = 'contact@courtbouillon.org'}]\nrequires-python = '>=3.7'\nreadme = {file = 'README.rst', content-type = 'text/x-rst'}\nlicense = {file = 'LICENSE'}\ndependencies = [\n  'flask >=2.0.0',\n  'weasyprint >=43.0',\n]\nclassifiers = [\n  'Development Status :: 5 - Production/Stable',\n  'Environment :: Web Environment',\n  'Intended Audience :: Developers',\n  'License :: OSI Approved :: BSD License',\n  'Operating System :: OS Independent',\n  'Programming Language :: Python',\n  'Programming Language :: Python :: 3',\n  'Programming Language :: Python :: 3 :: Only',\n  'Programming Language :: Python :: 3.7',\n  'Programming Language :: Python :: 3.8',\n  'Programming Language :: Python :: 3.9',\n  'Programming Language :: Python :: 3.10',\n  'Programming Language :: Python :: Implementation :: CPython',\n  'Programming Language :: Python :: Implementation :: PyPy',\n  'Topic :: Internet :: WWW/HTTP :: Dynamic Content',\n  'Topic :: Software Development :: Libraries :: Python Modules'\n]\ndynamic = ['version']\n\n[project.urls]\nHomepage = 'https://doc.courtbouillon.org/flask-weasyprint/'\nDocumentation = 'https://doc.courtbouillon.org/flask-weasyprint'\nCode = 'https://github.com/Kozea/Flask-WeasyPrint'\nIssues = 'https://github.com/Kozea/Flask-WeasyPrint/issues'\nChangelog = 'https://github.com/Kozea/Flask-WeasyPrint/releases'\nDonation = 'https://opencollective.com/courtbouillon'\n\n[project.optional-dependencies]\ndoc = ['sphinx', 'sphinx_rtd_theme']\ntest = ['pytest', 'pytest-xdist', 'pytest-flake8', 'pytest-isort', 'pytest-cov', 'coverage[toml]']\n\n[tool.flit.sdist]\nexclude = ['.*']\n\n[tool.pytest.ini_options]\naddopts = '--isort --flake8 --numprocesses=auto'\n\n[tool.coverage.run]\nbranch = true\ninclude = ['tests/*', 'flask_weasyprint/*']\n\n[tool.coverage.report]\nexclude_lines = ['pragma: no cover', 'def __repr__', 'raise NotImplementedError']\nomit = ['.*']\n\n[tool.isort]\ndefault_section = 'FIRSTPARTY'\nmulti_line_output = 4\n"
+    },
+    "head": {
+      "pyproject.toml": "[build-system]\nrequires = ['flit_core >=3.2,<4']\nbuild-backend = 'flit_core.buildapi'\n\n[project]\nname = 'flask_weasyprint'\ndescription = 'Make PDF in your Flask app with WeasyPrint'\nkeywords = ['html', 'css', 'pdf', 'converter', 'flask', 'weasyprint']\nauthors = [{name = 'Simon Sapin', email = 'simon.sapin@exyr.org'}]\nmaintainers = [{name = 'CourtBouillon', email = 'contact@courtbouillon.org'}]\nrequires-python = '>=3.7'\nreadme = {file = 'README.rst', content-type = 'text/x-rst'}\nlicense = {file = 'LICENSE'}\ndependencies = [\n  'flask >=2.0.0',\n  'weasyprint >=43.0',\n]\nclassifiers = [\n  'Development Status :: 5 - Production/Stable',\n  'Environment :: Web Environment',\n  'Intended Audience :: Developers',\n  'License :: OSI Approved :: BSD License',\n  'Operating System :: OS Independent',\n  'Programming Language :: Python',\n  'Programming Language :: Python :: 3',\n  'Programming Language :: Python :: 3 :: Only',\n  'Programming Language :: Python :: 3.7',\n  'Programming Language :: Python :: 3.8',\n  'Programming Language :: Python :: 3.9',\n  'Programming Language :: Python :: 3.10',\n  'Programming Language :: Python :: Implementation :: CPython',\n  'Programming Language :: Python :: Implementation :: PyPy',\n  'Topic :: Internet :: WWW/HTTP :: Dynamic Content',\n  'Topic :: Software Development :: Libraries :: Python Modules'\n]\ndynamic = ['version']\n\n[project.urls]\nHomepage = 'https://doc.courtbouillon.org/flask-weasyprint/'\nDocumentation = 'https://doc.courtbouillon.org/flask-weasyprint'\nCode = 'https://github.com/Kozea/Flask-WeasyPrint'\nIssues = 'https://github.com/Kozea/Flask-WeasyPrint/issues'\nChangelog = 'https://github.com/Kozea/Flask-WeasyPrint/releases'\nDonation = 'https://opencollective.com/courtbouillon'\n\n[project.optional-dependencies]\ndoc = ['sphinx', 'sphinx_rtd_theme']\ntest = ['pytest', 'pytest-xdist', 'pytest-flake8', 'pytest-isort', 'pytest-cov', 'coverage[toml]']\n\n[tool.flit.sdist]\nexclude = ['.*']\n\n[tool.pytest.ini_options]\naddopts = '--isort --flake8 --numprocesses=auto'\n\n[tool.coverage.run]\nbranch = true\ninclude = ['tests/*', 'flask_weasyprint/*']\n\n[tool.coverage.report]\nexclude_lines = ['pragma: no cover', 'def __repr__', 'raise NotImplementedError']\nomit = ['.*']\n\n[tool.isort]\ndefault_section = 'FIRSTPARTY'\nmulti_line_output = 4\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBjNDdhNGE0ZTQwOGY5YjY5MDBhZjE1MDdlNzk4NzkyM2E2MzM2MTMzCnBhcmVudCBmNTE1ZTU1OWYxYjMyMjQyYzliNTY4ZGMwNTczNWYzNGFlZGU4ZjgzCmF1dGhvciBHdWlsbGF1bWUgQXlvdWIgPGd1aWxsYXVtZUBjb3VydGJvdWlsbG9uLm9yZz4gMTY1NjE4MzM3OSArMDIwMApjb21taXR0ZXIgR3VpbGxhdW1lIEF5b3ViIDxndWlsbGF1bWVAY291cnRib3VpbGxvbi5vcmc+IDE2NTYxODMzNzkgKzAyMDAKCkZpeCBsaW5rIHRvIGRvY3VtZW50YXRpb24K",
+      "receipt": {
+        "commit": {
+          "message": "Fix link to documentation\n",
+          "parents": [
+            {
+              "sha": "f515e559f1b32242c9b568dc05735f34aede8f83"
+            }
+          ],
+          "sha": "1c20447b9ac4b93a54698cfdb2484d065f1c38b9",
+          "tree": {
+            "sha": "c47a4a4e408f9b6900af1507e7987923a6336133"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "2e2799ac4261392c3e6090771cce1d16736acf9c8062218e8368376f13a4d420",
+          "spdx": "BSD-3-Clause",
+          "text": "BSD 3-Clause License\r\n\r\nCopyright (c) 2012-2019, Simon Sapin and contributors.\r\nAll rights reserved.\r\n\r\nRedistribution and use in source and binary forms, with or without\r\nmodification, are permitted provided that the following conditions are met:\r\n\r\n* Redistributions of source code must retain the above copyright notice, this\r\n  list of conditions and the following disclaimer.\r\n\r\n* Redistributions in binary form must reproduce the above copyright notice,\r\n  this list of conditions and the following disclaimer in the documentation\r\n  and/or other materials provided with the distribution.\r\n\r\n* Neither the name of the copyright holder nor the names of its\r\n  contributors may be used to endorse or promote products derived from\r\n  this software without specific prior written permission.\r\n\r\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\r\nAND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\r\nIMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\r\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE\r\nFOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL\r\nDAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR\r\nSERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER\r\nCAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,\r\nOR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\r\nOF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\r\n"
+        },
+        "source_sha256": {
+          "docs/conf.py": "6cf77d01c4b5e6afdc629c0ed412daa8cba2b61a1d20861ab464e3c059db3afe",
+          "flask_weasyprint/__init__.py": "552cbad281014b385d46e398d6ecc8a1c0ba97b9fe71ed9fc588225b42e08b04",
+          "tests/__init__.py": "64c55abd260e28c1391181d72abd81c2178d822f740aadee857dd72a7751ca0e",
+          "tests/test_flask_weasyprint.py": "c998a500238f217609a1e05de2c1a44e502d1eb05940088a07f6303e01d6131e"
+        },
+        "tree": {
+          "sha": "c47a4a4e408f9b6900af1507e7987923a6336133",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "94b57849f0d0a6c4b6a9c5e8658781e57bd5023b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/FUNDING.yml",
+              "sha": "d1106d665e35b485dbb25b977e98618fa947e36d",
+              "size": 78,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "898d4faf4b6959c752b337a73688f7a31dfc60d2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/doconfly.yml",
+              "sha": "a720a663614431b88c09da1265cabb5cee76b11f",
+              "size": 923,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/tests.yml",
+              "sha": "d3b41f0bbb288935465e6f3142373077bcb4cc58",
+              "size": 1934,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "c8f14da4b9a17df6954cf4b25831f2cbbd5e7637",
+              "size": 52,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "d4d0fe58f017eca938face9d3335ee07914ffb45",
+              "size": 1563,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "c5ad3fd4ae9632fc0520143c7b86f0f5ee6efe71",
+              "size": 1089,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "1bab17b95c9eb1099d0555979c0c598fc67ca82f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "160000",
+              "path": "docs/_themes",
+              "sha": "0269f3d188eaff07c44a800f35f7351f9e0aefb0",
+              "size": null,
+              "type": "commit"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/api_reference.rst",
+              "sha": "a83c330e88db0f6a8584c0da88652de66adf6653",
+              "size": 317,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/changelog.rst",
+              "sha": "58a765cabef3d25ac5e23d36203688950f752c2d",
+              "size": 706,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/common_use_cases.rst",
+              "sha": "065e2a8783249fa0a8f52b76c4065a8bd0c2f986",
+              "size": 2293,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/conf.py",
+              "sha": "89d0fd69c98009f776537797536c7e32af9cb4c1",
+              "size": 2835,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/contribute.rst",
+              "sha": "3efca7f9492f9dde762c0657023d4392a577bb78",
+              "size": 1871,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/first_steps.rst",
+              "sha": "a1524d145124f4949bbb72043ac4deac352025b4",
+              "size": 2077,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/going_further.rst",
+              "sha": "cfdb58850b0b439b1f88df30416d75b52541b432",
+              "size": 1099,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/index.rst",
+              "sha": "89c6933fa332c7fc37588520f4e358e7b3844f35",
+              "size": 326,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/support.rst",
+              "sha": "147ddba26b2d990189439ddeda26e9af49fc7412",
+              "size": 887,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "flask_weasyprint",
+              "sha": "fad1450fc8c81f287d5bc8ada1a0747d480ce9ca",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "flask_weasyprint/__init__.py",
+              "sha": "52cf586e174d8df2aeffcb9554a9403531082a95",
+              "size": 7471,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "1483e38e2648803d3e5453c20ee9a9492255240a",
+              "size": 2283,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "e50e650a314f9cd142da0564c4ff3063a9e829d0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "0e154e9b19598a2d4b566ab7f5f7c4b6058f76fa",
+              "size": 3792,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_flask_weasyprint.py",
+              "sha": "ce8358b49aca8add9a52d02884d1ad2d005dfec9",
+              "size": 8410,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA4MGY3ZTQzNDhmYzlhNGVkZTJhMDdkYzk1MmVmZmIzYjFlNTRhZWYyCnBhcmVudCAxYzIwNDQ3YjlhYzRiOTNhNTQ2OThjZmRiMjQ4NGQwNjVmMWMzOGI5CmF1dGhvciBHdWlsbGF1bWUgQXlvdWIgPGd1aWxsYXVtZUBjb3VydGJvdWlsbG9uLm9yZz4gMTY1NjIzODgyNiArMDIwMApjb21taXR0ZXIgR3VpbGxhdW1lIEF5b3ViIDxndWlsbGF1bWVAY291cnRib3VpbGxvbi5vcmc+IDE2NTYyMzg4MjYgKzAyMDAKClVwZGF0ZSBkb2NzdHJpbmdzCg==",
+      "receipt": {
+        "commit": {
+          "message": "Update docstrings\n",
+          "parents": [
+            {
+              "sha": "1c20447b9ac4b93a54698cfdb2484d065f1c38b9"
+            }
+          ],
+          "sha": "9b618917ab92bb361c0bbf67b97b517634a1fe35",
+          "tree": {
+            "sha": "80f7e4348fc9a4ede2a07dc952effb3b1e54aef2"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "2e2799ac4261392c3e6090771cce1d16736acf9c8062218e8368376f13a4d420",
+          "spdx": "BSD-3-Clause",
+          "text": "BSD 3-Clause License\r\n\r\nCopyright (c) 2012-2019, Simon Sapin and contributors.\r\nAll rights reserved.\r\n\r\nRedistribution and use in source and binary forms, with or without\r\nmodification, are permitted provided that the following conditions are met:\r\n\r\n* Redistributions of source code must retain the above copyright notice, this\r\n  list of conditions and the following disclaimer.\r\n\r\n* Redistributions in binary form must reproduce the above copyright notice,\r\n  this list of conditions and the following disclaimer in the documentation\r\n  and/or other materials provided with the distribution.\r\n\r\n* Neither the name of the copyright holder nor the names of its\r\n  contributors may be used to endorse or promote products derived from\r\n  this software without specific prior written permission.\r\n\r\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\r\nAND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\r\nIMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\r\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE\r\nFOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL\r\nDAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR\r\nSERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER\r\nCAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,\r\nOR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\r\nOF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\r\n"
+        },
+        "source_sha256": {
+          "docs/conf.py": "6cf77d01c4b5e6afdc629c0ed412daa8cba2b61a1d20861ab464e3c059db3afe",
+          "flask_weasyprint/__init__.py": "1f159ad81e4b36f5cfaf0e64dee4696be34bf3215a9edbecd6cbedda3bc47412",
+          "tests/__init__.py": "64c55abd260e28c1391181d72abd81c2178d822f740aadee857dd72a7751ca0e",
+          "tests/test_flask_weasyprint.py": "c998a500238f217609a1e05de2c1a44e502d1eb05940088a07f6303e01d6131e"
+        },
+        "tree": {
+          "sha": "80f7e4348fc9a4ede2a07dc952effb3b1e54aef2",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "94b57849f0d0a6c4b6a9c5e8658781e57bd5023b",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/FUNDING.yml",
+              "sha": "d1106d665e35b485dbb25b977e98618fa947e36d",
+              "size": 78,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "898d4faf4b6959c752b337a73688f7a31dfc60d2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/doconfly.yml",
+              "sha": "a720a663614431b88c09da1265cabb5cee76b11f",
+              "size": 923,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/tests.yml",
+              "sha": "d3b41f0bbb288935465e6f3142373077bcb4cc58",
+              "size": 1934,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "c8f14da4b9a17df6954cf4b25831f2cbbd5e7637",
+              "size": 52,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "d4d0fe58f017eca938face9d3335ee07914ffb45",
+              "size": 1563,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "c5ad3fd4ae9632fc0520143c7b86f0f5ee6efe71",
+              "size": 1089,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "1bab17b95c9eb1099d0555979c0c598fc67ca82f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "160000",
+              "path": "docs/_themes",
+              "sha": "0269f3d188eaff07c44a800f35f7351f9e0aefb0",
+              "size": null,
+              "type": "commit"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/api_reference.rst",
+              "sha": "a83c330e88db0f6a8584c0da88652de66adf6653",
+              "size": 317,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/changelog.rst",
+              "sha": "58a765cabef3d25ac5e23d36203688950f752c2d",
+              "size": 706,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/common_use_cases.rst",
+              "sha": "065e2a8783249fa0a8f52b76c4065a8bd0c2f986",
+              "size": 2293,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/conf.py",
+              "sha": "89d0fd69c98009f776537797536c7e32af9cb4c1",
+              "size": 2835,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/contribute.rst",
+              "sha": "3efca7f9492f9dde762c0657023d4392a577bb78",
+              "size": 1871,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/first_steps.rst",
+              "sha": "a1524d145124f4949bbb72043ac4deac352025b4",
+              "size": 2077,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/going_further.rst",
+              "sha": "cfdb58850b0b439b1f88df30416d75b52541b432",
+              "size": 1099,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/index.rst",
+              "sha": "89c6933fa332c7fc37588520f4e358e7b3844f35",
+              "size": 326,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/support.rst",
+              "sha": "147ddba26b2d990189439ddeda26e9af49fc7412",
+              "size": 887,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "flask_weasyprint",
+              "sha": "a402c946ab1b3786a9c2b0852b83b39012341712",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "flask_weasyprint/__init__.py",
+              "sha": "63629911617211b78f9a976cf6ebe94751232642",
+              "size": 7525,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "1483e38e2648803d3e5453c20ee9a9492255240a",
+              "size": 2283,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "e50e650a314f9cd142da0564c4ff3063a9e829d0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "0e154e9b19598a2d4b566ab7f5f7c4b6058f76fa",
+              "size": 3792,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_flask_weasyprint.py",
+              "sha": "ce8358b49aca8add9a52d02884d1ad2d005dfec9",
+              "size": 8410,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

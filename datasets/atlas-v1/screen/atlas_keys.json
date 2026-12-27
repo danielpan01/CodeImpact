@@ -1,0 +1,321 @@
+{
+  "change_url": "https://github.com/rafa-acioly/animal_case/commit/37415d4828964eae76df0744947512b0a9b037ac",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_camel_case",
+        "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_snake_case",
+        "tests/test_convert_keys.py::ConvertKeysTest.test_convert_string_to_camel_case",
+        "tests/test_convert_keys.py::ConvertKeysTest.test_convert_string_to_snake_case",
+        "tests/test_convert_keys.py::ConvertKeysTest.test_invalid_option_parse_keys"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 5,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_camel_case",
+        "tests/test_convert_keys.py::ConvertKeysTest.test_convert_dict_keys_to_snake_case",
+        "tests/test_convert_keys.py::ConvertKeysTest.test_convert_string_to_camel_case",
+        "tests/test_convert_keys.py::ConvertKeysTest.test_convert_string_to_snake_case",
+        "tests/test_convert_keys.py::ConvertKeysTest.test_invalid_option_parse_keys"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 5,
+      "unparseable_files": []
+    }
+  },
+  "id": "atlas_keys",
+  "inputs": {
+    "base": {
+      "files": {
+        "__init__.py": "",
+        "animal_case/__init__.py": "",
+        "animal_case/convert.py": "import re\n\ndef _unpack(data):\n    if isinstance(data, dict):\n        return data.items()\n    return data\n\n\ndef to_snake_case(value):\n    \"\"\"\n    Convert camel case string to snake case\n    :param value: string\n    :return: string\n    \"\"\"\n    first_underscore = re.sub('(.)([A-Z][a-z]+)', r'\\1_\\2', value)\n    return re.sub('([a-z0-9])([A-Z])', r'\\1_\\2', first_underscore).lower()\n\n\ndef keys_to_snake_case(content):\n    \"\"\"\n    Convert all keys for given dict to snake case\n    :param content: dict\n    :return: dict\n    \"\"\"\n    return {to_snake_case(key): value for key, value in content.items()}\n\n\ndef to_camel_case(value):\n    \"\"\"\n    Convert the given string to camel case\n    :param value: string\n    :return: string\n    \"\"\"\n    content = value.split('_')\n    return content[0] + ''.join(word.title() for word in content[1:] if not word.isspace())\n\n\ndef keys_to_camel_case(content):\n    \"\"\"\n    Convert all keys for given dict to camel case\n    :param content: dict\n    :return: dict\n    \"\"\"\n    return {to_camel_case(key): value for key, value in content.items()}\n\n\ndef parse_keys(data, types='snake'):\n    \"\"\"\n    Convert all keys for given dict/list to snake case recursively\n    the main type are 'snake' and 'camel'\n    :param data: dict\n    :return: dict\n\n    \"\"\"\n    if types not in ('snake', 'camel'):\n        raise Exception(\"Invalid parse type, use snake or camel\")\n\n    formatted = {}\n    for key, value in _unpack(\n            keys_to_snake_case(data) if type == 'snake' else keys_to_camel_case(data)\n    ):\n        if isinstance(value, dict):\n            formatted[key] = parse_keys(value, types)\n        elif isinstance(value, list) and len(value) > 0:\n            formatted[key] = []\n            for _, val in enumerate(value):\n                formatted[key].append(parse_keys(val, types))\n        else:\n            formatted[key] = value\n    return formatted\n",
+        "setup.py": "from distutils.core import setup\n\nsetup(\n    name = 'animal_case',\n    version = '0.1.0',\n    author = 'Rafael Acioly',\n    author_email = 'aciolyr@gmail.com',\n    packages = ['animal_case'],\n    description ='Convert from camel case to snake case and vice-versa',\n    keyworkds = ['snake case', 'camel case', 'converter'],\n    url = 'https://github.com/rafa-acioly/animal_case',\n    download_url = ''\n)\n",
+        "tests/__init__.py": "",
+        "tests/test_convert_keys.py": "import unittest\n\nfrom ..animal_case.convert import to_camel_case, to_snake_case, parse_keys\n\nclass ConvertKeysTest(unittest.TestCase):\n\n    def setUp(self):\n        self._snake_case_dict = {\n            \"first_key\": \"first value\",\n            \"second_key\": \"second value\",\n            \"third_key\": [\n                {\"sub_third_key\": 1},\n                {\"sub_third_key2\": 2},\n                {\"sub_third_key3\": [\n                        {\"super_deep\": \"wow\"}\n                    ]\n                }\n            ]\n        }\n\n        self._camel_case_dict = {\n            \"firstKey\": \"first value\",\n            \"secondKey\": \"second value\",\n            \"thirdKey\": [\n                {\"subThirdKey\": 1},\n                {\"subThirdKey2\": 2},\n                {\"subThirdKey3\": [\n                        {\"superDeep\": \"wow\"}\n                    ]\n                }\n            ]\n        }\n\n\n    def test_convert_string_to_snake_case(self):\n        str_camel_case = 'myCamelCaseString'\n        str_with_space = 'string with spaces'\n\n        self.assertEqual(to_snake_case(str_camel_case), 'my_camel_case_string')\n        self.assertEqual(to_snake_case(str_with_space), 'string_with_space')\n\n\n    def test_convert_dict_keys_to_snake_case(self):\n        converted = parse_keys(self._camel_case_dict)\n\n        self.assertIn('first_key', converted)\n        self.assertIn('second_key', converted)\n        self.assertIn('third_key', converted)\n\n        self.assertIn('sub_third_key', converted['third_key'])\n        self.assertIn('sub_third_key2', converted['third_key'])\n        self.assertIn('sub_third_key3', converted['third_key'])\n\n        self.assertIn('super_deep', converted['third_key']['sub_third_key3'])\n\n\n    def test_convert_string_to_camel_case(self):\n        str_snake_case = 'str_in_snake_case'\n        str_with_space = 'str with spaces'\n\n        self.assertEqual(to_camel_case(str_snake_case), 'strInSnakeCase')\n        self.assertEqual(to_camel_case(str_with_space), 'strWithSpaces')\n\n\n    def test_convert_dict_keys_to_camel_case(self):\n        converted = parse_keys(self._snake_case_dict, type='camel')\n\n        self.assertIn('firstKey', converted)\n        self.assertIn('secondKey', converted)\n        self.assertIn('thirdKey', converted)\n\n        self.assertIn('subThirdKey', converted['thirdKey'])\n        self.assertIn('subThirdKey2', converted['thirdKey'])\n        self.assertIn('subThirdKey3', converted['thirdKey'])\n        self.assertIn('superDeep', converted['thirdKey']['subThirdKey3'])\n\n\n    def test_invalid_option_parse_keys(self):\n        data = {}\n        self.assertRaises(Exception, parse_keys(data, 'invalid'))\n\n"
+      }
+    },
+    "head": {
+      "files": {
+        "__init__.py": "",
+        "animal_case/__init__.py": "",
+        "animal_case/convert.py": "import re\n\ndef _unpack(data):\n    if isinstance(data, dict):\n        return data.items()\n    return data\n\n\ndef to_snake_case(value):\n    \"\"\"\n    Convert camel case string to snake case\n    :param value: string\n    :return: string\n    \"\"\"\n    first_underscore = re.sub('(.)([A-Z][a-z]+)', r'\\1_\\2', value)\n    return re.sub('([a-z0-9])([A-Z])', r'\\1_\\2', first_underscore).lower()\n\n\ndef keys_to_snake_case(content):\n    \"\"\"\n    Convert all keys for given dict to snake case\n    :param content: dict\n    :return: dict\n    \"\"\"\n    return {to_snake_case(key): value for key, value in _unpack(content)}\n\n\ndef to_camel_case(value):\n    \"\"\"\n    Convert the given string to camel case\n    :param value: string\n    :return: string\n    \"\"\"\n    content = value.split('_')\n    return content[0] + ''.join(word.title() for word in content[1:] if not word.isspace())\n\n\ndef keys_to_camel_case(content):\n    \"\"\"\n    Convert all keys for given dict to camel case\n    :param content: dict\n    :return: dict\n    \"\"\"\n    return {to_camel_case(key): value for key, value in _unpack(content)}\n\n\ndef parse_keys(data, types='snake'):\n    \"\"\"\n    Convert all keys for given dict/list to snake case recursively\n    the main type are 'snake' and 'camel'\n    :param data: dict\n    :return: dict\n\n    \"\"\"\n    if types not in ('snake', 'camel'):\n        raise Exception(\"Invalid parse type, use snake or camel\")\n\n    formatted = {}\n    for key, value in _unpack(\n            keys_to_snake_case(data) if type == 'snake' else keys_to_camel_case(data)\n    ):\n        if isinstance(value, dict):\n            formatted[key] = parse_keys(value, types)\n        elif isinstance(value, list) and len(value) > 0:\n            formatted[key] = []\n            for _, val in enumerate(value):\n                formatted[key].append(parse_keys(val, types))\n        else:\n            formatted[key] = value\n    return formatted\n",
+        "setup.py": "from distutils.core import setup\n\nsetup(\n    name = 'animal_case',\n    version = '0.1.0',\n    author = 'Rafael Acioly',\n    author_email = 'aciolyr@gmail.com',\n    packages = ['animal_case'],\n    description ='Convert from camel case to snake case and vice-versa',\n    keyworkds = ['snake case', 'camel case', 'converter'],\n    url = 'https://github.com/rafa-acioly/animal_case',\n    download_url = ''\n)\n",
+        "tests/__init__.py": "",
+        "tests/test_convert_keys.py": "import unittest\n\nfrom ..animal_case.convert import to_camel_case, to_snake_case, parse_keys\n\nclass ConvertKeysTest(unittest.TestCase):\n\n    def setUp(self):\n        self._snake_case_dict = {\n            \"first_key\": \"first value\",\n            \"second_key\": \"second value\",\n            \"third_key\": [\n                {\"sub_third_key\": 1},\n                {\"sub_third_key2\": 2},\n                {\"sub_third_key3\": [\n                        {\"super_deep\": \"wow\"}\n                    ]\n                }\n            ]\n        }\n\n        self._camel_case_dict = {\n            \"firstKey\": \"first value\",\n            \"secondKey\": \"second value\",\n            \"thirdKey\": [\n                {\"subThirdKey\": 1},\n                {\"subThirdKey2\": 2},\n                {\"subThirdKey3\": [\n                        {\"superDeep\": \"wow\"}\n                    ]\n                }\n            ]\n        }\n\n\n    def test_convert_string_to_snake_case(self):\n        str_camel_case = 'myCamelCaseString'\n        str_with_space = 'string with spaces'\n\n        self.assertEqual(to_snake_case(str_camel_case), 'my_camel_case_string')\n        self.assertEqual(to_snake_case(str_with_space), 'string_with_space')\n\n\n    def test_convert_dict_keys_to_snake_case(self):\n        converted = parse_keys(self._camel_case_dict)\n\n        self.assertIn('first_key', converted)\n        self.assertIn('second_key', converted)\n        self.assertIn('third_key', converted)\n\n        self.assertIn('sub_third_key', converted['third_key'])\n        self.assertIn('sub_third_key2', converted['third_key'])\n        self.assertIn('sub_third_key3', converted['third_key'])\n\n        self.assertIn('super_deep', converted['third_key']['sub_third_key3'])\n\n\n    def test_convert_string_to_camel_case(self):\n        str_snake_case = 'str_in_snake_case'\n        str_with_space = 'str with spaces'\n\n        self.assertEqual(to_camel_case(str_snake_case), 'strInSnakeCase')\n        self.assertEqual(to_camel_case(str_with_space), 'strWithSpaces')\n\n\n    def test_convert_dict_keys_to_camel_case(self):\n        converted = parse_keys(self._snake_case_dict, type='camel')\n\n        self.assertIn('firstKey', converted)\n        self.assertIn('secondKey', converted)\n        self.assertIn('thirdKey', converted)\n\n        self.assertIn('subThirdKey', converted['thirdKey'])\n        self.assertIn('subThirdKey2', converted['thirdKey'])\n        self.assertIn('subThirdKey3', converted['thirdKey'])\n        self.assertIn('superDeep', converted['thirdKey']['subThirdKey3'])\n\n\n    def test_invalid_option_parse_keys(self):\n        data = {}\n        self.assertRaises(Exception, parse_keys(data, 'invalid'))\n\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "rafa-acioly/animal_case",
+  "repository_url": "https://github.com/rafa-acioly/animal_case",
+  "review_data": {
+    "base": {},
+    "head": {}
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA4NzczYzE3MWI1ZjY3NWZkNjdiY2E5NTUxYTZkNDgxZWExOWM0NzJhCnBhcmVudCA0Y2MzZDZhNTc3Y2E2NzZhOWQxZjRhNzQ5MTIzYTI5MjFkNWQ2MTJmCmF1dGhvciBSYWZhZWwgQWNpb2x5IDxhY2lvbHlyQGdtYWlsLmNvbT4gMTUyOTMyNjE4NiAtMDMwMApjb21taXR0ZXIgUmFmYWVsIEFjaW9seSA8YWNpb2x5ckBnbWFpbC5jb20+IDE1MjkzMjYxODYgLTAzMDAKCmZpeCByZWN1cnNpdmUgdHlwZQo=",
+      "receipt": {
+        "commit": {
+          "message": "fix recursive type\n",
+          "parents": [
+            {
+              "sha": "4cc3d6a577ca676a9d1f4a749123a2921d5d612f"
+            }
+          ],
+          "sha": "f140c403b06ecb9ef655d4abe607bd637b7c5227",
+          "tree": {
+            "sha": "8773c171b5f675fd67bca9551a6d481ea19c472a"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "11a459f565bcad332f77e120f8aaf070515b2330dea3fcca88961ca1969a4c14",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2018 Rafael Acioly\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "animal_case/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "animal_case/convert.py": "ac4eea9072d27e098c4f47650f77ed4abeb48cc6c2544fbef3436fa9cd61f38d",
+          "setup.py": "dd985a1a034301b45dc242c54200dae83741f7615f4668c7ae311305da9d3624",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_convert_keys.py": "d899d2b05fd4e7eef05e9d760975705cf2c565838bcae2f7d3cd0463b0b59e5d"
+        },
+        "tree": {
+          "sha": "8773c171b5f675fd67bca9551a6d481ea19c472a",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".circleci",
+              "sha": "6d3abc5417bde7cf83f80fd3bad4437c83d61a59",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".circleci/config.yml",
+              "sha": "36f4e7c2289c414a2a32493c694ac2d1ecb662b0",
+              "size": 1435,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "2a8d43de21e2a4707814bf3774dcff80e1a07bf8",
+              "size": 1730,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "1c40ea35abd278d1f8400e4158b85a0b661b9da5",
+              "size": 1070,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "animal_case",
+              "sha": "6dd2c7baf39462f949cd18d088f85b85cf8cdd7d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "animal_case/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "animal_case/convert.py",
+              "sha": "4f4a33b0fbd0231e8bfa9b0952103094510520d8",
+              "size": 1879,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "readme.md",
+              "sha": "67622bf88ae5b3cc364083643d0dcff0a60dca95",
+              "size": 2416,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "03051a2e8a6b4cb1a44b0cce2bae28b4a4223748",
+              "size": 404,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "4da5a875759aed565184eb445baad04e3bb6a78e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_convert_keys.py",
+              "sha": "4c039be2bf8c46a5d50006519a113d4abdf354ac",
+              "size": 2637,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA0NzQ5NmVmODY2ZGU0N2NkZjZiN2Q4ZmU5Y2U3MjQwZDgyYWI2OWRjCnBhcmVudCBmMTQwYzQwM2IwNmVjYjllZjY1NWQ0YWJlNjA3YmQ2MzdiN2M1MjI3CmF1dGhvciBSYWZhZWwgQWNpb2x5IDxhY2lvbHlyQGdtYWlsLmNvbT4gMTUyOTMyNjIzMyAtMDMwMApjb21taXR0ZXIgUmFmYWVsIEFjaW9seSA8YWNpb2x5ckBnbWFpbC5jb20+IDE1MjkzMjYyMzMgLTAzMDAKCmFkZCB1bnBhY2sgdG8gbG9vcHMK",
+      "receipt": {
+        "commit": {
+          "message": "add unpack to loops\n",
+          "parents": [
+            {
+              "sha": "f140c403b06ecb9ef655d4abe607bd637b7c5227"
+            }
+          ],
+          "sha": "37415d4828964eae76df0744947512b0a9b037ac",
+          "tree": {
+            "sha": "47496ef866de47cdf6b7d8fe9ce7240d82ab69dc"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "11a459f565bcad332f77e120f8aaf070515b2330dea3fcca88961ca1969a4c14",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2018 Rafael Acioly\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "animal_case/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "animal_case/convert.py": "9a1b46e2aefdb0466a5b886a080c6d8b820d72f115c111c994e15ec9be201682",
+          "setup.py": "dd985a1a034301b45dc242c54200dae83741f7615f4668c7ae311305da9d3624",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_convert_keys.py": "d899d2b05fd4e7eef05e9d760975705cf2c565838bcae2f7d3cd0463b0b59e5d"
+        },
+        "tree": {
+          "sha": "47496ef866de47cdf6b7d8fe9ce7240d82ab69dc",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".circleci",
+              "sha": "6d3abc5417bde7cf83f80fd3bad4437c83d61a59",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".circleci/config.yml",
+              "sha": "36f4e7c2289c414a2a32493c694ac2d1ecb662b0",
+              "size": 1435,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "2a8d43de21e2a4707814bf3774dcff80e1a07bf8",
+              "size": 1730,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "1c40ea35abd278d1f8400e4158b85a0b661b9da5",
+              "size": 1070,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "animal_case",
+              "sha": "1200d8a5e327cde16195b978a30487a8c1bab69f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "animal_case/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "animal_case/convert.py",
+              "sha": "0c52378dde1e5516516b90449f05cd1daea46581",
+              "size": 1881,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "readme.md",
+              "sha": "67622bf88ae5b3cc364083643d0dcff0a60dca95",
+              "size": 2416,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "03051a2e8a6b4cb1a44b0cce2bae28b4a4223748",
+              "size": 404,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "4da5a875759aed565184eb445baad04e3bb6a78e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_convert_keys.py",
+              "sha": "4c039be2bf8c46a5d50006519a113d4abdf354ac",
+              "size": 2637,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

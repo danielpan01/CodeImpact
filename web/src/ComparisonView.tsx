@@ -8,6 +8,7 @@ import {
 import { Icon } from "./Icon";
 import { isIllustration } from "./lifecycle-comparison";
 import { LifecycleEvidence } from "./LifecycleEvidence";
+import { AtlasInvestigation } from "./AtlasInvestigation";
 import { ComparisonProof } from "./ComparisonProof";
 import {
   readComparison,
@@ -123,6 +124,16 @@ function FileInfo({ view, budget }: { view: Comparison; budget: Budget }) {
             );
           })}
         </p>
+        {data?.atlas && (
+          <p>
+            Atlas compares frozen experimental judgments. The local checksum and
+            bundled study digest identify the recorded projection. They cannot
+            verify upstream source or runtime behavior. A timeline shows
+            supported static steps in one revision. Steps in a conditional
+            timeline depend on the listed scenario. Unresolved prerequisites
+            leave the evidence incomplete.
+          </p>
+        )}
         {data && (
           <dl>
             <dt>Population</dt>
@@ -151,11 +162,13 @@ function FileInfo({ view, budget }: { view: Comparison; budget: Budget }) {
         )}
         <p>
           <code>
-            {data?.lifecycle
-              ? "lifecycle-comparison-v1"
-              : data
-                ? "semantic-comparison-v1"
-                : "impact-comparison-v1"}
+            {data?.atlas
+              ? "atlas-comparison-v1"
+              : data?.lifecycle
+                ? "lifecycle-comparison-v1"
+                : data
+                  ? "semantic-comparison-v1"
+                  : "impact-comparison-v1"}
           </code>{" "}
           · Local file. Use the offline evaluation to verify its source and
           history.
@@ -562,7 +575,7 @@ export default function ComparisonView() {
   useLayoutEffect(() => {
     if (error) trigger.current?.focus();
   }, [error, busy]);
-  async function open(input?: File) {
+  async function open(input?: File, atlas = false) {
     const id = ++session.current;
     setBusy(true);
     setError("");
@@ -570,7 +583,13 @@ export default function ComparisonView() {
       const file =
         input ??
         new File(
-          [JSON.stringify((await import("./lifecycle-example.json")).default)],
+          [
+            JSON.stringify(
+              atlas
+                ? (await import("./atlas-example.json")).default
+                : (await import("./lifecycle-example.json")).default,
+            ),
+          ],
           "authored example",
         );
       const view = await readComparison(file);
@@ -589,7 +608,11 @@ export default function ComparisonView() {
     }
   }
   return (
-    <main className="comparison">
+    <main
+      className={
+        file?.view.experiment?.atlas ? "comparison atlas-review" : "comparison"
+      }
+    >
       <title>CodeImpact · Offline comparison</title>
       <div className="comparison-heading">
         <div>
@@ -630,44 +653,80 @@ export default function ComparisonView() {
           {error} {file && "Still showing " + file.name + "."}
         </div>
       )}
-      {file ? (
+      {file?.view.experiment?.atlas ? (
+        <AtlasInvestigation
+          key={opened}
+          view={file.view}
+          fileInfo={(budget) => <FileInfo view={file.view} budget={budget} />}
+        />
+      ) : file ? (
         <Results key={opened} view={file.view} />
       ) : (
-        <div className="comparison-start">
-          <section className="comparison-intro">
-            <span className="eyebrow">Authored example</span>
-            <h2>Follow a fixture into a constructor</h2>
-            <p>
-              Open a six-test review. Trace a returned function, check a branch
-              that skips the change and inspect a conditional pytest run.
-            </p>
-            <button
-              className="primary"
-              onClick={() => void open()}
-              disabled={busy}
-            >
-              Explore example <Icon name="arrow" />
-            </button>
-            <p>Local, read-only illustration. No study results.</p>
+        <>
+          <section className="atlas-start">
+            <div>
+              <span className="eyebrow">Atlas · Authored illustration</span>
+              <h2>Which tests reach the express rate?</h2>
+              <p>
+                Follow a pricing fixture into the changed branch. Compare the
+                recovered test with a standard delivery that skips it.
+              </p>
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={() => void open(undefined, true)}
+              >
+                Investigate rates <Icon name="arrow" />
+              </button>
+            </div>
+            <div className="atlas-preview">
+              <b>
+                <Icon name="code" /> courier/rates.py
+              </b>
+              <code>def quote(service):</code>
+              <code>{'    if service == "express":'}</code>
+              <code data-side="base">{"−       return 12"}</code>
+              <code data-side="head">{"+       return 18"}</code>
+              <code>{"    return 4"}</code>
+            </div>
           </section>
-          <section className="comparison-help">
-            <h2>Start with a local JSON file</h2>
-            <p>
-              From the project root, export a case with two engines. Choose{" "}
-              <b>Open comparison</b> to inspect the result.
-            </p>
-            <code>
-              make export-lifecycle-comparison CASE=sem_collection
-              OUTPUT=comparison.json
-            </code>
-            <p>
-              Accepts draft lifecycle-comparison-v1, semantic-comparison-v1 and
-              impact-comparison-v1 files up to 8 MiB. The viewer checks
-              evidence, ranks and counts. Use the offline evaluation to verify
-              the recorded source.
-            </p>
-          </section>
-        </div>
+          <div className="comparison-start">
+            <section className="comparison-intro">
+              <span className="eyebrow">Authored example</span>
+              <h2>Follow a fixture into a constructor</h2>
+              <p>
+                Open a six-test review. Trace a returned function, check a
+                branch that skips the change and inspect a conditional pytest
+                run.
+              </p>
+              <button
+                className="primary"
+                onClick={() => void open()}
+                disabled={busy}
+              >
+                Explore example <Icon name="arrow" />
+              </button>
+              <p>Local, read-only illustration. No study results.</p>
+            </section>
+            <section className="comparison-help">
+              <h2>Start with a local JSON file</h2>
+              <p>
+                From the project root, export a case with two engines. Choose{" "}
+                <b>Open comparison</b> to inspect the result.
+              </p>
+              <code>
+                make export-atlas-comparison CASE=life_collector
+                OUTPUT=comparison.json
+              </code>
+              <p>
+                Accepts draft atlas-comparison-v1, lifecycle-comparison-v1,
+                semantic-comparison-v1 and impact-comparison-v1 files up to 8
+                MiB. The viewer checks evidence, ranks and counts. Use the
+                offline evaluation to verify the recorded source.
+              </p>
+            </section>
+          </div>
+        </>
       )}
     </main>
   );

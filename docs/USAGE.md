@@ -4,6 +4,31 @@ Detailed local setup, demo walkthroughs, GitHub PR analysis, and CLI examples.
 
 [Back to the project overview](../README.md)
 
+## Investigate an offline recommendation
+
+Run `make dev` and open [Compare experiments](http://127.0.0.1:5173/?compare).
+Choose **Investigate rates** for the seven-test authored example. Under
+**Recovered** select the express rate, follow the returned callable and
+switch between revisions. Open the changed expression and press Escape
+to return. Compare **Removed** and **Unaffected picks** to see why a
+fallback can survive. The experiment viewer processes the file locally.
+
+For a recorded offline comparison, run these commands from the root.
+Use a new export filename each time.
+
+```sh
+make evaluate-atlas
+make explain-atlas CASE=safe_register CANDIDATE=conditional TEST='tests/test_examples.py::test_bottle'
+make export-atlas-comparison CASE=safe_register CANDIDATE=conditional OUTPUT=reports/registration.json
+```
+
+Import that file in the comparison tab. The test module also imports
+a Flask example. Inspect the driver assumptions and the registration
+lookup on line 36. This trace supplies no proof of request delivery.
+See [replay and review commands](../datasets/atlas-v1/README.md) for a
+withdrawal, an unresolved test, and the release vetoes. Offline engines
+do not run on ordinary PR analyses.
+
 ## Start the application
 
 Prerequisites: Python 3.12+, Node 24, npm, Git. After installing dependencies with `make setup`, start from the repository root:

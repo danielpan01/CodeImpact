@@ -45,6 +45,24 @@ failed API configuration request.
 [Reopened phone report](../web/tests/quality/baselines/saved-report-phone-dark.png) ·
 [Validation record](VALIDATION.md#offline-report-reopening)
 
+## Atlas evidence review
+
+[Investigate Atlas recommendations](DASHBOARD_REVIEW.md#investigate-atlas-recommendations)
+opens a seven-test, read-only illustration beside the existing lifecycle example.
+A split list and detail panel keep ranks, source judgments and engine evidence
+in view on desktop. Phones show the investigation separately with a return
+control. The versioned importer checks each projection against a digest in
+the dashboard build. The production Tests inspector now exposes phase-specific
+review assumptions. No experimental picks or evaluation judgments enter
+an ordinary analysis.
+
+The next usability evaluation should ask a reviewer to distinguish an unranked
+test from a displaced test, trace a returned fixture into a guarded call,
+and compare a retained import fallback with a bilateral bypass. Record time,
+incorrect conclusions, whether the user noticed the conditional assumptions
+and keyboard issues. Browser automation and screenshots alone cannot establish
+that a person understands the evidence.
+
 ## Product goal
 
 Make CodeImpact feel like a polished developer review workspace. A user should

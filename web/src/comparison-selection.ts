@@ -23,6 +23,12 @@ export const filters = {
   blocked: "Unsupported operations",
   conditional: "Conditional framework evidence",
   unclassified: "Candidate unclassified",
+  noisy: "Unaffected picks",
+  stronger: "Stronger evidence",
+  weaker: "Weaker evidence",
+  unchanged: "Same rank and evidence",
+  clearer: "Prerequisite resolved",
+  unknown: "All uncertain judgments",
 };
 export type Filter = keyof typeof filters;
 
@@ -42,17 +48,18 @@ export function selection(
   const recovered = status === "enters" && affected;
   const displaced = status === "exits" && !removed;
   const evidence =
-    !!a.witness &&
-    !!b.witness &&
-    (a.witness.path_revision !== b.witness.path_revision ||
-      !sameData(a.witness.evidence_path, b.witness.evidence_path) ||
-      !sameData(a.target, b.target) ||
-      a.edges.some((edge, i) => {
-        if (edge.id !== b.edges[i]?.id) return true;
-        if (!compared.has(edge.id))
-          compared.set(edge.id, !sameData(edge, b.edges[i]));
-        return compared.get(edge.id);
-      }));
+    (!!a.atlas !== !!b.atlas && !!a.rank && !!b.rank) ||
+    (!!a.witness &&
+      !!b.witness &&
+      (a.witness.path_revision !== b.witness.path_revision ||
+        !sameData(a.witness.evidence_path, b.witness.evidence_path) ||
+        !sameData(a.target, b.target) ||
+        a.edges.some((edge, i) => {
+          if (edge.id !== b.edges[i]?.id) return true;
+          if (!compared.has(edge.id))
+            compared.set(edge.id, !sameData(edge, b.edges[i]));
+          return compared.get(edge.id);
+        })));
   const decision =
     !a.unavailable &&
     !b.unavailable &&
@@ -60,10 +67,31 @@ export function selection(
       a.missing_proof !== b.missing_proof ||
       a.exit_reason !== b.exit_reason ||
       !sameData(a.operations, b.operations) ||
-      !sameData(a.lifecycle, b.lifecycle));
+      !sameData(a.lifecycle, b.lifecycle) ||
+      !sameData(a.atlas, b.atlas));
+  // Missing archives and absent recommendations have no evidence tier. They
+  // cannot stand in for weak historical evidence or an unchanged dependency.
+  const comparable = !!a.rank && !!b.rank && !a.unavailable && !b.unavailable;
+  const weight = (side: ComparisonRow["candidate"]) => {
+    if (side.atlas || side.lifecycle || side.witness?.distance === 0) return 3;
+    if (side.witness?.reason === "Conservative module/import dependency")
+      return 1;
+    return 2;
+  };
   const matches: Record<Filter, boolean> = {
     all: true,
     selected,
+    noisy: selected && row.label === "unaffected",
+    unknown: row.label === "uncertain",
+    stronger: comparable && weight(b) > weight(a),
+    weaker: comparable && weight(b) < weight(a),
+    unchanged: comparable && a.rank === b.rank && !decision && !evidence,
+    clearer:
+      !a.unavailable &&
+      !b.unavailable &&
+      !!a.missing_proof &&
+      !b.missing_proof &&
+      !!b.rank,
     decision,
     unnecessary: removed && row.label === "unaffected",
     excess: status === "enters" && row.label === "unaffected",
@@ -71,6 +99,8 @@ export function selection(
       !!b.missing_proof || (b.decision?.action === "retain" && !b.lifecycle),
     conditional: [a, b].some(
       (d) =>
+        !!d.scenario ||
+        !!d.atlas?.assumptions.length ||
         !!d.lifecycle?.contract ||
         (d.decision?.kind === "prerequisite" && d.decision.action === "add"),
     ),

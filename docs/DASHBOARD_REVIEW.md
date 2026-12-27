@@ -1,5 +1,283 @@
 # Reviewing recommended tests and comparing offline experiments
 
+## Investigate Atlas recommendations
+
+Open [Compare experiments](http://127.0.0.1:5173/?compare) with `make dev` running.
+The comparison stays in the browser. Loading it cannot change the analyzer for
+a pull request, snapshots or a saved report.
+
+Choose **Investigate rates** for a seven-test parcel-pricing example. The
+definitions, outcomes, rankings and source judgments illustrate the interface.
+They are authored examples and carry no accuracy claim. The earlier
+**Explore example** still opens the Lifecycle illustration.
+
+1. Select **Recovered** and inspect `test_express_rate`. Safe Runner has no
+   rank for it. The experimental conditional arm places it first. Read the
+   plugin and runner prerequisites above the changed expression. The fixture
+   returns a closure, then the test explicitly calls it with express service.
+   These are separate events.
+2. Switch between **Base** and **Head**. Select **Changed expression**.
+   The excerpt highlights the recorded first-line byte span, from `12` to
+   `18`. Use Escape, **Back to evidence** or browser Back to return to the
+   same timeline. A step shows its recorded source, never a runtime trace.
+3. Select **Removed** and inspect `test_standard_rate`. The guard bypasses
+   the expression. **Compare engine records** retains the original import
+   path and its locations even though Atlas withholds the recommendation.
+4. Select **Missed**. The draft rationale describes a dynamic fixture
+   request. The engine lacks a delivery proof. There is no invented execution
+   path. **Unaffected picks** shows the opposite problem, a conservative
+   import that still consumes budget despite the draft bypass judgment.
+5. Try **Top 1** and **Show tests → Displaced by budget**. The prior first
+   pick still has rank 3 in Atlas. **All ranks** restores the full order.
+   Use arrow keys, Home or End within the list, Enter to inspect a test and
+   Escape to return. On phones **Back to tests** returns to the same row.
+
+Search and filtering operate on the current pool. They never promote a
+lower-ranked result into a budget. The left column preserves each full rank.
+A dash means that the engine did not recommend the test at any rank.
+**Recovered**, **Missed** and **Unaffected picks** follow the current cut.
+**Removed** requires absence from the full Atlas order. **Uncertain**
+includes both selected and omitted tests. The **Candidate uncertain** filter
+selects only the uncertain picks at this cut. Uncertain and unclassified
+picks use review slots and stay outside the classified precision denominator.
+Undefined ratios appear as dashes.
+
+**Stronger evidence** and **Weaker evidence** compare retained recommendations,
+using the recorded tiers of import fallback, resolved graph path, and direct
+edit or operation proof. These filters describe evidence detail. They do not
+change scores, rank a conditional assumption as more trustworthy, or predict a
+failure. **Prerequisite resolved** requires an earlier recorded blocker, an
+Atlas pick and no remaining recorded blocker. Check **Conditional framework
+evidence** separately. **Evidence path changed** compares dependency paths and
+proof availability. **Decision explanation changed** compares the decision,
+recorded obstacles and supporting operation details. A row can match both.
+
+In an ordinary review, use **Load demo → Tests → Trace view**. Choose
+`test_create_order` and expand **Review assumptions** below the inspector's
+priority. The notes describe the limits of the actual edge kinds, including
+fixture requests, call sites and imports. Mixed or historical paths add a
+revision warning. No draft source labels appear in ordinary reports.
+
+### Atlas file contract
+
+From the repository root, materialize the study once, then use a new output
+filename for each comparison. The exporter refuses to overwrite a local file.
+
+```sh
+make evaluate-atlas
+make export-atlas-comparison CASE=life_collector CANDIDATE=combined POOL=unchanged BUDGET=all OUTPUT=collector.json
+make export-atlas-comparison CASE=safe_encode CANDIDATE=conditional POOL=unchanged BUDGET=all OUTPUT=encoded.json
+make export-atlas-comparison CASE=life_hashing CANDIDATE=combined POOL=unchanged BUDGET=all OUTPUT=hashing.json
+make verify-atlas-comparisons
+```
+
+Use **Open comparison** to investigate these development cases. The data
+reflect draft static judgments without independent human review.
+
+| File | What to check |
+| --- | --- |
+| `collector.json` | Search `collector_is_an_http_client_instance`. The edited literal is in `setUp`. This proof was already in Safe Runner. |
+| `encoded.json` | Search `test_bad_attribute`. The conditional driver assumes [specific pytest options and explicit plugin activation](../datasets/atlas-v1/PLUGIN.md). Compare the proof with the same case exported using `CANDIDATE=combined`, which lacks that driver. |
+| `hashing.json` | Filter **Removed** and search `test_catch_catches`. Check the import path, sibling binding and bypass before the changed hash expression. A lack of direct calls alone could not justify this decision. |
+
+For the other [driver assumptions](../datasets/atlas-v1/CONTRACTS.md), use
+`CANDIDATE=conditional`. In `safe_register` look for `test_bottle`. A sibling
+example registers an application during import. This establishes neither a
+web request nor endpoint invocation. In `life_fields` search for
+`test_create_source_not_in_validated_data` to inspect serializer validation.
+In `life_feed` search for `test_download_from_query` to see where consumption
+of a generator first reaches argument construction, before any response.
+
+The comparison names the Safe Runner combined reference and an experimental
+Atlas arm (`combined`, `conditional` or `ranking`). Use `whole_head` or
+`unchanged`, then `1`, `3`, `5`, `10` or `all`. A file contains both complete
+orders and the initial pool and cut. The reader filters direct edits before
+renumbering either order for the unchanged pool.
+
+- [Python projection](../scripts/export_atlas_comparison.py) uses verified
+  research receipts and corresponding input pairs. Indexes and excerpt tables
+  live for one case and remain separate by revision. Each arm rebuilds its own
+  decisions, targets, sites and rows. Baseline dependency edges remain
+  caller-to-dependency. Atlas timelines carry no synthetic graph edges or
+  heuristic scores. Cases with revoked predecessor proofs require a separate
+  authenticated replacement. The exporter refuses those cases to avoid
+  displaying an invalidated path as current evidence.
+- [TypeScript reader](../web/src/atlas-comparison.ts) checks
+  `atlas-comparison-v1`, exact fields, graph identities, symbols, duplicate or
+  conflicting ranks, revision ranges, test-to-terminal continuity, scenario
+  identifiers, decision membership and inventory counts. New proofs require
+  2–32 steps per revision from test to changed operation. A withheld fallback
+  also needs a bypass step on each side. An assumption cannot justify
+  withholding. A retained path can carry a blocker
+  without manufactured steps. Historical line-only sites stay line-only.
+- Each UTF-8 JSON file is bounded to 8 MiB and 10,000 rows, with the existing
+  graph, inventory, path and text limits. A step can include the first source
+  line up to 240 characters. Long or control-bearing lines are omitted.
+  Line numbers start at one. Python AST columns are zero-based UTF-8 byte
+  offsets with an exclusive end. Rendering treats source as text.
+- A checksum covers the envelope. The study projection must also match the
+  release digest for that case and arm in the local viewer build. Recomputing
+  a modified upload's checksum cannot authorize changed evidence, labels or
+  scenarios. The digest identifies a projection. It cannot authenticate
+  upstream authorship, establish runtime behavior or replace human review.
+  An exporter and viewer from different studies may reject one another.
+- The cross-language check streams every arm through the actual browser
+  reader for whole head uncapped and unchanged top five. The first three
+  comparison versions retain their separate validators. A rejected import
+  leaves the last valid review, search, budget and selection in place.
+
+### Atlas gallery
+
+Captured in local Chromium with the built dashboard, the checkout demo
+and the authored parcel example. Selected panels are shown at their own
+bounds. Timing and score values in screenshots describe that view only.
+Source and draft labels in the parcel illustration are examples.
+
+| View | What to inspect |
+| --- | --- |
+| [Entry](screenshots/atlas/01-entry.png) | Public PR, snapshot pair, saved report and demo options |
+| [Tests](screenshots/atlas/02-tests.png) | Three complete recommendations with the third selected |
+| [Review plan](screenshots/atlas/03-plan.png) | Reviewed, pending and follow-up states |
+| [Dependency evidence](screenshots/atlas/04-evidence.png) | A source site and the direction of its call |
+| [Trace assumptions](screenshots/atlas/04-assumptions.png) | The limit of an otherwise resolved path |
+| [Focused map](screenshots/atlas/05-map.png) | Four symbols from the test through the discount function |
+| [Changed source](screenshots/atlas/06-source.png) | The checkout demo's old and new discount expressions |
+| [Comparison entry](screenshots/atlas/07-examples.png) | Two illustrations and the local JSON workflow |
+| [Comparison metrics](screenshots/atlas/08-comparison.png) | Reference and candidate at the same cut |
+| [Conditional timeline](screenshots/atlas/09-timeline.png) | Separate fixture return and invocation steps |
+| [Bilateral bypass](screenshots/atlas/10-bypass.png) | A false guard in the standard-service path |
+| [Miss](screenshots/atlas/11-missed.png) | Draft rationale beside the dynamic request blocker |
+| [Fallback](screenshots/atlas/12-fallback.png) | An unaffected pick with a conservative import path |
+| [Recovered test, dark theme](screenshots/atlas/13-recovered.png) | Runner assumptions and expression change |
+| [Source dialog](screenshots/atlas/14-source.png) | Highlighted byte range in the head revision |
+| [Phone queue](screenshots/atlas/15-mobile-queue.png) | Full ranks even in a narrow layout |
+| [Phone investigation](screenshots/atlas/16-mobile-investigation.png) | Active test, prerequisites and expression diff |
+| [Phone timeline](screenshots/atlas/17-mobile-timeline.png) | Eight source steps above the collapsed **Compare engine records** control |
+
+### Atlas review checks
+
+Run from the repository root with CodeImpact's development dependencies,
+Playwright browsers and the documented [Linux ARM64 environment](FRONTEND_MILESTONE8C.md).
+
+```sh
+.venv/bin/python -m pytest -q -o addopts='' tests/test_atlas_comparison.py
+cd web
+npm run format:check
+npm run build
+npm run test:e2e
+npm run test:e2e -- tests/atlas-review.spec.ts tests/atlas-validation.spec.ts --workers=1
+npm run test:e2e -- --workers=2
+npm run test:a11y
+CODEIMPACT_DOCKER_CONTEXT=colima-codeimpact npm run quality:container -- visual
+CODEIMPACT_DOCKER_CONTEXT=colima-codeimpact npm run quality:container -- a11y
+CODEIMPACT_DOCKER_CONTEXT=colima-codeimpact npm run quality:container -- visual --grep 'comparison-atlas'
+CODEIMPACT_DOCKER_CONTEXT=colima-codeimpact npm run quality:container -- a11y --grep 'comparison-atlas|trace-assumptions|diagnostics|deleted'
+```
+
+The visual comparison runs only inside the pinned image. On macOS the
+direct `npm run test:visual` command correctly refused the host. The two
+new baselines cover the light desktop investigation and the dark phone
+source dialog. The first complete visual pass caught the new assumptions
+disclosure increasing the existing phone evidence and mixed-revision
+captures by 57 pixels each. Moving the disclosure into **Trace view**
+keeps the ordinary inspector unchanged. No earlier expected image was
+replaced. The repeat passed all 28 comparisons, including the 26 historical
+images. Native accessibility passed 108 of 108. The first two full Linux runs
+each passed 107 of 108. The initial timeout affected dark desktop deleted symbols. The
+repeat passed that state but timed out on light phone diagnostics.
+An additional Linux run passed all 28 combinations of Atlas, Trace view,
+diagnostics and deleted-symbol checks in both layouts and themes. Both
+previously timed-out states completed. The two Atlas images also matched
+again after the keyboard and range corrections below.
+
+The final complete Linux ARM64 accessibility run with the finished viewer
+and study index passed **108 of 108** in 206.04 seconds with the original
+timeouts and one worker. Across all 108 attached axe reports, there were
+zero reported violations and 44 incomplete `color-contrast` results
+(388 node occurrences across 44 states). The Atlas source dialog accounted
+for four of those results, one per layout and theme. Axe could not determine
+the background under eight overlapping elements across those captures.
+These contrast checks still need manual review.
+
+The first browser pass reported 423 successes and 11 failures. Seven
+involved analysis responses or timeouts while local jobs overlapped.
+Four tests were already running with the old inspector interaction when
+the new disclosure moved into Trace view. All eleven passed on a single
+worker using `npm run test:e2e -- --last-failed --workers=1`. Service
+limits, browser timeouts and screenshot thresholds stayed in place.
+All 26 Python projection checks passed. Formatting, type-checking and
+the Vite build passed locally with the index for all 483 study cases and
+the authored illustration.
+
+Two additional regressions reproduced findings from the interface review.
+Escape could focus a stale row after filtering or changing budgets.
+The return action now follows the current row on the visible page. Also,
+the archived module import could be shown with a narrower function range.
+In the built viewer, `life_hashing` now preserves the original
+`paprika/oo.py::<module>` range for `UtilityTestCases.test_repeat`
+(base 1–135, head 1–136). The timeline separately identifies
+`equals_and_hashcode.__hash__`. A second check used all 44 whole-head tests
+in `sem_collection`. Keyboard navigation preserved focus on the 40-test
+first page, the four-test second page and after returning at 320 pixels.
+All 40 focused browser checks passed after these corrections. The complete
+two-worker repeat with the study index passed **443 of 443** in 14.9 minutes.
+
+The authored Atlas review covers 320, 375, 390, 768, 1024, 1280, 1440 and
+1920 pixels in both themes on Chromium. Firefox and WebKit exercise the
+same navigation, dialog, filters, invalid import and focus recovery at
+their configured sizes. The screenshot gallery was inspected visually.
+These are engineering checks. Human usability and source adjudication
+remain open.
+
+#### Atlas contrast follow-up
+
+The final Linux run still has **44 incomplete contrast results**. A separate
+inspection of the saved `axe-results` attachments found 320 occurrences of
+the decorative, `aria-hidden` arrow `→` with axe’s non-text message.
+Of these, 272 selectors identify conservative recommendation rows.
+Their `--warning` color on the ordinary `--panel` gives 6.01 in light
+mode and 9.53 in dark mode. On `--selected` it gives 5.42 and 7.47.
+The other 68 occurrences reported overlapping or obscured backgrounds.
+The counts below include repeated selectors across layouts and themes.
+
+For the text entries, I matched each selector to the declared opaque
+[theme colors](../web/src/style.css), [dialog styles](../web/src/comparison.css),
+[Atlas highlights](../web/src/atlas.css) and [review footer](../web/src/review-plan.css).
+The table gives the contrast of each declared foreground and its intended
+background. The last two columns are ratios to one. The attachments specify
+a 4.5 minimum for every text entry.
+
+| Text | Occurrences | Foreground / background tokens | Light | Dark |
+| --- | ---: | --- | ---: | ---: |
+| Atlas source excerpt, including the underlined expression | 2 | `--ink` / `--panel-muted` | 12.81 | 11.00 |
+| Atlas caption and byte range, Lifecycle caption and Review plan footer | 14 | `--muted` / `--panel` | 5.50 | 8.17 |
+| Dependency trail roles | 16 | `--muted` / `--inspector` | 4.99 | 7.36 |
+| Impacted Map node type and path | 20 | `--muted` / `--warning-bg` | 5.01 | 7.15 |
+| Impacted Map node name | 10 | `--ink` / `--warning-bg` | 12.96 | 11.13 |
+| Changed Map node type and path | 4 | `--muted` / `--changed-bg` | 4.96 | 7.26 |
+| Changed Map node name | 2 | `--ink` / `--changed-bg` | 12.84 | 11.31 |
+
+The [source excerpt](screenshots/atlas/14-source.png) uses a transparent
+`mark` that inherits the code color. The declared pairs are `#202b37`
+on `#f0f2f5` in light mode and `#e6ebf3` on `#28313c` in dark mode.
+The [timeline](screenshots/atlas/09-timeline.png) uses separate colors.
+As an additional check, the base expression gives 5.83 in light mode and
+7.85 in dark mode, and the head expression gives 5.70 and 7.83 respectively.
+
+To reproduce the arithmetic, divide each sRGB channel by 255. For a
+normalized channel `c`, use `c / 12.92` at or below 0.04045 and
+`((c + 0.055) / 1.055) ** 2.4` above it. Compute relative luminance from
+the linear channels as `0.2126R + 0.7152G + 0.0722B`, then divide the
+lighter luminance plus 0.05 by the darker luminance plus 0.05.
+The lowest declared text pairing was `#5f6979` on `#fcf0e9` in the
+[focused Map](screenshots/atlas/05-map.png).
+
+No checked pair fell below the stated threshold. This calculation used
+existing reports, CSS and screenshots. It cannot establish the painted
+background at an overlap. Manually inspect the [phone dialog](../web/tests/quality/baselines/comparison-atlas-source-phone-dark.png),
+footer, graph labels and evidence roles at different zoom levels, and
+check that arrows convey no information absent from surrounding text.
+
 ## Start a local review
 
 With the project dependencies installed, run `make dev` from the repository

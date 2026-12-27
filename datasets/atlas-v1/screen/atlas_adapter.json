@@ -1,0 +1,463 @@
+{
+  "change_url": "https://github.com/simon-weber/gpsoauth/commit/5439bbf792a1b51ea319d520c2baa97af00cf5a0",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_all.py::test_conversion_roundtrip",
+        "tests/test_all.py::test_static_signature",
+        "tests/test_builders.py::test_build_auth_headers",
+        "tests/test_builders.py::test_build_data",
+        "tests/test_builders.py::test_ssl_context_checks_hostname",
+        "tests/test_builders.py::test_ssl_context_ciphers",
+        "tests/test_builders.py::test_ssl_context_settings",
+        "tests/test_builders.py::test_wrapper_checks_hostname",
+        "tests/test_builders.py::test_wrapper_request"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 9,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_all.py::test_conversion_roundtrip",
+        "tests/test_all.py::test_static_signature",
+        "tests/test_builders.py::test_build_auth_headers",
+        "tests/test_builders.py::test_build_data",
+        "tests/test_builders.py::test_ssl_context_checks_hostname",
+        "tests/test_builders.py::test_ssl_context_ciphers",
+        "tests/test_builders.py::test_ssl_context_settings",
+        "tests/test_builders.py::test_wrapper_checks_hostname",
+        "tests/test_builders.py::test_wrapper_request"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 9,
+      "unparseable_files": []
+    }
+  },
+  "id": "atlas_adapter",
+  "inputs": {
+    "base": {
+      "files": {
+        "gpsoauth/__init__.py": "\"\"\"A python client library for Google Play Services OAuth.\"\"\"\nfrom __future__ import annotations\n\nfrom collections.abc import MutableMapping\nfrom importlib.metadata import version\nimport ssl\nfrom typing import Any, Iterable\n\nimport requests\nfrom urllib3.poolmanager import PoolManager\n\nfrom . import google\n\nSSL_DEFAULT_CIPHERS = None\nif version(\"urllib3\") < \"2.0.0a1\":\n    # pylint: disable-next=no-name-in-module\n    from urllib3.util.ssl_ import DEFAULT_CIPHERS\n\n    SSL_DEFAULT_CIPHERS = DEFAULT_CIPHERS\n\n\n__version__ = version(__package__)\n\n# The key is distirbuted with Google Play Services.\n# This one is from version 7.3.29.\nB64_KEY_7_3_29 = (\n    b\"AAAAgMom/1a/v0lblO2Ubrt60J2gcuXSljGFQXgcyZWveWLEwo6prwgi3\"\n    b\"iJIZdodyhKZQrNWp5nKJ3srRXcUW+F1BD3baEVGcmEgqaLZUNBjm057pK\"\n    b\"RI16kB0YppeGx5qIQ5QjKzsR8ETQbKLNWgRY0QRNVz34kMJR3P/LgHax/\"\n    b\"6rmf5AAAAAwEAAQ==\"\n)\n\nANDROID_KEY_7_3_29 = google.key_from_b64(B64_KEY_7_3_29)\n\nAUTH_URL = \"https://android.clients.google.com/auth\"\nUSER_AGENT = \"GoogleAuth/1.4\"\n\n# Google is very picky about list of used ciphers. Changing this list most likely\n# will cause BadAuthentication error.\nCIPHERS = [\n    \"ECDHE+AESGCM\",\n    \"ECDHE+CHACHA20\",\n    \"DHE+AESGCM\",\n    \"DHE+CHACHA20\",\n    \"ECDH+AES\",\n    \"DH+AES\",\n    \"RSA+AESGCM\",\n    \"RSA+AES\",\n    \"!aNULL\",\n    \"!eNULL\",\n    \"!MD5\",\n    \"!DSS\",\n]\n\n\nclass SSLContext(ssl.SSLContext):\n    \"\"\"SSLContext wrapper.\"\"\"\n\n    def set_alpn_protocols(self, alpn_protocols: Iterable[str]) -> None:\n        \"\"\"\n        ALPN headers cause Google to return 403 Bad Authentication.\n        \"\"\"\n\n\ndef create_ssl_context() -> ssl.SSLContext:\n    \"\"\"\n    Return a new SSL context with the TLS settings gpsoauth uses for AUTH_URL.\n\n    It is built as the one gpsoauth's own requests use: SSLContext() without a\n    protocol argument, with urllib3's ciphers if urllib3 < 2. It requires a\n    valid certificate for the server's hostname and trusts the system's\n    certificate authorities. Unlike urllib3's default context, it allows TLS\n    session tickets, and unlike urllib3's and aiohttp's, it offers no ALPN\n    (its set_alpn_protocols() does nothing): Google returns 403 Bad\n    Authentication if tickets are disabled or ALPN is offered.\n\n    gpsoauth's own functions may also trust the CA bundle requests uses,\n    depending on its version and settings: certifi's, or the file named by\n    REQUESTS_CA_BUNDLE or CURL_CA_BUNDLE. To trust the same certificates, add\n    that bundle with the context's load_verify_locations().\n\n    Loading certificates blocks, so in async code create the context once,\n    outside the event loop, and add any bundle there too.\n    \"\"\"\n    context = SSLContext()\n    if SSL_DEFAULT_CIPHERS:\n        context.set_ciphers(SSL_DEFAULT_CIPHERS)\n    context.verify_mode = ssl.CERT_REQUIRED\n    context.check_hostname = True\n    context.options &= ~ssl.OP_NO_TICKET  # pylint: disable=E1101\n    context.load_default_certs()\n    return context\n\n\nclass AuthHTTPAdapter(requests.adapters.HTTPAdapter):\n    \"\"\"TLS tweaks.\"\"\"\n\n    def init_poolmanager(self, *args: Any, **kwargs: Any) -> None:\n        \"\"\"Use the TLS settings of create_ssl_context().\"\"\"\n        context = create_ssl_context()\n        # Leave the hostname check to urllib3, as gpsoauth always has: its\n        # matching differs from the ssl module's, e.g. for partial wildcards.\n        context.check_hostname = False\n        self.poolmanager = PoolManager(*args, ssl_context=context, **kwargs)\n\n\ndef build_auth_headers() -> dict[str, str]:\n    \"\"\"\n    Return the headers gpsoauth sets on its requests to AUTH_URL.\n\n    HTTP clients add their own default headers to these, such as Accept.\n    \"\"\"\n    return {\n        \"Accept-Encoding\": \"identity\",\n        \"Content-type\": \"application/x-www-form-urlencoded\",\n        \"User-Agent\": USER_AGENT,\n    }\n\n\ndef _perform_auth_request(\n    data: dict[str, int | str | bytes], proxies: MutableMapping[str, str] | None = None\n) -> dict[str, str]:\n    session = requests.session()\n    session.mount(AUTH_URL, AuthHTTPAdapter())\n    if proxies:\n        session.proxies = proxies\n    session.headers.update(build_auth_headers())\n\n    res = session.post(AUTH_URL, data=data, verify=True)\n\n    return google.parse_auth_response(res.text)\n\n\ndef build_master_login_data(\n    email: str,\n    password: str,\n    android_id: str,\n    service: str = \"ac2dm\",\n    device_country: str = \"us\",\n    operator_country: str = \"us\",\n    lang: str = \"en\",\n    sdk_version: int = 17,\n    client_sig: str = \"38918a453d07199354f8b19af05ec6562ced5788\",\n) -> dict[str, int | str | bytes]:\n    \"\"\"\n    Return the form fields perform_master_login() posts to AUTH_URL, as a new dict.\n\n    It takes the same arguments, except proxy. EncryptedPasswd differs on each\n    call, as the encryption is randomized.\n    \"\"\"\n    return {\n        \"accountType\": \"HOSTED_OR_GOOGLE\",\n        \"Email\": email,\n        \"has_permission\": 1,\n        \"add_account\": 1,\n        \"EncryptedPasswd\": google.construct_signature(\n            email, password, ANDROID_KEY_7_3_29\n        ),\n        \"service\": service,\n        \"source\": \"android\",\n        \"androidId\": android_id,\n        \"device_country\": device_country,\n        \"operatorCountry\": operator_country,\n        \"lang\": lang,\n        \"sdk_version\": sdk_version,\n        \"google_play_services_version\": 240913000,\n        \"client_sig\": client_sig,\n        \"callerSig\": client_sig,\n        \"droidguard_results\": \"dummy123\",\n    }\n\n\ndef perform_master_login(\n    email: str,\n    password: str,\n    android_id: str,\n    service: str = \"ac2dm\",\n    device_country: str = \"us\",\n    operator_country: str = \"us\",\n    lang: str = \"en\",\n    sdk_version: int = 17,\n    proxy: MutableMapping[str, str] | None = None,\n    client_sig: str = \"38918a453d07199354f8b19af05ec6562ced5788\",\n) -> dict[str, str]:\n    \"\"\"\n    Perform a master login, which is what Android does when you first add\n    a Google account.\n    Return a dict, eg::\n        {\n            'Auth': '...',\n            'Email': 'email@gmail.com',\n            'GooglePlusUpgrade': '1',\n            'LSID': '...',\n            'PicasaUser': 'My Name',\n            'RopRevision': '1',\n            'RopText': ' ',\n            'SID': '...',\n            'Token': 'oauth2rt_1/...',\n            'firstName': 'My',\n            'lastName': 'Name',\n            'services': 'hist,mail,googleme,...'\n        }\n    \"\"\"\n\n    data = build_master_login_data(\n        email,\n        password,\n        android_id,\n        service=service,\n        device_country=device_country,\n        operator_country=operator_country,\n        lang=lang,\n        sdk_version=sdk_version,\n        client_sig=client_sig,\n    )\n\n    return _perform_auth_request(data, proxy)\n\n\ndef build_exchange_token_data(\n    email: str,\n    token: str,\n    android_id: str,\n    service: str = \"ac2dm\",\n    device_country: str = \"us\",\n    operator_country: str = \"us\",\n    lang: str = \"en\",\n    sdk_version: int = 17,\n    client_sig: str = \"38918a453d07199354f8b19af05ec6562ced5788\",\n) -> dict[str, int | str | bytes]:\n    \"\"\"\n    Return the form fields exchange_token() posts to AUTH_URL, as a new dict.\n\n    It takes the same arguments, except proxy.\n    \"\"\"\n    return {\n        \"accountType\": \"HOSTED_OR_GOOGLE\",\n        \"Email\": email,\n        \"has_permission\": 1,\n        \"add_account\": 1,\n        \"ACCESS_TOKEN\": 1,\n        \"Token\": token,\n        \"service\": service,\n        \"source\": \"android\",\n        \"androidId\": android_id,\n        \"device_country\": device_country,\n        \"operatorCountry\": operator_country,\n        \"lang\": lang,\n        \"sdk_version\": sdk_version,\n        \"google_play_services_version\": 240913000,\n        \"client_sig\": client_sig,\n        \"callerSig\": client_sig,\n        \"droidguard_results\": \"dummy123\",\n    }\n\n\ndef exchange_token(\n    email: str,\n    token: str,\n    android_id: str,\n    service: str = \"ac2dm\",\n    device_country: str = \"us\",\n    operator_country: str = \"us\",\n    lang: str = \"en\",\n    sdk_version: int = 17,\n    proxy: MutableMapping[str, str] | None = None,\n    client_sig: str = \"38918a453d07199354f8b19af05ec6562ced5788\",\n) -> dict[str, str]:\n    \"\"\"\n    Exchanges a web oauth_token for a master token.\n\n    Return a dict, eg::\n        {\n            'Auth': '...',\n            'Email': 'email@gmail.com',\n            'GooglePlusUpgrade': '1',\n            'LSID': '...',\n            'PicasaUser': 'My Name',\n            'RopRevision': '1',\n            'RopText': ' ',\n            'SID': '...',\n            'Token': 'oauth2rt_1/...',\n            'firstName': 'My',\n            'lastName': 'Name',\n            'services': 'hist,mail,googleme,...'\n        }\n    \"\"\"\n\n    data = build_exchange_token_data(\n        email,\n        token,\n        android_id,\n        service=service,\n        device_country=device_country,\n        operator_country=operator_country,\n        lang=lang,\n        sdk_version=sdk_version,\n        client_sig=client_sig,\n    )\n\n    return _perform_auth_request(data, proxy)\n\n\ndef build_oauth_data(\n    email: str,\n    master_token: str,\n    android_id: str,\n    service: str,\n    app: str,\n    client_sig: str,\n    device_country: str = \"us\",\n    operator_country: str = \"us\",\n    lang: str = \"en\",\n    sdk_version: int = 17,\n) -> dict[str, int | str | bytes]:\n    \"\"\"\n    Return the form fields perform_oauth() posts to AUTH_URL, as a new dict.\n\n    It takes the same arguments, except proxy.\n    \"\"\"\n    return {\n        \"accountType\": \"HOSTED_OR_GOOGLE\",\n        \"Email\": email,\n        \"has_permission\": 1,\n        \"EncryptedPasswd\": master_token,\n        \"service\": service,\n        \"source\": \"android\",\n        \"androidId\": android_id,\n        \"app\": app,\n        \"client_sig\": client_sig,\n        \"device_country\": device_country,\n        \"operatorCountry\": operator_country,\n        \"lang\": lang,\n        \"sdk_version\": sdk_version,\n        \"google_play_services_version\": 240913000,\n    }\n\n\ndef perform_oauth(\n    email: str,\n    master_token: str,\n    android_id: str,\n    service: str,\n    app: str,\n    client_sig: str,\n    device_country: str = \"us\",\n    operator_country: str = \"us\",\n    lang: str = \"en\",\n    sdk_version: int = 17,\n    proxy: MutableMapping[str, str] | None = None,\n) -> dict[str, str]:\n    \"\"\"\n    Use a master token from master_login to perform OAuth to a specific Google service.\n\n    Return a dict, eg::\n\n        {\n            'Auth': '...',\n            'LSID': '...',\n            'SID': '..',\n            'issueAdvice': 'auto',\n            'services': 'hist,mail,googleme,...'\n        }\n\n    To authenticate requests to this service, include a header\n    ``Authorization: GoogleLogin auth=res['Auth']``.\n    \"\"\"\n\n    data = build_oauth_data(\n        email,\n        master_token,\n        android_id,\n        service=service,\n        app=app,\n        client_sig=client_sig,\n        device_country=device_country,\n        operator_country=operator_country,\n        lang=lang,\n        sdk_version=sdk_version,\n    )\n\n    return _perform_auth_request(data, proxy)\n",
+        "gpsoauth/google.py": "\"\"\"Functions to work with Google authentication structures.\"\"\"\nfrom __future__ import annotations\n\nimport base64\nimport hashlib\n\nfrom Cryptodome.Cipher import PKCS1_OAEP\nfrom Cryptodome.PublicKey import RSA\nfrom Cryptodome.PublicKey.RSA import RsaKey\n\nfrom .util import bytes_to_int, int_to_bytes\n\n\ndef key_from_b64(b64_key: bytes) -> RsaKey:\n    \"\"\"Extract key from base64.\"\"\"\n    binary_key = base64.b64decode(b64_key)\n\n    i = bytes_to_int(binary_key[:4])\n    mod = bytes_to_int(binary_key[4 : 4 + i])\n\n    j = bytes_to_int(binary_key[i + 4 : i + 4 + 4])\n    exponent = bytes_to_int(binary_key[i + 8 : i + 8 + j])\n\n    key = RSA.construct((mod, exponent))\n\n    return key\n\n\ndef key_to_struct(key: RsaKey) -> bytes:\n    \"\"\"Convert key to struct.\"\"\"\n    mod = int_to_bytes(key.n)\n    exponent = int_to_bytes(key.e)\n\n    return b\"\\x00\\x00\\x00\\x80\" + mod + b\"\\x00\\x00\\x00\\x03\" + exponent\n\n\ndef parse_auth_response(text: str) -> dict[str, str]:\n    \"\"\"Parse received auth response.\"\"\"\n    response_data = {}\n    for line in text.split(\"\\n\"):\n        if not line:\n            continue\n\n        key, _, val = line.partition(\"=\")\n        response_data[key] = val\n\n    return response_data\n\n\ndef construct_signature(email: str, password: str, key: RsaKey) -> bytes:\n    \"\"\"Construct signature.\"\"\"\n    signature = bytearray(b\"\\x00\")\n\n    struct = key_to_struct(key)\n    signature.extend(hashlib.sha1(struct).digest()[:4])\n\n    cipher = PKCS1_OAEP.new(key)\n    encrypted_login = cipher.encrypt((email + \"\\x00\" + password).encode(\"utf-8\"))\n\n    signature.extend(encrypted_login)\n\n    return base64.urlsafe_b64encode(signature)\n",
+        "gpsoauth/util.py": "\"\"\"Utility functions.\"\"\"\nimport binascii\n\n\ndef bytes_to_int(bytes_seq: bytes) -> int:\n    \"\"\"Convert bytes to int.\"\"\"\n    return int.from_bytes(bytes_seq, \"big\")\n\n\ndef int_to_bytes(num: int, pad_multiple: int = 1) -> bytes:\n    \"\"\"Packs the num into a byte string 0 padded to a multiple of pad_multiple\n    bytes in size. 0 means no padding whatsoever, so that packing 0 result\n    in an empty string. The resulting byte string is the big-endian two's\n    complement representation of the passed in long.\"\"\"\n\n    # source: http://stackoverflow.com/a/14527004/1231454\n\n    if num == 0:\n        return b\"\\0\" * pad_multiple\n    if num < 0:\n        raise ValueError(\"Can only convert non-negative numbers.\")\n    value = hex(num)[2:]\n    value = value.rstrip(\"L\")\n    if len(value) & 1:\n        value = \"0\" + value\n    result = binascii.unhexlify(value)\n    if pad_multiple not in [0, 1]:\n        filled_so_far = len(result) % pad_multiple\n        if filled_so_far != 0:\n            result = b\"\\0\" * (pad_multiple - filled_so_far) + result\n    return result\n",
+        "tests/__init__.py": "",
+        "tests/test_all.py": "\"\"\"Tests for gpsoauth.\"\"\"\nfrom gpsoauth import ANDROID_KEY_7_3_29, B64_KEY_7_3_29\nfrom gpsoauth.google import construct_signature\nfrom gpsoauth.util import bytes_to_int, int_to_bytes\n\n\ndef test_static_signature() -> None:\n    \"\"\"Test static signature.\"\"\"\n    username = \"someone@google.com\"\n    password = \"apassword\"\n    assert construct_signature(username, password, ANDROID_KEY_7_3_29).startswith(\n        b\"AFcb4K\"\n    )\n\n\ndef test_conversion_roundtrip() -> None:\n    \"\"\"Test key is the same after roundtrip conversion.\"\"\"\n    assert int_to_bytes(bytes_to_int(B64_KEY_7_3_29)) == B64_KEY_7_3_29\n",
+        "tests/test_builders.py": "\"\"\"Tests for the request builders and the requests the wrappers send.\"\"\"\nfrom __future__ import annotations\n\nfrom collections.abc import Iterator, Mapping\nimport contextlib\nimport http.server\nimport io\nimport os\nfrom pathlib import Path\nimport shutil\nimport socket\nimport ssl\nimport subprocess\nimport threading\nfrom typing import Any, Callable\nfrom unittest import mock\nfrom urllib.parse import urlencode\n\nimport pytest\nimport requests\n\nimport gpsoauth\n\nEMAIL = \"someone@example.com\"\nANDROID_ID = \"0123456789abcdef\"\nSIGNATURE = b\"invented-signature\"\nSIG = \"38918a453d07199354f8b19af05ec6562ced5788\"\nPROXY = {\"https\": \"http://proxy.invalid:3128\"}\nOPTIONS = {\n    \"service\": \"sj\",\n    \"device_country\": \"gb\",\n    \"operator_country\": \"de\",\n    \"lang\": \"fr\",\n    \"sdk_version\": 30,\n}\nFields = list[tuple[str, Any]]\n\n\ndef _master_fields(credentials: Fields, **options: Any) -> Fields:\n    return [\n        (\"accountType\", \"HOSTED_OR_GOOGLE\"),\n        (\"Email\", EMAIL),\n        (\"has_permission\", 1),\n        (\"add_account\", 1),\n        *credentials,\n        (\"service\", options.get(\"service\", \"ac2dm\")),\n        (\"source\", \"android\"),\n        (\"androidId\", ANDROID_ID),\n        (\"device_country\", options.get(\"device_country\", \"us\")),\n        (\"operatorCountry\", options.get(\"operator_country\", \"us\")),\n        (\"lang\", options.get(\"lang\", \"en\")),\n        (\"sdk_version\", options.get(\"sdk_version\", 17)),\n        (\"google_play_services_version\", 240913000),\n        (\"client_sig\", options.get(\"client_sig\", SIG)),\n        (\"callerSig\", options.get(\"client_sig\", SIG)),\n        (\"droidguard_results\", \"dummy123\"),\n    ]\n\n\ndef _oauth_fields(**options: Any) -> Fields:\n    return [\n        (\"accountType\", \"HOSTED_OR_GOOGLE\"),\n        (\"Email\", EMAIL),\n        (\"has_permission\", 1),\n        (\"EncryptedPasswd\", \"aas_et/invented\"),\n        (\"service\", options.get(\"service\", \"oauth2:invented\")),\n        (\"source\", \"android\"),\n        (\"androidId\", ANDROID_ID),\n        (\"app\", \"com.example.app\"),\n        (\"client_sig\", \"invented-client-sig\"),\n        (\"device_country\", options.get(\"device_country\", \"us\")),\n        (\"operatorCountry\", options.get(\"operator_country\", \"us\")),\n        (\"lang\", options.get(\"lang\", \"en\")),\n        (\"sdk_version\", options.get(\"sdk_version\", 17)),\n        (\"google_play_services_version\", 240913000),\n    ]\n\n\nPASSWORD = [(\"EncryptedPasswd\", SIGNATURE)]\nTOKEN = [(\"ACCESS_TOKEN\", 1), (\"Token\", \"oauth2_4/invented\")]\n# (wrapper, builder, arguments, keyword arguments, expected form fields)\nCASES = [\n    pytest.param(\n        gpsoauth.perform_master_login,\n        gpsoauth.build_master_login_data,\n        (EMAIL, \"apassword\", ANDROID_ID),\n        {},\n        _master_fields(PASSWORD),\n        id=\"master-login-defaults\",\n    ),\n    pytest.param(\n        gpsoauth.perform_master_login,\n        gpsoauth.build_master_login_data,\n        (EMAIL, \"apassword\", ANDROID_ID),\n        {**OPTIONS, \"client_sig\": \"invented-sig\"},\n        _master_fields(PASSWORD, **OPTIONS, client_sig=\"invented-sig\"),\n        id=\"master-login-options\",\n    ),\n    pytest.param(\n        gpsoauth.exchange_token,\n        gpsoauth.build_exchange_token_data,\n        (EMAIL, \"oauth2_4/invented\", ANDROID_ID),\n        {},\n        _master_fields(TOKEN),\n        id=\"exchange-token-defaults\",\n    ),\n    pytest.param(\n        gpsoauth.exchange_token,\n        gpsoauth.build_exchange_token_data,\n        (EMAIL, \"oauth2_4/invented\", ANDROID_ID),\n        {**OPTIONS, \"client_sig\": \"invented-sig\"},\n        _master_fields(TOKEN, **OPTIONS, client_sig=\"invented-sig\"),\n        id=\"exchange-token-options\",\n    ),\n    pytest.param(\n        gpsoauth.perform_oauth,\n        gpsoauth.build_oauth_data,\n        (EMAIL, \"aas_et/invented\", ANDROID_ID, \"oauth2:invented\"),\n        {\"app\": \"com.example.app\", \"client_sig\": \"invented-client-sig\"},\n        _oauth_fields(),\n        id=\"oauth-defaults\",\n    ),\n    pytest.param(\n        gpsoauth.perform_oauth,\n        gpsoauth.build_oauth_data,\n        (EMAIL, \"aas_et/invented\", ANDROID_ID),\n        {**OPTIONS, \"app\": \"com.example.app\", \"client_sig\": \"invented-client-sig\"},\n        _oauth_fields(**OPTIONS),\n        id=\"oauth-options\",\n    ),\n]\n\n\n@pytest.fixture(name=\"signature\")\ndef fixture_signature() -> Iterator[mock.Mock]:\n    \"\"\"Make the randomized EncryptedPasswd predictable.\"\"\"\n    with mock.patch(\n        \"gpsoauth.google.construct_signature\", return_value=SIGNATURE\n    ) as signature:\n        yield signature\n\n\n@pytest.fixture(name=\"no_proxy_env\")\ndef fixture_no_proxy_env(monkeypatch: pytest.MonkeyPatch) -> None:\n    \"\"\"Stop the host's proxy variables from reaching requests.\"\"\"\n    for name in list(os.environ):\n        if name.lower().endswith(\"_proxy\"):\n            monkeypatch.delenv(name)\n\n\n@pytest.mark.parametrize(\"_wrapper,builder,args,kwargs,expected\", CASES)\ndef test_build_data(\n    signature: mock.Mock,\n    _wrapper: Callable[..., dict[str, str]],\n    builder: Callable[..., dict[str, int | str | bytes]],\n    args: tuple[str, ...],\n    kwargs: dict[str, Any],\n    expected: Fields,\n) -> None:\n    \"\"\"Each builder returns the form fields of its wrapper, in order.\"\"\"\n    data = builder(*args, **kwargs)\n    assert list(data.items()) == expected\n    if builder is gpsoauth.build_master_login_data:\n        signature.assert_called_once_with(\n            EMAIL, \"apassword\", gpsoauth.ANDROID_KEY_7_3_29\n        )\n    assert builder(*args, **kwargs) is not data\n\n\ndef test_build_auth_headers() -> None:\n    \"\"\"The headers gpsoauth sets, with the current USER_AGENT, in a new dict.\"\"\"\n    headers = gpsoauth.build_auth_headers()\n    assert headers == {\n        \"Accept-Encoding\": \"identity\",\n        \"Content-type\": \"application/x-www-form-urlencoded\",\n        \"User-Agent\": \"GoogleAuth/1.4\",\n    }\n    assert gpsoauth.build_auth_headers() is not headers\n    with mock.patch.object(gpsoauth, \"USER_AGENT\", \"invented/1.0\"):\n        assert gpsoauth.build_auth_headers()[\"User-Agent\"] == \"invented/1.0\"\n\n\n@pytest.mark.usefixtures(\"signature\", \"no_proxy_env\")\n@pytest.mark.parametrize(\"wrapper,_builder,args,kwargs,expected\", CASES)\ndef test_wrapper_request(\n    wrapper: Callable[..., dict[str, str]],\n    _builder: Callable[..., dict[str, int | str | bytes]],\n    args: tuple[str, ...],\n    kwargs: dict[str, Any],\n    expected: Fields,\n) -> None:\n    \"\"\"Each wrapper posts its form fields with gpsoauth's headers and proxy.\n\n    It looks AuthHTTPAdapter up when sending, so other code can replace it.\n    \"\"\"\n    sent: list[tuple[requests.PreparedRequest, Mapping[str, str] | None]] = []\n\n    class RecordingAdapter(gpsoauth.AuthHTTPAdapter):\n        \"\"\"Records the request instead of sending it.\"\"\"\n\n        def send(\n            self, request: requests.PreparedRequest, *_args: Any, **kwargs: Any\n        ) -> requests.Response:\n            sent.append((request, kwargs[\"proxies\"]))\n            response = requests.Response()\n            response.status_code = 200\n            response.raw = io.BytesIO(b\"Token=invented\\n\")\n            return response\n\n    with mock.patch.object(\n        gpsoauth, \"AuthHTTPAdapter\", RecordingAdapter\n    ), mock.patch.object(  # Never reach Google if the replacement is ignored\n        requests.adapters.HTTPAdapter, \"send\", side_effect=AssertionError\n    ):\n        assert wrapper(*args, **kwargs, proxy=PROXY) == {\"Token\": \"invented\"}\n\n    assert len(sent) == 1\n    request, proxies = sent[0]\n    body = urlencode(expected)\n    assert (request.method, request.url, request.body) == (\n        \"POST\",\n        \"https://android.clients.google.com/auth\",\n        body,\n    )\n    assert list(request.headers.items()) == [\n        (\"User-Agent\", \"GoogleAuth/1.4\"),\n        (\"Accept-Encoding\", \"identity\"),\n        (\"Accept\", \"*/*\"),\n        (\"Connection\", \"keep-alive\"),\n        (\"Content-type\", \"application/x-www-form-urlencoded\"),\n        (\"Content-Length\", str(len(body))),\n    ]\n    assert proxies == PROXY\n\n\nHOST = \"localnode.example.test\"\n# Invented certificates: file name, then the name they are for. The file\n# names avoid \"*\", which Windows doesn't allow.\nCERTIFICATES = {\n    \"matching\": HOST,\n    \"partial-wildcard\": \"local*.example.test\",\n    \"mismatch\": \"different.example.test\",\n}\n\n\n@pytest.fixture(name=\"certificates\", scope=\"module\")\ndef fixture_certificates(tmp_path_factory: pytest.TempPathFactory) -> Path:\n    \"\"\"Invented self-signed certificates, named as in CERTIFICATES.\"\"\"\n    if not shutil.which(\"openssl\"):\n        pytest.skip(\"needs the openssl command\")\n    directory = tmp_path_factory.mktemp(\"certificates\")\n    for name, san in CERTIFICATES.items():\n        subprocess.run(\n            [\"openssl\", \"req\", \"-x509\", \"-newkey\", \"rsa:2048\", \"-nodes\", \"-days\", \"1\"]\n            + [\"-subj\", \"/CN=invented\", \"-addext\", f\"subjectAltName=DNS:{san}\"]\n            + [\"-keyout\", str(directory / f\"{name}.key\")]\n            + [\"-out\", str(directory / f\"{name}.pem\")],\n            check=True,\n            capture_output=True,\n        )\n    return directory\n\n\nclass _AuthHandler(http.server.BaseHTTPRequestHandler):\n    \"\"\"Answers a POST like a successful login.\"\"\"\n\n    timeout = 5\n\n    def do_POST(self) -> None:  # pylint: disable=invalid-name\n        \"\"\"Read the request and answer with a token.\"\"\"\n        self.rfile.read(int(self.headers[\"Content-Length\"]))\n        body = b\"Token=invented\\n\"\n        self.send_response(200)\n        self.send_header(\"Content-Length\", str(len(body)))\n        self.end_headers()\n        self.wfile.write(body)\n\n\n@contextlib.contextmanager\ndef _tls_server(\n    certificates: Path, name: str, monkeypatch: pytest.MonkeyPatch\n) -> Iterator[int]:\n    \"\"\"Serve one connection on 127.0.0.1 with the named certificate.\n\n    The certificate is the only one trusted by load_default_certs().\n    \"\"\"\n    monkeypatch.setenv(\"SSL_CERT_FILE\", str(certificates / f\"{name}.pem\"))\n    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)\n    context.load_cert_chain(certificates / f\"{name}.pem\", certificates / f\"{name}.key\")\n    context.set_alpn_protocols([\"http/1.1\"])\n    with http.server.HTTPServer((\"127.0.0.1\", 0), _AuthHandler) as server:\n        server.socket = context.wrap_socket(server.socket, server_side=True)\n        server.timeout = 5\n        thread = threading.Thread(target=server.handle_request)\n        thread.start()\n        try:\n            yield server.server_address[1]\n        finally:\n            thread.join()\n\n\n@pytest.mark.usefixtures(\"no_proxy_env\")\n@pytest.mark.parametrize(\n    \"name,accepted\",\n    [\n        (\"matching\", True),\n        # urllib3 accepts partial wildcards, Python's ssl module doesn't: the\n        # wrappers keep urllib3's check.\n        (\"partial-wildcard\", True),\n        (\"mismatch\", False),\n    ],\n)\ndef test_wrapper_checks_hostname(\n    certificates: Path, monkeypatch: pytest.MonkeyPatch, name: str, accepted: bool\n) -> None:\n    \"\"\"The wrappers accept the certificates urllib3 accepts for the host.\"\"\"\n    resolve = socket.getaddrinfo\n\n    def local(_host: str, *args: Any, **kwargs: Any) -> Any:\n        return resolve(\"127.0.0.1\", *args, **kwargs)\n\n    with _tls_server(certificates, name, monkeypatch) as port:\n        monkeypatch.setattr(gpsoauth, \"AUTH_URL\", f\"https://{HOST}:{port}/auth\")\n        monkeypatch.setattr(socket, \"getaddrinfo\", local)\n        if accepted:\n            assert gpsoauth.perform_oauth(\n                EMAIL, \"aas_et/invented\", ANDROID_ID, \"service\", \"app\", \"sig\"\n            ) == {\"Token\": \"invented\"}\n        else:\n            with pytest.raises(requests.exceptions.SSLError):\n                gpsoauth.perform_oauth(\n                    EMAIL, \"aas_et/invented\", ANDROID_ID, \"service\", \"app\", \"sig\"\n                )\n\n\n@pytest.mark.parametrize(\"name,accepted\", [(\"matching\", True), (\"mismatch\", False)])\ndef test_ssl_context_checks_hostname(\n    certificates: Path, monkeypatch: pytest.MonkeyPatch, name: str, accepted: bool\n) -> None:\n    \"\"\"The context checks the hostname itself, without urllib3, and sends no ALPN.\"\"\"\n    with _tls_server(certificates, name, monkeypatch) as port:\n        context = gpsoauth.create_ssl_context()\n        context.set_alpn_protocols([\"http/1.1\"])\n        with socket.create_connection((\"127.0.0.1\", port)) as sock:\n            if accepted:\n                with context.wrap_socket(sock, server_hostname=HOST) as tls:\n                    assert tls.selected_alpn_protocol() is None\n            else:\n                with pytest.raises(ssl.SSLCertVerificationError):\n                    context.wrap_socket(sock, server_hostname=HOST)\n\n\ndef test_ssl_context_settings() -> None:\n    \"\"\"A new context each time, checking certificates, with session tickets.\"\"\"\n    context = gpsoauth.create_ssl_context()\n    assert isinstance(context, gpsoauth.SSLContext)\n    assert context is not gpsoauth.create_ssl_context()\n    assert context.verify_mode == ssl.CERT_REQUIRED\n    assert context.check_hostname\n    assert not context.options & ssl.OP_NO_TICKET  # pylint: disable=no-member\n\n\ndef _cipher_names(context: ssl.SSLContext, tls13: bool) -> list[str]:\n    return [\n        cipher[\"name\"]\n        for cipher in context.get_ciphers()\n        if (cipher[\"protocol\"] == \"TLSv1.3\") == tls13\n    ]\n\n\ndef test_ssl_context_ciphers() -> None:\n    \"\"\"With urllib3 < 2, use its ciphers; set_ciphers() leaves TLS 1.3 alone.\"\"\"\n    baseline = ssl.SSLContext()\n    cipher = \"ECDHE-RSA-AES128-GCM-SHA256\"\n    with mock.patch.object(gpsoauth, \"SSL_DEFAULT_CIPHERS\", cipher):\n        context = gpsoauth.create_ssl_context()\n    assert _cipher_names(context, tls13=False) == [cipher]\n    assert _cipher_names(context, tls13=True) == _cipher_names(baseline, tls13=True)\n\n    with mock.patch.object(gpsoauth, \"SSL_DEFAULT_CIPHERS\", None):\n        context = gpsoauth.create_ssl_context()\n    assert context.get_ciphers() == baseline.get_ciphers()\n"
+      }
+    },
+    "head": {
+      "files": {
+        "gpsoauth/__init__.py": "\"\"\"A python client library for Google Play Services OAuth.\"\"\"\nfrom __future__ import annotations\n\nfrom collections.abc import MutableMapping\nfrom importlib.metadata import version\nimport ssl\nfrom typing import Any, Iterable\n\nimport requests\nfrom urllib3.poolmanager import PoolManager\n\nfrom . import google\n\nSSL_DEFAULT_CIPHERS = None\nif version(\"urllib3\") < \"2.0.0a1\":\n    # pylint: disable-next=no-name-in-module\n    from urllib3.util.ssl_ import DEFAULT_CIPHERS\n\n    SSL_DEFAULT_CIPHERS = DEFAULT_CIPHERS\n\n\n__version__ = version(__package__)\n\n# The key is distirbuted with Google Play Services.\n# This one is from version 7.3.29.\nB64_KEY_7_3_29 = (\n    b\"AAAAgMom/1a/v0lblO2Ubrt60J2gcuXSljGFQXgcyZWveWLEwo6prwgi3\"\n    b\"iJIZdodyhKZQrNWp5nKJ3srRXcUW+F1BD3baEVGcmEgqaLZUNBjm057pK\"\n    b\"RI16kB0YppeGx5qIQ5QjKzsR8ETQbKLNWgRY0QRNVz34kMJR3P/LgHax/\"\n    b\"6rmf5AAAAAwEAAQ==\"\n)\n\nANDROID_KEY_7_3_29 = google.key_from_b64(B64_KEY_7_3_29)\n\nAUTH_URL = \"https://android.clients.google.com/auth\"\nUSER_AGENT = \"GoogleAuth/1.4\"\n\n# Google is very picky about list of used ciphers. Changing this list most likely\n# will cause BadAuthentication error.\nCIPHERS = [\n    \"ECDHE+AESGCM\",\n    \"ECDHE+CHACHA20\",\n    \"DHE+AESGCM\",\n    \"DHE+CHACHA20\",\n    \"ECDH+AES\",\n    \"DH+AES\",\n    \"RSA+AESGCM\",\n    \"RSA+AES\",\n    \"!aNULL\",\n    \"!eNULL\",\n    \"!MD5\",\n    \"!DSS\",\n]\n\n\nclass SSLContext(ssl.SSLContext):\n    \"\"\"SSLContext wrapper.\"\"\"\n\n    def set_alpn_protocols(self, alpn_protocols: Iterable[str]) -> None:\n        \"\"\"\n        ALPN headers cause Google to return 403 Bad Authentication.\n        \"\"\"\n\n\ndef create_ssl_context() -> ssl.SSLContext:\n    \"\"\"\n    Return a new SSL context with the TLS settings gpsoauth uses for AUTH_URL.\n\n    It is built as the one gpsoauth's own requests use: a client context\n    (PROTOCOL_TLS_CLIENT), with urllib3's ciphers if urllib3 < 2. It requires a\n    valid certificate for the server's hostname and trusts the system's\n    certificate authorities. Unlike urllib3's default context, it allows TLS\n    session tickets, and unlike urllib3's and aiohttp's, it offers no ALPN\n    (its set_alpn_protocols() does nothing): Google returns 403 Bad\n    Authentication if tickets are disabled or ALPN is offered.\n\n    gpsoauth's own functions may also trust the CA bundle requests uses,\n    depending on its version and settings: certifi's, or the file named by\n    REQUESTS_CA_BUNDLE or CURL_CA_BUNDLE. To trust the same certificates, add\n    that bundle with the context's load_verify_locations().\n\n    Loading certificates blocks, so in async code create the context once,\n    outside the event loop, and add any bundle there too.\n    \"\"\"\n    context = SSLContext(ssl.PROTOCOL_TLS_CLIENT)\n    if SSL_DEFAULT_CIPHERS:\n        context.set_ciphers(SSL_DEFAULT_CIPHERS)\n    context.verify_mode = ssl.CERT_REQUIRED\n    context.check_hostname = True\n    context.options &= ~ssl.OP_NO_TICKET  # pylint: disable=E1101\n    context.load_default_certs()\n    return context\n\n\nclass AuthHTTPAdapter(requests.adapters.HTTPAdapter):\n    \"\"\"TLS tweaks.\"\"\"\n\n    def init_poolmanager(self, *args: Any, **kwargs: Any) -> None:\n        \"\"\"Use the TLS settings of create_ssl_context().\"\"\"\n        context = create_ssl_context()\n        # Leave the hostname check to urllib3, as gpsoauth always has: its\n        # matching differs from the ssl module's, e.g. for partial wildcards.\n        context.check_hostname = False\n        self.poolmanager = PoolManager(*args, ssl_context=context, **kwargs)\n\n\ndef build_auth_headers() -> dict[str, str]:\n    \"\"\"\n    Return the headers gpsoauth sets on its requests to AUTH_URL.\n\n    HTTP clients add their own default headers to these, such as Accept.\n    \"\"\"\n    return {\n        \"Accept-Encoding\": \"identity\",\n        \"Content-type\": \"application/x-www-form-urlencoded\",\n        \"User-Agent\": USER_AGENT,\n    }\n\n\ndef _perform_auth_request(\n    data: dict[str, int | str | bytes], proxies: MutableMapping[str, str] | None = None\n) -> dict[str, str]:\n    session = requests.session()\n    session.mount(AUTH_URL, AuthHTTPAdapter())\n    if proxies:\n        session.proxies = proxies\n    session.headers.update(build_auth_headers())\n\n    res = session.post(AUTH_URL, data=data, verify=True)\n\n    return google.parse_auth_response(res.text)\n\n\ndef build_master_login_data(\n    email: str,\n    password: str,\n    android_id: str,\n    service: str = \"ac2dm\",\n    device_country: str = \"us\",\n    operator_country: str = \"us\",\n    lang: str = \"en\",\n    sdk_version: int = 17,\n    client_sig: str = \"38918a453d07199354f8b19af05ec6562ced5788\",\n) -> dict[str, int | str | bytes]:\n    \"\"\"\n    Return the form fields perform_master_login() posts to AUTH_URL, as a new dict.\n\n    It takes the same arguments, except proxy. EncryptedPasswd differs on each\n    call, as the encryption is randomized.\n    \"\"\"\n    return {\n        \"accountType\": \"HOSTED_OR_GOOGLE\",\n        \"Email\": email,\n        \"has_permission\": 1,\n        \"add_account\": 1,\n        \"EncryptedPasswd\": google.construct_signature(\n            email, password, ANDROID_KEY_7_3_29\n        ),\n        \"service\": service,\n        \"source\": \"android\",\n        \"androidId\": android_id,\n        \"device_country\": device_country,\n        \"operatorCountry\": operator_country,\n        \"lang\": lang,\n        \"sdk_version\": sdk_version,\n        \"google_play_services_version\": 240913000,\n        \"client_sig\": client_sig,\n        \"callerSig\": client_sig,\n        \"droidguard_results\": \"dummy123\",\n    }\n\n\ndef perform_master_login(\n    email: str,\n    password: str,\n    android_id: str,\n    service: str = \"ac2dm\",\n    device_country: str = \"us\",\n    operator_country: str = \"us\",\n    lang: str = \"en\",\n    sdk_version: int = 17,\n    proxy: MutableMapping[str, str] | None = None,\n    client_sig: str = \"38918a453d07199354f8b19af05ec6562ced5788\",\n) -> dict[str, str]:\n    \"\"\"\n    Perform a master login, which is what Android does when you first add\n    a Google account.\n    Return a dict, eg::\n        {\n            'Auth': '...',\n            'Email': 'email@gmail.com',\n            'GooglePlusUpgrade': '1',\n            'LSID': '...',\n            'PicasaUser': 'My Name',\n            'RopRevision': '1',\n            'RopText': ' ',\n            'SID': '...',\n            'Token': 'oauth2rt_1/...',\n            'firstName': 'My',\n            'lastName': 'Name',\n            'services': 'hist,mail,googleme,...'\n        }\n    \"\"\"\n\n    data = build_master_login_data(\n        email,\n        password,\n        android_id,\n        service=service,\n        device_country=device_country,\n        operator_country=operator_country,\n        lang=lang,\n        sdk_version=sdk_version,\n        client_sig=client_sig,\n    )\n\n    return _perform_auth_request(data, proxy)\n\n\ndef build_exchange_token_data(\n    email: str,\n    token: str,\n    android_id: str,\n    service: str = \"ac2dm\",\n    device_country: str = \"us\",\n    operator_country: str = \"us\",\n    lang: str = \"en\",\n    sdk_version: int = 17,\n    client_sig: str = \"38918a453d07199354f8b19af05ec6562ced5788\",\n) -> dict[str, int | str | bytes]:\n    \"\"\"\n    Return the form fields exchange_token() posts to AUTH_URL, as a new dict.\n\n    It takes the same arguments, except proxy.\n    \"\"\"\n    return {\n        \"accountType\": \"HOSTED_OR_GOOGLE\",\n        \"Email\": email,\n        \"has_permission\": 1,\n        \"add_account\": 1,\n        \"ACCESS_TOKEN\": 1,\n        \"Token\": token,\n        \"service\": service,\n        \"source\": \"android\",\n        \"androidId\": android_id,\n        \"device_country\": device_country,\n        \"operatorCountry\": operator_country,\n        \"lang\": lang,\n        \"sdk_version\": sdk_version,\n        \"google_play_services_version\": 240913000,\n        \"client_sig\": client_sig,\n        \"callerSig\": client_sig,\n        \"droidguard_results\": \"dummy123\",\n    }\n\n\ndef exchange_token(\n    email: str,\n    token: str,\n    android_id: str,\n    service: str = \"ac2dm\",\n    device_country: str = \"us\",\n    operator_country: str = \"us\",\n    lang: str = \"en\",\n    sdk_version: int = 17,\n    proxy: MutableMapping[str, str] | None = None,\n    client_sig: str = \"38918a453d07199354f8b19af05ec6562ced5788\",\n) -> dict[str, str]:\n    \"\"\"\n    Exchanges a web oauth_token for a master token.\n\n    Return a dict, eg::\n        {\n            'Auth': '...',\n            'Email': 'email@gmail.com',\n            'GooglePlusUpgrade': '1',\n            'LSID': '...',\n            'PicasaUser': 'My Name',\n            'RopRevision': '1',\n            'RopText': ' ',\n            'SID': '...',\n            'Token': 'oauth2rt_1/...',\n            'firstName': 'My',\n            'lastName': 'Name',\n            'services': 'hist,mail,googleme,...'\n        }\n    \"\"\"\n\n    data = build_exchange_token_data(\n        email,\n        token,\n        android_id,\n        service=service,\n        device_country=device_country,\n        operator_country=operator_country,\n        lang=lang,\n        sdk_version=sdk_version,\n        client_sig=client_sig,\n    )\n\n    return _perform_auth_request(data, proxy)\n\n\ndef build_oauth_data(\n    email: str,\n    master_token: str,\n    android_id: str,\n    service: str,\n    app: str,\n    client_sig: str,\n    device_country: str = \"us\",\n    operator_country: str = \"us\",\n    lang: str = \"en\",\n    sdk_version: int = 17,\n) -> dict[str, int | str | bytes]:\n    \"\"\"\n    Return the form fields perform_oauth() posts to AUTH_URL, as a new dict.\n\n    It takes the same arguments, except proxy.\n    \"\"\"\n    return {\n        \"accountType\": \"HOSTED_OR_GOOGLE\",\n        \"Email\": email,\n        \"has_permission\": 1,\n        \"EncryptedPasswd\": master_token,\n        \"service\": service,\n        \"source\": \"android\",\n        \"androidId\": android_id,\n        \"app\": app,\n        \"client_sig\": client_sig,\n        \"device_country\": device_country,\n        \"operatorCountry\": operator_country,\n        \"lang\": lang,\n        \"sdk_version\": sdk_version,\n        \"google_play_services_version\": 240913000,\n    }\n\n\ndef perform_oauth(\n    email: str,\n    master_token: str,\n    android_id: str,\n    service: str,\n    app: str,\n    client_sig: str,\n    device_country: str = \"us\",\n    operator_country: str = \"us\",\n    lang: str = \"en\",\n    sdk_version: int = 17,\n    proxy: MutableMapping[str, str] | None = None,\n) -> dict[str, str]:\n    \"\"\"\n    Use a master token from master_login to perform OAuth to a specific Google service.\n\n    Return a dict, eg::\n\n        {\n            'Auth': '...',\n            'LSID': '...',\n            'SID': '..',\n            'issueAdvice': 'auto',\n            'services': 'hist,mail,googleme,...'\n        }\n\n    To authenticate requests to this service, include a header\n    ``Authorization: GoogleLogin auth=res['Auth']``.\n    \"\"\"\n\n    data = build_oauth_data(\n        email,\n        master_token,\n        android_id,\n        service=service,\n        app=app,\n        client_sig=client_sig,\n        device_country=device_country,\n        operator_country=operator_country,\n        lang=lang,\n        sdk_version=sdk_version,\n    )\n\n    return _perform_auth_request(data, proxy)\n",
+        "gpsoauth/google.py": "\"\"\"Functions to work with Google authentication structures.\"\"\"\nfrom __future__ import annotations\n\nimport base64\nimport hashlib\n\nfrom Cryptodome.Cipher import PKCS1_OAEP\nfrom Cryptodome.PublicKey import RSA\nfrom Cryptodome.PublicKey.RSA import RsaKey\n\nfrom .util import bytes_to_int, int_to_bytes\n\n\ndef key_from_b64(b64_key: bytes) -> RsaKey:\n    \"\"\"Extract key from base64.\"\"\"\n    binary_key = base64.b64decode(b64_key)\n\n    i = bytes_to_int(binary_key[:4])\n    mod = bytes_to_int(binary_key[4 : 4 + i])\n\n    j = bytes_to_int(binary_key[i + 4 : i + 4 + 4])\n    exponent = bytes_to_int(binary_key[i + 8 : i + 8 + j])\n\n    key = RSA.construct((mod, exponent))\n\n    return key\n\n\ndef key_to_struct(key: RsaKey) -> bytes:\n    \"\"\"Convert key to struct.\"\"\"\n    mod = int_to_bytes(key.n)\n    exponent = int_to_bytes(key.e)\n\n    return b\"\\x00\\x00\\x00\\x80\" + mod + b\"\\x00\\x00\\x00\\x03\" + exponent\n\n\ndef parse_auth_response(text: str) -> dict[str, str]:\n    \"\"\"Parse received auth response.\"\"\"\n    response_data = {}\n    for line in text.split(\"\\n\"):\n        if not line:\n            continue\n\n        key, _, val = line.partition(\"=\")\n        response_data[key] = val\n\n    return response_data\n\n\ndef construct_signature(email: str, password: str, key: RsaKey) -> bytes:\n    \"\"\"Construct signature.\"\"\"\n    signature = bytearray(b\"\\x00\")\n\n    struct = key_to_struct(key)\n    signature.extend(hashlib.sha1(struct).digest()[:4])\n\n    cipher = PKCS1_OAEP.new(key)\n    encrypted_login = cipher.encrypt((email + \"\\x00\" + password).encode(\"utf-8\"))\n\n    signature.extend(encrypted_login)\n\n    return base64.urlsafe_b64encode(signature)\n",
+        "gpsoauth/util.py": "\"\"\"Utility functions.\"\"\"\nimport binascii\n\n\ndef bytes_to_int(bytes_seq: bytes) -> int:\n    \"\"\"Convert bytes to int.\"\"\"\n    return int.from_bytes(bytes_seq, \"big\")\n\n\ndef int_to_bytes(num: int, pad_multiple: int = 1) -> bytes:\n    \"\"\"Packs the num into a byte string 0 padded to a multiple of pad_multiple\n    bytes in size. 0 means no padding whatsoever, so that packing 0 result\n    in an empty string. The resulting byte string is the big-endian two's\n    complement representation of the passed in long.\"\"\"\n\n    # source: http://stackoverflow.com/a/14527004/1231454\n\n    if num == 0:\n        return b\"\\0\" * pad_multiple\n    if num < 0:\n        raise ValueError(\"Can only convert non-negative numbers.\")\n    value = hex(num)[2:]\n    value = value.rstrip(\"L\")\n    if len(value) & 1:\n        value = \"0\" + value\n    result = binascii.unhexlify(value)\n    if pad_multiple not in [0, 1]:\n        filled_so_far = len(result) % pad_multiple\n        if filled_so_far != 0:\n            result = b\"\\0\" * (pad_multiple - filled_so_far) + result\n    return result\n",
+        "tests/__init__.py": "",
+        "tests/test_all.py": "\"\"\"Tests for gpsoauth.\"\"\"\nfrom gpsoauth import ANDROID_KEY_7_3_29, B64_KEY_7_3_29\nfrom gpsoauth.google import construct_signature\nfrom gpsoauth.util import bytes_to_int, int_to_bytes\n\n\ndef test_static_signature() -> None:\n    \"\"\"Test static signature.\"\"\"\n    username = \"someone@google.com\"\n    password = \"apassword\"\n    assert construct_signature(username, password, ANDROID_KEY_7_3_29).startswith(\n        b\"AFcb4K\"\n    )\n\n\ndef test_conversion_roundtrip() -> None:\n    \"\"\"Test key is the same after roundtrip conversion.\"\"\"\n    assert int_to_bytes(bytes_to_int(B64_KEY_7_3_29)) == B64_KEY_7_3_29\n",
+        "tests/test_builders.py": "\"\"\"Tests for the request builders and the requests the wrappers send.\"\"\"\nfrom __future__ import annotations\n\nfrom collections.abc import Iterator, Mapping\nimport contextlib\nimport http.server\nimport io\nimport os\nfrom pathlib import Path\nimport shutil\nimport socket\nimport ssl\nimport subprocess\nimport threading\nfrom typing import Any, Callable\nfrom unittest import mock\nfrom urllib.parse import urlencode\n\nimport pytest\nimport requests\n\nimport gpsoauth\n\nEMAIL = \"someone@example.com\"\nANDROID_ID = \"0123456789abcdef\"\nSIGNATURE = b\"invented-signature\"\nSIG = \"38918a453d07199354f8b19af05ec6562ced5788\"\nPROXY = {\"https\": \"http://proxy.invalid:3128\"}\nOPTIONS = {\n    \"service\": \"sj\",\n    \"device_country\": \"gb\",\n    \"operator_country\": \"de\",\n    \"lang\": \"fr\",\n    \"sdk_version\": 30,\n}\nFields = list[tuple[str, Any]]\n\n\ndef _master_fields(credentials: Fields, **options: Any) -> Fields:\n    return [\n        (\"accountType\", \"HOSTED_OR_GOOGLE\"),\n        (\"Email\", EMAIL),\n        (\"has_permission\", 1),\n        (\"add_account\", 1),\n        *credentials,\n        (\"service\", options.get(\"service\", \"ac2dm\")),\n        (\"source\", \"android\"),\n        (\"androidId\", ANDROID_ID),\n        (\"device_country\", options.get(\"device_country\", \"us\")),\n        (\"operatorCountry\", options.get(\"operator_country\", \"us\")),\n        (\"lang\", options.get(\"lang\", \"en\")),\n        (\"sdk_version\", options.get(\"sdk_version\", 17)),\n        (\"google_play_services_version\", 240913000),\n        (\"client_sig\", options.get(\"client_sig\", SIG)),\n        (\"callerSig\", options.get(\"client_sig\", SIG)),\n        (\"droidguard_results\", \"dummy123\"),\n    ]\n\n\ndef _oauth_fields(**options: Any) -> Fields:\n    return [\n        (\"accountType\", \"HOSTED_OR_GOOGLE\"),\n        (\"Email\", EMAIL),\n        (\"has_permission\", 1),\n        (\"EncryptedPasswd\", \"aas_et/invented\"),\n        (\"service\", options.get(\"service\", \"oauth2:invented\")),\n        (\"source\", \"android\"),\n        (\"androidId\", ANDROID_ID),\n        (\"app\", \"com.example.app\"),\n        (\"client_sig\", \"invented-client-sig\"),\n        (\"device_country\", options.get(\"device_country\", \"us\")),\n        (\"operatorCountry\", options.get(\"operator_country\", \"us\")),\n        (\"lang\", options.get(\"lang\", \"en\")),\n        (\"sdk_version\", options.get(\"sdk_version\", 17)),\n        (\"google_play_services_version\", 240913000),\n    ]\n\n\nPASSWORD = [(\"EncryptedPasswd\", SIGNATURE)]\nTOKEN = [(\"ACCESS_TOKEN\", 1), (\"Token\", \"oauth2_4/invented\")]\n# (wrapper, builder, arguments, keyword arguments, expected form fields)\nCASES = [\n    pytest.param(\n        gpsoauth.perform_master_login,\n        gpsoauth.build_master_login_data,\n        (EMAIL, \"apassword\", ANDROID_ID),\n        {},\n        _master_fields(PASSWORD),\n        id=\"master-login-defaults\",\n    ),\n    pytest.param(\n        gpsoauth.perform_master_login,\n        gpsoauth.build_master_login_data,\n        (EMAIL, \"apassword\", ANDROID_ID),\n        {**OPTIONS, \"client_sig\": \"invented-sig\"},\n        _master_fields(PASSWORD, **OPTIONS, client_sig=\"invented-sig\"),\n        id=\"master-login-options\",\n    ),\n    pytest.param(\n        gpsoauth.exchange_token,\n        gpsoauth.build_exchange_token_data,\n        (EMAIL, \"oauth2_4/invented\", ANDROID_ID),\n        {},\n        _master_fields(TOKEN),\n        id=\"exchange-token-defaults\",\n    ),\n    pytest.param(\n        gpsoauth.exchange_token,\n        gpsoauth.build_exchange_token_data,\n        (EMAIL, \"oauth2_4/invented\", ANDROID_ID),\n        {**OPTIONS, \"client_sig\": \"invented-sig\"},\n        _master_fields(TOKEN, **OPTIONS, client_sig=\"invented-sig\"),\n        id=\"exchange-token-options\",\n    ),\n    pytest.param(\n        gpsoauth.perform_oauth,\n        gpsoauth.build_oauth_data,\n        (EMAIL, \"aas_et/invented\", ANDROID_ID, \"oauth2:invented\"),\n        {\"app\": \"com.example.app\", \"client_sig\": \"invented-client-sig\"},\n        _oauth_fields(),\n        id=\"oauth-defaults\",\n    ),\n    pytest.param(\n        gpsoauth.perform_oauth,\n        gpsoauth.build_oauth_data,\n        (EMAIL, \"aas_et/invented\", ANDROID_ID),\n        {**OPTIONS, \"app\": \"com.example.app\", \"client_sig\": \"invented-client-sig\"},\n        _oauth_fields(**OPTIONS),\n        id=\"oauth-options\",\n    ),\n]\n\n\n@pytest.fixture(name=\"signature\")\ndef fixture_signature() -> Iterator[mock.Mock]:\n    \"\"\"Make the randomized EncryptedPasswd predictable.\"\"\"\n    with mock.patch(\n        \"gpsoauth.google.construct_signature\", return_value=SIGNATURE\n    ) as signature:\n        yield signature\n\n\n@pytest.fixture(name=\"no_proxy_env\")\ndef fixture_no_proxy_env(monkeypatch: pytest.MonkeyPatch) -> None:\n    \"\"\"Stop the host's proxy variables from reaching requests.\"\"\"\n    for name in list(os.environ):\n        if name.lower().endswith(\"_proxy\"):\n            monkeypatch.delenv(name)\n\n\n@pytest.mark.parametrize(\"_wrapper,builder,args,kwargs,expected\", CASES)\ndef test_build_data(\n    signature: mock.Mock,\n    _wrapper: Callable[..., dict[str, str]],\n    builder: Callable[..., dict[str, int | str | bytes]],\n    args: tuple[str, ...],\n    kwargs: dict[str, Any],\n    expected: Fields,\n) -> None:\n    \"\"\"Each builder returns the form fields of its wrapper, in order.\"\"\"\n    data = builder(*args, **kwargs)\n    assert list(data.items()) == expected\n    if builder is gpsoauth.build_master_login_data:\n        signature.assert_called_once_with(\n            EMAIL, \"apassword\", gpsoauth.ANDROID_KEY_7_3_29\n        )\n    assert builder(*args, **kwargs) is not data\n\n\ndef test_build_auth_headers() -> None:\n    \"\"\"The headers gpsoauth sets, with the current USER_AGENT, in a new dict.\"\"\"\n    headers = gpsoauth.build_auth_headers()\n    assert headers == {\n        \"Accept-Encoding\": \"identity\",\n        \"Content-type\": \"application/x-www-form-urlencoded\",\n        \"User-Agent\": \"GoogleAuth/1.4\",\n    }\n    assert gpsoauth.build_auth_headers() is not headers\n    with mock.patch.object(gpsoauth, \"USER_AGENT\", \"invented/1.0\"):\n        assert gpsoauth.build_auth_headers()[\"User-Agent\"] == \"invented/1.0\"\n\n\n@pytest.mark.usefixtures(\"signature\", \"no_proxy_env\")\n@pytest.mark.parametrize(\"wrapper,_builder,args,kwargs,expected\", CASES)\ndef test_wrapper_request(\n    wrapper: Callable[..., dict[str, str]],\n    _builder: Callable[..., dict[str, int | str | bytes]],\n    args: tuple[str, ...],\n    kwargs: dict[str, Any],\n    expected: Fields,\n) -> None:\n    \"\"\"Each wrapper posts its form fields with gpsoauth's headers and proxy.\n\n    It looks AuthHTTPAdapter up when sending, so other code can replace it.\n    \"\"\"\n    sent: list[tuple[requests.PreparedRequest, Mapping[str, str] | None]] = []\n\n    class RecordingAdapter(gpsoauth.AuthHTTPAdapter):\n        \"\"\"Records the request instead of sending it.\"\"\"\n\n        def send(\n            self, request: requests.PreparedRequest, *_args: Any, **kwargs: Any\n        ) -> requests.Response:\n            sent.append((request, kwargs[\"proxies\"]))\n            response = requests.Response()\n            response.status_code = 200\n            response.raw = io.BytesIO(b\"Token=invented\\n\")\n            return response\n\n    with mock.patch.object(\n        gpsoauth, \"AuthHTTPAdapter\", RecordingAdapter\n    ), mock.patch.object(  # Never reach Google if the replacement is ignored\n        requests.adapters.HTTPAdapter, \"send\", side_effect=AssertionError\n    ):\n        assert wrapper(*args, **kwargs, proxy=PROXY) == {\"Token\": \"invented\"}\n\n    assert len(sent) == 1\n    request, proxies = sent[0]\n    body = urlencode(expected)\n    assert (request.method, request.url, request.body) == (\n        \"POST\",\n        \"https://android.clients.google.com/auth\",\n        body,\n    )\n    assert list(request.headers.items()) == [\n        (\"User-Agent\", \"GoogleAuth/1.4\"),\n        (\"Accept-Encoding\", \"identity\"),\n        (\"Accept\", \"*/*\"),\n        (\"Connection\", \"keep-alive\"),\n        (\"Content-type\", \"application/x-www-form-urlencoded\"),\n        (\"Content-Length\", str(len(body))),\n    ]\n    assert proxies == PROXY\n\n\nHOST = \"localnode.example.test\"\n# Invented certificates: file name, then the name they are for. The file\n# names avoid \"*\", which Windows doesn't allow.\nCERTIFICATES = {\n    \"matching\": HOST,\n    \"partial-wildcard\": \"local*.example.test\",\n    \"mismatch\": \"different.example.test\",\n}\n\n\n@pytest.fixture(name=\"certificates\", scope=\"module\")\ndef fixture_certificates(tmp_path_factory: pytest.TempPathFactory) -> Path:\n    \"\"\"Invented self-signed certificates, named as in CERTIFICATES.\"\"\"\n    if not shutil.which(\"openssl\"):\n        pytest.skip(\"needs the openssl command\")\n    directory = tmp_path_factory.mktemp(\"certificates\")\n    for name, san in CERTIFICATES.items():\n        subprocess.run(\n            [\"openssl\", \"req\", \"-x509\", \"-newkey\", \"rsa:2048\", \"-nodes\", \"-days\", \"1\"]\n            + [\"-subj\", \"/CN=invented\", \"-addext\", f\"subjectAltName=DNS:{san}\"]\n            + [\"-keyout\", str(directory / f\"{name}.key\")]\n            + [\"-out\", str(directory / f\"{name}.pem\")],\n            check=True,\n            capture_output=True,\n        )\n    return directory\n\n\nclass _AuthHandler(http.server.BaseHTTPRequestHandler):\n    \"\"\"Answers a POST like a successful login.\"\"\"\n\n    timeout = 5\n\n    def do_POST(self) -> None:  # pylint: disable=invalid-name\n        \"\"\"Read the request and answer with a token.\"\"\"\n        self.rfile.read(int(self.headers[\"Content-Length\"]))\n        body = b\"Token=invented\\n\"\n        self.send_response(200)\n        self.send_header(\"Content-Length\", str(len(body)))\n        self.end_headers()\n        self.wfile.write(body)\n\n\n@contextlib.contextmanager\ndef _tls_server(\n    certificates: Path, name: str, monkeypatch: pytest.MonkeyPatch\n) -> Iterator[int]:\n    \"\"\"Serve one connection on 127.0.0.1 with the named certificate.\n\n    The certificate is the only one trusted by load_default_certs().\n    \"\"\"\n    monkeypatch.setenv(\"SSL_CERT_FILE\", str(certificates / f\"{name}.pem\"))\n    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)\n    context.load_cert_chain(certificates / f\"{name}.pem\", certificates / f\"{name}.key\")\n    context.set_alpn_protocols([\"http/1.1\"])\n    with http.server.HTTPServer((\"127.0.0.1\", 0), _AuthHandler) as server:\n        server.socket = context.wrap_socket(server.socket, server_side=True)\n        server.timeout = 5\n        thread = threading.Thread(target=server.handle_request)\n        thread.start()\n        try:\n            yield server.server_address[1]\n        finally:\n            thread.join()\n\n\n@pytest.mark.usefixtures(\"no_proxy_env\")\n@pytest.mark.parametrize(\n    \"name,accepted\",\n    [\n        (\"matching\", True),\n        # urllib3 accepts partial wildcards, Python's ssl module doesn't: the\n        # wrappers keep urllib3's check.\n        (\"partial-wildcard\", True),\n        (\"mismatch\", False),\n    ],\n)\ndef test_wrapper_checks_hostname(\n    certificates: Path, monkeypatch: pytest.MonkeyPatch, name: str, accepted: bool\n) -> None:\n    \"\"\"The wrappers accept the certificates urllib3 accepts for the host.\"\"\"\n    resolve = socket.getaddrinfo\n\n    def local(_host: str, *args: Any, **kwargs: Any) -> Any:\n        return resolve(\"127.0.0.1\", *args, **kwargs)\n\n    with _tls_server(certificates, name, monkeypatch) as port:\n        monkeypatch.setattr(gpsoauth, \"AUTH_URL\", f\"https://{HOST}:{port}/auth\")\n        monkeypatch.setattr(socket, \"getaddrinfo\", local)\n        if accepted:\n            assert gpsoauth.perform_oauth(\n                EMAIL, \"aas_et/invented\", ANDROID_ID, \"service\", \"app\", \"sig\"\n            ) == {\"Token\": \"invented\"}\n        else:\n            with pytest.raises(requests.exceptions.SSLError):\n                gpsoauth.perform_oauth(\n                    EMAIL, \"aas_et/invented\", ANDROID_ID, \"service\", \"app\", \"sig\"\n                )\n\n\n@pytest.mark.parametrize(\"name,accepted\", [(\"matching\", True), (\"mismatch\", False)])\ndef test_ssl_context_checks_hostname(\n    certificates: Path, monkeypatch: pytest.MonkeyPatch, name: str, accepted: bool\n) -> None:\n    \"\"\"The context checks the hostname itself, without urllib3, and sends no ALPN.\"\"\"\n    with _tls_server(certificates, name, monkeypatch) as port:\n        context = gpsoauth.create_ssl_context()\n        context.set_alpn_protocols([\"http/1.1\"])\n        with socket.create_connection((\"127.0.0.1\", port)) as sock:\n            if accepted:\n                with context.wrap_socket(sock, server_hostname=HOST) as tls:\n                    assert tls.selected_alpn_protocol() is None\n            else:\n                with pytest.raises(ssl.SSLCertVerificationError):\n                    context.wrap_socket(sock, server_hostname=HOST)\n\n\n@pytest.mark.filterwarnings(\"error::DeprecationWarning\")\ndef test_ssl_context_settings() -> None:\n    \"\"\"A new context each time, checking certificates, with session tickets.\n\n    Creating it raises no DeprecationWarning, such as those of SSLContext()\n    without a protocol.\n    \"\"\"\n    context = gpsoauth.create_ssl_context()\n    assert isinstance(context, gpsoauth.SSLContext)\n    assert context is not gpsoauth.create_ssl_context()\n    assert context.verify_mode == ssl.CERT_REQUIRED\n    assert context.check_hostname\n    assert not context.options & ssl.OP_NO_TICKET  # pylint: disable=no-member\n\n\ndef _cipher_names(context: ssl.SSLContext, tls13: bool) -> list[str]:\n    return [\n        cipher[\"name\"]\n        for cipher in context.get_ciphers()\n        if (cipher[\"protocol\"] == \"TLSv1.3\") == tls13\n    ]\n\n\ndef test_ssl_context_ciphers() -> None:\n    \"\"\"With urllib3 < 2, use its ciphers; set_ciphers() leaves TLS 1.3 alone.\"\"\"\n    baseline = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)\n    cipher = \"ECDHE-RSA-AES128-GCM-SHA256\"\n    with mock.patch.object(gpsoauth, \"SSL_DEFAULT_CIPHERS\", cipher):\n        context = gpsoauth.create_ssl_context()\n    assert _cipher_names(context, tls13=False) == [cipher]\n    assert _cipher_names(context, tls13=True) == _cipher_names(baseline, tls13=True)\n\n    with mock.patch.object(gpsoauth, \"SSL_DEFAULT_CIPHERS\", None):\n        context = gpsoauth.create_ssl_context()\n    assert context.get_ciphers() == baseline.get_ciphers()\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "simon-weber/gpsoauth",
+  "repository_url": "https://github.com/simon-weber/gpsoauth",
+  "review_data": {
+    "base": {
+      ".python-version": "3.12.4\n",
+      "pyproject.toml": "[tool.poetry]\nname = \"gpsoauth\"\nversion = \"3.0.0\"\ndescription = \"A python client library for Google Play Services OAuth.\"\nauthors = [\"Simon Weber <simon@simonmweber.com>\"]\nlicense = \"MIT\"\nclassifiers = [\n    \"Development Status :: 5 - Production/Stable\",\n    \"Intended Audience :: Developers\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Operating System :: OS Independent\",\n    \"Programming Language :: Python\",\n    \"Programming Language :: Python :: 3\",\n    \"Programming Language :: Python :: 3.10\",\n    \"Programming Language :: Python :: 3.11\",\n    \"Programming Language :: Python :: 3.12\",\n    \"Programming Language :: Python :: 3.13\",\n    \"Programming Language :: Python :: 3.14\",\n    \"Typing :: Typed\",\n]\nreadme = \"README.md\"\nhomepage = \"https://github.com/simon-weber/gpsoauth\"\nrepository = \"https://github.com/simon-weber/gpsoauth\"\ninclude = [\"gpsoauth/py.typed\"]\n\n[tool.poetry.dependencies]\npython = \"^3.10\"\npycryptodomex = \">= 3.0\"\nrequests = \">= 2.0.0\"\nurllib3 = \">= 1.26.0\"\n\n[tool.poetry.group.dev.dependencies]\npre-commit = \"^2.11.1\"\nblack = \"^22.3.0\"\nisort = \"^5.8.0\"\npytest = \"^8.4\"\nflake8 = \"^7.0\"\nflake8-bugbear = \">= 21.4.1\"\nflake8-comprehensions = \">= 3.4.0\"\nflake8-use-fstring = \">= 1.1\"\nflake8-simplify = \">= 0.14.0\"\npylint = \"^3.0\"\nmypy = \"^1.0\"\ntypes-requests = \">= 2.0\"\n\n[build-system]\nrequires = [\"poetry-core>=1.0.0\"]\nbuild-backend = \"poetry.core.masonry.api\"\n\n[tool.isort]\nprofile = \"black\"\nforce_sort_within_sections = true\ncombine_as_imports = true\n\n[tool.pylint.master]\nextension-pkg-whitelist = [\n    \"binascii\",\n    \"_ssl\",\n]\n\n[tool.pylint.format]\nmax-line-length = 88\n\n[tool.pylint.messages_control]\n# Reasons disabled:\n# too-many-* - not enforced for the sake of readability\n# too-few-* - same as too-many-*\ndisable = [\n    \"too-few-public-methods\",\n    \"too-many-arguments\",\n    \"too-many-positional-arguments\",\n    \"too-many-instance-attributes\",\n]\n",
+      "setup.cfg": "[flake8]\nmax-line-length = 88\n# W503: Line break occurred before a binary operator\n# E203: Whitespace before ':'\nextend-ignore = E203, W503\n\n[mypy]\npython_version = 3.10\nshow_error_codes = True\nstrict = True\ndisallow_any_unimported = True\nwarn_no_return = True\nwarn_unreachable = True\nwarn_unused_ignores = True\n"
+    },
+    "head": {
+      ".python-version": "3.12.4\n",
+      "pyproject.toml": "[tool.poetry]\nname = \"gpsoauth\"\nversion = \"3.0.0\"\ndescription = \"A python client library for Google Play Services OAuth.\"\nauthors = [\"Simon Weber <simon@simonmweber.com>\"]\nlicense = \"MIT\"\nclassifiers = [\n    \"Development Status :: 5 - Production/Stable\",\n    \"Intended Audience :: Developers\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Operating System :: OS Independent\",\n    \"Programming Language :: Python\",\n    \"Programming Language :: Python :: 3\",\n    \"Programming Language :: Python :: 3.10\",\n    \"Programming Language :: Python :: 3.11\",\n    \"Programming Language :: Python :: 3.12\",\n    \"Programming Language :: Python :: 3.13\",\n    \"Programming Language :: Python :: 3.14\",\n    \"Typing :: Typed\",\n]\nreadme = \"README.md\"\nhomepage = \"https://github.com/simon-weber/gpsoauth\"\nrepository = \"https://github.com/simon-weber/gpsoauth\"\ninclude = [\"gpsoauth/py.typed\"]\n\n[tool.poetry.dependencies]\npython = \"^3.10\"\npycryptodomex = \">= 3.0\"\nrequests = \">= 2.0.0\"\nurllib3 = \">= 1.26.0\"\n\n[tool.poetry.group.dev.dependencies]\npre-commit = \"^2.11.1\"\nblack = \"^22.3.0\"\nisort = \"^5.8.0\"\npytest = \"^8.4\"\nflake8 = \"^7.0\"\nflake8-bugbear = \">= 21.4.1\"\nflake8-comprehensions = \">= 3.4.0\"\nflake8-use-fstring = \">= 1.1\"\nflake8-simplify = \">= 0.14.0\"\npylint = \"^3.0\"\nmypy = \"^1.0\"\ntypes-requests = \">= 2.0\"\n\n[build-system]\nrequires = [\"poetry-core>=1.0.0\"]\nbuild-backend = \"poetry.core.masonry.api\"\n\n[tool.isort]\nprofile = \"black\"\nforce_sort_within_sections = true\ncombine_as_imports = true\n\n[tool.pylint.master]\nextension-pkg-whitelist = [\n    \"binascii\",\n    \"_ssl\",\n]\n\n[tool.pylint.format]\nmax-line-length = 88\n\n[tool.pylint.messages_control]\n# Reasons disabled:\n# too-many-* - not enforced for the sake of readability\n# too-few-* - same as too-many-*\ndisable = [\n    \"too-few-public-methods\",\n    \"too-many-arguments\",\n    \"too-many-positional-arguments\",\n    \"too-many-instance-attributes\",\n]\n",
+      "setup.cfg": "[flake8]\nmax-line-length = 88\n# W503: Line break occurred before a binary operator\n# E203: Whitespace before ':'\nextend-ignore = E203, W503\n\n[mypy]\npython_version = 3.10\nshow_error_codes = True\nstrict = True\ndisallow_any_unimported = True\nwarn_no_return = True\nwarn_unreachable = True\nwarn_unused_ignores = True\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBkYWY1NzU4YTQzNzAwNThiZGNjZmRkOTdjZjBkZjllNjMxMDcwNWQ4CnBhcmVudCA4YWNhNDA2ZjhjNDIxMGQ2MGEyNzJlMjhiNzMyYmU1N2VmNjg5ZWNhCmF1dGhvciBTaW1vbiBXZWJlciA8c2ltb25Ac2ltb25td2ViZXIuY29tPiAxNzkzODk4OTAwIC0wNTAwCmNvbW1pdHRlciBTaW1vbiBXZWJlciA8c2ltb25Ac2ltb25td2ViZXIuY29tPiAxNzkzODk4OTAwIC0wNTAwCgozLjAuMAo=",
+      "receipt": {
+        "commit": {
+          "message": "3.0.0\n",
+          "parents": [
+            {
+              "sha": "8aca406f8c4210d60a272e28b732be57ef689eca"
+            }
+          ],
+          "sha": "ba19f443442ade9bd6d52a179c8dbf50bc861b1e",
+          "tree": {
+            "sha": "daf5758a4370058bdccfdd97cf0df9e6310705d8"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "f87e9e280edeb07ad87360564ea2597f1d37e3b9a4f0b64986abb42cfafbb86e",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright (c) 2015 Simon Weber\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "gpsoauth/__init__.py": "151a192f4fdb6f912f2198d66c794fd0ef148f5d6c66128a969c73c64178d3ed",
+          "gpsoauth/google.py": "070e26c812eaba4517cf9fdb214b957705a0f63754ebeb587218fc305783951b",
+          "gpsoauth/util.py": "91864cd11fdd22d0311c1f4ce08dd7d7fe694d319f675fda9687b6ced2ac7ec4",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_all.py": "0749d0e189bb6ab46587921aa373cc2a31b6e03808b0be5015cbb3c5d7eacc5f",
+          "tests/test_builders.py": "a93b5d2bc93155bd8bf934cb37e28cc05eba13bf8e6765da53abc987b1dcc064"
+        },
+        "tree": {
+          "sha": "daf5758a4370058bdccfdd97cf0df9e6310705d8",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "fee1a47048a06a2c78607b58e4988062dcb127de",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "c5c796500744ce53de93aeab8cf7cd2529257294",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/ci.yaml",
+              "sha": "c1504b442fb75c36cb5bf0495ff008f8d3538406",
+              "size": 1020,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "ba74660506d90c514ee1d32bf4eb5ecb0af14075",
+              "size": 702,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "5ed1b7ca9beb4166339092deccfddaa531ff9e8c",
+              "size": 1153,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".python-version",
+              "sha": "455808f8e1991acb6aa9c6a27f9c9f40805f55bf",
+              "size": 7,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "5f856a4cbd9c999b14308e1c9263b69cf72e6d14",
+              "size": 2126,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CONTRIBUTING.md",
+              "sha": "84ee07e4399ac6dc76604307fcce042ee2b1ed0f",
+              "size": 2708,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "62873986f2a4c6bd9d26fa42bd583035e759bc8e",
+              "size": 1078,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "64d9e0ddf9058618ecba76d53ce8fee5e68b83d6",
+              "size": 5498,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "gpsoauth",
+              "sha": "5a69a748379018d07f243c2e8c26f38d6a2b89c6",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "gpsoauth/__init__.py",
+              "sha": "40ad2f96b1fe73b043951b28a5796d3447432c0a",
+              "size": 10996,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "gpsoauth/google.py",
+              "sha": "e4c4e8d413a43503cfe93302cbb11d4943124690",
+              "size": 1618,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "gpsoauth/py.typed",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "gpsoauth/util.py",
+              "sha": "776207c2e90317a13e7dec258de52fab3a3fe010",
+              "size": 1053,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "555328955ac8c9f84f99c5dad05d6745bbf48468",
+              "size": 66529,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "07e1aae65f3888ac7eb637072d4a79d89d3742dd",
+              "size": 1892,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "554451a1ac8e3e4109d1989c00c35c39113f92ad",
+              "size": 312,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "870cdb8afdf31deb66f4d66841166c514e89eeda",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_all.py",
+              "sha": "2a6d48e35ece1e65633c361452e6adff9c62e630",
+              "size": 599,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_builders.py",
+              "sha": "f0b8742311d3fb10bfe1110d21ee637d007bc14b",
+              "size": 13765,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBjMmExYzIzNzE3Mzc3ZmRlNmY1NjU2Zjg1ZDY5YmJhNjFlY2ZjMDdkCnBhcmVudCBiYTE5ZjQ0MzQ0MmFkZTliZDZkNTJhMTc5YzhkYmY1MGJjODYxYjFlCmF1dGhvciBSdXNsYW4gU2F5ZnV0ZGlub3YgPHJ1c2xhbkBzYXlmdXRkaW5vdi5jb20+IDE3OTQzMzgwMzIgKzAwMDAKY29tbWl0dGVyIEdpdEh1YiA8bm9yZXBseUBnaXRodWIuY29tPiAxNzk0MzM4MDMyIC0wNTAwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiB3c0ZjQkFBQkNBQVFCUUpxODJ6d0NSQzFhUTd1dTVVaGxBQUF6UFFRQUpCVnRYUnd1WFVpRUJydjZyMkgzMGN0CiBTeVRncHMzaE85bmEyN2ZTM3NJN2RiNGN6N05TZTYzU3pLTjljUlZIMGZ5RWQ2UjBRTEE0ZVc3MVEyb2RHcWhRCiB5dnlZdFlDbi9LYXJ6WWVTR3hhRHJOdmVKQW5abXVTYlpNNTdRMmV5SG5qaXEyQ2tSdGd5UEhvVnh4aXgzZ1VkCiB4ZUtsMTdvcnRqVFIxaWpQTEFrdHlYVUQyS3pOWjFteVFMcW5mNkNVQjVhY2xBYjF0Ylc5YXgxcWtiOGJXTUxxCiBBeHlVbXVlbUVlVGlIemNUKzlHMjhsWXljMFFHc2pHbDNSSDFUZHdHaXl4VHBqUXJERUlMMzFvS3hUZ3hOSXhCCiBpN3lQait5RGhPN3pjY1J1Z0xTUWNuOXkzN0RNTUpGUXdnMGwrbk9MZGl6ZzQvcWRIRENiRGIzN2lQbHJlRERUCiAyNlpoNlljbzIxZTdOWlQ4UzFCWGxNUHdWZ2VoZ1dtbmljak12N0tCS2FSbHBvcHo5REh0ZzEyS2trclVtTGRuCiBKbkdnTkllcHZWRC91WUZvWHpvcVBUV1JuZFI0cGZuZ3MvM2x6WXVRWUtJQ29iYmM4NUpxd09BTGplYTF5aFk5CiAwSDhtQVJFeWFkYy84OVFFRVExM3VkbDVFbm5iWm1EbVl5elRyTHl5MDl6alRnSHNvNHlJckZoU2VUZkVmd0dFCiArTk85Q3IrcVQwTm5YajM1M1ZCc0NBZzdLb1BCaWprV0lNSmp4Uk9qbWhGaHdpb200aFpKbmp1RGgyNjJaYlNvCiBWWGMrMEhaSW5rNDVBWWhIbkZ1dFVXMUY3V1JyT0VOZmpTNkRZWkgyTEc5ZDhnekR3QzZTRGQveDBEWDJEbWZKCiBEbDZLd3VsVGVGbVhVZVJHOFpmOAogPVUxOFMKIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQogCgpDcmVhdGUgdGhlIFNTTCBjb250ZXh0IHdpdGggUFJPVE9DT0xfVExTX0NMSUVOVCAoIzg0KQoKY3JlYXRlX3NzbF9jb250ZXh0KCkgY2FsbGVkIFNTTENvbnRleHQoKSB3aXRob3V0IGEgcHJvdG9jb2wuIFNpbmNlClB5dGhvbiAzLjEwIHRoYXQgZW1pdHMgdHdvIERlcHJlY2F0aW9uV2FybmluZ3MsICJzc2wuU1NMQ29udGV4dCgpCndpdGhvdXQgcHJvdG9jb2wgYXJndW1lbnQgaXMgZGVwcmVjYXRlZCIgYW5kICJzc2wuUFJPVE9DT0xfVExTIGlzCmRlcHJlY2F0ZWQiLCBvbiBldmVyeSBzaWduLWluIHRocm91Z2ggZ3Bzb2F1dGgncyBvd24gZnVuY3Rpb25zIGFuZAp3aGVuZXZlciBvdGhlciBjb2RlIGNhbGxzIHRoZSBmYWN0b3J5LiBQeXRob24gZG9jdW1lbnRzIHRoYXQKU1NMQ29udGV4dCB3aWxsIHJlcXVpcmUgUFJPVE9DT0xfVExTX0NMSUVOVCBvciBQUk9UT0NPTF9UTFNfU0VSVkVSIGluCnRoZSBmdXR1cmUuCgpQUk9UT0NPTF9UTFNfQ0xJRU5UIG5lZ290aWF0ZXMgdGhlIHNhbWUgVExTIHZlcnNpb25zIHdpdGggdGhlIHNhbWUKZGVmYXVsdCBvcHRpb25zIGFuZCBjaXBoZXJzLiBPdGhlcndpc2UgaXQgb25seSBzdGFydHMgd2l0aApDRVJUX1JFUVVJUkVEIGFuZCBob3N0bmFtZSBjaGVja2luZyBvbiwgd2hpY2ggY3JlYXRlX3NzbF9jb250ZXh0KCkKYWxyZWFkeSBzZXRzLCBhbmQgcmVmdXNlcyBzZXJ2ZXItc2lkZSB1c2UuIEF1dGhIVFRQQWRhcHRlciBzdGlsbCB0dXJucwpob3N0bmFtZSBjaGVja2luZyBvZmYgb24gaXRzIG93biBjb250ZXh0IHNvIHRoYXQgdXJsbGliMyBrZWVwcwptYXRjaGluZyBob3N0bmFtZXMsIHdoaWNoIFBST1RPQ09MX1RMU19DTElFTlQgYWxsb3dzLgoKdGVzdF9zc2xfY29udGV4dF9zZXR0aW5ncyBub3cgZmFpbHMgb24gYW55IERlcHJlY2F0aW9uV2FybmluZywgYW5kIHRoZQpjaXBoZXIgdGVzdCdzIGJhc2VsaW5lIG5vIGxvbmdlciB1c2VzIHRoZSBkZXByZWNhdGVkIGNvbnN0cnVjdG9yLg==",
+      "receipt": {
+        "commit": {
+          "message": "Create the SSL context with PROTOCOL_TLS_CLIENT (#84)\n\ncreate_ssl_context() called SSLContext() without a protocol. Since\nPython 3.10 that emits two DeprecationWarnings, \"ssl.SSLContext()\nwithout protocol argument is deprecated\" and \"ssl.PROTOCOL_TLS is\ndeprecated\", on every sign-in through gpsoauth's own functions and\nwhenever other code calls the factory. Python documents that\nSSLContext will require PROTOCOL_TLS_CLIENT or PROTOCOL_TLS_SERVER in\nthe future.\n\nPROTOCOL_TLS_CLIENT negotiates the same TLS versions with the same\ndefault options and ciphers. Otherwise it only starts with\nCERT_REQUIRED and hostname checking on, which create_ssl_context()\nalready sets, and refuses server-side use. AuthHTTPAdapter still turns\nhostname checking off on its own context so that urllib3 keeps\nmatching hostnames, which PROTOCOL_TLS_CLIENT allows.\n\ntest_ssl_context_settings now fails on any DeprecationWarning, and the\ncipher test's baseline no longer uses the deprecated constructor.",
+          "parents": [
+            {
+              "sha": "ba19f443442ade9bd6d52a179c8dbf50bc861b1e"
+            }
+          ],
+          "sha": "5439bbf792a1b51ea319d520c2baa97af00cf5a0",
+          "tree": {
+            "sha": "c2a1c23717377fde6f5656f85d69bba61ecfc07d"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "f87e9e280edeb07ad87360564ea2597f1d37e3b9a4f0b64986abb42cfafbb86e",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright (c) 2015 Simon Weber\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "gpsoauth/__init__.py": "ea2fa13e18c0a9edb954f7def6d9b2b2bdb58ef41e437a3c14a0955605bcfed9",
+          "gpsoauth/google.py": "070e26c812eaba4517cf9fdb214b957705a0f63754ebeb587218fc305783951b",
+          "gpsoauth/util.py": "91864cd11fdd22d0311c1f4ce08dd7d7fe694d319f675fda9687b6ced2ac7ec4",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_all.py": "0749d0e189bb6ab46587921aa373cc2a31b6e03808b0be5015cbb3c5d7eacc5f",
+          "tests/test_builders.py": "33074138f69938765b1a79e6af21fdea97b954bd5b5857cc37783ab159a2e87b"
+        },
+        "tree": {
+          "sha": "c2a1c23717377fde6f5656f85d69bba61ecfc07d",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "fee1a47048a06a2c78607b58e4988062dcb127de",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "c5c796500744ce53de93aeab8cf7cd2529257294",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/ci.yaml",
+              "sha": "c1504b442fb75c36cb5bf0495ff008f8d3538406",
+              "size": 1020,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "ba74660506d90c514ee1d32bf4eb5ecb0af14075",
+              "size": 702,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "5ed1b7ca9beb4166339092deccfddaa531ff9e8c",
+              "size": 1153,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".python-version",
+              "sha": "455808f8e1991acb6aa9c6a27f9c9f40805f55bf",
+              "size": 7,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CHANGELOG.md",
+              "sha": "5f856a4cbd9c999b14308e1c9263b69cf72e6d14",
+              "size": 2126,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CONTRIBUTING.md",
+              "sha": "84ee07e4399ac6dc76604307fcce042ee2b1ed0f",
+              "size": 2708,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "62873986f2a4c6bd9d26fa42bd583035e759bc8e",
+              "size": 1078,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "64d9e0ddf9058618ecba76d53ce8fee5e68b83d6",
+              "size": 5498,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "gpsoauth",
+              "sha": "c693d0a642c234e54c09a9aa67ec475bfc70a73f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "gpsoauth/__init__.py",
+              "sha": "4806c83af2e21f18d90f95d8fe8a58df5eb4e139",
+              "size": 11017,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "gpsoauth/google.py",
+              "sha": "e4c4e8d413a43503cfe93302cbb11d4943124690",
+              "size": 1618,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "gpsoauth/py.typed",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "gpsoauth/util.py",
+              "sha": "776207c2e90317a13e7dec258de52fab3a3fe010",
+              "size": 1053,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "555328955ac8c9f84f99c5dad05d6745bbf48468",
+              "size": 66529,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "07e1aae65f3888ac7eb637072d4a79d89d3742dd",
+              "size": 1892,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "554451a1ac8e3e4109d1989c00c35c39113f92ad",
+              "size": 312,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "73dd482ab65adc499cafca13c493432bd2bf48dd",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_all.py",
+              "sha": "2a6d48e35ece1e65633c361452e6adff9c62e630",
+              "size": 599,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_builders.py",
+              "sha": "d92120395655a9baefa90ccbad2286cd7412106b",
+              "size": 13951,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

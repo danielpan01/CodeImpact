@@ -421,8 +421,7 @@ function canonical(value: unknown, depth = 0): string {
   return JSON.stringify(value);
 }
 
-export async function verifyLifecycle(raw: Record<string, unknown>) {
-  const { checksum, ...input } = raw;
+export async function projectionHash(input: Record<string, unknown>) {
   check(
     globalThis.crypto?.subtle,
     "checksum support. Open the dashboard on localhost",
@@ -436,10 +435,12 @@ export async function verifyLifecycle(raw: Record<string, unknown>) {
     "SHA-256",
     new TextEncoder().encode(wire),
   );
-  check(
-    Array.from(new Uint8Array(digest), (v) =>
-      v.toString(16).padStart(2, "0"),
-    ).join("") === checksum,
-    "checksum",
-  );
+  return Array.from(new Uint8Array(digest), (v) =>
+    v.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
+export async function verifyLifecycle(raw: Record<string, unknown>) {
+  const { checksum, ...input } = raw;
+  check((await projectionHash(input)) === checksum, "checksum");
 }

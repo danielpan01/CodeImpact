@@ -35,7 +35,7 @@ for await (const chunk of process.stdin) {
     const row = await readComparison(f);
     stats.readerMs += performance.now() - start;
     const key = JSON.stringify([
-      !!row.experiment.lifecycle,
+      row.experiment.atlas ? "atlas" : !!row.experiment.lifecycle,
       row.case,
       row.pool,
       row.budget,
@@ -52,7 +52,9 @@ for await (const chunk of process.stdin) {
     ).length;
     stats.traces += row.rows.reduce(
       (n, r) =>
-        n + Number(!!r.reference.lifecycle) + Number(!!r.candidate.lifecycle),
+        n +
+        Number(!!r.reference.lifecycle || !!r.reference.atlas) +
+        Number(!!r.candidate.lifecycle || !!r.candidate.atlas),
       0,
     );
     stats.maxBytes = Math.max(f.size, stats.maxBytes);

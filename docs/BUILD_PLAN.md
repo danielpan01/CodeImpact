@@ -7,6 +7,9 @@ implemented technical scope, including local deployment preparation. Live hostin
 and the developer usability pilot remain owner-deferred. The v4 source-label pilot
 self-review is complete. The owner chose to skip the independent human-review pilot.
 
+Start with [the Atlas decision and next three milestones](#next-decisions-after-atlas).
+Historical priorities below are preserved to explain the order of experiments.
+
 ### Accuracy milestones in order
 
 The Schema milestone started from merged commit
@@ -591,7 +594,75 @@ generalization. [Merged baseline](REAL_EVALUATION_V7.md#parse-alignment-and-fixe
     were 21.332% for python-aioretry, 17.378% for Riprova and 0.474% for
     Traitlets. Peak RSS rose by at most 8.25 MiB. Keep production unchanged.
 
+81. **Measured Atlas v1 and built the local investigation workspace.**
+    Rechecked 14 earlier certificates with scheduling and construction
+    guards. The primary withdrew nine false positives from one project
+    and recovered no additional affected tests. Conditional runner paths
+    recovered 40 definitions in four development projects. The
+    [23-project prospective result](../datasets/atlas-v1/FRESH.md)
+    tied on all 25 arms. A [post-freeze collision](../datasets/atlas-v1/REVIEW.md)
+    independently vetoes exclusion. The first [trial](../datasets/atlas-v1/PERFORMANCE.md)
+    stayed within every resource limit, with just 0.386 percentage
+    points of median headroom on Riprova. Reject the evidence-tier sort and
+    keep all candidate behavior offline. The new [review UI](DASHBOARD_REVIEW.md)
+    can be used independently of experimental inference.
+
+### Next decisions after Atlas
+
+The next step is **better static binding and delivery evidence**, with a
+separate gate for withdrawing existing recommendations. Keep the current
+selection architecture and frozen references until a replacement
+demonstrates transfer. Eight new projects had no unchanged selections
+at all. Reranking cannot fill those queues. Future owner-supplied
+observations could test assumptions about configured plugins and callbacks
+in a separate consented study. Keep upstream execution out of the analyzer.
+
+| Priority | Observed reach | Design, generalization and risk |
+| --- | --- | --- |
+| 1. Binding and proof safety | Nine exclusions at one project plus an authored unsafe removal | Simulate implicit child binding and retain every provider name. Useful across package layouts. Small local indexes, high correctness risk. |
+| 2. Runner contracts | 16 prospective misses across three pytest plugins | Separate installed entry points, explicit selection, nested option parsing and first fixture or hook use. High complexity and uncertain environments. Bound generated test data and activation work. |
+| 3. Callable identity | 11 misses across two decorator projects | Track closure captures, application and invocation. Reusable across fixtures and constructors. Budget per allocation to bound memory. |
+| 4. Argument and startup cuts | 40 conservative and seven resolved false positives in 11 new projects | Begin with keyword binding failure, literal option guards and early rejection. Framework registration and independent setup make exclusion risk high. Measure abstention. |
+| 5. Evidence verification and performance | Active serializer, plugin, registration and generator traces | Separate verifier grammar and complete provider lists. Measure traversal, cryptographic input checks and reconstruction independently. Avoid a shared final decision cache. |
+| 6. Ranking and review | Seven changed development orders and losses in two cases | Keep existing scoring. Study unresolved paths and human review time before considering a ranking change. New view filters cost no analysis time. |
+
+The counts identify overlapping opportunities, not predicted gains.
+See [the remaining errors](../datasets/atlas-v1/TRANSFER.md) and
+[the timing study](../datasets/atlas-v1/PERFORMANCE.md).
+
+**82. Package safety and independently checkable decisions.** Freeze a
+successor that rejects the child-module collision on either side at
+inference and verification. Preserve the prior fallback for an invalid
+upgrade or refuse the projection explicitly. Retain exact identities
+for every alias, hook and imported provider. Cover name changes, cycles,
+literal export order, competing paths and resource limits. Accept only
+after replaying all 483 changes with zero unjustified withdrawals,
+zero protected losses and equal cold and prepared artifacts.
+
+**83. Reusable runner and callable delivery.** Require an authenticated
+installation or an explicitly conditional driver at each framework
+boundary. Cover installed pytest fixtures, captured decorator receivers
+and argument rejection across at least two independent development
+projects per claimed family. Each needs an unchanged reaching definition,
+a bypass and a mutation which makes the route unsupported. Keep positive
+delivery separate from negative proof. Retain caps, verify all historical
+signatures, measure end-to-end costs and pass each resource limit.
+
+**84. Independent validation and product readiness.** Predeclare another
+24–36-project sample with separate general and enriched cohorts. Seek
+independent human review of eligibility and labels, keeping draft status
+if unavailable. Report coverage of entire projects with empty queues,
+early affected coverage, ranking displacements, uncertain bounds and
+time to inspect a withdrawal on desktop and phone. Require a common
+fresh affected-count gain over every reference, evidence of benefit in
+multiple projects, zero protected regressions, full integrity checks and
+the original latency and memory thresholds. Require owner approval
+before any production integration.
+
 ### Next decisions after safe runner
+
+These were the priorities before Atlas. Item 81 and the decisions above
+supersede this order.
 
 **First move the [post-freeze vetoes](../datasets/safe-runner-v1/REVIEW.md)
 into the next version's inference.** Reject unscheduled coroutine delivery

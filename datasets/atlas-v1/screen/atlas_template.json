@@ -1,0 +1,983 @@
+{
+  "change_url": "https://github.com/12rambau/pytest-copie/commit/9e3732a1bd436a5bff63624044e1a64a4bab1cf8",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "demo_template/tests/test_custom_template_fixture.py::test_copie_custom_project",
+        "demo_template/tests/test_template.py::test_template",
+        "demo_template/tests/test_template.py::test_template_with_extra_answers",
+        "tests/test_copie.py::test_config",
+        "tests/test_copie.py::test_cookies_group",
+        "tests/test_copie.py::test_copie_copy",
+        "tests/test_copie.py::test_copie_copy_with_extra",
+        "tests/test_copie.py::test_copie_copy_without_subdirectory",
+        "tests/test_copie.py::test_copie_fixture",
+        "tests/test_copie.py::test_copie_fixture_keeps_directories",
+        "tests/test_copie.py::test_copie_fixture_removes_directories",
+        "tests/test_copie.py::test_copie_result_context",
+        "tests/test_copie.py::test_copie_with_template_kwarg"
+      ],
+      "outside_discovery": {
+        "tests/conftest.py::test_check": "unsupported_filename"
+      },
+      "test_shaped_definition_count": 14,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "demo_template/tests/test_custom_template_fixture.py::test_copie_custom_project",
+        "demo_template/tests/test_template.py::test_template",
+        "demo_template/tests/test_template.py::test_template_with_extra_answers",
+        "tests/test_copie.py::test_config",
+        "tests/test_copie.py::test_cookies_group",
+        "tests/test_copie.py::test_copie_copy",
+        "tests/test_copie.py::test_copie_copy_with_extra",
+        "tests/test_copie.py::test_copie_copy_without_subdirectory",
+        "tests/test_copie.py::test_copie_fixture",
+        "tests/test_copie.py::test_copie_fixture_keeps_directories",
+        "tests/test_copie.py::test_copie_fixture_removes_directories",
+        "tests/test_copie.py::test_copie_result_context",
+        "tests/test_copie.py::test_copie_with_template_kwarg"
+      ],
+      "outside_discovery": {
+        "tests/conftest.py::test_check": "unsupported_filename"
+      },
+      "test_shaped_definition_count": 14,
+      "unparseable_files": []
+    }
+  },
+  "id": "atlas_template",
+  "inputs": {
+    "base": {
+      "files": {
+        "demo_template/tests/test_custom_template_fixture.py": "\"\"\"Demo example of how to use pytest-copie with a custom template fixture.\"\"\"\nfrom pathlib import Path\n\nimport pytest\nimport yaml\n\n\n@pytest.fixture\ndef custom_template(tmp_path) -> Path:\n    \"\"\"Generate a custom copier template to use as a pytest fixture.\"\"\"\n    # Create custom copier template directory and copier.yaml file\n    (template := tmp_path / \"copier-template\").mkdir()\n    questions = {\"custom_name\": {\"type\": \"str\", \"default\": \"my_default_name\"}}\n    (template / \"copier.yaml\").write_text(yaml.dump(questions))\n    # Create custom subdirectory\n    (repo_dir := template / \"custom_template\").mkdir()\n    (template / \"copier.yaml\").write_text(\n        yaml.dump({\"_subdirectory\": \"custom_template\"})\n    )\n    # Create custom template text files\n    (repo_dir / \"README.rst.jinja\").write_text(\"{{custom_name}}\\n\")\n\n    return template\n\n\ndef test_copie_custom_project(copie, custom_template):\n    \"\"\"Test custom copier template fixture using pytest-copie.\"\"\"\n    result = copie.copy(\n        template_dir=custom_template, extra_answers={\"custom_name\": \"tutu\"}\n    )\n\n    assert result.project_dir.is_dir()\n    with open(result.project_dir / \"README.rst\") as f:\n        assert f.readline() == \"tutu\\n\"\n",
+        "demo_template/tests/test_template.py": "\"\"\"Demo example of how to test a copier template with pytest-copie.\"\"\"\nfrom pathlib import Path\n\n\ndef test_template(copie):\n    \"\"\"Test the demo copier template using pytest-copie.\"\"\"\n    # This demo copier template is a subdirectory of the main repository\n    # so we have to specify the location for pytest.\n    # Users who have `copier.yaml` at the top level of their repository\n    # can delete the template_dir keyword argument here.\n    demo_template_dir = Path(__file__).parent.parent\n\n    result = copie.copy(template_dir=demo_template_dir)\n\n    assert result.exit_code == 0\n    assert result.exception is None\n    assert result.project_dir.is_dir()\n    with open(result.project_dir / \"README.rst\") as f:\n        assert f.readline() == \"foobar\\n\"\n\n\ndef test_template_with_extra_answers(copie):\n    \"\"\"Test the demo copier template with extra answers using pytest-copie.\"\"\"\n    # This demo copier template is a subdirectory of the main repository\n    # so we have to specify the location for pytest.\n    # Users who have `copier.yaml` at the top level of their repository\n    # can delete the template_dir keyword argument here.\n    demo_template_dir = Path(__file__).parent.parent\n\n    result = copie.copy(\n        extra_answers={\"name\": \"helloworld\"}, template_dir=demo_template_dir\n    )\n\n    assert result.exit_code == 0\n    assert result.exception is None\n    assert result.project_dir.is_dir()\n    with open(result.project_dir / \"README.rst\") as f:\n        assert f.readline() == \"helloworld\\n\"\n",
+        "docs/conf.py": "\"\"\"Configuration file for the Sphinx documentation builder.\n\nThis file only contains a selection of the most common options. For a full\nlist see the documentation:\nhttps://www.sphinx-doc.org/en/master/usage/configuration.html\n\"\"\"\n\n# -- Path setup ----------------------------------------------------------------\nfrom datetime import datetime\n\n# -- Project information -------------------------------------------------------\nproject = \"pytest-copie\"\nauthor = \"Pierrick Rambaud\"\ncopyright = f\"2020-{datetime.now().year}, {author}\"\nrelease = \"0.1.5\"\n\n# -- General configuration -----------------------------------------------------\nextensions = [\n    \"sphinx_copybutton\",\n    \"sphinx.ext.napoleon\",\n    \"sphinx.ext.viewcode\",\n    \"sphinx_immaterial\",\n    \"autoapi.extension\",\n    \"sphinxemoji.sphinxemoji\",\n]\nexclude_patterns = [\"**.ipynb_checkpoints\"]\ntemplates_path = [\"_template\"]\n\n# -- Options for HTML output ---------------------------------------------------\nhtml_theme = \"sphinx_immaterial\"\nhtml_title = \"pytest-copie\"\nhtml_static_path = [\"_static\"]\nhtml_theme_options = {\n    \"toc_title_is_page_title\": True,\n    \"icon\": {\n        \"repo\": \"fontawesome/brands/github\",\n        \"edit\": \"material/file-edit-outline\",\n    },\n    \"social\": [\n        {\n            \"icon\": \"fontawesome/brands/github\",\n            \"link\": \"https://github.com/12rambau/pytest-copie\",\n            \"name\": \"Source on github.com\",\n        },\n        {\n            \"icon\": \"fontawesome/brands/python\",\n            \"link\": \"https://pypi.org/project/pytest-copie/\",\n        },\n    ],\n    \"site_url\": \"https://pytest-copie.readthedocs.io/\",\n    \"repo_url\": \"https://github.com/12rambau/pytest-copie/\",\n    \"edit_uri\": \"blob/main/docs\",\n    \"palette\": [\n        {\n            \"media\": \"(prefers-color-scheme: light)\",\n            \"scheme\": \"default\",\n            \"primary\": \"deep-orange\",\n            \"accent\": \"amber\",\n            \"toggle\": {\n                \"icon\": \"material/weather-sunny\",\n                \"name\": \"Switch to dark mode\",\n            },\n        },\n        {\n            \"media\": \"(prefers-color-scheme: dark)\",\n            \"scheme\": \"slate\",\n            \"primary\": \"amber\",\n            \"accent\": \"orange\",\n            \"toggle\": {\n                \"icon\": \"material/weather-night\",\n                \"name\": \"Switch to light mode\",\n            },\n        },\n    ],\n    \"globaltoc_collapse\": False,\n}\nhtml_css_files = [\"custom.css\"]\n\n# -- Options for autosummary/autodoc output ------------------------------------\nautodoc_typehints = \"description\"\nautoapi_dirs = [\"../pytest_copie\"]\nautoapi_python_class_content = \"init\"\nautoapi_member_order = \"groupwise\"\nautoapi_options = [\n    \"members\",\n    \"undoc-members\",\n    \"show-inheritance\",\n    \"show-module-summary\",\n]\n",
+        "noxfile.py": "\"\"\"All the process that can be run using nox.\n\nThe nox run are build in isolated environment that will be stored in .nox. to force the venv update, remove the .nox/xxx folder.\n\"\"\"\n\nimport nox\n\nnox.options.sessions = [\"lint\", \"test\", \"docs\", \"mypy\"]\n\n\n@nox.session(reuse_venv=True)\ndef lint(session):\n    \"\"\"Apply the pre-commits.\"\"\"\n    session.install(\"pre-commit\")\n    session.run(\"pre-commit\", \"run\", \"--all-files\", *session.posargs)\n\n\n@nox.session(reuse_venv=True)\ndef test(session):\n    \"\"\"Run all the test using the environment variable of the running machine.\"\"\"\n    session.install(\".[test]\")\n    test_files = session.posargs or [\"tests\", \"demo_template\"]\n    session.run(\"coverage\", \"run\", \"-m\", \"pytest\", \"--color=yes\", *test_files)\n    session.run(\"coverage\", \"xml\")\n\n\n@nox.session(reuse_venv=True, name=\"dead-fixtures\")\ndef dead_fixtures(session):\n    \"\"\"Check for dead fixtures within the tests.\"\"\"\n    session.install(\".[test]\")\n    session.run(\"pytest\", \"--dead-fixtures\")\n\n\n@nox.session(reuse_venv=True)\ndef docs(session):\n    \"\"\"Build the documentation.\"\"\"\n    build = session.posargs.pop() if session.posargs else \"html\"\n    session.install(\".[doc]\")\n    dst, warn = f\"docs/_build/{build}\", \"warnings.txt\"\n    session.run(\"sphinx-build\", \"-v\", \"-b\", build, \"docs\", dst, \"-w\", warn)\n    session.run(\"python\", \"tests/check_warnings.py\")\n\n\n@nox.session(name=\"mypy\", reuse_venv=True)\ndef mypy(session):\n    \"\"\"Run a mypy check of the lib.\"\"\"\n    session.install(\"mypy\")\n    test_files = session.posargs or [\"pytest_copie\"]\n    session.run(\"mypy\", *test_files)\n\n\n@nox.session(reuse_venv=True)\ndef stubgen(session):\n    \"\"\"Generate stub files for the lib but requires human attention before merge.\"\"\"\n    session.install(\"mypy\")\n    package = session.posargs or [\"pytest_copie\"]\n    session.run(\"stubgen\", \"-p\", package[0], \"-o\", \"stubs\", \"--include-private\")\n",
+        "pytest_copie/__init__.py": "\"\"\"The init file of the package.\"\"\"\n\n__version__ = \"0.1.5\"\n__author__ = \"Pierrick Rambaud\"\n__email__ = \"pierrick.rambaud49@gmail.com\"\n",
+        "pytest_copie/plugin.py": "\"\"\"A pytest plugin to build copier project from a template.\"\"\"\nfrom dataclasses import dataclass, field\nfrom pathlib import Path\nfrom shutil import rmtree\nfrom typing import Generator, Optional, Union\n\nimport pytest\nimport yaml\nfrom copier import run_copy\n\n\n@dataclass\nclass Result:\n    \"\"\"Holds the captured result of the copier project generation.\"\"\"\n\n    exception: Union[Exception, SystemExit, None] = None\n    \"The exception raised during the copier project generation.\"\n\n    exit_code: Union[str, int, None] = 0\n    \"The exit code of the copier project generation.\"\n\n    project_dir: Optional[Path] = None\n    \"The path to the generated project.\"\n\n    answers: dict = field(default_factory=dict)\n    \"The answers used to generate the project.\"\n\n    def __repr__(self) -> str:\n        \"\"\"Return a string representation of the result.\"\"\"\n        return f\"<Result {self.exception or self.project_dir}>\"\n\n\n@dataclass\nclass Copie:\n    \"\"\"Class to provide convenient access to the copier API.\"\"\"\n\n    default_template_dir: Path\n    \"The path to the default template to use to create the project.\"\n\n    test_dir: Path\n    \"The directory where the project will be created.\"\n\n    config_file: Path\n    \"The path to the copier config file.\"\n\n    counter: int = 0\n    \"A counter to keep track of the number of projects created.\"\n\n    def copy(\n        self, extra_answers: dict = {}, template_dir: Optional[Path] = None\n    ) -> Result:\n        \"\"\"Create a copier Project from the template and return the associated :py:class:`Result <pytest_copie.plugin.Result>` object.\n\n        Args:\n            extra_answers: extra answers to pass to the Copie object and overwrite the default ones\n            template_dir: the path to the template to use to create the project instead of the default \".\".\n\n        Returns:\n            the result of the copier project generation\n        \"\"\"\n        # set the template dir and the associated copier.yaml file\n        template_dir = template_dir or self.default_template_dir\n        files = template_dir.glob(\"copier.*\")\n        try:\n            copier_yaml = next(f for f in files if f.suffix in [\".yaml\", \".yml\"])\n        except StopIteration:\n            raise FileNotFoundError(\"No copier.yaml configuration file found.\")\n\n        # create a new output_dir in the test dir based on the counter value\n        (output_dir := self.test_dir / f\"copie{self.counter:03d}\").mkdir()\n        self.counter += 1\n\n        try:\n\n            # make sure the copiercopier project is using subdirectories\n            params = yaml.safe_load(copier_yaml.read_text())\n            if \"_subdirectory\" not in params:\n                raise ValueError(\n                    \"The plugin can only work for templates using subdirectories, \"\n                    '\"_subdirectory\" key is missing from copier.yaml'\n                )\n\n            worker = run_copy(\n                src_path=str(template_dir),\n                dst_path=str(output_dir),\n                unsafe=True,\n                defaults=True,\n                user_defaults=extra_answers,\n            )\n\n            # refresh project_dir with the generated one\n            # the project path will be the first child of the ouptut_dir\n            project_dir = Path(worker.dst_path)\n\n            # refresh answers with the generated ones and remove private stuff\n            answers = worker._answers_to_remember()\n            answers = {q: a for q, a in answers.items() if not q.startswith(\"_\")}\n\n            return Result(project_dir=project_dir, answers=answers)\n\n        except SystemExit as e:\n            return Result(exception=e, exit_code=e.code)\n        except Exception as e:\n            return Result(exception=e, exit_code=-1)\n\n\n@pytest.fixture\ndef _copier_config_file(tmp_path_factory) -> Path:\n    \"\"\"Return a temporary copier config file.\"\"\"\n    # create a user from the tmp_path_factory fixture\n    user_dir = tmp_path_factory.mktemp(\"user_dir\")\n\n    # create the different folders and files\n    (copier_dir := user_dir / \"copier\").mkdir()\n    (replay_dir := user_dir / \"copier_replay\").mkdir()\n\n    # set up the configuration parameters in a config file\n    config = {\"copier_dir\": str(copier_dir), \"replay_dir\": str(replay_dir)}\n    (config_file := user_dir / \"config\").write_text(yaml.dump(config))\n\n    return config_file\n\n\n@pytest.fixture\ndef copie(request, tmp_path: Path, _copier_config_file: Path) -> Generator:\n    \"\"\"Yield an instance of the :py:class:`Copie <pytest_copie.plugin.Copie>` helper class.\n\n    The class can then be used to generate a project from a template.\n\n    Args:\n        request: the pytest request object\n        tmp_path: the temporary directory\n        _copier_config_file: the temporary copier config file\n\n    Returns:\n        the object instance, ready to copy !\n    \"\"\"\n    # extract the template directory from the pytest command parameter\n    template_dir = Path(request.config.option.template)\n\n    # set up a test directory in the tmp folder\n    (test_dir := tmp_path / \"copie\").mkdir()\n\n    yield Copie(template_dir, test_dir, _copier_config_file)\n\n    # don't delete the files at the end of the test if requested\n    if not request.config.option.keep_copied_projects:\n        rmtree(test_dir, ignore_errors=True)\n\n\ndef pytest_addoption(parser):\n    \"\"\"Add option to the pytest command.\"\"\"\n    group = parser.getgroup(\"copie\")\n\n    group.addoption(\n        \"--template\",\n        action=\"store\",\n        default=\".\",\n        dest=\"template\",\n        help=\"specify the template to be rendered\",\n        type=str,\n    )\n\n    group.addoption(\n        \"--keep-copied-projects\",\n        action=\"store_true\",\n        default=False,\n        dest=\"keep_copied_projects\",\n        help=\"Keep projects directories generated with 'copie.copie()'.\",\n    )\n\n\ndef pytest_configure(config):\n    \"\"\"Force the template path to be absolute to protect ourselves from fixtures that changes path.\"\"\"\n    config.option.template = str(Path(config.option.template).resolve())\n",
+        "tests/__init__.py": "\"\"\"make test folder a package for coverage.\"\"\"\n",
+        "tests/check_warnings.py": "\"\"\"Check the warnings from doc builds.\"\"\"\n\nimport sys\nfrom pathlib import Path\n\n\ndef check_warnings(file: Path) -> int:\n    \"\"\"Check the list of warnings produced by the CI tests.\n\n    Raises errors if there are unexpected ones and/or if some are missing.\n\n    Args:\n        file: the path to the generated warning.txt file from\n            the CI build\n\n    Returns:\n        0 if the warnings are all there\n        1 if some warning are not registered or unexpected\n    \"\"\"\n    # print some log\n    print(\"\\n=== Sphinx Warnings test ===\\n\")\n\n    # find the file where all the known warnings are stored\n    warning_file = Path(__file__).parent / \"data\" / \"warning_list.txt\"\n\n    test_warnings = file.read_text().strip().split(\"\\n\")\n    ref_warnings = warning_file.read_text().strip().split(\"\\n\")\n\n    print(\n        f'Checking build warnings in file: \"{file}\" and comparing to expected '\n        f'warnings defined in \"{warning_file}\"\\n\\n'\n    )\n\n    # find all the missing warnings\n    missing_warnings = []\n    for wa in ref_warnings:\n        index = [i for i, twa in enumerate(test_warnings) if wa in twa]\n        if len(index) == 0:\n            missing_warnings += [wa]\n            print(f\"Warning was not raised: {wa}\")\n        else:\n            test_warnings.pop(index[0])\n\n    # the remaining one are unexpected\n    for twa in test_warnings:\n        print(f\"Unexpected warning: {twa}\")\n\n    # delete the tmp warnings file\n    file.unlink()\n\n    return len(missing_warnings) != 0 or len(test_warnings) != 0\n\n\nif __name__ == \"__main__\":\n\n    # cast the file to path and resolve to an absolute one\n    file = Path.cwd() / \"warnings.txt\"\n\n    # execute the test\n    sys.exit(check_warnings(file))\n",
+        "tests/conftest.py": "\"\"\"Pytest session configuration.\"\"\"\nfrom pathlib import Path\nfrom typing import Callable\n\nimport pytest\nimport yaml\n\n# plugin integrated to pytest to test pytest itself (in our case the copie plugin)\npytest_plugins = \"pytester\"\n\n\n@pytest.fixture\ndef copier_template(tmpdir) -> Path:\n    \"\"\"Create a default template for the copier project generation.\"\"\"\n    # set up the configuration parameters\n    template_config = {\n        \"repo_name\": {\"type\": \"str\", \"default\": \"foobar\"},\n        \"test_templated\": {\"type\": \"str\", \"default\": \"{{ repo_name }}\"},\n        \"test_value\": \"value\",\n        \"short_description\": {\n            \"type\": \"str\",\n            \"default\": \"Test Project\",\n        },\n        \"_subdirectory\": \"project\",\n    }\n\n    # content of a fake readme file\n    template_readme = [\n        r\"{{ repo_name }}\",\n        \"{% for _ in repo_name %}={% endfor %}\",\n        r\"{{ short_description }}\",\n        r\"This is a templated variable: {{ test_templated }}\",\n        r\"This is a non-default variable: {{ test_value }}\",\n    ]\n\n    # create all the folders and files\n    (template_dir := Path(tmpdir) / \"copie-template\").mkdir()\n    (template_dir / \"copier.yaml\").write_text(yaml.dump(template_config), \"utf-8\")\n    (repo_dir := template_dir / r\"project\").mkdir()\n    (repo_dir / \"{{repo_name}}.txt.jinja\").write_text(\"templated filename\", \"utf-8\")\n    (repo_dir / \"README.rst.jinja\").write_text(\"\\n\".join(template_readme), \"utf-8\")\n\n    return template_dir\n\n\n@pytest.fixture\ndef incomplete_copier_template(tmpdir) -> Path:\n    \"\"\"Create a template for the copier project generation without any subdirectories.\"\"\"\n    # set up the configuration parameters\n    template_config = {\"test\": \"test\"}\n\n    # create all the folders and files\n    (template_dir := Path(tmpdir) / \"copie-template\").mkdir()\n    (template_dir / \"copier.yaml\").write_text(yaml.dump(template_config), \"utf-8\")\n    (repo_dir := template_dir / r\"project\").mkdir()\n    (repo_dir / \"{{repo_name}}.txt.jinja\").write_text(\"templated filename\", \"utf-8\")\n\n    return template_dir\n\n\n@pytest.fixture(scope=\"session\")\ndef template_default_content() -> str:\n    \"\"\"The expected computed REAMDME.rst file.\"\"\"\n    return r\"\\n\".join(\n        [\n            \"foobar\",\n            \"======\",\n            \"Test Project\",\n            \"This is a templated variable: foobar\",\n            \"This is a non-default variable: value\",\n        ]\n    )\n\n\n@pytest.fixture(scope=\"session\")\ndef test_check() -> Callable:\n    \"\"\"Return a method to test valid copiage.\"\"\"\n\n    def _test_check(result, test_name):\n        result.stdout.re_match_lines([f\".*::{test_name} (?:✓|PASSED).*\"])\n\n    return _test_check\n",
+        "tests/test_copie.py": "\"\"\"Test the pytest_copie package.\"\"\"\n\n\ndef test_copie_fixture(testdir, test_check):\n    \"\"\"Make sure that pytest accepts the \"copie\" fixture.\"\"\"\n    # create a tmp pytest module\n    testdir.makepyfile(\n        \"\"\"\n        def test_valid_fixture(copie):\n            assert hasattr(copie, \"copy\")\n            assert callable(copie.copy)\n        \"\"\"\n    )\n\n    # run pytest with the following cmd args\n    result = testdir.runpytest(\"-v\")\n    test_check(result, \"test_valid_fixture\")\n    assert result.ret == 0\n\n\ndef test_copie_copy(testdir, copier_template, test_check, template_default_content):\n    \"\"\"Programmatically create a **Copier** template and use `copy` to create a project from it.\"\"\"\n    testdir.makepyfile(\n        \"\"\"\n        from pathlib import Path\n        def test_copie_project(copie):\n            result = copie.copy()\n\n            assert result.exit_code == 0\n            assert result.exception is None\n\n            assert result.project_dir.stem.startswith(\"copie\")\n            assert result.project_dir.is_dir()\n            assert str(result) == f\"<Result {result.project_dir}>\"\n            readme_file = result.project_dir / \"README.rst\"\n            assert readme_file.is_file()\n            assert readme_file.read_text() == \"%s\"\n        \"\"\"\n        % template_default_content\n    )\n\n    result = testdir.runpytest(\"-v\", f\"--template={copier_template}\")\n    test_check(result, \"test_copie_project\")\n    assert result.ret == 0\n\n\ndef test_copie_copy_without_subdirectory(\n    testdir, incomplete_copier_template, test_check\n):\n    \"\"\"Programmatically create a **Copier** template and use `copy` to create a project from it.\"\"\"\n    testdir.makepyfile(\n        \"\"\"\n        from pathlib import Path\n        def test_copie_project(copie):\n\n            result = copie.copy()\n\n            assert result.exit_code == -1\n            assert isinstance(result.exception, ValueError)\n        \"\"\"\n    )\n\n    result = testdir.runpytest(\"-v\", f\"--template={incomplete_copier_template}\")\n    test_check(result, \"test_copie_project\")\n    assert result.ret == 0\n\n\ndef test_copie_copy_with_extra(testdir, copier_template, test_check):\n    \"\"\"Programmatically create a **Copier** template and use `copy` to create a project from it.\"\"\"\n    testdir.makepyfile(\n        \"\"\"\n        from pathlib import Path\n        def test_copie_project(copie):\n            result = copie.copy(extra_answers={\"repo_name\": \"helloworld\"})\n            templated_file = result.project_dir / \"helloworld.txt\"\n            assert templated_file.is_file()\n\n        \"\"\"\n    )\n\n    result = testdir.runpytest(\"-v\", f\"--template={copier_template}\")\n    test_check(result, \"test_copie_project\")\n    assert result.ret == 0\n\n\ndef test_copie_with_template_kwarg(testdir, copier_template, test_check):\n    \"\"\"Check that copie accepts a template kwarg.\"\"\"\n    testdir.makepyfile(\n        \"\"\"\n        from pathlib import Path\n        def test_copie_project(copie):\n            result = copie.copy(\n                extra_answers={\"repo_name\": \"helloworld\"}, template_dir=Path(r\"%s\"),\n            )\n            assert result.exit_code == 0\n            assert result.exception is None\n            assert result.project_dir.stem.startswith(\"copie\")\n            assert result.project_dir.is_dir()\n\n            assert str(result) == f\"<Result {result.project_dir}>\"\n        \"\"\"\n        % copier_template\n    )\n\n    # run pytest without the template cli arg\n    result = testdir.runpytest(\"-v\")\n    test_check(result, \"test_copie_project\")\n    assert result.ret == 0\n\n\ndef test_copie_fixture_removes_directories(testdir, copier_template, test_check):\n    \"\"\"Check the copie fixture removes the test directories from one test to another.\"\"\"\n    testdir.makepyfile(\n        \"\"\"\n        from pathlib import Path\n\n        def test_create_dir(copie):\n            result = copie.copy()\n            globals().update(test_dir = result.project_dir.parent)\n            assert result.exception is None\n\n        def test_previous_dir_is_removed(copie):\n            assert test_dir.is_dir() is False\n        \"\"\"\n    )\n\n    result = testdir.runpytest(\"-v\", f\"--template={copier_template}\")\n    test_check(result, \"test_create_dir\")\n    test_check(result, \"test_previous_dir_is_removed\")\n    assert result.ret == 0\n\n\ndef test_copie_fixture_keeps_directories(testdir, copier_template, test_check):\n    \"\"\"Check the copie fixture keeps the test directories from one test to another.\"\"\"\n    testdir.makepyfile(\n        \"\"\"\n        from pathlib import Path\n\n        def test_create_dir(copie):\n            result = copie.copy()\n            globals().update(test_dir = result.project_dir.parent)\n            assert result.exception is None\n\n        def test_previous_dir_is_kept(copie):\n            assert test_dir.is_dir() is True\n    \"\"\"\n    )\n\n    result = testdir.runpytest(\n        \"-v\", f\"--template={copier_template}\", \"--keep-copied-projects\"\n    )\n    test_check(result, \"test_create_dir\")\n    test_check(result, \"test_previous_dir_is_kept\")\n    assert result.ret == 0\n\n\ndef test_copie_result_context(testdir, copier_template, test_check):\n    \"\"\"Check that the result holds the rendered answers.\"\"\"\n    testdir.makepyfile(\n        \"\"\"\n        def test_copie_project(copie):\n            my_answers = {'repo_name': 'foobar', \"short_description\": \"copie is awesome\"}\n            default_answers = {\"test_templated\": \"foobar\", \"test_value\": \"value\"}\n            result = copie.copy(extra_answers=my_answers)\n            assert result.project_dir.stem.startswith(\"copie\")\n            assert result.answers == {**my_answers, **default_answers}\n        \"\"\"\n    )\n\n    result = testdir.runpytest(\"-v\", f\"--template={copier_template}\")\n    test_check(result, \"test_copie_project\")\n    assert result.ret == 0\n\n\ndef test_cookies_group(testdir):\n    \"\"\"Check that pytest registered the --cookies-group option.\"\"\"\n    result = testdir.runpytest(\"--help\")\n    result.stdout.fnmatch_lines([\"copie:\", \"*--template=TEMPLATE*\"])\n\n\ndef test_config(testdir, test_check):\n    \"\"\"Check that pytest accepts the `copie` fixture.\"\"\"\n    # create a temporary pytest test module\n    testdir.makepyfile(\n        \"\"\"\n        import yaml\n\n        def test_user_dir(tmp_path_factory, _copier_config_file):\n            basetemp = tmp_path_factory.getbasetemp()\n            assert _copier_config_file.stem == \"config\"\n            user_dir = _copier_config_file.parent\n            assert user_dir.stem.startswith(\"user_dir\")\n            assert user_dir.parent == basetemp\n\n\n        def test_valid_copier_config(_copier_config_file):\n            with open(_copier_config_file) as f:\n                config = yaml.safe_load(f)\n            user_dir = _copier_config_file.parent\n            expected = {\n                \"copier_dir\": str(user_dir / \"copier\"),\n                \"replay_dir\": str(user_dir / \"copier_replay\"),\n            }\n            assert config == expected\n        \"\"\"\n    )\n\n    result = testdir.runpytest(\"-v\")\n    test_check(result, \"test_user_dir\")\n    test_check(result, \"test_valid_copier_config\")\n    assert result.ret == 0\n"
+      }
+    },
+    "head": {
+      "files": {
+        "demo_template/tests/test_custom_template_fixture.py": "\"\"\"Demo example of how to use pytest-copie with a custom template fixture.\"\"\"\nfrom pathlib import Path\n\nimport pytest\nimport yaml\n\n\n@pytest.fixture\ndef custom_template(tmp_path) -> Path:\n    \"\"\"Generate a custom copier template to use as a pytest fixture.\"\"\"\n    # Create custom copier template directory and copier.yaml file\n    (template := tmp_path / \"copier-template\").mkdir()\n    questions = {\"custom_name\": {\"type\": \"str\", \"default\": \"my_default_name\"}}\n    (template / \"copier.yaml\").write_text(yaml.dump(questions))\n    # Create custom subdirectory\n    (repo_dir := template / \"custom_template\").mkdir()\n    (template / \"copier.yaml\").write_text(\n        yaml.dump({\"_subdirectory\": \"custom_template\"})\n    )\n    # Create custom template text files\n    (repo_dir / \"README.rst.jinja\").write_text(\"{{custom_name}}\\n\")\n\n    return template\n\n\ndef test_copie_custom_project(copie, custom_template):\n    \"\"\"Test custom copier template fixture using pytest-copie.\"\"\"\n    result = copie.copy(\n        template_dir=custom_template, extra_answers={\"custom_name\": \"tutu\"}\n    )\n\n    assert result.project_dir.is_dir()\n    with open(result.project_dir / \"README.rst\") as f:\n        assert f.readline() == \"tutu\\n\"\n",
+        "demo_template/tests/test_template.py": "\"\"\"Demo example of how to test a copier template with pytest-copie.\"\"\"\nfrom pathlib import Path\n\n\ndef test_template(copie):\n    \"\"\"Test the demo copier template using pytest-copie.\"\"\"\n    # This demo copier template is a subdirectory of the main repository\n    # so we have to specify the location for pytest.\n    # Users who have `copier.yaml` at the top level of their repository\n    # can delete the template_dir keyword argument here.\n    demo_template_dir = Path(__file__).parent.parent\n\n    result = copie.copy(template_dir=demo_template_dir)\n\n    assert result.exit_code == 0\n    assert result.exception is None\n    assert result.project_dir.is_dir()\n    with open(result.project_dir / \"README.rst\") as f:\n        assert f.readline() == \"foobar\\n\"\n\n\ndef test_template_with_extra_answers(copie):\n    \"\"\"Test the demo copier template with extra answers using pytest-copie.\"\"\"\n    # This demo copier template is a subdirectory of the main repository\n    # so we have to specify the location for pytest.\n    # Users who have `copier.yaml` at the top level of their repository\n    # can delete the template_dir keyword argument here.\n    demo_template_dir = Path(__file__).parent.parent\n\n    result = copie.copy(\n        extra_answers={\"name\": \"helloworld\"}, template_dir=demo_template_dir\n    )\n\n    assert result.exit_code == 0\n    assert result.exception is None\n    assert result.project_dir.is_dir()\n    with open(result.project_dir / \"README.rst\") as f:\n        assert f.readline() == \"helloworld\\n\"\n",
+        "docs/conf.py": "\"\"\"Configuration file for the Sphinx documentation builder.\n\nThis file only contains a selection of the most common options. For a full\nlist see the documentation:\nhttps://www.sphinx-doc.org/en/master/usage/configuration.html\n\"\"\"\n\n# -- Path setup ----------------------------------------------------------------\nfrom datetime import datetime\n\n# -- Project information -------------------------------------------------------\nproject = \"pytest-copie\"\nauthor = \"Pierrick Rambaud\"\ncopyright = f\"2020-{datetime.now().year}, {author}\"\nrelease = \"0.1.5\"\n\n# -- General configuration -----------------------------------------------------\nextensions = [\n    \"sphinx_copybutton\",\n    \"sphinx.ext.napoleon\",\n    \"sphinx.ext.viewcode\",\n    \"sphinx_immaterial\",\n    \"autoapi.extension\",\n    \"sphinxemoji.sphinxemoji\",\n]\nexclude_patterns = [\"**.ipynb_checkpoints\"]\ntemplates_path = [\"_template\"]\n\n# -- Options for HTML output ---------------------------------------------------\nhtml_theme = \"sphinx_immaterial\"\nhtml_title = \"pytest-copie\"\nhtml_static_path = [\"_static\"]\nhtml_theme_options = {\n    \"toc_title_is_page_title\": True,\n    \"icon\": {\n        \"repo\": \"fontawesome/brands/github\",\n        \"edit\": \"material/file-edit-outline\",\n    },\n    \"social\": [\n        {\n            \"icon\": \"fontawesome/brands/github\",\n            \"link\": \"https://github.com/12rambau/pytest-copie\",\n            \"name\": \"Source on github.com\",\n        },\n        {\n            \"icon\": \"fontawesome/brands/python\",\n            \"link\": \"https://pypi.org/project/pytest-copie/\",\n        },\n    ],\n    \"site_url\": \"https://pytest-copie.readthedocs.io/\",\n    \"repo_url\": \"https://github.com/12rambau/pytest-copie/\",\n    \"edit_uri\": \"blob/main/docs\",\n    \"palette\": [\n        {\n            \"media\": \"(prefers-color-scheme: light)\",\n            \"scheme\": \"default\",\n            \"primary\": \"deep-orange\",\n            \"accent\": \"amber\",\n            \"toggle\": {\n                \"icon\": \"material/weather-sunny\",\n                \"name\": \"Switch to dark mode\",\n            },\n        },\n        {\n            \"media\": \"(prefers-color-scheme: dark)\",\n            \"scheme\": \"slate\",\n            \"primary\": \"amber\",\n            \"accent\": \"orange\",\n            \"toggle\": {\n                \"icon\": \"material/weather-night\",\n                \"name\": \"Switch to light mode\",\n            },\n        },\n    ],\n    \"globaltoc_collapse\": False,\n}\nhtml_css_files = [\"custom.css\"]\n\n# -- Options for autosummary/autodoc output ------------------------------------\nautodoc_typehints = \"description\"\nautoapi_dirs = [\"../pytest_copie\"]\nautoapi_python_class_content = \"init\"\nautoapi_member_order = \"groupwise\"\nautoapi_options = [\n    \"members\",\n    \"undoc-members\",\n    \"show-inheritance\",\n    \"show-module-summary\",\n]\n",
+        "noxfile.py": "\"\"\"All the process that can be run using nox.\n\nThe nox run are build in isolated environment that will be stored in .nox. to force the venv update, remove the .nox/xxx folder.\n\"\"\"\n\nimport nox\n\nnox.options.sessions = [\"lint\", \"test\", \"docs\", \"mypy\"]\n\n\n@nox.session(reuse_venv=True)\ndef lint(session):\n    \"\"\"Apply the pre-commits.\"\"\"\n    session.install(\"pre-commit\")\n    session.run(\"pre-commit\", \"run\", \"--all-files\", *session.posargs)\n\n\n@nox.session(reuse_venv=True)\ndef test(session):\n    \"\"\"Run all the test using the environment variable of the running machine.\"\"\"\n    session.install(\".[test]\")\n    test_files = session.posargs or [\"tests\", \"demo_template\"]\n    session.run(\"coverage\", \"run\", \"-m\", \"pytest\", \"--color=yes\", *test_files)\n    session.run(\"coverage\", \"xml\")\n\n\n@nox.session(reuse_venv=True, name=\"dead-fixtures\")\ndef dead_fixtures(session):\n    \"\"\"Check for dead fixtures within the tests.\"\"\"\n    session.install(\".[test]\")\n    session.run(\"pytest\", \"--dead-fixtures\")\n\n\n@nox.session(reuse_venv=True)\ndef docs(session):\n    \"\"\"Build the documentation.\"\"\"\n    build = session.posargs.pop() if session.posargs else \"html\"\n    session.install(\".[doc]\")\n    dst, warn = f\"docs/_build/{build}\", \"warnings.txt\"\n    session.run(\"sphinx-build\", \"-v\", \"-b\", build, \"docs\", dst, \"-w\", warn)\n    session.run(\"python\", \"tests/check_warnings.py\")\n\n\n@nox.session(name=\"mypy\", reuse_venv=True)\ndef mypy(session):\n    \"\"\"Run a mypy check of the lib.\"\"\"\n    session.install(\"mypy\")\n    test_files = session.posargs or [\"pytest_copie\"]\n    session.run(\"mypy\", *test_files)\n\n\n@nox.session(reuse_venv=True)\ndef stubgen(session):\n    \"\"\"Generate stub files for the lib but requires human attention before merge.\"\"\"\n    session.install(\"mypy\")\n    package = session.posargs or [\"pytest_copie\"]\n    session.run(\"stubgen\", \"-p\", package[0], \"-o\", \"stubs\", \"--include-private\")\n",
+        "pytest_copie/__init__.py": "\"\"\"The init file of the package.\"\"\"\n\n__version__ = \"0.1.5\"\n__author__ = \"Pierrick Rambaud\"\n__email__ = \"pierrick.rambaud49@gmail.com\"\n",
+        "pytest_copie/plugin.py": "\"\"\"A pytest plugin to build copier project from a template.\"\"\"\nfrom dataclasses import dataclass, field\nfrom pathlib import Path\nfrom shutil import rmtree\nfrom typing import Generator, Optional, Union\n\nimport pytest\nimport yaml\nfrom copier import run_copy\n\n\n@dataclass\nclass Result:\n    \"\"\"Holds the captured result of the copier project generation.\"\"\"\n\n    exception: Union[Exception, SystemExit, None] = None\n    \"The exception raised during the copier project generation.\"\n\n    exit_code: Union[str, int, None] = 0\n    \"The exit code of the copier project generation.\"\n\n    project_dir: Optional[Path] = None\n    \"The path to the generated project.\"\n\n    answers: dict = field(default_factory=dict)\n    \"The answers used to generate the project.\"\n\n    def __repr__(self) -> str:\n        \"\"\"Return a string representation of the result.\"\"\"\n        return f\"<Result {self.exception or self.project_dir}>\"\n\n\n@dataclass\nclass Copie:\n    \"\"\"Class to provide convenient access to the copier API.\"\"\"\n\n    default_template_dir: Path\n    \"The path to the default template to use to create the project.\"\n\n    test_dir: Path\n    \"The directory where the project will be created.\"\n\n    config_file: Path\n    \"The path to the copier config file.\"\n\n    counter: int = 0\n    \"A counter to keep track of the number of projects created.\"\n\n    def copy(\n        self, extra_answers: dict = {}, template_dir: Optional[Path] = None\n    ) -> Result:\n        \"\"\"Create a copier Project from the template and return the associated :py:class:`Result <pytest_copie.plugin.Result>` object.\n\n        Args:\n            extra_answers: extra answers to pass to the Copie object and overwrite the default ones\n            template_dir: the path to the template to use to create the project instead of the default \".\".\n\n        Returns:\n            the result of the copier project generation\n        \"\"\"\n        # set the template dir and the associated copier.yaml file\n        template_dir = template_dir or self.default_template_dir\n        files = template_dir.glob(\"copier.*\")\n        try:\n            copier_yaml = next(f for f in files if f.suffix in [\".yaml\", \".yml\"])\n        except StopIteration:\n            raise FileNotFoundError(\"No copier.yaml configuration file found.\")\n\n        # create a new output_dir in the test dir based on the counter value\n        (output_dir := self.test_dir / f\"copie{self.counter:03d}\").mkdir()\n        self.counter += 1\n\n        try:\n\n            # make sure the copiercopier project is using subdirectories\n            params = yaml.safe_load(copier_yaml.read_text())\n            if \"_subdirectory\" not in params:\n                raise ValueError(\n                    \"The plugin can only work for templates using subdirectories, \"\n                    '\"_subdirectory\" key is missing from copier.yaml'\n                )\n\n            worker = run_copy(\n                src_path=str(template_dir),\n                dst_path=str(output_dir),\n                unsafe=True,\n                defaults=True,\n                user_defaults=extra_answers,\n                vcs_ref=\"HEAD\",\n            )\n\n            # refresh project_dir with the generated one\n            # the project path will be the first child of the ouptut_dir\n            project_dir = Path(worker.dst_path)\n\n            # refresh answers with the generated ones and remove private stuff\n            answers = worker._answers_to_remember()\n            answers = {q: a for q, a in answers.items() if not q.startswith(\"_\")}\n\n            return Result(project_dir=project_dir, answers=answers)\n\n        except SystemExit as e:\n            return Result(exception=e, exit_code=e.code)\n        except Exception as e:\n            return Result(exception=e, exit_code=-1)\n\n\n@pytest.fixture\ndef _copier_config_file(tmp_path_factory) -> Path:\n    \"\"\"Return a temporary copier config file.\"\"\"\n    # create a user from the tmp_path_factory fixture\n    user_dir = tmp_path_factory.mktemp(\"user_dir\")\n\n    # create the different folders and files\n    (copier_dir := user_dir / \"copier\").mkdir()\n    (replay_dir := user_dir / \"copier_replay\").mkdir()\n\n    # set up the configuration parameters in a config file\n    config = {\"copier_dir\": str(copier_dir), \"replay_dir\": str(replay_dir)}\n    (config_file := user_dir / \"config\").write_text(yaml.dump(config))\n\n    return config_file\n\n\n@pytest.fixture\ndef copie(request, tmp_path: Path, _copier_config_file: Path) -> Generator:\n    \"\"\"Yield an instance of the :py:class:`Copie <pytest_copie.plugin.Copie>` helper class.\n\n    The class can then be used to generate a project from a template.\n\n    Args:\n        request: the pytest request object\n        tmp_path: the temporary directory\n        _copier_config_file: the temporary copier config file\n\n    Returns:\n        the object instance, ready to copy !\n    \"\"\"\n    # extract the template directory from the pytest command parameter\n    template_dir = Path(request.config.option.template)\n\n    # set up a test directory in the tmp folder\n    (test_dir := tmp_path / \"copie\").mkdir()\n\n    yield Copie(template_dir, test_dir, _copier_config_file)\n\n    # don't delete the files at the end of the test if requested\n    if not request.config.option.keep_copied_projects:\n        rmtree(test_dir, ignore_errors=True)\n\n\ndef pytest_addoption(parser):\n    \"\"\"Add option to the pytest command.\"\"\"\n    group = parser.getgroup(\"copie\")\n\n    group.addoption(\n        \"--template\",\n        action=\"store\",\n        default=\".\",\n        dest=\"template\",\n        help=\"specify the template to be rendered\",\n        type=str,\n    )\n\n    group.addoption(\n        \"--keep-copied-projects\",\n        action=\"store_true\",\n        default=False,\n        dest=\"keep_copied_projects\",\n        help=\"Keep projects directories generated with 'copie.copie()'.\",\n    )\n\n\ndef pytest_configure(config):\n    \"\"\"Force the template path to be absolute to protect ourselves from fixtures that changes path.\"\"\"\n    config.option.template = str(Path(config.option.template).resolve())\n",
+        "tests/__init__.py": "\"\"\"make test folder a package for coverage.\"\"\"\n",
+        "tests/check_warnings.py": "\"\"\"Check the warnings from doc builds.\"\"\"\n\nimport sys\nfrom pathlib import Path\n\n\ndef check_warnings(file: Path) -> int:\n    \"\"\"Check the list of warnings produced by the CI tests.\n\n    Raises errors if there are unexpected ones and/or if some are missing.\n\n    Args:\n        file: the path to the generated warning.txt file from\n            the CI build\n\n    Returns:\n        0 if the warnings are all there\n        1 if some warning are not registered or unexpected\n    \"\"\"\n    # print some log\n    print(\"\\n=== Sphinx Warnings test ===\\n\")\n\n    # find the file where all the known warnings are stored\n    warning_file = Path(__file__).parent / \"data\" / \"warning_list.txt\"\n\n    test_warnings = file.read_text().strip().split(\"\\n\")\n    ref_warnings = warning_file.read_text().strip().split(\"\\n\")\n\n    print(\n        f'Checking build warnings in file: \"{file}\" and comparing to expected '\n        f'warnings defined in \"{warning_file}\"\\n\\n'\n    )\n\n    # find all the missing warnings\n    missing_warnings = []\n    for wa in ref_warnings:\n        index = [i for i, twa in enumerate(test_warnings) if wa in twa]\n        if len(index) == 0:\n            missing_warnings += [wa]\n            print(f\"Warning was not raised: {wa}\")\n        else:\n            test_warnings.pop(index[0])\n\n    # the remaining one are unexpected\n    for twa in test_warnings:\n        print(f\"Unexpected warning: {twa}\")\n\n    # delete the tmp warnings file\n    file.unlink()\n\n    return len(missing_warnings) != 0 or len(test_warnings) != 0\n\n\nif __name__ == \"__main__\":\n\n    # cast the file to path and resolve to an absolute one\n    file = Path.cwd() / \"warnings.txt\"\n\n    # execute the test\n    sys.exit(check_warnings(file))\n",
+        "tests/conftest.py": "\"\"\"Pytest session configuration.\"\"\"\nfrom pathlib import Path\nfrom typing import Callable\n\nimport pytest\nimport yaml\n\n# plugin integrated to pytest to test pytest itself (in our case the copie plugin)\npytest_plugins = \"pytester\"\n\n\n@pytest.fixture\ndef copier_template(tmpdir) -> Path:\n    \"\"\"Create a default template for the copier project generation.\"\"\"\n    # set up the configuration parameters\n    template_config = {\n        \"repo_name\": {\"type\": \"str\", \"default\": \"foobar\"},\n        \"test_templated\": {\"type\": \"str\", \"default\": \"{{ repo_name }}\"},\n        \"test_value\": \"value\",\n        \"short_description\": {\n            \"type\": \"str\",\n            \"default\": \"Test Project\",\n        },\n        \"_subdirectory\": \"project\",\n    }\n\n    # content of a fake readme file\n    template_readme = [\n        r\"{{ repo_name }}\",\n        \"{% for _ in repo_name %}={% endfor %}\",\n        r\"{{ short_description }}\",\n        r\"This is a templated variable: {{ test_templated }}\",\n        r\"This is a non-default variable: {{ test_value }}\",\n    ]\n\n    # create all the folders and files\n    (template_dir := Path(tmpdir) / \"copie-template\").mkdir()\n    (template_dir / \"copier.yaml\").write_text(yaml.dump(template_config), \"utf-8\")\n    (repo_dir := template_dir / r\"project\").mkdir()\n    (repo_dir / \"{{repo_name}}.txt.jinja\").write_text(\"templated filename\", \"utf-8\")\n    (repo_dir / \"README.rst.jinja\").write_text(\"\\n\".join(template_readme), \"utf-8\")\n\n    return template_dir\n\n\n@pytest.fixture\ndef incomplete_copier_template(tmpdir) -> Path:\n    \"\"\"Create a template for the copier project generation without any subdirectories.\"\"\"\n    # set up the configuration parameters\n    template_config = {\"test\": \"test\"}\n\n    # create all the folders and files\n    (template_dir := Path(tmpdir) / \"copie-template\").mkdir()\n    (template_dir / \"copier.yaml\").write_text(yaml.dump(template_config), \"utf-8\")\n    (repo_dir := template_dir / r\"project\").mkdir()\n    (repo_dir / \"{{repo_name}}.txt.jinja\").write_text(\"templated filename\", \"utf-8\")\n\n    return template_dir\n\n\n@pytest.fixture(scope=\"session\")\ndef template_default_content() -> str:\n    \"\"\"The expected computed REAMDME.rst file.\"\"\"\n    return r\"\\n\".join(\n        [\n            \"foobar\",\n            \"======\",\n            \"Test Project\",\n            \"This is a templated variable: foobar\",\n            \"This is a non-default variable: value\",\n        ]\n    )\n\n\n@pytest.fixture(scope=\"session\")\ndef test_check() -> Callable:\n    \"\"\"Return a method to test valid copiage.\"\"\"\n\n    def _test_check(result, test_name):\n        result.stdout.re_match_lines([f\".*::{test_name} (?:✓|PASSED).*\"])\n\n    return _test_check\n",
+        "tests/test_copie.py": "\"\"\"Test the pytest_copie package.\"\"\"\n\n\ndef test_copie_fixture(testdir, test_check):\n    \"\"\"Make sure that pytest accepts the \"copie\" fixture.\"\"\"\n    # create a tmp pytest module\n    testdir.makepyfile(\n        \"\"\"\n        def test_valid_fixture(copie):\n            assert hasattr(copie, \"copy\")\n            assert callable(copie.copy)\n        \"\"\"\n    )\n\n    # run pytest with the following cmd args\n    result = testdir.runpytest(\"-v\")\n    test_check(result, \"test_valid_fixture\")\n    assert result.ret == 0\n\n\ndef test_copie_copy(testdir, copier_template, test_check, template_default_content):\n    \"\"\"Programmatically create a **Copier** template and use `copy` to create a project from it.\"\"\"\n    testdir.makepyfile(\n        \"\"\"\n        from pathlib import Path\n        def test_copie_project(copie):\n            result = copie.copy()\n\n            assert result.exit_code == 0\n            assert result.exception is None\n\n            assert result.project_dir.stem.startswith(\"copie\")\n            assert result.project_dir.is_dir()\n            assert str(result) == f\"<Result {result.project_dir}>\"\n            readme_file = result.project_dir / \"README.rst\"\n            assert readme_file.is_file()\n            assert readme_file.read_text() == \"%s\"\n        \"\"\"\n        % template_default_content\n    )\n\n    result = testdir.runpytest(\"-v\", f\"--template={copier_template}\")\n    test_check(result, \"test_copie_project\")\n    assert result.ret == 0\n\n\ndef test_copie_copy_without_subdirectory(\n    testdir, incomplete_copier_template, test_check\n):\n    \"\"\"Programmatically create a **Copier** template and use `copy` to create a project from it.\"\"\"\n    testdir.makepyfile(\n        \"\"\"\n        from pathlib import Path\n        def test_copie_project(copie):\n\n            result = copie.copy()\n\n            assert result.exit_code == -1\n            assert isinstance(result.exception, ValueError)\n        \"\"\"\n    )\n\n    result = testdir.runpytest(\"-v\", f\"--template={incomplete_copier_template}\")\n    test_check(result, \"test_copie_project\")\n    assert result.ret == 0\n\n\ndef test_copie_copy_with_extra(testdir, copier_template, test_check):\n    \"\"\"Programmatically create a **Copier** template and use `copy` to create a project from it.\"\"\"\n    testdir.makepyfile(\n        \"\"\"\n        from pathlib import Path\n        def test_copie_project(copie):\n            result = copie.copy(extra_answers={\"repo_name\": \"helloworld\"})\n            templated_file = result.project_dir / \"helloworld.txt\"\n            assert templated_file.is_file()\n\n        \"\"\"\n    )\n\n    result = testdir.runpytest(\"-v\", f\"--template={copier_template}\")\n    test_check(result, \"test_copie_project\")\n    assert result.ret == 0\n\n\ndef test_copie_with_template_kwarg(testdir, copier_template, test_check):\n    \"\"\"Check that copie accepts a template kwarg.\"\"\"\n    testdir.makepyfile(\n        \"\"\"\n        from pathlib import Path\n        def test_copie_project(copie):\n            result = copie.copy(\n                extra_answers={\"repo_name\": \"helloworld\"}, template_dir=Path(r\"%s\"),\n            )\n            assert result.exit_code == 0\n            assert result.exception is None\n            assert result.project_dir.stem.startswith(\"copie\")\n            assert result.project_dir.is_dir()\n\n            assert str(result) == f\"<Result {result.project_dir}>\"\n        \"\"\"\n        % copier_template\n    )\n\n    # run pytest without the template cli arg\n    result = testdir.runpytest(\"-v\")\n    test_check(result, \"test_copie_project\")\n    assert result.ret == 0\n\n\ndef test_copie_fixture_removes_directories(testdir, copier_template, test_check):\n    \"\"\"Check the copie fixture removes the test directories from one test to another.\"\"\"\n    testdir.makepyfile(\n        \"\"\"\n        from pathlib import Path\n\n        def test_create_dir(copie):\n            result = copie.copy()\n            globals().update(test_dir = result.project_dir.parent)\n            assert result.exception is None\n\n        def test_previous_dir_is_removed(copie):\n            assert test_dir.is_dir() is False\n        \"\"\"\n    )\n\n    result = testdir.runpytest(\"-v\", f\"--template={copier_template}\")\n    test_check(result, \"test_create_dir\")\n    test_check(result, \"test_previous_dir_is_removed\")\n    assert result.ret == 0\n\n\ndef test_copie_fixture_keeps_directories(testdir, copier_template, test_check):\n    \"\"\"Check the copie fixture keeps the test directories from one test to another.\"\"\"\n    testdir.makepyfile(\n        \"\"\"\n        from pathlib import Path\n\n        def test_create_dir(copie):\n            result = copie.copy()\n            globals().update(test_dir = result.project_dir.parent)\n            assert result.exception is None\n\n        def test_previous_dir_is_kept(copie):\n            assert test_dir.is_dir() is True\n    \"\"\"\n    )\n\n    result = testdir.runpytest(\n        \"-v\", f\"--template={copier_template}\", \"--keep-copied-projects\"\n    )\n    test_check(result, \"test_create_dir\")\n    test_check(result, \"test_previous_dir_is_kept\")\n    assert result.ret == 0\n\n\ndef test_copie_result_context(testdir, copier_template, test_check):\n    \"\"\"Check that the result holds the rendered answers.\"\"\"\n    testdir.makepyfile(\n        \"\"\"\n        def test_copie_project(copie):\n            my_answers = {'repo_name': 'foobar', \"short_description\": \"copie is awesome\"}\n            default_answers = {\"test_templated\": \"foobar\", \"test_value\": \"value\"}\n            result = copie.copy(extra_answers=my_answers)\n            assert result.project_dir.stem.startswith(\"copie\")\n            assert result.answers == {**my_answers, **default_answers}\n        \"\"\"\n    )\n\n    result = testdir.runpytest(\"-v\", f\"--template={copier_template}\")\n    test_check(result, \"test_copie_project\")\n    assert result.ret == 0\n\n\ndef test_cookies_group(testdir):\n    \"\"\"Check that pytest registered the --cookies-group option.\"\"\"\n    result = testdir.runpytest(\"--help\")\n    result.stdout.fnmatch_lines([\"copie:\", \"*--template=TEMPLATE*\"])\n\n\ndef test_config(testdir, test_check):\n    \"\"\"Check that pytest accepts the `copie` fixture.\"\"\"\n    # create a temporary pytest test module\n    testdir.makepyfile(\n        \"\"\"\n        import yaml\n\n        def test_user_dir(tmp_path_factory, _copier_config_file):\n            basetemp = tmp_path_factory.getbasetemp()\n            assert _copier_config_file.stem == \"config\"\n            user_dir = _copier_config_file.parent\n            assert user_dir.stem.startswith(\"user_dir\")\n            assert user_dir.parent == basetemp\n\n\n        def test_valid_copier_config(_copier_config_file):\n            with open(_copier_config_file) as f:\n                config = yaml.safe_load(f)\n            user_dir = _copier_config_file.parent\n            expected = {\n                \"copier_dir\": str(user_dir / \"copier\"),\n                \"replay_dir\": str(user_dir / \"copier_replay\"),\n            }\n            assert config == expected\n        \"\"\"\n    )\n\n    result = testdir.runpytest(\"-v\")\n    test_check(result, \"test_user_dir\")\n    test_check(result, \"test_valid_copier_config\")\n    assert result.ret == 0\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "12rambau/pytest-copie",
+  "repository_url": "https://github.com/12rambau/pytest-copie",
+  "review_data": {
+    "base": {
+      "demo_template/copier.yaml": "name:\n  type: str\n  default: foobar\nshort_description:\n  type: str\n  default: Test Project\n_subdirectory: template\n",
+      "pyproject.toml": "[build-system]\nrequires = [\"hatchling\"]\nbuild-backend = \"hatchling.build\"\n\n[project]\nname = \"pytest-copie\"\nversion = \"0.1.5\"\ndescription = \"The pytest plugin for your copier templates 📒\"\nkeywords = [\n  \"Python\",\n  \"pytest\",\n  \"pytest-plugin\",\n  \"copier\"\n]\nclassifiers = [\n    \"Development Status :: 3 - Alpha\",\n    \"Intended Audience :: Developers\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Programming Language :: Python :: 3.8\",\n    \"Programming Language :: Python :: 3.9\",\n    \"Programming Language :: Python :: 3.10\",\n    \"Programming Language :: Python :: 3.11\",\n]\nrequires-python = \">=3.8\"\ndependencies = [\n  \"deprecated>=1.2.14\",\n  \"copier\",\n  \"pytest\",\n]\n\n[[project.authors]]\nname = \"Pierrick Rambaud\"\nemail = \"pierrick.rambaud49@gmail.com\"\n\n[project.license]\ntext = \"MIT\"\n\n[project.readme]\nfile = \"README.rst\"\ncontent-type = \"text/x-rst\"\n\n[project.urls]\nHomepage = \"https://github.com/12rambau/pytest-copie\"\n\n[project.entry-points.\"pytest11\"]\ncopie = \"pytest_copie.plugin\"\n\n[project.optional-dependencies]\ntest = [\n  \"pytest\",\n  \"pytest-sugar\",\n  \"pytest-deadfixtures\",\n  \"coverage\",\n]\ndoc = [\n  \"sphinx>=6.2.1\",\n  \"sphinx-immaterial\",\n  \"sphinx-copybutton\",\n  \"sphinx-autoapi\",\n  \"sphinxemoji\",\n]\n\n[tool.hatch.build.targets.wheel]\nonly-include = [\"pytest_copie\"]\n\n[tool.hatch.envs.default]\ndependencies = [\n  \"pre-commit\",\n  \"commitizen\",\n  \"nox\"\n]\npost-install-commands = [\"pre-commit install\"]\n\n[tool.commitizen]\ntag_format = \"v$major.$minor.$patch$prerelease\"\nupdate_changelog_on_bump = false\nversion = \"0.1.5\"\nversion_files = [\n    \"pyproject.toml:version\",\n    \"pytest_copie/__init__.py:__version__\",\n    \"docs/conf.py:release\",\n]\n\n[tool.pytest.ini_options]\ntestpaths = [\"tests\", \"demo_template\"]\n\n[tool.ruff]\nignore-init-module-imports = true\nfix = true\nselect = [\"E\", \"F\", \"W\", \"I\", \"D\", \"RUF\"]\nignore = [\n  \"E501\",  # line too long | Black take care of it\n  \"D212\",  # Multi-line docstring | We use D213\n]\n\n[tool.ruff.flake8-quotes]\ndocstring-quotes = \"double\"\n\n[tool.ruff.pydocstyle]\nconvention = \"google\"\n\n[tool.coverage.run]\nsource = [\"pytest_copie\"]\n\n[tool.doc8]\nignore = [\"D001\"] # we follow a 1 line = 1 paragraph style\n\n[tool.mypy]\nscripts_are_modules = true\nignore_missing_imports = true\ninstall_types = true\nnon_interactive = true\nwarn_redundant_casts = true\n\n[tool.licensecheck]\nusing = \"PEP631\"\n\n[tool.codespell]\nignore-words-list = \"copie\"\n"
+    },
+    "head": {
+      "demo_template/copier.yaml": "name:\n  type: str\n  default: foobar\nshort_description:\n  type: str\n  default: Test Project\n_subdirectory: template\n",
+      "pyproject.toml": "[build-system]\nrequires = [\"hatchling\"]\nbuild-backend = \"hatchling.build\"\n\n[project]\nname = \"pytest-copie\"\nversion = \"0.1.5\"\ndescription = \"The pytest plugin for your copier templates 📒\"\nkeywords = [\n  \"Python\",\n  \"pytest\",\n  \"pytest-plugin\",\n  \"copier\"\n]\nclassifiers = [\n    \"Development Status :: 3 - Alpha\",\n    \"Intended Audience :: Developers\",\n    \"License :: OSI Approved :: MIT License\",\n    \"Programming Language :: Python :: 3.8\",\n    \"Programming Language :: Python :: 3.9\",\n    \"Programming Language :: Python :: 3.10\",\n    \"Programming Language :: Python :: 3.11\",\n]\nrequires-python = \">=3.8\"\ndependencies = [\n  \"deprecated>=1.2.14\",\n  \"copier\",\n  \"pytest\",\n]\n\n[[project.authors]]\nname = \"Pierrick Rambaud\"\nemail = \"pierrick.rambaud49@gmail.com\"\n\n[project.license]\ntext = \"MIT\"\n\n[project.readme]\nfile = \"README.rst\"\ncontent-type = \"text/x-rst\"\n\n[project.urls]\nHomepage = \"https://github.com/12rambau/pytest-copie\"\n\n[project.entry-points.\"pytest11\"]\ncopie = \"pytest_copie.plugin\"\n\n[project.optional-dependencies]\ntest = [\n  \"pytest\",\n  \"pytest-sugar\",\n  \"pytest-deadfixtures\",\n  \"coverage\",\n]\ndoc = [\n  \"sphinx>=6.2.1\",\n  \"sphinx-immaterial\",\n  \"sphinx-copybutton\",\n  \"sphinx-autoapi\",\n  \"sphinxemoji\",\n]\n\n[tool.hatch.build.targets.wheel]\nonly-include = [\"pytest_copie\"]\n\n[tool.hatch.envs.default]\ndependencies = [\n  \"pre-commit\",\n  \"commitizen\",\n  \"nox\"\n]\npost-install-commands = [\"pre-commit install\"]\n\n[tool.commitizen]\ntag_format = \"v$major.$minor.$patch$prerelease\"\nupdate_changelog_on_bump = false\nversion = \"0.1.5\"\nversion_files = [\n    \"pyproject.toml:version\",\n    \"pytest_copie/__init__.py:__version__\",\n    \"docs/conf.py:release\",\n]\n\n[tool.pytest.ini_options]\ntestpaths = [\"tests\", \"demo_template\"]\n\n[tool.ruff]\nignore-init-module-imports = true\nfix = true\nselect = [\"E\", \"F\", \"W\", \"I\", \"D\", \"RUF\"]\nignore = [\n  \"E501\",  # line too long | Black take care of it\n  \"D212\",  # Multi-line docstring | We use D213\n]\n\n[tool.ruff.flake8-quotes]\ndocstring-quotes = \"double\"\n\n[tool.ruff.pydocstyle]\nconvention = \"google\"\n\n[tool.coverage.run]\nsource = [\"pytest_copie\"]\n\n[tool.doc8]\nignore = [\"D001\"] # we follow a 1 line = 1 paragraph style\n\n[tool.mypy]\nscripts_are_modules = true\nignore_missing_imports = true\ninstall_types = true\nnon_interactive = true\nwarn_redundant_casts = true\n\n[tool.licensecheck]\nusing = \"PEP631\"\n\n[tool.codespell]\nignore-words-list = \"copie\"\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA4ZjEyMWFmOTYyMmFjNzZkZWQ3MGY5NDllZTBmOGRlODMwNGQ5ZDNjCnBhcmVudCA5N2Q1NWRmMGYyNGUyZTJlMzE4MDhjMzMxNDQ2YmM1OTYzNjIyOWRmCnBhcmVudCA4YzM1NWEwZWM1NmY3ZDk4NzA4MWIyNjc1ZDU0ZTIxNzc0NjVkNThhCmF1dGhvciBSYW1iYXVkIFBpZXJyaWNrIDwxMnJhbWJhdUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3MDQ3MzE2MjMgKzAxMDAKY29tbWl0dGVyIEdpdEh1YiA8bm9yZXBseUBnaXRodWIuY29tPiAxNzA0NzMxNjIzICswMTAwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiB3c0JjQkFBQkNBQVFCUUpsbkNQbkNSQks3aGo0T3Yzckl3QUE0dndJQUcva0F1eVpVY1ZSZUlwaUFNTGRlUitoCiBtWGlqN0dOakxGMDdLbzV6T3BwbGYrWTdzRE9xNmhmaVZFcEZia2RxTDd2Z2Y5bG96dEJxOVJFc2FDdFI0ODdSCiBBZ3dKSC9SWHZITzNYWUVwblJLb1F2ZGJiUjl4b3orNUxmOXZrY2tJd1Q4WExxbHNDTm9RTXpoeEVmRVVkWEdRCiBScWZ3Tld0WkxqVHF5MXYvdUh5U2lUMzVMaXl4dHpCcW5VZkw1MEtWL2Vuc2ZNWEl1R3dEY09iaGxpb1FBeUhFCiBqVjZJTThxc3Izd3pzdCswcmtVbEg4eld4SkhQY1F5Vk9XRENTRnN2NjR1TWRkeHFyOGdjcFY2NmhSaWVRdEtZCiB0UFZqZ0ZLdjJRQ1dOc2lEY1JER1dmd1FoMHowanNjN2JVVTlTbi83VWQreDBLVlZ4ODcyTUIwS2xUeEVZb2s9CiA9ZnVMYwogLS0tLS1FTkQgUEdQIFNJR05BVFVSRS0tLS0tCiAKCmRvY3M6IGFkZCBhIGRpc2NsYWltZXIgKCM2OCkKCg==",
+      "receipt": {
+        "commit": {
+          "message": "docs: add a disclaimer (#68)\n\n",
+          "parents": [
+            {
+              "sha": "97d55df0f24e2e2e31808c331446bc59636229df"
+            },
+            {
+              "sha": "8c355a0ec56f7d987081b2675d54e2177465d58a"
+            }
+          ],
+          "sha": "b0903f4a9f311034cfa288ffb5d0a8c8581d26bb",
+          "tree": {
+            "sha": "8f121af9622ac76ded70f949ee0f8de8304d9d3c"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "0b98c6f8113ba582b4b7de0fb675629138fb17de19acc84e8df8135aafaf1ca9",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2023 Pierrick Rambaud\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "demo_template/tests/test_custom_template_fixture.py": "82cfa7876a685e6f470b85e4cd523064345d2655714919852bb712de02978561",
+          "demo_template/tests/test_template.py": "5c1f04888c055a439ef6d9c2dd7d8eeb123d4919346e8234125a6ebcd66e0b96",
+          "docs/conf.py": "9aa36ceb35e78f7b49fe3ab958ad6c85cfcf5609956423f09aebbae4acc9778d",
+          "noxfile.py": "61c50871d8964812b388a9a803bed49aca4146ecfc253c8316e9b0fb4cd9c00d",
+          "pytest_copie/__init__.py": "264dcb482513c138cd01c891680969e7840080176d0223712f945947abff4bd4",
+          "pytest_copie/plugin.py": "4afde5f4eb71427f6917a40c8a2433c5718fa576ffaf34f86e7bcf1c4e36c0ed",
+          "tests/__init__.py": "5b983d9aed33c9e0066d70e1d7fa36a95168341a2b2414129bad75c57cd0db0b",
+          "tests/check_warnings.py": "3ddf79fbf344f945a9bffb96c6b1ace258d679b3c412c968ebb55f80d7094578",
+          "tests/conftest.py": "ecad4053d2208a278ffad45e5732fa673ec2816cca7dba2ccc48a01d11964135",
+          "tests/test_copie.py": "74d0c57d50b892e2c8a6b7cd8475891bf64ac9a2644e98cb279f1bb4e3cdde33"
+        },
+        "tree": {
+          "sha": "8f121af9622ac76ded70f949ee0f8de8304d9d3c",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".copier-answers.yml",
+              "sha": "33a358b16ffc28dedec34288a7e6974799014652",
+              "size": 399,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".devcontainer",
+              "sha": "17f3f3c32ccc4eecd8e1fe0b623e334d9c980e11",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".devcontainer/devcontainer.json",
+              "sha": "56910d3d18b706f21d1cdccfc35927aa4992df0f",
+              "size": 278,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "6d39e8656e04b8c88fe6cffe3f9f987fdcb9c94c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/ISSUE_TEMPLATE",
+              "sha": "c80722ee6164736a57bed72a534c870094df33ba",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/ISSUE_TEMPLATE/PULL_REQUEST_TEMPLATE",
+              "sha": "2882481674d30adc69b70283ab6f32bb836419c5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/PULL_REQUEST_TEMPLATE/pr_template.md",
+              "sha": "f9c309e0b4fcd39242dabd1d593cd7877b7493fb",
+              "size": 437,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/bug_report.md",
+              "sha": "25ea0037d2b211976b61ceaea593a6862843c5fe",
+              "size": 448,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/feature_request.md",
+              "sha": "2bc5d5f7118646c11eac4472d076e00ffdd1a944",
+              "size": 594,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "2aacbffbac714ad130053150830b85b61b6117f8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/pypackage_check.yaml",
+              "sha": "648f1a6c8873fe8cd2d33b9908a0d8dd795fe7c9",
+              "size": 2087,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/release.yaml",
+              "sha": "802a043ea23ab6f67e76fd374045d2d94a3a5914",
+              "size": 523,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/unit.yaml",
+              "sha": "e70417b597561dc96b27a5a2984c35bade2ff262",
+              "size": 2070,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "857afd213e47bc0acc47d093750a73b82135ab5c",
+              "size": 1879,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "24d95db4808268aef5faffba4498d4e29ac2be4d",
+              "size": 1480,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".readthedocs.yaml",
+              "sha": "8237ac85582b45e76e6ce6e1b71afae48c107bc8",
+              "size": 274,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "AUTHORS.rst",
+              "sha": "4e441b53c1f3b42ddb83d0df6075569d5993c3ee",
+              "size": 1587,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CODE_OF_CONDUCT.rst",
+              "sha": "8d623501e9a76a7605bbcb5974a1e811da820e9b",
+              "size": 5361,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CONTRIBUTING.rst",
+              "sha": "15f40d36f23ccc8316676f729cdd2a9c31556a74",
+              "size": 3563,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "eb6ed2c2d0cc71585ee21c601c4f061007ac5664",
+              "size": 1073,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "d63e3fd38341e0e0b5d6c2ad84a13dc40430df70",
+              "size": 3328,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "demo_template",
+              "sha": "d52c09bb8c9870358af8bce0dc661e0d9036369d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "demo_template/README.rst",
+              "sha": "7d2f88af282a493d5165d440f0ea04b71d412e12",
+              "size": 128,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "demo_template/copier.yaml",
+              "sha": "453cc1a61f63d029d770b73c8ba59ee6f34dde03",
+              "size": 115,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "demo_template/template",
+              "sha": "b7854a40bfe36801b5e102e33591433987779e1c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "demo_template/template/README.rst.jinja",
+              "sha": "3393fff666d865a551cf975407ddc8cf529122cc",
+              "size": 52,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "demo_template/tests",
+              "sha": "52224307aac5353b4c0b4e82c2e850c6baf648c8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "demo_template/tests/test_custom_template_fixture.py",
+              "sha": "af6db92dfb711256a9e16bc059861e257930a25e",
+              "size": 1211,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "demo_template/tests/test_template.py",
+              "sha": "daf98cf2bf4ef2f1c8956c62ba182c672bc4fb33",
+              "size": 1508,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "5e703c89310ee14f6c093e36d0c0527d7c639eef",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/_static",
+              "sha": "ddeada18559e4c23b0af2542d1a0aeaa56ec11a4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/_static/custom.css",
+              "sha": "a25b1791e312c128a0ddb7748d778ca7e29df795",
+              "size": 482,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/_template",
+              "sha": "ab6b7dba39d7822c700066e3831a764a03d674e0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/_template/pypackage-credit.html",
+              "sha": "6d601d86c4c7466a46b4f204a20d0e6cc260bb85",
+              "size": 140,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/conf.py",
+              "sha": "85546b4270c3184d29d5bf5ffb9278558777e56e",
+              "size": 2754,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/contribute.rst",
+              "sha": "5b77c9c98d5a4bce8e13ae869260dfc580be0da7",
+              "size": 75,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/index.rst",
+              "sha": "b7ee6606c1a96d5ead69757fb6330fcab1b03765",
+              "size": 1633,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/install.rst",
+              "sha": "de5a938d39d9afe85b0c88fe1e3acaed8c20e5cb",
+              "size": 465,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/usage.rst",
+              "sha": "ede5968b7358cf1c97b346958695b208bc56a2f5",
+              "size": 4588,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "noxfile.py",
+              "sha": "0979808def7b77d72c6469a54c978d16c95659d6",
+              "size": 1872,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "610fb1b9b6a4f0fc1f9c75c3866976d593644bdc",
+              "size": 2383,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "pytest_copie",
+              "sha": "ae0ceac6e22dab9d47ba9c0b06c85c6bd702392d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_copie/__init__.py",
+              "sha": "ac5d19463487c034c55700a4572cccc5e8ed4383",
+              "size": 134,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_copie/plugin.py",
+              "sha": "6f27d89603947df5a5b0649afa28c4a6989d4741",
+              "size": 5982,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_copie/py.typed",
+              "sha": "2c85c4519b6f3112444836fad906442602099b62",
+              "size": 63,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "stubs",
+              "sha": "684c609af17aff0069998214c86e2eea58c5f6c5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "stubs/pytest_copie",
+              "sha": "a85a2a2fed2a40969a1cc182c612085fc4b0721f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "stubs/pytest_copie/__init__.pyi",
+              "sha": "58d45e848c9919dd8ba4b4390c87dc1faa668730",
+              "size": 48,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "stubs/pytest_copie/plugin.pyi",
+              "sha": "02c809f07698f4fc52f1f3713c352b817de44ba7",
+              "size": 962,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "ae7861314ea3aa00807e37c4fcfd375f3da343cc",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "3871e3212f07c6847ae40d5898fb9c3af201a05a",
+              "size": 47,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/check_warnings.py",
+              "sha": "73750c8a3dce1b6e9a39ac170c5ca48c48262970",
+              "size": 1700,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "0641ec13055005bf4a0cafaacaabd26492b257dd",
+              "size": 2657,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/data",
+              "sha": "19d592dd2e97b4a71549b1d074e7df000db914a7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/data/warning_list.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_copie.py",
+              "sha": "c89d1a872ab55f9b1b7e80422974500227b06078",
+              "size": 7060,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBjNWQwM2FjMDZjNTk4YmMzYmE0MDU2NjQ0ZGU4NDAxZTJiZDdlNzZkCnBhcmVudCBiMDkwM2Y0YTlmMzExMDM0Y2ZhMjg4ZmZiNWQwYThjODU4MWQyNmJiCnBhcmVudCA4NTA5M2VhYTVkM2E4MzBkM2QxZGUxMDg0YzAwMDZhMGRiMjhkMmZlCmF1dGhvciBSYW1iYXVkIFBpZXJyaWNrIDwxMnJhbWJhdUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3MDU2NDg3NzIgKzAwMDAKY29tbWl0dGVyIEdpdEh1YiA8bm9yZXBseUBnaXRodWIuY29tPiAxNzA1NjQ4NzcyICswMDAwCmdwZ3NpZyAtLS0tLUJFR0lOIFBHUCBTSUdOQVRVUkUtLS0tLQogCiB3c0ZjQkFBQkNBQVFCUUpscWlLRUNSQzFhUTd1dTVVaGxBQUFTS01RQUVycUxjWWhhakthWHlmaGxaQmZDZGgyCiBPN3dZVXd1WVZ4azN5TUVWSEVNRjIrRWNFNDhPUnhURm15cElUbFdyUmtmSVA3RnBOOVdTVG9Gb0xJU0h2N3RPCiBFY1J0QUdRRkpYQy94MjBJUTRYQTdSQjhESVphM0xzbXJKU2NIQlB4VWdTakNuU1VFQVJodEtPZlJVSGRyOUVHCiAvYlFzSzlvWmh2R2R2dldTc2xMUlE4d0hiOEQxbFFTSXcrOEVyV1VqZTBPRE8zckc0UWtWM3J6ZkdXSGFnUGZUCiB3YnFFQS9BQzlnSVJZQjNlTm5na3Nmend4RVJycHhzQm91VUI3K21oL0dBTmphODNlR1dxOUUzVXBkTVRKWVlNCiBYSDNuNGxNSllJYnN2N2JzcHoxY3ZuNGFmbUxaNVRvTXpRaW43aTgzRnNNTVJqaTgwM0w3SW5BN08wZTRmSWxBCiAvOWhweXQyRm4zTElOeHUxcGhBQ0dtai9mNTdYMitwdW1wOUhGWEpPNnpVQlpoRXM4YjVvTHFzYzBpQ3g2aDR4CiBZZ2hLM1J0cExmOWNaL2QwaVNDWHZXcW1rUEtzRFRDMHJCNHIyYmR5dHdqNnRUekhtenBjOWRRUnIxeTB3TVdkCiA2K2lIV0xNd3lZZFhaRldBT2JSeklpejdLbC9kQ0RtbEhKeVpKZGNOekZHVFQ5TU1SM2pkQzMzS0x5K01LcGtSCiBjVkVPM01XbTZ0TmNWZzZVNjhYSS9BUklpdkJiNjlBbU8rZ05mRnFIbVdiNEYrbTVLQlhzWGp1WEJuZ0syYmZLCiA4Q0FnNjFqTkJwWnBvRDdFeVFURlo0YU56YlQyTVhGUVRreWJLNjBPZmFwVkphNjdhWXdzZ0ZNM2VQbVBvR2J6CiBTcjFYRTk0VXh3UFl4RkxEQ3BxMAogPXNFQTEKIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQogCgpmaXg6IGFsd2F5cyB1c2UgdGhlIEhFQUQgaW4gdGhlIHRlc3RzICgjNzApCgo=",
+      "receipt": {
+        "commit": {
+          "message": "fix: always use the HEAD in the tests (#70)\n\n",
+          "parents": [
+            {
+              "sha": "b0903f4a9f311034cfa288ffb5d0a8c8581d26bb"
+            },
+            {
+              "sha": "85093eaa5d3a830d3d1de1084c0006a0db28d2fe"
+            }
+          ],
+          "sha": "9e3732a1bd436a5bff63624044e1a64a4bab1cf8",
+          "tree": {
+            "sha": "c5d03ac06c598bc3ba4056644de8401e2bd7e76d"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "0b98c6f8113ba582b4b7de0fb675629138fb17de19acc84e8df8135aafaf1ca9",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2023 Pierrick Rambaud\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "demo_template/tests/test_custom_template_fixture.py": "82cfa7876a685e6f470b85e4cd523064345d2655714919852bb712de02978561",
+          "demo_template/tests/test_template.py": "5c1f04888c055a439ef6d9c2dd7d8eeb123d4919346e8234125a6ebcd66e0b96",
+          "docs/conf.py": "9aa36ceb35e78f7b49fe3ab958ad6c85cfcf5609956423f09aebbae4acc9778d",
+          "noxfile.py": "61c50871d8964812b388a9a803bed49aca4146ecfc253c8316e9b0fb4cd9c00d",
+          "pytest_copie/__init__.py": "264dcb482513c138cd01c891680969e7840080176d0223712f945947abff4bd4",
+          "pytest_copie/plugin.py": "e17ab05bfc794d69939e30c1eedacabe29c102c8ebec33e5a7614376a16b08f2",
+          "tests/__init__.py": "5b983d9aed33c9e0066d70e1d7fa36a95168341a2b2414129bad75c57cd0db0b",
+          "tests/check_warnings.py": "3ddf79fbf344f945a9bffb96c6b1ace258d679b3c412c968ebb55f80d7094578",
+          "tests/conftest.py": "ecad4053d2208a278ffad45e5732fa673ec2816cca7dba2ccc48a01d11964135",
+          "tests/test_copie.py": "74d0c57d50b892e2c8a6b7cd8475891bf64ac9a2644e98cb279f1bb4e3cdde33"
+        },
+        "tree": {
+          "sha": "c5d03ac06c598bc3ba4056644de8401e2bd7e76d",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".copier-answers.yml",
+              "sha": "33a358b16ffc28dedec34288a7e6974799014652",
+              "size": 399,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".devcontainer",
+              "sha": "17f3f3c32ccc4eecd8e1fe0b623e334d9c980e11",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".devcontainer/devcontainer.json",
+              "sha": "56910d3d18b706f21d1cdccfc35927aa4992df0f",
+              "size": 278,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "6d39e8656e04b8c88fe6cffe3f9f987fdcb9c94c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/ISSUE_TEMPLATE",
+              "sha": "c80722ee6164736a57bed72a534c870094df33ba",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/ISSUE_TEMPLATE/PULL_REQUEST_TEMPLATE",
+              "sha": "2882481674d30adc69b70283ab6f32bb836419c5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/PULL_REQUEST_TEMPLATE/pr_template.md",
+              "sha": "f9c309e0b4fcd39242dabd1d593cd7877b7493fb",
+              "size": 437,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/bug_report.md",
+              "sha": "25ea0037d2b211976b61ceaea593a6862843c5fe",
+              "size": 448,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/ISSUE_TEMPLATE/feature_request.md",
+              "sha": "2bc5d5f7118646c11eac4472d076e00ffdd1a944",
+              "size": 594,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "2aacbffbac714ad130053150830b85b61b6117f8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/pypackage_check.yaml",
+              "sha": "648f1a6c8873fe8cd2d33b9908a0d8dd795fe7c9",
+              "size": 2087,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/release.yaml",
+              "sha": "802a043ea23ab6f67e76fd374045d2d94a3a5914",
+              "size": 523,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/unit.yaml",
+              "sha": "e70417b597561dc96b27a5a2984c35bade2ff262",
+              "size": 2070,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "857afd213e47bc0acc47d093750a73b82135ab5c",
+              "size": 1879,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".pre-commit-config.yaml",
+              "sha": "24d95db4808268aef5faffba4498d4e29ac2be4d",
+              "size": 1480,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".readthedocs.yaml",
+              "sha": "8237ac85582b45e76e6ce6e1b71afae48c107bc8",
+              "size": 274,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "AUTHORS.rst",
+              "sha": "4e441b53c1f3b42ddb83d0df6075569d5993c3ee",
+              "size": 1587,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CODE_OF_CONDUCT.rst",
+              "sha": "8d623501e9a76a7605bbcb5974a1e811da820e9b",
+              "size": 5361,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "CONTRIBUTING.rst",
+              "sha": "15f40d36f23ccc8316676f729cdd2a9c31556a74",
+              "size": 3563,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "eb6ed2c2d0cc71585ee21c601c4f061007ac5664",
+              "size": 1073,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "d63e3fd38341e0e0b5d6c2ad84a13dc40430df70",
+              "size": 3328,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "demo_template",
+              "sha": "d52c09bb8c9870358af8bce0dc661e0d9036369d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "demo_template/README.rst",
+              "sha": "7d2f88af282a493d5165d440f0ea04b71d412e12",
+              "size": 128,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "demo_template/copier.yaml",
+              "sha": "453cc1a61f63d029d770b73c8ba59ee6f34dde03",
+              "size": 115,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "demo_template/template",
+              "sha": "b7854a40bfe36801b5e102e33591433987779e1c",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "demo_template/template/README.rst.jinja",
+              "sha": "3393fff666d865a551cf975407ddc8cf529122cc",
+              "size": 52,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "demo_template/tests",
+              "sha": "52224307aac5353b4c0b4e82c2e850c6baf648c8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "demo_template/tests/test_custom_template_fixture.py",
+              "sha": "af6db92dfb711256a9e16bc059861e257930a25e",
+              "size": 1211,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "demo_template/tests/test_template.py",
+              "sha": "daf98cf2bf4ef2f1c8956c62ba182c672bc4fb33",
+              "size": 1508,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "5e703c89310ee14f6c093e36d0c0527d7c639eef",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/_static",
+              "sha": "ddeada18559e4c23b0af2542d1a0aeaa56ec11a4",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/_static/custom.css",
+              "sha": "a25b1791e312c128a0ddb7748d778ca7e29df795",
+              "size": 482,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/_template",
+              "sha": "ab6b7dba39d7822c700066e3831a764a03d674e0",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/_template/pypackage-credit.html",
+              "sha": "6d601d86c4c7466a46b4f204a20d0e6cc260bb85",
+              "size": 140,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/conf.py",
+              "sha": "85546b4270c3184d29d5bf5ffb9278558777e56e",
+              "size": 2754,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/contribute.rst",
+              "sha": "5b77c9c98d5a4bce8e13ae869260dfc580be0da7",
+              "size": 75,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/index.rst",
+              "sha": "b7ee6606c1a96d5ead69757fb6330fcab1b03765",
+              "size": 1633,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/install.rst",
+              "sha": "de5a938d39d9afe85b0c88fe1e3acaed8c20e5cb",
+              "size": 465,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/usage.rst",
+              "sha": "ede5968b7358cf1c97b346958695b208bc56a2f5",
+              "size": 4588,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "noxfile.py",
+              "sha": "0979808def7b77d72c6469a54c978d16c95659d6",
+              "size": 1872,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "610fb1b9b6a4f0fc1f9c75c3866976d593644bdc",
+              "size": 2383,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "pytest_copie",
+              "sha": "016c5fef94149371d787152ad4866e7b60b2d50a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_copie/__init__.py",
+              "sha": "ac5d19463487c034c55700a4572cccc5e8ed4383",
+              "size": 134,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_copie/plugin.py",
+              "sha": "f93814a6fb38f380743648f87c01288d6c15ca87",
+              "size": 6014,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_copie/py.typed",
+              "sha": "2c85c4519b6f3112444836fad906442602099b62",
+              "size": 63,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "stubs",
+              "sha": "684c609af17aff0069998214c86e2eea58c5f6c5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "stubs/pytest_copie",
+              "sha": "a85a2a2fed2a40969a1cc182c612085fc4b0721f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "stubs/pytest_copie/__init__.pyi",
+              "sha": "58d45e848c9919dd8ba4b4390c87dc1faa668730",
+              "size": 48,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "stubs/pytest_copie/plugin.pyi",
+              "sha": "02c809f07698f4fc52f1f3713c352b817de44ba7",
+              "size": 962,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "ae7861314ea3aa00807e37c4fcfd375f3da343cc",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "3871e3212f07c6847ae40d5898fb9c3af201a05a",
+              "size": 47,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/check_warnings.py",
+              "sha": "73750c8a3dce1b6e9a39ac170c5ca48c48262970",
+              "size": 1700,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "0641ec13055005bf4a0cafaacaabd26492b257dd",
+              "size": 2657,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/data",
+              "sha": "19d592dd2e97b4a71549b1d074e7df000db914a7",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/data/warning_list.txt",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_copie.py",
+              "sha": "c89d1a872ab55f9b1b7e80422974500227b06078",
+              "size": 7060,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {
+      "demo_template/copier.yaml": {
+        "blob": "453cc1a61f63d029d770b73c8ba59ee6f34dde03",
+        "bytes": 115,
+        "sha256": "772ba76c3b304b32aa2ce1be4b861c6681e3db06950a8c2a961dd5803c9f9197"
+      }
+    },
+    "head": {
+      "demo_template/copier.yaml": {
+        "blob": "453cc1a61f63d029d770b73c8ba59ee6f34dde03",
+        "bytes": 115,
+        "sha256": "772ba76c3b304b32aa2ce1be4b861c6681e3db06950a8c2a961dd5803c9f9197"
+      }
+    }
+  }
+}

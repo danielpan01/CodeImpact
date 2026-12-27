@@ -53,9 +53,9 @@ const releases = {
 type Revision = "base" | "head";
 const revisions = ["base", "head"] as const;
 const budgets = [...reviewLimits, "all"] as const;
-const digest = (v: unknown): v is string =>
+export const digest = (v: unknown): v is string =>
   typeof v === "string" && /^[a-f0-9]{64}$/.test(v);
-const keys = (data: Record<string, unknown>, names: string[]) =>
+export const keys = (data: Record<string, unknown>, names: string[]) =>
   Object.keys(data).length === names.length &&
   names.every((n) => Object.hasOwn(data, n));
 const subset = (v: unknown): v is Record<string, unknown> =>
@@ -63,7 +63,7 @@ const subset = (v: unknown): v is Record<string, unknown> =>
   Object.keys(v).length > 0 &&
   Object.keys(v).every((k) => member(revisions, k));
 
-function locations(provenance: Record<string, unknown>) {
+export function locations(provenance: Record<string, unknown>) {
   const paths = provenance.files;
   check(record(paths) && Object.keys(paths).length <= 600, "source inventory");
   const counts = { base: 0, head: 0 };
@@ -94,7 +94,7 @@ function locations(provenance: Record<string, unknown>) {
 }
 type Locate = ReturnType<typeof locations>;
 
-function readTargets(targets: unknown, locate: Locate) {
+export function readTargets(targets: unknown, locate: Locate) {
   check(
     record(targets) && Object.keys(targets).length <= 2 * maxRows,
     "changed definitions",
@@ -120,7 +120,7 @@ function readTargets(targets: unknown, locate: Locate) {
   return result;
 }
 
-function readEdges(
+export function readEdges(
   value: unknown,
   engine: string,
   release: string,
@@ -216,7 +216,7 @@ function readDecision(raw: unknown, rank: unknown, withheld: unknown) {
   return { decision, operations: raw.operations };
 }
 
-function readDetail(
+export function readDetail(
   raw: unknown,
   id: string,
   direct: boolean,

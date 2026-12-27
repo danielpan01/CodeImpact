@@ -1,0 +1,431 @@
+{
+  "change_url": "https://github.com/wojole/pytest-testconfig/commit/3523a31683de1cd7d0521cc7df5b7c1099ab7a05",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_testconfig.py::test_help_message",
+        "tests/test_testconfig.py::test_tc_exact_override",
+        "tests/test_testconfig.py::test_tc_file_from_ini",
+        "tests/test_testconfig.py::test_tc_file_from_json",
+        "tests/test_testconfig.py::test_tc_file_from_python",
+        "tests/test_testconfig.py::test_tc_file_from_yaml",
+        "tests/test_testconfig.py::test_tc_override"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 7,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_testconfig.py::test_help_message",
+        "tests/test_testconfig.py::test_tc_exact_override",
+        "tests/test_testconfig.py::test_tc_file_from_ini",
+        "tests/test_testconfig.py::test_tc_file_from_json",
+        "tests/test_testconfig.py::test_tc_file_from_python",
+        "tests/test_testconfig.py::test_tc_file_from_yaml",
+        "tests/test_testconfig.py::test_tc_override"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 7,
+      "unparseable_files": []
+    }
+  },
+  "id": "atlas_loaders",
+  "inputs": {
+    "base": {
+      "files": {
+        "examples/example_cfg.py": "import socket\n\nglobal config\nconfig = {}\npossible_main_servers = ['10.1.1.1', '10.1.1.2']\n\nfor srv in possible_main_servers:\n    try:\n        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\n        s.connect((srv, 80))\n    except:\n        continue\n    s.close()\n    config['main_server'] = srv\n    break\n",
+        "examples/example_cfg2.py": "global config\nconfig = {\n    'myapp': {\n        'servers': {\n            'main_server': '.'.join(('10', '1', '1', '1',)),\n        }\n    }\n}\n\n",
+        "examples/test_config.py": "#\n# from testconfig import config\n# import pprint\n#\n# def test_ohnoes():\n#     pprint.pprint(config)\n",
+        "pytest_testconfig.py": "\"\"\"Pytest-testconfig is a py.test plugin which provides passing test-specific\n(or test-run specific) configuration data to the tests being executed.\nPlugin is based on nose-testconfig plugin which provided same capabilities for\nnosetests framework\n\"\"\"\n\nimport logging\nimport os\nimport re\nimport codecs\n\n\ntry:\n    import ConfigParser\nexcept ImportError:\n    import configparser as ConfigParser\n# Import, or define, NullHandler\ntry:\n    from logging import NullHandler\nexcept ImportError:\n    from logging import Handler\n\n    class NullHandler(Handler):\n\n        \"\"\"No-op handler.\"\"\"\n\n        def emit(self, record):\n            \"\"\"Intentionally do nothing.\"\"\"\n            pass\n\nlog = logging.getLogger(__name__)\nlog.addHandler(NullHandler())\n\n\nwarning = \"Cannot access the test config because the plugin has not \\\nbeen activated.  Did you specify --tc or any other command line option?\"\n\nconfig = {}\npy_config = {}\n\n\ndef tolist(val):\n    \"\"\"Convert a value that may be a list or a (possibly comma-separated)\n    string into a list. The exception: None is returned as None, not [None].\n    \"\"\"\n    if val is None:\n        return None\n    try:\n        # might already be a list\n        val.extend([])\n        return val\n    except AttributeError:\n        pass\n    # might be a string\n    try:\n        return re.split(r'\\s*,\\s*', val)\n    except TypeError:\n        # who knows...\n        return list(val)\n\n\ndef merge_map(original, to_add):\n    \"\"\" Merges a new map of configuration recursively with an older one \"\"\"\n    for k, v in to_add.items():\n        if isinstance(v, dict) and k in original and isinstance(original[k],\n                                                                dict):\n            merge_map(original[k], v)\n        else:\n            original[k] = v\n\n\ndef load_yaml(yaml_file, encoding):\n    \"\"\" Load the passed in yaml configuration file \"\"\"\n    try:\n        import yaml\n    except (ImportError):\n        raise Exception('unable to import YAML package. Can not continue.')\n    global config\n    parsed_config = yaml.safe_load(codecs.open(os.path.expanduser(yaml_file), 'r', encoding).read())\n    merge_map(config, parsed_config)\n\n\ndef load_ini(ini_file, encoding):\n    \"\"\" Parse and collapse a ConfigParser-Style ini file into a two-level\n    config structure. \"\"\"\n\n    global config\n    tmpconfig = ConfigParser.ConfigParser()\n    # Overriding optionxform method to avoid lowercase conversion\n    tmpconfig.optionxform = lambda override: override\n    with codecs.open(os.path.expanduser(ini_file), 'r', encoding) as f:\n        try:\n            tmpconfig.read_file(f)\n        except AttributeError:\n            tmpconfig.readfp(f)\n\n    parsed_config = {}\n    for section in tmpconfig.sections():\n        parsed_config[section] = {}\n        for option in tmpconfig.options(section):\n            parsed_config[section][option] = tmpconfig.get(section, option)\n    merge_map(config, parsed_config)\n\n\ndef load_python(py_file, encoding):\n    \"\"\" This will exec the defined python file into the config variable -\n    the implicit assumption is that the python is safe, well formed and will\n    not do anything bad. This is also dangerous. \"\"\"\n    exec(codecs.open(os.path.expanduser(py_file), 'r', encoding).read())\n\n\ndef load_json(json_file, encoding):\n    \"\"\" This will use the json module to to read in the config json file.\n    \"\"\"\n    import json\n    global config\n    with codecs.open(os.path.expanduser(json_file), 'r', encoding=encoding) as handle:\n        parsed_config = json.load(handle)\n    merge_map(config, parsed_config)\n\n\nenabled_option = False\nname = \"test_config\"\nscore = 1\n\nenv_opt = \"PY_TEST_CONFIG_FILE\"\nformat_option = \"ini\"\nencoding_option = 'utf-8'\nvalid_loaders = {'yaml': load_yaml, 'ini': load_ini, 'python': load_python, 'json': load_json}\n\n\ndef pytest_addoption(parser, env=os.environ):\n    \"\"\" Define the command line options for the plugin. \"\"\"\n    group = parser.getgroup('test-config')\n    group.addoption('--tc-file',\n                    action='append',\n                    dest='testconfig',\n                    default=[env.get(env_opt)],\n                    help=\"Configuration file to parse and pass to tests\"\n                            \" [PY_TEST_CONFIG_FILE]\")\n    group.addoption('--tc-file-encoding',\n                    action='store',\n                    dest='testconfigencoding',\n                    default=env.get('PY_TEST_CONFIG_FILE_ENCODING') or encoding_option,\n                    help=\"Test config file encoding, default is utf-8\"\n                            \" [PY_TEST_CONFIG_FILE_ENCODING]\")\n    group.addoption('--tc-format',\n                    action='store',\n                    dest='testconfigformat',\n                    default=env.get('PY_TEST_CONFIG_FILE_FORMAT') or format_option,\n                    help=\"Test config file format, default is configparser ini format\"\n                            \" [PY_TEST_CONFIG_FILE_FORMAT]\")\n    group.addoption('--tc',\n                    action='append',\n                    dest='overrides',\n                    default=[],\n                    help=\"Option:Value specific overrides.\")\n    group.addoption('--tc-exact',\n                    action='store_true',\n                    dest='exact',\n                    default=False,\n                    help=\"Optional: Do not explode periods in override keys to \"\n                        \"individual keys within the config dict, instead treat them\"\n                        \" as config[my.toplevel.key] ala sqlalchemy.url in pylons\")\n\n    # Add github marker to --help\n    parser.addini(\"github\", \"GitHub issue integration\", \"args\")\n\n\ndef pytest_configure(config):\n    \"\"\" Call the super and then validate and call the relevant parser for\n    the configuration file passed in \"\"\"\n    global py_config\n    if not config.getoption('testconfig') and not config.getoption('overrides'):\n        return\n\n    if config.getoption('testconfigformat'):\n        format_option = config.getoption('testconfigformat')\n        if format_option not in valid_loaders.keys():\n            raise Exception('%s is not a valid configuration file format' \\\n                                                            % format_option)\n\n    # Load the configuration file:\n    for configfile in config.getoption('testconfig'):\n        if configfile:\n            valid_loaders[format_option](configfile,\n                                         config.getoption('testconfigencoding'))\n\n    overrides = tolist(config.getoption('overrides')) or []\n    for override in overrides:\n        keys, val = override.split(\":\", 1)\n        if config.getoption('exact'):\n            py_config[keys] = val\n        else:\n            # Create all *parent* keys that may not exist in the config\n            section = py_config\n            keys = keys.split('.')\n            for key in keys[:-1]:\n                if key not in section:\n                    section[key] = {}\n                section = section[key]\n\n            # Finally assign the value to the last key\n            key = keys[-1]\n            section[key] = val\n\n\nconfig = py_config\n\n# Use an environment hack to allow people to set a config file to auto-load\n# in case they want to put tests they write through pychecker or any other\n# syntax thing which does an execute on the file.\nif 'PYTEST_TESTCONFIG_AUTOLOAD_YAML' in os.environ:\n    load_yaml(os.environ['PYTEST_TESTCONFIG_AUTOLOAD_YAML'], encoding='utf-8')\n\nif 'PYTEST_TESTCONFIG_AUTOLOAD_INI' in os.environ:\n    load_ini(os.environ['PYTEST_TESTCONFIG_AUTOLOAD_INI'], encoding='utf-8')\n\nif 'PYTEST_TESTCONFIG_AUTOLOAD_PYTHON' in os.environ:\n    load_python(os.environ['PYTEST_TESTCONFIG_AUTOLOAD_PYTHON'], encoding='utf-8')\n\nif 'PYTEST_TESTCONFIG_AUTOLOAD_JSON' in os.environ:\n    load_json(os.environ['PYTEST_TESTCONFIG_AUTOLOAD_JSON'], encoding='utf-8')\n",
+        "setup.py": "#!/usr/bin/env python\n# -*- coding: utf-8 -*-\n\nimport os\nimport codecs\nfrom setuptools import setup\n\n\ndef read(fname):\n    file_path = os.path.join(os.path.dirname(__file__), fname)\n    return codecs.open(file_path, encoding='utf-8').read()\n\n\nsetup(\n    name='pytest-testconfig',\n    version='0.1.2',\n    author='Wojciech Olejarz, Bartlomiej Skrobek',\n    author_email='olejarz.wojciech@gmail.com',\n    maintainer='Wojciech Olejarz, Bartlomiej Skrobek',\n    maintainer_email='olejarz.wojciech@gmail.com',\n    license='Apache Software License 2.0',\n    url='https://github.com/wojole/pytest-testconfig',\n    description='Test configuration plugin for pytest.',\n    long_description=read('README.rst'),\n    py_modules=['pytest_testconfig'],\n    python_requires='>=2.7, !=3.0.*, !=3.1.*, !=3.2.*, !=3.3.*, !=3.4.*',\n    install_requires=['pytest>=3.5.0', 'pyyaml'],\n    classifiers=[\n        'Development Status :: 4 - Beta',\n        'Framework :: Pytest',\n        'Intended Audience :: Developers',\n        'Topic :: Software Development :: Testing',\n        'Programming Language :: Python',\n        'Programming Language :: Python :: 2.7',\n        'Programming Language :: Python :: 3',\n        'Programming Language :: Python :: 3.5',\n        'Programming Language :: Python :: 3.6',\n        'Programming Language :: Python :: 3.7',\n        'Programming Language :: Python :: Implementation :: PyPy',\n        'Operating System :: OS Independent',\n        'License :: OSI Approved :: Apache Software License',\n    ],\n    entry_points={\n        'pytest11': [\n            'testconfig = pytest_testconfig',\n        ],\n    },\n)\n",
+        "tests/conftest.py": "pytest_plugins = 'pytester'\n",
+        "tests/test_testconfig.py": "# -*- coding: utf-8 -*-\nimport os\n\n\ndef test_tc_file_from_ini(testdir):\n    \"\"\"Test for parsing configuration from ini file.\"\"\"\n\n    testdir_path = os.getcwd()\n\n    # create a temporary ini configuration file\n    testdir.makefile(\".ini\", example_cfg=\"\"\"\n    # INI\n    [myapp_servers1]\n    main_server = 10.1.1.1\n    secondary_server = 10.1.1.5\n    \"\"\")\n\n    testdir.makepyfile(\n        \"\"\"\n        from pytest_testconfig import config\n\n        def test_foo():\n\n            target_server_ip = config['myapp_servers1']['main_server']\n            assert target_server_ip == '10.1.1.1'\n    \"\"\"\n    )\n\n    # run pytest with the following cmd args\n    result = testdir.runpytest(\n        '--tc-file={}/example_cfg.ini'.format(testdir_path),\n        '-v'\n    )\n\n    # fnmatch_lines does an assertion internally\n    result.stdout.fnmatch_lines([\n        '*test_tc_file_from_ini.py::test_foo PASSED*',\n    ])\n\n    # make sure that that we get a '0' exit code for the testsuite\n    assert result.ret == 0\n\n\ndef test_tc_file_from_json(testdir):\n    \"\"\"Test for parsing configuration from json file.\"\"\"\n\n    testdir_path = os.getcwd()\n    # create a temporary json configuration file\n    testdir.makefile(\".json\", example_cfg=\"\"\"{\n    \"myapp2\": {\n                 \"servers\": {\n                                \"main_server\": \"10.1.1.1\",\n                                \"secondary_server\": \"10.1.1.1\"\n                            }\n             }\n    }\n    \"\"\")\n\n    testdir.makepyfile(\n        \"\"\"\n        from pytest_testconfig import config\n\n        def test_foo():\n\n            target_server_ip = config['myapp2']['servers']['main_server']\n            assert target_server_ip == '10.1.1.1'\n    \"\"\"\n    )\n\n    # run pytest with the following cmd args\n    result = testdir.runpytest(\n        '--tc-file={}/example_cfg.json'.format(testdir_path),\n        '--tc-format=json',\n        '-v'\n    )\n\n    # fnmatch_lines does an assertion internally\n    result.stdout.fnmatch_lines([\n        '*test_tc_file_from_json.py::test_foo PASSED*',\n    ])\n\n    # make sure that that we get a '0' exit code for the testsuite\n    assert result.ret == 0\n\n\ndef test_tc_file_from_yaml(testdir):\n    \"\"\"Test for parsing configuration from yaml file.\"\"\"\n\n    testdir_path = os.getcwd()\n    # create a temporary yaml configuration file\n    testdir.makefile(\".yaml\", example_cfg=\"\"\"\n    # YAML\n    myapp3:\n        servers:\n            main_server: 10.1.1.1\n            secondary_server: 10.1.1.2\n    \"\"\")\n\n    testdir.makepyfile(\n        \"\"\"\n        from pytest_testconfig import config\n\n        def test_foo():\n\n            target_server_ip = config['myapp3']['servers']['main_server']\n            assert target_server_ip == '10.1.1.1'\n    \"\"\"\n    )\n\n    # run pytest with the following cmd args\n    result = testdir.runpytest(\n        '--tc-file={}/example_cfg.yaml'.format(testdir_path),\n        '--tc-format=yaml',\n        '-v'\n    )\n\n    # fnmatch_lines does an assertion internally\n    result.stdout.fnmatch_lines([\n        '*test_tc_file_from_yaml.py::test_foo PASSED*',\n    ])\n\n    # make sure that that we get a '0' exit code for the testsuite\n    assert result.ret == 0\n\n\ndef test_tc_override(testdir):\n    \"\"\"Test for overriding configuration.\"\"\"\n\n    testdir.makepyfile(\n        \"\"\"\n        from pytest_testconfig import config\n\n        def test_foo():\n            target_server_ip = config['myapp_servers4']['secondary_server']\n            assert target_server_ip == '10.1.1.1'\n    \"\"\"\n    )\n\n    # run pytest with the following cmd args\n    result = testdir.runpytest(\n        '--tc=myapp_servers4.secondary_server:10.1.1.1',\n        '-v',\n        '-s'\n    )\n\n    # fnmatch_lines does an assertion internally\n    result.stdout.fnmatch_lines([\n        '*test_tc_override.py::test_foo PASSED*',\n    ])\n\n    # make sure that that we get a '0' exit code for the testsuite\n    assert result.ret == 0\n\n\ndef test_tc_exact_override(testdir):\n    \"\"\"Test for overriding configuration with exact option.\"\"\"\n\n    testdir.makepyfile(\n        \"\"\"\n        from pytest_testconfig import config\n\n        def test_foo():\n            target_server_ip = config['myapp_servers.secondary_server']\n            assert target_server_ip == '10.1.1.1'\n    \"\"\"\n    )\n\n    # run pytest with the following cmd args\n    result = testdir.runpytest(\n        '--tc=myapp_servers.secondary_server:10.1.1.1',\n        '--tc-exact',\n        '-v'\n    )\n\n    # fnmatch_lines does an assertion internally\n    result.stdout.fnmatch_lines([\n        '*test_tc_exact_override.py::test_foo PASSED*',\n    ])\n\n    # make sure that that we get a '0' exit code for the testsuite\n    assert result.ret == 0\n\n\ndef test_tc_file_from_python(testdir):\n    \"\"\"Test for parsing configuration from python file.\"\"\"\n\n    testdir_path = os.getcwd()\n    # create a temporary py configuration file\n    testdir.makefile(\".py\", example_cfg=\"\"\"\n    global config\n    config = {\n        'myapp5': {\n            'servers': {\n                'main_server': '.'.join(('10', '1', '1', '1',)),\n            }\n        }\n    }\n    \"\"\")\n\n    testdir.makepyfile(\n        \"\"\"\n        from pytest_testconfig import config\n\n        def test_foo():\n\n            target_server_ip = config['myapp5']['servers']['main_server']\n            assert target_server_ip == '10.1.1.1'\n    \"\"\"\n    )\n\n    # run pytest with the following cmd args\n    result = testdir.runpytest(\n        '--tc-file={}/example_cfg.py'.format(testdir_path),\n        '--tc-format=python',\n        '-v'\n    )\n\n    # fnmatch_lines does an assertion internally\n    result.stdout.fnmatch_lines([\n        '*test_tc_file_from_python.py::test_foo PASSED*',\n    ])\n\n    # make sure that that we get a '0' exit code for the testsuite\n    assert result.ret == 0\n\n\ndef test_help_message(testdir):\n    result = testdir.runpytest(\n        '--help',\n    )\n    # fnmatch_lines does an assertion internally\n    result.stdout.fnmatch_lines([\n        'test-config:',\n        '  --tc-file=TESTCONFIG  Configuration file to parse and pass to tests',\n        '                        [PY_TEST_CONFIG_FILE]',\n        '  --tc-file-encoding=TESTCONFIGENCODING',\n        '                        Test config file encoding, default is utf-8',\n        '                        [PY_TEST_CONFIG_FILE_ENCODING]',\n        '  --tc-format=TESTCONFIGFORMAT',\n        '                        Test config file format, default is configparser ini',\n        '                        format [PY_TEST_CONFIG_FILE_FORMAT]',\n        '  --tc=OVERRIDES        Option:Value specific overrides.',\n        '  --tc-exact            Optional: Do not explode periods in override keys to',\n        '                        individual keys within the config dict, instead treat',\n        '                        them as config[my.toplevel.key] ala sqlalchemy.url in',\n        '                        pylons',\n    ])\n"
+      }
+    },
+    "head": {
+      "files": {
+        "examples/example_cfg.py": "import socket\n\nglobal config\nconfig = {}\npossible_main_servers = ['10.1.1.1', '10.1.1.2']\n\nfor srv in possible_main_servers:\n    try:\n        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\n        s.connect((srv, 80))\n    except:\n        continue\n    s.close()\n    config['main_server'] = srv\n    break\n",
+        "examples/example_cfg2.py": "global config\nconfig = {\n    'myapp': {\n        'servers': {\n            'main_server': '.'.join(('10', '1', '1', '1',)),\n        }\n    }\n}\n\n",
+        "examples/test_config.py": "#\n# from testconfig import config\n# import pprint\n#\n# def test_ohnoes():\n#     pprint.pprint(config)\n",
+        "pytest_testconfig.py": "\"\"\"Pytest-testconfig is a py.test plugin which provides passing test-specific\n(or test-run specific) configuration data to the tests being executed.\nPlugin is based on nose-testconfig plugin which provided same capabilities for\nnosetests framework\n\"\"\"\n\nimport logging\nimport os\nimport re\nimport codecs\n\n\ntry:\n    import ConfigParser\nexcept ImportError:\n    import configparser as ConfigParser\n# Import, or define, NullHandler\ntry:\n    from logging import NullHandler\nexcept ImportError:\n    from logging import Handler\n\n    class NullHandler(Handler):\n\n        \"\"\"No-op handler.\"\"\"\n\n        def emit(self, record):\n            \"\"\"Intentionally do nothing.\"\"\"\n            pass\n\nlog = logging.getLogger(__name__)\nlog.addHandler(NullHandler())\n\n\nwarning = \"Cannot access the test config because the plugin has not \\\nbeen activated.  Did you specify --tc or any other command line option?\"\n\nconfig = {}\npy_config = {}\n\n\ndef tolist(val):\n    \"\"\"Convert a value that may be a list or a (possibly comma-separated)\n    string into a list. The exception: None is returned as None, not [None].\n    \"\"\"\n    if val is None:\n        return None\n    try:\n        # might already be a list\n        val.extend([])\n        return val\n    except AttributeError:\n        pass\n    # might be a string\n    try:\n        return re.split(r'\\s*,\\s*', val)\n    except TypeError:\n        # who knows...\n        return list(val)\n\n\ndef merge_map(original, to_add):\n    \"\"\" Merges a new map of configuration recursively with an older one \"\"\"\n    for k, v in to_add.items():\n        if isinstance(v, dict) and k in original and isinstance(original[k],\n                                                                dict):\n            merge_map(original[k], v)\n        else:\n            original[k] = v\n\n\ndef load_yaml(yaml_file, encoding):\n    \"\"\" Load the passed in yaml configuration file \"\"\"\n    try:\n        import yaml\n    except (ImportError):\n        raise Exception('unable to import YAML package. Can not continue.')\n    global config\n    with codecs.open(os.path.expanduser(yaml_file), 'r', encoding) as f:\n        parsed_config = yaml.safe_load(f.read())\n        merge_map(config, parsed_config)\n\n\ndef load_ini(ini_file, encoding):\n    \"\"\" Parse and collapse a ConfigParser-Style ini file into a two-level\n    config structure. \"\"\"\n\n    global config\n    tmpconfig = ConfigParser.ConfigParser()\n    # Overriding optionxform method to avoid lowercase conversion\n    tmpconfig.optionxform = lambda override: override\n    with codecs.open(os.path.expanduser(ini_file), 'r', encoding) as f:\n        try:\n            tmpconfig.read_file(f)\n        except AttributeError:\n            tmpconfig.readfp(f)\n\n    parsed_config = {}\n    for section in tmpconfig.sections():\n        parsed_config[section] = {}\n        for option in tmpconfig.options(section):\n            parsed_config[section][option] = tmpconfig.get(section, option)\n    merge_map(config, parsed_config)\n\n\ndef load_python(py_file, encoding):\n    \"\"\" This will exec the defined python file into the config variable -\n    the implicit assumption is that the python is safe, well formed and will\n    not do anything bad. This is also dangerous. \"\"\"\n    with codecs.open(os.path.expanduser(py_file), 'r', encoding) as f:\n        exec(f.read())\n\n\ndef load_json(json_file, encoding):\n    \"\"\" This will use the json module to to read in the config json file.\n    \"\"\"\n    import json\n    global config\n    with codecs.open(os.path.expanduser(json_file), 'r', encoding) as f:\n        parsed_config = json.load(f)\n        merge_map(config, parsed_config)\n\n\nenabled_option = False\nname = \"test_config\"\nscore = 1\n\nenv_opt = \"PY_TEST_CONFIG_FILE\"\nformat_option = \"ini\"\nencoding_option = 'utf-8'\nvalid_loaders = {'yaml': load_yaml, 'ini': load_ini, 'python': load_python, 'json': load_json}\n\n\ndef pytest_addoption(parser, env=os.environ):\n    \"\"\" Define the command line options for the plugin. \"\"\"\n    group = parser.getgroup('test-config')\n    group.addoption('--tc-file',\n                    action='append',\n                    dest='testconfig',\n                    default=[env.get(env_opt)],\n                    help=\"Configuration file to parse and pass to tests\"\n                            \" [PY_TEST_CONFIG_FILE]\")\n    group.addoption('--tc-file-encoding',\n                    action='store',\n                    dest='testconfigencoding',\n                    default=env.get('PY_TEST_CONFIG_FILE_ENCODING') or encoding_option,\n                    help=\"Test config file encoding, default is utf-8\"\n                            \" [PY_TEST_CONFIG_FILE_ENCODING]\")\n    group.addoption('--tc-format',\n                    action='store',\n                    dest='testconfigformat',\n                    default=env.get('PY_TEST_CONFIG_FILE_FORMAT') or format_option,\n                    help=\"Test config file format, default is configparser ini format\"\n                            \" [PY_TEST_CONFIG_FILE_FORMAT]\")\n    group.addoption('--tc',\n                    action='append',\n                    dest='overrides',\n                    default=[],\n                    help=\"Option:Value specific overrides.\")\n    group.addoption('--tc-exact',\n                    action='store_true',\n                    dest='exact',\n                    default=False,\n                    help=\"Optional: Do not explode periods in override keys to \"\n                        \"individual keys within the config dict, instead treat them\"\n                        \" as config[my.toplevel.key] ala sqlalchemy.url in pylons\")\n\n    # Add github marker to --help\n    parser.addini(\"github\", \"GitHub issue integration\", \"args\")\n\n\ndef pytest_configure(config):\n    \"\"\" Call the super and then validate and call the relevant parser for\n    the configuration file passed in \"\"\"\n    global py_config\n    if not config.getoption('testconfig') and not config.getoption('overrides'):\n        return\n\n    if config.getoption('testconfigformat'):\n        format_option = config.getoption('testconfigformat')\n        if format_option not in valid_loaders.keys():\n            raise Exception('%s is not a valid configuration file format' \\\n                                                            % format_option)\n\n    # Load the configuration file:\n    for configfile in config.getoption('testconfig'):\n        if configfile:\n            valid_loaders[format_option](configfile,\n                                         config.getoption('testconfigencoding'))\n\n    overrides = tolist(config.getoption('overrides')) or []\n    for override in overrides:\n        keys, val = override.split(\":\", 1)\n        if config.getoption('exact'):\n            py_config[keys] = val\n        else:\n            # Create all *parent* keys that may not exist in the config\n            section = py_config\n            keys = keys.split('.')\n            for key in keys[:-1]:\n                if key not in section:\n                    section[key] = {}\n                section = section[key]\n\n            # Finally assign the value to the last key\n            key = keys[-1]\n            section[key] = val\n\n\nconfig = py_config\n\n# Use an environment hack to allow people to set a config file to auto-load\n# in case they want to put tests they write through pychecker or any other\n# syntax thing which does an execute on the file.\nif 'PYTEST_TESTCONFIG_AUTOLOAD_YAML' in os.environ:\n    load_yaml(os.environ['PYTEST_TESTCONFIG_AUTOLOAD_YAML'], encoding='utf-8')\n\nif 'PYTEST_TESTCONFIG_AUTOLOAD_INI' in os.environ:\n    load_ini(os.environ['PYTEST_TESTCONFIG_AUTOLOAD_INI'], encoding='utf-8')\n\nif 'PYTEST_TESTCONFIG_AUTOLOAD_PYTHON' in os.environ:\n    load_python(os.environ['PYTEST_TESTCONFIG_AUTOLOAD_PYTHON'], encoding='utf-8')\n\nif 'PYTEST_TESTCONFIG_AUTOLOAD_JSON' in os.environ:\n    load_json(os.environ['PYTEST_TESTCONFIG_AUTOLOAD_JSON'], encoding='utf-8')\n",
+        "setup.py": "#!/usr/bin/env python\n# -*- coding: utf-8 -*-\n\nimport os\nimport codecs\nfrom setuptools import setup\n\n\ndef read(fname):\n    file_path = os.path.join(os.path.dirname(__file__), fname)\n    return codecs.open(file_path, encoding='utf-8').read()\n\n\nsetup(\n    name='pytest-testconfig',\n    version='0.1.2',\n    author='Wojciech Olejarz, Bartlomiej Skrobek',\n    author_email='olejarz.wojciech@gmail.com',\n    maintainer='Wojciech Olejarz, Bartlomiej Skrobek',\n    maintainer_email='olejarz.wojciech@gmail.com',\n    license='Apache Software License 2.0',\n    url='https://github.com/wojole/pytest-testconfig',\n    description='Test configuration plugin for pytest.',\n    long_description=read('README.rst'),\n    py_modules=['pytest_testconfig'],\n    python_requires='>=2.7, !=3.0.*, !=3.1.*, !=3.2.*, !=3.3.*, !=3.4.*',\n    install_requires=['pytest>=3.5.0', 'pyyaml'],\n    classifiers=[\n        'Development Status :: 4 - Beta',\n        'Framework :: Pytest',\n        'Intended Audience :: Developers',\n        'Topic :: Software Development :: Testing',\n        'Programming Language :: Python',\n        'Programming Language :: Python :: 2.7',\n        'Programming Language :: Python :: 3',\n        'Programming Language :: Python :: 3.5',\n        'Programming Language :: Python :: 3.6',\n        'Programming Language :: Python :: 3.7',\n        'Programming Language :: Python :: Implementation :: PyPy',\n        'Operating System :: OS Independent',\n        'License :: OSI Approved :: Apache Software License',\n    ],\n    entry_points={\n        'pytest11': [\n            'testconfig = pytest_testconfig',\n        ],\n    },\n)\n",
+        "tests/conftest.py": "pytest_plugins = 'pytester'\n",
+        "tests/test_testconfig.py": "# -*- coding: utf-8 -*-\nimport os\n\n\ndef test_tc_file_from_ini(testdir):\n    \"\"\"Test for parsing configuration from ini file.\"\"\"\n\n    testdir_path = os.getcwd()\n\n    # create a temporary ini configuration file\n    testdir.makefile(\".ini\", example_cfg=\"\"\"\n    # INI\n    [myapp_servers1]\n    main_server = 10.1.1.1\n    secondary_server = 10.1.1.5\n    \"\"\")\n\n    testdir.makepyfile(\n        \"\"\"\n        from pytest_testconfig import config\n\n        def test_foo():\n\n            target_server_ip = config['myapp_servers1']['main_server']\n            assert target_server_ip == '10.1.1.1'\n    \"\"\"\n    )\n\n    # run pytest with the following cmd args\n    result = testdir.runpytest(\n        '--tc-file={}/example_cfg.ini'.format(testdir_path),\n        '-v'\n    )\n\n    # fnmatch_lines does an assertion internally\n    result.stdout.fnmatch_lines([\n        '*test_tc_file_from_ini.py::test_foo PASSED*',\n    ])\n\n    # make sure that that we get a '0' exit code for the testsuite\n    assert result.ret == 0\n\n\ndef test_tc_file_from_json(testdir):\n    \"\"\"Test for parsing configuration from json file.\"\"\"\n\n    testdir_path = os.getcwd()\n    # create a temporary json configuration file\n    testdir.makefile(\".json\", example_cfg=\"\"\"{\n    \"myapp2\": {\n                 \"servers\": {\n                                \"main_server\": \"10.1.1.1\",\n                                \"secondary_server\": \"10.1.1.1\"\n                            }\n             }\n    }\n    \"\"\")\n\n    testdir.makepyfile(\n        \"\"\"\n        from pytest_testconfig import config\n\n        def test_foo():\n\n            target_server_ip = config['myapp2']['servers']['main_server']\n            assert target_server_ip == '10.1.1.1'\n    \"\"\"\n    )\n\n    # run pytest with the following cmd args\n    result = testdir.runpytest(\n        '--tc-file={}/example_cfg.json'.format(testdir_path),\n        '--tc-format=json',\n        '-v'\n    )\n\n    # fnmatch_lines does an assertion internally\n    result.stdout.fnmatch_lines([\n        '*test_tc_file_from_json.py::test_foo PASSED*',\n    ])\n\n    # make sure that that we get a '0' exit code for the testsuite\n    assert result.ret == 0\n\n\ndef test_tc_file_from_yaml(testdir):\n    \"\"\"Test for parsing configuration from yaml file.\"\"\"\n\n    testdir_path = os.getcwd()\n    # create a temporary yaml configuration file\n    testdir.makefile(\".yaml\", example_cfg=\"\"\"\n    # YAML\n    myapp3:\n        servers:\n            main_server: 10.1.1.1\n            secondary_server: 10.1.1.2\n    \"\"\")\n\n    testdir.makepyfile(\n        \"\"\"\n        from pytest_testconfig import config\n\n        def test_foo():\n\n            target_server_ip = config['myapp3']['servers']['main_server']\n            assert target_server_ip == '10.1.1.1'\n    \"\"\"\n    )\n\n    # run pytest with the following cmd args\n    result = testdir.runpytest(\n        '--tc-file={}/example_cfg.yaml'.format(testdir_path),\n        '--tc-format=yaml',\n        '-v'\n    )\n\n    # fnmatch_lines does an assertion internally\n    result.stdout.fnmatch_lines([\n        '*test_tc_file_from_yaml.py::test_foo PASSED*',\n    ])\n\n    # make sure that that we get a '0' exit code for the testsuite\n    assert result.ret == 0\n\n\ndef test_tc_override(testdir):\n    \"\"\"Test for overriding configuration.\"\"\"\n\n    testdir.makepyfile(\n        \"\"\"\n        from pytest_testconfig import config\n\n        def test_foo():\n            target_server_ip = config['myapp_servers4']['secondary_server']\n            assert target_server_ip == '10.1.1.1'\n    \"\"\"\n    )\n\n    # run pytest with the following cmd args\n    result = testdir.runpytest(\n        '--tc=myapp_servers4.secondary_server:10.1.1.1',\n        '-v',\n        '-s'\n    )\n\n    # fnmatch_lines does an assertion internally\n    result.stdout.fnmatch_lines([\n        '*test_tc_override.py::test_foo PASSED*',\n    ])\n\n    # make sure that that we get a '0' exit code for the testsuite\n    assert result.ret == 0\n\n\ndef test_tc_exact_override(testdir):\n    \"\"\"Test for overriding configuration with exact option.\"\"\"\n\n    testdir.makepyfile(\n        \"\"\"\n        from pytest_testconfig import config\n\n        def test_foo():\n            target_server_ip = config['myapp_servers.secondary_server']\n            assert target_server_ip == '10.1.1.1'\n    \"\"\"\n    )\n\n    # run pytest with the following cmd args\n    result = testdir.runpytest(\n        '--tc=myapp_servers.secondary_server:10.1.1.1',\n        '--tc-exact',\n        '-v'\n    )\n\n    # fnmatch_lines does an assertion internally\n    result.stdout.fnmatch_lines([\n        '*test_tc_exact_override.py::test_foo PASSED*',\n    ])\n\n    # make sure that that we get a '0' exit code for the testsuite\n    assert result.ret == 0\n\n\ndef test_tc_file_from_python(testdir):\n    \"\"\"Test for parsing configuration from python file.\"\"\"\n\n    testdir_path = os.getcwd()\n    # create a temporary py configuration file\n    testdir.makefile(\".py\", example_cfg=\"\"\"\n    global config\n    config = {\n        'myapp5': {\n            'servers': {\n                'main_server': '.'.join(('10', '1', '1', '1',)),\n            }\n        }\n    }\n    \"\"\")\n\n    testdir.makepyfile(\n        \"\"\"\n        from pytest_testconfig import config\n\n        def test_foo():\n\n            target_server_ip = config['myapp5']['servers']['main_server']\n            assert target_server_ip == '10.1.1.1'\n    \"\"\"\n    )\n\n    # run pytest with the following cmd args\n    result = testdir.runpytest(\n        '--tc-file={}/example_cfg.py'.format(testdir_path),\n        '--tc-format=python',\n        '-v'\n    )\n\n    # fnmatch_lines does an assertion internally\n    result.stdout.fnmatch_lines([\n        '*test_tc_file_from_python.py::test_foo PASSED*',\n    ])\n\n    # make sure that that we get a '0' exit code for the testsuite\n    assert result.ret == 0\n\n\ndef test_help_message(testdir):\n    result = testdir.runpytest(\n        '--help',\n    )\n    # fnmatch_lines does an assertion internally\n    result.stdout.fnmatch_lines([\n        'test-config:',\n        '  --tc-file=TESTCONFIG  Configuration file to parse and pass to tests',\n        '                        [PY_TEST_CONFIG_FILE]',\n        '  --tc-file-encoding=TESTCONFIGENCODING',\n        '                        Test config file encoding, default is utf-8',\n        '                        [PY_TEST_CONFIG_FILE_ENCODING]',\n        '  --tc-format=TESTCONFIGFORMAT',\n        '                        Test config file format, default is configparser ini',\n        '                        format [PY_TEST_CONFIG_FILE_FORMAT]',\n        '  --tc=OVERRIDES        Option:Value specific overrides.',\n        '  --tc-exact            Optional: Do not explode periods in override keys to',\n        '                        individual keys within the config dict, instead treat',\n        '                        them as config[my.toplevel.key] ala sqlalchemy.url in',\n        '                        pylons',\n    ])\n"
+      }
+    }
+  },
+  "license": "Apache-2.0",
+  "repository": "wojole/pytest-testconfig",
+  "repository_url": "https://github.com/wojole/pytest-testconfig",
+  "review_data": {
+    "base": {
+      "tox.ini": "# For more information about tox, see https://tox.readthedocs.io/en/latest/\n[tox]\nenvlist = py27,py35,py36,py37,pypy\n\n[testenv]\ndeps = pytest>=3.0\ncommands = pytest {posargs:tests}\n\n[testenv:flake8]\nskip_install = true\ndeps = flake8\ncommands = flake8 pytest_testconfig.py setup.py tests\n"
+    },
+    "head": {
+      "tox.ini": "# For more information about tox, see https://tox.readthedocs.io/en/latest/\n[tox]\nenvlist = py27,py35,py36,py37,pypy\n\n[testenv]\ndeps = pytest>=3.0\ncommands = pytest {posargs:tests}\n\n[testenv:flake8]\nskip_install = true\ndeps = flake8\ncommands = flake8 pytest_testconfig.py setup.py tests\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSAyYzI0Njg4ODBmNDYxYjQzMTEzNGZlOWZkZWM2MDQ3ZjQ0YzgxNmJhCnBhcmVudCBhNmNiOTlkYTViODZmYzY4MWQwMzM3ZDAyZDUzMTI3YzY0MWM4MjMwCmF1dGhvciB3b2pvbGUgPG9sZWphcnoud29qY2llY2hAZ21haWwuY29tPiAxNTYxMTE0NDI2ICswMjAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTU2MTExNDQyNiArMDIwMApncGdzaWcgLS0tLS1CRUdJTiBQR1AgU0lHTkFUVVJFLS0tLS0KIAogd3NCY0JBQUJDQUFRQlFKZERMYzdDUkJLN2hqNE92M3JJd0FBZEhJSUFHT2NhUDBCWEFYRVdMTTFWWEFqTHdxcAogM0tYTTFpWFF4V05vbXNJRHlrYTV6UE5UYmVUV3QzZWRHT2ZpLzNaZFAremdaMkcwV2NjbEZldWtPcll6dnBYeAogZkl5N250UnV2OFR3NzdVYUhTaHhaUnRGb0ZMQjQwWm1WNjFpa2lGMnYvdFV1Yyt6R29mdktMYlI0MHF3dWtjTQogTGRmMU5xUnFVcXVCQ29QaFJBeU1qOVZxU3lLZlEwZGZBUnlDcUFWT0RwOEt2bE1zTkMvOFJEeENKMjlnKzE1NQogWmVYY3pMLzJTeHFCNDRtRndmcmh3ZlhhbldVdSswcjhpUG52Tk5melFzajV1aEN2czl5bVlFa2YxTGJLY3NnaQogYmtRUHpLTzVBWXREVEJPZC9aOForMHB1UWE2OWRnNnpnSFV2UmZpNy85ajVjRkg2YVB3R3FWRjhGWDBSSDFZPQogPVJzZVIKIC0tLS0tRU5EIFBHUCBTSUdOQVRVUkUtLS0tLQogCgpBZGRlZCB0ZXN0cyBhbmQgZml4ZXMgKCM0KQoKKiBhZGRlZCB0ZXN0cyBmb3IgbW9zdCB1c2UgY2FzZXMNCg0KKiByZWFkbWUgdHlwbyBmaXgNCg0KKiBkZXByZWNhdGVkIHlhbWwgbG9hZGluZyB1cGRhdGUNCg0KKiBmaXggZm9yIG92ZXJyaWRpbmcgd2l0aCBleGFjdCBvcHRpb24gZW5hYmxlZA0KDQoqIGFkZGVkIG1pc3NpbmcgcHl5YW1sIHJlcXVpcmVtZW50DQoNCiogYnVtcGVkIHZlcnNpb24gdG8gMC4xLjINCg==",
+      "receipt": {
+        "commit": {
+          "message": "Added tests and fixes (#4)\n\n* added tests for most use cases\r\n\r\n* readme typo fix\r\n\r\n* deprecated yaml loading update\r\n\r\n* fix for overriding with exact option enabled\r\n\r\n* added missing pyyaml requirement\r\n\r\n* bumped version to 0.1.2\r\n",
+          "parents": [
+            {
+              "sha": "a6cb99da5b86fc681d0337d02d53127c641c8230"
+            }
+          ],
+          "sha": "8828ffdc600de0681d9b3b9cebbfe2b4b1b8f523",
+          "tree": {
+            "sha": "2c2468880f461b431134fe9fdec6047f44c816ba"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "0011b8a45eadbe1656242451592540c7b1a72c2d62001f9c5b566dcf0d78eb90",
+          "spdx": "Apache-2.0",
+          "text": "\n                                 Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n\n   Copyright 2018 Wojciech Olejarz, Bartłomiej Skrobek\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n"
+        },
+        "source_sha256": {
+          "examples/example_cfg.py": "e21f4f9227ac0910bd52062fa89bb24bfddc43694e85d13912f2c9e52545ddc0",
+          "examples/example_cfg2.py": "928ef2840b212e54596fb7c404477c02297a42c60c59de2e191c81ef66952723",
+          "examples/test_config.py": "fb2217a22bf5b39052134734259ffd4845d8671e6178c7f1c43f41d1b88c2c4d",
+          "pytest_testconfig.py": "d7e30c8e6ea0ce45d56b362ab58e0f29f8784b4166e9afc3991134c262e4651a",
+          "setup.py": "64440ab5bd488e628c990f5f244cf1b7db1fef769fa0771f39c238bc7a96e38b",
+          "tests/conftest.py": "bd8e9743d2b6919f10a3e87df8f9a486610847247f20b8db33b47474f3e353f8",
+          "tests/test_testconfig.py": "7f820ebe9e5cb989ec443914de91210283cd392b18db3ec1ab749bbaa3ba53eb"
+        },
+        "tree": {
+          "sha": "2c2468880f461b431134fe9fdec6047f44c816ba",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "f28f001683446658a01be83a30e94f05e891c0a6",
+              "size": 898,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "64b8d652edca10caf1884ac5af528f483684b518",
+              "size": 490,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "ef4e23e54339fd42093104deb18bae86584c3fd9",
+              "size": 10784,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "7a1b2cfae1ad9ae02ec57777ec1d8231b2471d1d",
+              "size": 121,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "0235e279aa87c2fd2db0a858ebd2939520a281d8",
+              "size": 6985,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "appveyor.yml",
+              "sha": "36ebcca592eba9a02bd0ce2d7d327f5c18ee6501",
+              "size": 884,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples",
+              "sha": "c808027349e95f990691715a7d205f42cbf9f4a8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/example_cfg.ini",
+              "sha": "ca19c97438ebfde735e60d2874ed713c69925867",
+              "size": 73,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/example_cfg.json",
+              "sha": "6fbf40abbad9f430320b7e95758ec9156657ffe4",
+              "size": 215,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/example_cfg.py",
+              "sha": "6e9a522727927ad5aa73878d35de1cb192b601cf",
+              "size": 310,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/example_cfg.yaml",
+              "sha": "442e313b94ed3c7a061e8f8b3107aa52755232a8",
+              "size": 110,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/example_cfg2.ini",
+              "sha": "fb1a5d84f4b3997c84be8cede704690706fd0888",
+              "size": 50,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/example_cfg2.py",
+              "sha": "f062bd1448a3b43225a3ba755a5da5bd0076c608",
+              "size": 141,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_config.py",
+              "sha": "9df972670c60cfaf58756ede9f0c68b52404c3d1",
+              "size": 101,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_testconfig.py",
+              "sha": "edecdfe979fd922d3cff8b4fe18ce7d4cab7616e",
+              "size": 7806,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "cadb6d0c2603fc2f127b9ee50484a9f3c43efd07",
+              "size": 1624,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "8474c7b6b33ce50f1aad467aba1bf87ba5e6ae19",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "bc711e55fefdd729816958fa0ce1563b55217c29",
+              "size": 28,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_testconfig.py",
+              "sha": "e94da31f45deb149a5fcec330b638d9a2fc31d63",
+              "size": 6830,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "f1ad14d4eb4c28ff72f726510af7aa63a5c93100",
+              "size": 287,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSBhODcwYmUwMmJlNmFmYWYxMWEyMzIzNWUzNzI5ODkzN2Y1ZTYzMDg2CnBhcmVudCA4ODI4ZmZkYzYwMGRlMDY4MWQ5YjNiOWNlYmJmZTJiNGIxYjhmNTIzCmF1dGhvciBMdWNhcyBSaWJlaXJvIDxsdWNhc3JpYmVpcm8xOTkwQGdtYWlsLmNvbT4gMTU3MzY4MjczNCArMDAwMApjb21taXR0ZXIgd29qb2xlIDxvbGVqYXJ6LndvamNpZWNoQGdtYWlsLmNvbT4gMTU3MzY4MjczNCArMDEwMAoKRml4IHB5dGV0cyB3YXJuaW5ncyBmb3Igbm90IGNsb3NlZCBmaWxlcyAoIzUpCgo=",
+      "receipt": {
+        "commit": {
+          "message": "Fix pytets warnings for not closed files (#5)\n\n",
+          "parents": [
+            {
+              "sha": "8828ffdc600de0681d9b3b9cebbfe2b4b1b8f523"
+            }
+          ],
+          "sha": "3523a31683de1cd7d0521cc7df5b7c1099ab7a05",
+          "tree": {
+            "sha": "a870be02be6afaf11a23235e37298937f5e63086"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "0011b8a45eadbe1656242451592540c7b1a72c2d62001f9c5b566dcf0d78eb90",
+          "spdx": "Apache-2.0",
+          "text": "\n                                 Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n\n   Copyright 2018 Wojciech Olejarz, Bartłomiej Skrobek\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n"
+        },
+        "source_sha256": {
+          "examples/example_cfg.py": "e21f4f9227ac0910bd52062fa89bb24bfddc43694e85d13912f2c9e52545ddc0",
+          "examples/example_cfg2.py": "928ef2840b212e54596fb7c404477c02297a42c60c59de2e191c81ef66952723",
+          "examples/test_config.py": "fb2217a22bf5b39052134734259ffd4845d8671e6178c7f1c43f41d1b88c2c4d",
+          "pytest_testconfig.py": "75b85bd76700ea195a09f498b68decf22e12d1ccd2e3903f63aac048257b59a6",
+          "setup.py": "64440ab5bd488e628c990f5f244cf1b7db1fef769fa0771f39c238bc7a96e38b",
+          "tests/conftest.py": "bd8e9743d2b6919f10a3e87df8f9a486610847247f20b8db33b47474f3e353f8",
+          "tests/test_testconfig.py": "7f820ebe9e5cb989ec443914de91210283cd392b18db3ec1ab749bbaa3ba53eb"
+        },
+        "tree": {
+          "sha": "a870be02be6afaf11a23235e37298937f5e63086",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "f28f001683446658a01be83a30e94f05e891c0a6",
+              "size": 898,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "64b8d652edca10caf1884ac5af528f483684b518",
+              "size": 490,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "ef4e23e54339fd42093104deb18bae86584c3fd9",
+              "size": 10784,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "MANIFEST.in",
+              "sha": "7a1b2cfae1ad9ae02ec57777ec1d8231b2471d1d",
+              "size": 121,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "0235e279aa87c2fd2db0a858ebd2939520a281d8",
+              "size": 6985,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "appveyor.yml",
+              "sha": "36ebcca592eba9a02bd0ce2d7d327f5c18ee6501",
+              "size": 884,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "examples",
+              "sha": "c808027349e95f990691715a7d205f42cbf9f4a8",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/example_cfg.ini",
+              "sha": "ca19c97438ebfde735e60d2874ed713c69925867",
+              "size": 73,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/example_cfg.json",
+              "sha": "6fbf40abbad9f430320b7e95758ec9156657ffe4",
+              "size": 215,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/example_cfg.py",
+              "sha": "6e9a522727927ad5aa73878d35de1cb192b601cf",
+              "size": 310,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/example_cfg.yaml",
+              "sha": "442e313b94ed3c7a061e8f8b3107aa52755232a8",
+              "size": 110,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/example_cfg2.ini",
+              "sha": "fb1a5d84f4b3997c84be8cede704690706fd0888",
+              "size": 50,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/example_cfg2.py",
+              "sha": "f062bd1448a3b43225a3ba755a5da5bd0076c608",
+              "size": 141,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "examples/test_config.py",
+              "sha": "9df972670c60cfaf58756ede9f0c68b52404c3d1",
+              "size": 101,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pytest_testconfig.py",
+              "sha": "2d620c27ebdb80366509f093a69e871f0e7edd2b",
+              "size": 7837,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "cadb6d0c2603fc2f127b9ee50484a9f3c43efd07",
+              "size": 1624,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "8474c7b6b33ce50f1aad467aba1bf87ba5e6ae19",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "bc711e55fefdd729816958fa0ce1563b55217c29",
+              "size": 28,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_testconfig.py",
+              "sha": "e94da31f45deb149a5fcec330b638d9a2fc31d63",
+              "size": 6830,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "f1ad14d4eb4c28ff72f726510af7aa63a5c93100",
+              "size": 287,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

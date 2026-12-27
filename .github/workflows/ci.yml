@@ -305,7 +305,7 @@ jobs:
         run: make evaluate-http-dispatch
   lifecycle-flow:
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -325,3 +325,11 @@ jobs:
         run: |
           make evaluate-safe-runner
           make audit-safe-runner
+      - name: Rebuild Atlas from pinned inputs and compare both review pools
+        run: |
+          make evaluate-atlas
+          make audit-atlas
+          make verify-atlas-resources
+          make verify-atlas-comparisons
+      - name: Compare all eight Atlas reconstructions with the archived artifacts
+        run: make verify-atlas-determinism

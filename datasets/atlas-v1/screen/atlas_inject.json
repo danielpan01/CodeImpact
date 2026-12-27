@@ -1,0 +1,419 @@
+{
+  "change_url": "https://github.com/xlevus/python-diana/commit/d57f1baa499570ea18ca03a0c374aa85bd07f917",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_injector.py::test_context",
+        "tests/test_injector.py::test_duplicate_aliases",
+        "tests/test_injector.py::test_duplicate_provider",
+        "tests/test_injector.py::test_inject_aliases",
+        "tests/test_injector.py::test_inject_factory",
+        "tests/test_injector.py::test_inject_value",
+        "tests/test_injector.py::test_no_provider",
+        "tests/test_injector.py::test_no_provider_soft"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 8,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_injector.py::test_context",
+        "tests/test_injector.py::test_duplicate_aliases",
+        "tests/test_injector.py::test_duplicate_provider",
+        "tests/test_injector.py::test_inject_aliases",
+        "tests/test_injector.py::test_inject_factory",
+        "tests/test_injector.py::test_inject_value",
+        "tests/test_injector.py::test_no_provider",
+        "tests/test_injector.py::test_no_provider_soft"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 8,
+      "unparseable_files": []
+    }
+  },
+  "id": "atlas_inject",
+  "inputs": {
+    "base": {
+      "files": {
+        "diana/__init__.py": "from .injector import Injector\n\ninjector = Injector()\n",
+        "diana/injector.py": "from functools import wraps\nfrom contextlib import contextmanager\nfrom collections import defaultdict, deque\n\nfrom .scopes import Scope\n\nNONE = Scope(value=None)\n\n\nclass Injector(object):\n    \"\"\"Provides lazy-evaluation dependency injection.\n\n    >>> injector = Injector()\n    \"\"\"\n    def __init__(self):\n        self.providers = {}\n        self.overrides = defaultdict(deque)  # This should be thread-local\n        self.aliases = {}\n\n    def provide(self, feature, factory=None, value=None, aliases=(),\n                scope=Scope):\n        \"\"\"Registers ``factory`` or ``value`` to be injected against ``feature``\n\n        :param feature: A hashable object to indicate the required dependency.\n        :param factory: (Optional) A callable object that provides the\n            dependency.\n            Factories will take precedence over values.\n        :param value: (Optional) The value of the dependency itself.\n        :param scope: (Optional) ``Scope`` subclass to define the lifecycle of the\n            dependency. If ``factory`` or ``value`` are None, this can also be a\n            ``Scope`` instance. Default: :py:class:``diana.scopes.Scope``.\n        :param aliases: A tuple of hashable aliases that this dependency can\n            also be requested via.\n        \"\"\"\n\n        if feature in self.providers or feature in self.aliases:\n            raise RuntimeError(\"Feature '{}' already provided\".format(feature))\n\n        for alias in aliases:\n            if (alias in self.providers) or (alias in self.aliases):\n                raise RuntimeError(\"Alias '{}' laready provided\".format(alias))\n\n        if factory:\n            scope = scope(factory=factory)\n        elif value:\n            scope = Scope(value=value)\n\n        self.providers[feature] = scope\n        for alias in aliases:\n            self.aliases[alias] = feature\n\n    @contextmanager\n    def override(self, feature, factory=None, value=None, scope=Scope):\n        \"\"\"Context manager to override ``feature`` with ``factory``, ``value`` or\n        ``scope``.\n\n        You are not able to provide aditional aliases with ``override``, but\n        all previously define aliases will also provide the temporary values.\n\n        .. caution:: This is not thread safe.\n\n        >>> with injector.override('Feature', value='other value'):\n        ...     foo()\n        ...\n        'other_value'\n\n        \"\"\"\n        _scope = scope(factory=factory, value=value)\n\n        self.overrides[feature].append(_scope)\n        yield\n        self.overrides[feature].pop()\n\n        if not self.overrides[feature]:\n            del self.overrides[feature]\n\n    def factory(self, feature, scope=Scope, aliases=()):\n        \"\"\"Convenience factory decorator for ``Injector.provide``.\n\n        :param feature: The feature to provide.\n        :param scope: The scope to provide the feature in.\n        \"\"\"\n        def _decorator(func):\n            self.provide(feature, factory=func, scope=scope, aliases=())\n            return func\n        return _decorator\n\n    def get(self, feature, soft=False, aliases=True):\n        \"\"\"Get the value of ``feature``.\n\n        :param bool soft: If True, when no provider for ``feature`` can be\n            found, None will be returned. (Default: ``False``).\n        :param bool aliases: If True, aliases will be searched if no\n            provider can be found.\n        \"\"\"\n        return self._get_scope(feature, soft, aliases).get()\n\n    def __call__(self, **kwargs):\n        \"\"\"Alias of :py:method:``depends``.\"\"\"\n        return self.depends(**kwargs)\n\n    def depends(self, **kwargs):\n        \"\"\"Wraps a function to inject dependencies keyword arguments.\n\n        If the keyword argument is already provided when the wrapped function\n        is called, the argument will not be overwritten.\n        \"\"\"\n        return self._decorator(kwargs, False)\n\n    def soft(self, **kwargs):\n        \"\"\"Wraps a function to softly inject dependencies as keyword arguments.\n        If a dependency provider can not be found, the value passed into the\n        keyword argument will be ``None``.\n\n        Like :py:func:`depends`, already passed in keyword arguments will not\n        be overwritten.\n        \"\"\"\n        return self._decorator(kwargs, True)\n\n    def _get_scope(self, feature, soft=False, aliases=True):\n        if feature in self.overrides:\n            _scope = self.overrides[feature][-1]\n        elif feature in self.providers:\n            _scope = self.providers[feature]\n        elif aliases and feature in self.aliases:\n            actual = self.aliases[feature]\n            _scope = self._get_scope(actual, soft, False)\n\n        else:\n            if soft:\n                _scope = NONE\n            else:\n                raise RuntimeError(\"No \")\n\n        return _scope\n\n    def _decorator(self, kwargs, soft):\n        def _dec(func):\n            @wraps(func)\n            def _inner(*func_args, **func_kwargs):\n                for kwarg in kwargs:\n                    dependency = kwargs[kwarg]\n                    value = self.get(dependency, soft)\n                    func_kwargs.setdefault(kwarg, value)\n                return func(*func_args, **func_kwargs)\n            return _inner\n        return _dec\n",
+        "diana/scopes.py": "\nclass Scope(object):\n    \"\"\"Default scope.\n\n    If dependency is provided via a factory, the factory is\n    called on each invocation.\n\n    :param factory: A factory method.\n    :param value: A constant value.\"\"\"\n    def __init__(self, factory=None, value=None):\n        self.factory = factory\n        self.value = value\n\n    def get(self):\n        if self.factory:\n            return self.factory()\n        return self.value\n\n\nclass Const(Scope):\n    \"\"\"Lazy constant scope.\n\n    Factory will be invocated on initial dependency requirement.\n    Subsequent requirements will return the same value.\"\"\"\n    def get(self):\n        if not self.value:\n            self.value = self.factory()\n        return self.value\n",
+        "docs/source/conf.py": "# -*- coding: utf-8 -*-\n#\n# Diana documentation build configuration file, created by\n# sphinx-quickstart on Wed Jun 22 12:48:46 2016.\n#\n# This file is execfile()d with the current directory set to its\n# containing dir.\n#\n# Note that not all possible configuration values are present in this\n# autogenerated file.\n#\n# All configuration values have a default; values that are commented out\n# serve to show the default.\n\n# If extensions (or modules to document with autodoc) are in another directory,\n# add these directories to sys.path here. If the directory is relative to the\n# documentation root, use os.path.abspath to make it absolute, like shown here.\n#\n# import os\n# import sys\n# sys.path.insert(0, os.path.abspath('.'))\n\n# -- General configuration ------------------------------------------------\n\n# If your documentation needs a minimal Sphinx version, state it here.\n#\n# needs_sphinx = '1.0'\n\n# Add any Sphinx extension module names here, as strings. They can be\n# extensions coming with Sphinx (named 'sphinx.ext.*') or your custom\n# ones.\nextensions = [\n    'sphinx.ext.autodoc',\n    'sphinx.ext.doctest',\n    'sphinx.ext.intersphinx',\n    'sphinx.ext.todo',\n    'sphinx.ext.coverage',\n    'sphinx.ext.viewcode',\n    'sphinx.ext.githubpages',\n]\n\n# Add any paths that contain templates here, relative to this directory.\ntemplates_path = ['_templates']\n\n# The suffix(es) of source filenames.\n# You can specify multiple suffix as a list of string:\n#\n# source_suffix = ['.rst', '.md']\nsource_suffix = '.rst'\n\n# The encoding of source files.\n#\n# source_encoding = 'utf-8-sig'\n\n# The master toctree document.\nmaster_doc = 'index'\n\n# General information about the project.\nproject = u'Diana'\ncopyright = u'2016, Chris Targett'\nauthor = u'Chris Targett'\n\n# The version info for the project you're documenting, acts as replacement for\n# |version| and |release|, also used in various other places throughout the\n# built documents.\n#\n# The short X.Y version.\nversion = u'0.1.0'\n# The full version, including alpha/beta/rc tags.\nrelease = u'0.1.0'\n\n# The language for content autogenerated by Sphinx. Refer to documentation\n# for a list of supported languages.\n#\n# This is also used if you do content translation via gettext catalogs.\n# Usually you set \"language\" from the command line for these cases.\nlanguage = None\n\n# There are two options for replacing |today|: either, you set today to some\n# non-false value, then it is used:\n#\n# today = ''\n#\n# Else, today_fmt is used as the format for a strftime call.\n#\n# today_fmt = '%B %d, %Y'\n\n# List of patterns, relative to source directory, that match files and\n# directories to ignore when looking for source files.\n# This patterns also effect to html_static_path and html_extra_path\nexclude_patterns = []\n\n# The reST default role (used for this markup: `text`) to use for all\n# documents.\n#\n# default_role = None\n\n# If true, '()' will be appended to :func: etc. cross-reference text.\n#\n# add_function_parentheses = True\n\n# If true, the current module name will be prepended to all description\n# unit titles (such as .. function::).\n#\n# add_module_names = True\n\n# If true, sectionauthor and moduleauthor directives will be shown in the\n# output. They are ignored by default.\n#\n# show_authors = False\n\n# The name of the Pygments (syntax highlighting) style to use.\npygments_style = 'sphinx'\n\n# A list of ignored prefixes for module index sorting.\n# modindex_common_prefix = []\n\n# If true, keep warnings as \"system message\" paragraphs in the built documents.\n# keep_warnings = False\n\n# If true, `todo` and `todoList` produce output, else they produce nothing.\ntodo_include_todos = True\n\n\n# -- Options for HTML output ----------------------------------------------\n\n# The theme to use for HTML and HTML Help pages.  See the documentation for\n# a list of builtin themes.\n#\nhtml_theme = 'alabaster'\n\n# Theme options are theme-specific and customize the look and feel of a theme\n# further.  For a list of options available for each theme, see the\n# documentation.\n#\n# html_theme_options = {}\n\n# Add any paths that contain custom themes here, relative to this directory.\n# html_theme_path = []\n\n# The name for this set of Sphinx documents.\n# \"<project> v<release> documentation\" by default.\n#\n# html_title = u'Diana v0.1.0'\n\n# A shorter title for the navigation bar.  Default is the same as html_title.\n#\n# html_short_title = None\n\n# The name of an image file (relative to this directory) to place at the top\n# of the sidebar.\n#\n# html_logo = None\n\n# The name of an image file (relative to this directory) to use as a favicon of\n# the docs.  This file should be a Windows icon file (.ico) being 16x16 or 32x32\n# pixels large.\n#\n# html_favicon = None\n\n# Add any paths that contain custom static files (such as style sheets) here,\n# relative to this directory. They are copied after the builtin static files,\n# so a file named \"default.css\" will overwrite the builtin \"default.css\".\nhtml_static_path = ['_static']\n\n# Add any extra paths that contain custom files (such as robots.txt or\n# .htaccess) here, relative to this directory. These files are copied\n# directly to the root of the documentation.\n#\n# html_extra_path = []\n\n# If not None, a 'Last updated on:' timestamp is inserted at every page\n# bottom, using the given strftime format.\n# The empty string is equivalent to '%b %d, %Y'.\n#\n# html_last_updated_fmt = None\n\n# If true, SmartyPants will be used to convert quotes and dashes to\n# typographically correct entities.\n#\n# html_use_smartypants = True\n\n# Custom sidebar templates, maps document names to template names.\n#\n# html_sidebars = {}\n\n# Additional templates that should be rendered to pages, maps page names to\n# template names.\n#\n# html_additional_pages = {}\n\n# If false, no module index is generated.\n#\n# html_domain_indices = True\n\n# If false, no index is generated.\n#\n# html_use_index = True\n\n# If true, the index is split into individual pages for each letter.\n#\n# html_split_index = False\n\n# If true, links to the reST sources are added to the pages.\n#\n# html_show_sourcelink = True\n\n# If true, \"Created using Sphinx\" is shown in the HTML footer. Default is True.\n#\n# html_show_sphinx = True\n\n# If true, \"(C) Copyright ...\" is shown in the HTML footer. Default is True.\n#\n# html_show_copyright = True\n\n# If true, an OpenSearch description file will be output, and all pages will\n# contain a <link> tag referring to it.  The value of this option must be the\n# base URL from which the finished HTML is served.\n#\n# html_use_opensearch = ''\n\n# This is the file name suffix for HTML files (e.g. \".xhtml\").\n# html_file_suffix = None\n\n# Language to be used for generating the HTML full-text search index.\n# Sphinx supports the following languages:\n#   'da', 'de', 'en', 'es', 'fi', 'fr', 'hu', 'it', 'ja'\n#   'nl', 'no', 'pt', 'ro', 'ru', 'sv', 'tr', 'zh'\n#\n# html_search_language = 'en'\n\n# A dictionary with options for the search language support, empty by default.\n# 'ja' uses this config value.\n# 'zh' user can custom change `jieba` dictionary path.\n#\n# html_search_options = {'type': 'default'}\n\n# The name of a javascript file (relative to the configuration directory) that\n# implements a search results scorer. If empty, the default will be used.\n#\n# html_search_scorer = 'scorer.js'\n\n# Output file base name for HTML help builder.\nhtmlhelp_basename = 'Dianadoc'\n\n# -- Options for LaTeX output ---------------------------------------------\n\nlatex_elements = {\n     # The paper size ('letterpaper' or 'a4paper').\n     #\n     # 'papersize': 'letterpaper',\n\n     # The font size ('10pt', '11pt' or '12pt').\n     #\n     # 'pointsize': '10pt',\n\n     # Additional stuff for the LaTeX preamble.\n     #\n     # 'preamble': '',\n\n     # Latex figure (float) alignment\n     #\n     # 'figure_align': 'htbp',\n}\n\n# Grouping the document tree into LaTeX files. List of tuples\n# (source start file, target name, title,\n#  author, documentclass [howto, manual, or own class]).\nlatex_documents = [\n    (master_doc, 'Diana.tex', u'Diana Documentation',\n     u'Chris Targett', 'manual'),\n]\n\n# The name of an image file (relative to this directory) to place at the top of\n# the title page.\n#\n# latex_logo = None\n\n# For \"manual\" documents, if this is true, then toplevel headings are parts,\n# not chapters.\n#\n# latex_use_parts = False\n\n# If true, show page references after internal links.\n#\n# latex_show_pagerefs = False\n\n# If true, show URL addresses after external links.\n#\n# latex_show_urls = False\n\n# Documents to append as an appendix to all manuals.\n#\n# latex_appendices = []\n\n# If false, no module index is generated.\n#\n# latex_domain_indices = True\n\n\n# -- Options for manual page output ---------------------------------------\n\n# One entry per manual page. List of tuples\n# (source start file, name, description, authors, manual section).\nman_pages = [\n    (master_doc, 'diana', u'Diana Documentation',\n     [author], 1)\n]\n\n# If true, show URL addresses after external links.\n#\n# man_show_urls = False\n\n\n# -- Options for Texinfo output -------------------------------------------\n\n# Grouping the document tree into Texinfo files. List of tuples\n# (source start file, target name, title, author,\n#  dir menu entry, description, category)\ntexinfo_documents = [\n    (master_doc, 'Diana', u'Diana Documentation',\n     author, 'Diana', 'One line description of project.',\n     'Miscellaneous'),\n]\n\n# Documents to append as an appendix to all manuals.\n#\n# texinfo_appendices = []\n\n# If false, no module index is generated.\n#\n# texinfo_domain_indices = True\n\n# How to display URL addresses: 'footnote', 'no', or 'inline'.\n#\n# texinfo_show_urls = 'footnote'\n\n# If true, do not generate a @detailmenu in the \"Top\" node's menu.\n#\n# texinfo_no_detailmenu = False\n\n\n# Example configuration for intersphinx: refer to the Python standard library.\nintersphinx_mapping = {'https://docs.python.org/': None}\n",
+        "setup.py": "#!/usr/bin/env python\n\nimport os\nfrom setuptools import setup\n\n\nsetup(\n    name='diana',\n    version='0.0.1',\n    description='Simple Dependency Injector for python',\n    long_description='',\n    author='Chris Targett',\n    author_email='chris@xlevus.net',\n    url='http://github.com/xlevus/diana',\n    packages=['diana'],\n)\n",
+        "tests/conftest.py": "import pytest\n\nimport diana\n\n\n\n@pytest.fixture\ndef injector():\n    return diana.Injector()\n",
+        "tests/test_injector.py": "import pytest\nfrom mock import Mock\n\n\n\ndef test_inject_value(injector):\n    dependency = object()\n    value = Mock()\n\n    injector.provide(dependency, value=value)\n\n    @injector(fish=dependency)\n    def inner(fish):\n        assert fish == value\n\n    inner()\n\n\ndef test_inject_factory(injector):\n    dependency = object()\n    factory = Mock()\n\n    injector.provide(dependency, factory=factory)\n\n    @injector(fish=dependency)\n    def inner(fish):\n        factory.assert_called_once_with()\n        assert fish == factory()\n\n    inner()\n\n\ndef test_inject_aliases(injector):\n    dependency = object()\n    value = Mock()\n\n    injector.provide(dependency, value=value, aliases=('fish',))\n\n    @injector(fish='fish')\n    def inner(fish):\n        assert fish == value\n\n    inner()\n\n\ndef test_no_provider(injector):\n    dependency = object()\n    value = Mock()\n\n    @injector(fish=dependency)\n    def inner(fish):\n        assert fish == value\n\n    with pytest.raises(RuntimeError) as excinfo:\n        inner()\n\n\ndef test_no_provider_soft(injector):\n    dependency = object()\n\n    @injector.soft(fish=dependency)\n    def inner(fish):\n        assert fish is None\n\n    inner()\n\n\ndef test_context(injector):\n    dependency = object()\n    factory = Mock()\n    override_value = Mock()\n\n    injector.provide(dependency, factory)\n\n    @injector(fish=dependency)\n    def inner(fish):\n        assert fish == override_value\n        assert not factory.called\n\n    with injector.override(dependency, value=override_value):\n        inner()\n\n\ndef test_duplicate_provider(injector):\n    dependency = object()\n    factory = Mock()\n    value = Mock()\n\n    injector.provide(dependency, factory=factory)\n\n    with pytest.raises(RuntimeError) as excinfo:\n        injector.provide(dependency, value=value)\n\n\ndef test_duplicate_aliases(injector):\n    dependency_a = object()\n    dependency_b = object()\n\n    factory = Mock()\n\n    injector.provide(dependency_a, factory=factory, aliases=('dependency',))\n    with pytest.raises(RuntimeError) as excinfo:\n        injector.provide(dependency_b, factory=factory, aliases=('dependency',))\n"
+      }
+    },
+    "head": {
+      "files": {
+        "diana/__init__.py": "from .injector import Injector\n\ninjector = Injector()\n",
+        "diana/injector.py": "from functools import wraps\nfrom contextlib import contextmanager\nfrom collections import defaultdict, deque\n\nfrom .scopes import Scope\n\nNONE = Scope(value=None)\n\n\nclass Injector(object):\n    \"\"\"Provides lazy-evaluation dependency injection.\n\n    >>> injector = Injector()\n    \"\"\"\n    def __init__(self):\n        self.providers = {}\n        self.overrides = defaultdict(deque)  # This should be thread-local\n        self.aliases = {}\n\n    def provide(self, feature, factory=None, value=None, aliases=(),\n                scope=Scope):\n        \"\"\"Registers ``factory`` or ``value`` to be injected against ``feature``\n\n        :param feature: A hashable object to indicate the required dependency.\n        :param factory: (Optional) A callable object that provides the\n            dependency.\n            Factories will take precedence over values.\n        :param value: (Optional) The value of the dependency itself.\n        :param scope: (Optional) ``Scope`` subclass to define the lifecycle of the\n            dependency. If ``factory`` or ``value`` are None, this can also be a\n            ``Scope`` instance. Default: :py:class:``diana.scopes.Scope``.\n        :param aliases: A tuple of hashable aliases that this dependency can\n            also be requested via.\n        \"\"\"\n\n        if feature in self.providers or feature in self.aliases:\n            raise RuntimeError(\"Feature '{}' already provided\".format(feature))\n\n        for alias in aliases:\n            if (alias in self.providers) or (alias in self.aliases):\n                raise RuntimeError(\"Alias '{}' laready provided\".format(alias))\n\n        if factory:\n            scope = scope(factory=factory)\n        elif value:\n            scope = Scope(value=value)\n\n        self.providers[feature] = scope\n        for alias in aliases:\n            self.aliases[alias] = feature\n\n    @contextmanager\n    def override(self, feature, factory=None, value=None, scope=Scope):\n        \"\"\"Context manager to override ``feature`` with ``factory``, ``value`` or\n        ``scope``.\n\n        You are not able to provide aditional aliases with ``override``, but\n        all previously define aliases will also provide the temporary values.\n\n        .. caution:: This is not thread safe.\n\n        >>> with injector.override('Feature', value='other value'):\n        ...     foo()\n        ...\n        'other_value'\n\n        \"\"\"\n        _scope = scope(factory=factory, value=value)\n\n        self.overrides[feature].append(_scope)\n        yield\n        self.overrides[feature].pop()\n\n        if not self.overrides[feature]:\n            del self.overrides[feature]\n\n    def factory(self, feature, scope=Scope, aliases=()):\n        \"\"\"Convenience factory decorator for ``Injector.provide``.\n\n        :param feature: The feature to provide.\n        :param scope: The scope to provide the feature in.\n        \"\"\"\n        def _decorator(func):\n            self.provide(feature, factory=func, scope=scope, aliases=())\n            return func\n        return _decorator\n\n    def get(self, feature, soft=False, aliases=True):\n        \"\"\"Get the value of ``feature``.\n\n        :param bool soft: If True, when no provider for ``feature`` can be\n            found, None will be returned. (Default: ``False``).\n        :param bool aliases: If True, aliases will be searched if no\n            provider can be found.\n        \"\"\"\n        return self._get_scope(feature, soft, aliases).get()\n\n    def __call__(self, **kwargs):\n        \"\"\"Alias of :py:method:``depends``.\"\"\"\n        return self.depends(**kwargs)\n\n    def depends(self, **kwargs):\n        \"\"\"Wraps a function to inject dependencies keyword arguments.\n\n        If the keyword argument is already provided when the wrapped function\n        is called, the argument will not be overwritten.\n        \"\"\"\n        return self._decorator(kwargs, False)\n\n    def soft(self, **kwargs):\n        \"\"\"Wraps a function to softly inject dependencies as keyword arguments.\n        If a dependency provider can not be found, the value passed into the\n        keyword argument will be ``None``.\n\n        Like :py:func:`depends`, already passed in keyword arguments will not\n        be overwritten.\n        \"\"\"\n        return self._decorator(kwargs, True)\n\n    def _get_scope(self, feature, soft=False, aliases=True):\n        if feature in self.overrides:\n            _scope = self.overrides[feature][-1]\n        elif feature in self.providers:\n            _scope = self.providers[feature]\n        elif aliases and feature in self.aliases:\n            actual = self.aliases[feature]\n            _scope = self._get_scope(actual, soft, False)\n\n        else:\n            if soft:\n                _scope = NONE\n            else:\n                raise RuntimeError(\"No \")\n\n        return _scope\n\n    def _decorator(self, kwargs, soft):\n        def _dec(func):\n            @wraps(func)\n            def _inner(*func_args, **func_kwargs):\n                for kwarg in kwargs:\n                    if kwarg not in func_kwargs:\n                        dependency = kwargs[kwarg]\n                        value = self.get(dependency, soft)\n                        func_kwargs[kwarg] = value\n                return func(*func_args, **func_kwargs)\n            return _inner\n        return _dec\n",
+        "diana/scopes.py": "\nclass Scope(object):\n    \"\"\"Default scope.\n\n    If dependency is provided via a factory, the factory is\n    called on each invocation.\n\n    :param factory: A factory method.\n    :param value: A constant value.\"\"\"\n    def __init__(self, factory=None, value=None):\n        self.factory = factory\n        self.value = value\n\n    def get(self):\n        if self.factory:\n            return self.factory()\n        return self.value\n\n\nclass Const(Scope):\n    \"\"\"Lazy constant scope.\n\n    Factory will be invocated on initial dependency requirement.\n    Subsequent requirements will return the same value.\"\"\"\n    def get(self):\n        if not self.value:\n            self.value = self.factory()\n        return self.value\n",
+        "docs/source/conf.py": "# -*- coding: utf-8 -*-\n#\n# Diana documentation build configuration file, created by\n# sphinx-quickstart on Wed Jun 22 12:48:46 2016.\n#\n# This file is execfile()d with the current directory set to its\n# containing dir.\n#\n# Note that not all possible configuration values are present in this\n# autogenerated file.\n#\n# All configuration values have a default; values that are commented out\n# serve to show the default.\n\n# If extensions (or modules to document with autodoc) are in another directory,\n# add these directories to sys.path here. If the directory is relative to the\n# documentation root, use os.path.abspath to make it absolute, like shown here.\n#\n# import os\n# import sys\n# sys.path.insert(0, os.path.abspath('.'))\n\n# -- General configuration ------------------------------------------------\n\n# If your documentation needs a minimal Sphinx version, state it here.\n#\n# needs_sphinx = '1.0'\n\n# Add any Sphinx extension module names here, as strings. They can be\n# extensions coming with Sphinx (named 'sphinx.ext.*') or your custom\n# ones.\nextensions = [\n    'sphinx.ext.autodoc',\n    'sphinx.ext.doctest',\n    'sphinx.ext.intersphinx',\n    'sphinx.ext.todo',\n    'sphinx.ext.coverage',\n    'sphinx.ext.viewcode',\n    'sphinx.ext.githubpages',\n]\n\n# Add any paths that contain templates here, relative to this directory.\ntemplates_path = ['_templates']\n\n# The suffix(es) of source filenames.\n# You can specify multiple suffix as a list of string:\n#\n# source_suffix = ['.rst', '.md']\nsource_suffix = '.rst'\n\n# The encoding of source files.\n#\n# source_encoding = 'utf-8-sig'\n\n# The master toctree document.\nmaster_doc = 'index'\n\n# General information about the project.\nproject = u'Diana'\ncopyright = u'2016, Chris Targett'\nauthor = u'Chris Targett'\n\n# The version info for the project you're documenting, acts as replacement for\n# |version| and |release|, also used in various other places throughout the\n# built documents.\n#\n# The short X.Y version.\nversion = u'0.1.0'\n# The full version, including alpha/beta/rc tags.\nrelease = u'0.1.0'\n\n# The language for content autogenerated by Sphinx. Refer to documentation\n# for a list of supported languages.\n#\n# This is also used if you do content translation via gettext catalogs.\n# Usually you set \"language\" from the command line for these cases.\nlanguage = None\n\n# There are two options for replacing |today|: either, you set today to some\n# non-false value, then it is used:\n#\n# today = ''\n#\n# Else, today_fmt is used as the format for a strftime call.\n#\n# today_fmt = '%B %d, %Y'\n\n# List of patterns, relative to source directory, that match files and\n# directories to ignore when looking for source files.\n# This patterns also effect to html_static_path and html_extra_path\nexclude_patterns = []\n\n# The reST default role (used for this markup: `text`) to use for all\n# documents.\n#\n# default_role = None\n\n# If true, '()' will be appended to :func: etc. cross-reference text.\n#\n# add_function_parentheses = True\n\n# If true, the current module name will be prepended to all description\n# unit titles (such as .. function::).\n#\n# add_module_names = True\n\n# If true, sectionauthor and moduleauthor directives will be shown in the\n# output. They are ignored by default.\n#\n# show_authors = False\n\n# The name of the Pygments (syntax highlighting) style to use.\npygments_style = 'sphinx'\n\n# A list of ignored prefixes for module index sorting.\n# modindex_common_prefix = []\n\n# If true, keep warnings as \"system message\" paragraphs in the built documents.\n# keep_warnings = False\n\n# If true, `todo` and `todoList` produce output, else they produce nothing.\ntodo_include_todos = True\n\n\n# -- Options for HTML output ----------------------------------------------\n\n# The theme to use for HTML and HTML Help pages.  See the documentation for\n# a list of builtin themes.\n#\nhtml_theme = 'alabaster'\n\n# Theme options are theme-specific and customize the look and feel of a theme\n# further.  For a list of options available for each theme, see the\n# documentation.\n#\n# html_theme_options = {}\n\n# Add any paths that contain custom themes here, relative to this directory.\n# html_theme_path = []\n\n# The name for this set of Sphinx documents.\n# \"<project> v<release> documentation\" by default.\n#\n# html_title = u'Diana v0.1.0'\n\n# A shorter title for the navigation bar.  Default is the same as html_title.\n#\n# html_short_title = None\n\n# The name of an image file (relative to this directory) to place at the top\n# of the sidebar.\n#\n# html_logo = None\n\n# The name of an image file (relative to this directory) to use as a favicon of\n# the docs.  This file should be a Windows icon file (.ico) being 16x16 or 32x32\n# pixels large.\n#\n# html_favicon = None\n\n# Add any paths that contain custom static files (such as style sheets) here,\n# relative to this directory. They are copied after the builtin static files,\n# so a file named \"default.css\" will overwrite the builtin \"default.css\".\nhtml_static_path = ['_static']\n\n# Add any extra paths that contain custom files (such as robots.txt or\n# .htaccess) here, relative to this directory. These files are copied\n# directly to the root of the documentation.\n#\n# html_extra_path = []\n\n# If not None, a 'Last updated on:' timestamp is inserted at every page\n# bottom, using the given strftime format.\n# The empty string is equivalent to '%b %d, %Y'.\n#\n# html_last_updated_fmt = None\n\n# If true, SmartyPants will be used to convert quotes and dashes to\n# typographically correct entities.\n#\n# html_use_smartypants = True\n\n# Custom sidebar templates, maps document names to template names.\n#\n# html_sidebars = {}\n\n# Additional templates that should be rendered to pages, maps page names to\n# template names.\n#\n# html_additional_pages = {}\n\n# If false, no module index is generated.\n#\n# html_domain_indices = True\n\n# If false, no index is generated.\n#\n# html_use_index = True\n\n# If true, the index is split into individual pages for each letter.\n#\n# html_split_index = False\n\n# If true, links to the reST sources are added to the pages.\n#\n# html_show_sourcelink = True\n\n# If true, \"Created using Sphinx\" is shown in the HTML footer. Default is True.\n#\n# html_show_sphinx = True\n\n# If true, \"(C) Copyright ...\" is shown in the HTML footer. Default is True.\n#\n# html_show_copyright = True\n\n# If true, an OpenSearch description file will be output, and all pages will\n# contain a <link> tag referring to it.  The value of this option must be the\n# base URL from which the finished HTML is served.\n#\n# html_use_opensearch = ''\n\n# This is the file name suffix for HTML files (e.g. \".xhtml\").\n# html_file_suffix = None\n\n# Language to be used for generating the HTML full-text search index.\n# Sphinx supports the following languages:\n#   'da', 'de', 'en', 'es', 'fi', 'fr', 'hu', 'it', 'ja'\n#   'nl', 'no', 'pt', 'ro', 'ru', 'sv', 'tr', 'zh'\n#\n# html_search_language = 'en'\n\n# A dictionary with options for the search language support, empty by default.\n# 'ja' uses this config value.\n# 'zh' user can custom change `jieba` dictionary path.\n#\n# html_search_options = {'type': 'default'}\n\n# The name of a javascript file (relative to the configuration directory) that\n# implements a search results scorer. If empty, the default will be used.\n#\n# html_search_scorer = 'scorer.js'\n\n# Output file base name for HTML help builder.\nhtmlhelp_basename = 'Dianadoc'\n\n# -- Options for LaTeX output ---------------------------------------------\n\nlatex_elements = {\n     # The paper size ('letterpaper' or 'a4paper').\n     #\n     # 'papersize': 'letterpaper',\n\n     # The font size ('10pt', '11pt' or '12pt').\n     #\n     # 'pointsize': '10pt',\n\n     # Additional stuff for the LaTeX preamble.\n     #\n     # 'preamble': '',\n\n     # Latex figure (float) alignment\n     #\n     # 'figure_align': 'htbp',\n}\n\n# Grouping the document tree into LaTeX files. List of tuples\n# (source start file, target name, title,\n#  author, documentclass [howto, manual, or own class]).\nlatex_documents = [\n    (master_doc, 'Diana.tex', u'Diana Documentation',\n     u'Chris Targett', 'manual'),\n]\n\n# The name of an image file (relative to this directory) to place at the top of\n# the title page.\n#\n# latex_logo = None\n\n# For \"manual\" documents, if this is true, then toplevel headings are parts,\n# not chapters.\n#\n# latex_use_parts = False\n\n# If true, show page references after internal links.\n#\n# latex_show_pagerefs = False\n\n# If true, show URL addresses after external links.\n#\n# latex_show_urls = False\n\n# Documents to append as an appendix to all manuals.\n#\n# latex_appendices = []\n\n# If false, no module index is generated.\n#\n# latex_domain_indices = True\n\n\n# -- Options for manual page output ---------------------------------------\n\n# One entry per manual page. List of tuples\n# (source start file, name, description, authors, manual section).\nman_pages = [\n    (master_doc, 'diana', u'Diana Documentation',\n     [author], 1)\n]\n\n# If true, show URL addresses after external links.\n#\n# man_show_urls = False\n\n\n# -- Options for Texinfo output -------------------------------------------\n\n# Grouping the document tree into Texinfo files. List of tuples\n# (source start file, target name, title, author,\n#  dir menu entry, description, category)\ntexinfo_documents = [\n    (master_doc, 'Diana', u'Diana Documentation',\n     author, 'Diana', 'One line description of project.',\n     'Miscellaneous'),\n]\n\n# Documents to append as an appendix to all manuals.\n#\n# texinfo_appendices = []\n\n# If false, no module index is generated.\n#\n# texinfo_domain_indices = True\n\n# How to display URL addresses: 'footnote', 'no', or 'inline'.\n#\n# texinfo_show_urls = 'footnote'\n\n# If true, do not generate a @detailmenu in the \"Top\" node's menu.\n#\n# texinfo_no_detailmenu = False\n\n\n# Example configuration for intersphinx: refer to the Python standard library.\nintersphinx_mapping = {'https://docs.python.org/': None}\n",
+        "setup.py": "#!/usr/bin/env python\n\nimport os\nfrom setuptools import setup\n\n\nsetup(\n    name='diana',\n    version='0.0.1',\n    description='Simple Dependency Injector for python',\n    long_description='',\n    author='Chris Targett',\n    author_email='chris@xlevus.net',\n    url='http://github.com/xlevus/diana',\n    packages=['diana'],\n)\n",
+        "tests/conftest.py": "import pytest\n\nimport diana\n\n\n\n@pytest.fixture\ndef injector():\n    return diana.Injector()\n",
+        "tests/test_injector.py": "import pytest\nfrom mock import Mock\n\n\n\ndef test_inject_value(injector):\n    dependency = object()\n    value = Mock()\n\n    injector.provide(dependency, value=value)\n\n    @injector(fish=dependency)\n    def inner(fish):\n        assert fish == value\n\n    inner()\n\n\ndef test_inject_factory(injector):\n    dependency = object()\n    factory = Mock()\n\n    injector.provide(dependency, factory=factory)\n\n    @injector(fish=dependency)\n    def inner(fish):\n        factory.assert_called_once_with()\n        assert fish == factory()\n\n    inner()\n\n\ndef test_inject_aliases(injector):\n    dependency = object()\n    value = Mock()\n\n    injector.provide(dependency, value=value, aliases=('fish',))\n\n    @injector(fish='fish')\n    def inner(fish):\n        assert fish == value\n\n    inner()\n\n\ndef test_no_provider(injector):\n    dependency = object()\n    value = Mock()\n\n    @injector(fish=dependency)\n    def inner(fish):\n        assert fish == value\n\n    with pytest.raises(RuntimeError) as excinfo:\n        inner()\n\n\ndef test_no_provider_soft(injector):\n    dependency = object()\n\n    @injector.soft(fish=dependency)\n    def inner(fish):\n        assert fish is None\n\n    inner()\n\n\ndef test_context(injector):\n    dependency = object()\n    factory = Mock()\n    override_value = Mock()\n\n    injector.provide(dependency, factory)\n\n    @injector(fish=dependency)\n    def inner(fish):\n        assert fish == override_value\n        assert not factory.called\n\n    with injector.override(dependency, value=override_value):\n        inner()\n\n\ndef test_duplicate_provider(injector):\n    dependency = object()\n    factory = Mock()\n    value = Mock()\n\n    injector.provide(dependency, factory=factory)\n\n    with pytest.raises(RuntimeError) as excinfo:\n        injector.provide(dependency, value=value)\n\n\ndef test_duplicate_aliases(injector):\n    dependency_a = object()\n    dependency_b = object()\n\n    factory = Mock()\n\n    injector.provide(dependency_a, factory=factory, aliases=('dependency',))\n    with pytest.raises(RuntimeError) as excinfo:\n        injector.provide(dependency_b, factory=factory, aliases=('dependency',))\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "xlevus/python-diana",
+  "repository_url": "https://github.com/xlevus/python-diana",
+  "review_data": {
+    "base": {
+      "tox.ini": "[tox]\nenvlist = py27,py35\n\n[testenv]\ndeps=\n  pytest\n  mock\ncommands=py.test"
+    },
+    "head": {
+      "tox.ini": "[tox]\nenvlist = py27,py35\n\n[testenv]\ndeps=\n  pytest\n  mock\ncommands=py.test"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSA1NTM0ZWViNGJkNTIyOGU2MmMyOTA0YmZhODQ5OWE3MzcxNmM0ZmU5CnBhcmVudCA3MGU2NTA3MDk3ZjQ0NDQ2YTAwYmM0Y2RlMzA3ODk5Y2FlMWVlM2Y2CmF1dGhvciBDaHJpcyBUYXJnZXR0IDxjaHJpc0B4bGV2dXMubmV0PiAxNDY3MTE4MTIwICswMTAwCmNvbW1pdHRlciBHaXRIdWIgPG5vcmVwbHlAZ2l0aHViLmNvbT4gMTQ2NzExODEyMCArMDEwMAoKRml4ZWQgZXJyb3JzIGluIFJFQURNRS4=",
+      "receipt": {
+        "commit": {
+          "message": "Fixed errors in README.",
+          "parents": [
+            {
+              "sha": "70e6507097f44446a00bc4cde307899cae1ee3f6"
+            }
+          ],
+          "sha": "00544962b6bf3810e792b704fba50a7d13b2054a",
+          "tree": {
+            "sha": "5534eeb4bd5228e62c2904bfa8499a73716c4fe9"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "430419a1453b792f464134bd7bf12ef1522bc6523b588114896f27bf2dd7b3b4",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2016 Chris Targett\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "diana/__init__.py": "53eecce09d7d0ac2ced8467beceedcfa864000716cfe946abb08bf8148d561e8",
+          "diana/injector.py": "1a3e6ce0ced98641cc19ff310ae6d07bb3766a149afba546153d5f961e29e51b",
+          "diana/scopes.py": "559476506acc49a3f95666d371c6a1a4bb3e8d14b3274b872c5070107b9c10a0",
+          "docs/source/conf.py": "f19c2404dd22b7d6025acdb3511161bf4d1e1134ec8cb5be656ca0dae5a7e276",
+          "setup.py": "4c60c55f469e39dc3f1b22ca7fba1128727d0f566e16244c61644e5a04978be9",
+          "tests/conftest.py": "f16fae065f925bd5f5311837ec88429393c77bf62debb8b7e36cd3d6a02d4105",
+          "tests/test_injector.py": "1efc8762c7f0035f7e02d7a55d7bc6d256a0c29f92335b1c20fa30da396da232"
+        },
+        "tree": {
+          "sha": "5534eeb4bd5228e62c2904bfa8499a73716c4fe9",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "ed71dcac225119e348ca2521f8f786a9b6ca08f2",
+              "size": 35,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "d1d6916a53413980427f8282dcf69e54cf09ec62",
+              "size": 1070,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "e423e31f40d8402e2cfebd841fdce1f7c421cf62",
+              "size": 2591,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "diana",
+              "sha": "dee63f49285705b0b45d809a86669671f0c5f015",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "diana/__init__.py",
+              "sha": "7f0d8a17d1d05aba2dcaacf230c8283770e605fa",
+              "size": 54,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "diana/injector.py",
+              "sha": "c03d427964b5f16d5197b90ab0b322334f61d9c5",
+              "size": 5201,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "diana/scopes.py",
+              "sha": "ce3f5f78b4ed3dbebe35537b55b33234dbb79b42",
+              "size": 714,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "ded2fc6504759d920e6885dfa109d13030fc7685",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/Makefile",
+              "sha": "9327e9c8a7e18578454cbf0d4b84df857ca165da",
+              "size": 7712,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/make.bat",
+              "sha": "42f6736204ea72a4b904b5ab2fce9f62115541ec",
+              "size": 7739,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/source",
+              "sha": "8dc6aa7fd7886704290323730728e208b918e499",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/source/api.rst",
+              "sha": "e8f93273bc52fa35711ac8b1319c1a405214ec8b",
+              "size": 335,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/source/conf.py",
+              "sha": "0d6d7baad25be5ccd621daf83d1c23c354bae15d",
+              "size": 9839,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/source/index.rst",
+              "sha": "0506be051e9a1a75a813502ae6a3065bed174dfd",
+              "size": 125,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "4b929fb93bdcc0c295d62b276d0956a7f1bd68f3",
+              "size": 325,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "07d7eae96d724cae9f9bce735158395de116311a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "f88f35323b15f9857d79fca2aa247373c6006b2e",
+              "size": 91,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_injector.py",
+              "sha": "3eb4f28ac3b591a509a33724d8017d5b4a581214",
+              "size": 2101,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "7d4edc9052f0edcff5920c2d447f03e2727d3c6d",
+              "size": 75,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSA1NzVmYjk0OWEwZWQ4YmVhYmQ4ZWI1MzFmZTY0NmViMGMxNjQ4YzhmCnBhcmVudCAwMDU0NDk2MmI2YmYzODEwZTc5MmI3MDRmYmE1MGE3ZDEzYjIwNTRhCmF1dGhvciBDaHJpcyBUYXJnZXR0IDxjaHJpc0B4bGV2dXMubmV0PiAxNDY3MTMwNDI2ICswMTAwCmNvbW1pdHRlciBDaHJpcyBUYXJnZXR0IDxjaHJpc0B4bGV2dXMubmV0PiAxNDY3MTMwNDI2ICswMTAwCgpJbmplY3RvciB3YXMgY2F1c2luZyBzY29wZSB0byBldmF1bGF0ZSBmYWN0b3J5IHdoZW4ga3dhcmcgd2FzIGFscmVhZHkgcHJvdmlkZWQK",
+      "receipt": {
+        "commit": {
+          "message": "Injector was causing scope to evaulate factory when kwarg was already provided\n",
+          "parents": [
+            {
+              "sha": "00544962b6bf3810e792b704fba50a7d13b2054a"
+            }
+          ],
+          "sha": "d57f1baa499570ea18ca03a0c374aa85bd07f917",
+          "tree": {
+            "sha": "575fb949a0ed8beabd8eb531fe646eb0c1648c8f"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "430419a1453b792f464134bd7bf12ef1522bc6523b588114896f27bf2dd7b3b4",
+          "spdx": "MIT",
+          "text": "MIT License\n\nCopyright (c) 2016 Chris Targett\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "diana/__init__.py": "53eecce09d7d0ac2ced8467beceedcfa864000716cfe946abb08bf8148d561e8",
+          "diana/injector.py": "a021c47a7ac4f2e51f25500f4b5169dfd2d0ce99cd45f5d19db1582dff3b9174",
+          "diana/scopes.py": "559476506acc49a3f95666d371c6a1a4bb3e8d14b3274b872c5070107b9c10a0",
+          "docs/source/conf.py": "f19c2404dd22b7d6025acdb3511161bf4d1e1134ec8cb5be656ca0dae5a7e276",
+          "setup.py": "4c60c55f469e39dc3f1b22ca7fba1128727d0f566e16244c61644e5a04978be9",
+          "tests/conftest.py": "f16fae065f925bd5f5311837ec88429393c77bf62debb8b7e36cd3d6a02d4105",
+          "tests/test_injector.py": "1efc8762c7f0035f7e02d7a55d7bc6d256a0c29f92335b1c20fa30da396da232"
+        },
+        "tree": {
+          "sha": "575fb949a0ed8beabd8eb531fe646eb0c1648c8f",
+          "tree": [
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "ed71dcac225119e348ca2521f8f786a9b6ca08f2",
+              "size": 35,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "d1d6916a53413980427f8282dcf69e54cf09ec62",
+              "size": 1070,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "e423e31f40d8402e2cfebd841fdce1f7c421cf62",
+              "size": 2591,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "diana",
+              "sha": "f7cd25ff86cfd278845e5ac526440c0bafcbd349",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "diana/__init__.py",
+              "sha": "7f0d8a17d1d05aba2dcaacf230c8283770e605fa",
+              "size": 54,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "diana/injector.py",
+              "sha": "384dd044ceb508693083ba7f2ac7e4bff26d30ba",
+              "size": 5252,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "diana/scopes.py",
+              "sha": "ce3f5f78b4ed3dbebe35537b55b33234dbb79b42",
+              "size": 714,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs",
+              "sha": "ded2fc6504759d920e6885dfa109d13030fc7685",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/Makefile",
+              "sha": "9327e9c8a7e18578454cbf0d4b84df857ca165da",
+              "size": 7712,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/make.bat",
+              "sha": "42f6736204ea72a4b904b5ab2fce9f62115541ec",
+              "size": 7739,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "docs/source",
+              "sha": "8dc6aa7fd7886704290323730728e208b918e499",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/source/api.rst",
+              "sha": "e8f93273bc52fa35711ac8b1319c1a405214ec8b",
+              "size": 335,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/source/conf.py",
+              "sha": "0d6d7baad25be5ccd621daf83d1c23c354bae15d",
+              "size": 9839,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "docs/source/index.rst",
+              "sha": "0506be051e9a1a75a813502ae6a3065bed174dfd",
+              "size": 125,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "4b929fb93bdcc0c295d62b276d0956a7f1bd68f3",
+              "size": 325,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "07d7eae96d724cae9f9bce735158395de116311a",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/conftest.py",
+              "sha": "f88f35323b15f9857d79fca2aa247373c6006b2e",
+              "size": 91,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_injector.py",
+              "sha": "3eb4f28ac3b591a509a33724d8017d5b4a581214",
+              "size": 2101,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tox.ini",
+              "sha": "7d4edc9052f0edcff5920c2d447f03e2727d3c6d",
+              "size": 75,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

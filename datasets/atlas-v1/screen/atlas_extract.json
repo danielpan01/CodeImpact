@@ -1,0 +1,377 @@
+{
+  "change_url": "https://github.com/kichik/email-scraper/commit/7ff4cf541379d2c84a661dae386f04c64024bede",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_readme.py::TestReadmeClass.test_readme",
+        "tests/test_scraping.py::TestDeobfuscate.test_atob",
+        "tests/test_scraping.py::TestDeobfuscate.test_entities",
+        "tests/test_scraping.py::TestExtractor.test_basic",
+        "tests/test_scraping.py::TestExtractor.test_basic_html",
+        "tests/test_scraping.py::TestExtractor.test_tlds",
+        "tests/test_scraping.py::TestHidden.test_hidden",
+        "tests/test_scraping.py::TestScraping.test_atob",
+        "tests/test_scraping.py::TestScraping.test_basic",
+        "tests/test_scraping.py::TestScraping.test_entities"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 10,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_readme.py::TestReadmeClass.test_readme",
+        "tests/test_scraping.py::TestDeobfuscate.test_atob",
+        "tests/test_scraping.py::TestDeobfuscate.test_entities",
+        "tests/test_scraping.py::TestExtractor.test_basic",
+        "tests/test_scraping.py::TestExtractor.test_basic_html",
+        "tests/test_scraping.py::TestExtractor.test_tlds",
+        "tests/test_scraping.py::TestHidden.test_hidden",
+        "tests/test_scraping.py::TestScraping.test_atob",
+        "tests/test_scraping.py::TestScraping.test_basic",
+        "tests/test_scraping.py::TestScraping.test_entities"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 10,
+      "unparseable_files": []
+    }
+  },
+  "id": "atlas_extract",
+  "inputs": {
+    "base": {
+      "files": {
+        "email_scraper/__init__.py": "from email_scraper.scrape import scrape_emails\n",
+        "email_scraper/scrape.py": "import base64\nimport re\n\nfrom tlds import tld_set\n\nEMAIL_REGEX = '([%(local)s][%(local)s.]+[%(local)s]@[%(domain)s.]+\\\\.(?:%(tlds)s))(?:[^%(domain)s]|$)' % {\n    'local': 'A-Za-z0-9!#$%&\\'*+\\\\-/=?^_`{|}~',\n    'domain': 'A-Za-z0-9\\-',\n    'tlds': '|'.join(tld_set)\n}\n\nHIDDEN_AT_SYM = (\" (at) \", \" [at] \", \" (@) \", \" [@] \", \" @ \")\nHIDDEN_DOT_SYM = (\" (dot) \", \" [dot] \", \" (.) \", \" [.] \", \" . \")\nHIDDEN_REGEX = [\n    '(\\w+({0})\\w+({1})\\w+)'.format(\n        at.replace(\"(\", r\"\\(\").replace(\")\", r\"\\)\").replace(\"[\", r\"\\[\").replace(\"]\", r\"\\]\"), \n        dot.replace(\"(\", r\"\\(\").replace(\")\", r\"\\)\").replace(\"[\", r\"\\[\").replace(\"]\", r\"\\]\"), \n    )\n    for at, dot in zip(HIDDEN_AT_SYM, HIDDEN_DOT_SYM)\n]\n\ndef extract_emails(text):\n    def unhide_email(hidden_email):\n        for at_sym in HIDDEN_AT_SYM:\n            hidden_email = hidden_email.replace(at_sym, \"@\")\n        for dot_sym in HIDDEN_DOT_SYM:\n            hidden_email = hidden_email.replace(dot_sym, \".\")\n        return hidden_email\n\n    hidden = []\n    for expr in HIDDEN_REGEX:\n        hidden += [unhide_email(i[0]) for i in re.findall(expr, text)]\n    return re.findall(EMAIL_REGEX, text) + hidden\n\n\ndef deobfuscate_html(html):\n    def unescape(html_text):\n        try:\n            # Python 2.6-2.7\n            from HTMLParser import HTMLParser\n            return HTMLParser().unescape(html_text)\n        except ImportError:\n            # Python 3\n            import html\n            try:\n                return html.unescape(html_text)\n            except AttributeError:\n                # Python 3.2/3.3\n                from html.parser import HTMLParser\n                return HTMLParser().unescape(html_text)\n\n    def replace_atob(matchobj):\n        return base64.b64decode(matchobj.groups()[0].encode('utf-8')).decode('utf-8')\n\n    html = unescape(html)\n    html = re.sub('atob\\\\([\\'\"]([A-Za-z0-9+/]+)[\\'\"]\\\\)', replace_atob, html)\n    return html\n\n\ndef scrape_emails(html):\n    \"\"\"\n    Look for email addresses in HTML and return them. This includes addresses in text, links and even obfuscated email\n    addresses. Currently supports `atob()` and HTML entities obfuscations.\n\n    :param html: string containing HTML\n    :return: a set of email addresses found in the HTML\n    \"\"\"\n    return set(extract_emails(deobfuscate_html(html)))\n",
+        "setup.py": "import os\n\nimport sys\nfrom setuptools import setup, find_packages\n\nversion = os.getenv('TRAVIS_TAG', '0.0')\n\nif sys.version_info < (2, 7):\n    sys.exit('Sorry, Python < 2.7 is not supported')\n\nsetup(name='email-scraper',\n      version=version,\n      description='Simple utility to extract email addresses from HTML, including obfuscated email addresses',\n      long_description=open('README.rst').read(),\n      classifiers=[\n          'Development Status :: 4 - Beta',\n          'Programming Language :: Python',\n          'License :: OSI Approved :: MIT License',\n          'Topic :: Communications :: Email',\n          'Topic :: Text Processing :: Markup :: HTML'\n      ],\n      keywords='email scraping web obfuscate',\n      author='Amir Szekely',\n      author_email='kichik@gmail.com',\n      url='https://github.com/kichik/email-scraper',\n      license='MIT',\n      packages=find_packages(exclude=['examples', 'tests']),\n      install_requires=['tlds'],\n      include_package_data=True,\n      zip_safe=True,\n      tests_require=['rstcheck'],\n      test_suite='tests',\n      )\n",
+        "tests/__init__.py": "",
+        "tests/test_readme.py": "import os.path\nimport unittest\n\nimport rstcheck\n\n\nclass TestReadmeClass(unittest.TestCase):\n    def test_readme(self):\n        path = os.path.join(os.path.dirname(__file__), '..', 'README.rst')\n        with open(path) as f:\n            results = list(rstcheck.check(f.read()))\n        self.assertEqual(results, [])\n",
+        "tests/test_scraping.py": "import unittest\n\nfrom email_scraper.scrape import extract_emails, deobfuscate_html, scrape_emails\n\n\nclass TestExtractor(unittest.TestCase):\n    def test_basic(self):\n        self.assertEqual(extract_emails('hello world'), [])\n        self.assertEqual(extract_emails('hello test@test.com world'), ['test@test.com'])\n        self.assertEqual(extract_emails('test@test.com test@test.com'), ['test@test.com', 'test@test.com'])\n        self.assertEqual(extract_emails('test@test.com test@example.com'), ['test@test.com', 'test@example.com'])\n        self.assertEqual(extract_emails('test@test.com,test@example.com'), ['test@test.com', 'test@example.com'])\n        self.assertEqual(extract_emails('hello test@test.com. i have been waiting for you.'), ['test@test.com'])\n\n    def test_basic_html(self):\n        self.assertEqual(extract_emails('<a href=\"mailto:test@test.com\">boo</a>'), ['test@test.com'])\n        self.assertEqual(extract_emails('<a href=\\'mailto:test@test.com\\'>boo</a>'), ['test@test.com'])\n        self.assertEqual(extract_emails('<a href=\"mailto:test@test.com?subject=meh\">boo</a>'), ['test@test.com'])\n\n    def test_tlds(self):\n        self.assertEqual(extract_emails('hello@something.com'), ['hello@something.com'])\n        self.assertEqual(extract_emails('hello@something.pizza'), ['hello@something.pizza'])\n        self.assertEqual(extract_emails('hello@something.notarealtld'), [])\n\n\nclass TestDeobfuscate(unittest.TestCase):\n    def test_entities(self):\n        self.assertEqual(deobfuscate_html('&#121;&#111;&#117;&#114;&#110;&#097;&#109;&#101;&#064;&#100;&#111;&#109;'\n                                          '&#097;&#105;&#110;&#046;&#099;&#111;&#109;'), 'yourname@domain.com')\n\n    def test_atob(self):\n        atob = 'atob(\\'bWFpbHRvOmVtYWlsQGV4YW1wbGUuY29t\\')'\n        self.assertEqual(deobfuscate_html(atob), 'mailto:email@example.com')\n\nclass TestHidden(unittest.TestCase):\n    def test_hidden(self):\n        self.assertEqual(\n            extract_emails(\"foo johnsmith (at) yahoo (dot) com bar\"),\n            [\"johnsmith@yahoo.com\"]\n        )\n\nclass TestScraping(unittest.TestCase):\n    def test_basic(self):\n        html = \"\"\"<html>\n        <body>\n        <a href=\"mailto:hello@test.com\">something@test.com</a>\n        </body>\n        </html>\"\"\"\n        self.assertEqual(scrape_emails(html), {'hello@test.com', 'something@test.com'})\n\n    def test_atob(self):\n        atob = '<a href=\"javascript:window.location.href=atob(\\'bWFpbHRvOmVtYWlsQGV4YW1wbGUuY29t\\')\">E-Mail</a>'\n        self.assertEqual(scrape_emails(atob), {'email@example.com'})\n\n    def test_entities(self):\n        html = \"\"\"<p>For more information, send email to <A HREF=\"mailto:\n                  &#121;&#111;&#117;&#114;&#110;&#097;&#109;&#101;&#064;&#100;&#111;&#109;&#097;&#105;&#110;&#046;&#099;&#111;&#109;\">\n                  &#121;&#111;&#117;&#114;&#110;&#097;&#109;&#101;&#064;&#100;&#111;&#109;&#097;&#105;&#110;&#046;&#099;&#111;&#109;\n                  </A></p>\"\"\"\n        self.assertEqual(scrape_emails(html), {'yourname@domain.com'})\n"
+      }
+    },
+    "head": {
+      "files": {
+        "email_scraper/__init__.py": "from email_scraper.scrape import scrape_emails\n",
+        "email_scraper/scrape.py": "import base64\nimport re\n\nfrom tlds import tld_set\n\nEMAIL_REGEX = '([%(local)s][%(local)s.]+[%(local)s]@[%(domain)s.]+\\\\.(?:%(tlds)s))(?:[^%(domain)s]|$)' % {\n    'local': 'A-Za-z0-9!#$%&\\'*+\\\\-/=?^_`{|}~',\n    'domain': 'A-Za-z0-9\\-',\n    'tlds': '|'.join(tld_set)\n}\n\nHIDDEN_AT_SYM = (\" (at) \", \" [at] \", \" (@) \", \" [@] \", \" @ \")\nHIDDEN_DOT_SYM = (\" (dot) \", \" [dot] \", \" (.) \", \" [.] \", \" . \")\nHIDDEN_REGEX = [\n    '(\\w+({0})\\w+({1})\\w+)'.format(\n        at.replace(\"(\", r\"\\(\").replace(\")\", r\"\\)\").replace(\"[\", r\"\\[\").replace(\"]\", r\"\\]\"), \n        dot.replace(\"(\", r\"\\(\").replace(\")\", r\"\\)\").replace(\"[\", r\"\\[\").replace(\"]\", r\"\\]\"), \n    )\n    for at, dot in zip(HIDDEN_AT_SYM, HIDDEN_DOT_SYM)\n]\n\ndef extract_emails(text):\n    def unhide_email(hidden_email):\n        for at_sym in HIDDEN_AT_SYM:\n            hidden_email = hidden_email.replace(at_sym, \"@\")\n        for dot_sym in HIDDEN_DOT_SYM:\n            hidden_email = hidden_email.replace(dot_sym, \".\")\n        return hidden_email\n\n    hidden = []\n    for expr in HIDDEN_REGEX:\n        hidden += [unhide_email(i[0]) for i in re.findall(expr, text)]\n\n    optimized_text = \"\"\n    for poten_email in re.findall(r'.{1,64}@.{1,255}', text):\n        optimized_text += \" \" + poten_email\n    return re.findall(EMAIL_REGEX, optimized_text) + hidden\n\n\ndef deobfuscate_html(html):\n    def unescape(html_text):\n        try:\n            # Python 2.6-2.7\n            from HTMLParser import HTMLParser\n            return HTMLParser().unescape(html_text)\n        except ImportError:\n            # Python 3\n            import html\n            try:\n                return html.unescape(html_text)\n            except AttributeError:\n                # Python 3.2/3.3\n                from html.parser import HTMLParser\n                return HTMLParser().unescape(html_text)\n\n    def replace_atob(matchobj):\n        return base64.b64decode(matchobj.groups()[0].encode('utf-8')).decode('utf-8')\n\n    html = unescape(html)\n    html = re.sub('atob\\\\([\\'\"]([A-Za-z0-9+/]+)[\\'\"]\\\\)', replace_atob, html)\n    return html\n\n\ndef scrape_emails(html):\n    \"\"\"\n    Look for email addresses in HTML and return them. This includes addresses in text, links and even obfuscated email\n    addresses. Currently supports `atob()` and HTML entities obfuscations.\n\n    :param html: string containing HTML\n    :return: a set of email addresses found in the HTML\n    \"\"\"\n    return set(extract_emails(deobfuscate_html(html)))\n",
+        "setup.py": "import os\n\nimport sys\nfrom setuptools import setup, find_packages\n\nversion = os.getenv('TRAVIS_TAG', '0.0')\n\nif sys.version_info < (2, 7):\n    sys.exit('Sorry, Python < 2.7 is not supported')\n\nsetup(name='email-scraper',\n      version=version,\n      description='Simple utility to extract email addresses from HTML, including obfuscated email addresses',\n      long_description=open('README.rst').read(),\n      classifiers=[\n          'Development Status :: 4 - Beta',\n          'Programming Language :: Python',\n          'License :: OSI Approved :: MIT License',\n          'Topic :: Communications :: Email',\n          'Topic :: Text Processing :: Markup :: HTML'\n      ],\n      keywords='email scraping web obfuscate',\n      author='Amir Szekely',\n      author_email='kichik@gmail.com',\n      url='https://github.com/kichik/email-scraper',\n      license='MIT',\n      packages=find_packages(exclude=['examples', 'tests']),\n      install_requires=['tlds'],\n      include_package_data=True,\n      zip_safe=True,\n      tests_require=['rstcheck'],\n      test_suite='tests',\n      )\n",
+        "tests/__init__.py": "",
+        "tests/test_readme.py": "import os.path\nimport unittest\n\nimport rstcheck\n\n\nclass TestReadmeClass(unittest.TestCase):\n    def test_readme(self):\n        path = os.path.join(os.path.dirname(__file__), '..', 'README.rst')\n        with open(path) as f:\n            results = list(rstcheck.check(f.read()))\n        self.assertEqual(results, [])\n",
+        "tests/test_scraping.py": "import unittest\n\nfrom email_scraper.scrape import extract_emails, deobfuscate_html, scrape_emails\n\n\nclass TestExtractor(unittest.TestCase):\n    def test_basic(self):\n        self.assertEqual(extract_emails('hello world'), [])\n        self.assertEqual(extract_emails('hello test@test.com world'), ['test@test.com'])\n        self.assertEqual(extract_emails('test@test.com test@test.com'), ['test@test.com', 'test@test.com'])\n        self.assertEqual(extract_emails('test@test.com test@example.com'), ['test@test.com', 'test@example.com'])\n        self.assertEqual(extract_emails('test@test.com,test@example.com'), ['test@test.com', 'test@example.com'])\n        self.assertEqual(extract_emails('hello test@test.com. i have been waiting for you.'), ['test@test.com'])\n\n    def test_basic_html(self):\n        self.assertEqual(extract_emails('<a href=\"mailto:test@test.com\">boo</a>'), ['test@test.com'])\n        self.assertEqual(extract_emails('<a href=\\'mailto:test@test.com\\'>boo</a>'), ['test@test.com'])\n        self.assertEqual(extract_emails('<a href=\"mailto:test@test.com?subject=meh\">boo</a>'), ['test@test.com'])\n\n    def test_tlds(self):\n        self.assertEqual(extract_emails('hello@something.com'), ['hello@something.com'])\n        self.assertEqual(extract_emails('hello@something.pizza'), ['hello@something.pizza'])\n        self.assertEqual(extract_emails('hello@something.notarealtld'), [])\n\n\nclass TestDeobfuscate(unittest.TestCase):\n    def test_entities(self):\n        self.assertEqual(deobfuscate_html('&#121;&#111;&#117;&#114;&#110;&#097;&#109;&#101;&#064;&#100;&#111;&#109;'\n                                          '&#097;&#105;&#110;&#046;&#099;&#111;&#109;'), 'yourname@domain.com')\n\n    def test_atob(self):\n        atob = 'atob(\\'bWFpbHRvOmVtYWlsQGV4YW1wbGUuY29t\\')'\n        self.assertEqual(deobfuscate_html(atob), 'mailto:email@example.com')\n\nclass TestHidden(unittest.TestCase):\n    def test_hidden(self):\n        self.assertEqual(\n            extract_emails(\"foo johnsmith (at) yahoo (dot) com bar\"),\n            [\"johnsmith@yahoo.com\"]\n        )\n\nclass TestScraping(unittest.TestCase):\n    def test_basic(self):\n        html = \"\"\"<html>\n        <body>\n        <a href=\"mailto:hello@test.com\">something@test.com</a>\n        </body>\n        </html>\"\"\"\n        self.assertEqual(scrape_emails(html), {'hello@test.com', 'something@test.com'})\n\n    def test_atob(self):\n        atob = '<a href=\"javascript:window.location.href=atob(\\'bWFpbHRvOmVtYWlsQGV4YW1wbGUuY29t\\')\">E-Mail</a>'\n        self.assertEqual(scrape_emails(atob), {'email@example.com'})\n\n    def test_entities(self):\n        html = \"\"\"<p>For more information, send email to <A HREF=\"mailto:\n                  &#121;&#111;&#117;&#114;&#110;&#097;&#109;&#101;&#064;&#100;&#111;&#109;&#097;&#105;&#110;&#046;&#099;&#111;&#109;\">\n                  &#121;&#111;&#117;&#114;&#110;&#097;&#109;&#101;&#064;&#100;&#111;&#109;&#097;&#105;&#110;&#046;&#099;&#111;&#109;\n                  </A></p>\"\"\"\n        self.assertEqual(scrape_emails(html), {'yourname@domain.com'})\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "kichik/email-scraper",
+  "repository_url": "https://github.com/kichik/email-scraper",
+  "review_data": {
+    "base": {
+      "setup.cfg": "[bdist_wheel]\nuniversal=1"
+    },
+    "head": {
+      "setup.cfg": "[bdist_wheel]\nuniversal=1"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSAyMzA5MDYwMmQ1MmVhMDU4OGQ5OGNkYjJhZWFhNGY2ZWVkNjQyNDc3CnBhcmVudCA3NDBiNGRlYzhhMDZkMTg5OGM2Y2VjYjA1YWY2M2U2OTkyYmVhNjU2CmF1dGhvciBBbWlyIFN6ZWtlbHkgPGtpY2hpa0BnbWFpbC5jb20+IDE2MTY2MDg1MDYgKzAyMDAKY29tbWl0dGVyIEFtaXIgU3pla2VseSA8a2ljaGlrQGdtYWlsLmNvbT4gMTYxNjYwODUwNiArMDIwMAoKaW5zdGFsbCB3aGVlbAo=",
+      "receipt": {
+        "commit": {
+          "message": "install wheel\n",
+          "parents": [
+            {
+              "sha": "740b4dec8a06d1898c6cecb05af63e6992bea656"
+            }
+          ],
+          "sha": "80bd4cd09909a4c6e3325daf3c7fd95861202550",
+          "tree": {
+            "sha": "23090602d52ea0588d98cdb2aeaa4f6eed642477"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "94c08203eddb4b4ad5f10bb5068edb4804aaadce57c29069cbdd5dcc55adead4",
+          "spdx": "MIT",
+          "text": "Copyright 2017 Amir Szekely\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "email_scraper/__init__.py": "620f2202ab2e1f783e46c140bc28ec27952e3f60ccbe80871b1aa5704ff5ba28",
+          "email_scraper/scrape.py": "d999d02833b157ddcdf81861b361a632afb8c8bcb20b43ab9841bb8cdc99fb42",
+          "setup.py": "ba385adb009217a90e7bfddb23c6c83d476bfcb147d0a1a5adb6cda8d45e058a",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_readme.py": "478e1a1a88765a0e20b89aa1fa0e88ecf3b3fe978f77e8f8b6f8a89884968e9f",
+          "tests/test_scraping.py": "e03b8ce54142ce1000707d58da3db858600f0c29bd85375e4ecea96125e44d58"
+        },
+        "tree": {
+          "sha": "23090602d52ea0588d98cdb2aeaa4f6eed642477",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "ccfd33fe19bca712b8cf6c1ac109ab0049aec7ed",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "e7a7eb0ef06ea89ca5724995e0924398ed2badf3",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test-and-publish.yml",
+              "sha": "02511f2aeb75a5dd70b69479675fe62ea427eb3c",
+              "size": 922,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "5f681cdd66131b8c65c7e3c289b13d56b53bade5",
+              "size": 40,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "be817e4e29acada6b80461b0a92c5cb76ba8ea85",
+              "size": 1642,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "60011f21ba29f6b0cc289f1623304e9dfdfa678d",
+              "size": 1052,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "8cee26e2ba0627634948b28a2d0e0f3e1706f27a",
+              "size": 987,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "email_scraper",
+              "sha": "e6fa450d414de0cde59658b10284962dfcd204f2",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "email_scraper/__init__.py",
+              "sha": "5787781ce2caca6652a17732823c52291f8a1b00",
+              "size": 47,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "email_scraper/scrape.py",
+              "sha": "8c8f7fe8fe1f32842033f5e4d1aeae51cc811fc0",
+              "size": 2298,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "3480374bc2f25b6625e54cfddfd6331e65fcf069",
+              "size": 25,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "002f6bff1a18c32bb10f29b1b33a457da032e078",
+              "size": 1080,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "9480e8821451a6771f625f84a0634bab0e176717",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_readme.py",
+              "sha": "682462e6f628558e32e21493a614bb7d3d5e769e",
+              "size": 315,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_scraping.py",
+              "sha": "32e4e0193e6ad19eb13eb6f588c5587e046b2fd2",
+              "size": 3045,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAyOGY5YWY1MGVmNGY1OGEzMzg0NDI4YTY3NzY5YjNiYzk5NmIyZWFjCnBhcmVudCA4MGJkNGNkMDk5MDlhNGM2ZTMzMjVkYWYzYzdmZDk1ODYxMjAyNTUwCmF1dGhvciBEdW5lQm95IDw1MzY3NTU2MStEdW5lQm95QHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTYxNjYwODg5NSAtMDQwMApjb21taXR0ZXIgR2l0SHViIDxub3JlcGx5QGdpdGh1Yi5jb20+IDE2MTY2MDg4OTUgLTA3MDAKZ3Bnc2lnIC0tLS0tQkVHSU4gUEdQIFNJR05BVFVSRS0tLS0tCiAKIHdzQmNCQUFCQ0FBUUJRSmdXMzUvQ1JCSzdoajRPdjNySXdBQWRISUlBRGQ3UEliZlhXdUI1NnB4aE1Iam11a3IKIDFkaXVSakoxYzQrUHF3elVLVnFJOU5nMFFKalZrYUF2aExLK2d5d3gxTUYxMTExd0VJQjh6MUJ2aS9lRjBscmQKIFNENEZxUm1LeUF5V3VpalV2ZzNGOHZvM1UwNzFFL3diSm52MU1xTWNWV3pBNlVYcUFOUnd6OGlSR3NPd2RWV1oKIGNpOGVOd1VURjRyNDFqVis0TU9NUlJSbFRzamlraTVmTFg2WXZWeWxpTGIyYUdvK09wMHV3SUlQeldxV0p6QXkKIG1RdUFobkFYSjBSaGk1TTN4SzhSeUt5cHlvWVBjL1lKZ09xT3NFZmFIVUZjaER5ZnZBVXo4cmkxMWUvVVo1dFcKIDd6Z29CRGhCb2w0ZVFpd0RkVTF3eWROazg3NDhZQTdmaTJMRHByZWh0WTk1emdHWkVBeFZ0V0E0bDFQcDlRcz0KID1qQ2dGCiAtLS0tLUVORCBQR1AgU0lHTkFUVVJFLS0tLS0KIAoKT3B0aW1pemVkIHJlZ2V4IHRvIGZpbmQgJ0AnIGZpcnN0ICgjNykKCg==",
+      "receipt": {
+        "commit": {
+          "message": "Optimized regex to find '@' first (#7)\n\n",
+          "parents": [
+            {
+              "sha": "80bd4cd09909a4c6e3325daf3c7fd95861202550"
+            }
+          ],
+          "sha": "7ff4cf541379d2c84a661dae386f04c64024bede",
+          "tree": {
+            "sha": "28f9af50ef4f58a3384428a67769b3bc996b2eac"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "94c08203eddb4b4ad5f10bb5068edb4804aaadce57c29069cbdd5dcc55adead4",
+          "spdx": "MIT",
+          "text": "Copyright 2017 Amir Szekely\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n"
+        },
+        "source_sha256": {
+          "email_scraper/__init__.py": "620f2202ab2e1f783e46c140bc28ec27952e3f60ccbe80871b1aa5704ff5ba28",
+          "email_scraper/scrape.py": "2565111b5973f1b0ad6d0350a409ef4e7d74c8aa794f843a6bdb5084ffadc4f4",
+          "setup.py": "ba385adb009217a90e7bfddb23c6c83d476bfcb147d0a1a5adb6cda8d45e058a",
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/test_readme.py": "478e1a1a88765a0e20b89aa1fa0e88ecf3b3fe978f77e8f8b6f8a89884968e9f",
+          "tests/test_scraping.py": "e03b8ce54142ce1000707d58da3db858600f0c29bd85375e4ecea96125e44d58"
+        },
+        "tree": {
+          "sha": "28f9af50ef4f58a3384428a67769b3bc996b2eac",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "ccfd33fe19bca712b8cf6c1ac109ab0049aec7ed",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "e7a7eb0ef06ea89ca5724995e0924398ed2badf3",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test-and-publish.yml",
+              "sha": "02511f2aeb75a5dd70b69479675fe62ea427eb3c",
+              "size": 922,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "5f681cdd66131b8c65c7e3c289b13d56b53bade5",
+              "size": 40,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".travis.yml",
+              "sha": "be817e4e29acada6b80461b0a92c5cb76ba8ea85",
+              "size": 1642,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "60011f21ba29f6b0cc289f1623304e9dfdfa678d",
+              "size": 1052,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.rst",
+              "sha": "8cee26e2ba0627634948b28a2d0e0f3e1706f27a",
+              "size": 987,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "email_scraper",
+              "sha": "cd8c8fe59f1fe4351a562219130505c9c2dcf2ef",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "email_scraper/__init__.py",
+              "sha": "5787781ce2caca6652a17732823c52291f8a1b00",
+              "size": 47,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "email_scraper/scrape.py",
+              "sha": "6a23044f9db85a9fd4a5c96a6b8fd4f2d0420814",
+              "size": 2439,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.cfg",
+              "sha": "3480374bc2f25b6625e54cfddfd6331e65fcf069",
+              "size": 25,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "setup.py",
+              "sha": "002f6bff1a18c32bb10f29b1b33a457da032e078",
+              "size": 1080,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "9480e8821451a6771f625f84a0634bab0e176717",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_readme.py",
+              "sha": "682462e6f628558e32e21493a614bb7d3d5e769e",
+              "size": 315,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_scraping.py",
+              "sha": "32e4e0193e6ad19eb13eb6f588c5587e046b2fd2",
+              "size": 3045,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}

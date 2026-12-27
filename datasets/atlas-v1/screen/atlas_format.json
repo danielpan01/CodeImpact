@@ -1,0 +1,715 @@
+{
+  "change_url": "https://github.com/lleites/topyn/commit/976126f26c6ea2651d479572749a9384925c08a4",
+  "discovery": {
+    "base": {
+      "discovered_ids": [
+        "tests/test_topyn.py::test_bad_options",
+        "tests/test_topyn.py::test_fix",
+        "tests/test_topyn.py::test_missing_types",
+        "tests/test_topyn.py::test_ok",
+        "tests/test_topyn.py::test_version",
+        "tests/test_topyn.py::test_wrong_formatting",
+        "tests/test_topyn.py::test_wrong_types"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 7,
+      "unparseable_files": []
+    },
+    "head": {
+      "discovered_ids": [
+        "tests/test_topyn.py::test_bad_options",
+        "tests/test_topyn.py::test_fix",
+        "tests/test_topyn.py::test_missing_types",
+        "tests/test_topyn.py::test_ok",
+        "tests/test_topyn.py::test_version",
+        "tests/test_topyn.py::test_wrong_formatting",
+        "tests/test_topyn.py::test_wrong_types"
+      ],
+      "outside_discovery": {},
+      "test_shaped_definition_count": 7,
+      "unparseable_files": []
+    }
+  },
+  "id": "atlas_format",
+  "inputs": {
+    "base": {
+      "files": {
+        "tests/__init__.py": "",
+        "tests/resources/bad_options/bad_options.py": "print(\"I like printing\",)\n",
+        "tests/resources/missing_types/missing_types.py": "def function():\n    return 0\n",
+        "tests/resources/ok/ok.py": "def my_function() -> str:\n    return \"todo bien\"\n",
+        "tests/resources/wrong_formatting/wrong_formatting.py": "print(\"Format me\"     )\n",
+        "tests/resources/wrong_types/wrong_types.py": "def function() -> str:\n    return 0\n",
+        "tests/test_topyn.py": "from unittest.mock import patch\n\nimport py\nimport pytest\n\nfrom topyn import __version__\nfrom topyn.console import run\n\n\ndef test_version() -> None:\n    assert __version__ == \"0.1.0\"\n\n\ndef _run_system_exit(path: str, expected_code: int = 1) -> None:\n    with pytest.raises(SystemExit) as e:\n        run([path])\n        assert e.code == expected_code\n\n\ndef test_wrong_types() -> None:\n    import topyn.tui\n\n    with patch.object(topyn.tui, \"failed\", wraps=topyn.tui.failed) as mock_out:\n        _run_system_exit(\"tests/resources/wrong_types\")\n\n        mock_out.assert_called_with(\"types\")\n\n\ndef test_missing_types() -> None:\n    import topyn.tui\n\n    with patch.object(topyn.tui, \"failed\", wraps=topyn.tui.failed) as mock_out:\n        _run_system_exit(\"tests/resources/missing_types\")\n\n        mock_out.assert_called_with(\"types\")\n\n\ndef test_bad_options() -> None:\n    import topyn.tui\n\n    with patch.object(topyn.tui, \"failed\", wraps=topyn.tui.failed) as mock_out:\n        _run_system_exit(\"tests/resources/bad_options\")\n\n        mock_out.assert_called_with(\"rules\")\n\n\ndef test_wrong_formatting() -> None:\n    import topyn.tui\n\n    with patch.object(topyn.tui, \"failed\", wraps=topyn.tui.failed) as mock_out:\n        _run_system_exit(\"tests/resources/wrong_formatting\")\n\n        mock_out.assert_called_with(\"formatting\")\n\n\ndef test_ok() -> None:\n    import topyn.tui\n\n    with patch.object(\n        topyn.tui, \"everything_is_ok\", wraps=topyn.tui.everything_is_ok\n    ) as mock_out:\n        run([\"tests/resources/ok\"])\n        mock_out.assert_called_once()\n\n\ndef test_fix(tmpdir: py.path.local) -> None:\n    import topyn.tui\n\n    tmp_file = tmpdir.join(\"file.py\")\n    tmp_file.write(\"def no_format     () -> None    :('Format me'     )\")\n\n    with patch.object(topyn.tui, \"failed\") as mock_out:\n        _run_system_exit(str(tmpdir))\n        mock_out.assert_called_with(\"formatting\")\n\n    with patch.object(\n        topyn.tui, \"trying_to_fix\", wraps=topyn.tui.trying_to_fix\n    ) as mock_out:\n        run([str(tmpdir), \"--fix\"])\n        mock_out.assert_called_once()\n\n    with patch.object(topyn.tui, \"everything_is_ok\") as mock_out:\n        run([str(tmpdir)])\n    mock_out.assert_called_once()\n",
+        "topyn/__init__.py": "__version__ = \"0.1.0\"\n",
+        "topyn/__main__.py": "from topyn.console import run\n\nrun()\n",
+        "topyn/commands/__init__.py": "import sys\nfrom runpy import run_module\nfrom typing import List, Callable\nfrom pathlib import Path\n\nimport topyn.tui as tui\n\n\ndef run_command(\n    path: str,\n    module: str,\n    pretty_name: str,\n    extra_args: Callable[[Path], List[str]],\n    api_integration: Callable[[List[str]], int] = None,\n) -> None:\n    tui.running(pretty_name)\n    config_path = _get_config(__file__, module)\n    if api_integration:\n        exit_code = api_integration([path, *extra_args(config_path)])\n    else:\n        exit_code = _call_module(module, [\"\", path, *extra_args(config_path)])\n\n    if exit_code != 0:\n        tui.failed(pretty_name)\n        sys.exit(exit_code)\n\n\ndef _call_module(module_name: str, args: List[str]) -> int:\n    exit_code = 0\n    sys.argv = args\n\n    try:\n        run_module(\n            module_name, run_name=\"__main__\", alter_sys=True,\n        )\n    except SystemExit as e:\n        exit_code = e.code\n\n    return exit_code\n\n\ndef _get_config(command_path: str, module_name: str) -> Path:\n    return Path(command_path).parent.parent / \"configs\" / f\"{module_name}.toml\"\n",
+        "topyn/commands/format.py": "from pathlib import Path\nfrom typing import List, Callable\n\nfrom topyn.commands import run_command\n\n\ndef extra_args_function(fix: bool) -> Callable[[Path], List[str]]:\n    def _extra(config_path: Path) -> List[str]:\n        extra_args = [\n            \"--config\",\n            f\"{config_path}\",\n        ]\n        if not fix:\n            extra_args.append(\"--check\")\n        return extra_args\n\n    return _extra\n\n\ndef normalize(path: str, fix: bool) -> None:\n    run_command(path, \"black\", \"formatting\", extra_args_function(fix))\n",
+        "topyn/commands/rules.py": "from pathlib import Path\nfrom typing import List\n\nfrom topyn.commands import run_command\n\n\ndef _config_args(config_path: Path) -> List[str]:\n    return [f\"--config={config_path}\"]\n\n\ndef lint(path: str) -> None:\n    run_command(path, \"flake8\", \"rules\", _config_args)\n",
+        "topyn/commands/types.py": "from pathlib import Path\nfrom typing import List\n\nimport topyn.tui as tui\nfrom topyn.commands import run_command\nfrom mypy.api import run\n\n\ndef _config_args(config_path: Path) -> List[str]:\n    return [\"--config-file\", f\"{config_path}\"]\n\n\ndef check(path: str) -> None:\n    run_command(path, \"mypy\", \"types\", _config_args, api_integration)\n\n\ndef api_integration(args: List[str]) -> int:\n    error, _, exit_code = run(args)\n\n    if exit_code != 0:\n        tui.out(error)\n\n    return exit_code\n",
+        "topyn/console.py": "import argparse\nfrom typing import List, Optional\n\nimport topyn.commands.rules as rules\nimport topyn.commands.format as format_\nimport topyn.commands.types as types\n\nimport topyn\nimport topyn.tui as tui\n\n\ndef run(args: Optional[List[str]] = None) -> None:\n\n    parser = argparse.ArgumentParser(\n        formatter_class=argparse.ArgumentDefaultsHelpFormatter,\n        description=\"Typed Opinionated PYthon Normalizer\",\n    )\n    parser.add_argument(\n        \"path\", help=\"path to topynize\", type=str, default=\".\", nargs=\"?\"\n    )\n    parser.add_argument(\"--fix\", help=\"try to fix my code\", action=\"store_true\")\n    parser.add_argument(\n        \"--version\", action=\"version\", version=topyn.__version__\n    )\n\n    parsed_args = parser.parse_args(args=args)\n\n    path = parsed_args.path\n    fix = parsed_args.fix\n\n    if parsed_args.fix:\n        tui.trying_to_fix()\n\n    format_.normalize(path, fix)\n    rules.lint(path)\n    types.check(path)\n\n    tui.everything_is_ok()\n",
+        "topyn/tui.py": "import click\n\n\ndef out(msg: str) -> None:\n    click.echo(msg)\n\n\ndef trying_to_fix() -> None:\n    out(\"Trying to fix your code 🤞\")\n\n\ndef running(pretty_name: str) -> None:\n    out(f\"➡️Checking {pretty_name} ...\")\n\n\ndef failed(pretty_name: str) -> None:\n    out(f\"🔴 Sadly, {pretty_name} failed 😢\")\n\n\ndef everything_is_ok() -> None:\n    out(\"✅ Everything is OK! 😎\")\n"
+      }
+    },
+    "head": {
+      "files": {
+        "tests/__init__.py": "",
+        "tests/resources/bad_options/bad_options.py": "print(\"I like printing\",)\n",
+        "tests/resources/missing_types/missing_types.py": "def function():\n    return 0\n",
+        "tests/resources/ok/ok.py": "def my_function() -> str:\n    return \"todo bien\"\n",
+        "tests/resources/wrong_formatting/wrong_formatting.py": "print(\"Format me\"     )\n",
+        "tests/resources/wrong_types/wrong_types.py": "def function() -> str:\n    return 0\n",
+        "tests/test_topyn.py": "from unittest.mock import patch\n\nimport py\nimport pytest\n\nfrom topyn import __version__\nfrom topyn.console import run\n\n\ndef test_version() -> None:\n    assert __version__ == \"0.1.0\"\n\n\ndef _run_system_exit(path: str, expected_code: int = 1) -> None:\n    with pytest.raises(SystemExit) as e:\n        run([path])\n        assert e.code == expected_code\n\n\ndef test_wrong_types() -> None:\n    import topyn.tui\n\n    with patch.object(topyn.tui, \"failed\", wraps=topyn.tui.failed) as mock_out:\n        _run_system_exit(\"tests/resources/wrong_types\")\n\n        mock_out.assert_called_with(\"types\")\n\n\ndef test_missing_types() -> None:\n    import topyn.tui\n\n    with patch.object(topyn.tui, \"failed\", wraps=topyn.tui.failed) as mock_out:\n        _run_system_exit(\"tests/resources/missing_types\")\n\n        mock_out.assert_called_with(\"types\")\n\n\ndef test_bad_options() -> None:\n    import topyn.tui\n\n    with patch.object(topyn.tui, \"failed\", wraps=topyn.tui.failed) as mock_out:\n        _run_system_exit(\"tests/resources/bad_options\")\n\n        mock_out.assert_called_with(\"rules\")\n\n\ndef test_wrong_formatting() -> None:\n    import topyn.tui\n\n    with patch.object(topyn.tui, \"failed\", wraps=topyn.tui.failed) as mock_out:\n        _run_system_exit(\"tests/resources/wrong_formatting\")\n\n        mock_out.assert_called_with(\"formatting\")\n\n\ndef test_ok() -> None:\n    import topyn.tui\n\n    with patch.object(\n        topyn.tui, \"everything_is_ok\", wraps=topyn.tui.everything_is_ok\n    ) as mock_out:\n        run([\"tests/resources/ok\"])\n        mock_out.assert_called_once()\n\n\ndef test_fix(tmpdir: py.path.local) -> None:\n    import topyn.tui\n\n    tmp_file = tmpdir.join(\"file.py\")\n    tmp_file.write(\"def no_format     () -> None    :('Format me'     )\")\n\n    with patch.object(topyn.tui, \"failed\") as mock_out:\n        _run_system_exit(str(tmpdir))\n        mock_out.assert_called_with(\"formatting\")\n\n    with patch.object(\n        topyn.tui, \"trying_to_fix\", wraps=topyn.tui.trying_to_fix\n    ) as mock_out:\n        run([str(tmpdir), \"--fix\"])\n        mock_out.assert_called_once()\n\n    with patch.object(topyn.tui, \"everything_is_ok\") as mock_out:\n        run([str(tmpdir)])\n    mock_out.assert_called_once()\n",
+        "topyn/__init__.py": "__version__ = \"0.1.0\"\n",
+        "topyn/__main__.py": "from topyn.console import run\n\nrun()\n",
+        "topyn/commands/__init__.py": "import sys\nfrom runpy import run_module\nfrom typing import List, Callable\nfrom pathlib import Path\n\nimport topyn.tui as tui\n\n\ndef run_command(\n    path: str,\n    module: str,\n    pretty_name: str,\n    extra_args: Callable[[Path], List[str]],\n    api_integration: Callable[[List[str]], int] = None,\n) -> None:\n    tui.running(pretty_name)\n    config_path = _get_config(__file__, module)\n    if api_integration:\n        exit_code = api_integration([path, *extra_args(config_path)])\n    else:\n        exit_code = _call_module(module, [\"\", path, *extra_args(config_path)])\n\n    if exit_code != 0:\n        tui.failed(pretty_name)\n        sys.exit(exit_code)\n\n\ndef _call_module(module_name: str, args: List[str]) -> int:\n    exit_code = 0\n    sys.argv = args\n\n    try:\n        run_module(\n            module_name, run_name=\"__main__\", alter_sys=True,\n        )\n    except SystemExit as e:\n        exit_code = e.code\n\n    return exit_code\n\n\ndef _get_config(command_path: str, module_name: str) -> Path:\n    return Path(command_path).parent.parent / \"configs\" / f\"{module_name}.toml\"\n",
+        "topyn/commands/format.py": "from pathlib import Path\nfrom typing import List, Callable\n\nfrom topyn.commands import run_command\n\n\ndef extra_args_function(fix: bool) -> Callable[[Path], List[str]]:\n    def _extra(config_path: Path) -> List[str]:\n        extra_args = [\n            \"--config\",\n            f\"{config_path}\",\n        ]\n        if not fix:\n            extra_args.append(\"--check\")\n        return extra_args\n\n    return _extra\n\n\ndef normalize(path: str, fix: bool) -> None:\n    run_command(path, \"black\", \"formatting\", extra_args_function(fix))\n",
+        "topyn/commands/rules.py": "from pathlib import Path\nfrom typing import List\n\nfrom topyn.commands import run_command\n\n\ndef _config_args(config_path: Path) -> List[str]:\n    return [f\"--config={config_path}\"]\n\n\ndef lint(path: str) -> None:\n    run_command(path, \"flake8\", \"rules\", _config_args)\n",
+        "topyn/commands/types.py": "from pathlib import Path\nfrom typing import List\n\nimport topyn.tui as tui\nfrom topyn.commands import run_command\nfrom mypy.api import run\n\n\ndef _config_args(config_path: Path) -> List[str]:\n    return [\"--config-file\", f\"{config_path}\"]\n\n\ndef check(path: str) -> None:\n    run_command(path, \"mypy\", \"types\", _config_args, api_integration)\n\n\ndef api_integration(args: List[str]) -> int:\n    error, _, exit_code = run(args)\n\n    if exit_code != 0:\n        tui.out(error)\n\n    return exit_code\n",
+        "topyn/console.py": "import argparse\nfrom typing import List, Optional\n\nimport topyn.commands.rules as rules\nimport topyn.commands.format as format_\nimport topyn.commands.types as types\n\nimport topyn\nimport topyn.tui as tui\n\n\ndef run(args: Optional[List[str]] = None) -> None:\n\n    parser = argparse.ArgumentParser(\n        formatter_class=argparse.ArgumentDefaultsHelpFormatter,\n        description=\"Typed Opinionated PYthon Normalizer\",\n    )\n    parser.add_argument(\n        \"path\", help=\"path to topynize\", type=str, default=\".\", nargs=\"?\"\n    )\n    parser.add_argument(\"--fix\", help=\"try to fix my code\", action=\"store_true\")\n    parser.add_argument(\n        \"--version\", action=\"version\", version=topyn.__version__\n    )\n\n    parsed_args = parser.parse_args(args=args)\n\n    path = parsed_args.path\n    fix = parsed_args.fix\n\n    if parsed_args.fix:\n        tui.trying_to_fix()\n\n    format_.normalize(path, fix)\n    rules.lint(path)\n    types.check(path)\n\n    tui.everything_is_ok()\n",
+        "topyn/tui.py": "import click\n\n\ndef out(msg: str) -> None:\n    click.echo(msg)\n\n\ndef trying_to_fix() -> None:\n    out(\"Trying to fix your code 🤞\")\n\n\ndef running(pretty_name: str) -> None:\n    out(f\"➡️ Checking {pretty_name} ...\")\n\n\ndef failed(pretty_name: str) -> None:\n    out(f\"🔴 Sadly, {pretty_name} failed 😢\")\n\n\ndef everything_is_ok() -> None:\n    out(\"✅ Everything is OK! 😎\")\n"
+      }
+    }
+  },
+  "license": "MIT",
+  "repository": "lleites/topyn",
+  "repository_url": "https://github.com/lleites/topyn",
+  "review_data": {
+    "base": {
+      "pyproject.toml": "[tool.poetry]\nname = \"topyn\"\nversion = \"0.1.0\"\ndescription = \"TOPyN: Typed Opinionated PYthon Normalizer\"\nauthors = [\"Leandro Leites Barrios <laloleites@gmail.com>\"]\nlicense = \"MIT\"\nreadme = \"README.md\"\nhomepage = \"https://github.com/lleites/topyn\"\nrepository = \"https://github.com/lleites/topyn\"\nkeywords = [\n\"formatter\",\n\"linter\",\n\"style-guide\",\n\"typing\",\n\"opinionated\"\n]\n\n[tool.poetry.dependencies]\npython = \"^3.6\"\nflake8 = \"^3.7\"\nflake8-bugbear = \"^19.8\"\nflake8-print = \"^3.1\"\nflake8-comprehensions = \"^3.1\"\nblack = \"19.10b0\"\nmypy = \"^0.740.0\"\nclick = \"^7.0\"\n\n[tool.poetry.dev-dependencies]\npytest = \"^3.0\"\npytest-cov = \"^2.8\"\n\n[tool.poetry.scripts]\ntopyn = 'topyn:console.run'\n\n[build-system]\nrequires = [\"poetry>=0.12\"]\nbuild-backend = \"poetry.masonry.api\"\n\n"
+    },
+    "head": {
+      "pyproject.toml": "[tool.poetry]\nname = \"topyn\"\nversion = \"0.1.0\"\ndescription = \"TOPyN: Typed Opinionated PYthon Normalizer\"\nauthors = [\"Leandro Leites Barrios <laloleites@gmail.com>\"]\nlicense = \"MIT\"\nreadme = \"README.md\"\nhomepage = \"https://github.com/lleites/topyn\"\nrepository = \"https://github.com/lleites/topyn\"\nkeywords = [\n\"formatter\",\n\"linter\",\n\"style-guide\",\n\"typing\",\n\"opinionated\"\n]\n\n[tool.poetry.dependencies]\npython = \"^3.6\"\nflake8 = \"^3.7\"\nflake8-bugbear = \"^19.8\"\nflake8-print = \"^3.1\"\nflake8-comprehensions = \"^3.1\"\nblack = \"19.10b0\"\nmypy = \"^0.740.0\"\nclick = \"^7.0\"\n\n[tool.poetry.dev-dependencies]\npytest = \"^3.0\"\npytest-cov = \"^2.8\"\n\n[tool.poetry.scripts]\ntopyn = 'topyn:console.run'\n\n[build-system]\nrequires = [\"poetry>=0.12\"]\nbuild-backend = \"poetry.masonry.api\"\n\n"
+    }
+  },
+  "revisions": {
+    "base": {
+      "raw_commit_base64": "dHJlZSBhNDU3YmY2Njg1MGM5NzM2MjI1NGE5NDE1N2Q0YThmNTcwNWM4NmVjCnBhcmVudCBmZDZjYTU5OTIyZTVjNjllZWYxMDRhOWRkZGExMTUyMWFjNGYyN2EyCmF1dGhvciBsZWFuZHJvLmxlaXRlcyA8bGVhbmRyby5sZWl0ZXNAZmxpeGJ1cy5jb20+IDE1NzQzMjgzODMgKzAxMDAKY29tbWl0dGVyIGxlYW5kcm8ubGVpdGVzIDxsZWFuZHJvLmxlaXRlc0BmbGl4YnVzLmNvbT4gMTU3NDMyODM4MyArMDEwMAoKVXBkYXRlZCBweXByb2plY3QudG9tbAo=",
+      "receipt": {
+        "commit": {
+          "message": "Updated pyproject.toml\n",
+          "parents": [
+            {
+              "sha": "fd6ca59922e5c69eef104a9ddda11521ac4f27a2"
+            }
+          ],
+          "sha": "867deaeaa3e3ad29973e42bab04317532d2e9e3b",
+          "tree": {
+            "sha": "a457bf66850c97362254a94157d4a8f5705c86ec"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "d1d9f3053d31d9ec561cd46a262317fd93b39a5cdd87d6bafe7801a161bb10c3",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright (c) 2019 Leandro Leites Barrios\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/resources/bad_options/bad_options.py": "f8707cae42512eb5340748b84d2e74dd1717d80a05b361bdedf782e2a759030f",
+          "tests/resources/missing_types/missing_types.py": "45d697026b379440ca06156d1ab0d341c16558e119e9e3fea42e5c1149ad60ac",
+          "tests/resources/ok/ok.py": "6adeb28ba737058951ce909847a749f8786489b20c309f30690e382482936288",
+          "tests/resources/wrong_formatting/wrong_formatting.py": "64df9d6c7b6d3462c7f481198c18f5b458dc5b160be904519cf996e70c873cd4",
+          "tests/resources/wrong_types/wrong_types.py": "7717f12353980f4968eeda1d547fcb3b7eb70f3c9f8279804f226a9c2710181d",
+          "tests/test_topyn.py": "21c54cac3cc32024b9bf418fceca602b1416816bff376ed397e36b8d005317d6",
+          "topyn/__init__.py": "91447944015cec709e8aa7655f7e9d64e1e4508e7023a57fe3746911c0fc6fed",
+          "topyn/__main__.py": "b2ac40193e5a3e6ce23f7b46a617d8ed8fee12508ba8263ac70ca758bd206400",
+          "topyn/commands/__init__.py": "69aca7ef0b750165772becd4b7de46425ea3d28872339d17b111d4ceddffb8aa",
+          "topyn/commands/format.py": "3703addde08703752e48a32c2ff62224baeb5446b1f98e6657defec6ee963b94",
+          "topyn/commands/rules.py": "185d32c3f865104de32f3f77782e59cd790d70c616cd72443edaa47856a78150",
+          "topyn/commands/types.py": "55e1f73e6f0b7bc37f6e554a4ed944b1e69505157ad653ed3414df055859b5f4",
+          "topyn/console.py": "83727ce284d4a4050618c3e984d8a9c9131e05b1902550199de109bb1d2397df",
+          "topyn/tui.py": "4bf961b9a476671cd5dcf05dfa6f047b57098ab2a28ec79b5ff5b56268dde20f"
+        },
+        "tree": {
+          "sha": "a457bf66850c97362254a94157d4a8f5705c86ec",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "c8d9c62b8611672ba9d14f5fd7af8e5e0fa49767",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "0dc5394583d6fb93bac02e0a483e0ad1425501bc",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test.yml",
+              "sha": "1ab061db49d2609c4a1bc91a5c401db85e3756c0",
+              "size": 775,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/topyn.yml",
+              "sha": "c4da6fc2432e471c7f3be1e927593b47053ebe60",
+              "size": 559,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "a85ae1571331cfd5f0fc6bdf5269d9a1a77ae006",
+              "size": 62,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "63ed48a4c29772e526ae52acf0486d51236c9997",
+              "size": 1089,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "abdbcfc55795b0336d91921b6a4105c49185e1ae",
+              "size": 3118,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "1dba78c51288be507296c047d3e0b1aeb48b491b",
+              "size": 16460,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "d410aeb124bc5c81b41d400365ed7ffba9d231b2",
+              "size": 764,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "scooter.svg",
+              "sha": "3829f78790c436d869a4ef05fffde81130a0d5d6",
+              "size": 3839,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "35dfe6dd4a4a12bee3a75f27e81c94fce06b8f26",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/resources",
+              "sha": "71430445ee6cb6fb91de7f13e423ebbb6b8788f5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/resources/bad_options",
+              "sha": "0b0a2587b33e06565342dfa8b4119e1d83700367",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/resources/bad_options/bad_options.py",
+              "sha": "029e59346726856f724f373e55e9ee787eb7674e",
+              "size": 26,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/resources/missing_types",
+              "sha": "77af2b2a919cae77a34b5241be6d7f6018aef0ec",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/resources/missing_types/missing_types.py",
+              "sha": "c48b7102cd83adb7faf937a0eccded10d95f90c1",
+              "size": 29,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/resources/ok",
+              "sha": "cd4479026d48a2d50648d17a8f6992236d1e85ae",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/resources/ok/ok.py",
+              "sha": "f4b44b36e0c483c1cc19960204e9e48a4d8c6436",
+              "size": 49,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/resources/wrong_formatting",
+              "sha": "6fd0649dd97a67119fc78e7209020555e0767c3d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/resources/wrong_formatting/wrong_formatting.py",
+              "sha": "ed748fa0f42304716430d86cc063aa79f13b33a5",
+              "size": 24,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/resources/wrong_types",
+              "sha": "aa1f9721e9805ebda1bc33aad1101664cb28e995",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/resources/wrong_types/wrong_types.py",
+              "sha": "454f0eebd5e03be31d29fb638f61c366c38545ac",
+              "size": 36,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_topyn.py",
+              "sha": "8b0ece35e822a88efb1bc750b074c7fd54c3d362",
+              "size": 2192,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "topyn",
+              "sha": "27899fbf58e5b44a072fc75808cd6ccfbe083fec",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "topyn/__init__.py",
+              "sha": "3dc1f76bc69e3f559bee6253b24fc93acee9e1f9",
+              "size": 22,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "topyn/__main__.py",
+              "sha": "550f0bcfaf28ebbebf5e35f86ce12837c32d5a03",
+              "size": 37,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "topyn/commands",
+              "sha": "ce237b254c00759702d205ca08aa1c9b89f2416f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "topyn/commands/__init__.py",
+              "sha": "2c968592becb74a068ce6c48da1e4fd018f22d43",
+              "size": 1076,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "topyn/commands/format.py",
+              "sha": "1e93c243af264dc7278fee5eaae129dfd3567869",
+              "size": 527,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "topyn/commands/rules.py",
+              "sha": "62481467550c447d7168cb32ed07ef6e2a6ea8d8",
+              "size": 266,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "topyn/commands/types.py",
+              "sha": "56b2eec263666c7df0c4e17f630205ebca6384b7",
+              "size": 491,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "topyn/configs",
+              "sha": "59091abc3c5348e7bf0720b0d5312fdbc32a496e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "topyn/configs/black.toml",
+              "sha": "53e3894077300a49ce14237841dec8156a3a8bb7",
+              "size": 475,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "topyn/configs/flake8.toml",
+              "sha": "5ba869637861e2ccb0dbf0a2c1c1f5af625e06c9",
+              "size": 527,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "topyn/configs/mypy.toml",
+              "sha": "e8cda77f11c817157b0afe3f4cb7cfe10bcac2ed",
+              "size": 66,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "topyn/console.py",
+              "sha": "5d7b5c0b64d2308c2b185a8b8206818b29aacc7e",
+              "size": 967,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "topyn/tui.py",
+              "sha": "42bd1e989e3e691b9acdfd7af5fb81db78fce59c",
+              "size": 381,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    "head": {
+      "raw_commit_base64": "dHJlZSAyYjU5ZjU4YmE4YzBkMWJmMjQwNTFhMmE1OGNhNTllMGFmMWVkODE5CnBhcmVudCA4NjdkZWFlYWEzZTNhZDI5OTczZTQyYmFiMDQzMTc1MzJkMmU5ZTNiCmF1dGhvciBsZWFuZHJvLmxlaXRlcyA8bGVhbmRyby5sZWl0ZXNAZmxpeGJ1cy5jb20+IDE1NzQzMjg3NzggKzAxMDAKY29tbWl0dGVyIGxlYW5kcm8ubGVpdGVzIDxsZWFuZHJvLmxlaXRlc0BmbGl4YnVzLmNvbT4gMTU3NDMyODc3OCArMDEwMAoKRml4aW5nIHR1aQo=",
+      "receipt": {
+        "commit": {
+          "message": "Fixing tui\n",
+          "parents": [
+            {
+              "sha": "867deaeaa3e3ad29973e42bab04317532d2e9e3b"
+            }
+          ],
+          "sha": "976126f26c6ea2651d479572749a9384925c08a4",
+          "tree": {
+            "sha": "2b59f58ba8c0d1bf24051a2a58ca59e0af1ed819"
+          }
+        },
+        "license": {
+          "path": "LICENSE",
+          "sha256": "d1d9f3053d31d9ec561cd46a262317fd93b39a5cdd87d6bafe7801a161bb10c3",
+          "spdx": "MIT",
+          "text": "The MIT License (MIT)\n\nCopyright (c) 2019 Leandro Leites Barrios\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+        },
+        "source_sha256": {
+          "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests/resources/bad_options/bad_options.py": "f8707cae42512eb5340748b84d2e74dd1717d80a05b361bdedf782e2a759030f",
+          "tests/resources/missing_types/missing_types.py": "45d697026b379440ca06156d1ab0d341c16558e119e9e3fea42e5c1149ad60ac",
+          "tests/resources/ok/ok.py": "6adeb28ba737058951ce909847a749f8786489b20c309f30690e382482936288",
+          "tests/resources/wrong_formatting/wrong_formatting.py": "64df9d6c7b6d3462c7f481198c18f5b458dc5b160be904519cf996e70c873cd4",
+          "tests/resources/wrong_types/wrong_types.py": "7717f12353980f4968eeda1d547fcb3b7eb70f3c9f8279804f226a9c2710181d",
+          "tests/test_topyn.py": "21c54cac3cc32024b9bf418fceca602b1416816bff376ed397e36b8d005317d6",
+          "topyn/__init__.py": "91447944015cec709e8aa7655f7e9d64e1e4508e7023a57fe3746911c0fc6fed",
+          "topyn/__main__.py": "b2ac40193e5a3e6ce23f7b46a617d8ed8fee12508ba8263ac70ca758bd206400",
+          "topyn/commands/__init__.py": "69aca7ef0b750165772becd4b7de46425ea3d28872339d17b111d4ceddffb8aa",
+          "topyn/commands/format.py": "3703addde08703752e48a32c2ff62224baeb5446b1f98e6657defec6ee963b94",
+          "topyn/commands/rules.py": "185d32c3f865104de32f3f77782e59cd790d70c616cd72443edaa47856a78150",
+          "topyn/commands/types.py": "55e1f73e6f0b7bc37f6e554a4ed944b1e69505157ad653ed3414df055859b5f4",
+          "topyn/console.py": "83727ce284d4a4050618c3e984d8a9c9131e05b1902550199de109bb1d2397df",
+          "topyn/tui.py": "2a88293cb006c77d6839b2f82a3d1402ac60472299c2b89f2491a01076f807a5"
+        },
+        "tree": {
+          "sha": "2b59f58ba8c0d1bf24051a2a58ca59e0af1ed819",
+          "tree": [
+            {
+              "mode": "040000",
+              "path": ".github",
+              "sha": "c8d9c62b8611672ba9d14f5fd7af8e5e0fa49767",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": ".github/workflows",
+              "sha": "0dc5394583d6fb93bac02e0a483e0ad1425501bc",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/test.yml",
+              "sha": "1ab061db49d2609c4a1bc91a5c401db85e3756c0",
+              "size": 775,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".github/workflows/topyn.yml",
+              "sha": "c4da6fc2432e471c7f3be1e927593b47053ebe60",
+              "size": 559,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": ".gitignore",
+              "sha": "a85ae1571331cfd5f0fc6bdf5269d9a1a77ae006",
+              "size": 62,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "LICENSE",
+              "sha": "63ed48a4c29772e526ae52acf0486d51236c9997",
+              "size": 1089,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "README.md",
+              "sha": "e901ff6117b9ce9a0fc6a3e47d9db2122bd836b9",
+              "size": 3124,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "poetry.lock",
+              "sha": "1dba78c51288be507296c047d3e0b1aeb48b491b",
+              "size": 16460,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "pyproject.toml",
+              "sha": "d410aeb124bc5c81b41d400365ed7ffba9d231b2",
+              "size": 764,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "scooter.svg",
+              "sha": "3829f78790c436d869a4ef05fffde81130a0d5d6",
+              "size": 3839,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests",
+              "sha": "35dfe6dd4a4a12bee3a75f27e81c94fce06b8f26",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/__init__.py",
+              "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+              "size": 0,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/resources",
+              "sha": "71430445ee6cb6fb91de7f13e423ebbb6b8788f5",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/resources/bad_options",
+              "sha": "0b0a2587b33e06565342dfa8b4119e1d83700367",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/resources/bad_options/bad_options.py",
+              "sha": "029e59346726856f724f373e55e9ee787eb7674e",
+              "size": 26,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/resources/missing_types",
+              "sha": "77af2b2a919cae77a34b5241be6d7f6018aef0ec",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/resources/missing_types/missing_types.py",
+              "sha": "c48b7102cd83adb7faf937a0eccded10d95f90c1",
+              "size": 29,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/resources/ok",
+              "sha": "cd4479026d48a2d50648d17a8f6992236d1e85ae",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/resources/ok/ok.py",
+              "sha": "f4b44b36e0c483c1cc19960204e9e48a4d8c6436",
+              "size": 49,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/resources/wrong_formatting",
+              "sha": "6fd0649dd97a67119fc78e7209020555e0767c3d",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/resources/wrong_formatting/wrong_formatting.py",
+              "sha": "ed748fa0f42304716430d86cc063aa79f13b33a5",
+              "size": 24,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "tests/resources/wrong_types",
+              "sha": "aa1f9721e9805ebda1bc33aad1101664cb28e995",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/resources/wrong_types/wrong_types.py",
+              "sha": "454f0eebd5e03be31d29fb638f61c366c38545ac",
+              "size": 36,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "tests/test_topyn.py",
+              "sha": "8b0ece35e822a88efb1bc750b074c7fd54c3d362",
+              "size": 2192,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "topyn",
+              "sha": "697aedc4f877b80481994095edbdf836d0411452",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "topyn/__init__.py",
+              "sha": "3dc1f76bc69e3f559bee6253b24fc93acee9e1f9",
+              "size": 22,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "topyn/__main__.py",
+              "sha": "550f0bcfaf28ebbebf5e35f86ce12837c32d5a03",
+              "size": 37,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "topyn/commands",
+              "sha": "ce237b254c00759702d205ca08aa1c9b89f2416f",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "topyn/commands/__init__.py",
+              "sha": "2c968592becb74a068ce6c48da1e4fd018f22d43",
+              "size": 1076,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "topyn/commands/format.py",
+              "sha": "1e93c243af264dc7278fee5eaae129dfd3567869",
+              "size": 527,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "topyn/commands/rules.py",
+              "sha": "62481467550c447d7168cb32ed07ef6e2a6ea8d8",
+              "size": 266,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "topyn/commands/types.py",
+              "sha": "56b2eec263666c7df0c4e17f630205ebca6384b7",
+              "size": 491,
+              "type": "blob"
+            },
+            {
+              "mode": "040000",
+              "path": "topyn/configs",
+              "sha": "59091abc3c5348e7bf0720b0d5312fdbc32a496e",
+              "size": null,
+              "type": "tree"
+            },
+            {
+              "mode": "100644",
+              "path": "topyn/configs/black.toml",
+              "sha": "53e3894077300a49ce14237841dec8156a3a8bb7",
+              "size": 475,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "topyn/configs/flake8.toml",
+              "sha": "5ba869637861e2ccb0dbf0a2c1c1f5af625e06c9",
+              "size": 527,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "topyn/configs/mypy.toml",
+              "sha": "e8cda77f11c817157b0afe3f4cb7cfe10bcac2ed",
+              "size": 66,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "topyn/console.py",
+              "sha": "5d7b5c0b64d2308c2b185a8b8206818b29aacc7e",
+              "size": 967,
+              "type": "blob"
+            },
+            {
+              "mode": "100644",
+              "path": "topyn/tui.py",
+              "sha": "162a113e7a5a4baaf2cd2f310979167ff3d7ee8f",
+              "size": 382,
+              "type": "blob"
+            }
+          ],
+          "truncated": false
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "base": {},
+    "head": {}
+  }
+}
