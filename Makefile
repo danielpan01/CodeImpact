@@ -21,6 +21,16 @@ check: check-static
 	cd web && npm run build
 demo:
 	.venv/bin/codeimpact --demo
+.PHONY: demo-static verify-demo-static preview-demo
+demo-static:
+	cd web && npm run build:demo
+	.venv/bin/python -m scripts.static_demo
+verify-demo-static:
+	.venv/bin/python -m scripts.static_demo --verify
+	cd web && npm run test:demo
+preview-demo: demo-static
+	@echo "Open http://127.0.0.1:4173/CodeImpact/"
+	.venv/bin/python -m http.server 4173 --bind 127.0.0.1 --directory web/demo-dist
 evaluate:
 	.venv/bin/python -m codeimpact.evaluate --runtime-imports
 evaluate-real:
@@ -792,3 +802,15 @@ inventory-meridian: reports/meridian-v1/report.json
 verify-meridian:
 	$(MAKE) test-meridian verify-meridian-source verify-meridian-safety review-meridian evaluate-meridian
 	$(MAKE) audit-meridian verify-meridian-resources verify-meridian-comparisons verify-meridian-determinism
+
+# Case owner v1 is a separate review of Meridian's conditional script additions.
+.PHONY: test-case-owner evaluate-case-owner verify-case-owner
+test-case-owner:
+	@.venv/bin/pytest --no-cov tests/test_case_owner.py
+evaluate-case-owner: reports/meridian-v1/report.json
+	@PYTHONHASHSEED=11 .venv/bin/python -m scripts.evaluate_case_owner
+verify-case-owner: test-case-owner reports/meridian-v1/report.json
+	@set -e; for seed in 11 73; do \
+		PYTHONHASHSEED=$$seed .venv/bin/python -m scripts.evaluate_case_owner --verify; \
+		PYTHONHASHSEED=$$seed .venv/bin/python -m scripts.evaluate_case_owner --verify --reverse; \
+	done

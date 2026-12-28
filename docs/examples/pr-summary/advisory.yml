@@ -1,0 +1,40 @@
+# Inert template. Supply a reviewed CodeImpact commit that includes the adapter.
+# Keep the job optional and separate from required tests.
+name: CodeImpact advisory
+"on":
+  pull_request:
+    types: [opened, reopened, synchronize]
+permissions: {}
+
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Prepare trusted CodeImpact tooling only
+        shell: bash
+        env:
+          CODEIMPACT_REVISION: REPLACE_WITH_REVIEWED_CODEIMPACT_COMMIT
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          set -euo pipefail
+          if [[ ! "$CODEIMPACT_REVISION" =~ ^[0-9a-f]{40}$ ]]; then
+            echo 'Pin a reviewed CodeImpact commit before enabling the example.' >&2
+            exit 3
+          fi
+          cd "$RUNNER_TEMP"
+          git init --quiet tool
+          cd tool
+          git remote add origin https://github.com/danielpan01/CodeImpact.git
+          git fetch --quiet --no-tags --depth=1 --filter=blob:none origin "$CODEIMPACT_REVISION"
+          test "$(git rev-parse --verify 'FETCH_HEAD^{commit}')" = "$CODEIMPACT_REVISION"
+          git restore --source="$CODEIMPACT_REVISION" --worktree -- src/codeimpact \
+            scripts/pr_summary.py scripts/review_report.py docs/examples/pr-summary/linux.lock
+          python3.12 -m venv ../review-env
+          ../review-env/bin/python -I -m pip --isolated --disable-pip-version-check install \
+            --only-binary=:all: --require-hashes -r docs/examples/pr-summary/linux.lock
+          cp -R src/codeimpact scripts ../review-env/lib/python3.12/site-packages/
+      - name: Summarize the PR event
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/review-env/bin/python" -I -B -m scripts.pr_summary --github

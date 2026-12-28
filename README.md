@@ -7,16 +7,32 @@ or a function that just disappeared. CodeImpact compares two revisions,
 ranks tests for review and shows the source behind each recommendation.
 It runs locally. The analyzed project stays inert.
 
-[Quick start](#quick-start) · [Usage](docs/USAGE.md) · [Architecture](docs/ARCHITECTURE.md) · [Validation](docs/VALIDATION.md) · [Portfolio walkthrough](docs/HORIZON_PORTFOLIO.md) · [Case study](docs/MERIDIAN_CASE_STUDY.md)
+[Recorded walkthrough](docs/USAGE.md#preview-the-recorded-walkthrough) · [Quick start](#quick-start) · [Usage](docs/USAGE.md) · [Architecture](docs/ARCHITECTURE.md) · [Validation](docs/VALIDATION.md) · [Portfolio walkthrough](docs/HORIZON_PORTFOLIO.md) · [Case study](docs/MERIDIAN_CASE_STUDY.md)
 
 ![A Python change, its recommended tests and the supporting dependency path](docs/screenshots/horizon/03-demo.png)
 
 ## Quick start
 
-Use Python 3.12, Node.js 24, npm, Git and Make. From the CodeImpact root run
+**Try a recorded review.** Why does changing a discount affect an API
+test three calls away? Follow the path, inspect a real RSS change and
+see how dynamic lookup can hide a dependency. The built walkthrough
+needs only a browser and a static file server.
+
+To build and preview locally, use Python 3.12, Node.js 24, npm, Git and Make.
+Run `make setup` once from the CodeImpact root, then run
 
 ```sh
-make setup
+make preview-demo
+```
+
+Open [Checkout](http://127.0.0.1:4173/CodeImpact/?case=checkout) and
+choose **Map this path**. [Examples, verification and recording guide](docs/USAGE.md#preview-the-recorded-walkthrough)
+
+### Analyze your own change
+
+After setup, start the full local app with
+
+```sh
 make dev
 ```
 
@@ -42,6 +58,10 @@ is local too. Ctrl-C stops both processes.
 
 * **Public GitHub PR** — Paste a URL such as [MarkupSafe #469](https://github.com/pallets/markupsafe/pull/469).
   The local service reads pinned GitHub data. Rate limits apply.
+* **GitHub Actions summary** — [Preview the opt-in example](docs/USAGE.md#optional-ci-step)
+  locally with `.venv/bin/python -m scripts.pr_summary --preview normal`.
+  It shows up to three unchanged tests with their original ranks and paths.
+  The template is inactive. Keep every required test job.
 * **Local commits** — Generate a report from the merge base and committed
   head. Open it under **Resume a review**. This excludes uncommitted edits.
 * **Two snapshots** — Supply Python sources as JSON. The [usage guide](docs/USAGE.md)
